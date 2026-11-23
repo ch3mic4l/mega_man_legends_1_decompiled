@@ -55,7 +55,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -90,10 +90,10 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -1079,7 +1079,7 @@ void func_80102600(StgRec *rec) {
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41;
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos; /* PS1-layout */
             }
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */
             func_80047228(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
@@ -1087,10 +1087,10 @@ void func_80102600(StgRec *rec) {
     }
 }
 
-/* Calls func_80031824 with the record pointer. */
+/* Calls Pool_defer_class20_free with the record pointer. */
 void func_80102864(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031824(p);
+    Pool_defer_class20_free(p);
 }
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80102AE0's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),

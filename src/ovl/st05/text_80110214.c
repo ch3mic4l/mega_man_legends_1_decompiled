@@ -30,10 +30,10 @@ void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -51,7 +51,7 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
-void func_8003187C(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -377,7 +377,7 @@ extern u8 D_8013106C[];
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -727,9 +727,9 @@ void func_80110A00(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80110B78(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 extern u32 D_80131364[];

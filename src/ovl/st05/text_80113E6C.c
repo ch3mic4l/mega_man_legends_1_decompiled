@@ -30,10 +30,10 @@ void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -51,7 +51,7 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
-void func_8003187C(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -377,7 +377,7 @@ extern u8 D_8013106C[];
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -593,13 +593,13 @@ extern u32 D_80138094;
 void St05_step_companion_handoff(StgRec *actor) {
     StgRec *companion;
 
-    func_80031824((u8 *)actor);
+    Pool_defer_class20_free((u8 *)actor);
     /* NEEDED: caching actor->f33C changes 14 listing lines (156 -> 144 B). */
     PS1_P(StgRec, actor->f33C)->f08 = 2;
     companion = PS1_P(StgRec, actor->f33C);
     PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[companion->f02]))[companion->f04])((ObjHdr *)companion);
     if (PS1_P(StgRec, actor->f33C)->f0F & 0x40) {
-        func_800318D8(PS1_P(u8, D_80138094));
+        Pool_defer_class60_free(PS1_P(u8, D_80138094));
     }
 }
 
@@ -1366,7 +1366,7 @@ void func_80047148(void *, void *);
 u8 *func_80031618(void);
 
 /* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = func_80031618(), and when it is
- * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then func_80031824(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, func_80047148(rec, &pos). */
+ * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then Pool_defer_class20_free(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, func_80047148(rec, &pos). */
 void func_80115CA4(StgRec *r) {
     StgFx *fx;
     s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
@@ -1394,7 +1394,7 @@ void func_80115CA4(StgRec *r) {
             fx->f38 = *(StgPos *)r->f180;
         }
         if (*(u16 *)sub & 0x200) {
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
         }
         r->f0E = 0;
         r->f0F = 0;
@@ -1761,9 +1761,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_leash_obj_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 s32 Map_test_point_outside(StgPos *);
@@ -1780,7 +1780,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
     } else {
         h = func_80048E6C((u8 *)obj);
         lift = D_801317EC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
@@ -1912,9 +1912,9 @@ void func_80116B70(StgRec *rec) {
     func_80051B68((u8 *)rec, 3, -1, 0U);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80116CD0(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When state == 0: state = 1, fAC = 0. */

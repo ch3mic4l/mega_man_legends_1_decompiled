@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80031824` (src/main/game_80031618.c): returns slot `arg0` of the 0x3C0-byte pool at D_8009F108 to
+/* Equivalence test of the FUNCTIONAL `Pool_defer_class20_free` (src/main/game_80031618.c): returns slot `arg0` of the 0x3C0-byte pool at D_8009F108 to
  * the pool: its bit goes into the pending word D_8009880C, which is then masked by the in-use word D_800987E8, and its first byte is cleared.
- * The expectation comes from the original asm, read instruction by instruction (func_80031824.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Pool_defer_class20_free.s of the matching build's split):
  *
  *   - x = arg0 - D_8009F108 (a 32-bit subtract); the slot index is the high word of x * 0x88888889 (unsigned multiply), shifted right by 9: that
  *     is x / 960 (0x3C0) for every 32-bit x, so an address inside a slot (any byte offset of it) names that slot;
@@ -104,7 +104,7 @@ static void run_case(u32 slot, u32 byte_off, u32 pending, u32 in_use, u32 tag) {
     memcpy(snapshot, ps1ram + AREA_LO, sizeof(snapshot));
     memcpy(snapshot_hi, ps1ram + AREA_HI, sizeof(snapshot_hi));
 
-    func_80031824(ps1ram + arg_off);
+    Pool_defer_class20_free(ps1ram + arg_off);
 
     /* the asm's arithmetic gives the same word as the formula */
     FT_CHECK(asm_pending(arg_off, pending, in_use) == want_pending);
@@ -119,7 +119,7 @@ static void run_case(u32 slot, u32 byte_off, u32 pending, u32 in_use, u32 tag) {
     snapshot_hi[arg_off - AREA_HI] = 0;
     ok = memcmp(snapshot, ps1ram + AREA_LO, sizeof(snapshot)) == 0 && memcmp(snapshot_hi, ps1ram + AREA_HI, sizeof(snapshot_hi)) == 0;
     if (!ok)
-        fprintf(stderr, "func_80031824(slot %u +0x%X, pending 0x%08X, in use 0x%08X): memory differs from the expected image\n", slot, byte_off, pending,
+        fprintf(stderr, "Pool_defer_class20_free(slot %u +0x%X, pending 0x%08X, in use 0x%08X): memory differs from the expected image\n", slot, byte_off, pending,
                 in_use);
     FT_CHECK(ok);
     FT_CHECK(ps1ram[arg_off] == 0);
@@ -144,7 +144,7 @@ static void run_case_zero(u32 pending, u32 in_use, u32 tag) {
         static u8 low[AREA_LO_LEN];
         memcpy(low, ps1ram, sizeof(low));
 
-        func_80031824(ps1ram);
+        Pool_defer_class20_free(ps1ram);
 
         FT_CHECK(old_pending == pending);
         FT_CHECK(rd(PENDING_OFF) == want_pending);
@@ -154,7 +154,7 @@ static void run_case_zero(u32 pending, u32 in_use, u32 tag) {
         low[0] = 0; /* the one byte store, at RAM offset 0 */
         ok = memcmp(low, ps1ram, sizeof(low)) == 0;
         if (!ok)
-            fprintf(stderr, "func_80031824(address 0, pending 0x%08X, in use 0x%08X): low RAM differs from the expected image\n", pending, in_use);
+            fprintf(stderr, "Pool_defer_class20_free(address 0, pending 0x%08X, in use 0x%08X): low RAM differs from the expected image\n", pending, in_use);
         FT_CHECK(ok);
     }
     snapshot[PENDING_OFF - AREA_LO] = (u8)want_pending;
@@ -163,12 +163,12 @@ static void run_case_zero(u32 pending, u32 in_use, u32 tag) {
     snapshot[PENDING_OFF - AREA_LO + 3] = (u8)(want_pending >> 24);
     ok = memcmp(snapshot, ps1ram + AREA_LO, sizeof(snapshot)) == 0 && memcmp(snapshot_hi, ps1ram + AREA_HI, sizeof(snapshot_hi)) == 0;
     if (!ok)
-        fprintf(stderr, "func_80031824(address 0, pending 0x%08X, in use 0x%08X): memory differs from the expected image\n", pending, in_use);
+        fprintf(stderr, "Pool_defer_class20_free(address 0, pending 0x%08X, in use 0x%08X): memory differs from the expected image\n", pending, in_use);
     FT_CHECK(ok);
     FT_CHECK(ps1ram[0] == 0);
 }
 
-void functest_func_80031824(void) {
+void functest_Pool_defer_class20_free(void) {
     static const u32 OFFS[] = {0, 1, 0x3BF};
     static const u32 WORDS[] = {0u, 0xFFFFFFFFu, (1u << 31), 0x00000001u, 0xAAAAAAAAu, 0x55555555u, 0xFFFF0000u, 0x0000FFFFu};
     unsigned s, o, p, i, k;

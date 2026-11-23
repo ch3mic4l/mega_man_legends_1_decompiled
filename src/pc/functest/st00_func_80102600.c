@@ -4,7 +4,7 @@
  * pointer-sized store there would write 8 bytes on the PC, a host address into a 4-byte field (the review of m7-userpath17 r1, finding 1). The branch under test: record flag
  * bit 5 of +3 set (func_8003648C is not called; group flag 0x10 is cleared), group flags 1 and 2 clear (no state change, no func_801041B0), group flag 0x40 set, the handler (a
  * native stand-in reached through the R4 table, D_8011BEA8[byte +9]) does nothing; the halfword +0x360 counted down underflows (0 or 0x8001..0xFFFF) -> func_80031618 (real), then,
- * with a record, kind 5, +2 := 0x80, +3 := 0x41 and the record's position (+0x14, 8 bytes) at the effect record's +0x38; then, record or not, func_80031824 (real: the actor record is
+ * with a record, kind 5, +2 := 0x80, +3 := 0x41 and the record's position (+0x14, 8 bytes) at the effect record's +0x38; then, record or not, Pool_defer_class20_free (real: the actor record is
  * slot 0 of the 0x3C0-byte pool: its pending bit, byte +0 := 0), func_80047228 (asm: a hook, wraps.h: the record, record + 0x180, the halfword +0x32E) and func_8001A050 (real: the
  * sound 0xA1 and the words at +0x180 into the queue). The counters +0x35C, +0x35E, +0x332 (nonzero ones count down) are also checked.
  * The state-done branch (group flag 1, review of m7-fakematch4 r1, finding 1): with record byte +9 = 1 it takes +0xE, with +9 = 6 and the halfword +0x6E below 0x33 it takes 5
@@ -21,7 +21,7 @@
 
 void st00__func_80102600(void *rec);
 
-#define REC 0x0009F108u /* D_8009F108: slot 0 of the 0x3C0-byte pool func_80031824 returns slots to */
+#define REC 0x0009F108u /* D_8009F108: slot 0 of the 0x3C0-byte pool Pool_defer_class20_free returns slots to */
 #define REC_LEN 0x3C0u
 #define POOL 0x000A3B40u /* D_800A3B40: 2 banks of 32 records of 0x48 bytes */
 #define POOL_LEN (64u * 0x48u)
@@ -186,7 +186,7 @@ static void expect(SfImg *w, const Case *c, int *had_fx) {
             sf_st8(w, e + 0x38 + i, sf_ld8(w, REC + 0x14 + i));
         }
     }
-    /* func_80031824(rec): slot 0 of its pool */
+    /* Pool_defer_class20_free(rec): slot 0 of its pool */
     sf_st32(w, PEND, TOP);
     sf_st8(w, REC, 0);
     /* func_8001A050(0xA1, rec + 0x180) */

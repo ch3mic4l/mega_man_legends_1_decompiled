@@ -15,11 +15,11 @@
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void func_800319F4(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 extern u8 D_801144F4[];
 extern u8 D_80114634[];
 extern u8 D_80114694[];
@@ -161,7 +161,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         }
     case 5:
         if (rec->f03 & 0x20) {
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
         if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */

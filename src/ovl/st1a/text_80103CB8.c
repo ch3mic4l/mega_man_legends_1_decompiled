@@ -23,7 +23,7 @@ extern s16 D_800B55EA;
  * Spawns one of fourteen owner points every fourth frame after age 200.
  * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
  * of the pool at D_800A3B40 (func_80031618) and the owner f24 a 0x5A4-byte record
- * of the pool at D_800C3580 (func_8003187C releases it in case 2), two distinct
+ * of the pool at D_800C3580 (Pool_defer_class40_free releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0
  * (D_800C4C6C[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
@@ -45,7 +45,7 @@ void Stg_transition_step(StgRec *record) {
         return;
     case 2:
         if (D_80098A72 == 0) {
-            func_8003187C((u8 *)PS1_P(StgRec, record->f24));
+            Pool_defer_class40_free((u8 *)PS1_P(StgRec, record->f24));
             func_8002EE90(0x60, 0x80);
             record->state = 0x3C;
             record->f06++;
@@ -397,8 +397,8 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
 
     switch (scene->f06) {
     case 0:
-        func_80031A4C(PS1_P(u8, scene->f28));
-        func_80031824(PS1_P(u8, scene->f24));
+        Pool_defer_classE0_free(PS1_P(u8, scene->f28));
+        Pool_defer_class20_free(PS1_P(u8, scene->f24));
         func_8001EAE8(D_8012FFA0);
         scene->f06 = scene->f06 + 1;
         return;

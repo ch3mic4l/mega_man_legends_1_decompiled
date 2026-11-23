@@ -33,7 +33,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8010945C[];
 extern u8 D_80109568[];
 extern u8 D_80109584[];
@@ -454,12 +454,12 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
+/* func_8002FEA4(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: Pool_defer_class20_free(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         return 1;
     }
     *out = func_8004B414((u8 *) obj);
@@ -515,7 +515,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 
 s32 func_80048E6C(u8 *arg0);
 void func_80032488(void *);
-/* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): func_80031824(r). f46 -= 0x10. When Stg_npc_move_or_free(r, &result) returns 0: func_80032488(r).
+/* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): Pool_defer_class20_free(r). f46 -= 0x10. When Stg_npc_move_or_free(r, &result) returns 0: func_80032488(r).
  * Slot 1 of the rise-away actor's two-entry state table D_8010A3FC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -526,7 +526,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     height_limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     result = height_limit;
     if ((u32) r->pos.y < height_limit) {
-        func_80031824((u8 *)r);
+        Pool_defer_class20_free((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
@@ -772,9 +772,9 @@ void Stg_turning_actor_update(StgRec *hdr) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80105214(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise (f03 has mask 0xF0 bits), when that mask is set: f09 = 2; f32E = f0D * 0x3C.
@@ -1412,9 +1412,9 @@ void Stg_shooter_step(u8 *h) {
     PS1_FN(StgFn, D_8010A450[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801067A0(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 void Stg_track_player_pitch(StgRec *);
@@ -1788,13 +1788,13 @@ void Stg_sprite_drop_init(StgRec *obj) {
 void func_8002CA10(void *, s32, s32, s32);
 void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 extern u8 D_8010A461[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010A460 */
 extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 
 /* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
  * D_8010A460/D_8010A46C with func_8002CA10). While f0B runs and pos.y < 0 it moves the record; otherwise it
- * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
+ * clears f00 (Pool_defer_class60_free). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
  * (func_800341BC) and processes the record func_80049C24 returns (func_80037738); f08 advances.
  * Slot 1 of the sprite drop's state table (by f08) D_8010A478. */
 void Stg_sprite_drop_step(StgRec *obj) {
@@ -1836,7 +1836,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
         *(u16 *)((u8 *)obj + 0x94) = obj->pos.z; /* PS1-layout */
     } else {
         obj->f00 = 0;
-        func_800318D8((u8 *)obj);
+        Pool_defer_class60_free((u8 *)obj);
     }
     if (*(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ & 0x02000000) {
         STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
@@ -1856,7 +1856,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
 
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(); when it is non-null: calls Stg_sprite_drop_set_end_fx_kind7(obj, fx) when f0F mask 1 is set, else Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
+/* fx = func_80031618(); when it is non-null: calls Stg_sprite_drop_set_end_fx_kind7(obj, fx) when f0F mask 1 is set, else Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then Pool_defer_class60_free(obj).
  * Slot 2 of the sprite drop's state table (by f08) D_8010A478. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
@@ -1874,7 +1874,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
     } else {
         obj->f00 = 0;
     }
-    func_800318D8((u8 *)obj);
+    Pool_defer_class60_free((u8 *)obj);
 }
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = obj->pos. */
@@ -2012,7 +2012,7 @@ void Stg_shot_init(StgRec *rec) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * If Contact_probe_and_damage(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
+ * If Contact_probe_and_damage(rec, 0) is nonzero or f7C is nonzero, frees the record (Pool_defer_class60_free when
  * f03 has mask 0x40, else Pool_defer_child_effect_free), calls Stg_shot_fx_spawn(rec, 1) and returns. Otherwise it
  * saves f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to +0x2C. If
  * f0B (post-decrement, so it drops even from 0) was nonzero, f1C, f20, f24 += (f44, f46, f48) <<
@@ -2025,7 +2025,7 @@ void Stg_update_aimed_shot(StgRec *r) {
 
     if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
         } else {
             Pool_defer_child_effect_free((u8 *)r);
         }
@@ -2052,7 +2052,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->fB0 = z;
     } else {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
             return;
         }
         Pool_defer_child_effect_free((u8 *)r);

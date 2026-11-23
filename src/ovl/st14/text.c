@@ -16,15 +16,15 @@ void func_80109E1C(StgRec *arg0);
 
 void St14_boss_enter_state_1(StgRec *arg0);
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 
 extern u8 D_801144F4[];
 extern u8 D_80114634[];
@@ -344,13 +344,13 @@ void func_8010098C(StgRec *ctl) {
 }
 
 void Scene_add_fade_step(s32);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
-/* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); func_8001D854(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
+/* When D_80098A72[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); func_8001D854(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100A54(StgRec *rec) {
     s32 step;
 
@@ -358,7 +358,7 @@ void func_80100A54(StgRec *rec) {
         step = rec->f05;
         switch (step) {
         case 0:
-            func_8003187C(PS1_P(u8, rec->f24));
+            Pool_defer_class40_free(PS1_P(u8, rec->f24));
             rec->f05 = rec->f05 + 1;
             break;
         case 1:

@@ -297,7 +297,7 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
 
 /* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
  * copies the 8 bytes at +0x310 of rec to its f38, then calls func_80047148(rec, &rec->pos) and
- * func_80031824(rec).
+ * Pool_defer_class20_free(rec).
  * Slot 4 of the interactive object's f08 table D_801155CC; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
@@ -308,13 +308,13 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         func_80047148(rec, &rec->pos);
-        func_80031824((u8 *)rec);
+        Pool_defer_class20_free((u8 *)rec);
     }
 }
 
-/* Calls func_80031824(rec). */
+/* Calls Pool_defer_class20_free(rec). */
 void func_80113AAC(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the

@@ -856,7 +856,7 @@ extern u32 D_801335A8[];
 
 /*
  * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table D_801335A8 (indexed by the byte at +0x08). When the byte at +0x03
- * is 0xFF it calls Stg_spawn_pass and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
+ * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
@@ -876,7 +876,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
 
     if (obj->f03 == 0xFF) {
         Stg_spawn_pass();
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
         return;
     }
     PS1_FN(StgFn, D_801335A8[obj->f08])(obj);
@@ -1703,9 +1703,9 @@ void MainGate_wait_finale_cue_21_countdown(StgFx *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80127380(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* The matrix at 0x18 of the record (PS1-layout): identity, scaled in x by the signed byte +0xE times 128 (y and z unscaled), turned about y by half a turn when the signed byte +0xD is not 0. */

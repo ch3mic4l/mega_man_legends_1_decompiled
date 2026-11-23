@@ -100,7 +100,7 @@ units:
       src/main/game_8002037C.c: {g: 0}
       # Shadow_queue_actor_unclamped..Stage_reset_low_work (the shadow-record queue) read the queue length D_800987D8 by lui/lw per access, and they have no $gp reference: D1 amendment 2026-10-18 (ninth), docs/compiler.md.
       src/main/game_8002C794.c: {g: 0}
-      # func_80031824, func_8003187C, func_800319F4 and func_80031A4C (and 3 more of the unit) reach their globals by lui/lw per access, which only -G0 produces: D1 amendment 2026-10-26 (thirteenth, user), docs/compiler.md.
+      # Pool_defer_class20_free, Pool_defer_class40_free, Pool_defer_classC0_free and Pool_defer_classE0_free (and 3 more of the unit) reach their globals by lui/lw per access, which only -G0 produces: D1 amendment 2026-10-26 (thirteenth, user), docs/compiler.md.
       src/main/game_80031618.c: {g: 0}
       # Title_draw_backdrop (the title backdrop) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its five AddPrims, which at -G32 cc1 keeps in a saved register ([] extern) or reaches through $gp (scalar): D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md.
       src/main/game_80013FB8.c: {g: 0}

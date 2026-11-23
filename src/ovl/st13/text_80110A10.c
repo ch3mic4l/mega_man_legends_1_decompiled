@@ -26,11 +26,11 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void func_800319F4(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 extern u8 D_8011607C[];
 extern u8 D_8011621C[];
 extern u8 D_80116264[];
@@ -429,7 +429,7 @@ void Stg_intro_step(StgRec *rec) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238U);
             pl->f00 |= 2;
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         break;
     }

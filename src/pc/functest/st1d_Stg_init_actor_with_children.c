@@ -84,14 +84,14 @@ static void run_case(void (*step)(StgRec *), u32 descriptors, u32 tail) {
     static const u8 masks[]={0,1,0x3F,0x40,0x41,0x80,0xFF};
     u8 saved[WIN],rows[RSIZE],resource[RESIZE]; u32 old_resource,v;
     FtGenHook *old=ft_gen_hook,*oldalloc=ft_hook_debris,*oldeffect=ft_hook_st08_hit;
-    FtFree *oldfree=ft_hook_func_80031824; FtPoolHook *oldpool=ft_hook_pool;
+    FtFree *oldfree=ft_hook_Pool_defer_class20_free; FtPoolHook *oldpool=ft_hook_pool;
     unsigned a,b,c,i;
     memcpy(saved,ps1ram+REC,WIN); memcpy(rows,ps1ram+rows_start,RSIZE); memcpy(resource,ps1ram+RESOURCE,RESIZE); memcpy(&old_resource,ps1ram+0x98844,4);
     for(i=0;i<RSIZE;i++) ps1ram[rows_start+i]=(u8)(i*43+(i>>4)*17);
     for(i=0;i<RESIZE;i++) ps1ram[RESOURCE+i]=(u8)(i*71+(i>>3));
     for(i=0;i<256;i++) { v=PS1_KSEG0_BASE+RESOURCE+0x1000+i*16; memcpy(ps1ram+RESOURCE+i*4,&v,4); }
     v=PS1_KSEG0_BASE+RESOURCE; memcpy(ps1ram+0x98844,&v,4);
-    ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_st08_hit=hook; ft_hook_func_80031824=release_owner; ft_hook_pool=release_child;
+    ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_st08_hit=hook; ft_hook_Pool_defer_class20_free=release_owner; ft_hook_pool=release_child;
     for(a=0;a<7;a++) for(b=0;b<5;b++) for(c=0;c<6;c++) for(fail_at=0;fail_at<5;fail_at++) for(effect_ok=0;effect_ok<2;effect_ok++) for(mode=0;mode<2;mode++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*43+a*13+b+c);
         ram=expected; expected[15]=masks[a]; expected[12]=indices[b]; expected[2]=(u8)(b*63); kind=(b*63+1)&255;
@@ -101,7 +101,7 @@ static void run_case(void (*step)(StgRec *), u32 descriptors, u32 tail) {
         step((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count && memcmp(expected,ps1ram+REC,WIN)==0);
     }
-    ft_gen_hook=old; ft_hook_debris=oldalloc; ft_hook_st08_hit=oldeffect; ft_hook_func_80031824=oldfree; ft_hook_pool=oldpool;
+    ft_gen_hook=old; ft_hook_debris=oldalloc; ft_hook_st08_hit=oldeffect; ft_hook_Pool_defer_class20_free=oldfree; ft_hook_pool=oldpool;
     memcpy(ps1ram+REC,saved,WIN); memcpy(ps1ram+rows_start,rows,RSIZE); memcpy(ps1ram+RESOURCE,resource,RESIZE); memcpy(ps1ram+0x98844,&old_resource,4);
 }
 

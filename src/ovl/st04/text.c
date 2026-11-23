@@ -28,9 +28,9 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u8 D_8010A570[];
 extern u8 D_8010A6F0[];
@@ -1210,9 +1210,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 D_8010C76C[];
@@ -2582,7 +2582,7 @@ extern u32 D_8010C980[];
 
 /* Per-frame step (D_8010C974[1]) of the scene-mark walker St04_init_scene_mark_walker sets up: it runs the walk mode
  * and releases the actor once the mode sets the arrival bit 0x0001 of f368. In detail: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and f36A =
- * rand(), then calls D_8010C980[f09](obj). When mask 0x0001 of f368 is set, calls func_80031824(obj), zeroes the
+ * rand(), then calls D_8010C980[f09](obj). When mask 0x0001 of f368 is set, calls Pool_defer_class20_free(obj), zeroes the
  * halfword over state and f0B and clears that mask. Then func_800322A8(obj, fAC, 0) if fAC differs from fAD, else
  * func_80032488(obj); func_8002C8CC(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; finally
  * func_80051B68(obj, 1, -1, 0x01000000). */
@@ -2597,7 +2597,7 @@ void St04_step_scene_mark_walker(StgRec *obj) {
     STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, D_8010C980[obj->f09])(obj);
     if (obj->f368 & 1) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->f368 = obj->f368 & 0xFFFE;
     }
@@ -2613,9 +2613,9 @@ void St04_step_scene_mark_walker(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0x01000000);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80104E08(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Actor callback D_8010C980[0]. Walk the actor to its stored scene mark,
@@ -2928,9 +2928,9 @@ void func_801055F0(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80105794(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Does nothing when state is 2 or more. In state 0 it advances state, clears fAC, sets f64 = |func_80031BEC(&pos,
@@ -3077,7 +3077,7 @@ void func_80106048(StgRec *arg0);
  * 20 to 23 wait on flags 0x612 and 0x614 or D_800987B0[0] == 0 and set flags 0x613 and 0x615; case 24 (flag 0x20)
  * turns f56 toward the point at +0xC4 and, once the turn is 0,
  * sets state 0x28 and f44 = 0x140, case 25 counts state down while stepping the animation, and case 26 calls
- * func_80031824(actor). */
+ * Pool_defer_class20_free(actor). */
 /* Run the north-gate actor's scripted camera and dialogue beats.
  * Respond to scene flags, then turn toward the stored point and walk away
  * when story flag 0x20 is set. */
@@ -3210,7 +3210,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         }
         break;
     case 26:
-        func_80031824((u8 *)actor);
+        Pool_defer_class20_free((u8 *)actor);
         break;
     }
 }

@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are slot numbers, mask bits and expected masks derived by hand. */
-/* Equivalence test of the FUNCTIONAL `func_800319F4` (src/main/game_80031618.c): frees a slot of the 16-slot pool at D_800A2D08 (0x24 bytes per slot): slot n =
- * (arg - D_800A2D08) / 0x24; the word D_80098818 gets the bit 0x80000000 >> n, then is ANDed with the word D_800987EC, and the slot's first byte is cleared (the asm,
- * func_800319F4.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
- * `fixtures` (slot, the two words, the slot's first byte, the expected D_80098818: written from the description above, not from the C); (2) `model()`, the asm's
+/* Equivalence test of the FUNCTIONAL `Pool_defer_classE0_free` (src/main/game_80031618.c): frees a slot of the 32-slot pool at D_800BF118 (0x50 bytes per slot): slot n =
+ * (arg - D_800BF118) / 0x50; the word D_80098A4C gets the bit 0x80000000 >> n, then is ANDed with the word D_800989CC, and the slot's first byte is cleared (the asm,
+ * Pool_defer_classE0_free.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
+ * `fixtures` (slot, the two words, the slot's first byte, the expected D_80098A4C: written from the description above, not from the C); (2) `model()`, the asm's
  * code with its registers over the same bytes (the multiply-by-reciprocal division of the asm replaced by its exact quotient, which is what the C and the asm
  * both compute for an offset that is a multiple of the slot size); for each row the model, the literal and the C must agree on the whole snapshot (the pool's
  * bytes, the four words of the two pools' masks, the byte), the literal being the complete expected image: the start snapshot with only the two changes the asm makes (a collateral
- * store control applies the same stray store to the model's and the C's result and requires the literal image to reject both), then seeded random cases with coverage asserts. Only slots 0..15 are covered: a pointer outside the
+ * store control applies the same stray store to the model's and the C's result and requires the literal image to reject both), then seeded random cases with coverage asserts. Only slots 0..31 are covered: a pointer outside the
  * pool shifts by a count of 32 or more (undefined in C, the low five bits on the PS1). Hand mutations of the C that this test fails are listed in the commit. */
 #include "functest.h"
 
@@ -15,12 +15,12 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800319F4(u8 *arg0);
-extern u8 D_800A2D08[];
+void Pool_defer_classE0_free(u8 *arg0);
+extern u8 D_800BF118[];
 extern u32 D_80098818[], D_800987EC[], D_80098A4C[], D_800989CC[];
 
 #define TOP (1u << 31)
-#define POOL_LEN (16u * 0x24u)
+#define POOL_LEN (32u * 0x50u)
 
 typedef struct {
     u8 pool[POOL_LEN];
@@ -32,14 +32,14 @@ static u32 *const wp[4] = {D_80098818, D_800987EC, D_80098A4C, D_800989CC};
 static void take(Snap *s) {
     int i;
 
-    memcpy(s->pool, D_800A2D08, POOL_LEN);
+    memcpy(s->pool, D_800BF118, POOL_LEN);
     for (i = 0; i < 4; i++)
         s->words[i] = wp[i][0];
 }
 static void put(const Snap *s) {
     int i;
 
-    memcpy(D_800A2D08, s->pool, POOL_LEN);
+    memcpy(D_800BF118, s->pool, POOL_LEN);
     for (i = 0; i < 4; i++)
         wp[i][0] = s->words[i];
 }
@@ -50,16 +50,16 @@ static void model(int n, u8 *arg0) {
     u32 v1, v0, a1;
 
     v1 = TOP >> ((n + model_broken) & 31);
-    v0 = D_80098818[0];
-    a1 = D_800987EC[0];
+    v0 = D_80098A4C[0];
+    a1 = D_800989CC[0];
     v0 |= v1;
-    D_80098818[0] = v0;
+    D_80098A4C[0] = v0;
     v0 &= a1;
-    D_80098818[0] = v0;
+    D_80098A4C[0] = v0;
     *arg0 = 0;
 }
 
-static u32 rng_state = 0x319f4u;
+static u32 rng_state = 0x31a4cu;
 static u32 rng(void) {
     rng_state ^= rng_state << 13;
     rng_state ^= rng_state >> 17;
@@ -94,7 +94,7 @@ typedef struct {
 static const Fx fixtures[] = {
     {0, 0x00000000u, 0xFFFFFFFFu, 0x55, TOP},
     {1, 0x00000000u, 0xFFFFFFFFu, 0x01, 0x40000000u},
-    {15, 0x00000000u, 0xFFFFFFFFu, 0xFF, 0x00010000u},
+    {31, 0x00000000u, 0xFFFFFFFFu, 0xFF, 0x00000001u},
     {3, 0x00000001u, 0xFFFFFFFFu, 0x07, 0x10000001u},
     {3, 0x10000000u, 0xFFFFFFFFu, 0x07, 0x10000000u},
     {2, TOP, 0x00000000u, 0x09, 0x00000000u},
@@ -108,32 +108,32 @@ static unsigned fails;
 
 static void run_one(const char *what, int n, const Snap *start, const u32 *want_free) {
     static Snap ms, cs, want, cm, cc;
-    u8 *arg = D_800A2D08 + (u32)n * 0x24u;
+    u8 *arg = D_800BF118 + (u32)n * 0x50u;
     const char *d;
 
     put(start);
     model(n, arg);
     take(&ms);
     put(start);
-    func_800319F4(arg);
+    Pool_defer_classE0_free(arg);
     take(&cs);
     d = same(&cs, &ms);
     if (d != NULL) {
-        fprintf(stderr, "func_800319F4 %s: C differs from the model in the %s\n", what, d);
+        fprintf(stderr, "Pool_defer_classE0_free %s: C differs from the model in the %s\n", what, d);
         fails++;
     }
     if (want_free != NULL) {
         /* the complete literal image: the initial snapshot with the two changes the asm makes (the free word, the slot's first byte), every other pool byte and mask
          * word as it was */
         want = *start;
-        want.words[0] = *want_free;
-        want.pool[(u32)n * 0x24u] = 0;
+        want.words[2] = *want_free;
+        want.pool[(u32)n * 0x50u] = 0;
         if ((d = same(&cs, &want)) != NULL) {
-            fprintf(stderr, "func_800319F4 %s: C differs from the literal image in the %s\n", what, d);
+            fprintf(stderr, "Pool_defer_classE0_free %s: C differs from the literal image in the %s\n", what, d);
             fails++;
         }
         if ((d = same(&ms, &want)) != NULL) {
-            fprintf(stderr, "func_800319F4 %s: model differs from the literal image in the %s\n", what, d);
+            fprintf(stderr, "Pool_defer_classE0_free %s: model differs from the literal image in the %s\n", what, d);
             fails++;
         }
         /* the collateral-store control: the same stray store (a byte of the next slot, a mask word) into both results: they agree with each other, the literal image must
@@ -141,25 +141,25 @@ static void run_one(const char *what, int n, const Snap *start, const u32 *want_
         if (same(&cs, &ms) == NULL) {
             cm = ms;
             cc = cs;
-            cm.pool[((u32)(n + 1) % 16u) * 0x24u + 5] ^= 0x5A;
-            cc.pool[((u32)(n + 1) % 16u) * 0x24u + 5] ^= 0x5A;
+            cm.pool[((u32)(n + 1) % 32u) * 0x50u + 5] ^= 0x5A;
+            cc.pool[((u32)(n + 1) % 32u) * 0x50u + 5] ^= 0x5A;
             if (same(&cm, &cc) != NULL || same(&cm, &want) == NULL || same(&cc, &want) == NULL) {
-                fprintf(stderr, "func_800319F4 %s: the collateral-store control (pool byte) was not rejected\n", what);
+                fprintf(stderr, "Pool_defer_classE0_free %s: the collateral-store control (pool byte) was not rejected\n", what);
                 fails++;
             }
             cm = ms;
             cc = cs;
-            cm.words[1] ^= 0x5A;
-            cc.words[1] ^= 0x5A;
+            cm.words[3] ^= 0x5A;
+            cc.words[3] ^= 0x5A;
             if (same(&cm, &cc) != NULL || same(&cm, &want) == NULL || same(&cc, &want) == NULL) {
-                fprintf(stderr, "func_800319F4 %s: the collateral-store control (mask word) was not rejected\n", what);
+                fprintf(stderr, "Pool_defer_classE0_free %s: the collateral-store control (mask word) was not rejected\n", what);
                 fails++;
             }
         }
     }
 }
 
-void functest_func_800319F4(void) {
+void functest_Pool_defer_classE0_free(void) {
     static Snap st;
     int i, k;
     unsigned already = 0, cleared = 0, bit_in = 0;
@@ -168,10 +168,10 @@ void functest_func_800319F4(void) {
         const Fx *x = &fixtures[i];
 
         memset(st.pool, 0xA5, POOL_LEN);
-        st.pool[(u32)x->n * 0x24u] = x->first;
+        st.pool[(u32)x->n * 0x50u] = x->first;
         st.words[0] = st.words[1] = st.words[2] = st.words[3] = 0x13572468u;
-        st.words[0] = x->free_in;
-        st.words[1] = x->and_in;
+        st.words[2] = x->free_in;
+        st.words[3] = x->and_in;
         run_one("fixture", x->n, &st, &x->free_out);
     }
     /* control: a broken model must make the fixture runner fail on the literal rows */
@@ -181,15 +181,15 @@ void functest_func_800319F4(void) {
         model_broken = 1;
         memset(st.pool, 0xA5, POOL_LEN);
         st.words[0] = st.words[1] = st.words[2] = st.words[3] = 0;
-        st.words[0] = 0;
-        st.words[1] = 0xFFFFFFFFu;
+        st.words[2] = 0;
+        st.words[3] = 0xFFFFFFFFu;
         run_one("model-only control", 1, &st, &fixtures[1].free_out);
         model_broken = 0;
         FT_CHECK(fails > before); /* both reports of the row (model != C, and model != literal) are expected */
         fails = before;
     }
     for (k = 0; k < 20000; k++) {
-        int n = (int)(rng() % 16u);
+        int n = (int)(rng() % 32u);
         u32 fm = rng(), am = rng();
         u32 bit = TOP >> n;
 
@@ -211,8 +211,8 @@ void functest_func_800319F4(void) {
             am |= bit;
             break;
         }
-        st.words[0] = fm;
-        st.words[1] = am;
+        st.words[2] = fm;
+        st.words[3] = am;
         already += (fm & bit) != 0;
         cleared += (am & bit) == 0;
         bit_in += (fm & ~am) != 0;

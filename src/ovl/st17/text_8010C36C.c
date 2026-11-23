@@ -29,7 +29,7 @@ void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
@@ -1048,7 +1048,7 @@ typedef struct {
 } StgFxPair;
 void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair);
 
-void func_800318D8(u8 *);
+void Pool_defer_class60_free(u8 *);
 
 /* Waits for either linked effect to start, then releases the pair and waits 0x5A ticks.
  * Bobs the actor and any live links together using D_800BBCF8. */
@@ -1121,11 +1121,11 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
         if ((owner->f14 & 0x100) && (owner->f1A & 0x3F) == 0) {
             effect = PS1_P(StgRec, owner->f04);
             if (effect != NULL) {
-                func_800318D8((u8 *)effect);
+                Pool_defer_class60_free((u8 *)effect);
             }
             effect = PS1_P(StgRec, owner->f08);
             if (effect != NULL) {
-                func_800318D8((u8 *)effect);
+                Pool_defer_class60_free((u8 *)effect);
             }
             owner->f14 = owner->f14 | 1;
         }
@@ -2218,7 +2218,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         }
         if (proj->fC4 & *(u32 *)(D_8011BFB0 + proj->f03 * 0x2C)) {
             PS1_FN(StgFn, D_8011C0D0[D_8011BFA8[proj->f03 * 0x2C]])(proj);
-            func_800318D8((u8 *)proj);
+            Pool_defer_class60_free((u8 *)proj);
         }
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
@@ -2269,7 +2269,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     } else {
 done:
         PS1_FN(StgFn, D_8011C0D0[D_8011BFA8[proj->f03 * 0x2C]])(proj);
-        func_800318D8((u8 *)proj);
+        Pool_defer_class60_free((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
@@ -2483,7 +2483,7 @@ extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
  * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
- * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
+ * negative, else ends (Pool_defer_class60_free). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
  * func_80049C24, then func_80037738 when f0F lacks mask 0x04.
  * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
 void Stg_sprite_drop_step(StgRec *r) {
@@ -2524,7 +2524,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         *(u16 *)&r->f94 = r->pos.z;
     } else {
         r->f00 = 0;
-        func_800318D8((u8 *)r);
+        Pool_defer_class60_free((u8 *)r);
     }
     if (*(u32 *)((u8 *)r + 0xBC) & 0x02000000) { /* PS1-layout */
         *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
@@ -2547,7 +2547,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 
 /* Allocates a record with func_80031618; when it is non-NULL calls Stg_sprite_drop_set_end_fx_kind7(rec, fx) if the
  * mask 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). Sets f00 = 0 in every case, then calls
- * func_800318D8 on the record.
+ * Pool_defer_class60_free on the record.
  * Slot 2 of the sprite drop's state table (by f08) D_8011C104. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
@@ -2565,7 +2565,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
     } else {
         obj->f00 = 0;
     }
-    func_800318D8((u8 *)obj);
+    Pool_defer_class60_free((u8 *)obj);
 }
 
 /* Sets fx's kind = 7, f2 = 0x80, f3 = 0x42 and f38 = obj's pos. */
@@ -2677,7 +2677,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * When hit is nonzero or the mask 0x02000000 of f9C is set: f0B = 0x18, fCC = 0, f08++,
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
- * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls func_800318D8; else calls
+ * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls Pool_defer_class60_free; else calls
  * Math_steer_direction(&dir, Stg_unit_dir_to_player's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
  * +0xA4, sets f44, f46, f48 to (dir.vx * 0x19) >> 2, (dir.vy * 0x19) >> 2, (dir.vz * 0x19) >> 2,
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
@@ -2721,7 +2721,7 @@ void Stg_homing_orb_fly(StgRec *r) {
     left = r->f0B - 1;
     r->f0B = left;
     if (left == 0) {
-        func_800318D8((u8 *)r);
+        Pool_defer_class60_free((u8 *)r);
     } else {
         Stg_unit_dir_to_player(&from, r);
         Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
@@ -2753,7 +2753,7 @@ void Stg_homing_orb_fly(StgRec *r) {
 
 void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
- * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
+ * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks Pool_defer_class60_free
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
  * Slot 3 of the homing orb's f08 table D_8011C128: fades its colour word over four steps, then frees the record or steps on by f0B. */
@@ -2771,7 +2771,7 @@ void Stg_homing_orb_fade(StgRec *obj) {
     }
     obj->fCC = obj->fCC + 1;
     if (obj->f0B == 0) {
-        func_800318D8((u8 *)obj);
+        Pool_defer_class60_free((u8 *)obj);
     } else {
         Stg_ring_rows_emit_fade((u8 *)obj);
     }
@@ -3147,7 +3147,7 @@ void St17_finish_kind_07_drift_motion(StgRec *actor, s32 *unused) {
         actor->f09 = actor->f09 + 1;
         return;
     case 1:
-        func_800318D8((u8 *)actor);
+        Pool_defer_class60_free((u8 *)actor);
         return;
     }
 }
@@ -3503,12 +3503,12 @@ void Stg_shot_init(StgRec *r) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When Contact_probe_and_damage(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
+ * When Contact_probe_and_damage(r, 0) is nonzero or f7C is nonzero: calls Pool_defer_class60_free(r) if f03 has the mask
  * 0x40, else Pool_defer_child_effect_free(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
  * f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to the StgPos at +0x2C, then
  * post-decrements f0B. When its old value was nonzero, adds f44, f46 and f48 (sign-extended,
  * shifted left by 8) to f1C, f20 and f24, copies their high halfwords to pos.x, pos.y and pos.z and
- * to fAC, fAE and fB0, and calls Stg_near_obj_register(r). When it was 0, calls func_800318D8(r) if
+ * to fAC, fAE and fB0, and calls Stg_near_obj_register(r). When it was 0, calls Pool_defer_class60_free(r) if
  * f03 has the mask 0x40, else Pool_defer_child_effect_free(r), and returns. */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
@@ -3517,7 +3517,7 @@ void Stg_update_aimed_shot(StgRec *r) {
 
     if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
         } else {
             Pool_defer_child_effect_free((u8 *)r);
         }
@@ -3544,7 +3544,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->fB0 = z;
     } else {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
             return;
         }
         Pool_defer_child_effect_free((u8 *)r);
@@ -4263,7 +4263,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* Sets script and entry to D_8011C478[script_id] (byte +3), entry_ticks to the byte at +2 of that
  * entry, ticks_shown to 0 and cur_image to the address D_800AD168 + 2 * (byte +0 + (byte +1 << 8))
- * of the script's first entry. Calls func_800319F4(h) when Stg_anim_advance returns nonzero; always
+ * of the script's first entry. Calls Pool_defer_classC0_free(h) when Stg_anim_advance returns nonzero; always
  * sets f08 = 1. */
 void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->script = ((StgAnim *)h)->entry = D_8011C478[((StgAnim *)h)->script_id];
@@ -4271,7 +4271,7 @@ void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->ticks_shown = 0;
     ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->lo + ((u32)PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)h) != 0) {
-        func_800319F4((u8 *)h);
+        Pool_defer_classC0_free((u8 *)h);
     }
     ((StgAnim *)h)->f08 = 1;
 }
@@ -4279,12 +4279,12 @@ void Stg_anim_start(StgRec *h) {
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
  * Increments f0D; when f0C < f0D (both signed), calls Stg_anim_advance and, when it returns nonzero,
- * func_800319F4. Always then calls Stg_anim_palette_step. */
+ * Pool_defer_classC0_free. Always then calls Stg_anim_palette_step. */
 void Stg_anim_update(StgRec *obj) {
     obj->f0D++;
     if (obj->f0C < obj->f0D) {
         if (Stg_anim_advance((StgAnim *)obj)) {
-            func_800319F4((u8 *)obj);
+            Pool_defer_classC0_free((u8 *)obj);
         }
     }
     Stg_anim_palette_step((StgAnim *)obj);
@@ -4363,7 +4363,7 @@ extern u32 D_8011C590[];
 /* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls Pool_take_classC0_object(); when
  * it returns non-NULL sets f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1 and f1C =
  * func_8003AC24(D_8011C590[i + base]), and copies the mask 0x20 of f06 from obj into the new
- * record's f06 only when obj's f06 has it. After the loop calls func_800319F4(obj). */
+ * record's f06 only when obj's f06 has it. After the loop calls Pool_defer_classC0_free(obj). */
 void func_8011475C(StgRec *obj) {
     StgFxNode *fx;
     s32 i;
@@ -4387,7 +4387,7 @@ void func_8011475C(StgRec *obj) {
             }
         }
     }
-    func_800319F4((u8 *)obj);
+    Pool_defer_classC0_free((u8 *)obj);
 }
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -4673,9 +4673,9 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80115014(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }
 
 s32 func_80042238(u8 *);

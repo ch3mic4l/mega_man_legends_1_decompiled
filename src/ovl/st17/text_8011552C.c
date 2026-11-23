@@ -21,7 +21,7 @@ void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
@@ -872,7 +872,7 @@ void func_8011696C(StgFx *st) {
 }
 
 /* Walks the 12-byte records from STAGE_IDX + 0x10 while the word at +4 is nonzero: the halfword at
- * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and func_800319F4(rec). */
+ * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and Pool_defer_classC0_free(rec). */
 void St17_undo_record_scroll_and_free(StgFx *fx) {
     u16 *dec = D_800C1C86; /* matching form: the pointer keeps the address of D_800C1C86 in a register across the loop */
     u32 rec; /* PS1 address of a 12-byte record: a halfword at +0, an address word at +4 (0 ends the walk) */
@@ -888,7 +888,7 @@ void St17_undo_record_scroll_and_free(StgFx *fx) {
         rec += 0xC;
     }
     D_800C1C86[0] = 0;
-    func_800319F4((u8 *)fx);
+    Pool_defer_classC0_free((u8 *)fx);
 }
 
 extern u32 D_80121230[];
@@ -1135,12 +1135,12 @@ void St17_cue_00_set_link_f0C_modes_on_ticks(StgRec *obj) {
 void Stg_select_script_pair(s32 arg0);
 void func_80117B08(u8 *);
 void St17_request_entry_2arg(s32 arg0, s32 arg1);
-void func_8003187C(u8 *rec);
-void func_80031824(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
+void Pool_defer_class20_free(u8 *arg0);
 
 /* Switch on f10. Case 0 calls St17_request_entry_2arg(0, 1). Case 1 sets D_800BBAC8[0] = 0, calls
- * St17_copy_title_record_entry(5, 0), sets D_800BBA90 = 3 and D_800BBABF = 6, calls func_80031824 on the object
- * at f24 and func_8003187C on the one at f28, then sets the player (f448 = 0x80, saved position,
+ * St17_copy_title_record_entry(5, 0), sets D_800BBA90 = 3 and D_800BBABF = 6, calls Pool_defer_class20_free on the object
+ * at f24 and Pool_defer_class40_free on the one at f28, then sets the player (f448 = 0x80, saved position,
  * fix and rotation words, f00 |= 2) and calls Stg_select_script_pair(0). Cases 0xF and 0x1E call
  * Stg_select_script_pair(1), case 0x32 Stg_select_script_pair(2), case 0x46 Stg_select_script_pair(0). After the switch,
  * always func_80117B08(player). */
@@ -1157,8 +1157,8 @@ void St17_cue_01_place_player_and_select_scripts(StgRec *obj) {
         D_800BBA90 = 3;
         D_800BBABF = 6;
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_06_request_entry_1_with_jitter */
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
-        func_8003187C(PS1_P(u8, obj->f28));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
+        Pool_defer_class40_free(PS1_P(u8, obj->f28));
         pl->f448 = 0x80;
         pl->savedPos.x = -0x1A4;
         pl->savedPos.y = 0x14;
@@ -1217,14 +1217,14 @@ void St17_cue_02_01_reset_linked_actor(StgRec *controller) {
 extern s8 D_800BBAF7;
 extern u8 D_801212DC[];
 
-/* When f10 == 0: St17_copy_title_record_entry(1, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the
+/* When f10 == 0: St17_copy_title_record_entry(1, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 6, Pool_defer_class40_free on the
  * object at f24, func_8001EAE8(D_801212DC), St17_request_entry_2arg(0, 3). */
 void St17_cue_03_copy_title_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(1, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
-        func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
+        Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_801212DC);
         St17_request_entry_2arg(0, 3);
     }
@@ -1247,7 +1247,7 @@ void St17_cue_04_request_entry_2(StgRec *controller) {
  * before requesting entry 3 on the first tick. */
 void St17_cue_05_00_release_link_and_request_entry_3(StgRec *controller) {
     if (controller->f10 == 0) {
-        func_8003187C(PS1_P(u8, controller->f24));
+        Pool_defer_class40_free(PS1_P(u8, controller->f24));
         *PS1_P(u8, controller->f28) |= 2;
         St17_request_entry_2arg(0, 3);
     }
@@ -1260,7 +1260,7 @@ void St17_cue_05_01_copy_title_and_release_link(StgRec *controller) {
         D_800BBA90 = 0;
         St17_copy_title_record_entry(2, 1);
         D_800BBAC8[0] = 3;
-        func_80031824(PS1_P(u8, controller->f28));
+        Pool_defer_class20_free(PS1_P(u8, controller->f28));
         func_8001EAE8(D_8012123C);
     }
 }
@@ -1270,7 +1270,7 @@ extern u8 D_801212F0[];
 extern s16 D_80121978[4];
 
 /* Switch on f10. Case 0 sets D_800BBAC8[0] = 0, calls St17_copy_title_record_entry(3, 0), sets D_800BBA90 = 3 and
- * D_800BBABF = 6, calls func_80031824 on the object at f24, func_8001EAE8 on D_801212F0 and
+ * D_800BBABF = 6, calls Pool_defer_class20_free on the object at f24, func_8001EAE8 on D_801212F0 and
  * D_801212F0 + 0x14, and St17_request_entry_2arg(0, 1). Case 0x1E does f06 += 1; case 0x50 sets f06 = 0 and
  * D_800BC7D4 = 0. After the switch, whenever f06 != 0, D_800BC7D4 = the s16 D_80121978[(scratchpad
  * halfword at +0x2) & 3] shifted left 16. */
@@ -1282,7 +1282,7 @@ void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
         D_800BBA90 = 3;
         D_800BBABF = 6;
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_801212F0);
         func_8001EAE8(D_801212F0 + 0x14);
         St17_request_entry_2arg(0, 1);
@@ -1302,7 +1302,7 @@ void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
 
 
 /* When f10 == 0: St17_copy_title_record_entry(0xC, 0), St17_copy_title_record_entry(6, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 2,
- * func_8003187C on the object at f24, func_80031824 on the one at f28, func_8001EAE8(D_8012123C),
+ * Pool_defer_class40_free on the object at f24, Pool_defer_class20_free on the one at f28, func_8001EAE8(D_8012123C),
  * St17_request_entry_2arg(0, 3). */
 void St17_cue_07_copy_titles_release_links_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
@@ -1311,21 +1311,21 @@ void St17_cue_07_copy_titles_release_links_request_entry_3(StgRec *obj) {
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 2;
         /* matching form: obj->f24 here hoists the load above the second byte store */
-        func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
-        func_80031824(PS1_P(u8, obj->f28));
+        Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
+        Pool_defer_class20_free(PS1_P(u8, obj->f28));
         func_8001EAE8(D_8012123C);
         St17_request_entry_2arg(0, 3);
     }
 }
 
-/* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, func_80031824 on the object at f24,
+/* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, Pool_defer_class20_free on the object at f24,
  * func_8001EAE8(D_80121278), St17_request_entry_2arg(0, 2). */
 void St17_cue_08_release_link_spawn_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
         /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_80121278);
         St17_request_entry_2arg(0, 2);
     }
@@ -1334,7 +1334,7 @@ void St17_cue_08_release_link_spawn_and_request_entry_2(StgRec *obj) {
 extern u8 D_80121250[];
 
 /* When f10 == 0: St17_copy_title_record_entry(0xD, 0), D_800BBA90 = 3, St17_copy_title_record_entry(7, 1), D_800BBAC8[0] = 3,
- * D_800BBAF7 = 2, func_8003187C on the object at f24, func_8001EAE8(D_80121250), St17_request_entry_2arg(0,
+ * D_800BBAF7 = 2, Pool_defer_class40_free on the object at f24, func_8001EAE8(D_80121250), St17_request_entry_2arg(0,
  * 3). */
 void St17_cue_09_copy_titles_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
@@ -1343,14 +1343,14 @@ void St17_cue_09_copy_titles_release_link_request_entry_3(StgRec *obj) {
         St17_copy_title_record_entry(7, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 2;
-        func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
+        Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_80121250);
         St17_request_entry_2arg(0, 3);
     }
 }
 
 /* When f10 == 0: St17_copy_title_record_entry(8, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(9, 1),
- * D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the object at f28,
+ * D_800BBAC8[0] = 3, D_800BBAF7 = 6, Pool_defer_class40_free on the object at f28,
  * func_8001EAE8(D_8012123C). Separately, when f10 == 0x7C, D_800BBABF = 6. */
 void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
     if (obj->f10 == 0) {
@@ -1361,7 +1361,7 @@ void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         /* the raw word read keeps the load after the stores (obj->f28 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
-        func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x28) /* PS1-layout */));
+        Pool_defer_class40_free(PS1_P(u8, *(u32 *)((u8 *)obj + 0x28) /* PS1-layout */));
         func_8001EAE8(D_8012123C);
     }
     if (obj->f10 == 0x7C) {
@@ -1404,7 +1404,7 @@ void St17_cue_0A_02_start_linked_actor(StgRec *scene) {
 }
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, the record at f28 gets f09 = 4 and state = 0,
- * and func_80031824 is called on the object at f24. */
+ * and Pool_defer_class20_free is called on the object at f24. */
 void St17_cue_0A_03_set_link_state_4_and_release(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
@@ -1412,15 +1412,15 @@ void St17_cue_0A_03_set_link_state_4_and_release(StgRec *obj) {
         /* the f28 word is read through a plain pointer, not `obj->f28`: as a struct field cc1 hoists the load above the two global stores */
         PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x28) /* PS1-layout */)->f09 = 4;
         PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x28) /* PS1-layout */)->state = 0;
-        func_80031824(PS1_P(u8, obj->f24));
+        Pool_defer_class20_free(PS1_P(u8, obj->f24));
     }
 }
 
-/* When f10 == 0: func_8003187C on the object at f28, func_8001EAE8 on D_80121278 plus 0, 0x14,
+/* When f10 == 0: Pool_defer_class40_free on the object at f28, func_8001EAE8 on D_80121278 plus 0, 0x14,
  * 0x28, 0x3C and 0x50, then St17_request_entry_2arg(0, 2). */
 void St17_cue_0B_00_spawn_five_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_8003187C(PS1_P(u8, obj->f28));
+        Pool_defer_class40_free(PS1_P(u8, obj->f28));
         func_8001EAE8(D_80121278);
         func_8001EAE8(D_80121278 + 0x14);
         func_8001EAE8(D_80121278 + 0x28);
@@ -1430,16 +1430,16 @@ void St17_cue_0B_00_spawn_five_and_request_entry_2(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: func_80031824 on the objects at f28, f2C, f30 and f34, and the record at f24 gets
+/* When f10 == 0: Pool_defer_class20_free on the objects at f28, f2C, f30 and f34, and the record at f24 gets
  * f09 = 6 and f0D += 1. */
 void St17_cue_0B_01_release_links_and_step_linked_actor(StgRec *obj) {
     StgRec *linked_obj;
 
     if (obj->f10 == 0) {
-        func_80031824(PS1_P(u8, obj->f28));
-        func_80031824(PS1_P(u8, obj->f2C));
-        func_80031824(PS1_P(u8, obj->f30));
-        func_80031824(PS1_P(u8, obj->f34));
+        Pool_defer_class20_free(PS1_P(u8, obj->f28));
+        Pool_defer_class20_free(PS1_P(u8, obj->f2C));
+        Pool_defer_class20_free(PS1_P(u8, obj->f30));
+        Pool_defer_class20_free(PS1_P(u8, obj->f34));
         linked_obj = PS1_P(StgRec, obj->f24);
         linked_obj->f09 = 6;
         linked_obj->f0D = linked_obj->f0D + 1;
@@ -1916,8 +1916,8 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
         PS1_P(u8, scene->f28)[8] = 4; /* PS1-layout */
         linked = PS1_P(u8, scene->f24);
         *linked |= 2;
-        func_8003187C(PS1_P(u8, scene->f2C));
-        func_80031824(PS1_P(u8, scene->f30));
+        Pool_defer_class40_free(PS1_P(u8, scene->f2C));
+        Pool_defer_class20_free(PS1_P(u8, scene->f30));
         scene->f2C = 0;
         scene->f30 = 0;
         St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 3);
@@ -1958,7 +1958,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
 extern u8 D_80121A94[];
 
 /* When f10 == 1: f05 = 4, state &= 0x7F, the player's f00 and byte 0 of the f28 object each &= ~2,
- * func_8003187C on the f24 object, func_8001EAE8(D_80121A94), St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2). */
+ * Pool_defer_class40_free on the f24 object, func_8001EAE8(D_80121A94), St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2). */
 void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     PL_WORK *pl;
     u8 *linked_bytes;
@@ -1971,7 +1971,7 @@ void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
         pl->f00 &= mask;
         linked_bytes = PS1_P(u8, obj->f28);
         *linked_bytes &= mask;
-        func_8003187C(PS1_P(u8, obj->f24));
+        Pool_defer_class40_free(PS1_P(u8, obj->f24));
         func_8001EAE8(D_80121A94);
         St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2);
     }
@@ -1990,10 +1990,10 @@ void func_801188C0(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: func_8003187C on the object whose address is the word at f38. */
+/* When f10 == 0: Pool_defer_class40_free on the object whose address is the word at f38. */
 void St17_cue_timeline_03_release_link_f38(StgRec *obj) {
     if (obj->f10 == 0) {
-        func_8003187C(PS1_P(u8, *(u32 *)&obj->f38));
+        Pool_defer_class40_free(PS1_P(u8, *(u32 *)&obj->f38));
     }
 }
 
@@ -2385,7 +2385,7 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
 }
 
 /* When f10 == 0: the player's f00 |= 2; byte 0 of the f24 object |= 2 and its byte +8 += 1; byte 0
- * of the f28 object |= 2; func_8003187C on the f2C object, func_80031824 on the f30 object; f2C
+ * of the f28 object |= 2; Pool_defer_class40_free on the f2C object, Pool_defer_class20_free on the f30 object; f2C
  * and f30 = 0; St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3). */
 void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
     u8 *obj;
@@ -2405,8 +2405,8 @@ void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
         obj[8] = count; /* PS1-layout */
         other = PS1_P(u8, record->f28);
         other[0] |= 2; /* PS1-layout */
-        func_8003187C(PS1_P(u8, record->f2C));
-        func_80031824(PS1_P(u8, record->f30));
+        Pool_defer_class40_free(PS1_P(u8, record->f2C));
+        Pool_defer_class20_free(PS1_P(u8, record->f30));
         record->f2C = 0;
         record->f30 = 0;
         St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3);

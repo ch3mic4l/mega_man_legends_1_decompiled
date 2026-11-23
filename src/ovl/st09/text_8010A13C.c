@@ -34,10 +34,10 @@ void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -374,7 +374,7 @@ void Stg_interactive_object_spawn_three(u8 *h) {
 
 void func_80047148(void *, void *);
 
-/* Creates an effect record with func_80031618; when it exists: kind = 5, f2 = 0x80, f3 = 0, f38 = the position at +0x310 of this record; func_80047148 (record, pos); func_80031824 on this record.
+/* Creates an effect record with func_80031618; when it exists: kind = 5, f2 = 0x80, f3 = 0, f38 = the position at +0x310 of this record; func_80047148 (record, pos); Pool_defer_class20_free on this record.
  * Slot 4 of the interactive object's f08 table D_8011DFC4; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
@@ -386,13 +386,13 @@ void Stg_interactive_object_destroy(u8 *h) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         func_80047148(rec, &rec->pos);
-        func_80031824((u8 *)rec);
+        Pool_defer_class20_free((u8 *)rec);
     }
 }
 
-/* Handler: func_80031824 on the record. */
+/* Handler: Pool_defer_class20_free on the record. */
 void func_8010A9B0(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
@@ -843,9 +843,9 @@ void Stg_actor_variant_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B998(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 extern s8 Game_stage;
@@ -2361,9 +2361,9 @@ void Stg_actor_start_back_off(StgRec *r) {
     r->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010E460(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 D_8011E0F0[];
@@ -3079,11 +3079,11 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
 }
 
 /* Mode 7 of the ground object (after func_8010F1B8's defeat): func_80047148 (record, record + 0x180), then hands
- * the record back to its pool (func_80031824, the deferred release). */
+ * the record back to its pool (Pool_defer_class20_free, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
     u8 *raw = (u8 *)rec;
     func_80047148(raw, raw + 0x180); /* PS1-layout */
-    func_80031824(raw);
+    Pool_defer_class20_free(raw);
 }
 
 /* The same function as st13's Stg_enemy_hit_step (identical asm: tools/families.py). */
@@ -3258,7 +3258,7 @@ extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
- * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+ * take it lets the first go: Pool_defer_class40_free, Pool_defer_class60_free), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st00. */
 void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -3277,7 +3277,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
         PS1_P(StgRec, grp->link34)->f0E = 0x40;
         PS1_P(StgRec, grp->link34)->f0F = 1;
     } else {
-        func_8003187C((u8 *)obj);
+        Pool_defer_class40_free((u8 *)obj);
     }
     child = func_80031518();
     grp->link38 = PS1_A(child);
@@ -3294,8 +3294,8 @@ void Stg_two_child_actor_init(StgRec *obj) {
             PS1_P(StgRec, grp->link38)->f0E = 0;
         }
     } else {
-        func_8003187C((u8 *)obj);
-        func_800318D8(PS1_P(u8, grp->link34));
+        Pool_defer_class40_free((u8 *)obj);
+        Pool_defer_class60_free(PS1_P(u8, grp->link34));
     }
     obj->f54 = 0;
     obj->f58 = 0;
@@ -3467,12 +3467,12 @@ void Stg_two_child_actor_step(StgRec *r) {
 }
 
 
-/* Entry 2 of the two-child actor's mode table: returns the actor (func_8003187C) and its two linked child records
- * (func_800318D8) to their pools. Also in st00. */
+/* Entry 2 of the two-child actor's mode table: returns the actor (Pool_defer_class40_free) and its two linked child records
+ * (Pool_defer_class60_free) to their pools. Also in st00. */
 void Stg_two_child_actor_release(StgRec *r) {
-    func_8003187C((u8 *)r);
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
+    Pool_defer_class40_free((u8 *)r);
+    Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
+    Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
 }
 
 /* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit

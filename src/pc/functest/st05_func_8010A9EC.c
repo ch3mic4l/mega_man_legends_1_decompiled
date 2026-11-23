@@ -7,13 +7,13 @@
  *   - the handler D_80130AB8[the byte O+9] (a word of code addresses) runs with O;
  *   - when the halfword S+0 has bit 0 (read after the handler): the byte O+9 is read again, and 4 is stored in it when it is below 3 or equal to 4 (an unsigned byte: the `bltz` never branches);
  *     then the halfword O+0xA = 0 and S+0 &= 0xFFFE;
- *   - when the halfword S+0x36 is 0, the word O+0x80 is above 0x800000 (unsigned) and bit 7 of the byte O+6 is clear: func_80031824(O);
+ *   - when the halfword S+0x36 is 0, the word O+0x80 is above 0x800000 (unsigned) and bit 7 of the byte O+6 is clear: Pool_defer_class20_free(O);
  *   - the signed halfword S+0xA, when nonzero, loses 1; the halfword S+0x36, when nonzero, loses 1;
  *   - with a = the byte O+0xAC (read now) and the byte O+0xAD: equal: func_80032488(O), else func_800322A8(O, a, 0);
  *   - the byte O+0 & 2: func_8002C8CC(O, 0x30, 0x200, 0);
  *   - the byte O+0 & 1 and the halfword S+0 & 2: 8 bytes O+0x14 -> S+0xC, the halfword S+0xE loses 0x28, func_800341BC(S+0xC, 0x28, 0, 0x8000, the byte O+1, S+0x14, 0x4000000, 0x800000, 0x80).
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, func_800341BC's own `ft_hook_func_800341BC`, func_80031824's `ft_hook_func_80031824`, the handlers through a private R4
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, func_800341BC's own `ft_hook_func_800341BC`, Pool_defer_class20_free's `ft_hook_Pool_defer_class20_free`, the handlers through a private R4
  * table; test doubles of pc_functest only; Stg_actor_shadow_take_hit is asm and has a strong stand-in in wraps.c). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it
  * points to; the fourth argument of func_8002C8CC rides in the upper half of the third) and a snapshot of the record, then applies the case's scripted effect (a byte stored into the record after the n-th call
  * of a callee: "the callee changed this byte") and returns the case's scripted value (rand). Nothing else is written by a double.
@@ -249,13 +249,13 @@ static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 static void install(void) {
     ft_gen_hook = gen;
     ft_hook_func_800341BC = h41bc;
-    ft_hook_func_80031824 = hfree;
+    ft_hook_Pool_defer_class20_free = hfree;
     pc_r4_install(&r4_t);
 }
 static void uninstall(void) {
     ft_gen_hook = NULL;
     ft_hook_func_800341BC = NULL;
-    ft_hook_func_80031824 = NULL;
+    ft_hook_Pool_defer_class20_free = NULL;
     pc_r4_install(NULL);
 }
 
@@ -730,7 +730,7 @@ static void literal_rows(void) {
     st(&l, 9, 1, 4);
     check_case(&l.cs, 1, &l);
 
-    /* E: +0x36 is 0, +0x80 is 0x800001 and bit 7 of +6 is clear: func_80031824(rec) before the animation call; S+0xA 1 -> 0 */
+    /* E: +0x36 is 0, +0x80 is 0x800001 and bit 7 of +6 is clear: Pool_defer_class20_free(rec) before the animation call; S+0xA 1 -> 0 */
     row_start(&l, "E freed", 2, 3, 0, 0, 0x7F, 0x800001u, 0x0000, 0, 1, 0x00010002);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 2, C0, 0, 0);
@@ -822,7 +822,7 @@ void functest_st05_St05_actor_shadow_step(void) {
         memcpy(base_ram + i, &w, 4);
     }
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_800341BC == NULL && ft_hook_func_80031824 == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_800341BC == NULL && ft_hook_Pool_defer_class20_free == NULL);
     printf("St05_actor_shadow_step: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_NO_AD; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

@@ -32,9 +32,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_80114350[];
 extern u8 D_801144E4[];
 extern u8 D_801144E8[];
@@ -473,7 +473,7 @@ void Stg_intro_step(StgRec *rec) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238U);
             pl->f00 |= 2;
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         break;
     }
@@ -945,9 +945,9 @@ void func_8011006C(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80110128(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 extern u8 D_80117200[];
@@ -1147,9 +1147,9 @@ void func_801106B8(StgRec *rec) {
     }
 }
 
-/* D_80117254 handler: passes the record to func_800318D8. */
+/* D_80117254 handler: passes the record to Pool_defer_class60_free. */
 void func_80110768(StgRec *rec) { /* D_80117254 entry: called through StgFn */
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* State 0: state = 1, the halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, falls into state 1. State 1: the halfword at +0xC0 is decremented; once it is negative,
@@ -1425,9 +1425,9 @@ void Stg_route_actor_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80111050(u8 *rec) {
-    func_800318D8(rec);
+    Pool_defer_class60_free(rec);
 }
 
 void Fade_start_task(u32);

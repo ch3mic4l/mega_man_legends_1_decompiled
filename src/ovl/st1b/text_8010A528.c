@@ -350,9 +350,9 @@ void Stg_facing_actor_select_request(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010AF7C(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */
@@ -618,7 +618,7 @@ void Stg_variant_state_dispatch(ObjHdr *h) {
     PS1_FN(StgFn, handlers[obj->f08])(obj);
 }
 
-/* f20 = func_8003AC24(D_80113BF0[f03]). If f20 == 0: func_800319F4(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in D_80113CAC[f0C]; f08++. */
+/* f20 = func_8003AC24(D_80113BF0[f03]). If f20 == 0: Pool_defer_classC0_free(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in D_80113CAC[f0C]; f08++. */
 void func_8010B8E8(StgRec *obj) {
     s32 result;
     u8 *p;
@@ -626,7 +626,7 @@ void func_8010B8E8(StgRec *obj) {
     result = func_8003AC24(D_80113BF0[obj->f03]);
     obj->f20 = result;
     if (result == 0) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
         return;
     }
     if (obj->f03 == 0) {
@@ -790,14 +790,14 @@ void func_8010BE80(ObjHdr *hdr) {
 }
 
 /* Mode 0 of the five-tile animation (f08 table D_80113E48): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
 
     rec->f1C = func_8003AC24(0x130000);
     if ((rec->f1C == 0) || ((rec->f20 = func_8003AC24(0x130200)) == 0)) {
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
         return;
     }
     rec->f0D = 0;
@@ -945,7 +945,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); func_8001D854(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
+/* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA); func_8001D854(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; Pool_defer_classC0_free(rec). */
 /* Address name retained: stage-change handler; owning actor identity unproven. */
 void func_8010C3EC(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
@@ -978,7 +978,7 @@ void func_8010C3EC(ObjHdr *header) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 0xFF;
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
         break;
     }

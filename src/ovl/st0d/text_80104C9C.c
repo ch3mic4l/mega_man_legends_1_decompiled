@@ -29,7 +29,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
@@ -103,7 +103,7 @@ void St0d_step_boat_shop_cue_fade(StgRec *arg0);
 extern s16 D_80098A72;
 extern s32 D_8010C888;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
-void func_800318D8(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
 void St0d_place_boat_shop_entry_actors(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_turn_actor(StgRec *arg0);
 void St0d_cue_swap_actor_flag_2(StgRec *arg0);
@@ -127,7 +127,7 @@ void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
 void St0d_load_boat_shop_stage_request(s8 arg0);
 void St0d_cue_free_actors_and_load_3(StgRec *arg0);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_8010CFB0[];
 extern u8 D_8010CFD8[];
 void St0d_step_boat_shop_entry_fade(StgRec *arg0);
@@ -202,7 +202,7 @@ extern s32 D_8010DC74[];
 /* Runs the f09 camera-handover sequence when the player's f184 selects this record.
  * Reads the f0D sound/scene-flag tables, calls the sound and flag helpers, and updates fBD/f0E.
  * When f0E is 1, loads the selected camera entry into D_800C3560..71 and calls
- * func_80052528 and func_800318D8; the sequence advances or resets f09. */
+ * func_80052528 and Pool_defer_class60_free; the sequence advances or resets f09. */
 void func_80104C9C(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
@@ -287,7 +287,7 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
                 }
             }
             func_80052528((s32)PS1_A(rec));
-            func_800318D8((u8 *)rec);
+            Pool_defer_class60_free((u8 *)rec);
         } else {
             rec->f0E = 1;
             rec->f09 = 0;
@@ -544,9 +544,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 D_8010E214[];
@@ -2047,7 +2047,7 @@ void Stg_camera_scene_step(void *object, void *args) {
                 D_800C3570 = 2;
                 D_800C356A = angle;
             }
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         } else {
             St0d_scene_set_latch(args, 1);
             rec->f09 = 0;
@@ -2061,7 +2061,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_camera_scene_step)
 #endif
 
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
- * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with Pool_defer_class20_free and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
@@ -2082,7 +2082,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         return NULL;
     }
     if (row_count == 0 || row_count >= 7) {
-        func_80031824(rec);
+        Pool_defer_class20_free(rec);
         return NULL;
     }
     rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
@@ -2124,7 +2124,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
 /* Allocates a record (Pool_take_class20_actor; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
  * 0x3F and +0x8A is actor->f01. Each row has 8 entries whose first word is entry_val, plus 8 for each further row. Any other kind releases
- * the record (func_80031824) and returns NULL. Returns the record. */
+ * the record (Pool_defer_class20_free) and returns NULL. Returns the record. */
 u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
@@ -2163,7 +2163,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
         *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
         break;
     default:
-        func_80031824(rec);
+        Pool_defer_class20_free(rec);
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */
@@ -2852,11 +2852,11 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 D_8010E694[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
 /* entry = D_8010E694[script_id]; script = entry; entry_ticks = entry->dur; ticks_shown = 0;
  * cur_image = the address of D_800AD168 + (lo + (hi << 8)) * 2 of the script's first command.
- * When Stg_anim_advance() != 0, func_800319F4(rec). Then f08 = 1. */
+ * When Stg_anim_advance() != 0, Pool_defer_classC0_free(rec). Then f08 = 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
 
@@ -2867,20 +2867,20 @@ void Stg_anim_start(StgRec *rec) {
     c = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)rec) != 0) {
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
     }
     ((StgAnim *)rec)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++. When f0C < (s8)f0D and Stg_anim_advance() is nonzero, func_800319F4(rec). Always
+ * f0D++. When f0C < (s8)f0D and Stg_anim_advance() is nonzero, Pool_defer_classC0_free(rec). Always
  * Stg_anim_palette_step(rec) afterwards. */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step(rec);
@@ -3042,9 +3042,9 @@ void Stg_award_a_update(StgRec *rec) {
     }
 }
 
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 /* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
- * rec->f38 with y = rec->f38.y - 0x28, then func_80031A4C(rec). */
+ * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_a_end(StgRec *rec) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -3054,7 +3054,7 @@ void Stg_award_a_end(StgRec *rec) {
         p->f03 = 0x41;
         p->f38 = rec->f38;
         p->f38.y = rec->f38.y - 0x28;
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
     }
 }
 
@@ -3276,7 +3276,7 @@ void Stg_award_a_part_pose(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80031A4C(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 void Stg_award_a_burst_spawn(StgRec *);
 
 /* obj = the record at the address in the word f44. Switch on f09. Case 0 sets the word f4C =
@@ -3285,7 +3285,7 @@ void Stg_award_a_burst_spawn(StgRec *);
  * falls into case 2. Case 2 steps f48 -= f4C, f38.y = f4A, f4C -= 0x40000. When
  * (s16)(obj->f38.y - 0x50) < (s16)f4A, it resets obj (f03 = 0, f08 = 1, f09 = 0, f48 = f4C =
  * 0, an identity matrix with RotMatrixX(0), RotMatrixY(f0B << 6), RotMatrixZ(0)), calls
- * func_80031A4C(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
+ * Pool_defer_classE0_free(rec) and returns. Otherwise it writes an identity matrix at rec + 0x18 with
  * RotMatrixZ(D_8011247C[obj->f0B & 7]) and RotMatrixY((s8)f0F << 6), and obj->f0B++. */
 /* NEEDED: composing the f44 address from halfwords and testing the f0D/f0E bytes
  * separately changes 14 lines (504 to 516 B). The existing St05Orb word view
@@ -3335,7 +3335,7 @@ void Stg_award_a_part_move(StgRec *rec) {
             RotMatrixX(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             RotMatrixZ(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            func_80031A4C((u8 *)rec);
+            Pool_defer_classE0_free((u8 *)rec);
             return;
         }
         STG_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, 0x1000);
@@ -3513,7 +3513,7 @@ void Stg_award_b_give(StgRec *rec) {
 }
 
 /* p = func_80031618(). When p != 0: p->f00 = 5, p->f02 = 0x80, p->f03 = 0x41, p->f38 =
- * rec->f38 with y = rec->f38.y - 0x28, then func_80031A4C(rec). */
+ * rec->f38 with y = rec->f38.y - 0x28, then Pool_defer_classE0_free(rec). */
 void Stg_award_b_end(StgRec *rec) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -3523,7 +3523,7 @@ void Stg_award_b_end(StgRec *rec) {
         p->f03 = 0x41;
         p->f38 = rec->f38;
         p->f38.y = rec->f38.y - 0x28;
-        func_80031A4C((u8 *)rec);
+        Pool_defer_classE0_free((u8 *)rec);
     }
 }
 

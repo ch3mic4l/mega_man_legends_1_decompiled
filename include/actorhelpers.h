@@ -103,10 +103,10 @@ s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
  * wrappers): Actor_action_flags_reset and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
- * a PL_WORK for the player); func_80031824 (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
+ * a PL_WORK for the player); Pool_defer_class20_free (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
 void Actor_action_flags_reset(u8 *rec);
 void func_800423C8(u8 *rec);
-void func_80031824(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 
 /* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a

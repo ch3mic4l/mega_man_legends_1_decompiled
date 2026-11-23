@@ -35,7 +35,7 @@ void functest_st03_Stg_player_dialog_step(void) {
     static const s32 turns[]={0,1,0x10000,(s32)(1u << 31)};
     u8 save[0x400], player[0x188], ro[8], title; u32 msg; unsigned state,busy,t,bound,flags,i;
     memcpy(save,ps1ram+REC,sizeof(save)); memcpy(player,ps1ram+PLAYER,sizeof(player)); memcpy(ro,ps1ram+RODATA,8); title=ps1ram[TITLE]; memcpy(&msg,ps1ram+MSG,4);
-    ft_gen_hook=generic; ft_hook_Sce_flag_test=flag; ft_hook_func_80031BEC=turn; ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound; ft_hook_func_80031824=release;
+    ft_gen_hook=generic; ft_hook_Sce_flag_test=flag; ft_hook_func_80031BEC=turn; ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound; ft_hook_Pool_defer_class20_free=release;
     for(state=0;state<16;state++) for(busy=0;busy<2;busy++) for(t=0;t<4;t++) for(bound=0;bound<2;bound++) for(flags=0;flags<4;flags++) {
         u8 expected[0x400]; int want[12],wn=0; StgRec *r=(StgRec *)(ps1ram+REC);
         for(i=0;i<sizeof(expected);i++) { expected[i]=(u8)(i*23+state); } expected[8]=state; expected[9]=4; expected[10]=bound?1:0; expected[0xa6]=0;
@@ -56,6 +56,6 @@ void functest_st03_Stg_player_dialog_step(void) {
         FT_CHECK(ps1ram[TITLE]==(state==1 && bound?4:99));
         {u32 v; memcpy(&v,ps1ram+PLAYER+0x184,4); FT_CHECK(v==(bound && state!=1?((1u << 31) + REC):0));}
     }
-    ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_func_80031BEC=NULL; ft_hook_func_8002FEA4=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_80031824=NULL;
+    ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_func_80031BEC=NULL; ft_hook_func_8002FEA4=NULL; ft_hook_func_8001A050=NULL; ft_hook_Pool_defer_class20_free=NULL;
     memcpy(ps1ram+REC,save,sizeof(save)); memcpy(ps1ram+PLAYER,player,sizeof(player)); memcpy(ps1ram+RODATA,ro,8); ps1ram[TITLE]=title; memcpy(ps1ram+MSG,&msg,4);
 }

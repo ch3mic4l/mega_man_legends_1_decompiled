@@ -55,7 +55,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -90,10 +90,10 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -358,7 +358,7 @@ void Stg_throwable_launch(StgRec *rec);
 void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 /* State 1 of the record's handler row (see Stg_throwable_launch): the flags +0x9C decide. Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48
  * = -sin/-cos * 32 >> 4, +0x46 = -0x1000, state 1). Else any of the hit flags (0x1C000000 in state 1, 0x1A000000 in state 0) or, with flag 1 of byte +3
- * clear, a set +0x7C ends the record: effect Stg_throwable_set_break_fx, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
+ * clear, a set +0x7C ends the record: effect Stg_throwable_set_break_fx, byte +0 = 0 and Pool_defer_class60_free. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in Stg_throwable_launch, Stg_integrate_clamped_velocity steps, Stg_throwable_hit_bounce and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
 void Stg_throwable_fly(StgRec *rec);
@@ -838,7 +838,7 @@ void St00_init_palette_anim(StgRec *rec) {
     for (; set < 3; set++) {
         s32 image_addr = func_8003AC24(D_8011CE7C[set]);
         if (image_addr == 0) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
             return;
         }
         *(u32 *)((u8 *)anim + 0x18 + set * 4) = (u32)image_addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
@@ -1058,7 +1058,7 @@ void func_80119800(ObjHdr *h) {
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);
 }
 
-/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
+/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and Pool_defer_classC0_free on a nonzero result. */
 void Stg_anim_start(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -1068,7 +1068,7 @@ void Stg_anim_start(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance(a) != 0) {
-        func_800319F4((u8 *)a);
+        Pool_defer_classC0_free((u8 *)a);
     }
     a->f08 = 1;
 }
@@ -1078,7 +1078,7 @@ void Stg_anim_start(StgAnim *a) {
 void Stg_anim_update(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && Stg_anim_advance(a) != 0) {
-        func_800319F4((u8 *)a);
+        Pool_defer_classC0_free((u8 *)a);
     }
     Stg_anim_palette_step(a);
 }
@@ -1147,7 +1147,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
 
-/* Looks for a free slot from 0x1F down to 0 with Pool_take_classE0_object_at (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then func_800319F4 on the argument. */
+/* Looks for a free slot from 0x1F down to 0 with Pool_take_classE0_object_at (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then Pool_defer_classC0_free on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *h) {
     u8 *rec = (u8 *)h;
     s32 i = 0x1F;
@@ -1161,5 +1161,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *h) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4(rec);
+    Pool_defer_classC0_free(rec);
 }

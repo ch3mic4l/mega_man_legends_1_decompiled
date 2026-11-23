@@ -1119,14 +1119,14 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 extern s32 D_801027F4[][2];
 
 typedef struct { u8 pad0[0xC]; u8 tick; u8 step; u8 padE[0xE]; s32 key; } StgStepRec; /* PS1-layout, partial: the first 0x20 bytes */
 PS1_LAYOUT(StgStepRec, 0x20);
 
 /* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
- * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
+ * released (Pool_defer_classC0_free). Otherwise it looks up step's table entry and passes it, with the word-2
  * address of the Stage_node_pair_read buffer built from the record's key, to func_8002DE04.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
@@ -1140,7 +1140,7 @@ void func_80101CE8(ObjHdr *h) {
         rec->tick = 0;
         rec->step++;
         if ((s8)rec->step == 4) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
             return;
         }
     }

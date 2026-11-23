@@ -104,11 +104,11 @@ void functest_st0d_Stg_camera_scene_step(void) {
         turn_count=busy_count=flag_count=hold_count=restore_count=free_count=message_count=set_flag_count=fade_count=0;
         ft_hook_func_80031BEC=turn_hook; ft_hook_func_80031198=bearing_hook; ft_hook_func_8003A13C=busy_hook;
         ft_hook_Sce_flag_test=flag_hook; ft_hook_camera_hold=hold_hook; ft_hook_camera_end_restore=restore_hook;
-        ft_hook_func_80031824=free_hook; ft_gen_hook=generic;
+        ft_hook_Pool_defer_class20_free=free_hook; ft_gen_hook=generic;
         st0d__Stg_camera_scene_step(r,(u8 *)r+0x348); /* PS1-layout */
         ft_hook_func_80031BEC=NULL; ft_hook_func_80031198=NULL; ft_hook_func_8003A13C=NULL;
         ft_hook_Sce_flag_test=NULL; ft_hook_camera_hold=NULL; ft_hook_camera_end_restore=NULL;
-        ft_hook_func_80031824=NULL; ft_gen_hook=NULL;
+        ft_hook_Pool_defer_class20_free=NULL; ft_gen_hook=NULL;
         FT_CHECK(turn_count==et && busy_count==eb && flag_count==ef && hold_count==eh && restore_count==er);
         FT_CHECK(free_count==ed && message_count==em && set_flag_count==es && fade_count==ea);
         FT_CHECK(memcmp(expected,r,sizeof expected)==0 && memcmp(player,p,sizeof player)==0);

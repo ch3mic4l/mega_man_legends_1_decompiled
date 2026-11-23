@@ -17,7 +17,7 @@ void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
@@ -381,9 +381,9 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
     }
 }
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
-/* Sets bit (1 << f0C) of f0C of the record whose address is the word *sub, then func_80031824(rec). */
+/* Sets bit (1 << f0C) of f0C of the record whose address is the word *sub, then Pool_defer_class20_free(rec). */
 void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
     StgRec *linked_obj;
     s32 bit_index;
@@ -391,7 +391,7 @@ void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
     linked_obj = PS1_P(StgRec, (u32)*link_words);
     bit_index = obj->f0C;
     linked_obj->f0C = linked_obj->f0C | ((u32)1 << bit_index);
-    func_80031824((u8 *) obj);
+    Pool_defer_class20_free((u8 *) obj);
 }
 
 s32 func_8003648C(void *arg0, u8 *arg1);

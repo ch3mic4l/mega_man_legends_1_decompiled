@@ -33,7 +33,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 void func_80031988(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u8 D_801067A4[];
 extern u8 D_80106844[];
@@ -1632,10 +1632,10 @@ void func_80102914(StgRec *rec) {
     rec->f0D = (s8)(u8)rec->f0C;
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed: Stg_release_scene_actor. */
 void func_80102970(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 D_80107520[];

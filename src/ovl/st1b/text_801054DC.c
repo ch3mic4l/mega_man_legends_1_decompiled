@@ -350,12 +350,12 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
+/* func_8002FEA4(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: Pool_defer_class20_free(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *result) {
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         return 1;
     }
     *result = func_8004B414((u8 *) obj);
@@ -409,7 +409,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
+/* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): Pool_defer_class20_free(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_8010E708 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -420,7 +420,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     height_limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     result = height_limit;
     if ((u32) r->pos.y < height_limit) {
-        func_80031824((u8 *)r);
+        Pool_defer_class20_free((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.

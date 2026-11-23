@@ -30,10 +30,10 @@ void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -51,7 +51,7 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
-void func_8003187C(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -484,7 +484,7 @@ void func_8010CA98(StgRec *obj) {
     }
     obj->f15E = 0x190C;
     if ((u32)obj->f80 > 0x800000U && !(obj->f06 & 0x80)) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
     }
 }
 
@@ -807,9 +807,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 D_80131118[];
@@ -2157,13 +2157,13 @@ void func_8010FE4C(StgRec *obj) {
 
 extern u32 D_8013132C[];
 
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 
 /* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as st05 func_8010BD0C); f15E = 0x4210; the
  * f36A/f36B halfword = rand(); calls
- * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
+ * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: Pool_defer_class20_free(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then func_80032304(rec, fAC, 0) when fAD != fAC, else func_80032538(rec). Then scratchpad
  * halfword 0x132 = the halfword at +0x372, func_8003346C(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
  * of f00 is set, and func_80051B68(rec, 1, -1, 0). */
@@ -2180,7 +2180,7 @@ void func_8010FF58(StgRec *obj) {
     STG_SET_BYTE_PAIR_HALF(obj->f36A, obj->f36B, rand());
     PS1_FN(StgFn, D_8013132C[obj->f09])(obj);
     if (obj->f368 & 1) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         ((StgStateHw *)obj)->state_f0B = 0;
         obj->f368 = obj->f368 & 0xFFFE;
     }
@@ -2198,9 +2198,9 @@ void func_8010FF58(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801100BC(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When state == 0: state += 1 and fAC = 0. */

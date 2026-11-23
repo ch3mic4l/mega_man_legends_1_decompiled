@@ -9,11 +9,11 @@
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void func_800319F4(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 extern u8 D_801144F4[];
 extern u8 D_80114634[];
 extern u8 D_80114694[];
@@ -136,7 +136,7 @@ void St14_step_scene_callback_until_input(StgRec *ctl) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
@@ -149,7 +149,7 @@ extern u8 D_800A395C;
 void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     Cd_enqueue_2(0, 1, 0);
     func_8002EE90(0x56, 0xA);
-    func_8003187C(PS1_P(u8, controller->f24));
+    Pool_defer_class40_free(PS1_P(u8, controller->f24));
     St14_spawn_scene_hud_actor();
     func_80042314(D_800B51B0);
     ((PL_WORK *)D_800B51B0)->f00 |= 3;

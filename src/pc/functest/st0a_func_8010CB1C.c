@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the byte value and fixture addresses read from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_8010CB1C(rec)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbol of the PC build is st0a__func_8010CB1C), a teardown. The asm: for the two
- * words at rec + 0x528 and rec + 0x52C, in this order, a nonzero word is a PS1 address and its byte +0xA is set to 2; then func_800318D8(word) for a nonzero word at rec + 0x4C0, then for a nonzero
- * word at rec + 0x4C4; then func_8003187C(rec). The expectation is that model over the whole of ps1ram (so a store anywhere else is seen) and the scratchpad, and the sequence of the calls: both callees
+ * words at rec + 0x528 and rec + 0x52C, in this order, a nonzero word is a PS1 address and its byte +0xA is set to 2; then Pool_defer_class60_free(word) for a nonzero word at rec + 0x4C0, then for a nonzero
+ * word at rec + 0x4C4; then Pool_defer_class40_free(rec). The expectation is that model over the whole of ps1ram (so a store anywhere else is seen) and the scratchpad, and the sequence of the calls: both callees
  * are recording doubles (wraps.h, ft_hook_pool; test doubles of pc_functest only) that change nothing else. Model-only controls (each must differ from the asm model on at least three cases): the
- * second word skipped, a third word at +0x530 handled, the value 1, the byte +0xB, the first call skipped, the second call skipped, the two calls swapped, func_8003187C first, func_8003187C missing, the
- * +0x528 word taken from +0x4C0, func_800318D8 also on the +0x528 words. */
+ * second word skipped, a third word at +0x530 handled, the value 1, the byte +0xB, the first call skipped, the second call skipped, the two calls swapped, Pool_defer_class40_free first, Pool_defer_class40_free missing, the
+ * +0x528 word taken from +0x4C0, Pool_defer_class60_free also on the +0x528 words. */
 #include "functest.h"
 
 #include "common.h"

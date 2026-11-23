@@ -35,10 +35,10 @@ void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
@@ -56,7 +56,7 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(TitleCtl *h);
-void func_8003187C(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -382,7 +382,7 @@ extern u8 D_8013106C[];
 extern u32 D_80131320[];
 void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -498,10 +498,10 @@ void func_8011214C(StgRec *obj) {
 }
 
 /* Mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
- * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
+ * of that companion failed (the pool was full); the original then still runs Pool_defer_class20_free on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
 void func_80112230(StgRec *obj) {
-    func_80031824((u8 *)obj);
-    func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
+    Pool_defer_class20_free((u8 *)obj);
+    Pool_defer_class20_free(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }
 
 /* Calls func_80112284(rec). */
@@ -599,7 +599,7 @@ void Stg_step_companion_throw(StgRec *obj) {
                 *(St05P8 *)(PS1_P(u8, sub->f4C) + 0x38) = *(St05P8 *)&obj->f180[0]; /* PS1-layout */
             }
             if (sub->flags & 0x200) {
-                func_80031824((u8 *)obj);
+                Pool_defer_class20_free((u8 *)obj);
             }
             obj->f0F = 0;
             obj->f00 &= 0xFC;
@@ -1191,7 +1191,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         PS1_COPY_BYTES8_VIEW(PS1_P(StgRec, sub->comp)->pos, obj->f180[0]); /* StgPos from an SVECTOR */
         PS1_P(StgRec, sub->comp)->f0D = obj->f01;
     } else {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         return;
     }
     obj->f54 = 0;

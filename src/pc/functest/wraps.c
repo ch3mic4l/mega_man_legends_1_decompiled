@@ -375,16 +375,16 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
 
 /* the callees of st00's func_80102C9C: same rule */
 FtTurn *ft_hook_func_80031BEC;
-FtFree *ft_hook_func_80031824;
-FtFree *ft_hook_func_800319F4;
-void __real_func_800319F4(u8 *rec);
-void __wrap_func_800319F4(u8 *rec) {
-    if (ft_hook_func_800319F4 != NULL) ft_hook_func_800319F4(rec);
-    else __real_func_800319F4(rec);
+FtFree *ft_hook_Pool_defer_class20_free;
+FtFree *ft_hook_Pool_defer_classC0_free;
+void __real_Pool_defer_classC0_free(u8 *rec);
+void __wrap_Pool_defer_classC0_free(u8 *rec) {
+    if (ft_hook_Pool_defer_classC0_free != NULL) ft_hook_Pool_defer_classC0_free(rec);
+    else __real_Pool_defer_classC0_free(rec);
 }
 
 s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
-void __real_func_80031824(u8 *rec);
+void __real_Pool_defer_class20_free(u8 *rec);
 
 /* st13_Stg_start_hit_knockback.c: the bearing turn; the hook takes the same arguments */
 FtBearingTurn *ft_hook_func_80031F84;
@@ -398,11 +398,11 @@ s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
 }
 
-void __wrap_func_80031824(u8 *rec) {
-    if (ft_hook_func_80031824 != NULL) {
-        ft_hook_func_80031824(rec);
+void __wrap_Pool_defer_class20_free(u8 *rec) {
+    if (ft_hook_Pool_defer_class20_free != NULL) {
+        ft_hook_Pool_defer_class20_free(rec);
     } else {
-        __real_func_80031824(rec);
+        __real_Pool_defer_class20_free(rec);
     }
 }
 
@@ -900,9 +900,9 @@ FtPoolHook *ft_hook_pool;
         }                                     \
     }
 FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
-FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
+FTP_V(FTP_187C, Pool_defer_class40_free, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, Pool_defer_child_effect_free, (u8 * rec), (rec), rec)
-FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
+FTP_V(FTP_18D8, Pool_defer_class60_free, (u8 * rec), (rec), rec)
 FtFadeHook *ft_hook_fade;
 void __real_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
 void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
@@ -910,7 +910,7 @@ void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     else __real_Fog_set_far_color_and_near(r, g, b, near);
 }
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
-FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
+FTP_V(FTP_1A4C, Pool_defer_classE0_free, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
  * fallthrough value would be undefined; no caller uses the result) */
 s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);
@@ -1337,14 +1337,14 @@ _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed_block, Model_draw_jointed_
 _Static_assert(FT_SAME_TYPE(*ft_hook_Model_draw_jointed_block, Model_draw_jointed_block), "the block drawer's hook vs the declaration of Model_draw_jointed_block");
 _Static_assert(FT_SAME_TYPE(__real_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "__real_Mesh_draw_sequential_colours vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "the second list drawer's hook vs the declaration of Mesh_draw_sequential_colours");
-void func_800319F4(u8 *rec);
-_Static_assert(FT_SAME_TYPE(__real_func_800319F4, func_800319F4), "__real_func_800319F4 type");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800319F4, func_800319F4), "__wrap_func_800319F4 type");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800319F4, func_800319F4), "func_800319F4 hook type");
-_Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
+void Pool_defer_classC0_free(u8 *rec);
+_Static_assert(FT_SAME_TYPE(__real_Pool_defer_classC0_free, Pool_defer_classC0_free), "__real_Pool_defer_classC0_free type");
+_Static_assert(FT_SAME_TYPE(__wrap_Pool_defer_classC0_free, Pool_defer_classC0_free), "__wrap_Pool_defer_classC0_free type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_classC0_free, Pool_defer_classC0_free), "Pool_defer_classC0_free hook type");
+_Static_assert(FT_SAME_TYPE(__real_Pool_defer_class20_free, Pool_defer_class20_free), "__real_Pool_defer_class20_free vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031F84, __real_func_80031F84), "__wrap_func_80031F84 vs __real_func_80031F84");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
+_Static_assert(FT_SAME_TYPE(__wrap_Pool_defer_class20_free, Pool_defer_class20_free), "__wrap_Pool_defer_class20_free vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_class20_free, Pool_defer_class20_free), "the free hook vs the declaration of Pool_defer_class20_free");
 _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");

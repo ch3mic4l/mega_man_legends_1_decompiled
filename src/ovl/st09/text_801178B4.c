@@ -28,9 +28,9 @@ void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -876,9 +876,9 @@ void func_80118C3C(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80118D98(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Empty: the body does nothing. */
@@ -926,7 +926,7 @@ void func_80118DC0(StgRec *rec) {
     case 2:
         rec->f0C += 1;
         if (rec->f0C == 5) {
-            func_80031A4C((u8 *)rec);
+            Pool_defer_classE0_free((u8 *)rec);
             hit_kind = rec->f03 & 0xF;
             if (hit_kind == 1) {
                 func_80047228(rec, &rec->f38, 2);
@@ -981,7 +981,7 @@ extern u32 D_8011E5CC[];
 
 /*
  * Per-frame step of a stage object (st09; the shape of st13 Stg_obj_squash_run and st14 Stg_obj_squash_run, with another edge point and angle) with a state table D_8011E5CC (indexed by the byte at +0x08).
- * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
+ * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
  * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
  * "behind", else 0x808080. What the object is is not known; this reads like a front/behind shading of it.
@@ -1002,7 +1002,7 @@ void func_80119074(ObjHdr *h) {
 
     if (obj->f03 == 0xFF) {
         Stg_spawn_pass_class21();
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
         return;
     }
     PS1_FN(StgFn, D_8011E5CC[obj->f08])(obj);
@@ -1277,7 +1277,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_spawn_pass_class21
 void Stg_spawn_pass(void);
 extern u32 D_8011E914[];
 
-/* Per-frame. If f03 is 0xFF: calls Stg_spawn_pass and frees the record with func_80031A4C. Otherwise dispatches D_8011E914[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
+/* Per-frame. If f03 is 0xFF: calls Stg_spawn_pass and frees the record with Pool_defer_classE0_free. Otherwise dispatches D_8011E914[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
 void Stg_obj_squash_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
@@ -1292,7 +1292,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
 
     if (obj->f03 == 0xFF) {
         Stg_spawn_pass();
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
         return;
     }
     PS1_FN(StgFn, D_8011E914[obj->f08])(obj);
@@ -1571,8 +1571,8 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_spawn_pass);
 #endif
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
-void func_800319F4(u8 *arg0);
-/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
+void Pool_defer_classC0_free(u8 *arg0);
+/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls Pool_defer_classC0_free on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
@@ -1585,5 +1585,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)obj);
+    Pool_defer_classC0_free((u8 *)obj);
 }

@@ -60,7 +60,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -95,10 +95,10 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -569,7 +569,7 @@ void Stg_interactive_object_spawn_three(u8 *h) {
 
 /* The same function as st09's Stg_interactive_object_destroy (identical asm: tools/families.py). */
 /* Tries to allocate and initialize a kind 5 effect using the position at 0x310.
- * On success calls func_80047148 and releases the actor through func_80031824.
+ * On success calls func_80047148 and releases the actor through Pool_defer_class20_free.
  * Slot 4 of the interactive object's f08 table D_8011C028; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
@@ -581,13 +581,13 @@ void Stg_interactive_object_destroy(u8 *h) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         func_80047148(rec, &rec->pos);
-        func_80031824((u8 *)rec);
+        Pool_defer_class20_free((u8 *)rec);
     }
 }
 
-/* Calls func_80031824(record_bytes). */
+/* Calls Pool_defer_class20_free(record_bytes). */
 void func_80107384(u8 *record_bytes) {
-    func_80031824(record_bytes);
+    Pool_defer_class20_free(record_bytes);
 }
 
 s32 Sce_flag_test(u32 n);
@@ -788,7 +788,7 @@ extern u8 D_8011C0A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
- * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+ * take it lets the first go: Pool_defer_class40_free, Pool_defer_class60_free), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st09. */
 void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -807,7 +807,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
         PS1_P(StgRec, grp->link34)->f0E = 0x40;
         PS1_P(StgRec, grp->link34)->f0F = 1;
     } else {
-        func_8003187C((u8 *)obj);
+        Pool_defer_class40_free((u8 *)obj);
     }
     child = func_80031518();
     grp->link38 = PS1_A(child);
@@ -824,8 +824,8 @@ void Stg_two_child_actor_init(StgRec *obj) {
             PS1_P(StgRec, grp->link38)->f0E = 0;
         }
     } else {
-        func_8003187C((u8 *)obj);
-        func_800318D8(PS1_P(u8, grp->link34));
+        Pool_defer_class40_free((u8 *)obj);
+        Pool_defer_class60_free(PS1_P(u8, grp->link34));
     }
     obj->f54 = 0;
     obj->f58 = 0;
@@ -991,12 +991,12 @@ void Stg_two_child_actor_step(StgRec *rec) {
     *(u32 *)t->blk14 = 0;
 }
 
-/* Entry 2 of the two-child actor's mode table: returns the actor (func_8003187C) and its two linked child records
- * (func_800318D8) to their pools. Also in st09. */
+/* Entry 2 of the two-child actor's mode table: returns the actor (Pool_defer_class40_free) and its two linked child records
+ * (Pool_defer_class60_free) to their pools. Also in st09. */
 void Stg_two_child_actor_release(StgRec *rec) {
-    func_8003187C((u8 *)rec);
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x514))); /* PS1-layout */
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x518))); /* PS1-layout */
+    Pool_defer_class40_free((u8 *)rec);
+    Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x514))); /* PS1-layout */
+    Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x518))); /* PS1-layout */
 }
 
 /* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
@@ -1575,7 +1575,7 @@ extern u16 D_8011C15C[];
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
- * (func_8005D6E8, func_8003187C, func_800318D8) and drops a pickup row (func_80047228). Also in st09. */
+ * (func_8005D6E8, Pool_defer_class40_free, Pool_defer_class60_free) and drops a pickup row (func_80047228). Also in st09. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
@@ -1672,9 +1672,9 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
     case 4:
         if ((PS1_P(StgRec, seq->f34)->f0E & 1) && (PS1_P(StgRec, seq->f38)->f0E & 1)) {
             func_8005D6E8((u8 *)actor);
-            func_8003187C((u8 *)actor);
-            func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
-            func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
+            Pool_defer_class40_free((u8 *)actor);
+            Pool_defer_class60_free((u8 *)PS1_P(StgRec, seq->f34));
+            Pool_defer_class60_free((u8 *)PS1_P(StgRec, seq->f38));
             func_80047228(actor, &actor->f180[0], actor->f03);
         }
         break;

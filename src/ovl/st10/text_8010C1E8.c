@@ -31,7 +31,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8010F048[];
 extern u8 D_8010F1D4[];
 extern u8 D_8010F1F0[];
@@ -329,7 +329,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
 void Scene_add_fade_step(s32);
 s32 Actor_has_weapon_action(s8 *);
 void func_8002F9C4(u8 *, u8 *);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 void Stg_flags_220_advance(void);
 extern u32 D_8008CE0C;
 extern s16 D_8011493C[4][2];
@@ -347,8 +347,8 @@ extern s16 D_8011493C[4][2];
  * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: Scene_add_fade_step(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
- * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o).
- * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, pl->fBD &= 0xBF, f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o).
+ * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
+ * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, pl->fBD &= 0xBF, f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
  * Slot 3 of the event object's four-entry handler table D_80114920. */
 void Stg_chance_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -532,7 +532,7 @@ void Stg_chance_event_step(StgRec *obj) {
         obj->f09 = 0;
         obj->state = 0;
         if (obj->f0C & 4) {
-            func_80031A4C((u8 *)obj);
+            Pool_defer_classE0_free((u8 *)obj);
         }
         break;
     }
@@ -544,7 +544,7 @@ void Stg_chance_event_step(StgRec *obj) {
         obj->f09 = 0;
         obj->state = 0;
         if (obj->f0C & 4) {
-            func_80031A4C((u8 *)obj);
+            Pool_defer_classE0_free((u8 *)obj);
         }
     }
 }
@@ -693,7 +693,7 @@ void Stg_award_a_update(StgRec *obj) {
     }
 }
 
-/* fx = func_80031618(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then func_80031A4C(obj). */
+/* fx = func_80031618(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then Pool_defer_classE0_free(obj). */
 void Stg_award_a_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -703,7 +703,7 @@ void Stg_award_a_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 
@@ -920,7 +920,7 @@ void Stg_award_a_part_pose(StgRec *obj) {
 void Stg_award_a_burst_spawn(StgRec *arg0);
 
 /* obj = the record at the word 0x44. Switch on f09. 0: the word at 0x4C = 0x200000, f09 = 1, the word at 0x48 = f38.y << 16 and fall through. 1: when the word at obj + 0xC masked with 0xFFFF00 is 0x100100: Stg_award_a_burst_spawn(obj); then, always, f09++ and fall through.
- * 2: lim = obj->f38.y - 0x50; the word at 0x48 -= the word at 0x4C; f38.y = f4A; the word at 0x4C += 0xFFFC0000. When lim < (s16)f4A: obj->f03 = 0, f08 = 1, f09 = 0, the words at 0x48, 0x4C = 0; func_8002F9C4(obj, obj + 3); the matrix words of obj at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixX(0), RotMatrixY(obj->f0B << 6), RotMatrixZ(0) on the matrix at obj + 0x18; func_80031A4C(record); return.
+ * 2: lim = obj->f38.y - 0x50; the word at 0x48 -= the word at 0x4C; f38.y = f4A; the word at 0x4C += 0xFFFC0000. When lim < (s16)f4A: obj->f03 = 0, f08 = 1, f09 = 0, the words at 0x48, 0x4C = 0; func_8002F9C4(obj, obj + 3); the matrix words of obj at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixX(0), RotMatrixY(obj->f0B << 6), RotMatrixZ(0) on the matrix at obj + 0x18; Pool_defer_classE0_free(record); return.
  * Otherwise the matrix words of record at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ(D_8011497C[obj->f0B & 7] as a halfword, the matrix at 0x18); RotMatrixY(f0F << 6, the matrix at 0x18); obj->f0B++. */
 void Stg_award_a_part_move(StgRec *record) {
     u16 y;
@@ -967,7 +967,7 @@ void Stg_award_a_part_move(StgRec *record) {
             RotMatrixX(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
             RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
             RotMatrixZ(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
-            func_80031A4C((u8 *)record);
+            Pool_defer_classE0_free((u8 *)record);
             return;
         }
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
@@ -1140,7 +1140,7 @@ void Stg_award_b_give(StgRec *obj) {
     }
 }
 
-/* fx = func_80031618(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then func_80031A4C(obj). */
+/* fx = func_80031618(); when it is non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = obj->f38 with y - 0x28; then Pool_defer_classE0_free(obj). */
 void Stg_award_b_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1150,7 +1150,7 @@ void Stg_award_b_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 
@@ -1196,7 +1196,7 @@ extern StgFxRow D_80114A20[];
 extern u8 D_80114A40[][4];
 
 /* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
- * Otherwise: idx = the first entry of D_80114A20 whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, func_80031A4C(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_80114A40[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that D_80114A20 entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
+ * Otherwise: idx = the first entry of D_80114A20 whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_80114A40[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that D_80114A20 entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
  * In both cases (unless the early return above was taken): f10 = the address of D_801149B4; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
     VECTOR sc;
@@ -1228,7 +1228,7 @@ void Stg_hold_marker_init(StgRec *obj) {
         idx = 0;
         while (D_80114A20[idx].stage != Game_stage[0]) {
             if (D_80114A20[idx].stage < 0) {
-                func_80031A4C((u8 *)obj);
+                Pool_defer_classE0_free((u8 *)obj);
                 return;
             }
             idx++;

@@ -25,9 +25,9 @@ void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -166,7 +166,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
         /* fallthrough */
     case 5:
         if (r->f03 & 0x20) {
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
         }
         g->timer--;
         if (g->timer < 0) {

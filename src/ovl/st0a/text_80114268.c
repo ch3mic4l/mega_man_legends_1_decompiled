@@ -22,8 +22,8 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
 void func_80031988(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_801146A8[];
 extern u8 D_801147E8[];
 extern u8 D_80114818[];
@@ -79,7 +79,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -119,8 +119,8 @@ void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void func_8003187C(u8 *rec);
-void func_80031A4C(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
     u8 pad0[0x6];
@@ -325,7 +325,7 @@ void func_8001D854(u8);
 void func_8001DA8C(u32 n);
 
 void Fade_start_task(u32);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 s32 func_80042208(void);
 s32 func_80042238(u8 *);
 extern s16 D_800C3560[];
@@ -337,7 +337,7 @@ extern s8 D_800C356D[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* Scripted step, state in f08. 0: f1C = 0, advances. 1: when the player's pos.x is below -0x900: func_80042208 nonzero sets mask 0x40 in the player's fBD, calls func_8001D854 (0x10) and func_8001DA8C (0x26) and advances; zero releases the record (func_800319F4). 2: when Sce_flag_test (0x604) is nonzero: sets mask 0x40 in fBD, Moji_work_stop_all (), advances. 3: Fade_start_task (0xE), func_8001D854 (0x10), advances and falls through to run 4 in the same pass. 4: every fifth count of f1C (0, 5, ...) func_8001A008 (0xA1, 0, 0); f1C counts up and at 0x2E advances. 5: when D_80098A72 and D_80098788 are both 0: func_8001DA8C (0x10) and the record is released. */
+/* Scripted step, state in f08. 0: f1C = 0, advances. 1: when the player's pos.x is below -0x900: func_80042208 nonzero sets mask 0x40 in the player's fBD, calls func_8001D854 (0x10) and func_8001DA8C (0x26) and advances; zero releases the record (Pool_defer_classC0_free). 2: when Sce_flag_test (0x604) is nonzero: sets mask 0x40 in fBD, Moji_work_stop_all (), advances. 3: Fade_start_task (0xE), func_8001D854 (0x10), advances and falls through to run 4 in the same pass. 4: every fifth count of f1C (0, 5, ...) func_8001A008 (0xA1, 0, 0); f1C counts up and at 0x2E advances. 5: when D_80098A72 and D_80098788 are both 0: func_8001DA8C (0x10) and the record is released. */
 void Stg_step_woods_boss_exit_cue(StgFx *fx) {
     StgRec *rec = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -356,7 +356,7 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
                 rec->f08++;
                 return;
             }
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
         return;
     case 2:
@@ -383,13 +383,13 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
     case 5:
         if (D_80098A72 == 0 && D_80098788 == 0) {
             func_8001DA8C(0x10);
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
         return;
     }
 }
 
-/* Scripted step, state in f08. 0: while the player's pos.x is below -0x7CF: nothing (the step returns); at -0x7CF or more, func_80042208 nonzero sets mask 0x40 in the player's fBD and advances, zero releases the record (func_800319F4). 1: when func_80042238 (player) is nonzero: the player's kind = 3, f09 = 0, advance. 2: func_80053A08 (0, 0xB), advance. 3: when mask 0x08000000 of D_80098A58 is clear: Fade_start_task (0xA), advance. 4: when D_80098A72 is 0, advance. 5: func_80042314 (player); D_800C356C[0] = 2, D_800C356E = 7, D_800C356F = 5, the entries D_800C3560, 3562, 3564, 356A and 356D [0] = 0 and D_800C3571[0] = D_800C3570[0] = 0xFF; the record is released. */
+/* Scripted step, state in f08. 0: while the player's pos.x is below -0x7CF: nothing (the step returns); at -0x7CF or more, func_80042208 nonzero sets mask 0x40 in the player's fBD and advances, zero releases the record (Pool_defer_classC0_free). 1: when func_80042238 (player) is nonzero: the player's kind = 3, f09 = 0, advance. 2: func_80053A08 (0, 0xB), advance. 3: when mask 0x08000000 of D_80098A58 is clear: Fade_start_task (0xA), advance. 4: when D_80098A72 is 0, advance. 5: func_80042314 (player); D_800C356C[0] = 2, D_800C356E = 7, D_800C356F = 5, the entries D_800C3560, 3562, 3564, 356A and 356D [0] = 0 and D_800C3571[0] = D_800C3570[0] = 0xFF; the record is released. */
 void Stg_step_woods_return_to_stage7(StgFx *fx) {
     StgRec *rec = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -404,7 +404,7 @@ void Stg_step_woods_return_to_stage7(StgFx *fx) {
             rec->f08++;
             return;
         }
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
         return;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
@@ -440,7 +440,7 @@ void Stg_step_woods_return_to_stage7(StgFx *fx) {
         D_800C356D[0] = 0;
         D_800C3571[0] = 0xFF;
         D_800C3570[0] = 0xFF;
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
         return;
     }
 }

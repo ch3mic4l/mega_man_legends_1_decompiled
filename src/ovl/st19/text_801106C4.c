@@ -35,8 +35,8 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031988(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800B5320[];
 extern u8 D_80116514[];
 extern u8 D_801166A4[];
@@ -261,7 +261,7 @@ void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_801182D0[];
 extern u32 D_8011829C[];
 void Stg_award_a_update(StgRec *arg0);
-void func_80031A4C(u8 *);
+void Pool_defer_classE0_free(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801182A8[];
 void Stg_award_a_state_run(StgRec *arg0);
@@ -720,12 +720,12 @@ void St19_phase_00_cue_0D_set_saved_x_and_restart_actor(StgHdlRec *h) {
     }
 }
 
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 extern u8 D_80118530[0x14];
 
 /* D_80118DA8 phase 0 cue 0E: on its first tick sets the saved player Z to 0x12C (savedPos and savedFix),
  * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry D_80118530
- * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (func_8003187C). */
+ * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (Pool_defer_class40_free). */
 void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
@@ -739,7 +739,7 @@ void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
         func_8001EAE8(D_80118530);
     }
     if (((StgRec *)h)->f10 == 0x262) {
-        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+        Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
     }
 }
 extern s16 D_800B55EC;
@@ -928,7 +928,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 }
 
 
-/* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
+/* Switch on f10. Case 0: Pool_defer_class20_free on the records at f2C and f30, D_800B55EC = -0xD02,
  * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
  * 0x30. Case 0x55: Fade_start_task(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
@@ -938,8 +938,8 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
 
     switch (((StgRec *)h)->f10) {
     case 0:
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f2C));
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f30));
         D_800B55EC = -0xD02;
         D_800B55F8 = 1;
         D_800B55E0 = (s32)((u32)D_800B55E8 << 16);

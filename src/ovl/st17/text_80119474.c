@@ -20,7 +20,7 @@ void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
@@ -275,7 +275,7 @@ void func_80119738(StgRec *obj) {
 /* Empty handler; the argument is unused. */
 void func_80119770(StgRec *unused_0) {}
 
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 
 /* At entry, releases three scene links, repositions the f28 actor and
  * starts shared controller mode 3. At tick 0xC8, marks the cue finished
@@ -284,11 +284,11 @@ void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
     u8 *actor_bytes;
 
     if (cue->f10 == 0) {
-        func_8003187C(PS1_P(u8, cue->f2C));
+        Pool_defer_class40_free(PS1_P(u8, cue->f2C));
         cue->f2C = 0;
-        func_8003187C(PS1_P(u8, cue->f30));
+        Pool_defer_class40_free(PS1_P(u8, cue->f30));
         cue->f30 = 0;
-        func_8003187C(PS1_P(u8, cue->f34));
+        Pool_defer_class40_free(PS1_P(u8, cue->f34));
         actor_bytes = PS1_P(u8, cue->f28);
         cue->f34 = 0;
         *(s16 *)(actor_bytes + 0x16) = -0x100; /* PS1-layout */
@@ -519,7 +519,7 @@ extern u16 D_80122A1C[];
 void St17_step_tint_scene_cue_02(StgRec *controller) {
     switch (controller->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, controller->f28));
+        Pool_defer_class40_free(PS1_P(u8, controller->f28));
         func_8001EAE8(D_80122704);
         func_8002EE90(0x60, 0x80);
         break;
@@ -544,7 +544,7 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
 
     switch (controller->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, controller->f2C));
+        Pool_defer_class40_free(PS1_P(u8, controller->f2C));
         func_8001EAE8(D_80122718);
         func_8002EE90(0x60, 0x80);
         break;
@@ -569,7 +569,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
 
     switch (record->f06) {
     case 0:
-        func_8003187C(PS1_P(u8, record->f30));
+        Pool_defer_class40_free(PS1_P(u8, record->f30));
         St17_request_entry(3);
         linked = PS1_P(u8, record->f24);
         linked[0] |= 2; /* PS1-layout */
@@ -587,7 +587,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         return;
     case 2:
         if (D_80098A72 == 0) {
-            func_8003187C(PS1_P(u8, record->f24));
+            Pool_defer_class40_free(PS1_P(u8, record->f24));
             record->state = 0x1E;
             record->f06 = record->f06 + 1;
         }

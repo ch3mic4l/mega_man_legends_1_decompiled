@@ -23,8 +23,8 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 D_8010A570[];
 extern u8 D_8010A6F0[];
 extern u8 D_8010A6F4[];
@@ -352,7 +352,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
             func_80039820();
             func_80042314((u8 *)player);
             player->f00 |= 2;
-            func_80031824((u8 *)actor);
+            Pool_defer_class20_free((u8 *)actor);
         }
         break;
     }
@@ -621,9 +621,9 @@ void St04_step_actor_action_dispatch_reset(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80106BCC(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* State 0: state = 1, fAC = 0, sub f4 = 0x1E, f350 = 0, then falls through into state 1 in the same call. State 1: count sub f4 down; sub flags |= 1 when it goes below 0. */
@@ -1170,7 +1170,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         }
         break;
     case 26:
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         break;
     }
 }
@@ -1284,9 +1284,9 @@ void func_80107EB0(StgRec *obj) {
     }
 }
 
-/* Calls func_800318D8(rec). */
+/* Calls Pool_defer_class60_free(rec). */
 void func_80107F60(StgRec *obj) {
-    func_800318D8((u8 *)obj);
+    Pool_defer_class60_free((u8 *)obj);
 }
 
 /* State 0: state = 1, halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, then falls through into state 1. State 1: count the halfword at +0xC0 down; set mask 0x01 of the halfword at +0xBC when it goes negative. */
@@ -1913,8 +1913,8 @@ void Stg_award_a_update(StgRec *obj) {
     }
 }
 
-void func_80031A4C(u8 *);
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C (also only when non-null). */
+void Pool_defer_classE0_free(u8 *);
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with Pool_defer_classE0_free (also only when non-null). */
 void Stg_award_a_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -1924,7 +1924,7 @@ void Stg_award_a_end(StgRec *obj) {
         p->f03 = 0x41;
         p->f38 = obj->f38;
         p->f38.y = obj->f38.y - 0x28;
-        func_80031A4C((u8 *)obj);
+        Pool_defer_classE0_free((u8 *)obj);
     }
 }
 

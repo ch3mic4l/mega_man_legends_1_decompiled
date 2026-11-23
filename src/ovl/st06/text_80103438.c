@@ -229,7 +229,7 @@ void St06_start_scene_actor_mode_1(StgHdlRec *handler) {
 
     if (((StgRec *)handler)->f10 == 0) {
         D_800BBA90[0] = 0;
-        func_80031824(PS1_P(u8, ((StgRec *)handler)->f24));
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)handler)->f24));
         func_8001EAE8(D_80123A08);
         St06_set_stage_6_entry_request(3);
     }
@@ -341,7 +341,7 @@ void St06_step_scene_actor_mode_cues(StgHdlRec *handler) {
     StgRec *actor;
 
     if (((StgRec *)handler)->f10 == 0) {
-        func_80031824(PS1_P(u8, ((StgRec *)handler)->f2C));
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)handler)->f2C));
         layer = 1;
         layer_offset = 0x38;
         do {

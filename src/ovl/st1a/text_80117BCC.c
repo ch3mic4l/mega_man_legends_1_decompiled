@@ -1050,9 +1050,9 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80119AF8(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 /* The sub-record at 0x440 of the record as Stg_foe_step_idle_bob uses it (PS1-layout: offsets from 0x440 in the comments). */
@@ -2034,7 +2034,7 @@ PS1_LAYOUT(StgHalFx, 0x34);
  * D_8009884C entry), spawns one effect (func_80031518) and queues fade direction 0x10 (func_8001D854: queued only when no fade
  * is pending; 0x10 lowers sequence volume). Every frame it moves to the ground height plus f50 and sine entry f04 of 64
  * (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
- * 0x80 / 0x100), releases itself (func_8003187C) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
+ * 0x80 / 0x100), releases itself (Pool_defer_class40_free) and its four effects f58..f64 (Pool_defer_class60_free) and sets scene flag 0x58. */
 void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
@@ -2083,11 +2083,11 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
                 PS1_P(u8, actor->f6C)[0xE] = 1;
             }
             actor->f00 &= 0xFE7F;
-            func_8003187C((u8 *)record);
-            func_800318D8(PS1_P(u8, actor->f58));
-            func_800318D8(PS1_P(u8, actor->f5C));
-            func_800318D8(PS1_P(u8, actor->f60));
-            func_800318D8(PS1_P(u8, actor->f64));
+            Pool_defer_class40_free((u8 *)record);
+            Pool_defer_class60_free(PS1_P(u8, actor->f58));
+            Pool_defer_class60_free(PS1_P(u8, actor->f5C));
+            Pool_defer_class60_free(PS1_P(u8, actor->f60));
+            Pool_defer_class60_free(PS1_P(u8, actor->f64));
             func_8001DA8C(0x58);
         }
         actor->f04 = (actor->f04 + 1) & 0x3F;

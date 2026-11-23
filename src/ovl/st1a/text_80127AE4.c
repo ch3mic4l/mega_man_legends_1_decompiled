@@ -204,9 +204,9 @@ void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
  * The owning object is unidentified. */
 void func_80127F14(StgFx *unused) {}
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80127F1C(StgRec *rec) {
-    func_80031A4C((u8 *)rec);
+    Pool_defer_classE0_free((u8 *)rec);
 }
 
 /* Sets the matrix at +0x18 to the identity (words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at
@@ -1923,7 +1923,7 @@ void func_8012B4FC(ObjHdr *hdr) {
 
 /* The words at +0x1C and +0x20 = D_801395AC[f03]; f0C = the byte at offset 2 of that entry; f0D =
  * 0; the word at +0x18 = the address D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with the bytes
- * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: func_800319F4(rec).
+ * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: Pool_defer_classC0_free(rec).
  * Finally f08 = 1 (always). */
 void Stg_anim_start(StgRec *record) {
     u32 entry_address;
@@ -1943,19 +1943,19 @@ void Stg_anim_start(StgRec *record) {
     image_low = PS1_P(u8, script)[0];
     *(u32 *)&record->pos.z = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2); /* PS1-layout */
     if (Stg_anim_advance((StgAnim *)record) != 0) {
-        func_800319F4((u8 *)record);
+        Pool_defer_classC0_free((u8 *)record);
     }
     record->f08 = 1;
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: func_800319F4(rec). Always
+ * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: Pool_defer_classC0_free(rec). Always
  * after that: Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *record) {
     record->f0D++;
     if (record->f0C < (s8)record->f0D) {
         if (Stg_anim_advance((StgAnim *)record)) {
-            func_800319F4((u8 *)record);
+            Pool_defer_classC0_free((u8 *)record);
         }
     }
     Stg_anim_palette_step(record);
@@ -2061,7 +2061,7 @@ void func_8012B920(StgRec *h) {
     PS1_FN(StgFxFn, D_801396CC[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8012B95C(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }

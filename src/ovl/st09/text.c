@@ -36,11 +36,11 @@ void func_8001F070(void);
 
 void func_80031988(u8 *arg0);
 
-void func_80031A4C(u8 *arg0);
+void Pool_defer_classE0_free(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
@@ -659,7 +659,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
                 PS1_P(StgFx, g->f50)->f3 = 0x41;
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
             PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
@@ -711,7 +711,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
                 PS1_P(StgFx, g->f50)->f3 = 0x41;
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
             pos = (StgPos *)r->f180;
@@ -722,12 +722,12 @@ void Stg_obj_links_step_spin(StgRec *r) {
     }
 }
 
-/* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (func_80031824) and its two linked records at +0x36C
+/* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (Pool_defer_class20_free) and its two linked records at +0x36C
  * and +0x370 (func_80031988). Also in st1d. */
 void Stg_obj_links_release(StgRec *h) {
     u8 *base = (u8 *)h;
 
-    func_80031824(base);
+    Pool_defer_class20_free(base);
     func_80031988(PS1_P(u8, *(u32 *)(base + 0x36C) /* PS1-layout */));
     func_80031988(PS1_P(u8, *(u32 *)(base + 0x370) /* PS1-layout */));
 }
@@ -1870,7 +1870,7 @@ PS1_LAYOUT(Stg09Grp328BB, 0x44);
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st09 D_8011DE48[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
- * effect (func_80031618, kind 5, at pos), calls func_80031824 and func_80047228 (with +0x32E) and plays sound 0xA1 (the death
+ * effect (func_80031618, kind 5, at pos), calls Pool_defer_class20_free and func_80047228 (with +0x32E) and plays sound 0xA1 (the death
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -1935,7 +1935,7 @@ void Stg_actor_mode_update(u8 *h) {
                 PS1_P(StgFx, grp->f40)->f3 = 0x41;
                 PS1_P(StgFx, grp->f40)->f38 = rec->pos;
             }
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
             pos = (StgPos *)rec->f180;
             func_80047228(rec, pos, grp->f06);
             func_8001A050(0xA1, pos);
@@ -1943,9 +1943,9 @@ void Stg_actor_mode_update(u8 *h) {
     }
 }
 
-/* Calls func_80031824 on the record. */
+/* Calls Pool_defer_class20_free on the record. */
 void func_80103A48(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 s32 Sce_flag_test(u32 n);
