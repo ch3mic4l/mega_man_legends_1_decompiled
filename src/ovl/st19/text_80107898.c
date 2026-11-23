@@ -728,15 +728,10 @@ extern u8 D_80117CCA[];
  * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D
  * is not 0), if the player is inside the St19_pos_in_xz_box box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
  * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
-/* With mask 0x08000000 set in the word at +0x388, points the words +0x358 at D_80117C74 and (when the byte +0x35D is below 2) +0x354 at
- * the D_80117CB4 row f03 * 0x38, sets f08 to 1 and returns. Otherwise it returns when f09 is 5 or 6. With mask 1 of the byte +0x35C clear, it
- * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D
- * is not 0), if the player is inside the St19_pos_in_xz_box box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
- * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
 void func_8010896C(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSubTail *sub = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout */
-    u8 kind;
+    u32 kind;
 
     if (*(u32 *)((u8 *)r + 0x388) & 0x08000000) { /* PS1-layout */
         *(u32 *)((u8 *)r + 0x358) = PS1_A(D_80117C74); /* PS1-layout */
@@ -755,9 +750,10 @@ void func_8010896C(StgRec *r) {
         return;
     }
     if (!(*(u8 *)((u8 *)r + 0x35C) & 1)) { /* PS1-layout */
+        /* kept as written (formlint: the `& 0xFF` mask removed gives 24 differing lines, size 832 -> 828 B) */
         if ((St19_pos_in_xz_box(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF) /* PS1-layout */
-            && (St19_pos_in_xz_box(pl->pos, r->pos, *(s16 *)(D_80117CC8 + r->f03 * 0x38), *(s16 *)(D_80117CCA + r->f03 * 0x38)) & 0xFF)
-            && (((u8)r->fAC != 0) || (pl->f09 >= 7) || ((u32)(pl->f09 - 2) < 2))) {
+            && (St19_pos_in_xz_box(pl->pos, r->pos, *(s16 *)(D_80117CC8 + r->f03 * 0x38), *(s16 *)(D_80117CCA + r->f03 * 0x38)) & 0xFF) /* kept as written (formlint: mask removed gives 16 differing lines, size 832 -> 828 B) */
+            && (((u8)r->fAC != 0) || (pl->f09 >= 7) || ((u32)(pl->f09 - 2) < 2))) { /* kept as written (formlint: pl->f09 cached in a local gives 40 differing lines, size 832 -> 836 B) */
             *(u8 *)((u8 *)sub + 0x14) |= 1; /* PS1-layout */
             if (*(u8 *)((u8 *)sub + 0x15) != 0) { /* PS1-layout */
                 u32 tab = PS1_A(D_80117CA4 + r->f03 * 0x38); /* computed before the 0x10 store, as the original orders the f03 load */
@@ -766,6 +762,7 @@ void func_8010896C(StgRec *r) {
                 r->f08 = 1;
             }
         }
+    /* kept as written (formlint: the `& 0xFF` mask removed gives 6 differing lines, size 832 -> 828 B) */
     } else if (!(St19_pos_in_xz_box(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
         *(u8 *)((u8 *)r + 0x35C) &= 0xFE; /* PS1-layout */
         *(u32 *)((u8 *)r + 0x354) = PS1_A(D_80117C94 + r->f03 * 0x38); /* PS1-layout */
