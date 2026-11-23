@@ -2550,15 +2550,14 @@ s32 Stg_actor_apply_hit_damage(StgRec *obj) {
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80131A5C[];
 
-/* Per-frame step in slot 5 of the object call table D_8012D9A4: runs the kind-9 scene actor's mode D_80131A5C[f08]
- * (St05_init_kind9_scene_actor first), then queues the effect func_8002C8CC(0x20, 0x200) when mask 0x02 of f00 is set
- * and the word +0x524 is nonzero. */
-void St05_update_kind9_scene_actor(ObjHdr *hdr) {
-    StgRec *rec = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80131A5C[rec->f08])(rec);
+/* Runs the state handler that the table D_80131A5C holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
+ * the word at +0x524 is not 0, calls func_8002C8CC(rec, 0x20, 0x200, 0). */
+void func_8011DDF8(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    PS1_FN(StgFn, D_80131A5C[obj->f08])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
-    if ((rec->f00 & 2) && (*(s32 *)((u8 *)rec + 0x524) != 0)) {
-        func_8002C8CC((u8 *)rec, 0x20, 0x200, 0);
+    if ((obj->f00 & 2) && (*(s32 *)((u8 *)obj + 0x524) != 0)) {
+        func_8002C8CC((u8 *)obj, 0x20, 0x200, 0);
     }
 }
 
@@ -2862,7 +2861,7 @@ void func_8011E490(StgRec *obj) {
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Mode D_80131A5C[4] (the table St05_update_kind9_scene_actor runs by f08): starts animation 2 (func_800322A8) on its first frame, counting
+/* Mode D_80131A5C[4] (the table func_8011DDF8 runs by f08): starts animation 2 (func_800322A8) on its first frame, counting
  * f0F up so that it runs once. */
 void St05_start_animation_2_once(StgRec *rec) {
     if (*(s8 *)&rec->f0F == 0) {
@@ -6478,19 +6477,19 @@ void func_8012563C(ObjHdr *h) {
 extern u32 D_801323AC[];
 typedef void StgFnA(StgRec *, u32);
 
-/* Per-frame step in slot 34 of the object call table D_8012DB2C: saves the fixed-point position (and f28 into f40), the
- * position and the rotation, runs the mode D_801323AC[f08] (Stg_hit_spin_step is entry 1) and clears the word +0xBC. */
-void St05_update_hit_spin_actor(ObjHdr *hdr) {
-    StgRec *rec = (StgRec *)hdr;
+/* Per-frame step: copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler D_801323AC[f08] and clears
+ * the word +0xBC. */
+void func_80125678(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
 
-    ((StgMove *)rec)->fix2.x = ((StgMove *)rec)->fix.x;
-    ((StgMove *)rec)->fix2.y = ((StgMove *)rec)->fix.y;
-    ((StgMove *)rec)->fix2.z = ((StgMove *)rec)->fix.z;
-    rec->f40 = rec->f28;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFn, D_801323AC[rec->f08])(rec);
-    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: fBC and fBE */
+    ((StgMove *)obj)->fix2.x = ((StgMove *)obj)->fix.x;
+    ((StgMove *)obj)->fix2.y = ((StgMove *)obj)->fix.y;
+    ((StgMove *)obj)->fix2.z = ((StgMove *)obj)->fix.z;
+    obj->f40 = obj->f28;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_801323AC[obj->f08])(obj);
+    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC and fBE */
 }
 
 extern u16 D_8013231C[];
