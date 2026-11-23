@@ -132,3 +132,6 @@ Stg_actor_mode_update = 0x801061B4; // type:func
 Stg_obj_squash_run = 0x801044F8; // type:func
 Stg_hoverer_init = 0x80111330; // type:func
 Stg_hoverer_spin_then_release = 0x801118E4; // type:func
+Stg_actor_approach_return_after_wait = 0x8010A5C4; // type:func
+Stg_hoverer_chase_step_nonzero = 0x801112E8; // type:func
+Stg_hoverer_chase_step_zero = 0x8011130C; // type:func

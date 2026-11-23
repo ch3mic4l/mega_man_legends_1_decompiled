@@ -234,8 +234,8 @@ void func_801086F0(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
-void func_80109784(StgRec *arg0);
-void func_801097A8(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
+void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
 void func_801097E0(StgRec *arg0);
 void func_80109834(StgRec *arg0);
@@ -245,8 +245,8 @@ extern u8 D_80117F19[];
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
-void func_8010A04C(StgRec *arg0, StgFx *arg1);
-void func_8010A08C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
@@ -432,10 +432,10 @@ void Stg_route_point_event(StgRec *r) {
     }
 }
 
-void Stg_route_actor_hit_on_contact(StgMove *arg0);
+void func_8010BD20(StgMove *arg0);
 extern u8 D_801181A8[];
 /* Per-tick update. If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, floored at 0x800.
- * Calls func_8002FFC4(&pos, rec+0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), then
+ * Calls func_8002FFC4(&pos, rec+0x1C, f56 + 0x800, f44, 0, 0) and func_8010BD20(rec), then
  * func_800302E4(&pos, D_801181A8 + byte[0xEC] * 8) -> word at 0xDC. If that result is below 0x25D: the
  * same call with the table entry one slot (8 bytes) earlier, stored at 0xDC and 0xE0; f09 = 3,
  * byte[0xED] = 0x3C, s16 at 0xEA = 0x400, f44 = 0.
@@ -455,7 +455,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *)r);
+    func_8010BD20((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801181A8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -472,7 +472,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 void func_80037738(s32 a, s32 b);
 /* hit = func_80049C24(rec). If hit != 0: func_80037BB4(rec), func_80037738(hit, 0x8000),
  * func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
-void Stg_route_actor_hit_on_contact(StgMove *rec) {
+void func_8010BD20(StgMove *rec) {
     s32 hit;
 
     s32 func_8001A050(s32 id, StgPos *pos);
@@ -2016,7 +2016,7 @@ void func_8010E6D8(StgRec *r) {
 }
 
 /* f00 |= 2, f08++, func_8010E6D8(rec). */
-void func_8010E764(StgRec *r) {
+void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
     func_8010E6D8(r);
@@ -2074,7 +2074,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011671C[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010E93C(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_8010E7B8((StgRec *)h);
         return;

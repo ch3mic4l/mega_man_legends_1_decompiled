@@ -541,7 +541,7 @@ extern u32 D_8010A41C[];
 /* Per-frame wrapper of an st11 stage object (installed through the object table; caller not visible in C): saves the previous-frame position, fixed-point position and
  * rotation (pos2, fix2, rot2), sets f15E to 0x4210, runs the phase handler D_8010A41C[f08] and clears the word at +0x2F0 (a per-frame input word, meaning unknown).
  * Argument: the object record. No return value. */
-void func_80104D04(ObjHdr *obj) {
+void Stg_turning_actor_run(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1584,8 +1584,8 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
-void func_8010707C(StgRec *, s16, s16);
-void func_801070C0(StgRec *, s16, s16);
+void Stg_retarget_angle_away(StgRec *, s16, s16);
+void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
@@ -1621,16 +1621,16 @@ void Stg_track_player_pitch(StgRec *r) {
         r->f328 = target;
         if (current < 0x800) {
             if (target >= 0x800 && target < 0xfff) {
-                func_8010707C(r, current, target);
+                Stg_retarget_angle_away(r, current, target);
             } else {
-                func_801070C0(r, current, target);
+                Stg_retarget_angle_toward(r, current, target);
             }
         }
         if (current >= 0x800 && current < 0xfff) {
             if (target < 0x800) {
-                func_8010707C(r, current, target);
+                Stg_retarget_angle_away(r, current, target);
             } else {
-                func_801070C0(r, current, target);
+                Stg_retarget_angle_toward(r, current, target);
             }
         }
     }
@@ -1675,7 +1675,7 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
 }
 
 /* d = |value - reference|; when d >= 0x21: f328 = value + 0x20 when reference < value, else value - 0x20. */
-void func_8010707C(StgRec *obj, s16 value, s16 reference) {
+void Stg_retarget_angle_away(StgRec *obj, s16 value, s16 reference) {
     s32 d = value - reference;
 
     if (d < 0) {
@@ -1691,7 +1691,7 @@ void func_8010707C(StgRec *obj, s16 value, s16 reference) {
 }
 
 /* d = |value - reference|; when d >= 0x21: f328 = value - 0x20 when value > reference, else value + 0x20. */
-void func_801070C0(StgRec *obj, s16 value, s16 reference) {
+void Stg_retarget_angle_toward(StgRec *obj, s16 value, s16 reference) {
     s32 d;
 
     d = value - reference;
@@ -1854,9 +1854,9 @@ void Stg_sprite_drop_step(StgRec *obj) {
     }
 }
 
-void func_80107638(StgRec *arg0, StgFx *arg1);
-void func_80107678(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(); when it is non-null: calls func_80107638(obj, fx) when f0F mask 1 is set, else func_80107678(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+/* fx = func_80031618(); when it is non-null: calls Stg_sprite_drop_set_end_fx_kind7(obj, fx) when f0F mask 1 is set, else Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
  * Slot 2 of the sprite drop's state table (by f08) D_8010A478. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
@@ -1865,10 +1865,10 @@ void Stg_sprite_drop_end(StgRec *obj) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (obj->f0F & 1) {
-            func_80107638(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind7(obj, fx);
             obj->f00 = 0;
         } else {
-            func_80107678(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind3(obj, fx);
             obj->f00 = 0;
         }
     } else {
@@ -1878,7 +1878,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
 }
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = obj->pos. */
-void func_80107638(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
     fx->kind = 7;
     fx->f2 = 0x80;
     fx->f3 = 0x42;
@@ -1886,7 +1886,7 @@ void func_80107638(StgRec *obj, StgFx *fx) {
 }
 
 /* fx->kind = 3, f2 = 0x83, f3 = 0, f1C = obj->pos.x, f1E = -1, f20 = obj->pos.z. */
-void func_80107678(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->kind = 3;
     fx->f2 = 0x83;
     fx->f3 = 0;

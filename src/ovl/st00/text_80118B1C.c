@@ -374,7 +374,6 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
-void func_80110164(StgRec *rec, StgFx *fx);
 void func_80110834(StgRec *rec);
 extern u32 D_8011C88C[];
 void func_801116DC(ObjHdr *hdr);
@@ -604,9 +603,9 @@ void func_80115E50(StgRec *rec);
 void func_80116A54(StgRec *obj);
 void func_80116A68(StgRec *obj);
 void func_80116A7C(StgRec *obj);
-void func_80116B28(StgRec *rec);
+void Stg_particle_start(StgRec *rec);
 void func_80116B5C(StgRec *rec);
-void func_80116D00(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
 void func_80116E68(ObjHdr *h);

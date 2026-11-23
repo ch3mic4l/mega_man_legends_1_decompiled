@@ -378,7 +378,6 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
-void func_80110164(StgRec *rec, StgFx *fx);
 void func_80110834(StgRec *rec);
 extern u32 D_8011C88C[];
 void func_801116DC(ObjHdr *hdr);
@@ -3192,7 +3191,7 @@ void func_80116A9C(StgRec *rec) {
 }
 
 /* Sets mask 0x02 of f00, f08++, then calls func_80116A9C(arg0). */
-void func_80116B28(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_80116A9C(rec);
@@ -3251,7 +3250,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011A604[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80116D00(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_80116B7C((StgRec *)h);
         return;

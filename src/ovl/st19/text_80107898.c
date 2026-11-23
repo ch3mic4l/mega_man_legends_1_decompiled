@@ -1023,12 +1023,12 @@ done:
 void func_8010977C(StgRec *r) {}
 
 /* Plays sound 0x144 at the record's position (func_8001A050). */
-void func_80109784(StgRec *r) {
+void Stg_play_sound_144_at_pos(StgRec *r) {
     func_8001A050(0x144, &r->pos);
 }
 
 /* Sets f0C to 0xA and plays sound 0x141 at the record's position. */
-void func_801097A8(StgRec *r) {
+void Stg_homing_shot_launch_sound_141(StgRec *r) {
     r->f0C = 0xA;
     func_8001A050(0x141, &r->pos);
 }
@@ -1286,10 +1286,10 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-void func_8010A04C(StgRec *arg0, StgFx *arg1);
-void func_8010A08C(StgRec *arg0, StgFx *arg1);
-/* Takes a record from func_80031618. When one comes back, calls func_8010A04C if f0F has mask 1
- * and func_8010A08C otherwise, and clears f00 either way. When none comes back only f00 is
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+/* Takes a record from func_80031618. When one comes back, calls Stg_sprite_drop_set_end_fx_kind7 if f0F has mask 1
+ * and Stg_sprite_drop_set_end_fx_kind3 otherwise, and clears f00 either way. When none comes back only f00 is
  * cleared. Ends with func_800318D8 on this record in every case.
  * Slot 2 of the sprite drop's state table (by f08) D_80118070. */
 void Stg_sprite_drop_end(StgRec *r) {
@@ -1299,10 +1299,10 @@ void Stg_sprite_drop_end(StgRec *r) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (r->f0F & 1) {
-            func_8010A04C(r, fx);
+            Stg_sprite_drop_set_end_fx_kind7(r, fx);
             r->f00 = 0;
         } else {
-            func_8010A08C(r, fx);
+            Stg_sprite_drop_set_end_fx_kind3(r, fx);
             r->f00 = 0;
         }
     } else {
@@ -1313,7 +1313,7 @@ void Stg_sprite_drop_end(StgRec *r) {
 
 /* Fills the effect record fx with kind 7, f2 = 0x80, f3 = 0x42 and the position of this record
  * in its f38. */
-void func_8010A04C(StgRec *r, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *r, StgFx *fx) {
     fx->kind = 7;
     fx->f2 = 0x80;
     fx->f3 = 0x42;
@@ -1322,7 +1322,7 @@ void func_8010A04C(StgRec *r, StgFx *fx) {
 
 /* Fills the effect record fx with kind 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1 and
  * f20 = pos.z. */
-void func_8010A08C(StgRec *r, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *fx) {
     fx->kind = 3;
     fx->f2 = 0x83;
     fx->f3 = 0;
@@ -1886,9 +1886,9 @@ void Stg_route_aim_point(StgRec *r) {
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = val;
 }
 
-void Stg_route_actor_hit_on_contact(StgMove *arg0);
+void func_8010BD20(StgMove *arg0);
 /* Waypoint follower. When f44 differs from the halfword at +0xEA, adds f4C to f44. Then runs
- * func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact, copies the word at +0xDC to +0xE0 and sets
+ * func_8002FEA4(rec, f44, 0, 0) and func_8010BD20, copies the word at +0xDC to +0xE0 and sets
  * +0xDC from func_800302E4(pos, D_801181A0[idx]). When the old +0xE0 value is below the new
  * one, adds 1 to the byte at +0xEC. At 0xD it sets the byte at +9 to 3 and f4C to 0x200, plays
  * sound 0x180 and returns. Otherwise it sets the byte at +9 to 2, the halfword at +0xE4 to the
@@ -1910,7 +1910,7 @@ void Stg_route_walk_to_point(StgRec *r) {
         r->f44 = (s16) (spd + (u16) r->f4C);
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *) r);
+    func_8010BD20((StgMove *) r);
     here = (u8 *)r + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */;
     dist = func_800302E4(here, D_801181A0 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
@@ -1953,7 +1953,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_801181A0[point]. */
+ * func_8002FEA4, func_8010BD20 and the new heading from func_80031198 against route point D_801181A0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St19Route *route = (St19Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
@@ -1994,7 +1994,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *)rec);
+    func_8010BD20((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + route->point * 8)) & 0xFFF;
 }
 #else

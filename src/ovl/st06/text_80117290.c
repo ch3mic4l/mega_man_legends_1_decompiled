@@ -2185,12 +2185,12 @@ done:
 void func_8011BE10(StgRec *r) {}
 
 /* func_8001A050(0x144, pos). */
-void func_8011BE18(StgRec *r) {
+void Stg_play_sound_144_at_pos(StgRec *r) {
     func_8001A050(0x144, &r->pos);
 }
 
 /* f0C = 0xA, func_8001A050(0x141, pos). */
-void func_8011BE3C(StgRec *r) {
+void Stg_homing_shot_launch_sound_141(StgRec *r) {
     r->f0C = 0xA;
     func_8001A050(0x141, &r->pos);
 }
@@ -3938,7 +3938,7 @@ void Stg_route_aim_point(StgRec *r) {
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = retval;
 }
 
-/* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), Stg_route_actor_hit_on_contact(r); +0xE0 = old +0xDC,
+/* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), func_80120368(r); +0xE0 = old +0xDC,
    +0xDC = func_800302E4(+0x14, D_8012B884 + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
    func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = func_80031198(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
@@ -3959,7 +3959,7 @@ void Stg_route_walk_to_point(StgRec *r) {
         r->f44 = cur_f44 + (u16)r->f4C;
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *) r);
+    func_80120368((StgMove *) r);
     pos_ptr = (u8 *)r + 0x14 /* PS1-layout */;
     /* NEEDED: Assembling both distance reads from halfwords changes 10 lines (352 -> 372 B).
      * Byte copies change 25 lines (352 -> 360 B). The 2026-11-10 ruling retains word reads pending per-kind typing. */
@@ -3990,7 +3990,7 @@ void Stg_route_walk_to_point(StgRec *r) {
 
 #ifdef NON_MATCHING
 /* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, Stg_route_point_event.
- * Then f44 -= or += f4C, func_8002FEA4, Stg_route_actor_hit_on_contact, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
+ * Then f44 -= or += f4C, func_8002FEA4, func_80120368, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
 void Stg_route_turn_advance(StgRec *rec) {
     u8 *r = (u8 *)rec + 0xCC /* PS1-layout */;
     s16 f56 = rec->f56;
@@ -4047,7 +4047,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *)rec);
+    func_80120368((StgMove *)rec);
     *(s16 *)(r + 0x18 /* PS1-layout */) = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
                                                           (SVECTOR *)(D_8012B884 + r[0x20] /* PS1-layout */ * 8)) & 0xFFF;
 }

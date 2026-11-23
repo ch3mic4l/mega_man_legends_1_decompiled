@@ -2758,12 +2758,12 @@ done:
 void func_8010F0FC(StgRec *unused) {}
 
 /* Calls func_8001A050(0x144, &pos). */
-void func_8010F104(StgRec *rec) {
+void Stg_play_sound_144_at_pos(StgRec *rec) {
     func_8001A050(0x144, &rec->pos);
 }
 
 /* Sets f0C = 0xA, calls func_8001A050(0x141, &pos). */
-void func_8010F128(StgRec *rec) {
+void Stg_homing_shot_launch_sound_141(StgRec *rec) {
     rec->f0C = 0xA;
     func_8001A050(0x141, &rec->pos);
 }
@@ -3021,10 +3021,10 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-void func_8010F9CC(StgRec *arg0, StgFx *arg1);
-void func_8010FA0C(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(). When non-NULL: func_8010F9CC(rec, fx) if f0F mask 0x01 is set, else
- * func_8010FA0C(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+/* fx = func_80031618(). When non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if f0F mask 0x01 is set, else
+ * Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
@@ -3033,10 +3033,10 @@ void Stg_sprite_drop_end(StgRec *rec) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (rec->f0F & 1) {
-            func_8010F9CC(rec, fx);
+            Stg_sprite_drop_set_end_fx_kind7(rec, fx);
             rec->f00 = 0;
         } else {
-            func_8010FA0C(rec, fx);
+            Stg_sprite_drop_set_end_fx_kind3(rec, fx);
             rec->f00 = 0;
         }
     } else {
@@ -3046,7 +3046,7 @@ void Stg_sprite_drop_end(StgRec *rec) {
 }
 
 /* Fills the effect: kind = 7, f2 = 0x80, f3 = 0x42, f38 = the record's pos. */
-void func_8010F9CC(StgRec *rec, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *effect) {
     effect->kind = 7;
     effect->f2 = 0x80;
     effect->f3 = 0x42;
@@ -3055,7 +3055,7 @@ void func_8010F9CC(StgRec *rec, StgFx *effect) {
 
 /* Fills the effect: kind = 3, f2 = 0x83, f3 = 0, f1C = the record's pos.x, f1E = -1, f20 =
  * pos.z. */
-void func_8010FA0C(StgRec *rec, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *effect) {
     effect->kind = 3;
     effect->f2 = 0x83;
     effect->f3 = 0;
@@ -4727,7 +4727,7 @@ void func_80113410(StgRec *rec) {
 }
 
 /* f00 |= 2; f08++; calls func_80113410(rec). */
-void func_8011349C(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_80113410(rec);
@@ -4786,7 +4786,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80119260[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80113674(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_801134F0((StgRec *)h);
         return;

@@ -4034,11 +4034,11 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-void func_801209F8(StgRec *arg0, StgFx *arg1);
-void func_80120A38(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 
-/* The end of a stage object: takes an effect record from the pool of func_80031618 and, when there is one, fills it from the object's position (func_801209F8, kind 7, when
- * bit 0 of the flag byte f0F is set, else func_80120A38, kind 3); then clears the object's f00 and frees it with func_800318D8.
+/* The end of a stage object: takes an effect record from the pool of func_80031618 and, when there is one, fills it from the object's position (Stg_sprite_drop_set_end_fx_kind7, kind 7, when
+ * bit 0 of the flag byte f0F is set, else Stg_sprite_drop_set_end_fx_kind3, kind 3); then clears the object's f00 and frees it with func_800318D8.
  * Slot 2 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
@@ -4046,9 +4046,9 @@ void Stg_sprite_drop_end(StgRec *obj) {
     fx = (StgFx *)func_80031618();
     if (fx != 0) {
         if (obj->f0F & 1) {
-            func_801209F8(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind7(obj, fx);
         } else {
-            func_80120A38(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind3(obj, fx);
         }
     }
     obj->f00 = 0;
@@ -4056,7 +4056,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
 }
 
 /* Fills the effect record fx (kind 7, f2 0x80, f3 0x42) and copies the position of obj into its f38. */
-void func_801209F8(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
     fx->kind = 7;
     fx->f2 = 0x80;
     fx->f3 = 0x42;
@@ -4064,7 +4064,7 @@ void func_801209F8(StgRec *obj, StgFx *fx) {
 }
 
 /* Fills the effect record fx (kind 3, f2 0x83, f3 0) with the halfwords f1C = pos.x of obj, f1E = -1 and f20 = pos.z of obj. */
-void func_80120A38(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->kind = 3;
     fx->f2 = 0x83;
     fx->f3 = 0;
@@ -5482,8 +5482,8 @@ void Stg_route_aim_point(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = segment_distance;
 }
 
-void Stg_route_actor_hit_on_contact(StgMove *arg0);
-/* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, Stg_route_actor_hit_on_contact, then moves the word +0xDC to +0xE0 and
+void func_80123F4C(StgMove *arg0);
+/* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, func_80123F4C, then moves the word +0xDC to +0xE0 and
  * sets +0xDC to func_800302E4 from the position to the D_801321F0 entry at the byte +0xEC. When the new value is greater than the old,
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
  * +0xE4 is the func_80031198 angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
@@ -5506,7 +5506,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         obj->f44 = (s16) (speed + (u16) obj->f4C);
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *) obj);
+    func_80123F4C((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
     distance = func_800302E4(pos_bytes, D_801321F0 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
@@ -5550,7 +5550,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_801321F0[point]. */
+ * func_8002FEA4, func_80123F4C and the new heading from func_80031198 against route point D_801321F0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff = rec->f56 - route->heading;
@@ -5589,7 +5589,7 @@ snap:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *)rec);
+    func_80123F4C((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
 }
 #else
@@ -5759,7 +5759,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 extern u8 D_801321F8[];
 /* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with func_8002FFC4 (angle f56 + 0x800, distance
- * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
+ * f44) and calls func_80123F4C. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
  * Slot 4 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -5778,7 +5778,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *)r);
+    func_80123F4C((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -5795,7 +5795,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 void func_8001DA8C(u32 n);
 /* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, func_80037738 with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
-void Stg_route_actor_hit_on_contact(StgMove *obj) {
+void func_80123F4C(StgMove *obj) {
     s32 hit;
 
     s32 func_8001A050(s32 id, StgPos *pos);
@@ -5961,13 +5961,13 @@ void func_80124474(StgRec *rec) {
 }
 
 /* Returns whether func_8003648C(record + 0xCC, record) is nonzero. */
-s32 func_80124494(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_nonzero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
 /* Returns whether func_8003648C(record + 0xCC, record) is zero. */
-s32 func_801244B8(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
@@ -6008,7 +6008,7 @@ void Stg_hoverer_init(StgRec *rec) {
     rec->f08++;
 }
 
-s32 func_80124494(u8 *arg0);
+s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
@@ -6019,7 +6019,7 @@ void Stg_hoverer_idle(StgRec *r) {
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
-    if (func_80124494((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
         r->f46 = 0;
         r->f66 = r->f56;
@@ -6067,7 +6067,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_801244B8((u8 *)rec) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)rec) != 0) {
         rec->f09 = 0;
     }
     rec->fDC += 0x22;
