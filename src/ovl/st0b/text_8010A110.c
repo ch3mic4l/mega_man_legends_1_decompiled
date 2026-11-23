@@ -1901,8 +1901,8 @@ void func_8010D118(StgRec *rec, s32 *group_words) {
 }
 
 void func_8010D494(StgRec *, StgRec *);
-void func_8010D8D0(StgRec *, u8 *);
-void func_8010DA20(StgRec *, u8 *);
+void St0b_step_turn_lean_sway(StgRec *, u8 *);
+void St0b_step_vertical_toward_limit(StgRec *, u8 *);
 void func_8010D558(StgRec *, StgRec *);
 typedef void StgFnSub(StgRec *, u8 *); /* the handlers of D_8011B448 take the sub-record at +0x308 as bytes */
 extern u32 D_8011B448[];
@@ -1918,8 +1918,8 @@ void func_8010D288(StgRec *rec, s32 *h) {
     }
     if (!(*(u16 *)((u8 *)h + 0x14) & 0x80)) { /* PS1-layout */
         func_8010D558(rec, (StgRec *)h);
-        func_8010D8D0(rec, (u8 *)h);
-        func_8010DA20(rec, (u8 *)h);
+        St0b_step_turn_lean_sway(rec, (u8 *)h);
+        St0b_step_vertical_toward_limit(rec, (u8 *)h);
     }
     switch ((u8)rec->fAC) {
     case 0:
@@ -2122,7 +2122,7 @@ extern s16 D_8011B460[36];
 /* A stage object's sway (PS1-layout: blk is the sub-block: +0x14 its flag halfword, +0x16 a halfword whose bits 4..5 are the rest frame, +0x2A a signed frame counter, -1 = settling;
  * rec f56 the yaw, f58 the lean): bit 0x10 / 0x8 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1:
  * the lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8011B460[counter % 36] and the counter runs up (mod 0x8000). */
-void func_8010D8D0(StgRec *rec, u8 *blk) {
+void St0b_step_turn_lean_sway(StgRec *rec, u8 *blk) {
     u32 f = *(u16 *)(blk + 0x14); /* PS1-layout */
 
     if (f & 0x10) {
@@ -2160,7 +2160,7 @@ void func_8010D8D0(StgRec *rec, u8 *blk) {
  * by 8 while below 0x20, +0x22 is set to 8, and pos.y drops by the +0x20 value, not below the
  * limit. Below the limit: the same mirrored with +0x22 and +0x20, pos.y rising, not above the
  * limit. At the limit both are set to 8. Ends with f20 = pos.y << 16. */
-void func_8010DA20(StgRec *rec, u8 *blk) {
+void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
     /* PS1-layout: blk is a sub-block (+0x20 and +0x22 two speeds, +0x28 the limit used inside the window) */
     s32 dx;
     s32 dz;
@@ -2230,7 +2230,7 @@ s32 func_8010DB7C(StgRec *rec) {
  * mask 0x11 if func_80031BEC(&pos, D_800B51B0 + 0x14, f56, 0x800) as a signed halfword is > 0,
  * else mask 0x09. Then, when f0C == 1 and the +0x26 value is now negative, clears mask 0x20 and
  * sets mask 0x09. Ends by decrementing the +0x18 halfword. */
-void func_8010DC28(StgRec *rec, u8 *blk) {
+void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
     s16 v26;
     s32 r;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -5499,7 +5499,7 @@ void func_80114B24(StgRec *rec) {
  * - 2: 0 gives the halfwords at +0x28 and +0x18 = 0x300 and at +0x20 = scale * 0xC + rsin(ang) /
  * 32; 1 gives 0x200 there and +0x20 = scale * 0x10 + rcos(ang) / 16; 2 gives 0x300 at +0x28 and
  * +0x18. Then RotMatrixY(f09 << 7, matrix at +0x18). */
-void func_80114B44(StgRec *rec) {
+void St0b_step_timed_matrix_spin(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s32 old;
     u8 cnt; /* byte counter: a wider local changes 7 lines and shrinks the function from 336 to 332 bytes */

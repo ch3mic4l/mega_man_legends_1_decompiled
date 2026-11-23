@@ -306,7 +306,7 @@ void func_8003346C(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 void St0b_step_ground_probe_actor_dispatch(ObjHdr *h);
-void func_8010DC28(StgRec *arg0, u8 *arg1);
+void St0b_step_lake_advance_and_turn_flags(StgRec *arg0, u8 *arg1);
 void func_8010E34C(StgRec *arg0, s32 *arg1);
 void Stg_init_lake_scene_sway(StgRec *arg0);
 extern u8 D_800C4C48[];

@@ -2333,7 +2333,7 @@ void func_801053E4(StgRec *rec) {
  * is clear, sets mask 0x400. After the switch, in every state, calls func_8001A050(0x143, pos)
  * when mask 4 of f380 is set and fA6 is 1, and func_8001A050(0x146, pos) when mask 8 is set and
  * fA6 is 2. */
-void func_80105404(StgRec *rec) {
+void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
     u16 *flags = (u16 *)&rec->f380;
     u32 v;
     PL_WORK *pl;
