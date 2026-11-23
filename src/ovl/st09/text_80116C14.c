@@ -412,7 +412,7 @@ void func_80117248(StgRec *r) {
         /* an s16 store: through the u16 field the constant is `li v1,0xfe80` (1 line) */
         *(s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((u16 *)r)[6 + i]].b = -0x180; /* PS1-layout */
     }
-    *(u32 *)((u8 *)r + 8) = 0; /* PS1-layout: the three state bytes 8..0xA and 0xB in one word */
+    STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0);
     r->f04++;
 }
 

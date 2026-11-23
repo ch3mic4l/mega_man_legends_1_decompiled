@@ -636,7 +636,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             }
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         g->flags &= 0xFFFE;
     }
     if (g->f34 != 0) {
@@ -694,7 +694,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             r->f09 = 2;
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         g->flags &= 0xFFFE;
     }
     if (g->fA != 0) {
@@ -1242,7 +1242,7 @@ void func_801024C0(StgRec *r) {
             d = y - y2;
             if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
                 r->f09 = 0xA;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 r->pos.y = ((StgMove *)r)->pos2.y;
                 r->f20 = ((StgMove *)r)->fix2.y;
             }
@@ -1291,7 +1291,7 @@ void Stg_timed_step_back(StgRec *r) {
             d = y - y2;
             if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
                 r->f09 = 0xA;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 r->pos.y = ((StgMove *)r)->pos2.y;
                 r->f20 = ((StgMove *)r)->fix2.y;
             }
@@ -1328,7 +1328,7 @@ void Stg_timed_step_back(StgRec *r) {
         d = y - y2;
         if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
             r->f09 = 0xA;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             r->pos.y = ((StgMove *)r)->pos2.y;
             r->f20 = ((StgMove *)r)->fix2.y;
         }
@@ -1990,7 +1990,7 @@ block_15:
         } else {
 block_16:
             r->f09 = 3;
-            *(u16 *)((u8 *)r + 0x0A) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         }
         break;
     }
@@ -2049,7 +2049,7 @@ void func_80103CC4(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {
@@ -2057,7 +2057,7 @@ void func_80103CC4(StgRec *rec) {
             }
         } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {
