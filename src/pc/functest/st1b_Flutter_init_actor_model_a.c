@@ -2,7 +2,7 @@
  * word 158 = 0x02000200, word 15C = 0x42100200, byte 8 increments.
  * No conditional branches; all byte inputs and wraparound exercised. */
 #include "ftcov1d_fixture.h"
-void st1b__func_80106228(StgRec *);
+void st1b__Flutter_init_actor_model_a(StgRec *);
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC;
     r[0] |= 2;
@@ -10,5 +10,5 @@ static void model(unsigned char *im) {
     fc_w32(r+0x158, 0x02000200); fc_w32(r+0x15c, 0x42100200);
     r[8]++;
 }
-static void step(void) { st1b__func_80106228((StgRec *)(ps1ram+FC_REC)); }
-void functest_st1b_func_80106228(void) { fc_run(model, step); }
+static void step(void) { st1b__Flutter_init_actor_model_a((StgRec *)(ps1ram+FC_REC)); }
+void functest_st1b_Flutter_init_actor_model_a(void) { fc_run(model, step); }

@@ -483,8 +483,10 @@ void func_801061E4(ObjHdr *h) {
     func_8010617C((StgRec *)h);
 }
 
-/* f00 |= 2, func_8002F9C4(rec, 0), f158 = 0x02000200, the word at +0x15C = 0x42100200, f08++. */
-void func_80106228(StgRec *obj) {
+/* State-0 init, run by the object-loop handler func_801065AC while f08 is 0: f00 |= 2, the model set-up
+ * func_8002F9C4(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++.
+ * Flutter_init_actor_model_b (text_80106810.c) is the same code. */
+void Flutter_init_actor_model_a(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -580,7 +582,7 @@ void Flutter_step_scene_actor_cue(StgRec *actor) {
 /* An object-loop handler (slot 0x58 of an ObjCall table): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801065AC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80106228((StgRec *)h);
+        Flutter_init_actor_model_a((StgRec *)h);
     }
     Flutter_step_scene_actor_cue((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);

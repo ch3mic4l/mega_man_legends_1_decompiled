@@ -20,7 +20,7 @@ void functest_st1b_func_8010706C(void);
 void functest_st1b_Stg_leash_obj_init(void);
 void functest_st1b_Flutter_init_facing_dialogue_actor(void);
 void functest_st1b_func_80105108(void);
-void functest_st1b_func_80106228(void);
+void functest_st1b_Flutter_init_actor_model_a(void);
 void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
 void functest_st05_Stg_award_a_turn(void);
@@ -91,7 +91,7 @@ static const struct {
     {"st1b_Flutter_init_facing_dialogue_actor", functest_st1b_Flutter_init_facing_dialogue_actor},
 
     {"st1b_func_80105108", functest_st1b_func_80105108},
-    {"st1b_func_80106228", functest_st1b_func_80106228},
+    {"st1b_Flutter_init_actor_model_a", functest_st1b_Flutter_init_actor_model_a},
 
     {"Debug_draw_text", functest_Debug_draw_text},
     {"Tile_draw_by_depth", functest_Tile_draw_by_depth},
@@ -995,7 +995,7 @@ static const struct {
     {"st0a_Stg_near_actor_init", functest_st0a_Stg_near_actor_init},
     {"st0c_Stg_near_actor_init", functest_st0c_Stg_near_actor_init},
 
-    {"st1b_func_80106A54", functest_st1b_func_80106A54},
+    {"st1b_Flutter_init_actor_model_b", functest_st1b_Flutter_init_actor_model_b},
     {"st08_func_80107620", functest_st08_func_80107620},
     {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
 
