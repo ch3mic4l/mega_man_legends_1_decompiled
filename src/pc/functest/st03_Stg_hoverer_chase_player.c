@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__Stg_hoverer_chase_player) and of its
  * identical-asm copies `func_8012478C` (st05), `func_8010714C` (st0e), `func_801115E0` (st14) and `func_80120950` (st1a) (m7-stageasm17 r1). 772 bytes of asm, s0 = rec, s1 = rec + 0xCC:
- *   if (callee(rec) != 0) byte +9 = 0.                          (callee: the overlay's func_80112324 and its copies, a recording double)
+ *   if (callee(rec) != 0) byte +9 = 0.                          (callee: the overlay's Stg_hoverer_chase_step_zero and its copies, a recording double)
  *   halfword +0xDC += 0x22; word +0x20 = ((s16)+0xDE + (s16)+0xE0) << 16.
  *   step = (D_800B51D0 - word +0x20, wrapping) >= 0 ? 5 : -5; halfword +0x46 += step; s16 +0x46 clamped to +-0xA0.
  *   halfword +0xE0 += (s16)+0x46 >> 4; if (s16)+0xE2 < (s16)+0xE0: +0xE0 = +0xE2 and +0x46 = 0.

@@ -2655,8 +2655,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_diamond);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004F150.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
-/* The box test of the types 0x70..0x7F (no second argument): an octagon. Moves the box as func_8004EF90 does, tests the point (halfwords 0xC0, 0xC4) against
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_octagon.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
+/* The box test of the types 0x70..0x7F (no second argument): an octagon. Moves the box as Map_clip_diamond does, tests the point (halfwords 0xC0, 0xC4) against
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
  * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
@@ -2670,7 +2670,7 @@ typedef struct {
 PS1_LAYOUT(OctagonWork, 0x6C);
 typedef struct { u16 x0, x1, y0, y1; } OctagonBox;
 PS1_LAYOUT(OctagonBox, 8);
-s32 func_8004F150(s16 *box) {
+s32 Map_clip_octagon(s16 *box) {
     OctagonWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
     const OctagonBox *bounds = (const OctagonBox *)box;
     s32 x0, x1, y0, y1;
@@ -2746,7 +2746,7 @@ s32 func_8004F150(s16 *box) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_octagon);
 #endif
 
 s32 Map_wall_probe_side_x(s16 *arg0);
@@ -8813,7 +8813,7 @@ extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
  * two records. Sets the HUD step to 5 and clears the other counters and the
  * first byte of Scene_work. */
 void Hud_reset_work(void) {
-    func_800177CC((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
+    Memory_range_zero((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     D_800BBD78[0].rec[0].flags = 3;
     D_800BBD9C[0] = 3;
     D_80098AF0 = 0;

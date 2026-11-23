@@ -269,7 +269,7 @@ s32 func_80109B68(s32 arg0);
 extern u8 D_8011B0F4[];
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
-void func_80109FAC(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
 
 /* Loop over i = 0..5. Each pass sets byte +0 of state_data to 1 when i < 3, else 2. The flag is mask
@@ -404,7 +404,7 @@ void func_8010A2D4(StgRec *rec, s32 *state_data) {
 /* For each of six table counters, calls func_8010A558 for its active
  * entries, then advances the counter up to 0x40. Increments table word 3;
  * the record argument is unused and the owning object is unknown. */
-void func_8010A490(StgRec *unused, s32 *table) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *unused, s32 *table) { /* the table's type; the bytes are read through byte views */
     u8 row_index; /* matching: byte-sized row_index, entry_index and entry_count (widening row_index/entry_index changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 entry_index; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 entry_count;
@@ -449,7 +449,7 @@ void func_8010A558(StgRec *rec, s32 row, s32 slot) {
  * 7), step = 0, and fA, fC, fE = the source position's x - ((r >> 4) & 0x1F), y, z - ((r >> 6) &
  * 0x1F); then returns. Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE += 0x10 +
  * ((r >> 2) & 7); phase = 0 when life reaches 0. */
-void func_8010A604(StgRec *unused, s32 spark_addr) {
+void Stg_spark_step_rise_drift_z(StgRec *unused, s32 spark_addr) {
     s32 r;
     s32 t;
 
@@ -475,11 +475,11 @@ void func_8010A604(StgRec *unused, s32 spark_addr) {
     }
 }
 
-/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
+/* The same function as st17's Stg_spark_step_rise_drift_neg_x_z (identical asm: tools/families.py). */
 /* Starts or advances the spark addressed by the second argument.
  * Random values initialize its life, size and position, then drive its drift;
  * zero life resets its phase. The owner argument is unused. */
-void func_8010A70C(StgRec *unused_owner, s32 spark_address) {
+void Stg_spark_step_rise_drift_neg_x_z(StgRec *unused_owner, s32 spark_address) {
     s32 random_value;
 
     random_value = rand();
@@ -505,11 +505,11 @@ void func_8010A70C(StgRec *unused_owner, s32 spark_address) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of st17's Stg_spark_step_rise_drift_z and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
- * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_8010A834(StgRec *h0, s32 h1) {
+ * The same function as st17's Stg_spark_step_rise_drift_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_x_z(StgRec *h0, s32 h1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
@@ -541,7 +541,7 @@ void func_8010A834(StgRec *h0, s32 h1) {
  * 7), step = 0, and fA, fC, fE = the source position's x - ((r >> 4) & 0x1F), y, z - ((r >> 6) &
  * 0x1F); then returns. Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7); phase = 0 when
  * life reaches 0. */
-void func_8010A95C(StgRec *unused, s32 spark_addr) {
+void Stg_spark_step_rise(StgRec *unused, s32 spark_addr) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
@@ -571,7 +571,7 @@ void func_8010A95C(StgRec *unused, s32 spark_addr) {
  * 1), step = 0, and fA, fC, fE = the source position's x - ((r >> 4) & 3), y - ((r >> 6) & 3), z
  * - ((r >> 8) & 3). Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at
  * +0xC of rec is >= 0x12D, else 0. Other phases do nothing. */
-void func_8010AA4C(StgRec *rec, s32 spark_addr) {
+void Stg_spark_step_slow_rise(StgRec *rec, s32 spark_addr) {
     s32 r;
     s32 t;
 
@@ -650,7 +650,7 @@ void func_8010AC10(s32 spark_ref, s32 color) {
 /* Builds the table-driven spark packet only while phase is below 2, with an
  * alternate word-5 marker. The packet primitive and effect identity are not
  * identified, so the function and coordinate table keep their address names. */
-void func_8010ACE0(s32 spark_ref, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
     u32 *packet;
@@ -2662,7 +2662,7 @@ void Stg_homing_shot_init(StgRec *rec) {
     PS1_FN(StgFn, D_8011B5F0[D_8011B4D8[rec->f03 * 0x2C]])(rec); /* PS1-layout: row of the 0x2C-byte spawn table */
 }
 
-void func_8010F3B8(u8 *);
+void Stg_homing_shot_draw_quads(u8 *);
 void func_8010F29C(StgRec *);
 extern u8 D_8011B4C2[];
 extern u8 D_8011B4C4[];
@@ -2749,7 +2749,7 @@ done:
         return;
     }
     func_8010F1F4(proj);
-    func_8010F3B8((u8 *)proj);
+    Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_8011B5F8[D_8011B4D8[proj->f03 * 0x2C]])(proj);
 }
 
@@ -2758,12 +2758,12 @@ done:
 void func_8010F0FC(StgRec *unused) {}
 
 /* Calls func_8001A050(0x144, &pos). */
-void func_8010F104(StgRec *rec) {
+void Stg_play_sound_144_at_pos(StgRec *rec) {
     func_8001A050(0x144, &rec->pos);
 }
 
 /* Sets f0C = 0xA, calls func_8001A050(0x141, &pos). */
-void func_8010F128(StgRec *rec) {
+void Stg_homing_shot_launch_sound_141(StgRec *rec) {
     rec->f0C = 0xA;
     func_8001A050(0x141, &rec->pos);
 }
@@ -2849,8 +2849,8 @@ typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St0bQuadRec; 
 PS1_LAYOUT(St0bQuadRec, 0xF4);
 
 /* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
- * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 func_80109A38. */
-void func_8010F3B8(u8 *rec) {
+ * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 Stg_homing_shot_draw_quads. */
+void Stg_homing_shot_draw_quads(u8 *rec) {
     u32 *packet;
     St0bQuadRec *obj = (St0bQuadRec *)rec;
     s32 count;
@@ -3021,10 +3021,10 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-void func_8010F9CC(StgRec *arg0, StgFx *arg1);
-void func_8010FA0C(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(). When non-NULL: func_8010F9CC(rec, fx) if f0F mask 0x01 is set, else
- * func_8010FA0C(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+/* fx = func_80031618(). When non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if f0F mask 0x01 is set, else
+ * Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
@@ -3033,10 +3033,10 @@ void Stg_sprite_drop_end(StgRec *rec) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (rec->f0F & 1) {
-            func_8010F9CC(rec, fx);
+            Stg_sprite_drop_set_end_fx_kind7(rec, fx);
             rec->f00 = 0;
         } else {
-            func_8010FA0C(rec, fx);
+            Stg_sprite_drop_set_end_fx_kind3(rec, fx);
             rec->f00 = 0;
         }
     } else {
@@ -3046,7 +3046,7 @@ void Stg_sprite_drop_end(StgRec *rec) {
 }
 
 /* Fills the effect: kind = 7, f2 = 0x80, f3 = 0x42, f38 = the record's pos. */
-void func_8010F9CC(StgRec *rec, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *effect) {
     effect->kind = 7;
     effect->f2 = 0x80;
     effect->f3 = 0x42;
@@ -3055,7 +3055,7 @@ void func_8010F9CC(StgRec *rec, StgFx *effect) {
 
 /* Fills the effect: kind = 3, f2 = 0x83, f3 = 0, f1C = the record's pos.x, f1E = -1, f20 =
  * pos.z. */
-void func_8010FA0C(StgRec *rec, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *effect) {
     effect->kind = 3;
     effect->f2 = 0x83;
     effect->f3 = 0;
@@ -3493,7 +3493,7 @@ void Stg_throwable_launch(StgRec *rec) {
 /* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8011B72A and D_8011B742 are the second column of D_8011B728 and D_8011B740) */
 
 void Stg_integrate_clamped_velocity(StgRec *);
-void func_8011164C(StgRec *, StgFx *);
+void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
@@ -3532,7 +3532,7 @@ spawn_fx_and_free:
             rec->f9C = 0;
             fx = func_80031618();
             if (fx != NULL) {
-                func_8011164C(rec, (StgFx *)fx);
+                Stg_throwable_set_break_fx(rec, (StgFx *)fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -3574,7 +3574,7 @@ spawn_fx_and_free:
 /* Init: f88 = 0x3D48000E, f8C = 0x2C808080; pos and the halfwords at +0x90, +0x92, +0x94 = the
  * halfwords at +0x1E, +0x22, +0x26; bytes +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80
  * set) or D_8011B728/D_8011B72A at (s8)f0F * 2; halfword +0x98 = 0x20. Then func_80031618()
- * record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec).
+ * record (if non-NULL: Stg_throwable_set_break_fx(rec, it)), f00 = 0, func_800318D8(rec).
  * Slot 2 of the throwable's handler row D_8011B758: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -3606,7 +3606,7 @@ void Stg_throwable_break(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = func_80031618();
     if (fx != NULL) {
-        func_8011164C(rec, (StgFx *)fx);
+        Stg_throwable_set_break_fx(rec, (StgFx *)fx);
     }
     rec->f00 = 0;
     func_800318D8((u8 *)rec);
@@ -3639,7 +3639,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_8011164C(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -3649,7 +3649,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
         rec->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011164C(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -3692,7 +3692,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011164C(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -3836,7 +3836,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* Fills the effect: kind = 5, f2 = 0x80, f3 = 0x42 when state is 0 else 2, f38 = the record's
  * pos. */
-void func_8011164C(StgRec *rec, StgFx *effect) {
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *effect) {
     effect->kind = 5;
     effect->f2 = 0x80;
     if (rec->state == 0) {
@@ -4727,7 +4727,7 @@ void func_80113410(StgRec *rec) {
 }
 
 /* f00 |= 2; f08++; calls func_80113410(rec). */
-void func_8011349C(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_80113410(rec);
@@ -4786,7 +4786,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80119260[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80113674(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_801134F0((StgRec *)h);
         return;

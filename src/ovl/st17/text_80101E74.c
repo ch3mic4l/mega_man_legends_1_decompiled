@@ -33,7 +33,7 @@ extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 /* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
  * Advance active groups through func_801022BC; clear eight entries when a group turns off.
@@ -41,7 +41,7 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *record_bytes = (u8 *)rec;
     u8 *group_bytes = (u8 *)tab;
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 5 lines of the listing and shrinks the function from 452 to 448 bytes */
@@ -94,7 +94,7 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
  * Advance active groups through func_801022BC; clear eight entries when a group turns off.
  * The group count is sub-record byte +3; the group purpose is unknown. */
 void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 31 lines of the listing and shrinks the function from 444 to 440 bytes */
@@ -144,7 +144,7 @@ void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes
 
 /* Advance all six sub-record groups through func_801022BC, saturating their
  * counters at 0x40, then increment table word 3. The group purpose is unknown. */
-void func_801021F4(StgRec *unused_0, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *unused_0, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
@@ -184,7 +184,7 @@ void func_801022BC(u8 *groups_bytes, s32 group_index, s32 entry_index) {
 
 /* Spark update (spark_bytes = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0x40 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x1F.
  * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE += 0x10 + 0..7; life 0 sets phase back to 0. */
-void func_80102368(u8 *unused_0, u8 *spark_bytes) {
+void Stg_spark_step_rise_drift_z(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
     s32 t;
 
@@ -212,7 +212,7 @@ void func_80102368(u8 *unused_0, u8 *spark_bytes) {
 
 /* Spark update (spark_bytes = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0xC4 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x3F.
  * Otherwise: step++, life--, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC + 0..7, fE += 0x10 + 0..7; life 0 sets phase back to 0. */
-void func_80102470(u8 *unused_0, u8 *spark_bytes) {
+void Stg_spark_step_rise_drift_neg_x_z(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
 
     r = rand();
@@ -238,10 +238,10 @@ void func_80102470(u8 *unused_0, u8 *spark_bytes) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of func_80102368 and St17_step_drifting_glow_spark; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of Stg_spark_step_rise_drift_z and St17_step_drifting_glow_spark; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0. */
-void func_80102598(u8 *unused_0, u8 *spark_bytes) {
+void Stg_spark_step_rise_drift_x_z(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
@@ -269,9 +269,9 @@ void func_80102598(u8 *unused_0, u8 *spark_bytes) {
     }
 }
 
-/* Spark update (spark_bytes = spark entry, one rand() per call); the same phase 0 as func_80102368 (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
+/* Spark update (spark_bytes = spark entry, one rand() per call); the same phase 0 as Stg_spark_step_rise_drift_z (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
  * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE unchanged; life 0 sets phase back to 0. */
-void func_801026C0(u8 *unused_0, u8 *spark_bytes) {
+void Stg_spark_step_rise(u8 *unused_0, u8 *spark_bytes) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
@@ -299,7 +299,7 @@ void func_801026C0(u8 *unused_0, u8 *spark_bytes) {
 
 /* Spark update (spark = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 3), f8 = 7 - 0..1, step = 0, fA, fC, fE = source pos x, y, z, each lowered by 0..3.
  * Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at obj + 0xC is >= 0x12D, else 0. */
-void func_801027B0(u8 *a, u8 *h) {
+void Stg_spark_step_slow_rise(u8 *a, u8 *h) {
     StgRec *obj = (StgRec *)a;
     StgSpark *spark = (StgSpark *)h;
     s32 r;
@@ -376,7 +376,7 @@ void func_80102974(u8 *h, s32 color) {
 
 /* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
 /* Address name retained: spark packet; primitive identity unproven. */
-void func_80102A44(u8 *entry, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 table_value;
     u32 *packet;

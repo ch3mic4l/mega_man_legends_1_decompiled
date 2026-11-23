@@ -251,13 +251,13 @@ void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void func_80107570(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
 void func_80107660(TitleCtl *arg0);
-void func_801076A4(TitleCtl *arg0);
+void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
-void func_80107794(TitleCtl *arg0);
-void func_801077D8(TitleCtl *arg0);
+void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
+void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
-void func_8010790C(TitleCtl *arg0);
+void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
@@ -776,7 +776,7 @@ s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
 void func_800334C4(u8 *);
 
 /* Raises the object's Y angle rot.y by 0x20 a frame up to 0x400 (a quarter turn) while f46 counts up by 4, then steps its animation and builds its matrix from the angles. */
-void func_8011168C(StgRec *obj) {
+void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* NEEDED (formlint): local `count`: s16 -> s32: 4 differing lines. */
     s16 count = obj->f46 + 4; /* narrow locals: s32 locals change 4 lines (count) and 3 lines (angle, 100 -> 92 B) */
     /* NEEDED (formlint): local `angle`: s16 -> s32: 3 differing lines, size 100 -> 92 B. */

@@ -31,8 +31,8 @@ extern s16 Support_model_b_anim_request;
  * table Support_screen_handlers). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
  * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
 void Support_init(void) {
-    func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
-    func_800177CC(Support_state_block, Support_state_block + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
+    Memory_range_zero(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
+    Memory_range_zero(Support_state_block, Support_state_block + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
 }
 
 /* Calls the handler the table Support_screen_handlers gives for the index byte Support_state_block (no arguments), then returns the halfword Support_screen_result. */

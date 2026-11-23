@@ -85,7 +85,7 @@ PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied o
 extern u32 D_8009888C[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
-void func_800177CC(void *first, void *last);
+void Memory_range_zero(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void Player_reset_weapon_slots(u8 *player);
 
@@ -137,8 +137,8 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
         ((ActorInit *)actor)->b44C = 0;
         ((ActorInit *)actor)->b44E = 0;
         ((ActorInit *)actor)->w450 = 0;
-        func_800177CC(&((ActorInit *)actor)->w454[0], &((ActorInit *)actor)->w454[1]);
-        func_800177CC(&((ActorInit *)actor)->w474[0], &((ActorInit *)actor)->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
+        Memory_range_zero(&((ActorInit *)actor)->w454[0], &((ActorInit *)actor)->w454[1]);
+        Memory_range_zero(&((ActorInit *)actor)->w474[0], &((ActorInit *)actor)->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
         Player_reset_weapon_slots((u8 *)actor);
     } else {
         ((ActorInit *)actor)->h6E = ((ActorInit *)actor)->hB0 = save_image->h1CE;

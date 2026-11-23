@@ -36,7 +36,7 @@ s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
 s32 Map_clip_diamond(s16 *box);
-s32 func_8004F150(s16 *box);
+s32 Map_clip_octagon(s16 *box);
 s32 Map_tile_by_index(s32 cell);
 s32 Map_cell_index(s16 *point);
 s32 Map_cells_around_point(SVECTOR *pos, s32 arg1);
@@ -50,7 +50,7 @@ static s32 box_8004EF90(s16 *box, s32 type) {
 }
 static s32 box_8004F150(s16 *box, s32 type) {
     (void)type;
-    return func_8004F150(box);
+    return Map_clip_octagon(box);
 }
 
 #define SP_LO 0x30u
@@ -71,7 +71,7 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))box_8004EF90},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))box_8004F150},
 };
-static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
+static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "Map_clip_octagon"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 static void set_table(TsScene *s) {

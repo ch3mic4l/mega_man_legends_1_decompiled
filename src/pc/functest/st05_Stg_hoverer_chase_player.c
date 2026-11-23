@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
 /* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_hoverer_chase_player). The expectation is a model
  * written from the original asm, instruction by instruction, over a byte image of the stage record r (sub = r + 0xCC, the player record at 0x800B51B0). Every callee is a double:
- * func_801244B8 (a double, FTG_ST05_44B8, that logs and returns what its body func_8003648C(r + 0xCC, r) == 0 gives), func_80031BEC, func_8002FFC4, func_8004B414 and
+ * Stg_hoverer_chase_step_zero (a double, FTG_ST05_44B8, that logs and returns what its body func_8003648C(r + 0xCC, r) == 0 gives), func_80031BEC, func_8002FFC4, func_8004B414 and
  * func_80048E6C through their own hooks, func_80030150 through FTG_30150; rsin runs for real. The doubles log their arguments in order; the log must equal the model's.
  *
  *   - 801244B8 (r+0xCC, r) == 0: r+9 = 0;  r+0xDC += 0x22;  r+0x20 = (s16 r+0xDE + s16 r+0xE0) << 16;
@@ -96,7 +96,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     case FTG_30150:
         ev(&g_log, K_30150, a, b, 0, 0, 0, 0);
         return 0;
-    case FTG_ST05_44B8: /* func_801244B8 is a double too: it stands in for its body, func_8003648C(r + 0xCC, r) == 0 */
+    case FTG_ST05_44B8: /* Stg_hoverer_chase_step_zero is a double too: it stands in for its body, func_8003648C(r + 0xCC, r) == 0 */
         ev(&g_log, K_36, a + 0xCC, a, 0, 0, 0, 0);
         return g_v36 == 0;
     default:
@@ -155,7 +155,7 @@ static void model(u8 *m, const u8 *pl, u8 *rec, Log *l, u32 *hits) {
     s32 step, v, d, hit, h, sub12;
 
     ev(l, K_36, PA(rec + 0xCC), PA(rec), 0, 0, 0, 0); /* PS1-layout */
-    if (g_v36 == 0) { /* func_801244B8 returns (result == 0) */
+    if (g_v36 == 0) { /* Stg_hoverer_chase_step_zero returns (result == 0) */
         m[9] = 0;     /* PS1-layout: byte image of the record */
         hits[0]++;
     } else {

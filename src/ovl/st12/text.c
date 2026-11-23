@@ -120,7 +120,7 @@ void Stg_area_handler_run(void) {
 }
 
 /* When f04 is 0: func_8001DF10(D_80108798); f04++. */
-void func_80100468(StgRec *obj) {
+void St12_spawn_list_8798_once(StgRec *obj) {
     if (obj->f04 == 0) {
         func_8001DF10(D_80108798);
         obj->f04++;
@@ -128,7 +128,7 @@ void func_80100468(StgRec *obj) {
 }
 
 /* When f04 is 0: func_8001DF10(D_801087A0); f04++. */
-void func_801004BC(StgRec *obj) {
+void St12_spawn_list_87A0_once(StgRec *obj) {
     if (obj->f04 == 0) {
         func_8001DF10(D_801087A0);
         obj->f04++;

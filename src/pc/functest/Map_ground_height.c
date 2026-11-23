@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_ground_height` (src/main/game_800485E4.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
  * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table D_8008AA24 as the game
- * has it (the indices 0 and 1 func_8004E304, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, 4 Map_clip_wall_right_bottom, 5 Map_clip_wall_left_bottom, 6 Map_clip_diamond, 7 func_8004F150, all C; the scenes use
+ * has it (the indices 0 and 1 func_8004E304, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, 4 Map_clip_wall_right_bottom, 5 Map_clip_wall_left_bottom, 6 Map_clip_diamond, 7 Map_clip_octagon, all C; the scenes use
  * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is
  * generated) and Map_part_slope_height (C). The asm is read from Map_ground_height.s of the matching build's split. S is the scratchpad,
  * R the record table at S+0x4C:
@@ -64,7 +64,7 @@ s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
 s32 Map_clip_diamond(s16 *box);
-s32 func_8004F150(s16 *box);
+s32 Map_clip_octagon(s16 *box);
 typedef s32 BoxFn(s16 *box, s32 type);
 
 #define SP_LO 0x30u
@@ -79,9 +79,9 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
     {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom},
     {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
-    {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150},
+    {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))Map_clip_octagon},
 };
-static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
+static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "Map_clip_octagon"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 /* D_8008AA24 as the game has it (the indices 8..15 of its 16-entry window are not in the scene: a type of 0x80 or more would reach an empty entry) */
@@ -93,7 +93,7 @@ static void set_table(TsScene *s) {
     s->table[4] = PS1_FN_ADDR(Map_clip_wall_right_bottom);
     s->table[5] = PS1_FN_ADDR(Map_clip_wall_left_bottom);
     s->table[6] = PS1_FN_ADDR(Map_clip_diamond);
-    s->table[7] = PS1_FN_ADDR(func_8004F150);
+    s->table[7] = PS1_FN_ADDR(Map_clip_octagon);
 }
 
 static u32 rng_state = 0x4920Cu;
@@ -354,7 +354,7 @@ static const Fx fixtures[] = {
     /* the box tests of the upper nibbles (indices 4..7), the box [-5, 5] x [-5, 5] around the record origin, the part y 0x10..0x100 (point y 0x50: the part's top 0x10 wins when the box is
      * taken), the offsets S+0x124.. cleared (so the trimmed box is the test's own cut): the type 0x40 test (Map_clip_wall_right_bottom, x to the cut right edge xr = x1 - ((py - y0) * dx) / dy + 4,
      * y to yb = y1 - ((px - x0) * dy) / dx + 4: at (0, 0) both 4), 0x50 (Map_clip_wall_left_bottom: xl = x0 + (...) - 4 = -4, yb = 4), 0x60 (Map_clip_diamond, the diamond: at (1, 3) the cuts cx = 3, cy = 1 give
-     * [-2, 2] x [-4, 4]), 0x70 (func_8004F150, the octagon: at (1, 1) cx = cy = 1 (the 5793 / 4096 scaling), grown by 2 (53 / 256 of 10) and clamped: F0 = -5, F8 = 5, FC = 5, but F4 = -6, since the
+     * [-2, 2] x [-4, 4]), 0x70 (Map_clip_octagon, the octagon: at (1, 1) cx = cy = 1 (the 5793 / 4096 scaling), grown by 2 (53 / 256 of 10) and clamped: F0 = -5, F8 = 5, FC = 5, but F4 = -6, since the
      * asm keeps the low cut when the low edge is not above it). A point on a cut edge is rejected: no part runs, 0x7FFF, the window unchanged */
     {.name = "type 0x40 (EA10): point (0, 0): the right and bottom edges cut to 4", .pos = {0, 0x50, 0}, .tile34 = 1, BT, TR(-5, -5, 4, 4), .rec = {R1(0, BOXY(0x10, 0x100, 0x40, 0))}, .ret = 0x10, .fe = 0},
     {.name = "type 0x40: point (4, 0) on the cut right edge: rejected, 0x7FFF", .pos = {4, 0x50, 0}, .tile34 = 1, .rec = {R1(0, BOXY(0x10, 0x100, 0x40, 0))}, .ret = 0x7FFF, .fe = 0xA6},

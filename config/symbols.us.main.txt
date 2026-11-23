@@ -1136,3 +1136,5 @@ Card_probe_event = 0x80064BB4; // type:func
 Map_wall_probe_side_x = 0x80050A24; // type:func
 Map_wall_probe_side_z = 0x80050A90; // type:func
 Map_wall_probe_side_y = 0x80050AFC; // type:func
+Memory_range_zero = 0x800177CC; // type:func
+Map_clip_octagon = 0x8004F150; // type:func

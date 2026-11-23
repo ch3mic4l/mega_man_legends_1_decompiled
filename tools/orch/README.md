@@ -99,7 +99,7 @@ Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `con
 | key | default | trips when |
 |---|---|---|
 | `lane_unmerged_hours` | 12 | an open tip's oldest unmerged commit is older |
-| `lane_changes_in_a_row` | 3 | that many reviews in a row asked for changes on one lane |
+| `lane_changes_in_a_row` | 3 | that many reviews in a row asked for changes on one lane (a carried review is skipped here, in `changes_rate_last10` and in `review_changes_unhandled`: a `carried` row of `carried-findings.md` names its task, or a later brief has an `Also first (carried P3s from X's review` item; m7-harden3) |
 | `lane_idle_minutes` | 20 | an active lane has been without a running or parked coder task for longer |
 | `lane_parked_minutes` | 120 | a coder task has been parked on open jobs for longer |
 | `task_pane_idle_minutes` | 30 | a running task's pane has stayed idle or done for longer, with no open job at alert time. The clock starts at the first observation of the same running attempt, pane, terminal, session and `state_change_seq`. Skipped when Herdr is unavailable |

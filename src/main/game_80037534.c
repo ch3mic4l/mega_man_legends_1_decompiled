@@ -554,7 +554,7 @@ void Camera_scene_reset(void) {
     s32 z = D_800B51C8[0];
     s32 i;
 
-    func_800177CC(b, b + 0xE0);
+    Memory_range_zero(b, b + 0xE0);
     b[0] = 1;
     CAMW(0x3C) = 0x200;
     CAMW(0x24) = 0x200;

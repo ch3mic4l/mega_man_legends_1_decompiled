@@ -251,13 +251,13 @@ void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void func_80107570(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
 void func_80107660(TitleCtl *arg0);
-void func_801076A4(TitleCtl *arg0);
+void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
-void func_80107794(TitleCtl *arg0);
-void func_801077D8(TitleCtl *arg0);
+void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
+void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
-void func_8010790C(TitleCtl *arg0);
+void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.

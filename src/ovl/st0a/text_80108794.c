@@ -270,7 +270,7 @@ extern u32 D_80116130[];
 void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
-void func_80108630(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 void func_80108BDC(void *, s32, s32);
 
 /* Per-frame update of a table of six spark groups. Group i (i < 3: kind 1, else kind 2; byte 0 of the table is rewritten with the kind each time) is
@@ -385,7 +385,7 @@ void func_80108958(StgRec *r, s32 *tbl) { /* the table's type; the bytes are rea
 
 /* For i 0..5: calls func_80108BDC(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is
  * below 0x40. Then tbl[3] += 1. r is unused. */
-void func_80108B14(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
@@ -426,7 +426,7 @@ void func_80108BDC(void *table_state, s32 group_index, s32 slot_index) {
 /* Spark step (the rand() version that also drifts fE): phase 0 starts the spark: life = 0x40 - (r & 7), f8 = 0x40 - a 3-bit part of r, step = 0, and
  * (fA, fC, fE) = the source position (x, y, z), x and z minus 5-bit parts of r. Later calls: step += 2, life--, f8 += 2, fC falls by 8 + (r & 7), fE
  * grows by 0x10 + 3 bits of r; the phase goes back to 0 when life reaches 0. rec is not used. */
-void func_80108C88(StgRec *rec, StgSpark *p) {
+void Stg_spark_step_rise_drift_z(StgRec *rec, StgSpark *p) {
     s32 r;
     s32 t;
 
@@ -452,8 +452,8 @@ void func_80108C88(StgRec *rec, StgSpark *p) {
     }
 }
 
-/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_80108D90(StgRec *rec, StgSpark *spark) {
+/* The same function as st17's Stg_spark_step_rise_drift_neg_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_neg_x_z(StgRec *rec, StgSpark *spark) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
@@ -481,11 +481,11 @@ void func_80108D90(StgRec *rec, StgSpark *spark) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of st17's Stg_spark_step_rise_drift_z and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
- * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_80108EB8(StgRec *rec, StgSpark *spark) {
+ * The same function as st17's Stg_spark_step_rise_drift_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_x_z(StgRec *rec, StgSpark *spark) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
@@ -513,10 +513,10 @@ void func_80108EB8(StgRec *rec, StgSpark *spark) {
     }
 }
 
-/* Spark step, the sibling of func_80108C88 without the fE drift: phase 0 starts it from the source position (x and z minus 5-bit parts of r, y as is),
+/* Spark step, the sibling of Stg_spark_step_rise_drift_z without the fE drift: phase 0 starts it from the source position (x and z minus 5-bit parts of r, y as is),
  * life = 0x40 - (r & 7), f8 = 0x40 - a 3-bit part of r; later calls do step += 2, life--, f8 += 2, fC -= 8 + (r & 7) and set the phase back to 0 when
  * life reaches 0. rec is not used. */
-void func_80108FE0(StgRec *rec, StgSpark *spark) {
+void Stg_spark_step_rise(StgRec *rec, StgSpark *spark) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
@@ -545,7 +545,7 @@ void func_80108FE0(StgRec *rec, StgSpark *spark) {
 /* Spark step with a three-phase life. Phase 0 starts the spark: life = 0x40 - (r & 3), f8 = 7 - a 1-bit part of r, step = 0, (fA, fC, fE) = the source
  * position minus 2-bit parts of r. Phase 1: step++, life--, fC--; at life 0 the phase becomes 2 when the word at 0x0C of the record is 0x12D or more,
  * else 0 (the spark restarts). Phase 2 does nothing. */
-void func_801090D0(StgRec *rec, StgSpark *spark) {
+void Stg_spark_step_slow_rise(StgRec *rec, StgSpark *spark) {
     s32 r;
     s32 t;
 
@@ -618,7 +618,7 @@ void func_80109294(StgSpark *spark, s32 color) {
  * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
  * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
 /* The primitive and effect identity are unknown, so the function and table keep their address names. */
-void func_80109364(StgSpark *spark, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(StgSpark *spark, s32 color) {
     s32 last_value;
     u32 *packet;
     s32 table_value;
@@ -644,7 +644,7 @@ extern u32 D_80116194[];
 
 /* Per-frame entry of a record: copies pos, fix and rot into pos2, fix2 and rot2, sets f15E to 0x4210, calls the handler D_80116194[f08] with the record
  * and clears the word at 0x2F0. */
-void func_80109448(ObjHdr *h) {
+void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1674,8 +1674,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_launch_from_third_
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
-void func_8010B7C0(StgRec *, s16, s16);
-void func_8010B804(StgRec *, s16, s16);
+void Stg_retarget_angle_away(StgRec *, s16, s16);
+void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
@@ -1712,16 +1712,16 @@ void Stg_track_player_pitch(StgRec *r) {
         r->f328 = second;
         if (first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
-                func_8010B7C0(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                func_8010B804(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
         if (first >= 0x800 && first < 0xfff) {
             if (second < 0x800) {
-                func_8010B7C0(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                func_8010B804(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
     }
@@ -1767,8 +1767,8 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
     }
 }
 
-/* When the two angles target and current differ by 0x21 or more, f328 is set to target + 0x20 if current < target, else target - 0x20 (mirror of func_8010B804). */
-void func_8010B7C0(StgRec *rec, s16 target, s16 current) {
+/* When the two angles target and current differ by 0x21 or more, f328 is set to target + 0x20 if current < target, else target - 0x20 (mirror of Stg_retarget_angle_toward). */
+void Stg_retarget_angle_away(StgRec *rec, s16 target, s16 current) {
     s32 d = target - current;
 
     if (d < 0) {
@@ -1783,8 +1783,8 @@ void func_8010B7C0(StgRec *rec, s16 target, s16 current) {
     }
 }
 
-/* When the two angles target and current differ by 0x21 or more, f328 is set to target - 0x20 if target > current, else target + 0x20 (mirror of func_8010B7C0). */
-void func_8010B804(StgRec *r, s16 target, s16 current) {
+/* When the two angles target and current differ by 0x21 or more, f328 is set to target - 0x20 if target > current, else target + 0x20 (mirror of Stg_retarget_angle_away). */
+void Stg_retarget_angle_toward(StgRec *r, s16 target, s16 current) {
     s32 d;
 
     d = target - current;

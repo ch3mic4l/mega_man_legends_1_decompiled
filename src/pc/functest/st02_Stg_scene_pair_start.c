@@ -26,7 +26,7 @@
 void st02__Stg_scene_pair_start(StgHdlRec *h);
 void st02__func_801002C8(s8 arg0);
 void st02__func_80104184(StgRec *);
-void st02__func_80104210(StgRec *);
+void st02__Stg_particle_start(StgRec *);
 void st02__func_80104244(StgRec *);
 u8 *st02__Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
@@ -190,8 +190,8 @@ static u32 rec_addr(void) {
 void functest_st02_Stg_scene_pair_start(void) {
     static const s32 F10[] = {0, 0x3B, 1, -1, 0x100, 0x3C};
     static const u32 POOL[][2] = {{0xFFFFFFFFu, 0xFFFFFFFFu}, {0, 0}, {0xFFFFu, 0xFFFFFFFFu}, {0xFFFFFFFFu, 0x0000FFFFu}, {~0x00000001u, 0xFFFFFFFFu}, {0xFFFFFFFFu, ~0x80000000u}, {0x80000001u, 0x7FFFFFFEu}};
-    static const Ps1FnEntry ent[] = {{0x80104184u, (void (*)(void))st02__func_80104184}, {0x80104210u, (void (*)(void))st02__func_80104210}, {0x80104244u, (void (*)(void))st02__func_80104244}};
-    static const char *const nam[] = {"st02:func_80104184", "st02:func_80104210", "st02:func_80104244"};
+    static const Ps1FnEntry ent[] = {{0x80104184u, (void (*)(void))st02__func_80104184}, {0x80104210u, (void (*)(void))st02__Stg_particle_start}, {0x80104244u, (void (*)(void))st02__func_80104244}};
+    static const char *const nam[] = {"st02:func_80104184", "st02:Stg_particle_start", "st02:func_80104244"};
     static const Ps1FnTable tbl = {ent, nam, 3, NULL, 0};
     unsigned i, j, k;
 
