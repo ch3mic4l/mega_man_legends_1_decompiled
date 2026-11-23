@@ -9143,6 +9143,69 @@ bytes after (st13 1, 656 B, gone). Guard: `tools/dupes.py --list` (every group, 
 ELF and `main.elf` (symbol extents, the same mask) matched only st13 `func_80104654`, so nothing else is deferred. The
 m7-stgsingle24 r1 exceptions line now says that the two st1d functions gained proposals and st1a `func_80119114` stays a
 within-unit pair for lane3.
+## m7-stgpair9 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `7cd94d88e4`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. Twenty-four families (54 functions, 7,824 B one copy each, 17,688 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair9 r1". Clusters:
+
+- st0b/st0d `D_8011BB84` class: variant 0 (the bob that accelerates away) with its init and step, variant 4 (the bob without a
+  hit test), variants 1/2 (the aim object's frame and its two near records). With stgpair8's dispatcher and variant 3, the class is
+  fully proposed.
+- st03/st04/st06: the waypoint actor's run and init around stgpair8's route phase.
+- st0b/st0c: the Z-turn class-21 update and two cue entries that request a stage entry; st0e/st14: the title controller's phase 5
+  and the cue entry that drives the linked actor's phases 1 to 3.
+- st09/st13/st14/st1a: the dash until blocked, the ground object's shot, the walk toward the player; st0e/st13/st14 the flag
+  tally that spawns rows; st0e/st14/st1a the spark init; st13/st1a the spark wander step; st0e/st14 the spinning object's init.
+- st00/st09 the kind actor's per-frame step; st03/st1b the talk object's step; st04/st10 the watcher's turn to its home facing;
+  st05/st06 the init beside the shadow-and-hit actor step.
+
+Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
+the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
+## m7-stgpair10 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `b0fc7ad933`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. A hundred families (242 functions, 12,888 B one copy each, 30,684 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair10 r1". Clusters:
+
+- st13/st1a: the chaser actor's init, its spark attack (back step, run, emitter init and spawn step), its charge start and charge
+  end, and the hit test it queues each frame.
+- st09/st14/st1a: the actor's walk, chase until dash range, dash wind-up and back-off around stgpair9's dash; the hit hop; the ground
+  object's mode-2 turn pick and aim; st1a/st1d the gunner's run.
+- st0e/st13/st14: the hit switch (init, step, frame update), the switch gate's frame update, the burst object's init and wait; st0e/st14
+  the title controller's phase 1 walk; st03/st05/st0e the floater's mode step.
+- st0b/st0c/st0d/st06: two more cue entries of the entry-request script, the hover bob's init, the bob's hover-or-hold step, the
+  slot-0 follower's jitter step; st05/st0b the faces-player test.
+- st05/st06/st08 the route group's slot unpack and stop checks; st03/st13/st1b the tile script's init and its event request and test;
+  st17/st19 the two-channel script cursor step; st00/st13 the +0x4E0 actor's wander pick; st05/st1b the area scene hook; st04/st10
+  the watcher's clear of the player selection.
+- Second wave: the chaser's chase lead-in, turn-animation helper, get-up, spark-attack start and the spark's release; the st09
+  actor's idle, turn, airborne move, hit-hop landing and dash recovery, the ground object's mode-2 start, the child actor's run;
+  the title controller's phases 2 and 4, the player-contact and spin objects, the hit switch's hold release, the entry object's step
+  and two waits, the floater's collect and the effect's rise; the scene step until fade, the player cue walks, the Z-turn offset
+  slides, the tile script's flag wait; the rush and talk modes and the timed step (three jump-table families, compared whole),
+  the scene callback slots, the scene area locks, the halfword script pair, the route group's step.
+- Third wave (the last 20, 24-56 B): the st09 actor's state entries (idle, walk, turn-around, back-off, chase start) and hop wall
+  stop, the Z-turn offset returns, the player cue idle and script-byte clear, the cue's phase 4, the contact object's tip-over,
+  the scene slot stop, the skip arm after fade, the health-bar lock, the spark emitter's release, the chaser's return to chase,
+  the hold marker's sprite cycle, the forward moves.
+
+Carried: the stgpair9 review's five P3s (family wording under the relocation mask, the collision helper's guard, the spinning
+object's allocation conditions, the chase pick's same-tick move, and the retrospective byte check in stgpair9's report).
+
+Left (corrected by m7-stgpair10fix r1, review P2 #1: the pass did not exhaust the pool). The census at BASE `4c9f1c91ab` of the
+distinct-overlay, all-MATCHING, address-named 2- and 3-copy stage families, each member looked up by its overlay-qualified address in
+the address cell of every `docs/naming.md` table row and of this file's function rows (full list: `docs/naming.md`, end of the
+"m7-stgpair10 r1" section):
+
+| Groups | Count | Bytes (one copy) |
+|---|---|---|
+| eligible | 241 | |
+| a row for every member (named, kept or proposed; this pass's 100 among them) | 198 | |
+| a row for some members only | 25 | 7,588 B |
+| no row for any member (among them st0e `func_80100E00` + st14 `func_8010E304`, 232 B; st13 `func_80101B84` + st1a `func_80117758`, 84 B) | 18 | 3,376 B |
+
+The 43 are the next pass's pool. Also left: the same-overlay pairs; families with a non-MATCHING member; the `UNKNOWN` pieces.
 
 ## m7-stgsingle22 r1
 
