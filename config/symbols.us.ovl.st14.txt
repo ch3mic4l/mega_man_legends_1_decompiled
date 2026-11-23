@@ -143,3 +143,4 @@ Stg_actor_start_back_off = 0x8010C584; // type:func
 Stg_actor_start_walk = 0x8010C524; // type:func
 Stg_actor_hop_wall_stop = 0x8010C490; // type:func
 Stg_actor_enter_idle = 0x8010C50C; // type:func
+Stg_apply_scene_area_locks = 0x801003B0; // type:func
