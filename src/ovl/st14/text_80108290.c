@@ -2451,7 +2451,7 @@ void Stg_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-s32 func_8010DDD0(StgRec *r);
+s32 St14_queue_near_object_joint(StgRec *r);
 extern u32 gStgSnapshotHandlers[];
 
 /* Group work at +0x328 of the Lake Ruins actor slot. */
@@ -2499,7 +2499,7 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
         func_800322A8((u8 *)rec, rec->fAD, rec->fA4);
     }
     if (group->flags & 8) {
-        func_8010DDD0(rec);
+        St14_queue_near_object_joint(rec);
     }
 }
 
@@ -2642,7 +2642,7 @@ void St14_reset_lake_group_animation(StgRec *actor) {
     actor->fAC = 0;
 }
 
-s32 func_8010DA30(StgRec *, s32, s32);
+s32 St14_probe_player_and_turn_heading(StgRec *, s32, s32);
 
 /* Turn toward the player while the 30-tick probe runs. Report the contact gate
  * and alignment to St14_select_group_motion_state when the phase completes. */
@@ -2652,7 +2652,7 @@ void St14_step_lake_group_turn_probe(StgRec *actor) {
     u32 flags;
     St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)actor + 0x328) /* PS1-layout */;
 
-    probe_result = func_8010DA30(actor, 2, 8);
+    probe_result = St14_probe_player_and_turn_heading(actor, 2, 8);
     switch (actor->f0B) {
     case 0:
         group->probe_countdown = 0x1E;

@@ -482,7 +482,7 @@ void func_8010D374(StgRec *rec) {
     }
 }
 
-s32 func_8010DA30(StgRec *, s32, s32);
+s32 St14_probe_player_and_turn_heading(StgRec *, s32, s32);
 void func_8010D8FC(StgRec *arg0);
 
 /* Starts clips 5, 6 and 7 in order. During clip 6, runs the motion
@@ -503,7 +503,7 @@ void St14_step_timed_clip_05_to_07(StgRec *actor) {
         }
         return;
     case 2:
-        func_8010DA30(actor, 2, 0x10);
+        St14_probe_player_and_turn_heading(actor, 2, 0x10);
         if (!((u16)actor->f330 & 0xF)) {
             func_8010D8FC(actor);
         }
@@ -636,7 +636,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * sp20 = {probe_range, 9, 4} (s16); r = func_80030418(rec, player work, sp20, sp10). When mask 0x2 of r
  * is clear: f56 = f56 - turn_step if mask 0x1 of r is set, else f56 + turn_step, then & 0xFFF. When mask
  * 0x2 is set, f56 is left alone. */
-s32 func_8010DA30(StgRec *rec, s32 probe_range, s32 turn_step) {
+s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_step) {
     s32 probe_result[4];
     s16 probe_args[3];
     s32 r;
@@ -774,7 +774,7 @@ s32 St14_group_path_is_blocked(StgRec *rec) {
 extern u32 D_80098844;
 
 /* The call is written in each arm: one shared call (flags in a local) takes the argument registers differently. */
-s32 func_8010DDD0(StgRec *r) {
+s32 St14_queue_near_object_joint(StgRec *r) {
     if ((*(u32 *)((u8 *)r + 8) /* PS1-layout */ & 0xFF00FF00) == 0x01000600) {
         r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model record byte */
         *(StgPos *)((u8 *)r + 0x338) /* PS1-layout */ = *(StgPos *)&r->f180[8];
@@ -2850,7 +2850,7 @@ extern u32 D_80115EC0[];
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls D_80115EC0[f08](rec). When f00 has mask 0x02:
  * func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_80111C7C(ObjHdr *h) {
+void St14_actor_23_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
 
@@ -2868,7 +2868,7 @@ extern u8 D_80115EB4[];
 /* f54 = 0, f56 = 0x800, f58 = 0, f00 |= 0x06; the StgPos at +0xAC = pos. RotMatrix(rot at +0x54,
  * matrix at +0x8C), then ScaleMatrix with scale (0x200, 0x200, 0x200). fB4 = 0x808080;
  * func_8002F9C4(rec, &f03); f78 = 0, f10 = the address of D_80115EB4, f08 += 1. */
-void func_80111D48(StgRec *r) {
+void St14_actor_23_init_scaled_matrix(StgRec *r) {
     VECTOR scale;
     MATRIX *mat;
 
@@ -3344,7 +3344,7 @@ typedef s32 Stg14CheckFn(StgRec *);
  * D_800B51C4[0] >> 9 and pos.z = D_800B51C8[0] >> 9 (signed shifts of the s16 values). Then for
  * i = 0..6: f0C = i; when D_80116208[i](rec) != 0 and mask (1 << f0C) is clear in that halfword
  * at D_800C1C84: f09 = 1, state = 0 and return. */
-void func_80112DCC(StgRec *rec) {
+void Stg_select_lake_area_message(StgRec *rec) {
     s8 i = 0; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
     if (*(u16 *)D_800C1C84 /* PS1-layout */ == 0x6F) {
