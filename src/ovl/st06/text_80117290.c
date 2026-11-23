@@ -3555,7 +3555,7 @@ void Stg_step_city_hall_bobbing_path(StgRec *actor, s32 *path) {
 /* pos2, fix2, rot2 = pos, fix, rot; St06_step_damage_and_death_fx(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
  * >> 4, pos.z = ((rcos(h[1]) * 0xB00) >> 12) + 0x1000, pos.y = ((s16)D_800BBCF8[h[2]] >> 8) - 0xC00, h[2] = (h[2] + 1) & 0x3F. Then f1C, f20,
  * f24 = pos << 16, St06_update_bobbing_actor_matrix(r), the StgPos at +0xAC = pos. */
-void func_8011ED24(StgRec *r, s32 *sub) {
+void St06_step_bobbing_circle_path(StgRec *r, s32 *sub) {
     s16 *h = (s16 *)sub;
     u32 bob;
 
@@ -3579,7 +3579,7 @@ void func_8011ED24(StgRec *r, s32 *sub) {
 }
 
 #ifdef NON_MATCHING
-/* The hit-point sub-record St06_step_damage_and_death_fx reads (PS1-layout, the element of an array func_8011ED24 walks): a flag halfword, the hit points and their previous value,
+/* The hit-point sub-record St06_step_damage_and_death_fx reads (PS1-layout, the element of an array St06_step_bobbing_circle_path walks): a flag halfword, the hit points and their previous value,
  * the hit word. */
 typedef struct {
     u16 flags;      /* 0x00 */

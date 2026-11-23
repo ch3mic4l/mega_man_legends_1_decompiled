@@ -20,7 +20,7 @@ s32 func_8010F024(StgRec *);
 /* State handler (f08) of a scripted actor, the sibling of Stg_talk_npc_step: 0 sets the record up (func_8010EF94), 1 waits for func_8010F024, 2 turns the actor
  * toward the player and, when the turn is done and the window is idle, asks for window 0x14 and sets fAC to 8, 3 waits for the window to close and restores the
  * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with func_80051B68(actor, 1, -1, 0). */
-void func_8010EE38(StgRec *actor) {
+void St06_step_talk_npc_message_14(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
