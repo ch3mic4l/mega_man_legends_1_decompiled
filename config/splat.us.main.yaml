@@ -93,7 +93,7 @@ segments:
       - [0x38de4, c, game_800485E4]
       - [0x4f4e0, c, game_8005ECE0]       # Start_select_main_step..Player_resume_sounds (0x8005ECE0..0x8006259C): -G0 (D1 amendment 2026-10-14, seventh)
       - [0x52d9c, c, game_8006259C]       # the rest of the original game_800485E4 unit up to 0x80064060, -G32
-      - [0x53858, c, game_80063058]       # the four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon..func_800638D8): -G0 (D1 amendment 2026-10-28, fifteenth)
+      - [0x53858, c, game_80063058]       # the four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon..Dbg_menu_step_size_choice): -G0 (D1 amendment 2026-10-28, fifteenth)
       - [0x543a8, c, game_80063BA8]       # the rest up to 0x80064060, -G32
       - [0x54860, c, game_80064060]
       - [0x587f8, asm, psyq_crt0]

@@ -9764,3 +9764,10 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
   symbol for the Redux probes and tools (`tools/smoke.py`, `tools/pc/redux_*.py`, `tools/pc/closure.py`, the two Lua probes) and
   their tests; the rename rewrote all of them together, so each still resolves the same address. The fixture moved to
   `src/pc/functest/Game_run_frame_loop.c`.
+
+### `game_80063058.c`: the debug menu's SMALL / BIG row
+
+- `func_800638D8` -> `Dbg_menu_step_size_choice` (m7-mainname4 r1 proposal). The proposal's caveat was a callback-type mismatch
+  between the dispatcher and the definition; at this BASE the declaration in `include/dbgmenu.h` and the three named siblings
+  all take `DbgMenuRec *`. The rename reaches the -G0 block's comments in `config/compilers.yaml`, the split comment,
+  `config/xdecl_exceptions.yaml` and the shared fixture `src/pc/functest/Dbg_menu_step.c`.

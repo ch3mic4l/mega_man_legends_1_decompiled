@@ -104,7 +104,7 @@ units:
       src/main/game_80031618.c: {g: 0}
       # Title_draw_backdrop (the title backdrop) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its five AddPrims, which at -G32 cc1 keeps in a saved register ([] extern) or reaches through $gp (scalar): D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md.
       src/main/game_80013FB8.c: {g: 0}
-      # The four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, func_800638D8) reach their scalar externs by lui per access: D1 amendment 2026-10-28 (fifteenth, user), docs/compiler.md.
+      # The four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, Dbg_menu_step_size_choice) reach their scalar externs by lui per access: D1 amendment 2026-10-28 (fifteenth, user), docs/compiler.md.
       src/main/game_80063058.c: {g: 0}
       # Title_draw_lower_quads (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); Title_menu_tabs_draw next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
       src/main/game_80014394.c: {g: 0}

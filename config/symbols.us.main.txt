@@ -1086,3 +1086,4 @@ Player_draw_mesh_parts = 0x8002786C; // type:func
 Game_over_state = 0x80016798; // type:func
 Game_over_alt_state = 0x800169AC; // type:func
 Game_run_frame_loop = 0x80011C90; // type:func
+Dbg_menu_step_size_choice = 0x800638D8; // type:func
