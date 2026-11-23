@@ -1303,7 +1303,7 @@ void St00_start_anim_11(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x17: f0C = 0x1E, state++. */
-void func_8010CB4C(StgRec *rec) {
+void St00_wait_anim_frame_17_arm_timer_1E(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x17) {
         rec->f0C = 0x1E;
         rec->state++;
@@ -1336,7 +1336,7 @@ void St00_start_anim_12_on_pose_3D(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x20: f0D = 0x1E, state++. */
-void func_8010CC58(StgRec *rec) {
+void St00_wait_anim_frame_20_arm_timer_1E(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x20) {
         rec->f0D = 0x1E;
         rec->state++;
@@ -1576,7 +1576,7 @@ void St00_start_anim_1D(StgRec *rec) {
 }
 
 /* When the record at f98 has f00 == 8: state++. */
-void func_8010D430(StgRec *rec) {
+void St00_wait_anim_frame_8(StgRec *rec) {
     if (PS1_P(StgRec, rec->f98)->f00 == 8) {
         rec->state++;
     }
