@@ -982,7 +982,7 @@ void St06_start_anim_1_select_table_1(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 2, 0), f10C = 5, func_80116A8C(r, the StgTabRec at +0x4E0, 2), state += 1.
  * Every call, switching on D_800C4C58: 0x78 calls func_80116A8C(..., 4), 0xF0 calls it with 5, and 0x91, 0x73 and 0x172 call it with 3. */
-void func_8011611C(StgRec *r) {
+void St06_step_anim_2_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1307,7 +1307,7 @@ void func_80116AD4(void *owner_rec, void *tab_ptr) {
 }
 
 /* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler D_8012587C[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, func_8002C8CC(r, 0x100, 0x200, 0). */
-void func_80116C20(ObjHdr *h) {
+void St06_update_scene_flight_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     u8 anim_id; /* u8: u32 or s32 differ in 1 line */
 

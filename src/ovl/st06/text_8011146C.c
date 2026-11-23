@@ -192,7 +192,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", Stg_path_mover_step);
 /* When f0B is 0: f0B = 1, fAC = 9, and when func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = f180[0].
  * Otherwise: f46 += 0x18, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y - 0x140: f46 = f44 = 0,
  * f08 = 2, f09 = 0, state and f0B = 0, func_800398F8(0x10, 0x400, 0x2000, record + 0x14). */
-void func_8011193C(StgRec *stg) {
+void St06_step_path_mover_fall(StgRec *stg) {
     StgFx *new_fx;
     s16 f46_new; /* s16: s32 differs in 6 lines, 244 -> 236 B */
 
