@@ -184,6 +184,7 @@ Stg_init_yass_scene_controller = 0x801010C8; // type:func
 St10_flag_1FF_set_with_flag_21B_spawn = 0x80100ADC; // type:func
 Stg_homing_shot_draw_quads = 0x8010A584; // type:func
 Stg_step_tilt_and_vertical_speed = 0x80105EE0; // type:func
+Stg_step_yass_scaled_actor_and_effect = 0x8010AD74; // type:func
 Stg_event_object_wait_trigger = 0x8010BFA4; // type:func
 Stg_turning_actor_run = 0x801060EC; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x8010AB98; // type:func

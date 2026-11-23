@@ -59,7 +59,7 @@ s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
-void func_801008F0(StgRec *arg0);
+void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
 extern u8 D_801171A8[];
@@ -76,7 +76,7 @@ void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
-void func_80100C6C(StgRec *arg0);
+void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0;
 void func_80100CD0(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
@@ -187,7 +187,7 @@ typedef struct {
 PS1_LAYOUT(St19Rec344, 0x350);
 void func_8010464C(St19Rec344 *arg0);
 void func_80104E94(StgRec *arg0);
-void func_80104F04(StgRec *arg0);
+void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
@@ -198,16 +198,16 @@ extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(u8 *);
 void func_801052E8(StgRec *arg0);
-void func_801053B8(StgRec *arg0);
+void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
 void func_801066C0(StgRec *arg0);
 void func_80032304(u8 *, s32, s32);
-void func_801067D0(StgRec *arg0);
-void func_80106A8C(StgRec *arg0);
-void func_80106AC0(StgRec *arg0);
+void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
+void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
+void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
 void func_801070FC(StgRec *arg0);
 void func_8010714C(StgRec *arg0);
@@ -216,9 +216,9 @@ void func_80107178(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
 void func_801073CC(ObjHdr *h);
-void func_80107560(StgRec *arg0);
-void func_801075B4(StgRec *arg0);
-void func_80107630(StgRec *arg0);
+void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
+void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
+void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
 void func_80107DD4(StgRec *actor);
@@ -411,11 +411,11 @@ extern u32 D_80117ECC[];
 extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-u8 func_80108DB4(StgRec *);
+u8 St19_restore_blocked_actor_axes(StgRec *);
 void func_8010896C(StgRec *arg0);
 
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
- * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with func_80108DB4's when D_8011F494 is set). */
+ * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
 void func_80107DD4(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
@@ -444,7 +444,7 @@ void func_80107DD4(StgRec *actor) {
         tail->word40[0] = 0;
         tail->status = func_8004B414((u8 *)actor);
         if (D_8011F494 != 0) {
-            tail->status |= func_80108DB4(actor);
+            tail->status |= St19_restore_blocked_actor_axes(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
@@ -463,7 +463,7 @@ void func_80108038(StgRec *r) {
 }
 
 /* Counts f35E down by 1 (16-bit); when it reaches 0 sets f08 to 1. */
-void func_80108044(StgRec *r) {
+void St19_count_down_f35E_then_step_1(StgRec *r) {
     u16 count;
 
     count = r->f35E - 1;
@@ -476,7 +476,7 @@ void func_80108044(StgRec *r) {
 void func_80108D18(StgRec *arg0);
 
 /* Adds 1 to f35E; when its old value was not 0, steps the sound script (func_80108D18) and sets f08 to 1 if fA7 is negative. */
-void func_8010806C(StgRec *r) {
+void St19_step_sound_script_after_first_tick(StgRec *r) {
     u16 old; /* a u32/s32 local differs in 1 line */
 
     old = r->f35E;
@@ -680,7 +680,7 @@ extern u8 D_80117CC6[];
  * pos into f1C/f20/f24, moves by f44 and steps the sound script. Sets f08 to 1 when the squared distance to the target is below f364 squared.
  * Otherwise, when pos is outside the func_80108CAC box around the StgPos at +0x348 (half-widths from the D_80117CC4 and D_80117CC6 rows at
  * f03 * 0x38), the words at +0x358 and +0x354 are pointed at tables D_80117C64 and D_80117C94 and f08 is set to 1. */
-void func_80108750(StgRec *r) {
+void St19_chase_offset_player_position(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos target = pl->pos;
     s32 turn_rate = 0x20;
@@ -810,7 +810,7 @@ extern StgPos D_80117EF0;
 /* Tests the box D_80117EF0 (func_80108CAC, half-widths 0xAA and 0xFA) against pos.x with pos2.z, and against pos2.x with pos.z. On a hit
  * in the first, pos.x and fix.x are restored from pos2 and fix2 and the result is 1; a hit in the second restores z the same
  * way and ORs 2 into the result. Returns the result (0 when neither hits). */
-u8 func_80108DB4(StgRec *r) {
+u8 St19_restore_blocked_actor_axes(StgRec *r) {
     StgPos p;
     s32 hit;
 
