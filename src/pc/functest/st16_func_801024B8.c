@@ -105,7 +105,7 @@ void functest_st16_func_801024B8(void) {
         }
         wr32(self, 0x28, PS1_KSEG0_BASE + E_SRC);
         wr32(self, 0x34, f34s[a]); wr32(self, 0x38, w38s[b]); wr32(self, 0x3C, w3Cs[c]);
-        self[0xE] = f0Es[d];
+        self[0xE] = f0Es[d]; /* PS1-layout: the emitter record's +0xE counter */
         e_yaw = (s16)rd16(src, 0x56);
         e_in.vx = (s16)rd16(self, 0x2C); e_in.vy = (s16)rd16(self, 0x2E); e_in.vz = (s16)rd16(self, 0x30);
         e_out.vx = (s16)(seed * 97 + 0x1234); e_out.vy = (s16)(seed * 61 - 0x4321); e_out.vz = (s16)(seed * 13 + 7);
