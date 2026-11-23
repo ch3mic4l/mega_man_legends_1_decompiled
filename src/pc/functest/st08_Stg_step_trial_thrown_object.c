@@ -8,7 +8,7 @@
  *      bearing = func_80031198(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, Stg_spawn_trial_split_object(rec, bearing) (a new record from func_80031518);
  *      0x04000000: aim at rec + 0xC4; else no aim. Aim: bearing = func_80031198(rec + 0x14, target), +0x44 = rsin(bearing) * fCC >> 12, +0x48 = rcos(bearing) * fCC >> 12, +0xE = 1.
  *   4: +0x56 = (+0x56 + 8) & 0xFFF; +0x46 += +0x4E; the words +0x1C += +0x44 * 0x1000, +0x24 += +0x48 * 0x1000, +0x20 += +0x46 * 0x1000; func_80030150(rec + 0x1C, rec + 0x14);
- *      hit = func_8004B414(rec); if hit: +0xE = 1, func_8004AC8C(rec + 0x44, hit); func_8010C3D8 (8 bytes +0x14 to +0xAC, RotMatrixYXZ(rec + 0x54, rec + 0x8C), ScaleMatrix by 0x300, 0x240, 0x180
+ *      hit = func_8004B414(rec); if hit: +0xE = 1, func_8004AC8C(rec + 0x44, hit); St08_build_thrown_object_matrix (8 bytes +0x14 to +0xAC, RotMatrixYXZ(rec + 0x54, rec + 0x8C), ScaleMatrix by 0x300, 0x240, 0x180
  *      by f0D), func_8010C4AC (func_800341BC(copy of the 8 bytes +0x14, 0x78 - f0D * 0x1E, 0, 0x8000, +1, rec + 0xBC, 0x04880000, 0x800000, 0x80), word +0xBC = 0),
  *      func_8002C8CC(rec, 0x64 - f0D * 20, 0x200, 0).
  *
@@ -355,7 +355,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         /* PS1-layout: byte offsets of the stage record */
         func_8004AC8C((SVECTOR *)(r + 0x44), FL(34) ? (hit & ~0x1000) : hit);
     }
-    /* func_8010C3D8 */
+    /* St08_build_thrown_object_matrix */
     /* PS1-layout: byte offsets of the stage record */
     if (!FL(35))
         memcpy(r + 0xAC, r + 0x14, 8);

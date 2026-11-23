@@ -197,3 +197,6 @@ Stg_step_uptown_texture_frames = 0x80111B08; // type:func
 St08_step_trial_exit_request = 0x80110A54; // type:func
 St08_init_struck_object = 0x8010BDC0; // type:func
 St08_init_eighth_scale_actor = 0x8010A7E4; // type:func
+St08_step_eighth_scale_actor = 0x8010A6F0; // type:func
+St08_step_scene_actor_setup = 0x80101FE0; // type:func
+St08_build_thrown_object_matrix = 0x8010C3D8; // type:func

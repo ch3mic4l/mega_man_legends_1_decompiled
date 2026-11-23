@@ -833,7 +833,7 @@ void func_8010C37C(ObjHdr *h) {
 }
 
 /* Copies 8 bytes from +0x14 to +0xAC and builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled on each axis by sc[f0D] (sc = 0x300, 0x240, 0x180). */
-void func_8010C3D8(StgRec *r) {
+void St08_build_thrown_object_matrix(StgRec *r) {
     s16 sc[3] = {0x300, 0x240, 0x180};
     VECTOR v;
     MATRIX *m;
@@ -886,7 +886,7 @@ void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
     }
 }
 
-void func_8010C3D8(StgRec *arg0);
+void St08_build_thrown_object_matrix(StgRec *arg0);
 extern u8 D_801140D0[];
 
 /* Sets the starting orientation and fixed-point position.
@@ -914,7 +914,7 @@ void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_a
     motion->fix.z = motion->fix2.z = (u32)(s32)thrown->pos.z << 0x10;
     motion->fix.y = motion->fix2.y = (u32)(s32)thrown->pos.y << 0x10;
     thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
-    func_8010C3D8(thrown);
+    St08_build_thrown_object_matrix(thrown);
     thrown->f03 = thrown->f0C * 4;
     func_8002F9C4((u8 *)thrown, &thrown->f03);
     func_8010C4AC(thrown);
@@ -992,7 +992,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         thrown->f0E = 1;
         func_8004AC8C((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
     }
-    func_8010C3D8(thrown);
+    St08_build_thrown_object_matrix(thrown);
     func_8010C4AC(thrown);
     func_8002C8CC((u8 *)thrown, 0x64 - thrown->f0D * 20, 0x200, 0);
 }

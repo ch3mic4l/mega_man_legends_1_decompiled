@@ -1847,7 +1847,7 @@ extern u32 D_80113FE0[];
  * point position and rotation and the copy of f28 to f40 as Stg_leash_obj_run, state handler D_80113FE0[f08] (also given f28);
  * then builds the object's matrix at +0x8C from the rotation at +0x54 (RotMatrixYXZ), scales it by 0x200 on all axes and calls
  * func_80051B68 with 1, -1 and 0x01000008. */
-void func_8010A6F0(ObjHdr *obj) {
+void St08_step_eighth_scale_actor(ObjHdr *obj) {
     VECTOR scale;
     MATRIX *mat;
     u32 f28_word;
