@@ -13,7 +13,7 @@
 #include "actorhelpers.h"
 void func_80113A68(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_80113988(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);

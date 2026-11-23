@@ -16,7 +16,7 @@
 #include "stgqueue.h"
 void func_80113A68(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_80113988(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -801,8 +801,8 @@ void Stg_spark_class_run(ObjHdr *h) {
 
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
-void func_80108BDC(void *, s32, s32);
-/* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at table_state + 4 + i >> 3; func_80108BDC (table_state, i, j) for each j below n; then that byte counts up while below 0x40. */
+void Stg_spark_entry_step_and_draw(void *, s32, s32);
+/* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at table_state + 4 + i >> 3; Stg_spark_entry_step_and_draw (table_state, i, j) for each j below n; then that byte counts up while below 0x40. */
 void Stg_spark_groups_step_by_health(StgRec *r, s32 *table_state) {
     s32 m;
     s32 q;
@@ -825,7 +825,7 @@ void Stg_spark_groups_step_by_health(StgRec *r, s32 *table_state) {
         do {
             n = *((u8 *)table_state + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_80108BDC(table_state, i, j);
+                Stg_spark_entry_step_and_draw(table_state, i, j);
             }
             if (*((u8 *)table_state + i + 4) < 0x40) { /* PS1-layout */
                 *((u8 *)table_state + i + 4) += 1; /* PS1-layout */
