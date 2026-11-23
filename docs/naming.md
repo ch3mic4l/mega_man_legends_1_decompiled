@@ -2834,7 +2834,7 @@ What happens elsewhere (measured on the loader rename):
 | `st02 0x80105DF8` | `Stg_anim_update` | func | proposed; m7-solsw88 r1: Advances expired commands, frees ended records and steps the palette. |
 | `st02 0x80105E60` | `Stg_anim_palette_step` | func | proposed; m7-solsw88 r1: Blends palette RGB when fade is set; otherwise copies the previous image at tick zero. |
 | `st02 0x801051EC` | `Stg_fx_source_child_update` | func | proposed; m7-solsw88 r1: Initializes a source and spawns pairs; children use the expansion update. |
-| `st02 0x80105298` | `Stg_fx6_dispatch` | func | proposed; m7-solsw88 r1: Releases state-2 records; otherwise dispatches Stg_fx6_handlers by f03. |
+| `st02 0x80105298`, `st00 0x80118560`, `st16 0x80102C98` | `Stg_fx6_dispatch` | func | named by m7-stgapply8 r1 (all 3 copies; the proposal of m7-solsw88 r1, source below; ruling 23); m7-solsw88 r1: Releases state-2 records; otherwise dispatches Stg_fx6_handlers by f03. |
 | `st02 0x801052F4` | `Stg_fx6_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-6 source with parent, offset and subtype; returns NULL if full. |
 | `st02 0x80105380` | `Stg_fx_fade_expand` | func | m7-solsw88 r1: Fades grey, moves y by -1 and grows size by 6; releases at timer zero. |
 | `st02 0x80105464` | `Stg_fx_fade_expand_fast` | func | m7-solsw88 r1: Fades grey, moves y by -8 and grows size by 8; releases at timer zero. |
@@ -2846,7 +2846,7 @@ What happens elsewhere (measured on the loader rename):
 | `st02 0x80104CCC` | `Stg_fx_source_child_update` | func | proposed; m7-solsw88 r1: Initializes/steps a source trail; detached children use the orbit update. |
 | `st02 0x80104D30` | `Stg_fx_parent_sprite_init` | func | proposed; m7-solsw88 r1: Initializes stage-selected sprite texture, grey colour and frame zero. |
 | `st02 0x80104D88` | `Stg_fx_parent_sprite_step` | func | proposed; m7-solsw88 r1: Rotates the parent-relative offset and cycles Stg_fx_parent_sprite_frames. |
-| `st02 0x80104EC8` | `Stg_fx_parent_sprite_update` | func | proposed; m7-solsw88 r1: Initializes and steps the parent-relative sprite only when f0D == 0. |
+| `st02 0x80104EC8`, `st00 0x80118190`, `st16 0x801028C8` | `Stg_fx_parent_sprite_update` | func | named by m7-stgapply8 r1 (all 3 copies; the proposal of m7-solsw88 r1, source below; ruling 23); m7-solsw88 r1: Initializes and steps the parent-relative sprite only when f0D == 0. |
 | `st02 0x80104F1C` | `Stg_fx_expand_step` | func | proposed; m7-solsw88 r1: Steps D_80107AE4 colours, grows size to 0x120 and releases at frame 8. |
 | `st02 0x80104F9C` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then calls the expanding-child step. |
 | `st02 0x80104FF8` | `Stg_fx_expand_spawn_pair` | func | proposed; m7-solsw88 r1: Spawns two differently sized children at a yaw-rotated parent offset. |

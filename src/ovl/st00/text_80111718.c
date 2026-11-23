@@ -3894,10 +3894,10 @@ void StgFx_step_attached_sprite(StgRec *rec) {
 }
 
 void StgFx_step_attached_sprite(StgRec *);
-/* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
+/* The same function as st02's Stg_fx_parent_sprite_update (identical asm: tools/families.py). */
 /* Runs the sprite update when f0D is zero, initializing it on entry
  * through StgFx_init_attached_sprite before calling StgFx_step_attached_sprite. */
-void func_80118190(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
+void Stg_fx_parent_sprite_update(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             StgFx_init_attached_sprite(fx);
@@ -4039,7 +4039,7 @@ void func_80118520(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 
 extern u32 D_8011CE50[];
 /* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler D_8011CE50[f3]. */
-void func_80118560(ObjHdr *h) {
+void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgFx *)h)->f08 == 2) {
         func_80031988((u8 *)h);
     } else {

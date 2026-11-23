@@ -979,7 +979,7 @@ void StgFx_step_attached_sprite(StgRec *r) {
 void StgFx_init_attached_sprite(StgFx *arg0);
 void StgFx_step_attached_sprite(StgRec *);
 /* Only when f0D == 0: StgFx_init_attached_sprite(rec) if f08 == 0, then StgFx_step_attached_sprite(rec). */
-void func_801028C8(StgRec *r) {
+void Stg_fx_parent_sprite_update(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
             StgFx_init_attached_sprite((StgFx *)r);
@@ -1129,7 +1129,7 @@ extern u32 D_80103CB0[];
 
 /* When f08 == 2: func_80031988(rec) and return. Otherwise calls the function at D_80103CB0[f03]
  * with rec. */
-void func_80102C98(ObjHdr *h) {
+void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)h);
         return;

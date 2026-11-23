@@ -764,7 +764,7 @@ void func_80104CCC(StgRec *rec) {
 }
 
 /* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
- * Initializes stage-selected texture, grey colour and frame zero for func_80104EC8. */
+ * Initializes stage-selected texture, grey colour and frame zero for Stg_fx_parent_sprite_update. */
 void StgFx_init_attached_sprite(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
@@ -824,9 +824,8 @@ void StgFx_step_attached_sprite(StgRec *rec) {
 }
 
 
-/* Initializes and steps the parent-relative kind-6 sprite only while f0D is zero.
- * Proposed name: Stg_fx_parent_sprite_update (copies outside pool). */
-void func_80104EC8(StgRec *rec) {
+/* Initializes and steps the parent-relative kind-6 sprite only while f0D is zero. */
+void Stg_fx_parent_sprite_update(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
             StgFx_init_attached_sprite((StgFx *)rec);
@@ -977,9 +976,8 @@ void func_80105258(StgRec *rec) {
 
 extern u32 Stg_fx6_handlers[];
 
-/* Releases kind-6 records in state 2; otherwise dispatches Stg_fx6_handlers by subtype f03.
- * Proposed name: Stg_fx6_dispatch (copies outside pool). */
-void func_80105298(ObjHdr *h) {
+/* Releases kind-6 records in state 2; otherwise dispatches Stg_fx6_handlers by subtype f03. */
+void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)(StgRec *)h);
         return;
