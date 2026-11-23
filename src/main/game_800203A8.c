@@ -3380,7 +3380,7 @@ extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 Player_draw_prepare(u8 *pl, u32 *ot);
-void func_8002CB18(void);
+void Shadow_draw_queue(void);
 void Effect_draw_queued_sprites(void);
 void Actor_draw_pools_10C(void);
 void Actor_draw_pool_48(void);
@@ -3389,7 +3389,7 @@ void Actor_draw_pool_50(void);
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
  * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
  * D_8009AE48) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
- * Actor_draw_pool_50, func_8002CB18 and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
+ * Actor_draw_pool_50, Shadow_draw_queue and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void Actor_draw_all(void) {
     PL_WORK *pl;
@@ -3422,7 +3422,7 @@ void Actor_draw_all(void) {
     Actor_draw_pool_50();
     D_800D9BF8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
-    func_8002CB18();
+    Shadow_draw_queue();
     D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
     Effect_draw_queued_sprites();

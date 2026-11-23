@@ -1033,10 +1033,11 @@ void func_8011320C(ObjHdr *h) {
     stg->fAD = stg->fAC;
 }
 
-/* When f08 is 0: func_801134B8(record), f08 += 1. */
-void func_80113310(StgRec *r) {
+/* Slot 0 of the two-entry handler table D_80125404 (slot 1 is St06_step_talk_npc_message_13); St06_talk_npc_14_init_mode is the same function. */
+/* When f08 is 0: St06_talk_npc_13_setup(record), f08 += 1. */
+void St06_talk_npc_13_init_mode(StgRec *r) {
     if (r->f08 == 0) {
-        func_801134B8(r);
+        St06_talk_npc_13_setup(r);
         r->f08 = r->f08 + 1;
     }
 }

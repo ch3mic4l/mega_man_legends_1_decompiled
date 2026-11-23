@@ -1,7 +1,7 @@
 /* Equivalence test of the FUNCTIONAL `Start_weapon_charge_draw` (src/main/game_8005ECE0.c): the status strip's two-number draw. Expectation read from the original asm
  * (Start_weapon_charge_draw.s of the matching build's split), instruction by instruction:
  *
- *   - start = the word at scratchpad +0x70 (a PS1 address); cell = the signed halfword at D_800B56AA + n * 8; val = func_80037604(&D_800B51B0, n);
+ *   - start = the word at scratchpad +0x70 (a PS1 address); cell = the signed halfword at D_800B56AA + n * 8; val = Weapon_get_slot_max_charge(&D_800B51B0, n);
  *   - nothing else happens when val (signed) is not under 0x7FFF;
  *   - otherwise, with M = 0xFFFFFF: word +4 of start = 0xE100000C, word +8 = 0, word +0 = 0x02000000 | ((start + 0x14) & M); at start + 0x14 a sprite:
  *     word +0 = 0x04000000 | ((start + 0x28) & M), +4 = 0x64808080, +8 = 0x8C00D1, +0xC = 0x3E82F040, +0x10 = 0x80006;
@@ -9,7 +9,7 @@
  *   - then with d = the word D_80098934: the word at r2 - 0x14 becomes (old & 0xFF000000) | (word at d + 0x78 & M); the word at d + 0x78 becomes (old & 0xFF000000) | (start & M);
  *     the scratchpad word at +0x70 becomes r2.
  *
- * The two callees are stand-ins (the --wrap hook): func_80037604 answers a given value, Start_pair_digits_draw answers its prim plus a given step and writes nothing; both log their arguments. The model
+ * The two callees are stand-ins (the --wrap hook): Weapon_get_slot_max_charge answers a given value, Start_pair_digits_draw answers its prim plus a given step and writes nothing; both log their arguments. The model
  * `model()` is the asm's own order and numbers; it does not call the C. Every case compares the complete RAM and scratchpad images of the C with the model's, and runs the far-store controls;
  * the flawed models (each one asm instruction wrong) must differ from the C on at least three runs each. One literal row has every word spelled out. */
 #include "functest.h"
@@ -43,7 +43,7 @@ typedef enum { F_NONE, F_UGUARD, F_LE, F_CELL_U16, F_NOHI_TAG, F_NOHI_OT, F_NOWB
 
 typedef struct {
     unsigned n_hook;     /* calls of Start_pair_digits_draw */
-    unsigned n_val;      /* calls of func_80037604 */
+    unsigned n_val;      /* calls of Weapon_get_slot_max_charge */
     long long a[2], b[2], c[2];
     long long val_arg0, val_arg1;
 } Log;

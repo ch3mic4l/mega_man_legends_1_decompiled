@@ -14,9 +14,9 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-s32 func_80113548(StgRec *);
+s32 St06_talk_npc_13_wait_select(StgRec *);
 
-/* State handler (f08) of a scripted actor, the twin of St06_step_talk_npc_message_14 and sibling of Stg_talk_npc_step: 0 sets the record up (func_801134B8), 1 waits for func_80113548, 2 turns the actor
+/* State handler (f08) of a scripted actor, the twin of St06_step_talk_npc_message_14 and sibling of Stg_talk_npc_step: 0 sets the record up (St06_talk_npc_13_setup), 1 waits for St06_talk_npc_13_wait_select, 2 turns the actor
  * toward the player and, when the turn is done and the window is idle, asks for window 0x13 and sets fAC to 8, 3 waits for the window to close and restores the
  * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with func_80051B68(actor, 1, -1, 0). */
 void St06_step_talk_npc_message_13(StgRec *actor) {
@@ -25,11 +25,11 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
 
     switch (actor->f08) {
     case 0:
-        func_801134B8(actor);
+        St06_talk_npc_13_setup(actor);
         actor->f08 = actor->f08 + 1;
         break;
     case 1:
-        if (func_80113548(actor) != 0) {
+        if (St06_talk_npc_13_wait_select(actor) != 0) {
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -63,9 +63,10 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
 
 extern s32 D_8012BA40[4];
 
+/* State 0 of St06_step_talk_npc_message_13 (also run by St06_talk_npc_13_init_mode); St06_talk_npc_14_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
  * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
-void func_801134B8(StgRec *r) {
+void St06_talk_npc_13_setup(StgRec *r) {
     s32 py;
 
     r->f00 |= 2;
@@ -87,10 +88,11 @@ void func_801134B8(StgRec *r) {
 
 extern s32 D_8012BA78[4];
 
+/* State 1 of St06_step_talk_npc_message_13: Stg_talk_npc_wait_select with fBD bit 0x80 (not 0x40); St06_talk_npc_14_wait_select is the same function. */
 /* Returns 1 when D_800B5334 equals this record's address, else 0. On a hit: f64 = |func_80031BEC(pos, Player_work pos, f56, 0x800)| >> 3,
  * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, D_8012BA78 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
  * Camera_move_start_scene_hold(D_8012BA78, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C). */
-s32 func_80113548(StgRec *r) {
+s32 St06_talk_npc_13_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 

@@ -760,7 +760,7 @@ void func_8010BD54(void) {
     }
 }
 
-/* Returns 0 if Game_stage[0] == STAGE_CLOZER_RUINS, if Sce_flag_test(0x214) != 0, if Sce_flag_test(0x52) == 0, if Sce_flag_test(0x522) == 0, or if func_8003B2D4(6, 0xFC) != 3. Otherwise returns func_8003B2D4(6, 0x120) == 3. */
+/* Returns 0 if Game_stage[0] == STAGE_CLOZER_RUINS, if Sce_flag_test(0x214) != 0, if Sce_flag_test(0x52) == 0, if Sce_flag_test(0x522) == 0, or if Stage_choice_get_for_stage(6, 0xFC) != 3. Otherwise returns Stage_choice_get_for_stage(6, 0x120) == 3. */
 s32 func_8010BDFC(void) {
     if (Game_stage[0] == STAGE_CLOZER_RUINS) {
         goto ret_zero;
@@ -774,13 +774,13 @@ s32 func_8010BDFC(void) {
     if (Sce_flag_test(0x522U) == 0) {
         goto ret_zero;
     }
-    if (func_8003B2D4(6, 0xFC) == 3) {
+    if (Stage_choice_get_for_stage(6, 0xFC) == 3) {
         goto ret_test;
     }
 ret_zero:
     return 0;
 ret_test:
-    return func_8003B2D4(6, 0x120) == 3;
+    return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80113E48 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

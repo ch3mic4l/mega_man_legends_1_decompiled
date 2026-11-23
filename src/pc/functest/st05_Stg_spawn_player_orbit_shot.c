@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 void st05__Stg_spawn_player_orbit_shot(StgRec *);
-void func_80030934(u8 *,u8 *,s32,s32);
+void Math_aim_at_target(u8 *,u8 *,s32,s32);
 s32 rcos(s32);s32 rsin(s32);
 #define REC 0x1a0000u
 #define CHILD 0x1b0000u
@@ -50,7 +50,7 @@ void functest_st05_Stg_spawn_player_orbit_shot(void){
                 put32(e,0x1c+4*i,value<<16);put16(e,0x14+2*i,value);
             }
             memcpy(pl+0xc4 /* PS1-layout */,r+0xc4 /* PS1-layout */,6);
-            func_80030934(e,pl,50,0);
+            Math_aim_at_target(e,pl,50,0);
         }
         memcpy(want_rec,r,sizeof want_rec);memcpy(want_child,e,sizeof want_child);memcpy(want_player,pl,sizeof want_player);
         memcpy(ps1ram,initial,PS1_RAM_SIZE);allocations=sounds=0;

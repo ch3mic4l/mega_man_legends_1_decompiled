@@ -847,7 +847,7 @@ void Stg_turning_actor_approach(StgRec *rec) {
     }
 }
 
-void func_80030EE8(u8 *, StgPos *, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 /* Burst state in the actor's +0x2E8 tail. */
 typedef struct {
     u8 pad0[0x44];
@@ -896,7 +896,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
                 func_8002FFC4(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
-                func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
+                Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 3;
@@ -1335,7 +1335,7 @@ void Stg_shooter_watch(StgRec *actor) {
     }
 }
 
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Handles the firing step while shots remain in the burst. Turns the actor toward
  * the player and uses the muzzle position to set up a shot and effect if slots
  * are available. Decrements the burst count and starts the firing delay.
@@ -1380,7 +1380,7 @@ void Stg_shooter_fire(StgRec *actor) {
             player->fC4.y = player->pos.y - 0x50;
             player->fC4.z = actor->pos.z + ((u32)(cosine * actor->f80) >> 12);
         }
-        func_80030968((u8 *)shot, player, shooter->f366, 0, 0xAC);
+        Math_aim_at_target_with_lead((u8 *)shot, player, shooter->f366, 0, 0xAC);
         Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)func_80031618();
         if (shot_fx != NULL) {

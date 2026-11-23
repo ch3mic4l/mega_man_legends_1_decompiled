@@ -41,7 +41,7 @@ s32 func_8002FE74(u32 arg0);
 s32 func_80037634(u8 *arg0, s32 arg1);
 /* The same table halfword at +1 of the row chosen by the byte +0x4F5 (Weapon_refill_normal_row_one and Weapon_charge_selected_special compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
  * after the call is not in the original). */
-s32 func_80037604(u8 *arg0, s32 arg1);
+s32 Weapon_get_slot_max_charge(u8 *arg0, s32 arg1);
 /* The offset of a player slot's row in the per-player words of Player_work (+0x4F4.., 8 bytes per slot). A function, not a macro: the original's code for Weapon_charge_selected_special reads the slot byte afresh
  * for it, which only the inline expansion gives (tools/progress.py leaves a header's inline helpers out of the function census). */
 static inline s32 Player_row_offset(s8 slot) {
@@ -69,10 +69,10 @@ void Screen_curtain_draw(void);
 void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
- * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, Player_get_camouflage_timer, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
+ * every caller. Definers: func_80039B80 game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
  * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002D004.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
 s32 func_80039B80(void);
-void func_8005D97C(void);
+void Hud_row1_reset_refill_counter(void);
 void Nearobj_mask_clear(s8);
 void Pool_defer_child_effect_free(u8 *slot);
 s32 Player_get_camouflage_timer(void);

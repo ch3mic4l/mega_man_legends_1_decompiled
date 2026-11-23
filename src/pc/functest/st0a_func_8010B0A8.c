@@ -67,10 +67,10 @@ void functest_st0a_func_8010B0A8(void) {
         }
         allocates=a; hit=h; hasfx=e; turns=allocs=sounds=probes=aims=fxcalls=coscalls=sincalls=0;
         ft_hook_func_80031518=allocate; ft_hook_func_8001A050=sound; ft_hook_func_80031BEC=turn;
-        ft_hook_func_80030628=probe; ft_hook_func_80030968=aim; ft_hook_debris=debris;
+        ft_hook_func_80030628=probe; ft_hook_Math_aim_at_target_with_lead=aim; ft_hook_debris=debris;
         f[n]((StgRec *)(ps1ram+REC));
         ft_hook_func_80031518=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_80031BEC=NULL;
-        ft_hook_func_80030628=NULL; ft_hook_func_80030968=NULL; ft_hook_debris=NULL;
+        ft_hook_func_80030628=NULL; ft_hook_Math_aim_at_target_with_lead=NULL; ft_hook_debris=NULL;
         FT_CHECK(turns==(int)(active!=0) && allocs==(int)(active!=0));
         FT_CHECK(sounds==(int)((active!=0)*a) && probes==(int)((active!=0)*a) && aims==(int)((active!=0)*a) && fxcalls==(int)((active!=0)*a));
         FT_CHECK(coscalls==(int)((active!=0)*a*!h) && sincalls==(int)((active!=0)*a*!h));

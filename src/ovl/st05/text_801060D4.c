@@ -2432,12 +2432,12 @@ void Stg_roamer_throw_child(StgRec *obj) {
     }
 }
 
-void func_80030934(u8 *, u8 *, s32, s32);
+void Math_aim_at_target(u8 *, u8 *, s32, s32);
 extern u32 D_80138094;
 extern u32 D_801380A0[];
 
 /* Roaming actor behaviour f09 0x12 (st05 D_80130A50 entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
- * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (func_80030934, speed 0x18)
+ * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (Math_aim_at_target, speed 0x18)
  * and drops back; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_companion(StgRec *record) {
     StgRec *obj;
@@ -2487,7 +2487,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         *(u16 *)((u8 *)PS1_P(StgRec, D_801380A0[(s8)record->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-        func_80030934((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)record->f0E]), 0x18, 0);
+        Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)record->f0E]), 0x18, 0);
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         PS1_P(StgRec, D_801380A0[PS1_P(StgRec, D_801380A0[(s8)record->f0E])->f0D])->f0F &= 0xBF;
         /* fallthrough */
