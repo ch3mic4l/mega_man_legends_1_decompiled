@@ -858,7 +858,7 @@ void MainGate_step_actor_tracks(ObjHdr *header);
 void MainGate_init_scripted_text_actor(StgRec *arg0, StgRec *arg1, StgRec *arg2);
 void MainGate_step_actor_cue_run(StgRec *, StgRec *, StgRec *);
 void func_801130A0(StgRec *, StgRec *, StgRec *);
-void func_801130A8(void *, void *, s32);
+void func_801130A8(void *, StgRec *, s32);
 void Stg_text_advance_cursor(StgRec *rec, StgTextCur *cursor);
 void MainGate_dispatch_script_actor_variant(ObjHdr *h);
 void func_80114478(void *arg0, StgInitA *arg1, s32 arg2);

@@ -3601,15 +3601,13 @@ void MainGate_step_actor_cue_06(StgRec *actor, StgRec *scene, StgRec *cursor) {
  * The owning object is unidentified. */
 void func_801130A0(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
 
-/* Restarts the text cursor (StgTextCur, the part Stg_text_advance_cursor steps): index 0, current byte 0,
- * previous byte -1, and the string address D_8013231C[index]. */
-void func_801130A8(void *unused, void *cursor_data, s32 index) {
-    StgTextCur *cursor = cursor_data;
-
-    cursor->idx = 0;
-    cursor->cur = 0;
-    cursor->prev = -1;
-    cursor->str = D_8013231C[index];
+/* Clears cursor state and f08, stores -1 in its byte f09 and stores the word D_8013231C[index] at
+ * +4. */
+void func_801130A8(void *unused, StgRec *cursor, s32 index) {
+    cursor->state = 0;
+    cursor->f08 = 0;
+    *(s8 *)&cursor->f09 = -1;
+    *(u32 *)((u8 *)cursor + 0x4) = D_8013231C[index]; /* PS1-layout: a word over f04..f07 */
 }
 
 /* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
