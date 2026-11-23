@@ -214,7 +214,7 @@ void func_80032488(void *rec);
 void func_80032538(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
-void func_80104CB8(StgRec *arg0);
+void St04_step_scene_mark_walker(StgRec *arg0);
 void func_80104E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
 void func_80105474(ObjHdr *h);
@@ -1459,7 +1459,7 @@ extern u8 D_8010CBA4[];
 
 /* Init: f00 |= 6; func_8002F9C4(rec, NULL); +0x54 = 0x400; +0x58 = 0; matrix words +0x8C, +0x94 and +0x9C set to 0x1000, the other words +0x90, +0x98, +0xA0..+0xA8 cleared; +0x56 = f0F * 0x10; RotMatrixYXZ and ScaleMatrix 0x200; +0x64 = 0x200;
  * halfwords +0x44, +0x46, +0x48, +0x4C, +0x4E and +0x50 cleared; +0x66 = 0x80; +0xBC..+0xC8 cleared; word at +0xB4 = 0x808080; fix2 = fix, pos2 = pos; f78 = D_8010CBA4; func_8004B414(rec); +0x74 = 0; f08++. */
-void func_8010849C(StgRec *h) {
+void St04_init_collision_actor_matrix(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     s32 scale[3];
     u8 *matrix_bytes;
@@ -1478,7 +1478,7 @@ void func_8010849C(StgRec *h) {
     *(s32 *)(record_bytes + 0xA0) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0xA4) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0xA8) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x56) = (s16)(*(s8 *)&h->f0F * 0x10); /* PS1-layout */
+    *(s16 *)(record_bytes + 0x56) = *(s8 *)&h->f0F * 0x10; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)(record_bytes + 0x54), (MATRIX *)matrix_bytes); /* PS1-layout */
     scale[2] = 0x200; /* stored last-to-first like the original */
     scale[1] = 0x200;

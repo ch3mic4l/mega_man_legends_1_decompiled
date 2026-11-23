@@ -574,7 +574,7 @@ s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
     return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8004AC8C(a, b);
 }
 FTG_DR(FTG_ST0E_ECB0, st0e__func_8010ECB0, (void *a, void *b), (a, b), a, b, 0)
-FTG_D(FTG_ST06_338C, st06__func_8010338C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST06_338C, st06__St06_setup_intro_scene_cues, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_201C, st06__func_8011201C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_7290, st06__Stg_update_flyer, (u8 *p), (p), p, 0, 0)
@@ -615,8 +615,8 @@ _Static_assert(FT_SAME_TYPE(shl_03__Shl03_spawn_impact, __real_shl_03__Shl03_spa
 _Static_assert(FT_SAME_TYPE(shl_03__Shl_spawn_trail_effect, __real_shl_03__Shl_spawn_trail_effect), "trail signature");
 _Static_assert(FT_SAME_TYPE(shl_03__Shl03_register_collision, __real_shl_03__Shl03_register_collision), "registration signature");
 
-FTG_D(FTG_ST03_B2CC, st03__func_8010B2CC, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010B2CC, __real_st03__func_8010B2CC), "scene setup signature");
+FTG_D(FTG_ST03_B2CC, st03__St03_init_dialog_actor_on_floor, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_init_dialog_actor_on_floor, __real_st03__St03_init_dialog_actor_on_floor), "scene setup signature");
 FTG_D(FTG_ST03_A788, st03__func_8010A788, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010A788, __real_st03__func_8010A788), "record update signature");
 FTG_D(FTG_ST03_C7E8, st03__func_8010C7E8, (StgRec *p), (p), p, 0, 0)
@@ -2099,7 +2099,7 @@ s32 __wrap_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031EF0, func_80031EF0), "short cone double type");
 FTG_V(FTG_D4C0, func_8005D4C0, (void), (), 0, 0, 0)
-FTG_DR(FTG_ST0B_6550, st0b__func_80106550, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST0B_6550, st0b__St0b_apply_multi_part_damage, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0)
 
 /* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
@@ -2311,13 +2311,13 @@ void st08__Stg_fx_matrix_build(StgFx *rec, s16 scale) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BCBC, FTG_ARG(rec), scale, 0);
     else __real_st08__Stg_fx_matrix_build(rec, scale);
 }
-void __real_st08__func_8010BD3C(StgRec *);
-void st08__func_8010BD3C(StgRec *rec) {
+void __real_st08__St08_add_struck_object_near_entry(StgRec *);
+void st08__St08_add_struck_object_near_entry(StgRec *rec) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BD3C, FTG_ARG(rec), 0, 0);
-    else __real_st08__func_8010BD3C(rec);
+    else __real_st08__St08_add_struck_object_near_entry(rec);
 }
 _Static_assert(FT_SAME_TYPE(__real_st08__Stg_fx_matrix_build, st08__Stg_fx_matrix_build), "hit matrix signature");
-_Static_assert(FT_SAME_TYPE(__real_st08__func_8010BD3C, st08__func_8010BD3C), "hit collision signature");
+_Static_assert(FT_SAME_TYPE(__real_st08__St08_add_struck_object_near_entry, st08__St08_add_struck_object_near_entry), "hit collision signature");
 
 /* st13 hit handler: fixture-private hooks; inactive calls retain production behavior. */
 FtGenHook *ft_hook_st13_hit;
@@ -2493,13 +2493,13 @@ FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
-/* st0b's func_8010CD90 and func_8010B8D4 (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's func_8010CD90 and St0b_set_actor_or_parts_tint (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_CD90, st0b__func_8010CD90, (StgRec * a), (a), a, 0, 0)
 void func_8010CD90(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step double type");
-FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
-void func_8010B8D4(StgRec *, s16);
-_Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
+FTG_D(FTG_ST0B_B8D4, st0b__St0b_set_actor_or_parts_tint, (StgRec * a, s16 b), (a, b), a, b, 0)
+void St0b_set_actor_or_parts_tint(StgRec *, s16);
+_Static_assert(FT_SAME_TYPE(st0b__St0b_set_actor_or_parts_tint, St0b_set_actor_or_parts_tint), "st0b setup double type");
 /* st0b's Stg_update_multi_part_actor (C, called by Stg_init_lake_multipart_actor in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_48FC, st0b__Stg_update_multi_part_actor, (StgRec * a), (a), a, 0, 0)
 void Stg_update_multi_part_actor(StgRec *);
@@ -2596,8 +2596,8 @@ void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(F
 FTG_DR(FTG_ST1D_3ACC, st1d__func_80113ACC, (StgRec *a), (a), a, 0, 0)
 
 FtGenHook *ft_hook_st06_St06_cutscene_stage_step;
-void __real_st06__func_80105C3C(StgRec *);
-void st06__func_80105C3C(StgRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__func_80105C3C(r); }
+void __real_st06__St06_select_scene_script_by_flag_629(StgRec *);
+void st06__St06_select_scene_script_by_flag_629(StgRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__St06_select_scene_script_by_flag_629(r); }
 void __real_st06__func_80105CE0(StgHdlRec *);
 void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
 void __real_func_8003697C(void);
@@ -2898,7 +2898,7 @@ FTG_D(FTG_ST09_7E54, st09__St09_three_mode_actor_run, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0F_NEARSTEP, st0f__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0D_288C, st0d__func_8010288C, (u8 *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_390C, st0d__Stg_step_scene_animation, (StgRec *a, s32 b, StgInitA *c), (a, b, c), a, b, c)
-FTG_D(FTG_ST0D_3CB8, st0d__func_80103CB8, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
+FTG_D(FTG_ST0D_3CB8, st0d__St0d_step_model_row_script_7E, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_3C90, st0d__func_80103C90, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
 /* st1d_St1d_init_actor_and_child.c: the cross-unit HUD call. */
@@ -2952,7 +2952,7 @@ FtGenHook *ft_hook_solsw118;
         else                                                             \
             __real_##NAME(a);                                             \
     }
-FTG_SOLSW118_D(FTG_ST04_4CB8, st04__func_80104CB8, StgRec)
+FTG_SOLSW118_D(FTG_ST04_4CB8, st04__St04_step_scene_mark_walker, StgRec)
 FTG_SOLSW118_D(FTG_ST04_55F0, st04__func_801055F0, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
 FTG_SOLSW118_D(FTG_ST04_NEAR_STEP, st04__Stg_near_actor_step, StgRec)

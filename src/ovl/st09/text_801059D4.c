@@ -62,7 +62,7 @@ extern u8 D_8011E949[];
 s32 func_8003648C(void *, u8 *);
 void func_80047148(void *, void *);
 s32 func_80106C44(StgRec *arg0);
-s32 func_80106D1C(StgRec *arg0);
+s32 St09_damage_take_with_stun(StgRec *arg0);
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -92,10 +92,10 @@ typedef struct {
 PS1_LAYOUT(Stg09Tail, 0x48); /* 0x46 bytes seen, padded to the word */
 
 /* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with func_8003648C (+0x36C, rec) != 0 sets
- * mask 0x10, else it is cleared. Mask 0x02 calls func_80106D1C; masks 0x40 and 0x80 move f09 to 5 or 7. Then the
+ * mask 0x10, else it is cleared. Mask 0x02 calls St09_damage_take_with_stun; masks 0x40 and 0x80 move f09 to 5 or 7. Then the
  * handler D_8011DEBC[f09] runs; mask 0x01 picks the next f09. fA and the D_8011E949 entry count down; with mask 0x200,
  * f108 alternates 5 (with f15E = 0x1F) and 6. */
-void func_801059D4(StgRec *r) {
+void St09_mode_actor_run(StgRec *r) {
     Stg09Tail *s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
 
     if ((s->flags & 0x100) && func_8003648C((u8 *)r + 0x36C /* PS1-layout */, (u8 *)r) != 0) {
@@ -104,12 +104,12 @@ void func_801059D4(StgRec *r) {
         s->flags &= 0xFFEF;
     }
     if (s->flags & 2) {
-        func_80106D1C(r);
+        St09_damage_take_with_stun(r);
     }
     if (s->flags & 0x40) {
         if (r->f09 >= 2 && r->f09 != 6 && (u32)r->f80 <= 0xAFC8) {
             r->f09 = 5;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             s->flags &= 0xFF3F;
             D_8011E949[r->f0D * 2] = 0x96;
         }
@@ -117,7 +117,7 @@ void func_801059D4(StgRec *r) {
     if ((s->flags & 0x80) && D_8011E949[r->f0D * 2] != 0) {
         if (r->f09 >= 2) {
             r->f09 = 7;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         }
         s->flags &= 0xFF7F;
     }
@@ -152,14 +152,14 @@ void func_801059D4(StgRec *r) {
             }
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         s->flags &= 0xFFFE;
     }
     if (s->fA != 0) {
         s->fA -= 1;
     }
     {
-        u8 cur = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
+        u32 cur = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
         s32 i = r->f0D * 2;
 
         if (D_8011E948[i] != cur && D_8011E949[i] != 0) {
@@ -323,12 +323,12 @@ void func_80105F58(StgRec *r) {
 
 
 /* State 0: state = 1, fAC = 1, sub countdown 0x40, f350 = 0. State 1: counts down (sub flags |= 1 when it is 0 or less), f56 += f66 (masked 0xFFF), func_8002FEA4 with 0x48, func_8004B414 gives the hit mask, pos.y = func_80048E6C. When |pos.y - pos2.y| >= 0x21 or the hit mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. */
-void func_80106238(StgRec *r) {
+void St09_step_actor_advance_and_rebound(StgRec *r) {
     Stg09Tail *sub;
     s32 hit;
-    s16 cnt;
-    s16 y;
-    s16 y2;
+    s16 cnt; /* formlint: local `cnt`: s16 -> s32 would give 5 differing lines, 364 -> 356 B */
+    s32 y;
+    s32 y2; /* formlint: local `y2`: s16 -> s32 would give 4 differing lines */
     s32 d;
 
     sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
@@ -349,7 +349,7 @@ void func_80106238(StgRec *r) {
         func_8002FEA4((u8 *)r, 0x48, 0, 0);
         hit = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
-        r->f20 = (u32)(s32)r->pos.y << 16;
+        r->f20 = (u32)(s32)r->pos.y << 16; /* formlint: reread `r->pos.y` x2 cached in a new local of the field's own type would give 16 differing lines, 364 -> 360 B */
         sub->f44 = 0;
         y = r->pos.y;
         y2 = ((StgMove *)r)->pos2.y;
@@ -657,7 +657,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
 extern StgPos D_8010014C;
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 /* Damage handler; returns 1. Does nothing unless the word at +0x35C & PSX_TAG_ADDR_MASK (call it a) is nonzero. With sub flags mask 0x400 clear and that word's mask 0x38000000 set: fB2 = f6E, f6E -= a; when f6E <= 0, sub flags = (flags & 0xFFFD) | 8 and a = byte +9 of the per-kind record D_80098844[f02]. With flags mask 8 set: f352 += a; if flags mask 0x200 is clear, the word's mask 0x20000000 is clear and (s16)f352 < that byte, sound 0xA0, and f09 = 3 with state and f0B = 0 unless f09 is 3 already; otherwise sound 0xA2, f56 is turned with func_80031198 against the point at sub +0x1C (from pos when the halfword at sub +0x22 has mask 1, else from a local copy of D_8010014C), f09 = 4, state and f0B = 0, the halfword at sub +0xA = 0. With flags mask 8 clear only the sound is played (0xA0 under the same conditions on f352, else 0xA2). Then f15E = 0x7FFF, f108 = 6. When a is nonzero but the 0x400 / 0x38000000 test fails, only sound 0xA3 is played. */
-s32 func_80106D1C(StgRec *rec) {
+s32 St09_damage_take_with_stun(StgRec *rec) {
     StgPos ref = D_8010014C;
     u32 w = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */;
     s32 a = w & PSX_TAG_ADDR_MASK;

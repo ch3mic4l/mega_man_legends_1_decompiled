@@ -27,10 +27,10 @@ void func_80033A28(u8 *);
 s32 Stage_choice_get(s32);
 void func_8005D6E8(StgRec *);
 s32 St06_check_outside_area(StgRec *);
-s32 func_80118B2C(StgRec *arg0);
+s32 St06_apply_hit_damage_mode_4(StgRec *arg0);
 extern u32 D_80125890[];
 
-/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); func_8005D4C0(); when t f00 has mask 4, func_80118B2C(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
+/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); func_8005D4C0(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
 /* Update the flyer through the state table at D_80125890.
  * Handle mode changes and tail timers, then update animation and motion.
  * Refresh the active contact points and the environment flags. */
@@ -49,7 +49,7 @@ void Stg_update_flyer(u8 *record) {
     tail->f02 = rand();
     func_8005D4C0();
     if (tail->f00 & 4) {
-        func_80118B2C(actor);
+        St06_apply_hit_damage_mode_4(actor);
     }
     if (!(tail->f00 & 0x400) && St06_check_outside_area(actor) != 0 && Stage_choice_get(*(s32 *)((u8 *)actor + 0x4CC) /* PS1-layout */) > 0) {
         tail->f0E = 0xB4;
@@ -166,7 +166,7 @@ s32 Math_horizontal_distance(s16 *a, s16 *b);
 
 /* Six-step handler on state, timed by t f04 (t = the StgTail440 at +0x440). It plays sound 0xFD on entry, turns r toward the player
  * (PL_WORK) or D_801258B8 and moves it with func_80030374 / func_8002FEA4, plays 0xFE while fA6 is set, and jumps ahead when
- * func_80118708 is not 0. It sets flags in t f00 along the way; the last steps hand over by setting f0D (6 or 5). */
+ * St06_test_heading_ray_hit is not 0. It sets flags in t f00 along the way; the last steps hand over by setting f0D (6 or 5). */
 /* Cue the attack, then turn toward the player and advance on a timed arc.
  * Enable the attack contacts and play the second cue during the animation.
  * Turn back toward the chosen target before handing off to the next state. */
@@ -210,7 +210,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         height_delta = (u16)player->pos.y - ((u16)actor->pos.y + 0x40);
         actor->f4E = height_delta;
         func_8002FEA4((u8 *)actor, actor->f4C * 0x10, (D_800BBCF8[tail->f04] * height_delta) >> 0xC, 0);
-        if (func_80118708(actor) != 0) {
+        if (St06_test_heading_ray_hit(actor) != 0) {
             actor->state = 5;
             tail->f00 = tail->f00 | 0x20;
             break;
@@ -427,15 +427,15 @@ void St06_step_flyer_impact(StgRec *rec) {
     }
 }
 
-/* The two calls below pass the player record as a second argument that func_80118708 ignores (it takes the stage record alone; the other callers pass one argument). The PS1 build keeps
+/* The two calls below pass the player record as a second argument that St06_test_heading_ray_hit ignores (it takes the stage record alone; the other callers pass one argument). The PS1 build keeps
  * the original two-argument call through the unprototyped declaration (st06_decls.h) for the match; the PC build makes the typed one-argument call through the hook. */
 #ifdef VERSION_PC
 #define RAY_HIT(rec, pl) PC_HOOK(st06_ray_hit, (rec))
 #else
-#define RAY_HIT(rec, pl) func_80118708((rec), (u8 *)(pl))
+#define RAY_HIT(rec, pl) St06_test_heading_ray_hit((rec), (u8 *)(pl))
 #endif
 
-/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or func_80118708(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
+/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void func_801180F8(StgRec *r) {
     StgTail440 *t = (StgTail440 *)((u8 *)r + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -502,7 +502,7 @@ void func_801180F8(StgRec *r) {
     }
 }
 
-/* t = tail record at +0x440, pl = Player_work. The position at t+0x50 = D_801258B8 when t f00 has mask 0x400, else pl pos. Switch on state. Case 0: state += 1, fAC = 0, f4C = 0, t f00 |= 0x20, falls into case 1. Case 1: f56 turns toward t+0x50 via func_80031BEC (step 0x60, masked to 0xFFF); when the turn is under 0x60: if t f02 has no mask 1 or t f0C is nonzero, state += 1 and t f04 = 0, else f0D = 3 and t f00 |= 1. Case 2: f56 turns with step 0x20; then, in order: when t f0C is 0 and t f00 has no 0x400 and f80 <= 0x7FFFF, f0D = 1 and t f00 |= 1; when t f0C is 0 and (flag word & 0x500) is 0x100, f0D = 1 (f80 <= 0x7FFFF), 2 (f80 <= 0x1FFFFF and t f88 is not 2) or 3, and t f00 |= 1; when func_80118708(r) is nonzero, f0D = 5 and t f00 |= 1. Otherwise t f80 counts up (clearing t f00 mask 0x400) while t f78 has mask 0xF00, else t f80 = 0; f4E = func_80048E6C(r) - 0x200 - t f80 * 8 - pos.y, set to +-0x80 when its magnitude is above 0x40 (the code also has a << 4 arm for a difference within 8, which the test above never reaches); func_8002FEA4(r, f4C + 0x100, (D_800BBCF8[t f04] * 5 >> 7) + f4E, 0); t f04 = (t f04 + 1) & 0x3F; f4C += 0x10 while below 0x80. */
+/* t = tail record at +0x440, pl = Player_work. The position at t+0x50 = D_801258B8 when t f00 has mask 0x400, else pl pos. Switch on state. Case 0: state += 1, fAC = 0, f4C = 0, t f00 |= 0x20, falls into case 1. Case 1: f56 turns toward t+0x50 via func_80031BEC (step 0x60, masked to 0xFFF); when the turn is under 0x60: if t f02 has no mask 1 or t f0C is nonzero, state += 1 and t f04 = 0, else f0D = 3 and t f00 |= 1. Case 2: f56 turns with step 0x20; then, in order: when t f0C is 0 and t f00 has no 0x400 and f80 <= 0x7FFFF, f0D = 1 and t f00 |= 1; when t f0C is 0 and (flag word & 0x500) is 0x100, f0D = 1 (f80 <= 0x7FFFF), 2 (f80 <= 0x1FFFFF and t f88 is not 2) or 3, and t f00 |= 1; when St06_test_heading_ray_hit(r) is nonzero, f0D = 5 and t f00 |= 1. Otherwise t f80 counts up (clearing t f00 mask 0x400) while t f78 has mask 0xF00, else t f80 = 0; f4E = func_80048E6C(r) - 0x200 - t f80 * 8 - pos.y, set to +-0x80 when its magnitude is above 0x40 (the code also has a << 4 arm for a difference within 8, which the test above never reaches); func_8002FEA4(r, f4C + 0x100, (D_800BBCF8[t f04] * 5 >> 7) + f4E, 0); t f04 = (t f04 + 1) & 0x3F; f4C += 0x10 while below 0x80. */
 /* Pursue the player or the alternate target at D_801258B8.
  * Choose an attack when the target is in range and the cooldown is clear.
  * Adjust forward speed and height while continuing the approach. */
@@ -565,7 +565,7 @@ void Stg_step_flyer_pursuit(StgRec *actor) {
             tail->f00 = tail->f00 | 1;
             return;
         }
-        if (func_80118708(actor) != 0) {
+        if (St06_test_heading_ray_hit(actor) != 0) {
             actor->f0D = 5;
             tail->f00 = tail->f00 | 1;
             return;
@@ -626,7 +626,7 @@ PS1_LAYOUT(StgRecRay, 0x4C4);
 /* Unless the halfword at 0x4C2 is set: copy the record's position and fixed-point pair into the ray block at 0x478/0x480, step it by 0x800 along
  * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
  * func_80037BB4 of it is positive, else 0. */
-s32 func_80118708(StgRec *rec) {
+s32 St06_test_heading_ray_hit(StgRec *rec) {
     s32 hit;
 
     if (((StgRecRay *)rec)->f4C2 != 0) { /* PS1-layout */
@@ -758,11 +758,11 @@ s32 func_801189B4(StgRec *owner) {
 }
 
 /* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and func_80042208() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
-s32 func_80118B2C(StgRec *r) {
+s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
     u32 step;
-    u16 t;
+    u32 t;
 
     s2 = (u8 *)r + 0x440; /* PS1-layout */
     hit = *(u32 *)(s2 + 0x18); /* PS1-layout */
@@ -782,6 +782,7 @@ s32 func_80118B2C(StgRec *r) {
                     r->f440 = r->f440 & 0xFFF3;
                     r->fB2 = 0;
                     r->f6E = 0;
+                    /* formlint: reread `r->f02` x2 cached in a new local of the field's own type would give 19 differing lines, 440 -> 444 B */
                     step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
                     r->f09 = 4;
                     ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: halfword store over 0xA, the original stores a halfword */
@@ -814,7 +815,7 @@ void func_80118CE4(ObjHdr *hdr) {
 }
 
 /* The word over pos.z and pos.w = 0x1000, f1C = 0, f20 = 0x1000, f24 = 0, f28 = 0x1000, f2C/f30/f34 = 0, f00 |= 2, func_8002F9C4(r, 0), f40 = 0x02808080, f0C = f0D = 0, f08 += 1. */
-void func_80118D20(StgRec *r) {
+void St06_init_identity_bank_actor(StgRec *r) {
     *(u32 *)&r->pos.z = 0x1000; /* PS1-layout */
     r->f1C = 0;
     r->f20 = 0x1000;
@@ -828,7 +829,7 @@ void func_80118D20(StgRec *r) {
     r->f40 = 0x02808080;
     r->f0C = 0;
     r->f0D = 0;
-    r->f08 = (u8)(r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 /* f0C += 1 and f0D += 4 (read as unsigned bytes). For i = 0..0x1F, p = Model_table_entry(the word at +0x14, i + 0x10000); once moved is set, or when i is 0 and p[0] >= 0xA0, moved = 1 and the bytes p[0], p[2], p[4], p[6] each drop by 0x1C; otherwise each rises by 4. */

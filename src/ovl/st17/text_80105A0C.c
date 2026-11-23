@@ -603,8 +603,10 @@ void func_801068EC(void *h, s32 color) {
     packet[8] = 8;
 }
 
-/* The func_801068EC packet, only while f04 < 2 (unsigned). */
-void func_801069BC(void *h, s32 color) {
+/* Slot 2 of the packet writer table D_8011B524: the func_801068EC sprite packet (colour aged by f05, id from D_8011B534),
+ * only while the phase byte f04 < 2 (unsigned). The Stg_spark_write_aged_sprite_packet_early shape, with word 5's constant
+ * 0x4E0000 (the ungated writers' value) instead of that family's 0x2E0000. */
+void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
     u32 *packet;

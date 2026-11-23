@@ -852,10 +852,11 @@ void MainGate_step_kind_09_actor(ObjHdr *header) {
     }
 }
 
-/* Init step: f00 mask 0x02, func_8002F9C4, scale 0x200, colour 0x4210, animation 1 (fAC, fAD = 0xFF), f78 = 0;
- * clears the cursor's f00, f02 and f12, starts its two scripts at index 0 (func_801157D8, func_80115800),
- * clears f09, state and f0B and advances f08. */
-void func_80114DD8(StgRec *record, void *unused, void *cursor_data) {
+/* State 0 (D_801326D8[0]) of the kind-09 actor that MainGate_step_kind_09_actor runs: f00 mask 0x02,
+ * func_8002F9C4, scale 0x200, colour 0x4210, animation 1 (fAC, fAD = 0xFF), f78 = 0; clears the cursor's
+ * f00, f02 and f12, starts its two scripts at index 0 (func_801157D8, func_80115800), clears f09, state
+ * and f0B and advances f08. MainGate_init_kind_0B_actor is the same code for kind 0B. */
+void MainGate_init_kind_09_actor(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
     record->f00 |= 2;
@@ -1263,8 +1264,9 @@ void MainGate_step_kind_0B_actor(ObjHdr *header) {
     }
 }
 
-/* Init step as func_80114DD8, with the script starters func_801165AC and func_801165D4. */
-void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
+/* State 0 (D_80132870[0]) of the kind-0B actor (MainGate_step_kind_0B_actor): MainGate_init_kind_09_actor's
+ * code, with the kind-0B script starters func_801165AC and func_801165D4. */
+void MainGate_init_kind_0B_actor(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
     record->f00 |= 2;

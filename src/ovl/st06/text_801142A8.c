@@ -139,15 +139,15 @@ void func_801144DC(StgRec *r) {
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C; when f08 == 2 and
  * fA4 == 0x17 sets f10C = 0xC; when fA7 == -1 it counts f0C down and, once f0C is 0, sets f09 = 0 and f08 += 1; then calls func_80032488(r).
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
-void func_80114648(StgRec *r) {
+void St06_step_timed_animation_row(StgRec *r) {
     u8 *row;
-    u8 count;
+    u8 count; /* formlint: local `count` as u32 would give 1 differing line, as s32 1 differing line */
 
     if (r->f09 == 0) {
         row = &D_801254A4[r->f08 * 4];
         func_800322A8((u8 *)r, row[0], row[1]);
         r->f0C = row[2];
-        r->f09 = (u8)(r->f09 + 1);
+        r->f09 = r->f09 + 1;
     } else {
         *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
         *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)&r->f1C; /* PS1-layout */
@@ -159,9 +159,9 @@ void func_80114648(StgRec *r) {
             count = r->f0C;
             if (count == 0) {
                 r->f09 = 0;
-                r->f08 = (u8)(r->f08 + 1);
+                r->f08 = r->f08 + 1;
             } else {
-                r->f0C = (u8)(count - 1);
+                r->f0C = count - 1;
             }
         }
         func_80032488((u8 *)r);
@@ -295,7 +295,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     u32 step;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    func_80114FA8(rec, (s32) rec->f0B);
+    St06_spawn_approach_marker(rec, (s32) rec->f0B);
     step = rec->f0B + 1;
     distance = (step & 0xFF) * 0x64;
     rec->f0B = step;
@@ -407,13 +407,13 @@ void func_80114F48(StgRec *owner) {
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
  * from this record to c, sets fB4 = 0x808080, and sets the mask (1 << slot) in the word f10 of
  * this record's f2C8 record. */
-void func_80114FA8(StgRec *r, s32 slot) {
+void St06_spawn_approach_marker(StgRec *r, s32 slot) {
     StgRec *c = (StgRec *)func_80031518();
 
     if (c != 0) {
         c->f00 = 1;
         c->f02 = 0x16;
-        c->f03 = (u8)slot;
+        c->f03 = slot;
         c->fB8 = PS1_A(r);
         *(Bytes8 *)((u8 *)c + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout */
         *(Bytes8 *)&((StgMove *)c)->rot = *(Bytes8 *)&((StgMove *)r)->rot; /* PS1-layout */
@@ -479,15 +479,15 @@ void St06_init_bouncing_actor(StgRec *actor) {
 }
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
-void func_801151D8(StgRec *r) {
-    u8 prev;
+void St06_step_timed_actor_forward_motion(StgRec *r) {
+    u32 prev;
 
     func_80032488(r);
     func_8002FEA4((u8 *)r, 0x61, 0, 0);
     prev = r->f0F;
-    r->f0F = (u8) (prev + 1);
+    r->f0F = prev + 1;
     if ((s8) prev == 0x2D) {
-        r->f08 = (u8) (r->f08 + 1);
+        r->f08 = r->f08 + 1;
     }
 }
 

@@ -28,8 +28,8 @@
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
-void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_spawn_effect_random_x(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
@@ -136,24 +136,24 @@ void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
-void func_80100738(TitleCtl *c);
-void func_801007F0(TitleCtl *c);
-void func_8010086C(TitleCtl *c);
+void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
+void St00_step_title_cue_01_reset_actors(TitleCtl *c);
+void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
-void func_801008D4(TitleCtl *c);
-void func_80100920(TitleCtl *c);
+void St00_step_title_cue_05_place_actor(TitleCtl *c);
+void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
-void func_80100A70(TitleCtl *c);
+void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
-void func_80100BE8(TitleCtl *c);
-void func_80100C30(TitleCtl *c);
+void St00_cue_main_object_mode_A(TitleCtl *c);
+void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
-void func_80100ECC(TitleCtl *c);
+void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
@@ -256,7 +256,7 @@ extern u8 D_8011C014[];
  * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec);
 extern u32 D_8011C00C[];
-void func_80106584(StgRec *rec);
+void St00_step_actor_contact_dispatch(StgRec *rec);
 void func_801066B8(StgRec *rec);
 void func_801066D8(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
@@ -271,7 +271,7 @@ void func_8010C644(StgRec *rec, s32 table_index);
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void func_8010C820(StgRec *a);
-void func_8010C930(StgRec *rec);
+void St00_init_published_scene_actor(StgRec *rec);
 void St00_start_anim_0(StgRec *rec);
 void St00_start_anim_10(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
@@ -293,15 +293,14 @@ void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
-void func_8010CE40(StgRec *rec);
+void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void func_8010CEB8(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
-void func_8010CF60(StgRec *rec);
+void St00_step_pose_linked_actor_transition(StgRec *rec);
 void func_8010CF0C(StgRec *);
-void func_8010CF60(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
@@ -330,7 +329,7 @@ void func_8010D4FC(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
-void func_8010D5A4(StgRec *rec);
+void St00_step_with_frame_sound(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
 void St00_step_move_z_until_pose_28(StgRec *rec);
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
@@ -470,7 +469,6 @@ extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 void Stg_tile_trigger_wait(StgRec *rec);
 void func_80112B9C(ObjHdr *h);
-void func_80112BDC(StgRec *rec);
 void St00_init_spin_angle(StgRec *rec);
 void St00_step_spin_angle(StgRec *rec);
 void St00_step_spin_matrix_about_y(StgRec *rec);
@@ -491,18 +489,18 @@ void func_80113130(StgRec *obj);
 void St00_reset_identity_matrix(StgRec *rec);
 void St00_init_identity_matrix_at_actor_height(StgRec *rec);
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
-void func_801131D8(StgRec *rec);
+void St00_clamp_point_to_actor_height(StgRec *rec);
 extern u32 D_8011CA34[];
 void func_80113280(StgRec *obj);
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
-void func_801132BC(StgRec *rec);
+void St00_init_rise_set_scene_obj_mode_1(StgRec *rec);
 void func_801132EC(StgRec *rec);
 void func_8011334C(StgRec *rec);
 extern u32 D_8011CA3C[];
 void St00_dispatch_state(StgRec *rec);
 void St00_init_descent_from_y(StgRec *rec);
 void St00_step_descend_to_y0_with_random_fx(StgRec *rec);
-void func_8011344C(StgRec *rec);
+void St00_step_y_shake_countdown_a(StgRec *rec);
 void func_801134A0(StgRec *rec);
 void func_801134A8(StgRec *obj);
 void func_801134E4(StgRec *obj);
@@ -519,8 +517,8 @@ void St00_spawn_fx_at_random_side(StgRec *rec);
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec);
-void func_801136A4(StgRec *rec);
-void func_801136D0(StgRec *rec);
+void St00_scroll_back_16_and_advance_a(StgRec *rec);
+void St00_step_y_shake_countdown_b(StgRec *rec);
 void func_80113724(StgRec *rec);
 extern u32 D_8011CA78[];
 void func_8011372C(StgRec *obj);
@@ -536,7 +534,7 @@ void St00_spawn_effect_beside_source(StgRec *rec);
 /* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
 void func_80113A6C(StgRec *rec);
-void func_80113B00(StgRec *rec);
+void St00_scroll_back_16_and_advance_b(StgRec *rec);
 void St00_step_move_z_two_frames(StgRec *rec);
 void func_80113B70(StgRec *rec);
 void func_80113B78(StgRec *obj);
@@ -546,7 +544,6 @@ void func_80113BF0(StgRec *rec);
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
-void func_80113E10(StgRec *rec);
 void func_80113E9C(StgRec *rec);
 void func_80113EA4(StgRec *rec);
 void func_80114148(StgRec *obj);
@@ -571,7 +568,7 @@ extern u32 D_8011CC9C[], D_8011CB24[];
 typedef void StgOpFn(StgRec *, u8 *);
 void func_80114504(StgRec *rec);
 void func_801145D4(StgRec *h);
-s32 func_801159F8(StgRec *, u8 *);
+s32 St00_test_record_in_entry_box(StgRec *, u8 *);
 void func_8001D648(u32);
 void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry);
 s32 func_80053A08(s32, s32);
@@ -592,7 +589,6 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry);
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
-s32 func_801159F8(StgRec *rec, u8 *entry);
 extern u32 D_8011CCE4[];
 void func_80115A4C(ObjHdr *hdr);
 void St00_init_object_unless_flag_607(StgRec *rec);
@@ -626,7 +622,7 @@ void Stg_spawn_effect_rows(StgFx *a);
 void St00_spawn_effect_rows_twice_then_advance(StgFx *a);
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
  * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
-void func_80117640(StgFx *a);
+void St00_step_effect_motion_rows(StgFx *a);
 void func_80117720(StgFx *h);
 void func_80117B68(u8 *rec);
 void func_80117CCC(StgRec *rec);

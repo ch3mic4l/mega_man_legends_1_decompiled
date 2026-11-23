@@ -244,7 +244,7 @@ extern u32 D_801238F4[];
 /* Step 0 queues the CD chunk D_801238F4[f0B] (0x000B0004..7); step 1 waits for the drive, then installs the
  * variant's script (D_800BC7F0 = D_801238CC[f0B]) and handler table (fA4 = D_801238E0[f0B]), clears f0C..f0F and
  * the state byte, puts the player in kind 3, and advances f04. */
-void func_80102B3C(StgRec *r) {
+void St06_step_load_variant_scene_script(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;
@@ -258,7 +258,7 @@ void func_80102B3C(StgRec *r) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = D_801238CC[r->f0B];
             ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B];
-            *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+            STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
             pl->kind = 3;
             pl->f09 = 0;
             pl->f00 &= ~2;
@@ -274,11 +274,11 @@ void func_80102B3C(StgRec *r) {
 
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
  * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
-void func_80102C5C(StgRec *r) {
+void St06_step_skippable_cutscene(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }
-    if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) {
+    if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) { /* formlint: reread `r->state` x2 cached in a new local of the field's own type would give 9 differing lines, 140 -> 128 B */
         r->f05 = 0;
         r->f04 += 1;
     }
@@ -417,9 +417,9 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
 }
 
 /* Clears mask 0x80 of state (+0x0A) when f10 (+0x10) is 2. */
-void func_8010313C(StgRec *r) {
+void St06_enable_scene_skip_at_frame_2(StgRec *r) {
     if (r->f10 == 2) {
-        r->state = (u8) (r->state & 0x7F);
+        r->state = r->state & 0x7F;
     }
 }
 
@@ -509,13 +509,13 @@ void func_80103384(void) {}
 
 /* func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
  * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
-void func_8010338C(StgRec *r) {
+void St06_setup_intro_scene_cues(StgRec *r) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80123944);
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801239C0);
     r->f0B = 0;
     r->state = 0;
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     r->state = 0;
     func_8002EE90(0x56, 0x80);
 }

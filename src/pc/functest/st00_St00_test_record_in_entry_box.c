@@ -1,6 +1,6 @@
-/* Equivalence test of `func_801159F8` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
- * st00__func_801159F8): the point-in-box test of a stage object's table entry. The expectation comes from the original asm, read instruction by
- * instruction (func_801159F8.s of the matching build's split): the record's halfword at +0x38 minus the entry's signed byte at +2, as a 16-bit number,
+/* Equivalence test of `St00_test_record_in_entry_box` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
+ * st00__St00_test_record_in_entry_box): the point-in-box test of a stage object's table entry. The expectation comes from the original asm, read instruction by
+ * instruction (St00_test_record_in_entry_box.s of the matching build's split): the record's halfword at +0x38 minus the entry's signed byte at +2, as a 16-bit number,
  * below the entry's halfword at +4 (unsigned); only if so, the record's halfword at +0x3A minus the entry's signed byte at +3, as a 16-bit number, below
  * the entry's halfword at +6; the result is that last comparison (1 or 0), or 0 when the first failed. Nothing is stored.
  *
@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 st00__func_801159F8(StgRec *rec, u8 *ent);
+s32 st00__St00_test_record_in_entry_box(StgRec *rec, u8 *ent);
 
 #define REC 0x001F0000u
 #define ENT 0x001F4000u
@@ -76,7 +76,7 @@ static int run(const Case *c) {
 
     put(c);
     memcpy(work, ps1ram, sizeof(work));
-    r = st00__func_801159F8((StgRec *)(ps1ram + REC), ps1ram + ENT);
+    r = st00__St00_test_record_in_entry_box((StgRec *)(ps1ram + REC), ps1ram + ENT);
     return r == model(c) && memcmp(work, ps1ram, sizeof(work)) == 0;
 }
 
@@ -187,7 +187,7 @@ static void count(const Case *c) {
 #define NCTRL 300
 static Case cases[NCASE];
 
-void functest_st00_func_801159F8(void) {
+void functest_st00_St00_test_record_in_entry_box(void) {
     unsigned i, w, bad = 0;
 
     memcpy(saved, ps1ram, sizeof(saved));
@@ -199,14 +199,14 @@ void functest_st00_func_801159F8(void) {
 
         put(&ROWS[i].c);
         memcpy(work, ps1ram, sizeof(work));
-        r = st00__func_801159F8((StgRec *)(ps1ram + REC), ps1ram + ENT);
+        r = st00__St00_test_record_in_entry_box((StgRec *)(ps1ram + REC), ps1ram + ENT);
         if (r != ROWS[i].want || memcmp(work, ps1ram, sizeof(work)) != 0) {
-            fprintf(stderr, "st00 func_801159F8: the row \"%s\" returned %d, want %d\n", ROWS[i].name, r, ROWS[i].want);
+            fprintf(stderr, "st00 St00_test_record_in_entry_box: the row \"%s\" returned %d, want %d\n", ROWS[i].name, r, ROWS[i].want);
             bad++;
         }
         /* the model agrees with the literal row */
         if (model(&ROWS[i].c) != ROWS[i].want) {
-            fprintf(stderr, "st00 func_801159F8: the model differs from the row \"%s\"\n", ROWS[i].name);
+            fprintf(stderr, "st00 St00_test_record_in_entry_box: the model differs from the row \"%s\"\n", ROWS[i].name);
             bad++;
         }
     }
@@ -215,7 +215,7 @@ void functest_st00_func_801159F8(void) {
     /* the collateral-store control: a stray store in the image after the call must be seen by the comparison */
     put(&ROWS[0].c);
     memcpy(work, ps1ram, sizeof(work));
-    (void)st00__func_801159F8((StgRec *)(ps1ram + REC), ps1ram + ENT);
+    (void)st00__St00_test_record_in_entry_box((StgRec *)(ps1ram + REC), ps1ram + ENT);
     ps1ram[0x123456] ^= 0x10;
     FT_CHECK(memcmp(work, ps1ram, sizeof(work)) != 0);
 
@@ -238,7 +238,7 @@ void functest_st00_func_801159F8(void) {
             g_wrong = 0;
         }
         if (rejected == 0)
-            fprintf(stderr, "st00 func_801159F8: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "st00 St00_test_record_in_entry_box: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
 
@@ -246,13 +246,13 @@ void functest_st00_func_801159F8(void) {
     for (i = 0; i < NCASE; i++) {
         count(&cases[i]);
         if (!run(&cases[i])) {
-            fprintf(stderr, "st00 func_801159F8: the case %u differs (r %d %d e %d %d %u %u)\n", i, cases[i].rx, cases[i].ry, cases[i].ox, cases[i].oy, cases[i].w, cases[i].h);
+            fprintf(stderr, "st00 St00_test_record_in_entry_box: the case %u differs (r %d %d e %d %d %u %u)\n", i, cases[i].rx, cases[i].ry, cases[i].ox, cases[i].oy, cases[i].w, cases[i].h);
             bad++;
         }
     }
     FT_CHECK(bad == 0);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st00 func_801159F8: both %u only_x %u only_y %u none %u edge %u wrap %u negoff %u bigw %u\n", cnt.both, cnt.only_x, cnt.only_y, cnt.none, cnt.edge, cnt.wrap, cnt.negoff, cnt.bigw);
+        fprintf(stderr, "st00 St00_test_record_in_entry_box: both %u only_x %u only_y %u none %u edge %u wrap %u negoff %u bigw %u\n", cnt.both, cnt.only_x, cnt.only_y, cnt.none, cnt.edge, cnt.wrap, cnt.negoff, cnt.bigw);
     FT_CHECK(cnt.both > 150 && cnt.only_x > 150 && cnt.only_y > 150 && cnt.none > 150 && cnt.edge > 150 && cnt.wrap > 150 && cnt.negoff > 150 && cnt.bigw > 150);
 
     memcpy(ps1ram, saved, sizeof(saved));

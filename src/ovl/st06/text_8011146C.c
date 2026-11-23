@@ -225,7 +225,7 @@ void func_8011193C(StgRec *stg) {
 
 /* d = func_80048E6C(record) - pos.y. When d < -0x10: pos = pos2, fix = fix2, f44 = 0, pos.y -= 0x10. Else when d >= 0x11 and
  * pos.y is below Player_work pos.y: pos.y += 0x10. Always f20 (+0x20) = pos.y << 16. */
-void func_80111A30(StgRec *r) {
+void St06_step_actor_height_toward_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 y; /* narrow: widening it to s32 changes 10 differing lines */
     s16 h; /* narrow: widening it to s32 changes 9 lines and shrinks the function from 204 to 200 bytes */
@@ -250,7 +250,7 @@ void func_80111A30(StgRec *r) {
 
 /* h = func_80048E6C(record), y = pos.y; step = -0x10 when y >= -0x62F, +0x10 when y < -0x650, else 0. When h < y: pos = pos2,
  * fix = fix2, f44 = 0, pos.y -= 0x10; else pos.y += step. Always f20 (+0x20) = pos.y << 16. */
-void func_80111AFC(StgRec *r) {
+void St06_step_actor_height_in_band(StgRec *r) {
     s16 h; /* narrow: widening it to s32 changes 17 lines and shrinks the function from 228 to 220 bytes */
     s16 y; /* narrow: widening it to s32 changes 24 lines and shrinks the function from 228 to 216 bytes */
     s32 step;
@@ -316,9 +316,9 @@ void St06_spawn_kind_6_at_point_0(StgRec *r) {
 
 /* Only for f09 in 0..2: when mask 0x80 of f32C is set clears mask 0x200 of it and picks 1, else picks 2 when mask 0x100 is set,
  * else returns. Then f330 = 0, f09 = the pick, state and f0B = 0. */
-void func_80111CF8(StgRec *r) {
+void St06_select_mode_from_event_flags(StgRec *r) {
     s32 t = r->f09;
-    u8 v;
+    u32 v;
 
     if (t < 3) {
         if (t >= 0) {
@@ -499,14 +499,14 @@ void func_801121E8(StgRec *r) {
 
 /* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = func_80031BEC(pos, &D_801253AC,
  * (f56 + f352) & 0xFFF, f64); f352 = (f352 + t) & 0xFFF; once the low halfword of t is 0: fAC = 0, state += 1, func_8001DA8C(0x609). */
-void func_8011227C(StgRec *r) {
+void St06_step_turn_to_point_flag_609(StgRec *r) {
     s32 t;
     s32 st;
     s32 base;
-    u8 cur;
+    u32 cur;
 
     cur = r->state;
-    st = cur & 0xFF;
+    st = cur & 0xFF; /* formlint: mask `& 0xFF` removed would give 9 differing lines, 176 -> 168 B */
     if (st != 1) {
         if (st >= 2) {
             return;
@@ -514,7 +514,7 @@ void func_8011227C(StgRec *r) {
         if (st != 0) {
             return;
         }
-        r->state = (u8)(cur + 1);
+        r->state = cur + 1;
         r->fAC = 0;
         r->f64 = 0x20;
     }
@@ -523,7 +523,7 @@ void func_8011227C(StgRec *r) {
     r->f352 = (r->f352 + t) & 0xFFF;
     if ((s32)((u32)t << 16) == 0) {
         r->fAC = 0;
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
         func_8001DA8C(0x609);
     }
 }
@@ -1033,10 +1033,11 @@ void func_8011320C(ObjHdr *h) {
     stg->fAD = stg->fAC;
 }
 
-/* When f08 is 0: func_801134B8(record), f08 += 1. */
-void func_80113310(StgRec *r) {
+/* Slot 0 of the two-entry handler table D_80125404 (slot 1 is St06_step_talk_npc_message_13); St06_talk_npc_14_init_mode is the same function. */
+/* When f08 is 0: St06_talk_npc_13_setup(record), f08 += 1. */
+void St06_talk_npc_13_init_mode(StgRec *r) {
     if (r->f08 == 0) {
-        func_801134B8(r);
+        St06_talk_npc_13_setup(r);
         r->f08 = r->f08 + 1;
     }
 }

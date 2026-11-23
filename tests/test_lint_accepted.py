@@ -282,14 +282,22 @@ def test_a_history_entry_with_no_reviewer_file_is_a_load_error(tmp_path):
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 9
+    assert len(entries) == 11
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_chase_player_timed"] * 3
     reverts = {"func_8010E94C": "4cfb0e79ac", "func_8010F4A0": "e4b8f58934", "func_8010EB74": "6f07728cb5"}
-    hist = [e for e in entries if e["tool"] == "fakematch"]
+    hist = [e for e in entries if e["tool"] == "fakematch" and e["function"] in reverts]
     assert sorted(e["function"] for e in hist) == sorted(list(reverts) * 2) and len({e["id"] for e in hist}) == 6
     for e in hist:
         commits = e["commits"].split()
         assert commits[0].startswith("ad04dd18e3a5") and any(c.startswith(reverts[e["function"]]) for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
+    # the st06 pitch rename/give-back pair, net zero at the tip (orchestrator ruling 2026-11-23 10:12, m7-mainname15fix2)
+    pitch = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Stg_init_contact_approach"]
+    assert sorted(e["id"] for e in pitch) == ["fm-st06-pitch-giveback", "fm-st06-pitch-rename"]
+    assert len(hist) + len(pitch) == len([e for e in entries if e["tool"] == "fakematch"])
+    for e in pitch:
+        commits = e["commits"].split()
+        assert any(c.startswith("7f3b88db85c0") for c in commits) and any(c.startswith("ec8420c4e06a") for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
     for e in entries:
         assert e["ruling"] and e["review"].endswith("-review.md")

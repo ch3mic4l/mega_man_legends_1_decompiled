@@ -31,8 +31,8 @@
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
-void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_spawn_effect_random_x(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
@@ -139,24 +139,24 @@ void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
-void func_80100738(TitleCtl *c);
-void func_801007F0(TitleCtl *c);
-void func_8010086C(TitleCtl *c);
+void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
+void St00_step_title_cue_01_reset_actors(TitleCtl *c);
+void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
-void func_801008D4(TitleCtl *c);
-void func_80100920(TitleCtl *c);
+void St00_step_title_cue_05_place_actor(TitleCtl *c);
+void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
-void func_80100A70(TitleCtl *c);
+void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
-void func_80100BE8(TitleCtl *c);
-void func_80100C30(TitleCtl *c);
+void St00_cue_main_object_mode_A(TitleCtl *c);
+void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
-void func_80100ECC(TitleCtl *c);
+void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
@@ -682,7 +682,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
  * then steps its animation. Stg_init_bobbing_object loads the base height and wave parameters. */
 void Stg_step_bobbing_object(StgRec *rec) {
     StgWave *wave = (StgWave *)rec->pad1E0;
-    /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions St00_clamp_point_to_actor_height (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
 
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -780,10 +780,10 @@ extern u32 D_8011C00C[];
 s32 func_8003648C(void *, u8 *);
 
 /* With the group flags at +0x348: mask 0x10 is set when mask 0x40 is set and func_8003648C(record + 0x36C, record) is not 0, else cleared; with mask 0x02
- * set it calls func_80106800(record). Then it calls the handler D_8011C00C[f09], and decrements the halfword at +0xA of the group when that is
+ * set it calls St00_apply_hit_damage(record). Then it calls the handler D_8011C00C[f09], and decrements the halfword at +0xA of the group when that is
  * not 0. With group flag mask 0x01: f09 0 -> f09 = 1 and the halfword at +0xA of the record cleared; f09 1 -> f02 = 3, f03 = 0x40, the word at +8
  * and the halfword at +0xA of the record cleared; any other f09 -> the halfword at +0xA cleared; then mask 0x01 of the group flags is cleared. */
-void func_80106584(StgRec *rec) {
+void St00_step_actor_contact_dispatch(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((s->flags & 0x40) && func_8003648C((u8 *)rec + 0x36C, (u8 *)rec) != 0) { /* PS1-layout */
@@ -792,7 +792,7 @@ void func_80106584(StgRec *rec) {
         s->flags &= 0xFFEF;
     }
     if (s->flags & 2) {
-        func_80106800(rec);
+        St00_apply_hit_damage(rec);
     }
     PS1_FN(StgFn, D_8011C00C[rec->f09])(rec);
     if (*(s16 *)((u8 *)s + 0xA) != 0) {
@@ -803,16 +803,16 @@ void func_80106584(StgRec *rec) {
         switch (rec->f09) {
         case 0:
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         case 1:
             rec->f02 = 3;
             rec->f03 = 0x40;
-            *(u32 *)((u8 *)rec + 8) = 0; /* PS1-layout: f08 to f0B */
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         default:
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         s->flags &= 0xFFFE;
@@ -874,7 +874,7 @@ void func_8010673C(StgRec *h) {
 /* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; always returns 1): the word +0x35C gives the damage (low 24 bits) and the hit modes
  * (0x18000000; none: only the sound 0xA3). With a hit mode the sound 0xA3 plays, the damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the
  * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of Stg_slot_hit_reaction. */
-s32 func_80106800(StgRec *rec) {
+s32 St00_apply_hit_damage(StgRec *rec) {
     u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x18000000 the hit modes */
     /* the low 24 bits (the same mask as Stg_slot_hit_reaction's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
     s32 damage = *hit_word & ((1 << 24) - 1);
@@ -885,7 +885,7 @@ s32 func_80106800(StgRec *rec) {
             rec->fB2 = rec->f6E;
             if ((rec->f6E -= damage) <= 0) {
                 rec->f09 = 1;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 rec->sub.flags = (rec->sub.flags & 0xFFFD) | 4;
             }
             rec->f15E = 0x7FFF;

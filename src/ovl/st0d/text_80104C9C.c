@@ -81,7 +81,7 @@ extern u32 D_8010C8FC[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *func_8001EAE8(u8 *arg0);
-void func_80100DF0(StgRec *arg0);
+void St0d_step_boat_repair_scene_start(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
@@ -92,12 +92,12 @@ extern s8 D_800A395C;
 void Stg_finish_boat_shop_repair(StgRec *scene);
 void func_80101110(StgRec *arg0);
 void St0d_set_boat_shop_entry_request(s32, s32);
-void func_80101118(StgRec *arg0);
+void St0d_cue_place_pair_and_set_entry(StgRec *arg0);
 void func_801011BC(StgRec *arg0);
 void func_801011C4(StgRec *arg0);
 extern u8 D_8010C874;
 extern u8 D_8010C89C;
-void func_801011CC(StgRec *arg0);
+void St0d_cue_place_boat_shop_actor(StgRec *arg0);
 void St0d_step_cue_free_actor(StgRec *arg0);
 void St0d_step_boat_shop_cue_fade(StgRec *arg0);
 extern s16 D_80098A72;
@@ -125,7 +125,7 @@ extern u32 D_8010CF54[];
 void func_80101608(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
-void func_80101E04(s8 arg0);
+void St0d_load_boat_shop_stage_request(s8 arg0);
 void St0d_cue_free_actors_and_load_3(StgRec *arg0);
 void func_8003187C(u8 *);
 extern u8 D_8010CFB0[];
@@ -176,13 +176,12 @@ void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8010D748[];
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
-void func_80103CB8(StgRec *, StgInitA *);
+void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void func_80103828(ObjHdr *h);
 extern u32 D_8010D7B8[];
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
-void func_80103CB8(StgRec *arg0, StgInitA *arg1);
 extern u32 D_8010DBCC[];
 void func_80103D74(ObjHdr *h);
 typedef struct {
@@ -3729,22 +3728,23 @@ typedef struct {
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
-/* t = func_80036294(f0C). When mask 0x01 of t's first byte is clear, f08++ and return.
- * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x,
+/* State 1 of the slot emitter (D_801124D8[1]), the st0b copy's code: owner = func_80036294(f0C); when
+ * mask 0x01 of the owner's first byte is clear (owner gone), f08++ and return.
+ * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take the owner's pos.x,
  * pos.y, pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x1F4 >> 12 and +0x1E
  * loses 0x60. For each of six 2-byte entries at +0x28, when mask 0x01 of its flags is set it
  * calls Stg_draw_slot_pair_spread(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 0xD), else
  * sets that mask when i < (f0F >> 1). */
-void func_8010B544(StgRec *rec) {
-    StgMove *t;
+void Stg_slot_emitter_spread_step(StgRec *rec) {
+    StgMove *owner;
     Stg115570Slot *base;
     u32 i;
     /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
-    t = (StgMove *)func_80036294(rec->f0C);
-    if (!(*(u8 *)t & 1)) {
+    owner = (StgMove *)func_80036294(rec->f0C);
+    if (!(*(u8 *)owner & 1)) {
         rec->f08++;
         return;
     }
@@ -3752,16 +3752,16 @@ void func_8010B544(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)t->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&owner->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&owner->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&owner->pos.z; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)t->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            Stg_draw_slot_pair_spread(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_pair_spread(rec, (u16)owner->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 0xD) {
                 base[i].step = 0;

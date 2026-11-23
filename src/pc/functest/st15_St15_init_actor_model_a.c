@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st15__func_801019D0(StgRec *);
+void st15__St15_init_actor_model_a(StgRec *);
 #define REC 0x140000u
 static u8 expected[sizeof(StgRec)];
 static unsigned calls;
@@ -26,7 +26,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     snapshot();
     return 0;
 }
-void functest_st15_func_801019D0(void) {
+void functest_st15_St15_init_actor_model_a(void) {
     static const u8 counts[] = {0, 1, 0x7F, 0x80, 0xFE, 0xFF};
     u8 saved[sizeof(expected)]; unsigned k, i;
     memcpy(saved, ps1ram + REC, sizeof(saved));
@@ -35,7 +35,7 @@ void functest_st15_func_801019D0(void) {
         for (i = 0; i < sizeof(expected); i++) expected[i] = (u8)(i * 47 + k * 13 + 7);
         expected[8] = counts[k]; memcpy(ps1ram + REC, expected, sizeof(expected));
         calls = 0;
-        st15__func_801019D0((StgRec *)(ps1ram + REC));
+        st15__St15_init_actor_model_a((StgRec *)(ps1ram + REC));
         FT_CHECK(calls == 1);
         stores(); expected[8] = (u8)(counts[k] + 1); snapshot();
     }

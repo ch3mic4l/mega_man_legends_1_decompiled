@@ -441,8 +441,9 @@ void func_80100E48(StgRec *r) {
 
 extern u8 D_80112F88[];
 
+/* Slot 0 of the area handler table D_80113040; _b (D_80113058) and _c (D_80113070, list D_80112F98) are the same function. */
 /* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100E94(StgRec *r) {
+void St08_spawn_area_list_then_clear_lock_4_a(StgRec *r) {
     u32 v;
     u32 next;
 
@@ -469,8 +470,9 @@ void func_80100E94(StgRec *r) {
     r->f04 = next;
 }
 
+/* Slot 0 of the area handler table D_80113058; the same function as St08_spawn_area_list_then_clear_lock_4_a and _c. */
 /* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100F48(StgRec *r) {
+void St08_spawn_area_list_then_clear_lock_4_b(StgRec *r) {
     u32 v;
     u32 next;
 
@@ -498,8 +500,9 @@ void func_80100F48(StgRec *r) {
 }
 
 extern u8 D_80112F98[];
+/* Slot 0 of the area handler table D_80113070; the same function as St08_spawn_area_list_then_clear_lock_4_a and _b. */
 /* State byte f04. 0: func_8001DF10(D_80112F98); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100FFC(StgRec *r) {
+void St08_spawn_area_list_then_clear_lock_4_c(StgRec *r) {
     u32 v;
     u32 next;
 
@@ -1128,14 +1131,14 @@ void func_80102320(StgRec *r) {}
 void func_80017C30(u32);
 
 /* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
-void func_80102328(StgRec *r) {
-    u8 state;
+void St08_fade_and_advance_scene_script(StgRec *r) {
+    u32 state;
 
     state = r->f06;
     switch (state) {
     case 0:
         func_80017C30(0xA);
-        r->f06 = (u8)(r->f06 + 1);
+        r->f06 = r->f06 + 1;
         break;
     case 1:
         if (D_80098A72 == 0) {

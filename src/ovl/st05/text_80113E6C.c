@@ -1115,11 +1115,12 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
     }
 }
 
-/* Steps a route-following actor: selects the next row near a waypoint, turns
- * while approaching it, and retreats before a wrapping pause countdown. Updates
- * route links/flags and calls the direction, movement and cleanup helpers. */
+/* Steps a route-following actor (route slot 0 of D_80131430, run by func_8011472C on f03): selects the
+ * next row near a waypoint and turns while approaching it; re-entered after a turn (route flag 0x40) with
+ * a link back from the previous row, it backs away from that row instead, then waits out a pause
+ * (animation 6, 10 ticks), sets f09 = 5 and swaps the route (func_80116528). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
-void func_80115430(StgRec *rec) {
+void St05_step_route_walk_and_retreat_0(StgRec *rec) {
     /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
      * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];
@@ -1219,10 +1220,10 @@ wait:
     }
 }
 
-/* Identical route step at another handler-table entry: selects/turns/moves,
- * retreats, then expires the pause through the same route flags and helpers. */
+/* Slot 2 of D_80131430: the same code as St05_step_route_walk_and_retreat_0 (selects/turns/moves,
+ * retreats, then expires the pause through the same route flags and helpers). */
 /* FAKEMATCH(parked-const, carry-temp, edited body): `value` parks the constant -1 for one test with no loop (refused 2026-11-04) and is then reused for the distance; `old` carries the old direction across the `route->direction` store (a carry temp, refused 2026-11-02, stagebig1 `old_dir` ruling). */
-void func_801157E4(StgRec *rec) {
+void St05_step_route_walk_and_retreat_2(StgRec *rec) {
     /* Unused frame slot sp+0x10..0x1F, shared at the same offsets with the same-file siblings func_801143D8 and func_801144D4
      * (11-07 rule): their original frames are also 0x30 with s0 at 0x20, and nothing touches sp+0x10..0x1F. */
     s32 unused[2];

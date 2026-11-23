@@ -526,18 +526,67 @@ def subject_attempt(subject, bare):
 REVIEWED = re.compile(r"^[ \t>*_-]*(?:Reviewed\b|Range\b:?)([^\n]*?)[`*]*\b([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b",
                       re.M | re.I)
 REVIEWED_WORDS = {"exactly", "at", "immutable", "range", "the", "in", "of", "tip", "lane", "branch", "worktree", "read-only"}
+# m7-harden7 r1 (harden6 review P2 #1): the header's first sentence after its range must not cast it as another range: a
+# comparison, a known-good, baseline or control range (`only as the known-good comparison`, `for comparison`).
+# A deny list: the qualifiers found after real ranges (.team/*review*.md: `in /path`, `against the fix brief and the prior
+# P2`, `on the clean lane3 checkout`, `(2 commits, 11 files)`, ...) are too many to list.
+REVIEWED_OTHER = re.compile(r"\b(?:comparisons?|compar(?:e|ed|ing)|known[- ]good|baselines?|control|versus|vs\.?)", re.I)
+LANE_WORD = re.compile(r"(?:lane\d*|swfix|decomp|farmhits|master)")
+
+
+def tick_ok(span):
+    """True for a backticked place or revision (`/home/x/MML1-lane4`, `~/MML1-lane3`, a sha, a lane name, a `git ...`
+    command); a backticked phrase such as `known-good comparison` is read word by word (m7-harden7 r1, harden6 review P2 #1)."""
+    span = span.strip()
+    if span.startswith("git "):
+        return True
+    return bool(span) and not re.search(r"\s", span) and bool(
+        re.match(r"[/~.]", span) or "/" in span or re.fullmatch(r"[0-9a-f]{7,40}", span) or LANE_WORD.fullmatch(span.lower()))
+
+
+def header_words(text):
+    """The words of TEXT with allowed backtick spans dropped and other spans opened."""
+    text = re.sub(r"`([^`]*)`", lambda m: " " if tick_ok(m.group(1)) else f" {m.group(1)} ", text)
+    return text
+
+
+def words_ok(text, allowed):
+    for w in re.findall(r"[^\s,;:*`()]+", text):
+        w = w.lower().removesuffix("'s").removesuffix("’s")
+        if w in allowed or LANE_WORD.fullmatch(w) or re.fullmatch(r"\d+", w):
+            continue
+        return False
+    return True
 
 
 def reviewed_prefix_ok(prefix):
     """True when the words before a header's range only place or qualify it (REVIEWED_WORDS, `laneN`, `laneN's`, a lane
-    name, a backticked path or sha), never describe another range (`comparison`, `known-good`, `base`, ...)."""
-    rest = re.sub(r"`[^`]*`", " ", prefix)
-    for w in re.findall(r"[^\s,;:*`()]+", rest):
-        w = w.lower().removesuffix("'s").removesuffix("’s")
-        if w in REVIEWED_WORDS or re.fullmatch(r"(?:lane\d*|swfix|decomp|farmhits|master)", w):
-            continue
-        return False
-    return True
+    name, a backticked path or sha), never describe another range (`comparison`, `known-good`, `base`, ...). A backticked
+    phrase counts word by word (m7-harden7 r1)."""
+    return words_ok(header_words(prefix), REVIEWED_WORDS)
+
+
+# m7-harden7fix r1 (harden7 review P2 #1): a later clause that only casts the range (`; comparison only.`, `. Used only for
+# comparison.`) is attached to it: these filler words and REVIEWED_OTHER are all such a clause holds.
+CAST_FILLER = {"only", "solely", "just", "as", "for", "a", "an", "the", "this", "it", "is", "was", "range", "tip", "used", "kept",
+               "read", "serves", "here", "known", "good", "known-good", "purposes", "purpose", "use", "reference"}
+
+
+def casting_clause(clause):
+    """True when CLAUSE holds a REVIEWED_OTHER word and nothing but CAST_FILLER words besides (`comparison only`)."""
+    words = [w.lower() for w in re.findall(r"[^\s,:*`()]+", clause)]
+    return bool(words) and any(REVIEWED_OTHER.fullmatch(w) for w in words) and all(
+        w in CAST_FILLER or REVIEWED_OTHER.fullmatch(w) for w in words)
+
+
+def reviewed_suffix_ok(suffix):
+    """True unless the first sentence after a header's range casts it as another range (REVIEWED_OTHER), or a later clause of
+    the line does nothing else (`; comparison only.`: m7-harden7fix r1, harden7 review P2 #1). Later sentences that say more
+    are free (`... in /path. BASE is the Step 0 merge, compared with master`; `; baseline T9p findings are excluded`);
+    `only as the known-good comparison` or a backticked `known-good comparison` label gives no revision (m7-harden7 r1,
+    harden6 review P2 #1)."""
+    clauses = re.split(r"[.;!?](?:\s|$)", header_words(suffix.lstrip("`*")))
+    return not REVIEWED_OTHER.search(clauses[0]) and not any(casting_clause(c) for c in clauses[1:])
 
 
 def reviewed_tip(review):
@@ -556,7 +605,8 @@ def reviewed_tip(review):
     tips, where = [], []
     for w, text in sources:
         for m in REVIEWED.finditer(text):
-            if not reviewed_prefix_ok(m.group(1)):
+            eol = text.find("\n", m.end())
+            if not reviewed_prefix_ok(m.group(1)) or not reviewed_suffix_ok(text[m.end():eol if eol >= 0 else len(text)]):
                 continue
             t = m.group(3).lower()
             same = [x for x in tips if x.startswith(t) or t.startswith(x)]
@@ -889,7 +939,8 @@ class Evidence:
         return not named or (attempt is not None and named == {attempt})
 
     def review_landing(self, task, review, bare):
-        """A citation when TASK's work landed in master after its CHANGES REVIEW, else None (m7-harden4fix, harden4 review
+        """(citation, None) when TASK's work landed in master after its CHANGES REVIEW, else (None, refusal or None): the
+        refusal names a reviewed revision off master or conflicting reviewed ranges (m7-harden7 r1). m7-harden4fix (harden4 review
         P2 #1: an earlier merged tip or subject of the family must not clear a later fix round's review). Each piece of
         evidence is judged against the reviewed task itself (m7-harden5 r1, harden4fix review P2 #1 and #2; m7-harden6 r1,
         harden5 review P2 #1 and #2):
@@ -906,17 +957,18 @@ class Evidence:
         sha, why = reviewed_tip(review)
         if sha is not None:
             if self.ancestor(sha, self.master):
-                return f"`{tid}`: its reviewed revision {sha[:10]} is on {self.master}"
-            return None
+                return f"`{tid}`: its reviewed revision {sha[:10]} is on {self.master}", None
+            return None, f"its reviewed revision {sha[:10]} (from its {why}) is not on {self.master}"
         if why.startswith("ambiguous"):
-            return None
+            # m7-harden7 r1 (harden6 review P3 #3): the conflict is shown, never hidden behind the generic refusal
+            return None, f"its reviewed range is {why}: unresolved, no landing and no subject fallback"
         hit = self.on_master(own, attempt=att, numbered=True)
         if hit:
-            return f"`{tid}`: {self.master} {hit[0][:10]} \"{cell(hit[1], 70)}\""
+            return f"`{tid}`: {self.master} {hit[0][:10]} \"{cell(hit[1], 70)}\"", None
         tip = self.merged_tip([tid])
         if tip is not None:
-            return f"`{tid}`: servbot tip `{tip.get('id')}` merged, {str(tip['rev'])[:10]} on {self.master}"
-        return None
+            return f"`{tid}`: servbot tip `{tip.get('id')}` merged, {str(tip['rev'])[:10]} on {self.master}", None
+        return None, None
 
     def last_verdict(self, tid):
         """TID's latest finished review with a verdict line (state done, `VERDICT: ...` in its note), or None: a queued,
@@ -972,11 +1024,12 @@ class Evidence:
         # m7-harden4fix (harden4 review P2 #1): each CHANGES review needs its own task's landing, never the family's
         open_ = []
         for t, rev in changes:
-            ev = self.review_landing(t, rev, bare)
+            ev, refusal = self.review_landing(t, rev, bare)
             if ev:
                 cites.append(f"last review CHANGES `{rev['id']}`, landed: {ev} (the work is in master)")
             else:
-                cites.append(f"last review CHANGES `{rev['id']}`: `{t['id']}`'s work is not proved in {self.master}")
+                cites.append(f"last review CHANGES `{rev['id']}`: `{t['id']}`'s work is not proved in {self.master}"
+                             + (f" ({refusal})" if refusal else ""))
                 open_.append(f"`{rev['id']}`")
         if open_ and self.tips_error:
             cites.append(f"servbot tips cannot be read ({cell(self.tips_error, 100)}): no merged tip is proved")
