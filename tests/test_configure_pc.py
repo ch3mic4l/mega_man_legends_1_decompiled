@@ -17,6 +17,14 @@ import configure_pc  # noqa: E402
 import jobs  # noqa: E402
 
 
+def unwrap(text):
+    """Ninja text with every `$`+newline continuation joined: ninja_syntax wraps a long line at a space as ` $` and goes on
+    with an indent (4 spaces on a build line, 6 in a rule's or an edge's variable), so a command or an edge matched as one
+    string must be read through this (m7-harden5 r1; one helper for every such assertion). An escaped `$$` that ends a line
+    is no continuation."""
+    return re.sub(r"(?<!\$)((?:\$\$)*)\$\n *", r"\1", text)
+
+
 def test_the_job_cap_is_16_and_the_makefile_agrees():
     """One cap for the PC builds and the permuter (16 cores since 2026-10-22; 12 from 2026-10-09, 62 GiB of RAM); the Makefile's literal must equal jobs.py."""
     assert jobs.PC_JOBS == 16
@@ -162,7 +170,7 @@ def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=Fal
 
 def edges(text):
     """{first output: (rule, inputs, {variable: value})} of the ninja file (continuation lines joined)."""
-    text = text.replace("$\n      ", "").replace("$\n    ", "")
+    text = unwrap(text)
     result, cur = {}, None
     for line in text.splitlines():
         m = re.match(r"build (\S+)(?: [^:]*)?: (\w+) ?(.*)$", line)
@@ -285,18 +293,18 @@ def test_archives_hold_the_right_objects(tmp_path):
 
 def test_syms_come_from_the_matching_elf_and_the_objects_without_sdl(tmp_path):
     text, _ = generate(tmp_path)
-    syms = [ln for ln in text.replace("$\n    ", "").splitlines() if ln.startswith("build build/pc/syms.ld")][0]
+    syms = [ln for ln in unwrap(text).splitlines() if ln.startswith("build build/pc/syms.ld")][0]
     assert "build/us/main.elf" in syms and "tools/pc/gen_syms.py" in syms
     assert "obj/src/main/game.o" in syms and "obj/src/pc/runtime/ps1ram.o" in syms
     assert "selftest" not in syms and "gputest" not in syms     # `libs` must not need the SDL3 headers
-    assert "--elf build/us/main.elf --out $out $ovl_elfs $in" in text
+    assert "--elf build/us/main.elf --out $out $ovl_elfs $in" in unwrap(text)
     assert edges(text)["build/pc/syms.ld"][2]["ovl_elfs"] == "--overlay-elf build/us/ovl/st05.elf" and "build/us/ovl/st05.elf" in syms
     assert "obj/src/ovl/st05/text.o" not in syms                 # the overlays' C definitions are prefixed: main's objects only
 
 
 def test_libs_target_is_free_of_sdl3_and_selftest_depends_on_it(tmp_path):
     text, _ = generate(tmp_path)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     libs = [ln for ln in flat.splitlines() if ln.startswith("build libs:")][0]
     assert "libgame.a" in libs and "libpcrt.a" in libs and "syms.ld" in libs and "sdl" not in libs.lower()
     st_obj = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/obj/src/pc/selftest/selftest.o")][0]
@@ -309,7 +317,7 @@ def test_libs_target_is_free_of_sdl3_and_selftest_depends_on_it(tmp_path):
 
 def test_link_command_order_and_flags(tmp_path):
     text, _ = generate(tmp_path)
-    rule = text[text.index("rule link"):].split("\n\n")[0].replace("$\n      ", "")
+    rule = unwrap(text[text.index("rule link"):].split("\n\n")[0])
     cmd = [ln for ln in rule.splitlines() if "command" in ln][0]
     assert "-m64 -no-pie -o $out $objs $libs $chdr $syms -T src/pc/runtime/arena.ld" in cmd
     assert "pkg-config --static --libs sdl3" in cmd and "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in cmd
@@ -324,13 +332,13 @@ def test_gputest_links_the_runtime_only(tmp_path):
     prog = e["build/pc/pc_gputest"]
     assert prog[0] == "linkrt"
     assert prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["objs"] == "build/pc/obj/src/pc/gputest/gputest.o"
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_gputest:")][0]
     assert "libSDL3" not in link and "syms.ld" not in link and "libgame.a" not in link and "arena.ld" in link
     obj = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/obj/src/pc/gputest/gputest.o")][0]
     assert "||" not in obj                                      # no SDL3 header first
     assert "-Isrc/pc/gpu" in e["build/pc/obj/src/pc/gputest/gputest.o"][2]["cflags"].split()
-    rule = text[text.index("rule linkrt"):].split("\nrule ")[0].replace("$\n      ", "")
+    rule = unwrap(text[text.index("rule linkrt"):].split("\nrule ")[0])
     assert "-m64 -no-pie -o $out $objs $libs $chdr -T src/pc/runtime/arena.ld -lm" in rule and "pkg-config" not in rule
     assert "build pc: phony build/pc/pc_selftest build/pc/pc_gputest build/pc/pc_gpusoft build/pc/pc_gtetest build/pc/pc_cdtest build/pc/pc_xatest build/pc/pc_xaplay build/pc/pc_padtest build/pc/pc_padinput" in flat
     phony = flat.split("build pc: phony")[1].split("\n")[0]
@@ -343,7 +351,7 @@ def test_gpusoft_links_the_runtime_only(tmp_path):
     prog = e["build/pc/pc_gpusoft"]
     assert prog[0] == "linkrt"
     assert prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["objs"] == "build/pc/obj/src/pc/gpusoft/gpusoft.o"
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_gpusoft:")][0]
     assert "libSDL3" not in link and "syms.ld" not in link and "libgame.a" not in link and "arena.ld" in link
     assert "-Isrc/pc/gpu" in e["build/pc/obj/src/pc/gpusoft/gpusoft.o"][2]["cflags"].split()
@@ -358,7 +366,7 @@ def test_gtetest_links_the_runtime_only(tmp_path):
     prog = e["build/pc/pc_gtetest"]
     assert prog[0] == "linkrt"
     assert prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["objs"] == "build/pc/obj/src/pc/gtetest/gtetest.o build/pc/obj/src/pc/gtetest/replay.o"
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_gtetest:")][0]
     assert "libSDL3" not in link and "syms.ld" not in link and "libgame.a" not in link and "arena.ld" in link
     fl = e["build/pc/obj/src/pc/gtetest/gtetest.o"][2]["cflags"].split()
@@ -371,7 +379,7 @@ def test_gtetest_links_the_runtime_only(tmp_path):
 def test_cdtest_links_the_runtime_only_and_cdcheck_also_the_symbols(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     prog = e["build/pc/pc_cdtest"]
     assert prog[0] == "linkrt" and prog[2]["libs"] == "build/pc/libpcrt.a"
     link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_cdtest:")][0]
@@ -402,7 +410,7 @@ def test_repo_root_define_survives_the_shell_ninja_and_c(tmp_path):
 def test_xa_programs_and_the_decoder(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     # the decoder is runtime code: in the archive, not in a test program
     assert "build/pc/obj/src/pc/cd/xa.o" in e["build/pc/libpcrt.a"][1]
     assert not any(t in e["build/pc/libpcrt.a"][1] for t in ("xatest", "xacheck", "xaplay"))
@@ -428,14 +436,14 @@ def test_xa_programs_and_the_decoder(tmp_path):
     assert "-Ibuild/pc/sdl3/install/include" in e["build/pc/obj/src/pc/xaplay/xaplay.o"][2]["cflags"].split()
     obj = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/obj/src/pc/xaplay/xaplay.o")][0]
     assert "||" in obj
-    rule = text[text.index("rule linksdl"):].split("\n\n")[0].replace("$\n      ", "")
+    rule = unwrap(text[text.index("rule linksdl"):].split("\n\n")[0])
     assert "pkg-config" in rule and "src/pc/runtime/arena.ld" in rule
 
 
 def test_thread_test_program_links_the_runtime_and_the_game_archive(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/runtime/coro.o" in rt and "obj/src/pc/psyq/libkernel.o" in rt and "threadtest" not in rt
     pt = e["build/pc/pc_threadtest"]
@@ -448,7 +456,7 @@ def test_thread_test_program_links_the_runtime_and_the_game_archive(tmp_path):
 def test_libgte_test_program_links_the_runtime_and_the_symbols(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/psyq/libgte.o" in rt and "obj/src/pc/psyq/libsys.o" in rt and "libgtetest" not in rt
     prog = e["build/pc/pc_libgtetest"]
@@ -461,7 +469,7 @@ def test_libgte_test_program_links_the_runtime_and_the_symbols(tmp_path):
 def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     cl = e["build/pc/closure/stubs.c"]
     assert cl[0] == "closure" and cl[1].split(" |")[0].split() == ["build/pc/libgame.a", "build/pc/ovl/st05.o"]
     implicit = cl[1].split("| ")[1].split()
@@ -501,14 +509,14 @@ def test_the_sanitizer_tree_has_the_closure_too(tmp_path):
     text, _ = generate(tmp_path, sanitize=True, build="build/pc-san")
     e = edges(text)
     assert "build/pc-san/pc_game" in e and e["build/pc-san/closure/stubs.c"][0] == "closure"
-    assert "--build-dir build/pc-san" in text.split("rule closure")[1].split("\n")[1]
+    assert "--build-dir build/pc-san" in unwrap(text).split("rule closure")[1].split("\n")[1]
     assert "-fsanitize=address,undefined" in e["build/pc-san/closure/stubs.o"][2]["cflags"]
 
 
 def test_clock_and_pad_programs_and_the_sdl_input(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     # the clock and the pad core are runtime (no SDL3): in libpcrt.a; the SDL3 input is its own archive
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/runtime/clock.o" in rt and "obj/src/pc/runtime/pad.o" in rt and "obj/src/pc/psyq/libetc.o" in rt
@@ -535,7 +543,7 @@ def test_clock_and_pad_programs_and_the_sdl_input(tmp_path):
 def test_data_programs_and_the_loader(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     # the loader and the walks are runtime code: in the archive, not in a program
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/data/chunk.o" in rt and "obj/src/pc/data/datawalk.o" in rt
@@ -645,9 +653,9 @@ def test_ci_local_names_no_pc_step():
 
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     text, _ = generate(tmp_path)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     assert "pool = console" in text
-    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in unwrap(text)
     sdl_edge = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/sdl3/install/lib/libSDL3.a")][0]
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
@@ -712,7 +720,7 @@ def test_chdr_rule_restates_unchanged_archives(tmp_path, sanitize):
 
 def sanitize_text(tmp_path):
     text, outputs = generate(tmp_path, build="build/pc-san", sanitize=True)
-    return text.replace("$\n    ", ""), outputs
+    return unwrap(text), outputs
 
 
 def test_sanitizer_tree_instruments_every_object_and_link(tmp_path):
@@ -748,9 +756,9 @@ def test_sanitizer_tree_shares_the_sdl3_install_and_moves_the_rest(tmp_path):
     text, outputs = sanitize_text(tmp_path)
     own = [o for o in outputs if not o.startswith("build/pc/sdl3/")]
     assert own and all(o.startswith("build/pc-san/") for o in own)
-    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in text
-    assert "-Ibuild/pc/sdl3/install/include" in text and "build/pc-san/sdl3" not in text
-    assert "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in unwrap(text)
+    assert "-Ibuild/pc/sdl3/install/include" in unwrap(text) and "build/pc-san/sdl3" not in text
+    assert "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in unwrap(text)
     assert "build/pc/obj" not in text and "build/pc/lib" not in text
 
 
@@ -783,7 +791,7 @@ def test_sanitize_cli_defaults_to_its_own_tree(tmp_path, monkeypatch, capsys):
 def test_sound_stub_test_program_links_the_runtime_only(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/psyq/libsnd.o" in rt and "obj/src/pc/psyq/libspu.o" in rt and "sndtest" not in rt
     prog = e["build/pc/pc_sndtest"]
@@ -796,7 +804,7 @@ def test_sound_stub_test_program_links_the_runtime_only(tmp_path):
 def test_software_spu_test_program_links_the_runtime_only(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
-    flat = text.replace("$\n    ", "")
+    flat = unwrap(text)
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/spu/adpcm.o" in rt and "obj/src/pc/spu/adsr.o" in rt and "obj/src/pc/spu/voice.o" in rt and "sputest" not in rt
     prog = e["build/pc/pc_sputest"]
@@ -944,9 +952,10 @@ def test_the_functest_program_links_the_game_without_sdl(tmp_path):
     assert " ".join(o for o in ft[2]["objs"].split() if not o.endswith(".weak.o")) == "build/pc/obj/src/pc/functest/Model_table_entry.o build/pc/obj/src/pc/functest/main.o" and ft[2]["syms"] == "build/pc/syms.ld"
     assert "build/pc/pc_functest" in e["pc"][1].split()
     link = [ln for ln in text.splitlines() if ln.startswith("rule linkfunctest")]
-    assert link and "libpcsdl" not in text.split("rule linkfunctest")[1].split("rule ")[0] and "pkg-config" not in text.split("rule linkfunctest")[1].split("rule ")[0]
+    linkft = unwrap(text).split("rule linkfunctest")[1].split("rule ")[0]
+    assert link and "libpcsdl" not in linkft and "pkg-config" not in linkft
     # m7-farmid1fix: the link step writes the build revision beside the binary (pc_functest.rev, functest_farm.py's verdict line)
-    assert "&& .venv/bin/python tools/pc/build_rev.py --write $out" in text.split("rule linkfunctest")[1].split("rule ")[0]
+    assert "&& .venv/bin/python tools/pc/build_rev.py --write $out" in linkft
     assert "-Ibuild/pc/sdl3/install/include" not in e["build/pc/obj/src/pc/functest/main.o"][2]["cflags"]
 
 
@@ -1119,3 +1128,30 @@ def test_callmap_tree_only_instruments_main_and_links_the_hooks(tmp_path):
     assert "-finstrument-functions" not in e["build/pc-callmap/obj/src/ovl/st05/text.o"][2]["cflags"]
     assert "-finstrument-functions" not in e["build/pc-callmap/obj/src/pc/callmap/callmap.o"][2]["cflags"]
     assert "build/pc-callmap/obj/src/pc/callmap/callmap.o" in e["build/pc-callmap/pc_game"][2]["objs"]
+
+
+# --- m7-harden5 r1 row 3: every command matched as one string reads the ninja file through unwrap() ------------------------
+
+def test_unwrap_joins_a_wrapped_rule_and_keeps_an_escaped_dollar():
+    out = io.StringIO()
+    w = configure_pc.ninja_syntax.Writer(out, width=30)
+    w.rule("linkx", "gcc -m64 -no-pie -o $out $objs $libs -T src/pc/runtime/arena.ld -lm && echo $$HOME")
+    w.build("build/pc/a_long_program_name", "linkx", ["build/pc/obj/one.o", "build/pc/obj/two.o"], variables={"objs": "a.o b.o c.o d.o e.o"})
+    text = out.getvalue()
+    assert "$\n      " in text and "$\n    " in text                        # both indents of a continuation occur
+    flat = unwrap(text)
+    assert "  command = gcc -m64 -no-pie -o $out $objs $libs -T src/pc/runtime/arena.ld -lm && echo $$HOME\n" in flat
+    assert "build build/pc/a_long_program_name: linkx build/pc/obj/one.o build/pc/obj/two.o\n" in flat
+    assert unwrap("a $$\nb\n") == "a $$\nb\n" and unwrap("a $$ $\n    b\n") == "a $$ b\n"
+
+
+def test_a_narrow_ninja_file_reads_the_same_as_a_wide_one(tmp_path, monkeypatch):
+    """Wrapping only splits lines at spaces: through unwrap() the whole PC ninja file is the same at width 40 as at 120, so no
+    command or edge assertion depends on where ninja_syntax breaks a line."""
+    wide, _ = generate(tmp_path)                 # one tree path for both: the repository root is in a define
+    real = configure_pc.ninja_syntax.Writer
+    monkeypatch.setattr(configure_pc.ninja_syntax, "Writer", lambda out, width=78: real(out, width=40))
+    narrow, _ = generate(tmp_path)
+    def body(t):            # comments wrap as comments, with no `$`: left out
+        return [ln for ln in unwrap(t).splitlines() if not ln.startswith("#")]
+    assert narrow != wide and body(narrow) == body(wide)
