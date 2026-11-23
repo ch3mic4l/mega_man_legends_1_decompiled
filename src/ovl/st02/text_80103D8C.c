@@ -340,8 +340,7 @@ void St02_scene_update_actor_c(ObjHdr *h) {
 
 void St02_scene_update_actor_c(ObjHdr *h);
 
-/* Runs St02_scene_update_actor_c only for subtype f03 == 0. The subtype gate alone does not
- * identify the object subsystem, so the address name is retained. */
+/* The flight-motion object's f03 gate: runs its update St02_scene_update_actor_c only for subtype f03 == 0. */
 void St02_step_flight_motion_object_subtype_0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f03 == 0) {
