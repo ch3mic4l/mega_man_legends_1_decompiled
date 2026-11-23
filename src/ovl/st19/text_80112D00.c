@@ -580,7 +580,7 @@ void St19_init_early_script_actor(StgRec *r) {
 extern s32 D_800C4C58;
 
 /* Switch on D_800C4C58. 0x5A: func_801139E4(rec, rec + 0x4E0, 1), f0E = 0. 0x9B: func_800322A8(rec, 3, 0). Then if f0E != 0: the halfword at +0x18 -= 3. */
-void func_801131F0(StgRec *h) {
+void St19_step_actor_negative_z_until_script_1_cue(StgRec *h) {
     u8 *p = (u8 *)h;
     u8 *buf;
 
@@ -935,7 +935,7 @@ void St19_group_09_step_clip_02(StgRec *actor) {
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x200; func_800322A8(rec, 3, 0); state++; falls into 1: func_80032488(rec). */
-void func_80113CEC(StgRec *h) {
+void St19_group_09_step_clip_03(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
 
@@ -956,7 +956,7 @@ void func_80113CEC(StgRec *h) {
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x3C0; func_800322A8(rec, 4, 0); state++; falls into 1: func_80032488(rec). */
-void func_80113D78(StgRec *h) {
+void St19_group_09_step_clip_04(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
 
@@ -977,7 +977,7 @@ void func_80113D78(StgRec *h) {
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = 0x400; func_800322A8(rec, 5, 0); state++; falls into 1: func_80032488(rec). */
-void func_80113E04(StgRec *h) {
+void St19_group_09_place_and_step_clip_05(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
 
@@ -1030,7 +1030,7 @@ void St19_group_09_step_left_from_x_4B0(StgRec *r) {
 }
 
 /* Switch on state. 0: func_800322A8(rec, 7, 0), state++, falls into 1: func_80032488(rec). */
-void func_80113FA0(StgRec *r) {
+void St19_group_09_step_clip_07(StgRec *r) {
     switch (r->state) {
     case 0:
         func_800322A8((u8 *)r, 7, 0);
