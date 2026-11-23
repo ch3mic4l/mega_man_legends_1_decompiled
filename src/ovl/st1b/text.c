@@ -325,7 +325,7 @@ void func_80100A20(void) {
 }
 
 /* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls D_8010D950[D_800C1B61[0]](D_800989F8); else func_8001DA8C(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in D_8010D204[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
-void func_80100A6C(void) {
+void Stg_run_area_scene_handler(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         if (D_800C1B62[0] != 0xB) {
             PS1_FN(StgFnR, D_8010D950[D_800C1B61[0]])((StgRec *)D_800989F8);
