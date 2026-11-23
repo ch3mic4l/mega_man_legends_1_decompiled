@@ -481,7 +481,7 @@ void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec);
 void St00_place_at_actor_point(StgRec *rec);
 void func_80113010(StgRec *obj);
 void func_8011304C(StgRec *rec);
-void func_80113054(StgRec *rec);
+void St00_step_y_by_scratchpad_parity(StgRec *rec);
 void St00_init_jitter_base_from_y(StgRec *rec);
 void St00_step_sink_jitter_base(StgRec *rec);
 void St00_step_object_vertical_jitter(StgRec *rec);

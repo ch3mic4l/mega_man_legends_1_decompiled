@@ -1312,7 +1312,7 @@ void func_8011304C(StgRec *rec) {
 }
 
 /* f38.y += 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f38.y -= 2. */
-void func_80113054(StgRec *rec) {
+void St00_step_y_by_scratchpad_parity(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
         rec->f38.y += 2;
     } else {

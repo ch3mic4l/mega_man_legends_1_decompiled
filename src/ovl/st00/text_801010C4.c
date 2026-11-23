@@ -709,7 +709,7 @@ void func_80101D80(TitleCtl *c) {
 }
 
 /* Title controller: at its counter 0x23 the byte at offset 0x128 of the record f28 is set to 0xC. */
-void func_80101D88(TitleCtl *c) {
+void St00_cue_set_actor_byte_128(TitleCtl *c) {
     StgRec *rec = (StgRec *)c;
 
     if (rec->f10 == 0x23) {
