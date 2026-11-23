@@ -143,8 +143,8 @@ static void ram_script(const Case *c, int idx) {
 
     /* PS1-layout: the chase record's position halfwords +0..+5, state +7, timer +0xE and height step +0xF */
     switch (c->swt[idx]) {
-    case 1: case 2: case 3: memcpy(b + 2 * (c->swt[idx] - 1), &v, 2); break;
-    case 4: b[7] = (u8)v; break;
+    case 1: case 2: case 3: memcpy(b + 2 * (c->swt[idx] - 1), &v, 2); break; /* PS1-layout */
+    case 4: b[7] = (u8)v; break; /* PS1-layout */
     case 5: b[0xE] = (u8)v; break; /* PS1-layout */
     case 6: b[0xF] = (u8)v; break; /* PS1-layout */
     default: break;
