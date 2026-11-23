@@ -9467,3 +9467,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st14 0x8010098C` | `St14_run_scene_25_script` | func | m7-stgsingle19 r1 (docs/naming.md:6915) |
 | `st14 0x80100EF0` | `St14_step_scene_callback_until_input` | func | m7-stgsingle26 r1 (docs/naming.md:7268) |
 | `st14 0x801006DC` | `St14_test_player_in_cell_box` | func | m7-stgsingle26 r1 (docs/naming.md:7267) |
+| `st15 0x80101524` | `St15_init_object_vertex_schedules_10_13` | func | m7-stgsingle26 r1 (docs/naming.md:7287) |
+| `st15 0x801002B8` | `St15_set_stage15_entry_request` | func | m7-stgsingle24 r1 (docs/naming.md:7240) |
+| `st15 0x80100264` | `St15_start_scene_4A` | func | m7-stgsingle19 r1 (docs/naming.md:6927) |
+| `st15 0x80100534` | `St15_cue_first_actor_phase_4` | func | m7-stgsingle19 r1 (docs/naming.md:6928) |
+| `st15 0x801007B8` | `St15_cue_second_actor_phase_2` | func | m7-stgsingle19 r1 (docs/naming.md:6929) |
