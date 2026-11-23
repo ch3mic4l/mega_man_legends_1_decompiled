@@ -205,3 +205,4 @@ Stg_spark_write_aged_sprite_packet_early = 0x80102A44; // type:func
 Stg_spark_groups_step_six_always = 0x801021F4; // type:func
 Stg_particle_emitter_run = 0x801054D0; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x80110C0C; // type:func
+Stg_fx_spawn_kind5_at_pos = 0x8011058C; // type:func

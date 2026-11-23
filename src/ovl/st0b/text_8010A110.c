@@ -32,7 +32,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010F34C(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
@@ -2782,14 +2782,14 @@ void func_8010F160(StgRec *rec) {
     }
 }
 
-/* Calls func_8010F34C(rec). */
+/* Calls Stg_fx_spawn_kind5_at_pos(rec). */
 void func_8010F1B4(StgRec *rec) {
-    func_8010F34C(rec);
+    Stg_fx_spawn_kind5_at_pos(rec);
 }
 
-/* Calls func_8010F34C(rec). */
+/* Calls Stg_fx_spawn_kind5_at_pos(rec). */
 void func_8010F1D4(StgRec *rec) {
-    func_8010F34C(rec);
+    Stg_fx_spawn_kind5_at_pos(rec);
 }
 
 extern u8 D_8011B4DB[];
@@ -2828,7 +2828,7 @@ void func_8010F29C(StgRec *rec) {
 
 /* fx = func_80031618(); when non-NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the record's pos x,
  * y, z. */
-void func_8010F34C(void *rec) {
+void Stg_fx_spawn_kind5_at_pos(void *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

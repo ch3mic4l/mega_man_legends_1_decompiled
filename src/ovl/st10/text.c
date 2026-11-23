@@ -46,7 +46,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
 
-void func_8010A518(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void func_80031824(u8 *arg0);
 

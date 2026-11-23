@@ -2208,14 +2208,14 @@ void func_8011BE74(StgRec *r) {
     }
 }
 
-/* func_8011C060(r). Same body as func_8011BEE8. */
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEE8. */
 void func_8011BEC8(StgRec *r) {
-    func_8011C060(r);
+    Stg_fx_spawn_kind5_at_pos(r);
 }
 
-/* func_8011C060(r). Same body as func_8011BEC8. */
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEC8. */
 void func_8011BEE8(StgRec *r) {
-    func_8011C060(r);
+    Stg_fx_spawn_kind5_at_pos(r);
 }
 
 /* func_800341BC(pos, the byte at D_8012B0F7 of the row f03 (0x2C bytes), 0, 0x8000, f01, the record's +0xC4, the byte at D_8012B0F9 of that row | 0x040A0000, 0, 0x80); fC4 = 0. */
@@ -2246,7 +2246,7 @@ void func_8011BFB0(StgRec *r) {
 }
 
 /* A record from func_80031618() (when non-NULL) gets kind = 5, f2 = 0x80, f3 = 0x42 and f38 = the position of src. */
-void func_8011C060(void *src) {
+void Stg_fx_spawn_kind5_at_pos(void *src) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

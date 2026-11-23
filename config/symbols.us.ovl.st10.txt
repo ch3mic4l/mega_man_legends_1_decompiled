@@ -184,3 +184,4 @@ Stg_step_tilt_and_vertical_speed = 0x80105EE0; // type:func
 Stg_event_object_wait_trigger = 0x8010BFA4; // type:func
 Stg_turning_actor_run = 0x801060EC; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x8010AB98; // type:func
+Stg_fx_spawn_kind5_at_pos = 0x8010A518; // type:func

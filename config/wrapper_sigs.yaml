@@ -19,13 +19,13 @@ callees:
   "st0b/text:func_801053B0": {ret: void, args: ["void *"], source: "asm of st0b/text: reads a0 only (passes it to func_8003187C and its +0x450 field to func_80031824)"}
   "st0e/text:func_80107C58": {ret: void, args: ["void *"], source: "asm of st0e/text: reads a0 only (indirect call through a table indexed by its byte at +8)"}
   "st19/text:func_801099CC": {ret: void, args: ["void *"], source: "asm of st19/text: reads a0 only (copies three halfwords from +0x14.. into a newly allocated slot)"}
-  "st10/text:func_8010A518": {ret: void, args: ["void *"], source: "asm of st10/text: reads a0 only (same body as st19's func_801099CC)"}
+  "st10/text:func_8010A518": {ret: void, args: ["void *"], source: "asm of st10/text: reads a0 only (same body as st19's Stg_fx_spawn_kind5_at_pos)"}
   "st0a/text:func_8010CB1C": {ret: void, args: ["void *"], source: "asm of st0a/text: reads a0 only (object pointer, fields near +0x440, ends in a call to func_8003187C)"}
-  "st0b/text:func_8010F34C": {ret: void, args: ["void *"], source: "asm of st0b/text: reads a0 only (same body as st19's func_801099CC)"}
+  "st0b/text:func_8010F34C": {ret: void, args: ["void *"], source: "asm of st0b/text: reads a0 only (same body as st19's Stg_fx_spawn_kind5_at_pos)"}
   "st14/text:func_8010F888": {ret: void, args: ["void *"], source: "asm of st14/text: reads a0 only (leaf, stores constants into the object)"}
-  "st17/text:func_8011058C": {ret: void, args: ["void *"], source: "asm of st17/text: reads a0 only (same body as st19's func_801099CC)"}
+  "st17/text:func_8011058C": {ret: void, args: ["void *"], source: "asm of st17/text: reads a0 only (same body as st19's Stg_fx_spawn_kind5_at_pos)"}
   "st05/text:func_80112284": {ret: void, args: ["void *"], source: "asm of st05/text: reads a0 only (object pointer, state byte at +0xA)"}
-  "st06/text:func_8011C060": {ret: void, args: ["void *"], source: "asm of st06/text: reads a0 only (same body as st19's func_801099CC)"}
+  "st06/text:func_8011C060": {ret: void, args: ["void *"], source: "asm of st06/text: reads a0 only (same body as st19's Stg_fx_spawn_kind5_at_pos)"}
   "support/text:Support_draw_weapon_list": {ret: void, args: [], source: "asm of support/text: reads no argument register (works on D_ globals), no deliberate v0"}
   # callees of wrappers that load a constant argument in the jal's delay slot and/or return 0
   func_8001DA8C: {ret: void, args: ["s32"], source: "asm of game_80017618: reads a0 only (a bit number into the Sce_flag byte array, set), no deliberate v0 (its callers' wrappers return 0 themselves)"}
