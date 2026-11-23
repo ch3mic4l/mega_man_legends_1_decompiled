@@ -1580,7 +1580,7 @@ def test_pcplay48_lane3_chain_reaches_the_raised_walk_by_inputs():
 
 def test_pcplay51_museum_opened_by_inputs():
     # m7-pcplay51: the museum (stage 28) opened by inputs on the earned card-forest-entrance: the painter girl, the Market's Lipstick
-    # 0x549 and the painter's scene (flag 0x37 unlocks stage 8 door 4, st08 St08_setup_area_locks), then the museum's area 1
+    # 0x549 and the painter's scene (flag 0x37 unlocks stage 8 door 4, st08 func_80100578), then the museum's area 1
     doc, _ = rc.load()
     e = {x['id']: x for x in doc['milestones']}['museum-open']
     assert e['start'] == 'card-forest-entrance' and e['press_file'] == 'config/pc_play_museum_open.press' and e['cd_timing'] == 'cpu'
