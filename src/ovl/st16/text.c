@@ -118,7 +118,7 @@ void func_8001DDE4(s32 arg0);
 void func_801002D4(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x31);
-        r->f04 = (u8) (r->f04 + 1);
+        r->f04 = r->f04 + 1;
     }
 }
 
@@ -134,7 +134,7 @@ void func_80100320(StgRec *r) {}
 void func_80100328(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x32);
-        r->f04 = (u8) (r->f04 + 1);
+        r->f04 = r->f04 + 1;
     }
 }
 
