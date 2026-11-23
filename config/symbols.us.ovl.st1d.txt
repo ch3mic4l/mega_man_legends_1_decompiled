@@ -169,3 +169,4 @@ Stg_actor_approach_aim = 0x801098C8; // type:func
 Stg_actor_patrol_turn_back = 0x801095C0; // type:func
 Stg_actor_hop_end = 0x8010A500; // type:func
 Stg_actor_patrol_resume_walk = 0x801094D4; // type:func
+Stg_actor_reaction_turn_back = 0x8010ABE0; // type:func

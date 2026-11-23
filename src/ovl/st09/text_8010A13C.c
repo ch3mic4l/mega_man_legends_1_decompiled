@@ -1764,7 +1764,7 @@ void func_8010D3A4(u8 *hdr) {
 }
 
 /* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
-void func_8010D45C(u8 *h) {
+void Stg_actor_reaction_turn_back(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;

@@ -5543,7 +5543,7 @@ void func_8010EDF4(StgRec *rec) {
 /* When (s16) f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1,
  * mask 0x01 cleared in fCA, func_800322A8(r, 1, 0); otherwise f56 -= 0x80 when f380 < f56, else +=
  * 0x80. Always ends with f56 &= 0xFFF. */
-void func_8010EEAC(StgRec *rec) {
+void Stg_actor_reaction_turn_back(StgRec *rec) {
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 

@@ -1830,7 +1830,7 @@ void func_8010B4F8(StgRec *rec) {
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1, fCA
  * &= 0xFE, func_800322A8(rec, 1, 0). Otherwise f56 -= 0x80 when f380 < f56, else f56 += 0x80.
  * In both cases f56 is then reduced to its low 12 bits. */
-void func_8010B5B0(StgRec *rec) {
+void Stg_actor_reaction_turn_back(StgRec *rec) {
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 
