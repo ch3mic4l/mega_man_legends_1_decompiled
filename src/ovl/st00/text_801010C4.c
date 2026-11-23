@@ -1093,7 +1093,7 @@ void func_80102864(StgRec *h) {
     func_80031824(p);
 }
 
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80102AE0's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_wander_walk's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),
  * +0xAC = 0, the group's +0x4 = 0x1E and +0x8 = 0 and clears bit 7 of +0x3. Phase 1 counts the group's +0x4 down and sets group flag 1 when it goes below 0. Phase 2 sets group flag 0x20 and,
  * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (Sce_flag_test), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
  * the record goes to +0x9 = 3, +0xA = 0. */
@@ -1171,7 +1171,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
  * Phase 1 plays sound 0xB0 when +0xA6 is 1, turns +0x56 by the constant +0x66, moves the record (func_8002FEA4), takes func_8004B414's result into the group's +0x48 and the height
  * +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy and, like a +0x48 with bits 0xF00, sends the record to +0x9 = 1, +0xA = 0 and
  * +0xE = 4 (group flag 0x10 set) or 2; otherwise group flag 0x10 set also sets flag 1. */
-void func_80102AE0(StgRec *rec) {
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 ground_y;

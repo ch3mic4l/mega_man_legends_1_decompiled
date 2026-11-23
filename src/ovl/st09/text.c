@@ -2026,7 +2026,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 }
 
 /* State machine on state. 0: state = 1, fAC = 1, halfword +0x330 = 0, falls into 1: plays func_8001A050(0xB0) when fA6 == 1; f56 += f66 (mod 0x1000); follows the ground (func_8002FEA4(0x34), func_8004B414 into +0x370, func_80048E6C into pos.y and fix.y). If pos.y differs from pos2.y by more than 0x20 it restores pos and fix from pos2 and fix2, else if the +0x370 value has mask 0xF00 it leaves them; both set f09 = 1, clear the halfword at +0xA and set f0E = 4 if mask 0x10 of the group flags is set, else 2. Otherwise, if mask 0x10 is set it sets mask 1. */
-void func_80103CC4(StgRec *rec) {
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 ground_y;

@@ -1404,7 +1404,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 /* Turns and moves the record, queries collision and ground height,
  * and restores the previous pose on a large height change. Collision or
  * group flags select the next handler; the actor identity is unknown. */
-void func_80107BAC(StgRec *rec) {
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 y;
