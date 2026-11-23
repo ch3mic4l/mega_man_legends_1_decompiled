@@ -269,7 +269,7 @@ void func_801005B0(StgRec *h) {
     func_80031988(p);
 }
 
-/* D_80102178[0], the first state of the emitter record (func_801006C0 runs D_80102178[f08] while f0C
+/* D_80102178[0], the first state of the emitter record (St18_run_type_0E_object runs D_80102178[f08] while f0C
  * is 0): loads the five-tick countdown f0D and moves on to St18_emit_type_0E_child_every_5_ticks. */
 void St18_begin_type_0E_emission(StgRec *emitter) {
     emitter->f0D = 5;
@@ -315,7 +315,7 @@ void func_801006A0(StgRec *h) {
 
 /* Calls the handler at index f08 of D_80102178 when f0C is 0, otherwise of D_80102184, with the
  * record. */
-void func_801006C0(ObjHdr *h) {
+void St18_run_type_0E_object(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgFn *fn;
 
