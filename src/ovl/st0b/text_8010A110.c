@@ -5518,7 +5518,7 @@ void func_80114B44(StgRec *rec) {
     old = fx->f0A;
     /* the matrix at 0x18 is cleared to the identity with word stores (the original does; halfword stores change the code) */
     *(u32 *)((u8 *)fx + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(fx->f20, fx->f22, fx->f23, 0x1000, 0, 0);
     *(u32 *)((u8 *)fx + 0x28) = 0x1000; /* PS1-layout */
     STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
     STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);

@@ -344,6 +344,7 @@ void functest_st09_Stg_timed_turn_to_player(void);
 void functest_st09_func_8010E248(void);
 void functest_st09_func_80100788(void);
 void functest_stgapply12_d16(void);
+void functest_stgapply17_d16(void);
 void functest_st1b_Flutter_begin_ending_departure(void);
 void functest_st09_Stg_actor_face_player_fadeout(void);
 void functest_st1a_func_8010E470(void);
