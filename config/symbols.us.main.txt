@@ -1171,3 +1171,4 @@ Stage_choice_get_for_stage = 0x8003B2D4; // type:func
 Hud_rows_clear = 0x8005D7C0; // type:func
 Actor_probe_player_direction = 0x80030628; // type:func
 Math_compute_launch_pitch = 0x80030D30; // type:func
+Map_clip_box = 0x8004E304; // type:func
