@@ -464,6 +464,7 @@ Stg_actor_charge_until_anim_end = 0x80117430; // type:func
 Stg_actor_start_charge = 0x80117868; // type:func
 Stg_actor_chase_lead_in = 0x80116E50; // type:func
 Stg_spark_emitter_release_when_idle = 0x8011FC74; // type:func
+Stg_take_top_classE0_slot_and_free = 0x8012C2EC; // type:func
 St1a_register_motion_segments = 0x80121418; // type:func
 Stg_boss_step_select_attack = 0x8011CB80; // type:func
 MainGate_place_along_owner_matrix = 0x80121164; // type:func

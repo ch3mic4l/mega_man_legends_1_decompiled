@@ -35,7 +35,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010A518(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8010F048[];
 extern u8 D_8010F1D4[];
@@ -292,7 +292,7 @@ void Stg_walker_step(StgRec *obj) {
 }
 
 /* d = func_80030254(Player_work, obj), stored in the word at 0x350. Switch on f09: case 0, when d (unsigned) < 0x12C: func_800322A8(obj, 4, 0), f0B = 0, f09++. Case 1, when the signed byte fA7 is negative: func_800322A8(obj, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_80108FC4(StgRec *obj) {
+void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 
@@ -675,12 +675,12 @@ extern u8 D_8011474C[];
 extern u8 D_80114748[];
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80114768[];
-void func_8010A3C0(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u8 D_80114764[];
 extern u32 D_8011487C[];
 /* Init: initializes the record's motion from its descriptor row (D_80114748) and the transformed direction
  * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
- * func_8010A3C0 and the row's handler (D_8011487C).
+ * Stg_homing_shot_add_near_entry and the row's handler (D_8011487C).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
 void Stg_homing_shot_init(StgRec *obj) {
@@ -737,7 +737,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->fB4 = 0x808080;
     obj->f08 = obj->f08 + 1;
     obj->f0B = D_80114768[obj->f03 * 0x2C];
-    func_8010A3C0(obj);
+    Stg_homing_shot_add_near_entry(obj);
     PS1_FN(StgFn, D_8011487C[D_80114764[obj->f03 * 0x2C]])(obj);
 }
 
@@ -828,7 +828,7 @@ done:
         func_800318D8((u8 *)proj);
         return;
     }
-    func_8010A3C0(proj);
+    Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_80114884[D_80114764[proj->f03 * 0x2C]])(proj);
 }
@@ -860,21 +860,21 @@ void func_8010A32C(StgRec *obj) {
     }
 }
 
-/* Calls func_8010A518(obj). */
+/* Calls Stg_fx_spawn_kind5_at_pos(obj). */
 void func_8010A380(StgRec *obj) {
-    func_8010A518(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
-/* Calls func_8010A518(obj). */
+/* Calls Stg_fx_spawn_kind5_at_pos(obj). */
 void func_8010A3A0(StgRec *obj) {
-    func_8010A518(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
 extern u8 D_80114767[];
 extern u8 D_80114769[];
 
 /* func_800341BC(obj + 0x14, D_80114767[f03 * 0x2C], 0, 0x8000, f01, obj + 0xC4, D_80114769[f03 * 0x2C] | 0x040A0000, 0, 0x80); then the word at 0xC4 = 0. */
-void func_8010A3C0(StgRec *obj) {
+void Stg_homing_shot_add_near_entry(StgRec *obj) {
     func_800341BC((u8 *)obj + 0x14 /* PS1-layout: position */, D_80114767[obj->f03 * 0x2C], 0, 0x8000, obj->f01, (u8 *)obj + 0xC4, D_80114769[obj->f03 * 0x2C] | 0x040A0000, 0, 0x80); /* PS1-layout */
     obj->fC4 = 0;
 }
@@ -902,7 +902,7 @@ void func_8010A468(StgRec *obj) {
 
 u8 *func_80031618(void);
 /* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x42, fx->f38 = pos (x, y, z). */
-void func_8010A518(void *obj) {
+void Stg_fx_spawn_kind5_at_pos(void *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1712,7 +1712,7 @@ void func_8010BD80(StgRec *unused) {}
 extern u32 D_80114914[];
 
 /* func_80051B68(obj, 7, 0, 0); calls D_80114914[f08](obj); p = f38 with y - 0x50; func_800341BC(&p, 0x64, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); then the word at 0x48 = 0. */
-void func_8010BD88(ObjHdr *h) {
+void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgPos p;
 

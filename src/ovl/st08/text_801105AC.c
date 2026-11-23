@@ -296,7 +296,7 @@ void func_8010CB78(ObjHdr *arg0);
 void func_8010D190(StgRec *arg0);
 void func_8010D198(StgRec *arg0);
 extern u32 D_80114128[];
-void func_8010D1A0(ObjHdr *h);
+void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
@@ -630,8 +630,8 @@ void func_80031988(u8 *arg0);
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
  * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
  * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
- * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
-void func_80110DB0(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_short (identical asm: tools/families.py). */
+void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
@@ -666,8 +666,8 @@ void func_80110DB0(StgRec *rec) {
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
  * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
- * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
-void func_80110EA8(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_short (identical asm: tools/families.py). */
+void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
     if (life > 0) {
@@ -693,8 +693,8 @@ void func_80110EA8(StgRec *rec) {
 
 /* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
- * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
-void func_80110FE4(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_long (identical asm: tools/families.py). */
+void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
@@ -731,8 +731,8 @@ void func_80110FE4(StgRec *rec) {
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
  * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
- * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
-void func_80111108(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_long (identical asm: tools/families.py). */
+void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
 
     if (life > 0) {
@@ -757,7 +757,7 @@ void func_80111108(StgRec *rec) {
 }
 
 /* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and, when it gets one, fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Whether or not it got a record, f09 += rand() & 3 (every frame f0F is 1). */
-void func_80111248(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *self = (StgFx *)r;
     StgFx *fx;
 
@@ -800,7 +800,7 @@ typedef struct {
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with func_80031988. */
-void func_80111370(StgRec *h) {
+void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
     if (debris->life > 0) {
@@ -815,10 +815,10 @@ void func_80111370(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
 /* While f09 < 7, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 3 is 0, and
  * adds rand() & 1 to f09; after that frees the record (func_80031988). */
-void func_80111420(StgRec *r) {
+void Stg_puff_emit_burst(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {
@@ -848,8 +848,8 @@ void func_80111420(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-/* Like func_80111370 with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
-void func_8011154C(StgRec *r) {
+/* Like Stg_puff_particle_fast with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
+void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
         ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);

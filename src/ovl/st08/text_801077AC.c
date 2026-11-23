@@ -1008,7 +1008,7 @@ void Stg_walker_step(StgRec *obj) {
 }
 
 /* Per-frame: the distance func_80030254(Player_work, rec) is stored at +0x350. f09 == 0: below 0x12C it calls func_800322A8(rec, 4, 0), clears f0B and f09++. f09 == 1: once the signed byte fA7 is negative it calls func_800322A8(rec, 0, 0) and sets f08 = 1, f09 = 0, f0B = 0. */
-void func_80108C68(StgRec *r) {
+void Stg_walker_wake_when_near(StgRec *r) {
     u32 dist;
     u32 state;
 

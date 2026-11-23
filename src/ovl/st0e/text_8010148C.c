@@ -953,7 +953,7 @@ void Stg_actor_variant_release(StgRec *rec) {
 
 /* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec).
  * When f03 is 2: f15E = -0x8000 and the bytes at 0x64, 0x65 and 0x66 = 0. */
-void func_801031F0(StgRec *rec) {
+void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *colour_bytes;
 
     colour_bytes = (u8 *)rec + 0x64; /* PS1-layout */
@@ -1003,7 +1003,7 @@ void Stg_actor_patrol_step(StgRec *rec) {
     }
 }
 
-/* When fC4 has any of mask 0xF00: f380 = (f56 + 0x800) & 0xFFF; state = 5; fAC = 0xE when f56 is above f380, else 0xD; func_800322A8(rec, fAC, 0); func_80103674(rec); returns.
+/* When fC4 has any of mask 0xF00: f380 = (f56 + 0x800) & 0xFFF; state = 5; fAC = 0xE when f56 is above f380, else 0xD; func_800322A8(rec, fAC, 0); Stg_actor_patrol_turn_back(rec); returns.
  * Otherwise func_8002FEA4(rec, f44, 0, 0), then the byte f385 is a timer: when non-zero it decrements. When it is 0 and fA6 is 1: when f1DA mask 0x01 is clear, the byte at 0x384 is incremented if f0F is 0, and when it is not 1, f385 = 0x78, f0F = 0 and the function returns.
  * Then, when fA6 is 1 and the function did not return: state = 3; f0D = -0x80; f0E = 0; f0F = 3; the position at 0x378 = pos; f385 = 0xA; the byte at 0x384 = 0; f380 = f56. */
 void Stg_actor_patrol_walk(StgRec *rec) {
@@ -1019,7 +1019,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_80103674(rec);
+        Stg_actor_patrol_turn_back(rec);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -1080,7 +1080,7 @@ masked:
 }
 
 /* The byte f385 counts down. At 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0). */
-void func_80103588(StgRec *rec) {
+void Stg_actor_patrol_resume_walk(StgRec *rec) {
     s32 timer;
 
     timer = *(u8 *)&rec->f385 - 1;
@@ -1119,8 +1119,8 @@ void func_80103644(StgRec *rec) {
     rec->f385--;
 }
 
-/* The same function as st09's func_8010BE3C (identical asm: tools/families.py). */
-void func_80103674(StgRec *r) {
+/* The same function as st09's Stg_actor_patrol_turn_back (identical asm: tools/families.py). */
+void Stg_actor_patrol_turn_back(StgRec *r) {
     /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
@@ -1230,7 +1230,7 @@ void func_8010392C(StgRec *rec) {
 
 /* f387 = 1. While f385 is non-zero it decrements and f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x80)) & 0xFFF; returns.
  * At 0: fAC = 2; func_800322A8(rec, 2, 0); when f03 is 2: f387 = 7 and the bytes at 0x64, 0x65 and 0x66 = 0. Then f44 = 0x1E0; state = 2; f382 = 0x10. */
-void func_8010397C(StgRec *rec) {
+void Stg_actor_approach_aim(StgRec *rec) {
     s8 t;
 
     rec->f387 = 1;
@@ -1258,7 +1258,7 @@ void Stg_actor_update_fade(u8 *);
 
 /* When func_80031DCC(the position at 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0:
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; returns.
- * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(rec); returns.
+ * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up(rec); returns.
  * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(rec, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(rec).
  * Otherwise Stg_chase_player_timed(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
@@ -1276,7 +1276,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
         rec->f385 = 0x14;
         rec->fCB = 0;
         rec->fCA |= 0x80;
-        func_80103BB4(rec);
+        Stg_actor_approach_give_up(rec);
         return;
     }
     rec->f1DE--;
@@ -1293,9 +1293,9 @@ void Stg_actor_approach_chase(StgRec *rec) {
     Stg_chase_player_timed(rec);
 }
 
-/* When fC4 has any of mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 else 0xD, func_800322A8(rec, fAC, 0), func_80103674(rec); returns.
+/* When fC4 has any of mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 else 0xD, func_800322A8(rec, fAC, 0), Stg_actor_patrol_turn_back(rec); returns.
  * Otherwise, while f385 is non-zero: func_8002FEA4(rec, f44, 0, 0) and f385 decrements. When f385 is 0 and fA6 is not 1: func_8002FEA4(rec, f44, 0, 0). When fA6 is 1: f09 = 0, f44 = 0x50. */
-void func_80103BB4(StgRec *rec) {
+void Stg_actor_approach_give_up(StgRec *rec) {
     if (rec->fC4 & 0xF00) {
         rec->f44 = 0x50;
         rec->state = 5;
@@ -1307,7 +1307,7 @@ void func_80103BB4(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_80103674((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        Stg_actor_patrol_turn_back((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
     if (rec->f385 != 0) {
@@ -1610,7 +1610,7 @@ void Stg_actor_hop_step(StgRec *rec) {
 }
 
 /* When fA6 is 1: f46 = -0x200, state = 1, f74 = 1, func_8001A050(0x15F, &pos). */
-void func_801044D0(StgRec *rec) {
+void Stg_actor_hop_start(StgRec *rec) {
     if (rec->fA6 == 1) {
         rec->f46 = -0x200;
         rec->state = 1;
@@ -1636,7 +1636,7 @@ void func_80104518(StgRec *rec) {
 }
 
 /* When fA7 is -1: fAC = 1; func_800322A8(rec, 1, 0); f44 = 0x50; f09 = 0; state = 0; f0F = 0; f385 = 0x78; the byte at 0x384 = 0; fCA &= 0xFC. */
-void func_801045B4(StgRec *rec) {
+void Stg_actor_hop_end(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->fAC = 1;
         func_800322A8((u8 *)rec, 1, 0);
@@ -1815,7 +1815,7 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 }
 
 /* func_80103500(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
-void func_80104B34(StgRec *rec) {
+void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     func_80103500(rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     ((u8 *)rec)[0x387] = 1;
@@ -1825,7 +1825,7 @@ void func_80104B34(StgRec *rec) {
 }
 
 /* fAC = 2; func_800322A8(rec, 2, 0); state = 3; f44 = 0x1E0; f382 = 0x10; f387 = 0xF; the bytes at 0x64, 0x65 and 0x66 = 0x10. */
-void func_80104B74(StgRec *rec) {
+void Stg_actor_reaction_run_start(StgRec *rec) {
     rec->fAC = 2;
     func_800322A8((u8 *)rec, 2, 0);
     rec->state = 3;
@@ -1859,7 +1859,7 @@ void func_80104BDC(StgRec *rec) {
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at 0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0).
  * Otherwise f56 moves by 0x80 towards f380 (down when f380 is below f56, else up). Then f56 &= 0xFFF. */
-void func_80104C94(StgRec *rec) {
+void Stg_actor_reaction_turn_back(StgRec *rec) {
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 

@@ -511,8 +511,8 @@ void func_80120C9C(ObjHdr *h) {
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
  * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
  * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
- * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
-void func_80120D08(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_short (identical asm: tools/families.py). */
+void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
@@ -547,8 +547,8 @@ void func_80120D08(StgRec *rec) {
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
  * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
- * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
-void func_80120E00(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_short (identical asm: tools/families.py). */
+void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
     if (life > 0) {
@@ -574,8 +574,8 @@ void func_80120E00(StgRec *rec) {
 
 /* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
- * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
-void func_80120F3C(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_long (identical asm: tools/families.py). */
+void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
@@ -612,8 +612,8 @@ void func_80120F3C(StgRec *rec) {
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
  * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
- * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
-void func_80121060(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_long (identical asm: tools/families.py). */
+void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
 
     if (life > 0) {
@@ -637,10 +637,10 @@ void func_80121060(StgRec *rec) {
     }
 }
 
-/* The same function as st08's func_80111248 (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_emit_continuous (identical asm: tools/families.py). */
 /* While f0F is 1, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 7 is 0, and
  * adds rand() & 3 to f09. */
-void func_801211A0(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *src_fx = (StgFx *)r;
     StgFx *fx;
 
@@ -669,11 +669,12 @@ void func_801211A0(StgRec *r) {
     }
 }
 
-/* Step of a sinking kind-3 trail record (called through the tables st05's D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
- * position words f1C and f20 each fall by a random 0..7, f1E falls by 10 plus a random 0..7, the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
+/* Step of a rising kind-3 trail record (called through the tables st05's D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+ * position values f1C and f20 (X, Z) each drop by a random 0..7, f1E (Y) drops by 10 plus a random 0..7, so the puff rises (negative Y is up,
+ * `docs/naming.md`, "Vertical direction"), the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
  * life counts down. At 0 the record frees itself (func_80031988).
- * The same function as st05's func_8012D244 (identical asm: tools/families.py). */
-void func_801212C8(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_fast (identical asm: tools/families.py). */
+void Stg_puff_particle_fast(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s8 life = fx->f0E; /* signed byte local: the original tests the life with a signed byte load (lb); an s32 local changes 1 line (lbu) */
 
@@ -689,10 +690,10 @@ void func_801212C8(StgRec *rec) {
     }
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
 /* While f09 < 7, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 3 is 0, and
  * adds rand() & 1 to f09; after that frees the record (func_80031988). */
-void func_80121378(StgRec *r) {
+void Stg_puff_emit_burst(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {
@@ -722,10 +723,10 @@ void func_80121378(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-/* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_particle_burst (identical asm: tools/families.py). */
 /* While f0E is above 0, moves f1C/f20/f1E by small rand amounts (f1E also by f0F), counts f0E down, adds 2 to f24 and steps
  * the colour word f18; at 0 frees the record (func_80031988). */
-void func_801214A4(StgRec *r) {
+void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
         ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);

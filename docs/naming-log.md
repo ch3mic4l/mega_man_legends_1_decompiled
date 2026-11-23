@@ -10343,6 +10343,12 @@ addresses claims those functions, not the whole file).
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
 
+## m7-stgapply6 r1
+
+Reviewed proposals of stage families with 4 or more copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]` commit: **23 families, 122 functions, 25,816 B** (one copy per function, ELF symbol sizes).
+- **Family incomplete in the row (m7-stgapply4 r1's skip list):** the full-extent masked-hash guard found the missing copies; each was checked for the same calls (masked `jal` targets resolve to the same main function or the same family) and the same table slot in its own overlay, then renamed with the listed ones: eight puff families (`Stg_puff_*`, the st05, st06, st08, st0b, st19 copies with st10), `Stg_walker_wake_when_near` (6), eight foe steps (`Stg_actor_approach_give_up`, `_approach_aim`, `_patrol_turn_back`, `_patrol_resume_walk`, `_hop_start`, `_hop_end`, `_reaction_turn_back`, `_reaction_run_start`; 5 each) and `Stg_watch_spawn_list` (st09, st14: the last two of seven).
+- **Inherited lint and branchclash retries:** five rows are now clean and renamed (`Stg_take_top_classE0_slot_and_free` 7, `Stg_fx_spawn_kind5_at_pos` 5, `Stg_actor_variant_wait_player_near` 5, `Stg_homing_shot_add_near_entry` 5, `Stg_step_and_queue_near_entry` 4).
+- Left proposals, with the blocker: `Stg_roaming_npc_step` (inherited formlint in its own body, st08/st0a/st10/st12: 2 PLAIN MATCHES, 7 NEEDED without a comment); `Stg_interactive_object_available` / `_facing_test` (the rename brings in D16 cast-wide-stores of st0e `func_8010148C`, st13 `func_8010BB8C`, st14 `func_80108290`); families with two copies in one unit (one name cannot cover both); rows whose extra copies already carry another name or another proposal; the remaining inherited-lint rows (details in the task report).
 ## m7-fnname10 r1
 
 Main FUNCTIONAL naming under ruling 23 (live claims only): the rows m7-fnname9 r1 left, then every address-named main FUNCTIONAL
@@ -10628,3 +10634,10 @@ before starting the animation; this one only starts animation 0x12 and steps the
 neighbouring `St00_start_anim_14_on_frame_77` (0x8010EF20) kept its name; its comment and naming row no longer say it leaves
 fAC untouched. Lint-clean at BASE, no live claim of another lane on `text_8010A9C8.c` (live test of ruling 23), branchclash
 clean; own claim row added before the edit and released in the last commit.
+
+## m7-stgapply6fix r1
+
+Fix round of m7-stgapply6 r1 (ruling 23). The last three per-copy rows that m7-stgapply4fix r1 left (its rows 8028, 8029 and 8040; `docs/naming.md`, m7-stgname15 r1 section) were measured again at BASE 7ff32f2719 on a scratch trial branch (deleted after the trial; trial commits b6da3b1235, c178892765, ea25c5b9d8, 97c14dabf4):
+- **Row 8029, applied:** `Stg_actor_reaction_turn_hold_tint` (st09 `func_8010D2FC`, st0e `func_80104B34`, st13 `func_8010ED4C`, st14 `func_8010B450`, st1d `func_8010AA80`) and `Stg_actor_reaction_turn_hold_tint_alt` (st1d `func_8010F690`, the second foe), six copies in one commit (2b93e501d1). No live claim (namepreflight `--evidence`: 0 LIVE), `tools/branchclash.py` OK, formlint (6 functions clean), devicelint and extentlint 0 in the range.
+- **Row 8028, kept as a proposal:** `Stg_actor_reaction_turn_quarter` / `_alt`. Inherited formlint at BASE in four copies: st13 `text_80104F90.c`, st14 `text_80108290.c`, st1d `text_80105FB0.c` and st1d `_alt` in `text_8010A570.c` (each `5 variants, 1 PLAIN MATCHES, 2 NEEDED without a comment`). Owner: a formlint fix of the body, then a later apply round.
+- **Row 8040, kept as a proposal:** the 50 per-copy spawn-list names (`St08_spawn_list_set_FF_2FC8_5` ...). Lints are clean, but `tools/branchclash.py` reports CONFLICT with the open branch farmhits in st08 `text_80102498.c`, `text_801077AC.c`, `text_8010B248.c` and `text_801105AC.c`. Those step tables name the st08 copies, and farmhits changed the same lines. The family is renamed as a whole, so all 50 stay. Owner: an apply round after farmhits merges.
