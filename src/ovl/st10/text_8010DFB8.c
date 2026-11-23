@@ -299,14 +299,12 @@ void func_8010E248(StgFx *fx) {
 extern u32 D_80114A60[];
 extern u32 D_80114A70[];
 
-/* Step of a pool record of kind 3 (the kind table at 0x8010F2CC), a rising "puff" effect: its type f03 picks the handler, from the emitter table
- * D_80114A60 while f0D is 0, from the particle table D_80114A70 once f0D is 1. Each emitter makes kind-3 records of its own type with f0D = 1, so
- * the particles come back here. The puffs rise (f1E falls: negative Y is up), grow (f24) and fade (the colour word f18 steps down). */
-void Stg_puff_fx_step(ObjHdr *rec) {
-    if (((StgRec *)rec)->f0D == 0) {
-        PS1_FN(StgFn, D_80114A60[((StgRec *)rec)->f03])((StgRec *)rec);
+/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj). */
+void func_8010E264(ObjHdr *obj) {
+    if (((StgRec *)obj)->f0D == 0) {
+        PS1_FN(StgFn, D_80114A60[((StgRec *)obj)->f03])((StgRec *)obj);
     } else {
-        PS1_FN(StgFn, D_80114A70[((StgRec *)rec)->f03])((StgRec *)rec);
+        PS1_FN(StgFn, D_80114A70[((StgRec *)obj)->f03])((StgRec *)obj);
     }
 }
 
