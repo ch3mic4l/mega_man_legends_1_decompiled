@@ -3895,7 +3895,7 @@ extern s8 D_800C1B62[];
  * Kind 1 requires flag 0x2C and the stage gate to be clear. Kinds 2 and 3
  * consume their one-shot flags. Return 1 after issuing a request. */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 17 differing lines): kind 0 shares the default's return (the case tree tests 1 first, then < 2), and each
- * case makes its own func_8001DDE4 call and return 1, which cc1 merges into one tail. Native test src/pc/functest/Stage_trigger_request_scene.c (kept). */
+ * case makes its own Scene_start_transition call and return 1, which cc1 merges into one tail. Native test src/pc/functest/Stage_trigger_request_scene.c (kept). */
 s32 Stage_trigger_request_scene(Stg_ent *trigger) {
     switch (trigger->kind) {
     case 0:
@@ -3908,21 +3908,21 @@ s32 Stage_trigger_request_scene(Stg_ent *trigger) {
         if (Sce_flag_test(0x2C) == 0) {
             return 0;
         }
-        func_8001DDE4(0x1B);
+        Scene_start_transition(0x1B);
         return 1;
     case 2:
         if (Sce_flag_test(0x28) != 0) {
             return 0;
         }
         func_8001DA8C(0x28);
-        func_8001DDE4(0x18);
+        Scene_start_transition(0x18);
         return 1;
     case 3:
         if (Sce_flag_test(0x29) != 0) {
             return 0;
         }
         func_8001DA8C(0x29);
-        func_8001DDE4(0x27);
+        Scene_start_transition(0x27);
         return 1;
     }
 }
@@ -9689,7 +9689,7 @@ s32 Hud_check_life_gauge_release(s32 release) {
     return D_800BBD87[0] == 0;
 }
 
-/* The player's life: the halfword D_800B521E (Player_work + 0x6E; checked for nonnegative life by func_8001DDE4 before starting a scene, so it is the life) against its maximum PL_WORK.fB0 (Player_work + 0xB0).
+/* The player's life: the halfword D_800B521E (Player_work + 0x6E; checked for nonnegative life by Scene_start_transition before starting a scene, so it is the life) against its maximum PL_WORK.fB0 (Player_work + 0xB0).
  * With `charge` nonzero it adds 2 to the life (set to the maximum instead when 2 would reach it) and returns 1 once the life is at the maximum, else 0; with `charge` zero it only returns 1 when the life
  * equals the maximum. Called by Moji_cmd_B2_wait_life_charge once per frame during Data's "Energy Charge". */
 s32 Player_life_charge(s32 charge) {

@@ -85,14 +85,14 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001E460(s32 a, s32 b, s32 c);
+void Scene_update_paired_slot_flags(s32 a, s32 b, s32 c);
 extern s16 D_800C1CA4[];
 
 /* Clears the Cardon entry counter, then enables entry 3 until scene flag 0x43 is set.
  * When flag 0x1E is set, starts scene 0x19. */
 void Stg_step_cardon_entry_3_gate(StgRec *controller) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (controller->f04) {
@@ -102,7 +102,7 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 1:
         if (Sce_flag_test(0x43) == 0) {
-            func_8001E460(3, 1, 0);
+            Scene_update_paired_slot_flags(3, 1, 0);
             controller->f04 = 2;
         } else {
             controller->f04 = 3;
@@ -110,13 +110,13 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 2:
         if (Sce_flag_test(0x43) != 0) {
-            func_8001E460(3, 0, 0);
+            Scene_update_paired_slot_flags(3, 0, 0);
             controller->f04 = 3;
         }
         break;
     case 3:
         if (Sce_flag_test(0x1E) != 0) {
-            func_8001DDE4(0x19);
+            Scene_start_transition(0x19);
             controller->f04 = 0xFF;
         }
         break;
@@ -125,38 +125,38 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100474(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_801004A4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_801004D4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100504(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100534(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -167,10 +167,10 @@ void func_80100564(StgRec *rec) {
 
 #include "cdqueue.h"
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32 x, s32 y, s32 z);
 u8 *func_8001EAE8(u8 *arg0);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u8 D_80098788;
 extern u32 D_800BC7F0;
 extern u8 D_8010FF50[];
@@ -185,8 +185,8 @@ extern u32 D_80110128[];
  * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); func_8001EC0C(); func_8001F070(); f05++.
  * case 2: f05++ when D_80098A72 is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); func_80017C30(1); f05++.
- * case 4: when func_8001D878() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
- * After the switch: when func_8001DE84() is non-zero, state |= 1. */
+ * case 4: when func_8001D878() is non-zero and D_80098A72 is 0: Scene_reset_script_counters(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
+ * After the switch: when Scene_check_skip_request() is non-zero, state |= 1. */
 void func_801005A0(StgRec *rec) {
     u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
 
@@ -230,7 +230,7 @@ void func_801005A0(StgRec *rec) {
         break;
     case 4:
         if ((func_8001D878() != 0) && (D_80098A72 == 0)) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_8010FFC8);
             next = rec->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_80110128);
@@ -242,7 +242,7 @@ void func_801005A0(StgRec *rec) {
         func_8001F070();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         rec->state |= 1;
     }
 }
@@ -250,7 +250,7 @@ void func_801005A0(StgRec *rec) {
 /* The call and the two stores are written in each of the three arms: the shared-tail form (a goto to one call, or a local for the argument) compiles to a different register use (frame 0x20, s1). */
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
  * func_80017C30 with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
- * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
+ * when state is 3, or when Scene_check_skip_request reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
  * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
 void St0e_step_skippable_cutscene(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
@@ -264,7 +264,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
             func_80017C30(8);
             ctl->f05 = 0;
             ctl->f04 = ctl->f04 + 1;
-        } else if (func_8001DE84() != 0) {
+        } else if (Scene_check_skip_request() != 0) {
             if (ctl->state & 2) {
                 PS1_P(StgRec, ctl->f28)->f08 = 2;
             }

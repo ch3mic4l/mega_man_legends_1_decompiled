@@ -147,7 +147,7 @@ s32 func_8001D878(void);
 void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001DCD0(u32);
 
 /* Stores the addresses of D_8011A4D0, D_8011A5B0, D_8011A5D4, D_8011A604, D_8011A644 and D_8011A6CC into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C. */
@@ -223,12 +223,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
 #endif
 
 /* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
- * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */
+ * Sce_flag_test reports nonzero, calls Scene_start_transition(value) and stops; calls nothing when none is set. */
 void St00_start_transition_from_event(void) {
     Ent4 *p = D_8011ADF8;
     while (p->flag != 0xFFFF) {
         if (Sce_flag_test(p->flag) != 0) {
-            func_8001DDE4(p->val);
+            Scene_start_transition(p->val);
             return;
         }
         p++;

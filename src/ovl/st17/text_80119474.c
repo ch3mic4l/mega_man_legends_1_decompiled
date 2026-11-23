@@ -764,10 +764,10 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
     func_8001F070();
 }
 
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 D_801227D4[];
 extern u32 D_80122A34[];
@@ -780,7 +780,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_801227D4);
             ((StgHdlRec *)obj)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
             obj->f05 = obj->f05 + 1;
@@ -788,7 +788,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
         break;
     case 1:
         if (obj->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
+            if (Scene_check_skip_request() != 0 && !(D_80122B98 & 0x80)) {
                 D_80122B98 = 1;
                 obj->f05 = 0;
                 obj->f04 = obj->f04 + 1;

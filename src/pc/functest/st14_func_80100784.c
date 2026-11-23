@@ -5,7 +5,7 @@
  *     D_800BC7F0 = the address of D_801150BC; word +0xA4 = the address of D_80115214; func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070();
  *     f05 = 2;
  *   - D_80098788 != 0: nothing of the above;
- *   - after the switch, in both cases: when func_8001DE84() != 0, state |= 1.
+ *   - after the switch, in both cases: when Scene_check_skip_request() != 0, state |= 1.
  * The main-file callees are recording doubles (wraps.h: the generic hook `ft_gen_hook`, `ft_st1a_wrap` set for the three it gates). Each case seeds the whole record (f0C..f0F nonzero),
  * the bytes around it and the globals at random, runs the function and checks the call log and the whole of ps1ram against the expectation written out here: only the bytes listed above
  * change, so +0x0B and +0x10, the neighbours of the cleared word, keep their values. Controls: a wrong expectation (the clear left out, a 3-byte clear, a 5-byte clear, the clear of

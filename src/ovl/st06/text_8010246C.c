@@ -22,7 +22,7 @@
  * D_800C0F96[0] = 0, fBD |= 0x10, the saved fix from the saved position << 16, calls
  * func_8001EAE8(&D_801231E0), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
  * 0x6E, player fBD |= 0x20, Cd_enqueue_4_id(0xB000A), f05 += 1. Case 4: when func_8001D878() is
- * nonzero: func_8001F1DC(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
+ * nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
 void func_8010246C(StgRec *r) {
     PL_WORK *pl;
 
@@ -68,7 +68,7 @@ void func_8010246C(StgRec *r) {
         break;
     case 4:
         if (func_8001D878() != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(&D_80123250);
             ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123468);
             r->f05 = 0;
@@ -80,12 +80,12 @@ void func_8010246C(StgRec *r) {
     func_8001F070();
 }
 
-/* If r->f08 (+0x08) is not 0xFF: when func_8001DE84() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
+/* If r->f08 (+0x08) is not 0xFF: when Scene_check_skip_request() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
  * then calls the handler whose address is word 1 of the table at fA4 (+0xA4). If f08 is 0xFF: f05 = 1 and f04 steps.
  * Always ends with func_8001F070(). */
 void St06_step_intro_cues_until_skip(StgRec *r) {
     if (r->f08 != 0xFF) {
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             r->state = 1;
             r->f05 = 0;
             r->f04 += 1;
@@ -272,10 +272,10 @@ void St06_step_load_variant_scene_script(StgRec *r) {
     }
 }
 
-/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
+/* When Scene_check_skip_request() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
  * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
 void St06_step_skippable_cutscene(StgRec *r) {
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) { /* formlint: reread `r->state` x2 cached in a new local of the field's own type would give 9 differing lines, 140 -> 128 B */
@@ -337,11 +337,11 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     func_8001F070();
 }
 
-/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
+/* When Scene_check_skip_request() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
  * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
  * f04 steps. Ends with func_8001EC0C() and func_8001F070(). */
 void func_80102EB8(StgRec *r) {
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     if (r->f08 == 0xFF) {

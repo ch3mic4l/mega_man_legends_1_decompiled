@@ -43,7 +43,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E460(s32, s32, s32);
+void Scene_update_paired_slot_flags(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -101,7 +101,7 @@ void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
@@ -244,7 +244,7 @@ typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *);
-void func_8001E390(u32);
+void Sce_flag_select_in_group(u32);
 void Camera_init_scene_motion(s32, s32, s32);
 void func_80039820(void);
 void func_80042314(u8 *);
@@ -255,7 +255,7 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
  * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for D_80098A72 == 0. 4: turns both towards
  * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
- * calls func_8001DA8C(0x234), func_8001E390(0x2E9). unused is never read. */
+ * calls func_8001DA8C(0x234), Sce_flag_select_in_group(0x2E9). unused is never read. */
 void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -353,7 +353,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
             r->state = 0;
             r->f0B = 0;
             func_8001DA8C(0x234U);
-            func_8001E390(0x2E9);
+            Sce_flag_select_in_group(0x2E9);
         }
         break;
     }
@@ -648,7 +648,7 @@ void Stg_step_painter_talk(StgRec *painter) {
             return;
         }
         if (Sce_flag_test(0x549U) != 0) {
-            func_8001DDE4(0x57);
+            Scene_start_transition(0x57);
             D_800C4C6C[0] = PS1_A(painter);
             D_800C4C70 = PS1_A(St08_find_actor_kind_50());
             painter->f09 = 2;

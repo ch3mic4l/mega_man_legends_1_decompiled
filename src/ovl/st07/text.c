@@ -117,12 +117,12 @@ extern s8 D_800C1B92[];
 /* With mask 0x80 in D_800C1B92, state zero plays sound 0xA and advances. */
 void Title_play_flagged_sound(TitleCtl *c) {
     if ((D_800C1B92[0] & 0x80) && c->state == 0) {
-        func_8001DDE4(0xA);
+        Scene_start_transition(0xA);
         c->state++;
     }
 }
 
-/* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
+/* When c->state == 0: Scene_start_transition(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
 /* State zero plays sound 0x24 for stage 6, otherwise 0x16, then advances. */
 void Title_play_stage_sound(TitleCtl *c) {
     s32 id;
@@ -132,7 +132,7 @@ void Title_play_stage_sound(TitleCtl *c) {
         if (D_800C1B62[0] == 6) {
             id = 0x24;
         }
-        func_8001DDE4(id);
+        Scene_start_transition(id);
         c->state++;
     }
 }
@@ -157,7 +157,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 s32 func_8001D878(void);
 void Cd_enqueue_4_id(u32);
 
@@ -207,7 +207,7 @@ void Title_step_intro_load(TitleCtl *c) {
             func_80017C30(2);
         }
         if (c->f0B == 0x1E) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(D_80105E2C);
             c->cb = PS1_A(D_801060D4);
             c->state = 1;
@@ -859,13 +859,13 @@ void func_801013F0(StgHdlRec *h) {
 }
 
 s32 Stage_choice_get_for_stage(s32, s32);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
-   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
+   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): func_80017C30(0xA), state++; falls to 5.
    5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
@@ -904,7 +904,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         /* fallthrough */
     case 4:
         if (D_80098A72 == 0) {
-            if (*PS1_P(u8, scene->cb) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0) {
                 func_80017C30(0xA);
                 scene->state++;
             }
@@ -1286,7 +1286,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         /* fallthrough */
     case 4:
         if (D_80098A72 == 0) {
-            if (*PS1_P(u8, c->cb) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, c->cb) == 0xFF || Scene_check_skip_request() != 0) {
                 func_80017C30(0xA);
                 c->state++;
             }

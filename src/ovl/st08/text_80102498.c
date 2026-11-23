@@ -37,7 +37,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E460(s32, s32, s32);
+void Scene_update_paired_slot_flags(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -95,7 +95,7 @@ void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
@@ -134,7 +134,7 @@ u32 func_8003A13C(void);
  * count f10 down or wait for D_80098A58 mask 0x08000000 to clear, set the f24 record's f0D and
  * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
  * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
- * the switch, when func_8001DE84() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
+ * the switch, when Scene_check_skip_request() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
  * calls func_80053AA4(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 /* Move the camera and stage the two actors for the painter dialogue.
  * Advance on the scene's timers and position checks, or take the skip path. */
@@ -302,7 +302,7 @@ void Stg_step_painter_scene(StgRec *scene) {
         }
         break;
     }
-    if (func_8001DE84() != 0 && scene->f04 == 1) {
+    if (Scene_check_skip_request() != 0 && scene->f04 == 1) {
         if (scene->f05 < 5) {
             Camera_start_player();
         }
@@ -314,7 +314,7 @@ void Stg_step_painter_scene(StgRec *scene) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001E390(u32);
+void Sce_flag_select_in_group(u32);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
@@ -322,7 +322,7 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, Scene_add_fade_step, func_8001E390
+ * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * func_80039820() and sets f00 = 0. */
 void func_80102A24(StgRec *r) {
@@ -346,7 +346,7 @@ void func_80102A24(StgRec *r) {
         func_8001DCD0(0x549);
         func_8001DA8C(0x37);
         Scene_add_fade_step(0x18);
-        func_8001E390(0x2E8);
+        Sce_flag_select_in_group(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         ((PL_WORK *)D_800B51B0)->f0A += 1;

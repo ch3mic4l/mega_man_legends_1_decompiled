@@ -677,7 +677,7 @@ void Shl_spawn_ending_effect(u8 *);
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect_contact), "shl0b box double type");
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
-FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
+FTG_V(FTG_1F1DC, Scene_reset_script_counters, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, Camera_init_scene_motion, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 /* func_8001A008 (the sound request) is also observed by Actor_action_jump_land's test (ft_obs_pre, below): the observer first, then the generic hook, else the production function */
 FtObsPre *ft_obs_pre;
@@ -706,7 +706,7 @@ void __wrap_func_8001A008(u16 a, s32 b, s32 c) {
     }
 }
 FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
-FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
+FTG_R(FTG_DE84, Scene_check_skip_request, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, Player_clear_request, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)

@@ -16,7 +16,7 @@ extern s8 D_800C1B61[];
 extern u32 D_801036BC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 void Stg_begin_transition_31(StgRec *arg0);
 void func_80100320(StgRec *arg0);
 void Stg_begin_transition_32(StgRec *arg0);
@@ -33,7 +33,7 @@ void Cd_enqueue_4_id(u32 id);
 void func_8001B33C(void);
 s32 func_8001D878(void);
 s32 Sce_flag_test(u32 n);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -44,7 +44,7 @@ void func_80017C30(u32);
 extern s16 D_80098A72[];
 extern s8 D_800C1B8B;
 
-/* Switch on f04. 0: when func_80042238(Player_work) != 0: Camera_init_scene_motion(0, 0, 0), f04++. 1: func_8001B33C(); Cd_enqueue_4_id(0x2001001C) when (rand() >> 8) & 1 is 0, 0x2001001D when it is 1; f04++. 2: when func_8001D878() != 0: word 0xC = 2, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(2); f04++; falls through. 5: Stg_load_second_flight_scene_records(h); f04++; falls through. 6: when D_80098A72[0] is 0 and (the byte that the address in fA4 points to is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100C44(h); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72[0] is 0: when D_800C1B62[0] is 7 and Sce_flag_test(0x21) != 0: D_800C356E = 0x17, D_800C356F = 3, D_800C3560 = D_800C3562 = D_800C3564 = D_800C356A = 0; else D_800C356E = 0x1B, D_800C356F = 6, D_800C3560 = -0x40, D_800C3562 = -1, D_800C3564 = 0xC0, D_800C356A = 0x800. Then D_800C356C = 2, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; D_800C1B8B = 0; player f00 |= 1; Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
+/* Switch on f04. 0: when func_80042238(Player_work) != 0: Camera_init_scene_motion(0, 0, 0), f04++. 1: func_8001B33C(); Cd_enqueue_4_id(0x2001001C) when (rand() >> 8) & 1 is 0, 0x2001001D when it is 1; f04++. 2: when func_8001D878() != 0: word 0xC = 2, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(2); f04++; falls through. 5: Stg_load_second_flight_scene_records(h); f04++; falls through. 6: when D_80098A72[0] is 0 and (the byte that the address in fA4 points to is 0xFF or Scene_check_skip_request() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100C44(h); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72[0] is 0: when D_800C1B62[0] is 7 and Sce_flag_test(0x21) != 0: D_800C356E = 0x17, D_800C356F = 3, D_800C3560 = D_800C3562 = D_800C3564 = D_800C356A = 0; else D_800C356E = 0x1B, D_800C356F = 6, D_800C3560 = -0x40, D_800C3562 = -1, D_800C3564 = 0xC0, D_800C356A = 0x800. Then D_800C356C = 2, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; D_800C1B8B = 0; player f00 |= 1; Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
 /* Queues the second flight scene and steps its script after the CD wait.
  * On completion, chapter 7 with flag 0x21 enters the air-battle area.
  * Otherwise the request returns to the Flutter. */
@@ -93,7 +93,7 @@ void Stg_step_second_flight_scene_transition(StgStepHdl *step) {
         /* fallthrough */
     case 6:
         if (D_80098A72[0] == 0) {
-            if (*PS1_P(u8, step->fA4) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, step->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 func_80017C30(0xA);
                 ((StgRec *)step)->f04 = 0xA;
             }

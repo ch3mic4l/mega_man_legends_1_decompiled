@@ -355,7 +355,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
     case 0:
         if (Sce_flag_test(0x4DU) == 0) {
             func_8001DA8C(0x4DU);
-            func_8001DDE4(0x48);
+            Scene_start_transition(0x48);
             return;
         }
         Scene_spawn_list(D_8010D940);
@@ -368,7 +368,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
     case 1:
         if ((Sce_flag_test(0x4EU) != 0) && !(D_80098A58 & 0x08000000)) {
             func_8001DA8C(0x4EU);
-            func_8001DDE4(0x49);
+            Scene_start_transition(0x49);
             entry->f04 = 0xFF;
         }
         break;
@@ -403,7 +403,7 @@ void func_80100CF4(StgRec *unused) {}
 void Flutter_check_story_area_6_scene(StgRec *entry) {
     if (entry->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
-            func_8001DDE4(0x56);
+            Scene_start_transition(0x56);
             func_8001DA8C(0x33U);
         }
         entry->f04 = 0xFF;
@@ -448,7 +448,7 @@ void func_80100E5C(StgRec *unused) {}
 void Flutter_setup_area_6_scene(StgRec *entry) {
     if (entry->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
-            func_8001DDE4(0x56);
+            Scene_start_transition(0x56);
             func_8001DA8C(0x33);
         } else {
             Scene_spawn_list(D_8010D920);
@@ -569,7 +569,7 @@ s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
                 Scene_spawn_preserving_slot(D_8010D974);
             }
         } else if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
-            func_8001DDE4(0x54);
+            Scene_start_transition(0x54);
             trigger->f04 = 0xFFU;
         }
     }
@@ -1018,7 +1018,7 @@ void func_80101C70(StgHdlRec *obj) {
 }
 
 void Cd_enqueue_4_id(u32);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Hud_life_gauge_release_hold(void);
@@ -1067,7 +1067,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         /* fall through */
     case 4:
         if (D_80098A72 == 0) {
-            if (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 func_80017C30(0xA);
                 obj->f04++;
             }

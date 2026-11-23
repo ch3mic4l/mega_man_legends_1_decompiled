@@ -308,11 +308,11 @@ void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void func_8001B314(void);
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
@@ -417,7 +417,7 @@ void func_80030150(s32 *fix, s16 *pos);
 /* Switch on state (the player record is D_800B51B0).
  * 0: when D_80098788[0] == 0 and func_80042238(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, func_80030150(&savedFix, &savedPos); f170 and f171 are kept in D_8011F4DC and D_8011F4E0, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; Scene_add_fade_step(0xF), Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80), Moji_work_stop_all(); state++.
  * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when func_8001D878() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
- * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: St19_setup_actor_cue_table(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or func_8001DE84() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
+ * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: St19_setup_actor_cue_table(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or Scene_check_skip_request() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
  * 10: func_80112CC0(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
 /* Set the player pose and queue CD commands as the scene advances.
  * Wait for the callback, queue the Old City request and restore the saved player fields. */
@@ -485,7 +485,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         scene->state++;
         /* fallthrough */
     case 7:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
             func_80017C30(0xB);
             scene->state = 0xA;
         }

@@ -306,11 +306,11 @@ void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void func_8001B314(void);
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
@@ -1023,7 +1023,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         break;
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10);
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         scene->state |= 1;
     }
 }

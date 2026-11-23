@@ -177,7 +177,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     if (controller->f04 == 0) {
         Scene_spawn_list(D_8011004C);
         if (Sce_flag_test(0x48U) == 0) {
-            func_8001DDE4(0x63);
+            Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
             actor_bytes = func_8001EAE8(D_801101B4);
@@ -331,7 +331,7 @@ void func_80100BD4(StgRec *obj) {
     PS1_FN(StgFn, D_80110138[obj->f04])(obj);
 }
 
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -355,7 +355,7 @@ void func_80100C10(StgRec *rec) {
     switch (rec->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011014C);
             *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_8011013C); /* PS1-layout */
@@ -541,13 +541,13 @@ void func_80101178(StgHdlRec *obj) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, func_8001EC0C, f04 += 1.
- * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
+ * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when Scene_check_skip_request() is
  * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), func_8001EC0C,
  * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
@@ -566,7 +566,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         if (PS1_P(u8, ((StgHdlRec *)r)->fA4)[0] == 0xFF) { /* PS1-layout: the table-address view of the record */
             r->f04 += 1;
         }
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             r->f04 = 0xA;
         }
         /* fallthrough */
@@ -2795,7 +2795,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
 
 /* Always returns 1. When the player's f184 holds record's address: f09 = 1, clears the halfword over
  * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
- * Game_stage == STAGE_APPLE_MARKET calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
+ * Game_stage == STAGE_APPLE_MARKET calls Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, else Scene_start_transition(0x1D)
  * and SCENE_STATE_BYTE = 0. */
 s32 func_80105360(StgRec *record) {
     StgRec *obj;
@@ -2808,10 +2808,10 @@ s32 func_80105360(StgRec *record) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            func_8001DDE4(9);
+            Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            func_8001DDE4(0x1D);
+            Scene_start_transition(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }

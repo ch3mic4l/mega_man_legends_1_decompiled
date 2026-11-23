@@ -107,14 +107,14 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801036BC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 
-/* When f04 == 0: func_8001DDE4(0x31) and f04++. */
+/* When f04 == 0: Scene_start_transition(0x31) and f04++. */
 /* Starts transition mode 0x31 once for this entry handler, then advances f04.
- * func_8001DDE4 initializes Scene_work when the player is alive. */
+ * Scene_start_transition initializes Scene_work when the player is alive. */
 void Stg_begin_transition_31(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DDE4(0x31);
+        Scene_start_transition(0x31);
         r->f04 = r->f04 + 1;
     }
 }
@@ -122,12 +122,12 @@ void Stg_begin_transition_31(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80100320(StgRec *r) {}
 
-/* When f04 == 0: func_8001DDE4(0x32) and f04++. */
+/* When f04 == 0: Scene_start_transition(0x32) and f04++. */
 /* Starts transition mode 0x32 once for this entry handler, then advances f04.
- * func_8001DDE4 initializes Scene_work when the player is alive. */
+ * Scene_start_transition initializes Scene_work when the player is alive. */
 void Stg_begin_transition_32(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DDE4(0x32);
+        Scene_start_transition(0x32);
         r->f04 = r->f04 + 1;
     }
 }
@@ -279,7 +279,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
 void func_8001B33C(void);
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
@@ -347,7 +347,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         h->f04 += 1;
     case 6:
         if (D_80098A72[0] == 0) {
-            if (*PS1_P(u8, h->fA4) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 func_80017C30(0xA);
                 h->f04 = 0xA;
                 func_8001DA8C(0x25);

@@ -130,7 +130,7 @@ s32 func_8001D878(void);
 void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
 void Stg_entry_setup(void);

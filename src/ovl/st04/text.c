@@ -872,7 +872,7 @@ void func_80101B44(StgRec *obj) {
 }
 
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
-void func_8001F1DC(void);
+void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 D_8010BFCC[];
 extern u8 D_8010BFD4[];
@@ -883,7 +883,7 @@ void St04_step_scene_script_table(StgRec *obj) {
     u8 *entry;
 
     if (obj->f06 == 0) {
-        func_8001F1DC();
+        Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BFD4);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_8010BFCC);
@@ -903,7 +903,7 @@ extern u32 D_80098A58;
 extern u8 D_800B51B9;
 void func_80042314(u8 *);
 
-/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls func_8001F1DC and Camera_init_scene_motion(0, 0, 0), sets
+/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls Scene_reset_script_counters and Camera_init_scene_motion(0, 0, 0), sets
  * D_800BC7F0 and fA4 to table addresses, sets pl kind 3, f09 1, savedFix x/y/z to constants, ORs mask 0x10 into
  * pl->fBD, calls func_80030150(&savedFix, &savedPos), zeroes savedRot, sets pl->f448 = 0x30, the word at +0xC to
  * 0xA, f06++ and calls func_80053A08(1, 0). Case 1: decrements the word at +0xC; when it is below 0 sets pl->f448
@@ -918,7 +918,7 @@ void func_80101C1C(StgRec *rec) {
     switch (rec->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            func_8001F1DC();
+            Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BFE8);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010BFD8);
@@ -3024,7 +3024,7 @@ extern s8 Game_stage[];
 
 /* Always returns 1. When D_800B5334 equals record_address, sets that record's f09 = 1, zeroes its halfword over state and
  * f0B, clears mask 0x0002 of its halfword at +0x348 and sets D_800B5334 = 0; then if Game_stage[0] == STAGE_APPLE_MARKET calls
- * func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, otherwise calls func_8001DDE4(0x1D) and sets SCENE_STATE_BYTE =
+ * Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, otherwise calls Scene_start_transition(0x1D) and sets SCENE_STATE_BYTE =
  * 0. */
 s32 func_80105A8C(s32 record_address) {
     StgRec *obj;
@@ -3037,10 +3037,10 @@ s32 func_80105A8C(s32 record_address) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         D_800B5334 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            func_8001DDE4(9);
+            Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            func_8001DDE4(0x1D);
+            Scene_start_transition(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }

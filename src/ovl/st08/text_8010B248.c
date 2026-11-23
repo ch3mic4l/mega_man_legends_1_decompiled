@@ -42,7 +42,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E460(s32, s32, s32);
+void Scene_update_paired_slot_flags(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -100,7 +100,7 @@ void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
@@ -1762,13 +1762,13 @@ s32 Stg_selected_react(StgRec *obj) {
     return 0;
 }
 
-void func_8001E390(u32 arg0);
-/* Steps through the scene flags 0x220 and 0x221: both set -> clears both and calls func_8001E390(0x2E0); only 0x220 set -> clears 0x220 and sets 0x221; otherwise sets 0x220. */
+void Sce_flag_select_in_group(u32 arg0);
+/* Steps through the scene flags 0x220 and 0x221: both set -> clears both and calls Sce_flag_select_in_group(0x2E0); only 0x220 set -> clears 0x220 and sets 0x221; otherwise sets 0x220. */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
-        func_8001E390(0x2E0);
+        Sce_flag_select_in_group(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {

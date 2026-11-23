@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are flag numbers, record offsets and byte masks derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_8001E4C4` (src/main/game_8001DDE4.c): applies a row of up to eight (id, state) byte pairs to the scenario flags. The
- * callee func_8001E460 (MATCHING, C) and, below it, func_8001DA8C and func_8001DCD0 (FUNCTIONAL, their own tests) are the real compiled game functions.
- * The expectation comes from the original asm, read instruction by instruction (func_8001E4C4.s and func_8001E460.s of the matching build's split):
+ * callee Scene_update_paired_slot_flags (MATCHING, C) and, below it, func_8001DA8C and func_8001DCD0 (FUNCTIONAL, their own tests) are the real compiled game functions.
+ * The expectation comes from the original asm, read instruction by instruction (func_8001E4C4.s and Scene_update_paired_slot_flags.s of the matching build's split):
  *
  *   - the arguments are two byte tables A (a0) and B (a1); a counter i starts at 0; each round reads the byte a = A[i] (unsigned): zero ENDS the whole function (the epilogue,
- *     not a skip) before B[i] is read; else b = B[i] (unsigned); b == 0xFF skips the call; else func_8001E460(a, b & 1, (b >> 1) & 1) is called; then A, B and i advance and the
+ *     not a skip) before B[i] is read; else b = B[i] (unsigned); b == 0xFF skips the call; else Scene_update_paired_slot_flags(a, b & 1, (b >> 1) & 1) is called; then A, B and i advance and the
  *     loop runs while i < 8 (a ninth pair is never read);
- *   - func_8001E460(a, p, q), p = bit 0 of b, q = bit 1: p != 0: set the flag 0x7E0 + a, then q != 0: set the flag 0x7C0 + a, q == 0: clear 0x7C0 + a;
+ *   - Scene_update_paired_slot_flags(a, p, q), p = bit 0 of b, q = bit 1: p != 0: set the flag 0x7E0 + a, then q != 0: set the flag 0x7C0 + a, q == 0: clear 0x7C0 + a;
  *     p == 0: clear 0x7E0 + a and clear 0x7C0 + a (q is not looked at). Setting a flag is the bit 0x80 >> (n & 7) of byte n >> 3 of Sce_flag ORed in, clearing it
  *     ANDs the complement; for these flag numbers (0x7C0..0x8BF) func_8001DA8C and func_8001DCD0 do nothing else (their lists and the sum are for the flags 0x500..0x57F
  *     and 0x2A / 0x51). The rows are applied in order: the flags of one row can overlap (a + 0x20 of one pair is the 0x7C0 + a of the next one's neighbour).
@@ -86,7 +86,7 @@ static void construct(u8 *img) {
     }
 }
 
-/* the asm: func_8001E4C4's loop, func_8001E460 inlined at its call with its a0 (id), a1 (p), a2 (q) and its two exits */
+/* the asm: func_8001E4C4's loop, Scene_update_paired_slot_flags inlined at its call with its a0 (id), a1 (p), a2 (q) and its two exits */
 static void asm_model(u8 *img) {
     u32 s0 = TAB_A, s2 = TAB_B, s1 = 0, s3 = 0xFF;
 

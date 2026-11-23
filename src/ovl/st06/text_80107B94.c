@@ -19,7 +19,7 @@
 /* Switch on the byte f04, read first. Case 0: St06_init_scene_selection_cues(r), f04++. Case 1: when
  * func_80042238 on the player is nonzero, sets the player's kind to 3, its f09 to 0 and its f448 to
  * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
- * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
+ * 0xFF, f04++; otherwise, if Scene_check_skip_request() is nonzero and state is 1 and D_80098A72 is 0, calls
  * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls func_80107B54(r),
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
@@ -58,7 +58,7 @@ void func_80107B94(StgRec *r) {
         return;
     case 3:
         if (r->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && r->state == 1 && D_80098A72 == 0) {
+            if (Scene_check_skip_request() != 0 && r->state == 1 && D_80098A72 == 0) {
                 func_80053AA4(0);
                 func_80017C30(9);
             advance_state:
@@ -228,7 +228,7 @@ void func_80108170(StgHdlRec *h) {
 
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
  * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
- * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
+ * when Scene_check_skip_request() is nonzero; falls into case 2. Case 2: func_80108170,
  * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), func_8003697C, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
@@ -247,7 +247,7 @@ void func_801081B0(StgHdlRec *h) {
         if (*PS1_P(u8, h->fA4) == 0xFF) {
             ((StgRec *)h)->f04 += 1;
         }
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             ((StgRec *)h)->f04 = 0xA;
         }
         /* fallthrough */
