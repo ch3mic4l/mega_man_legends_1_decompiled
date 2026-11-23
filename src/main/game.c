@@ -111,7 +111,7 @@ void Thread_open_slot(s32 slot_index, void (*entry)(void));
 void Boot_run_task(void);
 void Thread_slots_run(void);
 void Cd_flush_marked_image_pages(void);
-void func_8001A110(void);
+void Sound_frame_step(void);
 void Cd_supervise(void);
 void Debug_draw_text(void);
 void Moji_run_windows(void);
@@ -177,7 +177,7 @@ void Game_run_frame_loop(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         Thread_slots_run();
         PC_HOOK(cpu_threads);
-        func_8001A110();
+        Sound_frame_step();
         Cd_supervise();
         Debug_draw_text();
         Moji_run_windows();

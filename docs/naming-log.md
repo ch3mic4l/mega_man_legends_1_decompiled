@@ -10200,3 +10200,9 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   at `[4 * f3]`; the bytes are now unsized row declarations (`D_80097DE5[]`..`D_80097DE7[]`, "a byte every 4") inside the
   12-byte timing block that `StgFx_init_sprite` reads as `D_80097DE4[4]`/`E8[4]`/`EC[4]`, and extentlint and devicelint
   report nothing for the three bodies.
+
+### `game_80017618.c`: the per-frame sound tick
+
+- `func_8001A110` -> `Sound_frame_step`: called once per frame by `Game_run_frame_loop`; steps the mixer
+  (`Sound_mixer_step`), refreshes the four sequence status bytes and drains the sound command queue through
+  `Sound_command_handlers`, the `Sound_` family of its file. The PC wrap and `tools/pc/configure_pc.py` follow the rename.

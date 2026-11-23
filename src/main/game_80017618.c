@@ -1588,7 +1588,7 @@ void func_80019FB4(void) {
 
 extern u8 D_800BE6D8[];
 
-/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. func_8001A110 runs the queue. */
+/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
 void func_8001A008(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, D_80098938);
     u8 *rec;
@@ -1652,7 +1652,7 @@ void Sound_mixer_step(void);
 /* When audio is enabled, step the mixer and refresh the four sequence
  * status bytes. The command table's top two bits select the SEQ, SEP or
  * voice handler. Reset the queue tail after dispatching all records. */
-void func_8001A110(void) {
+void Sound_frame_step(void) {
     s32 slot;
     s32 slot_offset;
     u8 *command;

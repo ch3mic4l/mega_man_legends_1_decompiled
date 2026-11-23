@@ -2655,8 +2655,8 @@ void __real_func_800178FC(void);
 void func_800178FC(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_func_800178FC(); }
 void __real_Fade_draw_overlay(void);
 void Fade_draw_overlay(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_Fade_draw_overlay(); }
-void __real_func_8001A110(void);
-void func_8001A110(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_func_8001A110(); }
+void __real_Sound_frame_step(void);
+void Sound_frame_step(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_Sound_frame_step(); }
 void __real_Cd_supervise(void);
 void Cd_supervise(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_CD_SUPERVISE,0,0,0);else __real_Cd_supervise(); }
 void __real_Debug_draw_text(void);
