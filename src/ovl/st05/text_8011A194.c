@@ -259,7 +259,7 @@ void func_801075B4(TitleCtl *h);
 void func_80107660(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
-void func_80107794(TitleCtl *arg0);
+void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);

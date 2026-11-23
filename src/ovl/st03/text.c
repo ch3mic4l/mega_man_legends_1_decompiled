@@ -398,7 +398,7 @@ void func_80100ECC(TitleCtl *h) {
 }
 
 /* When f04 is 0: func_80103AB0(0x12), then f04 = 0xFF. */
-void func_80100F10(TitleCtl *h) {
+void St03_spawn_actor_list_12_4F58_1(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x12);

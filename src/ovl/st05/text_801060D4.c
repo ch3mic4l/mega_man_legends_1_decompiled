@@ -964,7 +964,7 @@ void func_801076E8(TitleCtl *h) {
 }
 
 /* When f04 == 0: func_80105C18(0x12), f04 = 0xFF. */
-void func_80107794(TitleCtl *h) {
+void St05_spawn_actor_list_12_08E0_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         func_80105C18(0x12);

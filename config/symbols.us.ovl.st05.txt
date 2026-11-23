@@ -373,3 +373,4 @@ Stg_hoverer_chase_step_zero = 0x801244B8; // type:func
 Stg_throwable_set_break_fx = 0x80122858; // type:func
 St05_spawn_actor_list_1A_08CC_4 = 0x801076A4; // type:func
 St05_spawn_actor_list_1A_08E0_4 = 0x801077D8; // type:func
+St05_spawn_actor_list_12_08E0_2 = 0x80107794; // type:func
