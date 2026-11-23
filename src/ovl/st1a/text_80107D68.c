@@ -2254,7 +2254,7 @@ void MainGate_step_actor_kinds_00_01(StgRec *actor, StgRec *scene, s16 *sub) {
             actor->f09++;
         }
         break;
-    case 2: /* empty: with only cases 0 and 1 cc1 compiles a compare chain in case order, not the original's tree (the same stacked arm as st00's func_8011C870) */
+    case 2: /* empty: with only cases 0 and 1 cc1 compiles a compare chain in case order, not the original's tree (the same stacked arm as st00's MainGate_step_kind_16_joint_bursts) */
         break;
     }
 }

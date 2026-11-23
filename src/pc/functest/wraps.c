@@ -2435,11 +2435,11 @@ FTG_D(FTG_ST17_A3A8, st17__func_8010A3A8, (void *a, void *b), (a, b), a, b, 0)
 
 /* st17 init fixtures opt in; all other tests retain the real helper bodies. */
 FtGenHook *ft_hook_st17_init;
-s32 __real_st17__func_80105A0C(StgRec *, s32, void *);
-s32 st17__func_80105A0C(StgRec *obj, s32 kind, void *base) {
+s32 __real_st17__St17_alloc_kind_effect(StgRec *, s32, void *);
+s32 st17__St17_alloc_kind_effect(StgRec *obj, s32 kind, void *base) {
     return ft_hook_st17_init
         ? (s32)ft_hook_st17_init(FTG_ST17_5A0C, FTG_ARG(obj), kind, FTG_ARG(base))
-        : __real_st17__func_80105A0C(obj, kind, base);
+        : __real_st17__St17_alloc_kind_effect(obj, kind, base);
 }
 void __real_st17__St17_spawn_flyby_fx_set_18(StgRec *);
 void st17__St17_spawn_flyby_fx_set_18(StgRec *obj) {
@@ -2962,7 +2962,7 @@ FTG_SOLSW118_D(FTG_ST0C_NEAR_STEP, st0c__Stg_near_actor_step, StgRec)
 
 FTG_D(FTG_ST08_NEAR_STEP, st08__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST1B_93EC, st1b__func_801093EC, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_ST1B_93EC, st1b__Flutter_begin_target_actor_talk, (s32 a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_B680, st05__St05_set_trial_player_start_pose, (StgRec * a), (a), a, 0, 0)
 

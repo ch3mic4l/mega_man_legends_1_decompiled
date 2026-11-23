@@ -308,7 +308,7 @@ void functest_st1d_Stg_actor_face_player_fade(void);
 void functest_st1d_Stg_actor_face_player_fade_alt(void);
 void functest_st1d_Stg_object_with_children_step(void);
 void functest_st1d_St1d_step_burst_then_fade(void);
-void functest_st1d_func_80102864(void);
+void functest_st1d_St1d_path_wait_link_fa7_then_anim_3(void);
 void functest_st1a_Stg_player_in_box(void);
 void functest_st1a_Stg_enemy_shot_fly_aimed(void);
 void functest_st19_St19_fire_muzzle(void);

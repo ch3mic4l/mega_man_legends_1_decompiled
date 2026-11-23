@@ -10342,3 +10342,58 @@ Fix round of m7-stgapply8 r1 (review m7-stgapply8-r1, CHANGES REQUESTED; ruling 
 - Register: `docs/naming.md` rows for the nine applied census names (every copy), the two proposals above, four stale stgpair9
   `(proposed)` rows reconciled, the obsolete "rename waits" text dropped from `Stg_fx_spark_init` (edd1aeee4f). The duplicate applied
   `Stg_entry_setup_with_ten_spawns` row removed from this log; its proposal row keeps the devicelint reason (5a4b248b11).
+## m7-stgapply9 r1
+
+Lane4, BASE `50c7e06a4b` (Step 0 merge of master: already up to date). Follow-up of m7-stgapply5 r1's skipped rows in
+st10-st1f, then new names. **67 renames, 14,340 B** (linked `nm -S` sizes) in 21 `[sym]` commits, plus 3 revert commits
+(branchclash) and 11 lint-fix commits that `make check` proved byte-identical (the last one,
+`func_8010896C`, the caller of `St19_pos_in_xz_box`, after the final range formlint found it).
+
+- **Item 1 (the 3 branchclash rows):** still conflict on retry, so they stay proposals. st19 `func_80100AD0`
+  (`St19_spawn_scene_actors_release_0A_0B`) and `func_80100CD0` (`St19_spawn_scene_actors_by_flag_52`) conflict with decomp's
+  branch in the st19 declaration blocks (`text.c`; six files for 80100CD0). st1a `func_8012748C`
+  (`MainGate_spawn_companion_kind_36`) conflicts with lane6's branch in `text_80124060.c`. A per-rename three-way merge
+  test showed the other renames in the two reverted st19 chunks and the reverted st1a chunk were clean; those 12 were applied
+  in three retry commits.
+- **Item 2 (the 70 inherited-lint rows), by class:**
+
+| class | rows | bytes | applied (rows / B) | fix |
+|---|---:|---:|---|---|
+| formlint (PLAIN MATCHES / NEEDED without a comment) | 57 | 11,280 | 55 / 10,856 | plain forms applied, NEEDED sites commented with their figures |
+| formlint in a caller | 5 | 1,216 | 5 / 1,216 | the caller's formlint fixed |
+| devicelint D16 (cast-wide store) | 4 | 2,136 | 1 / 748 | `STG_SET_BYTE_QUAD` (st17 `80105A0C`); the other 3 have no allowed form |
+| devicelint D16 + formlint | 1 | 324 | 1 / 324 | `STG_SET_BYTE_PAIR` (st14 `8010DEF8`) + formlint |
+| extentlint | 2 | 380 | 1 / 156 | prototype `void func_80108D18(StgRec *r)` in 5 st19 files, `extern u8 D_801171C0[]` |
+| fakematch (edited FAKEMATCH body) | 1 | 180 | 0 / 0 | no fix: a FAKEMATCH body may change identifiers only |
+
+  Left as proposals: st10 `80100C10`, st16 `80101804`, st1a `801130A8` (D16 with no allowed form: `devicelint --classify`
+  says "by hand"); st17 `80118BB4` (`D_80122B78` read through a `StgVoicePair` view); st17 `80114DD0` (scalar extern
+  `D_800989FC`, declared `s32` in 30+ files); st19 `80113548` (scalar extern `D_800C4C58`, its address taken in a FAKEMATCH
+  body); st19 `80113930` (fakematch: its FAKEMATCH body would have to change). The 17 faulted family deferrals stay with the family lanes.
+- **Item 3 (new names, MATCHING single copies, largest first that passed every check):**
+  st1d `func_80102864` -> `St1d_path_wait_link_fa7_then_anim_3` (400 B; its FUNCTIONAL test renamed with it),
+  st1d `func_80101F08` -> `St1d_path_wait_link_fa7_then_advance` (360 B), st1a `func_801210B8` ->
+  `MainGate_step_owner_aimed_mover` (172 B), st19 `func_801126CC` -> `St19_actor_cue_07_set_linked_actor_states` (108 B; a
+  formlint PLAIN MATCHES cast dropped first in its own commit). Not taken: rows whose log entry kept the address name (st19
+  `80104548`, st17 `801069BC`, `8010F41C`, st14 `8010E800`, st1a `80118560`, `8011BC80`, `80117AB4`, st18 `80101B60`, and st1a
+  `80115B48`, `80113460`, `80114E90`, `80111658`, `80113EE8`), rows with an older-format proposal (st1a `80125628`, `8011BA74`),
+  a same-unit pair (st1a `80119114` / `80111C40`) and family members (st17 `80107AEC`, st1d `8010F738`).
+Left: the 10 rows above; about 20 older-format proposal rows (`` `0x...` `` form from earlier passes) were outside this pool.
+**Corrected in m7-stgapply9fix r1:** st17 `func_80104498` (932 B) is reverted and deferred, so this pass applied **66 renames,
+13,408 B**; see [m7-stgapply9fix r1](#m7-stgapply9fix-r1).
+
+## m7-stgapply9fix r1
+
+Lane4, BASE `1da66799db` (Step 0 merge of master). Review fixes of m7-stgapply9 r1.
+
+- **st17 `0x80104498` deferred.** Two proposals for the same address (`D_8011B044` row 3) were both present:
+  `St17_step_part_crossing` (sway or step by the stored mode, reset position opposite the current side) and
+  `St17_step_part_velocity_moves` (velocity steps summed into pos; phase 1 runs one of two velocity scripts). The code
+  (`src/ovl/st17/text_801039E0.c`) does both: it accumulates f12..f16 into f44..f48 into pos, and picks the side-opposite
+  reset position from the sign of pos.x; neither reading settles it beyond doubt, so the address name is back
+  (definition, struct comment, `config/symbols.us.ovl.st17.txt`) and both rows stay proposals. m7-stgapply9 r1's totals become
+  66 renames, 13,408 B.
+- **st1d `0x80102864` tier:** MATCHING since `8f0b88b2e7` (before m7-stgapply9 r1); its test
+  `st1d_St1d_path_wait_link_fa7_then_anim_3` is a retained equivalence test. `docs/naming.md`, the test's header comment and
+  `docs/hard-m7-stageasm7.md` (historical FUNCTIONAL result marked superseded) now say so.
+- **Claim:** this round's row in `docs/claims.md` was added before the first code edit and is released in the last commit.

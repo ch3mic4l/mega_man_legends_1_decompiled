@@ -47,7 +47,7 @@ void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 void func_801010A0(StgHdlRec *h);
-void func_801010A8(StgHdlRec *h);
+void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(ObjHdr *arg0);
 extern u32 D_801154B0[];
@@ -2560,7 +2560,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
 
 void St14_spawn_crossing_fx(StgRec *, s32);
 void St14_select_group_motion_state(StgRec *);
-s32 func_8010DEF8(StgRec *);
+s32 St14_lake_group_apply_hit_damage(StgRec *);
 extern u32 D_80115C2C[];
 
 /* Advance Lake Ruins group movement, apply damage when enabled and trigger effects
@@ -2576,7 +2576,7 @@ void St14_step_lake_group_motion(StgRec *actor) {
         actor->f32C = actor->f32C & 0xFFDF;
     }
     if (group->flags & 2) {
-        func_8010DEF8(actor);
+        St14_lake_group_apply_hit_damage(actor);
     }
     PS1_FN(StgFn, D_80115C2C[actor->f09])(actor);
     old_x = ((StgMove *)actor)->pos2.x;

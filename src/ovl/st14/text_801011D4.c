@@ -52,7 +52,7 @@ void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 void func_801010A0(StgHdlRec *h);
-void func_801010A8(StgHdlRec *h);
+void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(ObjHdr *arg0);
 extern u32 D_80115420[];

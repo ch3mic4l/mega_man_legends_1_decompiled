@@ -171,16 +171,16 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
 
 /* Copies f08 and f0E from the record whose address is the word at +0x44; then when f0E == 0, f00
  * &= 0xFD, otherwise f00 |= 2. */
-void func_80127EA4(StgFx *h) {
+void MainGate_step_kind_37_variant_1_follow_link(StgFx *h) {
     StgRec *rec = (StgRec *)h;
-    u8 f0E_val;
-    u8 f00_val;
+    u32 f0E_val;
+    u32 f00_val;
 
     rec->f08 = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44))->f08; /* PS1-layout: a word over f44 and f46 */
     f0E_val = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44))->f0E; /* PS1-layout: a word over f44 and f46 */
     rec->f0E = f0E_val;
     if (f0E_val == 0) {
-        f00_val = rec->f00 & 0xFD;
+        f00_val = rec->f00 & 0xFD; /* kept as written (formlint: reread `rec->f00` x2 cached in a new local of the field's own type gives 8 differing lines, size 68 -> 56 B) */
     } else {
         f00_val = rec->f00 | 2;
     }
