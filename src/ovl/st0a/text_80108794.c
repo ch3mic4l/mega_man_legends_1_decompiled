@@ -1671,7 +1671,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_launch_from_third_
 #endif
 
 #ifdef NON_MATCHING
-s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
+s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 void Stg_retarget_angle_away(StgRec *, s16, s16);
@@ -1708,7 +1708,7 @@ void Stg_track_player_pitch(StgRec *r) {
     } else {
         first = r->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = r->f368 = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f328 = second;
         if (first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {

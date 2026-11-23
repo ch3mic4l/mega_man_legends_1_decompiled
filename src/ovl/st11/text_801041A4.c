@@ -1581,7 +1581,7 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_
 #endif
 
 #ifdef NON_MATCHING
-s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
+s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 void Stg_retarget_angle_away(StgRec *, s16, s16);
@@ -1616,7 +1616,7 @@ void Stg_track_player_pitch(StgRec *r) {
     } else {
         current = r->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        target = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        target = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f368 = target;
         r->f328 = target;
         if (current < 0x800) {

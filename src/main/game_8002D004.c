@@ -1974,7 +1974,7 @@ void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_ou
 }
 
 s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity);
-s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
+s16 Math_compute_launch_pitch(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
 
 /* Use gravity 0x100 for the launch pitch between two records. */
 s16 Math_compute_target_launch_pitch_default(u8 *source, u8 *target, s16 speed, s16 cap) {
@@ -1984,16 +1984,16 @@ s16 Math_compute_target_launch_pitch_default(u8 *source, u8 *target, s16 speed, 
 /* Solve the launch pitch using the source position and the target's
  * aim position. The signed halfword triples start at +0x14 and +0xC4. */
 s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity) {
-    return func_80030D30((s16 *)(source + 0x14) /* PS1-layout */, (s16 *)(target + 0xC4) /* PS1-layout */, speed, cap, gravity);
+    return Math_compute_launch_pitch((s16 *)(source + 0x14) /* PS1-layout */, (s16 *)(target + 0xC4) /* PS1-layout */, speed, cap, gravity);
 }
 
-/* Equivalence test: src/pc/functest/func_80030D30.c (kept). */
+/* Equivalence test: src/pc/functest/Math_compute_launch_pitch.c (kept). */
 /* Computes launch pitch for Math_compute_target_launch_pitch and stage aiming.
  * Uses the capped horizontal separation and an 8.8 vertical delta in the angle
  * calculation. Zero speed returns 0. With zero horizontal separation the pitch
  * is a quarter turn, with its sign selected by the vertical comparison. */
 /* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling Actor_action_aim_target in another file, game_8003BE40.c (refused 2026-11-07) */
-s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
+s16 Math_compute_launch_pitch(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
     s32 frame_gap[2]; /* never used (the marker above names the device) */
     s32 distance, result;

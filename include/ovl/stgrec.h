@@ -1226,7 +1226,7 @@ PS1_LAYOUT(PlWorkPosArr, 0xCC);
 STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
 #endif
 
-/* StgRec's fourth f180 vector (0x198) as an array, for func_80030D30 (main), which indexes its two position arguments [0..2]
+/* StgRec's fourth f180 vector (0x198) as an array, for Math_compute_launch_pitch (main), which indexes its two position arguments [0..2]
  * (PS1-layout view over the record, as PlWorkPosArr). */
 typedef struct {
     u8 pad0[0x198];
