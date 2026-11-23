@@ -466,3 +466,4 @@ MainGate_spawn_kind_5_effect_at_offset = 0x80111D88; // type:func
 Stg_boss_spawn_kind_32_above_player = 0x8011F208; // type:func
 St1a_step_flash_fade_out = 0x80122D44; // type:func
 MainGate_add_height_clamp_at_minus_33 = 0x8011F150; // type:func
+MainGate_step_owner_aimed_mover = 0x801210B8; // type:func
