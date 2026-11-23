@@ -78,7 +78,7 @@ void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
-void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
+void func_80100CD0(StgRec *arg0);
 void func_8001E20C(s32);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
@@ -223,7 +223,7 @@ void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
 void func_80107DD4(StgRec *actor);
-s32 St19_pos_in_xz_box(StgPos, StgPos, s32, s32);
+s32 func_80108CAC(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
 
 /* The script state at the record's tail from +0x348 (PS1-layout, the bytes after StgSub): the table pointer at +0xC, the script cursor (a PS1 address) at +0x10,
@@ -263,7 +263,7 @@ static inline u32 Scr_next(StgScr348 *sc) {
  * is also stored in f09. A switch then reads that opcode's operand bytes into fAC, f44, the timer, the target and entry words, plays sounds
  * 0x1AD and 0x1AE at the position (opcode 5), jumps by a signed byte (0x90) or through the table by rand() & 3 (0x91), sets or clears the
  * status word and flags mask 2 (0x92 to 0x94) or turns f56 by 0x800 (0x95). Opcode 3 skips 5 bytes and calls itself again when the player is
- * inside St19_pos_in_xz_box's 0x64 box of the record. The loop ends when the next byte has mask 0x40: the cursor steps over it, f08 goes up by 1
+ * inside func_80108CAC's 0x64 box of the record. The loop ends when the next byte has mask 0x40: the cursor steps over it, f08 goes up by 1
  * and func_80107DD4 is called. */
 /* Read actor script commands for movement, sound and control flow.
  * Advance to the timed handler when the cursor reaches the end-of-block flag. */
@@ -304,7 +304,7 @@ void St19_read_actor_script_commands(StgRec *actor) {
         }
         case 3:
             /* The mask keeps the original branch sequence (165 differing lines without it, 1340 -> 1336 B). */
-        if (St19_pos_in_xz_box(player->pos, actor->pos, 0x64, 0x64) & 0xFF) {
+        if (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF) {
                 script->cur += 5;
                 St19_read_actor_script_commands(actor);
                 return;
@@ -422,7 +422,7 @@ void func_80107DD4(StgRec *actor) {
     StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
 
     /* the asm tests only the low byte of the result (andi 0xFF) */
-    if (St19_pos_in_xz_box(pl->pos, actor->pos, 0x1F40, 0x1F40) & 0xFF) {
+    if (func_80108CAC(pl->pos, actor->pos, 0x1F40, 0x1F40) & 0xFF) {
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
         ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
         ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
@@ -525,7 +525,7 @@ void St19_steer_actor_toward_waypoint(StgRec *actor) {
         }
     }
     /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 432 to 428 B */
-    if (tail->status != 0 || (St19_pos_in_xz_box(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
+    if (tail->status != 0 || (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
         actor->f08 = 1;
     }
 }
@@ -547,7 +547,7 @@ void St19_step_actor_ground_countdown(StgRec *actor) {
         actor->f08 = 1;
     }
     /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 260 to 256 B */
-    if (((StgTail107DD4 *)((u8 *)actor + 0x348))->status != 0 /* PS1-layout: actor tail starts at +0x348 */ || (St19_pos_in_xz_box(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
+    if (((StgTail107DD4 *)((u8 *)actor + 0x348))->status != 0 /* PS1-layout: actor tail starts at +0x348 */ || (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
         actor->f08 = 1;
     }
 }
@@ -679,7 +679,7 @@ extern u8 D_80117CC6[];
 
 /* Chases the player position shifted by f366 (x) and f368 (z): turns f56 (rate 0x20, or 0xC8 when fAC is 2), puts pos.y on the ground, copies
  * pos into f1C/f20/f24, moves by f44 and steps the sound script. Sets f08 to 1 when the squared distance to the target is below f364 squared.
- * Otherwise, when pos is outside the St19_pos_in_xz_box box around the StgPos at +0x348 (half-widths from the D_80117CC4 and D_80117CC6 rows at
+ * Otherwise, when pos is outside the func_80108CAC box around the StgPos at +0x348 (half-widths from the D_80117CC4 and D_80117CC6 rows at
  * f03 * 0x38), the words at +0x358 and +0x354 are pointed at tables D_80117C64 and D_80117C94 and f08 is set to 1. */
 void St19_chase_offset_player_position(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -709,7 +709,7 @@ void St19_chase_offset_player_position(StgRec *r) {
         return;
     }
     /* f03 is reread for each use: caching it in a local changes 38 listing lines (540 -> 512 B); the & 0xFF mask is kept: without it 6 lines differ (540 -> 536 B) */
-    if (!(St19_pos_in_xz_box(r->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
+    if (!(func_80108CAC(r->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
         *(u32 *)((u8 *)r + 0x358) = PS1_A(D_80117C64); /* PS1-layout */
         r->f08 = 1;
         *(u32 *)((u8 *)r + 0x354) = PS1_A(D_80117C94 + r->f03 * 0x38); /* PS1-layout */
@@ -726,12 +726,12 @@ extern u8 D_80117CCA[];
 /* With mask 0x08000000 set in the word at +0x388, points the words +0x358 at D_80117C74 and (when the byte +0x35D is below 2) +0x354 at
  * the D_80117CB4 row f03 * 0x38, sets f08 to 1 and returns. Otherwise it returns when f09 is 5 or 6. With mask 1 of the byte +0x35C clear, it
  * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D
- * is not 0), if the player is inside the St19_pos_in_xz_box box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
+ * is not 0), if the player is inside the func_80108CAC box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
  * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
 /* With mask 0x08000000 set in the word at +0x388, points the words +0x358 at D_80117C74 and (when the byte +0x35D is below 2) +0x354 at
  * the D_80117CB4 row f03 * 0x38, sets f08 to 1 and returns. Otherwise it returns when f09 is 5 or 6. With mask 1 of the byte +0x35C clear, it
  * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D
- * is not 0), if the player is inside the St19_pos_in_xz_box box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
+ * is not 0), if the player is inside the func_80108CAC box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
  * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
 void func_8010896C(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -755,8 +755,8 @@ void func_8010896C(StgRec *r) {
         return;
     }
     if (!(*(u8 *)((u8 *)r + 0x35C) & 1)) { /* PS1-layout */
-        if ((St19_pos_in_xz_box(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF) /* PS1-layout */
-            && (St19_pos_in_xz_box(pl->pos, r->pos, *(s16 *)(D_80117CC8 + r->f03 * 0x38), *(s16 *)(D_80117CCA + r->f03 * 0x38)) & 0xFF)
+        if ((func_80108CAC(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF) /* PS1-layout */
+            && (func_80108CAC(pl->pos, r->pos, *(s16 *)(D_80117CC8 + r->f03 * 0x38), *(s16 *)(D_80117CCA + r->f03 * 0x38)) & 0xFF)
             && (((u8)r->fAC != 0) || (pl->f09 >= 7) || ((u32)(pl->f09 - 2) < 2))) {
             *(u8 *)((u8 *)sub + 0x14) |= 1; /* PS1-layout */
             if (*(u8 *)((u8 *)sub + 0x15) != 0) { /* PS1-layout */
@@ -766,14 +766,14 @@ void func_8010896C(StgRec *r) {
                 r->f08 = 1;
             }
         }
-    } else if (!(St19_pos_in_xz_box(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
+    } else if (!(func_80108CAC(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
         *(u8 *)((u8 *)r + 0x35C) &= 0xFE; /* PS1-layout */
         *(u32 *)((u8 *)r + 0x354) = PS1_A(D_80117C94 + r->f03 * 0x38); /* PS1-layout */
     }
 }
 
 /* Box test on the ground plane: 1 when a lies within half-widths wx and wz of b on x and z (-w <= a - b < w, folded into one unsigned compare per axis), else 0. */
-s32 St19_pos_in_xz_box(StgPos a, StgPos b, s32 wx, s32 wz) {
+s32 func_80108CAC(StgPos a, StgPos b, s32 wx, s32 wz) {
     if ((u16)(wx + (a.x - b.x)) < (s16)wx * 2 && (u16)(wz + (a.z - b.z)) < (s16)wz * 2) {
         return 1;
     }
@@ -808,7 +808,7 @@ void St19_step_sound_script(StgRec *r) {
 
 extern StgPos D_80117EF0;
 
-/* Tests the box D_80117EF0 (St19_pos_in_xz_box, half-widths 0xAA and 0xFA) against pos.x with pos2.z, and against pos2.x with pos.z. On a hit
+/* Tests the box D_80117EF0 (func_80108CAC, half-widths 0xAA and 0xFA) against pos.x with pos2.z, and against pos2.x with pos.z. On a hit
  * in the first, pos.x and fix.x are restored from pos2 and fix2 and the result is 1; a hit in the second restores z the same
  * way and ORs 2 into the result. Returns the result (0 when neither hits). */
 u8 St19_restore_blocked_actor_axes(StgRec *r) {
@@ -820,8 +820,8 @@ u8 St19_restore_blocked_actor_axes(StgRec *r) {
     p.z = ((StgMove *)r)->pos2.z;
     PS1_RESIDUE(p.y); /* the call copies all of p; y and w are stack residue on the PS1 */
     PS1_RESIDUE(p.w);
-    /* the mask is needed: St19_pos_in_xz_box is declared s32, the original tests only its low byte (without the mask 7 lines differ) */
-    if (St19_pos_in_xz_box(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
+    /* the mask is needed: func_80108CAC is declared s32, the original tests only its low byte (without the mask 7 lines differ) */
+    if (func_80108CAC(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
         hit = 1;
         ((StgMove *)r)->pos.x = ((StgMove *)r)->pos2.x;
         ((StgMove *)r)->fix.x = ((StgMove *)r)->fix2.x;
@@ -829,7 +829,7 @@ u8 St19_restore_blocked_actor_axes(StgRec *r) {
     p.x = ((StgMove *)r)->pos2.x;
     p.z = ((StgMove *)r)->pos.z;
     /* the mask is needed: without it 1 line differs and the function shrinks from 364 to 360 bytes */
-    if (St19_pos_in_xz_box(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
+    if (func_80108CAC(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
         ((StgMove *)r)->pos.z = ((StgMove *)r)->pos2.z;
         ((StgMove *)r)->fix.z = ((StgMove *)r)->fix2.z;
         hit |= 2;
