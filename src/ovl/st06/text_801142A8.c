@@ -1103,7 +1103,7 @@ void St06_place_actor_and_step_anim_7_cues(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 8, 0), the byte at +0x118 = 8, state += 1. */
-void func_80116520(StgRec *r) {
+void St06_start_anim_8_once(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
         r->f118 = 8;
@@ -1212,7 +1212,7 @@ void func_8011680C(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0xD, 0), state += 1. */
-void func_801168E0(StgRec *r) {
+void St06_start_anim_0D_once(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0xd, 0);
         r->state++;
@@ -1251,7 +1251,7 @@ void func_80116994(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0xF, 0), state += 1. */
-void func_80116A40(StgRec *r) {
+void St06_start_anim_F_once(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0xf, 0);
         r->state++;

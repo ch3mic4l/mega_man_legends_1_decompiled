@@ -288,7 +288,7 @@ void func_80103BDC(StgHdlRec *h) {}
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 6, state = 0, f0D = 0; 0x1E: f09 = 7,
  * state = 0, f0D = 0. */
-void func_80103BE4(StgHdlRec *h) {
+void St06_step_scene_actor_modes_6_and_7(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
