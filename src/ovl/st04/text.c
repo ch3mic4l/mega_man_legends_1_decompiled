@@ -1585,7 +1585,7 @@ void func_8002FEA4(u8 *, s32, s32, s32);
  * calls func_8002FEA4(obj, f44, 0, 0) and decrements f360; at 0 it sets f64 = (f56 + 0x800) & 0xFFF, f35E = 1 -
  * f35E and state 1; otherwise it decrements f350 and at 0 sets state 1, else a nonzero Stg_player_in_front_box(obj, 0x40,
  * 0x64) sets fAC = func_80104A24(f02), f350 = 0x3C and state 6. */
-void func_80102FA0(StgRec *obj) {
+void Stg_near_mode2_walk(StgRec *obj) {
     StgSubTail *sub = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
 
     if (obj->f362 == 0) {
