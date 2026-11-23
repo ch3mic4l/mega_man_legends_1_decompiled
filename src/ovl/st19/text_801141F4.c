@@ -375,7 +375,7 @@ extern u32 D_801197A8[];
 extern u32 D_8011F4D0;
 void func_80111EC0(s32 arg0);
 void St19_actor_cue_02_select_scripts(StgHdlRec *h);
-void St19_actor_cue_04_set_linked_actor_state(StgHdlRec *arg0);
+void func_8011251C(StgHdlRec *arg0);
 void St19_actor_cue_05_select_scripts(StgHdlRec *h);
 void func_801126CC(StgHdlRec *h);
 void St19_actor_cue_08_set_linked_actor_state(StgHdlRec *arg0);

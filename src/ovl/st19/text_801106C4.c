@@ -1507,7 +1507,7 @@ void St19_actor_cue_03_slide_player_and_select_script(StgHdlRec *header) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 4 and state = 0. */
-void St19_actor_cue_04_set_linked_actor_state(StgHdlRec *h) {
+void func_8011251C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 

@@ -42,5 +42,3 @@ Stg_area_row_handler_run = 0x80100210; // type:func
 St15_step_spinning_actor = 0x80101FA4; // type:func
 St15_init_object_vertex_schedules_10_13 = 0x80101524; // type:func
 St15_set_stage15_entry_request = 0x801002B8; // type:func
-St15_cue_first_actor_phase_4 = 0x80100534; // type:func
-St15_cue_second_actor_phase_2 = 0x801007B8; // type:func
