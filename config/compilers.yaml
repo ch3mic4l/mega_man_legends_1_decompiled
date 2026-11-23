@@ -110,7 +110,7 @@ units:
       src/main/game_80014394.c: {g: 0}
       # Boot_run_task (the task thread's state loop) clears its two-byte record D_80098B1C by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
       # Frame_vsync_cb (the VSync callback) adds 1 to the interrupt counter Frame_vsync_count (extern volatile s32) by lui/%lo: added to the same list (D1 amendment 2026-11-11, twenty-fourth, user approval 2026-11-11 small Q1), docs/compiler.md.
-      # func_80011C90 reads the scalar display-buffer address D_80098934 by lui/lw per access: D1 amendment 2026-11-11 (twenty-fifth, user 2026-11-11 11:25 Q-F1); every game.c neighbour remains byte-identical.
+      # Game_run_frame_loop reads the scalar display-buffer address D_80098934 by lui/lw per access: D1 amendment 2026-11-11 (twenty-fifth, user 2026-11-11 11:25 Q-F1); every game.c neighbour remains byte-identical.
       src/main/game.c: {absolute_externs: [D_80098B1C, Frame_vsync_count, D_80098934]}
       # func_80047148 and func_80047228 (the per-kind table readers) load the scalar D_80098844 (one word holding the per-kind table's address, user ruling 2026-11-10 question 29) by lui/lw, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-10 (twenty-second, user approval 2026-11-10 question 30), docs/compiler.md.
       src/main/game_80043F34.c: {absolute_externs: [D_80098844]}

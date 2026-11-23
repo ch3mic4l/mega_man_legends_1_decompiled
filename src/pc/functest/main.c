@@ -854,7 +854,7 @@ static const struct {
     {"Debug_mem_view_draw", functest_Debug_mem_view_draw},
     {"Debug_draw_crash_screen", functest_Debug_draw_crash_screen},
     {"Load_screen_spin_step", functest_Load_screen_spin_step},
-    {"func_80011C90", functest_func_80011C90},
+    {"Game_run_frame_loop", functest_Game_run_frame_loop},
     {"logo_Logo_fade_setup", functest_logo_Logo_fade_setup},
 
     {"st0e_Stg_actor_reaction_begin", functest_st0e_Stg_actor_reaction_begin},

@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* Two main helpers that Game_over_state (src/main/game_800155A4.c), func_80011C90's neighbours (src/main/game.c) and the pc_functest wrappers (src/pc/functest/wraps.c)
+/* Two main helpers that Game_over_state (src/main/game_800155A4.c), Game_run_frame_loop's neighbours (src/main/game.c) and the pc_functest wrappers (src/pc/functest/wraps.c)
  * call: one declaration each, included by the definition, the callers and the wrapping unit. */
 
 /* Starts a fade (src/main/game_80017618.c): the request number is unsigned (the definition's type; the overlay units include this header or declare it `u32` themselves) */

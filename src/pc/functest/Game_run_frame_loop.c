@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic frame state, display buffers and scene rows.
- * Oracle: main/game/func_80011C90.s. Two complete passes, every non-trap
+ * Oracle: main/game/Game_run_frame_loop.s. Two complete passes, every non-trap
  * branch, unsigned wait boundaries, all callee arguments/order and stores.
  * The runtime's existing frame bound exits through longjmp at the next top.
  * Debug break 1 is deliberately excluded: the init double clears the debug
@@ -11,7 +11,7 @@
 #include <setjmp.h>
 #include <stdint.h>
 #include <string.h>
-void func_80011C90(void);
+void Game_run_frame_loop(void);
 void Boot_run_task(void);
 extern s32 (*ft_scene_vsync)(s32);
 #define DB 0xC0C48u
@@ -62,7 +62,7 @@ static long long hook(int k,long long a,long long b,long long c){
 }
 static s32 sync_hook(s32 mode){return (s32)hook(VSYNC,mode,0,0);}
 static void stop(void){longjmp(done,1);}
-static int run_bounded(void){int result=setjmp(done);if(result==0)func_80011C90();return result;}
+static int run_bounded(void){int result=setjmp(done);if(result==0)Game_run_frame_loop();return result;}
 static void model(void){
     unsigned pass,lim,buf,db;u32 value;
     event(FTG_FRAME_BOOT,0,0);if(readword(expected,0x97864)==0)event(FTG_FRAME_STARTUP,0,0);
@@ -85,7 +85,7 @@ static void model(void){
         half(sp,2,(u16)(readhalf(sp,2)+1));
     }
 }
-void functest_func_80011C90(void){
+void functest_Game_run_frame_loop(void){
     static const u32 waits[][2]={{0,0},{1,0},{1,1},{255,254},{255,255},{255,0xFFFFFFFFu}};
     unsigned w,d,e,o,b,row,h,m,i;int result;FtGenHook *old=ft_hook_solsw105;s32 (*oldsync)(s32)=ft_scene_vsync;
     memcpy(saved,ps1ram,PS1_RAM_SIZE);memcpy(saved_sp,g_scratch,PS1_SCRATCH_SIZE);ft_hook_solsw105=hook;ft_scene_vsync=sync_hook;

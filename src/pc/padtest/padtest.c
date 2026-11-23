@@ -1164,7 +1164,7 @@ static void test_idle_and_frame_hooks(void) {
     CHECK(pc_clock_vblanks() == 2 && fn_calls == 2 && pc_clock_now() == t + PC_CLOCK_VBLANK_TICKS);
     pc_clock_set_vblank_enabled(1);
 
-    /* the game's own wait, as written in func_80011C90: `lim` vsyncs of the callback end it after exactly `lim` idle calls */
+    /* the game's own wait, as written in Game_run_frame_loop: `lim` vsyncs of the callback end it after exactly `lim` idle calls */
     for (i = 1; i <= 3; i++) {
         fresh();
         game_count = 0;

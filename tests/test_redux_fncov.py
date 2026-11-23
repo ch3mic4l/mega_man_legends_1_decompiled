@@ -132,11 +132,11 @@ def test_hle_names_come_from_src_pc_psyq():
 # --- objdump parsing and the universe -----------------------------------------------------------------------------------------
 
 OBJDUMP = """\
-80011c90 <func_80011C90>:
+80011c90 <Game_run_frame_loop>:
 80011c90:\taddiu\tsp,sp,-24
 80011c94:\tjal\t80068000 <VSync>
 80011c98:\tnop
-80011c9c:\tj\t80011ca4 <func_80011C90+0x14>
+80011c9c:\tj\t80011ca4 <Game_run_frame_loop+0x14>
 80011ca0:\tjalr\tv0
 """
 

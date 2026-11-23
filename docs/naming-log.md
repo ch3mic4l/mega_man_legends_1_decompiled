@@ -9757,3 +9757,10 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
   The proposal's caveat (the sound call that leaves two queued words undefined) is about the call, not the state, and is already
   commented at both sites. "alt" keeps the second name neutral: what reaches state 10 rather than 9 is not read in this pass.
   The fixture moved to `src/pc/functest/Game_over_state.c`.
+
+### `game.c`: the game's `main`
+
+- `func_80011C90` -> `Game_run_frame_loop` (m7-mainname6 r1 proposal; FAKEMATCH, identifier rename only). The name is an ELF
+  symbol for the Redux probes and tools (`tools/smoke.py`, `tools/pc/redux_*.py`, `tools/pc/closure.py`, the two Lua probes) and
+  their tests; the rename rewrote all of them together, so each still resolves the same address. The fixture moved to
+  `src/pc/functest/Game_run_frame_loop.c`.

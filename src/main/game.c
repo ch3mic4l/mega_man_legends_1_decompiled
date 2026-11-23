@@ -100,7 +100,7 @@ extern volatile s32 Frame_vsync_count;
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
  * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
-extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in func_80011C90 (see the marker there) */
+extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
 extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
@@ -126,7 +126,7 @@ void Pads_update(void);
  * and runs the thread tasks, sound, CD, text and screen effects in that order.
  * Then waits for the GPU and runs the fade and image updates. */
 /* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
-void func_80011C90(void) {
+void Game_run_frame_loop(void) {
     GameDB *db;
     u32 *row;
     s32 buf;
@@ -775,7 +775,7 @@ void func_8001319C(void) {
     }
 }
 
-/* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
+/* The body of task 0, installed by Game_run_frame_loop before its frame loop: clears the two-byte record
  * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
  * that the state byte selects from Boot_task_handlers (Boot_init_task, Boot_start_title_task (title), Boot_idle_task_state),
  * passing it the record, and yields (Thread_yield_with_value(1)). It never returns; the handlers step `state` and `sub` themselves. */

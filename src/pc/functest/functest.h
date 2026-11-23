@@ -847,7 +847,7 @@ void functest_Cd_read_buffer_start(void);
 void functest_Debug_mem_view_draw(void);
 void functest_Debug_draw_crash_screen(void);
 void functest_Load_screen_spin_step(void);
-void functest_func_80011C90(void);
+void functest_Game_run_frame_loop(void);
 void functest_logo_Logo_fade_setup(void);
 
 void functest_st0e_Stg_actor_reaction_begin(void);

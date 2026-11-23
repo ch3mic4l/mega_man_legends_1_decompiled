@@ -1085,3 +1085,4 @@ Stage_idx_save_choices = 0x8003B140; // type:func
 Player_draw_mesh_parts = 0x8002786C; // type:func
 Game_over_state = 0x80016798; // type:func
 Game_over_alt_state = 0x800169AC; // type:func
+Game_run_frame_loop = 0x80011C90; // type:func

@@ -62,7 +62,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 | 20 | `func_8010E470` | ovl/st1a/text_8010C530.c | reload-block | 128 | changed | `do { } while (0)` added round the if/else and the f4E store (functest added) | d5b87519a | m7-retry33a |
 | 21 | `func_80120950` | ovl/st1a/text_8011C870.c | frame-pad | 772 | changed | the flight family's form (st03 `func_801125F8`'s): `s16 limit`, `PL_WORK *pl`, an `SVECTOR here` for the dead fix-high-half stores and `s32 pad[4]` added; the step sign and the ±0xA0 ternary as if statements; the f14 clamp through `limit` (functest added) | 963b248ba | m7-retry33b |
 | 22 | `func_80101DFC` | ovl/st1d/text.c | D7 | 268 | changed | typed pointer `St1dFx3E0 *fx = &rec->st1dFx` added; three raw `((u8 *)rec)[0x43A]` stores as `fx->f5A` | b537cec18 | m7-retry33a |
-| 23 | `func_80011C90` | main/game.c | volatile | 628 | unchanged | wrapper removed only | 1798ccb63 | m7-retry33a |
+| 23 | `Game_run_frame_loop` | main/game.c | volatile | 628 | unchanged | wrapper removed only | 1798ccb63 | m7-retry33a |
 | 24 | `func_80038370` | main/game_80037534.c | frame-pad | 308 | unchanged | wrapper removed only | 314b2541b | m7-retry33a |
 | 25 | `func_80067D10` | main/game_80064060.c | frame-pad | 264 | unchanged | wrapper removed only | 072b180cb | m7-retry33a |
 | 26 | `func_8010885C` | ovl/st03/text_801048E0.c | countdown-row | 364 | unchanged | wrapper removed only | e43515519 | m7-fakematch1 |

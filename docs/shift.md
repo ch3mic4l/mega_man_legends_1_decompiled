@@ -419,7 +419,7 @@ maps and lists, the fixup only the census, so there is no cycle.
 * **The `jump` rule (`rebase_code_address`, next to `find_container`/`container_delta`):** a `j`/`jal` target is fetched as an
   instruction, so it is code and is classified on `.text` only: it must lie in `[main_TEXT_START, main_TEXT_END)` of the
   original layout and moves by text's delta. `main_TEXT_START` is text even when it is also one past the end of `.rodata`
-  (the one `jump` of `psyq_crt0` goes to `func_80011C90` there, so the boundary refusal would fire whenever the rodata and
+  (the one `jump` of `psyq_crt0` goes to `Game_run_frame_loop` there, so the boundary refusal would fire whenever the rodata and
   text deltas differ). A jump target in any other section, in the gap, in the bss tail or at `main_TEXT_END` stays an error
   naming the site. `word` and `lui` sites keep the strict boundary/gap refusal of `find_container`. In per-object mode a jump at
   the boundary between two text inputs goes with the input that starts there, never the one that ends there (`input_at`).

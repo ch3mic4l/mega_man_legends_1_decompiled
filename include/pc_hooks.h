@@ -7,13 +7,13 @@
 /* the entry of Cd_request_finish (src/main/game_80017618.c): the boot-rung RAM comparison's checkpoint */
 void pc_hook_checkpoint(void);
 
-/* the frame loop's wait for the VSync callback (func_80011C90, src/main/game.c): the loop spins on a counter only the callback changes, so
+/* the frame loop's wait for the VSync callback (Game_run_frame_loop, src/main/game.c): the loop spins on a counter only the callback changes, so
  * each pass of the spin spends one vertical blank of model time through the clock (src/pc/runtime/hooks.c), but only while the wait is
  * open: `waiting` is the loop's own condition (nonzero: the counter is still below the limit), and a wait that is already satisfied (or a
  * limit of 0) spends no time and runs no callback, as the PS1's empty loop exits at once */
 void pc_hook_idle(int waiting);
 
-/* the top of the frame loop (func_80011C90): counts the passes that completed, for `pc_game --frames N` */
+/* the top of the frame loop (Game_run_frame_loop): counts the passes that completed, for `pc_game --frames N` */
 void pc_hook_frame(void);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
