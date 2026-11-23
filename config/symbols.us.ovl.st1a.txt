@@ -431,3 +431,4 @@ MainGate_init_kind_37_variant_1 = 0x8012788C; // type:func
 MainGate_step_kind_37_variant_2_advance_angle = 0x80127EE8; // type:func
 MainGate_step_kind_37_variant_3_copy_link_angle = 0x80127F00; // type:func
 MainGate_step_kind_13_scene_05_track_cues = 0x80117E8C; // type:func
+MainGate_follow_owner_camera_offset_sprite = 0x80129AE0; // type:func
