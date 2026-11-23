@@ -491,7 +491,7 @@ void St06_step_skippable_cutscene(StgRec *arg0);
 void func_80102CE8(StgRec *arg0);
 void func_80102EB8(StgRec *arg0);
 void St06_finish_city_hall_scene(StgRec *arg0);
-void func_8010313C(StgRec *arg0);
+void St06_enable_scene_skip_at_frame_2(StgRec *arg0);
 void St06_place_cue_actor_at_start(StgRec *arg0);
 void St06_place_city_hall_linked_actor(StgRec *arg0);
 void func_80103238(StgHdlRec *arg0);

@@ -340,3 +340,4 @@ St06_init_scene_selection_cues = 0x80107AF0; // type:func
 St06_set_stage_6_entry_request = 0x80103ED0; // type:func
 St06_select_mode_from_event_flags = 0x80111CF8; // type:func
 St06_find_set_flag_243_to_245 = 0x80107DB0; // type:func
+St06_enable_scene_skip_at_frame_2 = 0x8010313C; // type:func

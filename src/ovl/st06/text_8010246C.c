@@ -417,7 +417,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
 }
 
 /* Clears mask 0x80 of state (+0x0A) when f10 (+0x10) is 2. */
-void func_8010313C(StgRec *r) {
+void St06_enable_scene_skip_at_frame_2(StgRec *r) {
     if (r->f10 == 2) {
         r->state = r->state & 0x7F;
     }
