@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_8004AF28` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
+/* Equivalence test of the FUNCTIONAL `Map_probe_trigger_part` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
  * the callee of Actor_action_step). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * through the table D_8008AA24 as the game has it (the indices 0 and 1 func_8004E304, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, all C; 4..7 the asm functions, not
- * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and Map_part_slope_height (C). The asm is read from func_8004AF28.s of the matching
+ * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and Map_part_slope_height (C). The asm is read from Map_probe_trigger_part.s of the matching
  * build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the 8 bytes at the argument are copied to S+0xC0; n = Map_cells_around_point(S+0xC0, 0); then the words S+0x124, 0x128, 0x12C are zeroed (after the call); n == 0
@@ -52,7 +52,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8004AF28(SVECTOR *pos);
+s32 Map_probe_trigger_part(SVECTOR *pos);
 s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
@@ -440,12 +440,12 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp) {
     mret = model(argp, &st);
     memcpy(sc_model, g_scratch + SP_LO, SP_LEN);
     memcpy(g_scratch + SP_LO, sc_in, SP_LEN);
-    ret = func_8004AF28((SVECTOR *)argp);
+    ret = Map_probe_trigger_part((SVECTOR *)argp);
     memcpy(sc_c, g_scratch + SP_LO, SP_LEN);
     d = diff_bytes(sc_c, sc_model, 0, SP_LEN);
     ok = ret == mret && d == NULL;
     if (!ok)
-        fprintf(stderr, "func_8004AF28 %s: result %d model %d; %s differs\n", what, (int)ret, (int)mret, d != NULL ? d : "nothing");
+        fprintf(stderr, "Map_probe_trigger_part %s: result %d model %d; %s differs\n", what, (int)ret, (int)mret, d != NULL ? d : "nothing");
     FT_CHECK(ok);
     FT_CHECK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
     FT_CHECK(memcmp(ps1ram + ARGS, args0, 16) == 0);
@@ -455,7 +455,7 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp) {
     if (fx != NULL) {
         ok = mret == fx->ret && ret == fx->ret && g_scratch[0xFE] == fx->fe;
         if (!ok) {
-            fprintf(stderr, "func_8004AF28 fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret, g_scratch[0xFE],
+            fprintf(stderr, "Map_probe_trigger_part fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret, g_scratch[0xFE],
                     fx->fe);
             fx_fail++;
         }
@@ -652,7 +652,7 @@ static void run_case(void) {
     run_one(NULL, what, pos, put_args(pos, src));
 }
 
-void functest_func_8004AF28(void) {
+void functest_Map_probe_trigger_part(void) {
     int i;
     u32 old_table[8];
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_args[16], old_f;

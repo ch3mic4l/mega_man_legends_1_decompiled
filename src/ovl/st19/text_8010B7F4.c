@@ -990,7 +990,7 @@ void func_8010CB64(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
+/* Starts the selected message D_8008CACC[f0B] (Moji_start_slot_message), controls the player's state until it
  * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
@@ -1004,7 +1004,7 @@ void Stg_message_event_step(StgRec *r) {
         r->state = r->state + 1;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[r->f0B], -1);
         r->state = r->state + 1;
         break;
     case 2:
@@ -1042,14 +1042,14 @@ extern s32 D_8008CE3C;
  * func_8004327C(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
  * Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
- * 0: pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: func_8005382C(0, D_8008CACC[f0B], -1), state++. 2: if !W: if
- * (D_80098A58 & 0xFF) == 0, state++, else state = 0x14. 3: if func_8004327C(-0xA) < 0, func_8005382C(0,
+ * 0: pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: Moji_start_slot_message(0, D_8008CACC[f0B], -1), state++. 2: if !W: if
+ * (D_80098A58 & 0xFF) == 0, state++, else state = 0x14. 3: if func_8004327C(-0xA) < 0, Moji_start_slot_message(0,
  * D_8008CE08, -1), state = 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++. 4: pl f09 = 0x11, pl byte
  * 0x0A = 0, state++. 5: if pl fA7 < 0, f0E = 0x10, state++. 6: if f0E == 0, func_8001A050(0x13E, &f38),
- * f0E = 0x10, state++; else f0E--. 7: if f0E != 0, f0E--; else func_8005382C(0, D_8008CE00, -1), state++.
- * 8: if !W: pl f09 = 0x14, pl byte 0x0A = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38),
+ * f0E = 0x10, state++; else f0E--. 7: if f0E != 0, f0E--; else Moji_start_slot_message(0, D_8008CE00, -1), state++.
+ * 8: if !W: pl f09 = 0x14, pl byte 0x0A = 0, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A050(0x13F, &f38),
  * Player_change_life(pl fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++. 9: if pl fA7 < 0, state++. 10: if !W,
- * func_8005382C(0, D_8008CE3C, -1), pl f09 = 0x13, pl byte 0x0A = 0, state++. 11: if !W and pl fA7 < 0, state = 0x14.
+ * Moji_start_slot_message(0, D_8008CE3C, -1), pl f09 = 0x13, pl byte 0x0A = 0, state++. 11: if !W and pl fA7 < 0, state = 0x14.
  * 20: if !W, state++. 21: if func_8003A13C() == 0, pl f09 = 0, pl byte 0x0A = 0, pl f184 = 0, f08 = 1, f09 = 0,
  * state = 0.
  * After the switch, if pl f09 is 0xB or 0xC: Moji_work_stop_all(), pl f184 = 0, f08 = 1, f09 = 0, state = 0. */
@@ -1063,7 +1063,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         r->state++;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[r->f0B], -1);
         r->state++;
         break;
     case 2:
@@ -1077,7 +1077,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         break;
     case 3:
         if (func_8004327C(-0xA) < 0) {
-            func_8005382C(0, D_8008CE08, -1);
+            Moji_start_slot_message(0, D_8008CE08, -1);
             r->state = 0x14;
         } else {
             Game_zenny_add(-0xA, 0, 0);
@@ -1110,7 +1110,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         if (*(s8 *)&r->f0E != 0) {
             r->f0E = *(s8 *)&r->f0E - 1;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             r->state++;
         }
         break;
@@ -1118,7 +1118,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
             r->f0C |= 1;
@@ -1133,7 +1133,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             r->state++;
@@ -1187,7 +1187,7 @@ extern u16 D_80118280[8];
  * RotMatrixY((f03 & 3) << 10, m), f0B = 0, state++, func_8001A050(0xA4, &f38). 21: fx = func_80031618(); if
  * non-null: kind = 1, f2 = 0xB, f3 = 3, f0E = 0x14, f0C = f0D = 0, f0F = 8, f1C = f38.x + D_80118280[(f03 & 3) * 2],
  * f1E = f38.y - 0xC8, f20 = f38.z, f09 = 4; then rec f0E = 2, state++. 22: if f0E != 0, f0E--; else if f0B < 8,
- * state-- and f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: if !W, state = 0x28.
+ * state-- and f0B++; else f0B = 0, state++. 23: Moji_start_slot_message(0, D_8008CE0C, -1), state++. 24: if !W, state = 0x28.
  * 30: fx = func_80031618(); if non-null: kind = 5, f2 = 0x80, f3 = 0x41, fx f38 = rec f38 with y - 0x64, rec f44 =
  * fx, f00 &= 0xFD, Stg_flags_220_advance() unless f0C has mask 8, func_8001E3F0(1), f0C |= 4, Stg_flag_681_set(f0D, 0), state++.
  * 31: if the signed byte kind of the record at f44 is 0, state = 0x28. 40: if func_8003A13C() == 0: unless f0C has
@@ -1234,7 +1234,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (*(s8 *)&r->f0E != 0) {
             r->f0E = *(s8 *)&r->f0E - 1;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             r->state++;
         }
         break;
@@ -1242,7 +1242,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
             r->state++;
@@ -1261,7 +1261,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 15:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             r->state++;
@@ -1332,7 +1332,7 @@ void Stg_chance_event_step(StgRec *r) {
         }
         break;
     case 23:
-        func_8005382C(0, D_8008CE0C, -1);
+        Moji_start_slot_message(0, D_8008CE0C, -1);
         r->state++;
         break;
     case 24:

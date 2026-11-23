@@ -8,7 +8,7 @@
  *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, Support_step = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F (the halfwords sign-extended).
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
- *   - 2: func_8005382C(0, 0x801E4000, 5); then Support_model_b_anim_request (halfword) = 8 and the byte Support_step (read AFTER the call) counts up.
+ *   - 2: Moji_start_slot_message(0, 0x801E4000, 5); then Support_model_b_anim_request (halfword) = 8 and the byte Support_step (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, Support_step = its low byte + 4.
  *   - 4: Support_roll_menu_talk(). 5: Support_roll_weapons_menu(). 6: Support_roll_item_menu().
  *   - 7: when the unsigned halfword Game_stage is 0xB13, Support_step += 2, else Support_roll_car_menu().

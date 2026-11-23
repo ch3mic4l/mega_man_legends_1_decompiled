@@ -1305,7 +1305,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 /* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
  * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
  * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
- * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/func_8004AF28.c. */
+ * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/Map_probe_trigger_part.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1313,7 +1313,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
  * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs Map_part_slope_height on each of its parts, and a part
  * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
  * Otherwise 0. */
-s32 func_8004AF28(SVECTOR *pos) {
+s32 Map_probe_trigger_part(SVECTOR *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
     typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
@@ -1388,7 +1388,7 @@ s32 func_8004AF28(SVECTOR *pos) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_trigger_part);
 #endif
 
 /* Lists the collision-grid cells under the four corners of the square around the point (vx, vz) of `pos` into the halfword list at
@@ -4759,7 +4759,7 @@ void Moji_work_reset(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). 11 differing lines (m7-swfix23), all one swap: the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Moji_start_slot_message.c (pc_functest). 11 differing lines (m7-swfix23), all one swap: the
  * asm keeps `slot` in s3 and the hoisted 0x40000 in s2, cc1 the other way round. Slot 4's flags and halfword +0xC2 written as Moji_work[4]'s fields
  * (cc1 then builds their address at each access, as the asm does; as the symbols D_800BB9C8 / D_800BBA8A it keeps the address in a saved
  * register), `(u8)entry` for +0xC2 (with `entry & 0xFF` cc1 shares the mask with entry_byte) and `text +` first in the entry's address: 31 lines
@@ -4773,7 +4773,7 @@ extern s32 D_80098824[];
  * still running on the CD side (flag 0x40000 of this slot's record, and for slots other than 4 of slot 4's) is stopped first with
  * Cd_enqueue_2(0, 1, 0); for slots other than 4 slot 4's flags word and D_800BBA8A are reset too. Returns 0 and does nothing while
  * D_80098A58 holds bit 22 or D_80098824 is set, else 1. */
-s32 func_8005382C(s32 slot, u32 text, s32 entry) {
+s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry) {
     MojiSlot *record;
     s32 entry_byte;
 
@@ -4833,12 +4833,12 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_start_slot_message);
 #endif
 
-/* The text request of the stage overlays: func_8005382C for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
+/* The text request of the stage overlays: Moji_start_slot_message for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
 s32 func_80053A08(s32 slot, s32 entry) {
-    return func_8005382C(slot, STAGE_MSG_DATA, (u8)entry);
+    return Moji_start_slot_message(slot, STAGE_MSG_DATA, (u8)entry);
 }
 
 /* Stops all five text windows: each window's flags are cleared and its halfword +0xC2 set to 0xFF; if any window had flag 0x40000 (a text still running on the CD side) it is
@@ -5603,7 +5603,7 @@ s32 Moji_cmd_98_clear_bit27(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn: the text request command [cmd, slot_no, entry]. Starts the message in slot_no (a signed byte) with func_8005382C: with the window's text
+/* A MojiCmdFn: the text request command [cmd, slot_no, entry]. Starts the message in slot_no (a signed byte) with Moji_start_slot_message: with the window's text
  * start (+0x44) set, that text and the entry byte; else the entry-th text of the table D_8008CACC and entry 0xFF (the text itself). The parse position
  * steps by 3. */
 s32 Moji_cmd_99_text_request(MojiSlot *slot) {
@@ -5614,9 +5614,9 @@ s32 Moji_cmd_99_text_request(MojiSlot *slot) {
     u32 text = slot->w44;
     slot->w6C = pos + 3;
     if (text != 0) {
-        func_8005382C((s8)slot_no, text, entry);
+        Moji_start_slot_message((s8)slot_no, text, entry);
     } else {
-        func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
+        Moji_start_slot_message((s8)slot_no, D_8008CACC[entry], 0xFF);
     }
     return 1;
 }
@@ -5907,7 +5907,7 @@ s32 Moji_cmd_AD_choice_toggle(MojiSlot *slot) {
 /* A MojiDrawFn of opcode 0xAD (entry 0xAD of D_8008AAC4): the on/off menu cursor of a message script (the 7-byte sibling of Moji_draw_96_choice_cursor, which it copies in the cursor moves: the pad edge halfword +0xBA and the held word +0xB8 with the repeat
  * counter +0xBC move the cursor byte +0x71 by the targets in the bytes at +2 of the script at the draw position +0x14). The pad edge bits 0x80 and 0x20 (not held, and not on the last entry +0x72 - 1) also set the
  * game variable whose address is entry (byte +3) of D_8008D0D4 to 0 or to 1, with the cue 0x82 when it changes; 0x4000 toggles it (cue 0x82, and clears the edge bit, unless on the last entry).
- * Then it starts the text of the entry through func_8005382C: the byte +4 is the window, the text address the slot's +0x44 (with the entry in the byte at variable + 5 as the index) or, without it, the entry
+ * Then it starts the text of the entry through Moji_start_slot_message: the byte +4 is the window, the text address the slot's +0x44 (with the entry in the byte at variable + 5 as the index) or, without it, the entry
  * D_8008CACC[that byte]; sets the draw byte +7 (0xED, then 0x60), flag bit 0x800000, the cue 0x81 when the cursor moved, and ends with the draw position stepping by 7. */
 void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     s16 old;
@@ -5978,13 +5978,13 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
 
             code = d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5];
             /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
-            func_8005382C(d[4], text, code);
+            Moji_start_slot_message(d[4], text, code);
         } else {
             u8 *d = PS1_P(u8, slot->draw);
 
             text = D_8008CACC[d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5]];
             /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
-            func_8005382C(d[4], text, code);
+            Moji_start_slot_message(d[4], text, code);
         }
         PS1_P(u8, slot->draw)[7] = 0x60;
         slot->w74 = slot->draw + 7;
@@ -6131,16 +6131,16 @@ void Moji_draw_B6_select_list_entry(MojiSlot *slot) {
     if (slot->flags & 0x2000) {
         text = slot->w44;
         if (text != 0) {
-            func_8005382C(PS1_P(u8, slot->draw)[1], text, (PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]) & 0xFF);
+            Moji_start_slot_message(PS1_P(u8, slot->draw)[1], text, (PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]) & 0xFF);
         } else {
-            func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]], 0xFF);
+            Moji_start_slot_message(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]], 0xFF);
         }
     }
     slot->draw += 3;
 }
 
 /* A MojiDrawFn of opcode 0xD6 (draw table slot 0x8008AE1C, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1
- * (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71 as a
+ * (Moji_start_slot_message): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71 as a
  * signed byte] with no entry (0xFF). Steps the draw position by 3. The plain twin of Moji_draw_DE_list_text_request and Moji_draw_E3_scenario_text_request (no list entry added). */
 void Moji_draw_D6_text_request(MojiSlot *slot) {
     u8 *cmd;
@@ -6155,15 +6155,15 @@ void Moji_draw_D6_text_request(MojiSlot *slot) {
         entry = cmd[2]; /* PS1-layout */
         entry += (u8)slot->b71; /* the byte read unsigned in this branch: without the cast 1 differing line (lb) */
         entry &= 0xFF;
-        func_8005382C(num, text, entry);
+        Moji_start_slot_message(num, text, entry);
     } else {
         /* one call per branch (cc1 merges the two), the draw word read again for each byte: a cached pointer takes other registers */
-        func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + slot->b71], 0xFF); /* PS1-layout */
+        Moji_start_slot_message(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + slot->b71], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
 
-/* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of Moji_draw_D6_text_request (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
+/* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of Moji_draw_D6_text_request (START-CROSS path): starts the text of the slot named by the byte at +1 (Moji_start_slot_message) with the
  * index (the byte at +2) plus the answer D_800BE2F8[b71 + D_8009899C]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text D_8008CACC[the sum, the
  * answer as a signed byte] with no entry (0xFF). Steps the draw position by 3. */
 void Moji_draw_DE_list_text_request(MojiSlot *slot) {
@@ -6179,12 +6179,12 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
         entry = cmd[2];
         entry = entry + D_800BE2F8[slot->b71 + D_8009899C];
         entry = entry & 0xFF; /* the entry is a byte: without the mask 3 differing lines, 184 -> 180 B */
-        func_8005382C(num, text, entry);
+        Moji_start_slot_message(num, text, entry);
     } else {
         /* one call per branch (cc1 merges the two): with one shared call the 0xFF load is scheduled ahead of the table load */
         cmd = PS1_P(u8, slot->draw);
         num = cmd[1];
-        func_8005382C(num, D_8008CACC[cmd[2] + ((s8 *)D_800BE2F8)[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
+        Moji_start_slot_message(num, D_8008CACC[cmd[2] + ((s8 *)D_800BE2F8)[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
@@ -6192,7 +6192,7 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
 extern u8 D_800B5604[];
 extern u32 D_8008CAC8[];
 
-/* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
+/* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (Moji_start_slot_message) with the index
  * (the byte at +2) plus the list entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
  * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (one shared call after the if is the other spelling; the twins use this form). */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
@@ -6210,17 +6210,17 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
         entry = entry + D_800B5604[slot->b71 + D_8009899C];
         entry = entry - 1;
         entry = entry & 0xFF; /* the entry is a byte: the plain form drops the mask and the asm with it */
-        func_8005382C(num, text, entry);
+        Moji_start_slot_message(num, text, entry);
     } else {
         cmd = PS1_P(u8, slot->draw);
         num = cmd[1]; /* PS1-layout */
-        func_8005382C(num, D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
+        Moji_start_slot_message(num, D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
 
 /* A MojiDrawFn of opcode 0xE5 (draw table slot 0x8008AE58, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
- * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
+ * starts the text of the slot named by the byte at +1 (Moji_start_slot_message): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
  * else the text D_8008CAC8[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3. */
 void Moji_draw_E5_short_list_text_request(MojiSlot *slot) {
     u8 *cmd;
@@ -6236,10 +6236,10 @@ void Moji_draw_E5_short_list_text_request(MojiSlot *slot) {
         entry = entry + D_800B5600[slot->b71];
         entry = entry - 1;
         entry = entry & 0xFF; /* the entry is a byte: without the mask 3 differing lines, 172 -> 168 B */
-        func_8005382C(num, text, entry);
+        Moji_start_slot_message(num, text, entry);
     } else {
         /* one call per branch (cc1 merges the two), the draw word read again for each byte: a cached pointer or a shared call takes other registers */
-        func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CAC8[PS1_P(u8, slot->draw)[2] + D_800B5600[slot->b71]], 0xFF); /* PS1-layout */
+        Moji_start_slot_message(PS1_P(u8, slot->draw)[1], D_8008CAC8[PS1_P(u8, slot->draw)[2] + D_800B5600[slot->b71]], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
@@ -6270,7 +6270,7 @@ extern u8 D_80098A65[]; /* lui addressing */
 /* Moji draw command 0xB7: the scrolling choice cursor of a menu script, the sibling of Moji_draw_96_choice_cursor (the pad edge halfword +0xBA and the held word +0xB8 with the repeat counter +0xBC move the
  * cursor byte +0x71 by the targets in the script bytes at the draw position), for lists longer than the window: when D_800989A8 is 6 or more, a move of the up / down bits that leaves the cursor
  * where it was steps the offset D_8009899C down / up (cue 0x81) within D_800989A8 - 5, and the arrows are kept up to date with func_80063F28 and Screen_fx_start (0x20003 / 0x20004). The triangle
- * bit 0x1000 (cue 0x83, clears +0xB8 and +0xBA) chooses at once and then starts the text of the entry with func_8005382C (the window D_80098A64, the text at the slot's +0x44 with the entry
+ * bit 0x1000 (cue 0x83, clears +0xB8 and +0xBA) chooses at once and then starts the text of the entry with Moji_start_slot_message (the window D_80098A64, the text at the slot's +0x44 with the entry
  * D_80098A65, else the D_8008CACC entry and 0xFF). Also sets D_80098830 = D_800BE2F8[D_8009899C + the index +0x73] (plus 0x20 with D_80098850), the script byte +5 and the draw byte +3
  * (0xED, then 0x60), and steps the draw position by 3. Form notes: `previous_cursor = (s8)cursor` (`previous_cursor = cursor` folds the cursor compares onto the unextended register: 20 differing lines); the tail's
  * goto is the shape of the two arrow tests. */
@@ -6401,9 +6401,9 @@ none_left:
     slot->draw += 3;
     if (choice_confirmed != 0) {
         if (slot->w44 != 0) {
-            func_8005382C(D_80098A64, slot->w44, D_80098A65[0]);
+            Moji_start_slot_message(D_80098A64, slot->w44, D_80098A65[0]);
         } else {
-            func_8005382C(D_80098A64, D_8008CACC[D_80098A65[0]], 0xFF);
+            Moji_start_slot_message(D_80098A64, D_8008CACC[D_80098A65[0]], 0xFF);
         }
     }
 }
@@ -6543,9 +6543,9 @@ s32 Moji_cmd_B9_request_text_if_choice(MojiSlot *slot) {
     if (*(u8 *)&D_80098A58 == choice) { /* PS1-layout: the low byte of the word */
         text = slot->w44;
         if (text != 0) {
-            func_8005382C((s8)slot_no, text, entry);
+            Moji_start_slot_message((s8)slot_no, text, entry);
         } else {
-            func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
+            Moji_start_slot_message((s8)slot_no, D_8008CACC[entry], 0xFF);
         }
     }
     return 1;
@@ -6585,9 +6585,9 @@ s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
     if (*PS1_P(u8, D_8008D0D4[variable]) == value) {
         text = slot->w44;
         if (text != 0) {
-            func_8005382C((s8)slot_no, text, entry);
+            Moji_start_slot_message((s8)slot_no, text, entry);
         } else {
-            func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
+            Moji_start_slot_message((s8)slot_no, D_8008CACC[entry], 0xFF);
         }
     }
     return 1;
@@ -7718,13 +7718,13 @@ s32 Moji_cmd_E2_answer_branch(MojiSlot *slot) {
             func_8001A008(0x83, 1, 0);
             slot->flags &= 0xFEFFFFFF;
             slot->b79 = slot->b71;
-            func_8005382C(PS1_P(u8, slot->w6C)[3], slot->w44, PS1_P(u8, slot->w6C)[4]);
+            Moji_start_slot_message(PS1_P(u8, slot->w6C)[3], slot->w44, PS1_P(u8, slot->w6C)[4]);
             return 0;
         }
         if (slot->pad.h.hBA & 0x4000) {
             func_8001A008(0x82, 1, 0);
             slot->flags &= 0xFEFFFFFF;
-            func_8005382C(PS1_P(u8, slot->w6C)[1], slot->w44, PS1_P(u8, slot->w6C)[2]);
+            Moji_start_slot_message(PS1_P(u8, slot->w6C)[1], slot->w44, PS1_P(u8, slot->w6C)[2]);
             D_80098A58 |= 0x28000;
             slot->b79 = slot->b71;
         }
@@ -7740,7 +7740,7 @@ extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte 
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B1[0]] << 8. While the
  * counter is above 0 it counts down. Then both screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
  * entry D_800B5604[+0x71 + D_8009899C] with the entry D_800B5600[byte 1 of the answer word D_80098B2C] (then Buster_levels_rebuild, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
- * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with func_8005382C (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0
+ * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with Moji_start_slot_message (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0
  * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
  * The byte is read as byte 1 of the word (`lui`/`lbu` per read, as in the original: an address with an offset stays absolute at -G32, where the scalar
  * byte would be $gp-relative and the unsized `[]` keeps its address in a register; the word itself is $gp-relative, Moji_run_windows).
@@ -7787,8 +7787,8 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
             b = PS1_P(u8, slot->w6C)[4];
             a = PS1_P(u8, slot->w6C)[3];
             slot->sC2 = b;
-            func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
-            func_8005382C(a, text, b);
+            Moji_start_slot_message(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+            Moji_start_slot_message(a, text, b);
             return 0;
         }
         if (D_8009899C != 0 && D_8009899C < D_800989D4) {
@@ -8057,7 +8057,7 @@ s32 Moji_cmd_EB_jump_by_fade_level(MojiSlot *slot) {
 /* Moji command 0xEC marks the selected answer or swaps it with the marked entry. Always returns 0. The first call sets flag 0x1000000, clears 0x8000, sets the delay
  * counter to 5, keeps the cursor byte +0x79 as +0x71 and stores 0xFF in Moji_answer_marked_index (the marked entry; 0xFF = none). Every call clears flag 0x400000. While the counter is above 0 it counts down. Then both
  * screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, keep +0x79 = +0x71, clear flag 0x1000000, start the text of the
- * slot's data (+0x44) with the command's bytes +1 and +2 (func_8005382C) and unmark; bit 0x4000 sounds 0x82 and, with no entry marked, marks the entry at +0x71 + D_8009899C (Moji_answer_marked_index), else swaps that
+ * slot's data (+0x44) with the command's bytes +1 and +2 (Moji_start_slot_message) and unmark; bit 0x4000 sounds 0x82 and, with no entry marked, marks the entry at +0x71 + D_8009899C (Moji_answer_marked_index), else swaps that
  * entry of D_800B5604 with the marked one, calls Buster_levels_rebuild, keeps +0x79 = +0x71 and unmarks. With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0 and
  * below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
  * Equivalence test: src/pc/functest/Moji_cmd_EC_swap_answers.c (kept). */
@@ -8086,7 +8086,7 @@ s32 Moji_cmd_EC_swap_answers(MojiSlot *slot) {
             slot->b79 = slot->b71;
             slot->flags &= 0xFEFFFFFF;
             script = slot->w6C;
-            func_8005382C(PS1_P(u8, script)[1], slot->w44, PS1_P(u8, script)[2]);
+            Moji_start_slot_message(PS1_P(u8, script)[1], slot->w44, PS1_P(u8, script)[2]);
             goto picked;
         }
         if (slot->pad.h.hBA & 0x4000) {
@@ -8732,14 +8732,14 @@ void func_8005C150(s32 text_row, u32 mode, u32 value, s32 window) {
     switch (mode) {
     case 0:
         D_80098830 = value;
-        func_8005382C(window, D_8008CACC[D_8008AF40[text_row] + 1], 0xFF);
+        Moji_start_slot_message(window, D_8008CACC[D_8008AF40[text_row] + 1], 0xFF);
         break;
     case 1:
         D_80098AF4 = value;
-        func_8005382C(window, D_8008CACC[D_8008AF40[text_row] + 2], 0xFF);
+        Moji_start_slot_message(window, D_8008CACC[D_8008AF40[text_row] + 2], 0xFF);
         break;
     case 2:
-        func_8005382C(window, D_8008CACC[D_8008AF40[text_row]], 0xFF);
+        Moji_start_slot_message(window, D_8008CACC[D_8008AF40[text_row]], 0xFF);
         break;
     }
 }
@@ -10364,7 +10364,7 @@ extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read
  * effect. Draw the status strip and select menu state 1. */
 s32 Start_open_menu_screen(u32 *state_word) {
     Moji_work_stop_all();
-    func_8005382C(0, D_8008CB94[0], -1);
+    Moji_start_slot_message(0, D_8008CB94[0], -1);
     Screen_fx_start(0, 0x20006);
     Start_status_strip_draw();
     *state_word = 1;

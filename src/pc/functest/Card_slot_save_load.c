@@ -1,7 +1,7 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
 /* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
- * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers Moji_work_stop_all / func_8005382C, the sound call func_8001A008 (a queue write), the
+ * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers Moji_work_stop_all / Moji_start_slot_message, the sound call func_8001A008 (a queue write), the
  * save-data packer Save_image_build, the checksums Save_image_seal / Save_image_check (their own tests: Save_image_seal.c, Save_image_check.c) and the card layer's
  * present?, save and load on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
@@ -141,12 +141,12 @@ static s32 model(const CfLayer *L) {
         c_step[0]++;
         Moji_work_stop_all();
         if ((s8)W8(4) == 1) {
-            func_8005382C(0, R32(0x8CAEC), -1);
+            Moji_start_slot_message(0, R32(0x8CAEC), -1);
         } else {
-            func_8005382C(0, R32(0x8CB40), -1);
+            Moji_start_slot_message(0, R32(0x8CB40), -1);
         }
-        func_8005382C(1, R32(0x8CAF8 + 4 * (flaw == 2 ? 1u : (u32)ps1ram[A_CHOSEN])), -1);
-        func_8005382C(2, R32(0x8CB20), -1);
+        Moji_start_slot_message(1, R32(0x8CAF8 + 4 * (flaw == 2 ? 1u : (u32)ps1ram[A_CHOSEN])), -1);
+        Moji_start_slot_message(2, R32(0x8CB20), -1);
         W32(0x10) = flaw == 1 ? 0x1Du : 0x1Eu;
         W8(6) = (u8)(W8(6) + 1);
         return 1;
@@ -189,11 +189,11 @@ static s32 model(const CfLayer *L) {
             if (flaw != 7) {
                 native(R32(A_B13 + 4 * 5))[-2] = ps1ram[A_029 + ps1ram[A_SEL]];
             }
-            func_8005382C(2, R32(0x8CB24), -1);
+            Moji_start_slot_message(2, R32(0x8CB24), -1);
             if ((s8)W8(4) == 1) {
-                func_8005382C(3, R32(0x8CB28), -1);
+                Moji_start_slot_message(3, R32(0x8CB28), -1);
             } else {
-                func_8005382C(3, R32(0x8CB4C), -1);
+                Moji_start_slot_message(3, R32(0x8CB4C), -1);
             }
             W8(6) = (u8)(W8(6) + 1);
             sound(flaw == 22 ? 0x81 : 0x82);
@@ -213,11 +213,11 @@ static s32 model(const CfLayer *L) {
             }
             if ((s8)W8(4) == 1) {
                 c_s2go1++;
-                func_8005382C(3, R32(0x8CB2C), -1);
+                Moji_start_slot_message(3, R32(0x8CB2C), -1);
                 W8(6) = (u8)(W8(6) + 1);
             } else {
                 c_s2go2++;
-                func_8005382C(3, R32(0x8CB50), -1);
+                Moji_start_slot_message(3, R32(0x8CB50), -1);
                 W8(6) = flaw == 11 ? 11 : 10;
             }
             W32(0xC) = flaw == 12 ? 0xEu : 0xFu;
@@ -240,7 +240,7 @@ static s32 model(const CfLayer *L) {
         case 1:
             buffers(flaw == 15 ? ps1ram + REC(0) : ring);
             W8(6) = (u8)(W8(6) + 1);
-            func_8005382C(3, R32(0x8CB30), -1);
+            Moji_start_slot_message(3, R32(0x8CB30), -1);
             return 1;
         case 2:
             return leave(flaw == 13 ? 3 : 2);
@@ -249,7 +249,7 @@ static s32 model(const CfLayer *L) {
         case 5:
             return leave(flaw == 14 ? 3 : 4);
         default:
-            func_8005382C(3, R32(0x8CB34), -1);
+            Moji_start_slot_message(3, R32(0x8CB34), -1);
             W8(6) = (u8)(W8(6) + 1);
             return 1;
         }
@@ -284,14 +284,14 @@ static s32 model(const CfLayer *L) {
         switch ((u32)r < 6u ? r : -1) {
         case 1:
             W8(6) = (u8)(W8(6) + 1);
-            func_8005382C(3, R32(0x8CB54), -1);
+            Moji_start_slot_message(3, R32(0x8CB54), -1);
             return 1;
         case 2:
             return leave(2);
         case 5:
             return leave(4);
         default:
-            func_8005382C(3, R32(0x8CB58), -1);
+            Moji_start_slot_message(3, R32(0x8CB58), -1);
             W8(6) = flaw == 17 ? 5 : 4;
             return 1;
         }
@@ -420,7 +420,7 @@ static int sweep(u32 count) {
  * Every situation is an expectation for the 2 MiB: the pre-image (ps1ram as the world left it before the first pass, `pre_ram`) plus explicit deltas written below
  * from the asm and from the formulas of cardscreen.h; both the C run (oc.ram) and the model run (om.ram) must equal it in every byte, with the comparison's own
  * control (ri_control: a stray store outside every delta, at the last byte of RAM and next to each delta, must be rejected). The returns and the work bytes are
- * checked as well. What the deltas cannot come from the C under test: the text slots (ri_started, from func_8005382C's asm), the sound entry (func_8001A008, written
+ * checked as well. What the deltas cannot come from the C under test: the text slots (ri_started, from Moji_start_slot_message's asm), the sound entry (func_8001A008, written
  * out), the buffers (rows of the table by formula), the saved image (see exp_packed and the literal images below). */
 #define TXT_BASE (PS1_KSEG0_BASE + 0x10A000u) /* put_screen_data: the text words are TXT_BASE + 2 * their address */
 #define TXTW(a) (TXT_BASE + 2u * (a))

@@ -3,7 +3,7 @@
  * `build/pc/fncov/default.json`). The asm is read from Actor_action_step.s of the matching build's split. R is the record at a fixed address in `ps1ram`:
  *
  *   - R+0x2C..0x43 = R+0x14..0x2B (8 bytes, then 4 words) and R+0x5C..0x63 = R+0x54..0x5B; then loaded together: R+0xAC, halfword R+0x6E, R+0x74, R+0xBD,
- *     R+0x76 and stored R+0xAD, R+0xB2, R+0x75, R+0x77, R+0xBD (bit 3 cleared); func_8004AF28(R+0x14) (the collision probe, real);
+ *     R+0x76 and stored R+0xAD, R+0xB2, R+0x75, R+0x77, R+0xBD (bit 3 cleared); Map_probe_trigger_part(R+0x14) (the collision probe, real);
  *   - a nonzero answer: R+9 = 0xA, R+0xA = 0, R+0xB = the low byte; a zero answer with the 24 bits at R+8..0xA (bytes 9, 0xA) equal to 0xA00: R+0xA = 1;
  *   - R+0x449 (signed byte) zero: R+0x110 (signed) zero: R+6 |= 3 then Player_hit_react(R) (asm); positive: R+0x111 is decremented and stored; negative result:
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
@@ -62,7 +62,7 @@
 #include <unistd.h>
 
 void Actor_action_step(u8 *rec);
-s32 func_8004AF28(SVECTOR *pos);
+s32 Map_probe_trigger_part(SVECTOR *pos);
 s32 func_8004B414(u8 *rec);
 void Actor_anim_request(void *, u8, s16, u8);
 void func_80051BAC(u8 *rec);
@@ -337,7 +337,7 @@ static void model(u8 *r, Stat *st) {
     r[0x75] = (u8)a2; /* PS1-layout */
     r[0x77] = (u8)a3; /* PS1-layout */
     r[0xBD] = (u8)v0; /* PS1-layout */ /* the delay slot of the call */
-    v0 = (u32)func_8004AF28((SVECTOR *)(r + 0x14)); /* PS1-layout */
+    v0 = (u32)Map_probe_trigger_part((SVECTOR *)(r + 0x14)); /* PS1-layout */
     a0 = v0;
     if (a0 != 0) {
         r[9] = 0xA; /* PS1-layout */

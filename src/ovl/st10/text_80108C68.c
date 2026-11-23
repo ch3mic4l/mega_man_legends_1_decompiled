@@ -1829,7 +1829,7 @@ void func_8010C05C(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
+/* Starts the selected message D_8008CACC[f0B] (Moji_start_slot_message), controls the player's state until it
  * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
@@ -1843,7 +1843,7 @@ void Stg_message_event_step(StgRec *obj) {
         obj->state = obj->state + 1;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
         obj->state = obj->state + 1;
         break;
     case 2:

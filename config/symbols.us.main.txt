@@ -1074,3 +1074,5 @@ Memory_range_zero = 0x800177CC; // type:func
 Map_clip_octagon = 0x8004F150; // type:func
 Actor_try_ledge_step = 0x80040818; // type:func
 Actor_action_aim_target = 0x8003EEC0; // type:func
+Map_probe_trigger_part = 0x8004AF28; // type:func
+Moji_start_slot_message = 0x8005382C; // type:func

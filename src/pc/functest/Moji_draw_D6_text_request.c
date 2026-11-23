@@ -4,10 +4,10 @@
  *
  *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 (unsigned); entry = (pos[2] + that) & 0xFF; num = pos[1]; text = the word +0x44;
  *     else: pos = the word +0x14; the byte +0x71 as a SIGNED byte; num = pos[1]; text = the word D_8008CACC[pos[2] + that] (a 32-bit word table, the index may be negative or above 255); entry = 0xFF;
- *   - func_8005382C(num, text, entry), the text starter: num the unsigned byte, text and entry as computed;
+ *   - Moji_start_slot_message(num, text, entry), the text starter: num the unsigned byte, text and entry as computed;
  *   - then the word +0x14 is read AGAIN (the call may have moved it) and stored + 3.
  *
- * func_8005382C is the **recording double** here (wraps.c: a FUNCTEST_DOUBLES entry, the generic hook ft_gen_hook with the kind FTG_5382C): it logs (num, text, entry), takes a snapshot of the whole
+ * Moji_start_slot_message is the **recording double** here (wraps.c: a FUNCTEST_DOUBLES entry, the generic hook ft_gen_hook with the kind FTG_5382C): it logs (num, text, entry), takes a snapshot of the whole
  * RAM and scratchpad (model run) or compares with it (C run) so that a store before the call or a different argument is seen, and **changes what the asm reads afterwards**: it moves the slot's
  * +0x14 word to a scripted value (a C that kept the draw position over the call would store the old position + 3).
  *

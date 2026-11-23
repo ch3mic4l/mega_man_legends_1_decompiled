@@ -7872,7 +7872,7 @@ void func_80127F1C(StgRec *obj) {
 
 extern s32 D_8008CACC[];
 
-/* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: func_8005382C(0, D_8008CACC[f0B], -1) and advances.
+/* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: Moji_start_slot_message(0, D_8008CACC[f0B], -1) and advances.
  * 2: advances once the mask 0x08000000 of D_80098A58 is clear. 3: when func_8003A13C() returns 0 clears the player's f184, f09 and byte +0xA, sets f08 to 1,
  * f09 to 0 and the state to 0. After the switch, if the player's f09 is 0xB or 0xC it calls Moji_work_stop_all, clears the player's f184 and sets f08 to 1, f09 to 0 and the state to 0. */
 void Stg_message_event_step(StgRec *obj) {
@@ -7885,7 +7885,7 @@ void Stg_message_event_step(StgRec *obj) {
         obj->state = obj->state + 1;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
         obj->state = obj->state + 1;
         break;
     case 2:
@@ -7933,7 +7933,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         obj->state++;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
         obj->state++;
         break;
     case 2:
@@ -7948,7 +7948,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 3:
         if (func_8004327C(-0xA) < 0) {
-            func_8005382C(0, D_8008CE08, -1);
+            Moji_start_slot_message(0, D_8008CE08, -1);
             obj->state = 0x14;
         } else {
             Game_zenny_add(-0xA, 0, 0);
@@ -7980,7 +7980,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if (*(s8 *)&obj->f0E != 0) {
             obj->f0E = *(s8 *)&obj->f0E - 1;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             obj->state++;
         }
         break;
@@ -7988,7 +7988,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
             obj->f0C |= 1;
@@ -8003,7 +8003,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             obj->state++;
@@ -8089,7 +8089,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if ((s8)obj->f0E != 0) {
             obj->f0E--;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             obj->state++;
         }
         break;
@@ -8097,7 +8097,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
             obj->state++;
@@ -8116,7 +8116,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 15:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             obj->state++;
@@ -8183,7 +8183,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 23:
-        func_8005382C(0, D_8008CE0C, -1);
+        Moji_start_slot_message(0, D_8008CE0C, -1);
         obj->state++;
         break;
     case 24:

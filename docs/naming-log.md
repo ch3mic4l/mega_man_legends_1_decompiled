@@ -10097,3 +10097,10 @@ m7-stgapply5 r1, decomp m7-mainname13 r1 / m7-mainname13fix r1; lane3 m7-stgappl
   the orchestrator's answer to fnname10's question: each line reads or builds the PS1 image of the actor record, its box table at
   +0x78, the asm's stack frame or the scratchpad). No hunk lies in a live-claimed function (the `wraps.c` hunks are the
   `Actor_action_aim_target` hook lines; lane6 m7-stgapply4fix r1 edits other wrap lines). Branchclash OK on every open branch.
+- `func_8004AF28` -> `Map_probe_trigger_part`, `func_8005382C` -> `Moji_start_slot_message` (`src/main/game_800485E4.c`): the
+  8 functest byte-view lines of the first (scratchpad image and the 8-byte point argument) and the two `d[4]` caller lines of the
+  second (the slot's draw record: +3 the variable, +4 the window, +5 the entries) tagged first (b8c995fc18). The
+  `Moji_start_slot_message` callers in main (`game.c`, `game_800485E4.c`, `game_8005ECE0.c`, `game_8006259C.c`,
+  `game_80064060.c`) and in 19 overlay files lie in functions no live row claims (the live main rows list 80012ECC, 80011C90,
+  80053158, 8004E304, 80064060, 800629F0, 80062B04, 80062CF0, 80062118 in those files; the one address match, st10
+  `text_8010C1E8.c`, is stgapply8's file name, its claimed function 8010DC1C). Branchclash OK on every open branch.

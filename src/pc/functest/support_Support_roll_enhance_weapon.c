@@ -11,15 +11,15 @@
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
  *     D_801DC292, D_801DC290 = 0; Support_build_weapon_list(); D_801DC212 = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
  *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
- *     func_8005C24C(Support_menu_selection as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
- *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, Support_list_answer = 0,
+ *     func_8005C24C(Support_menu_selection as a word), Moji_start_slot_message(0, 0x801E4000, 0x83), Moji_start_slot_message(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
+ *   - 4: Moji_start_slot_message(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER the calls): 1: Moji_start_slot_message(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, Support_list_answer = 0,
  *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: Support_sub_step_2 = 0xA, Support_list_answer = 0; else nothing.
  *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER): 1: Support_list_answer = 0, Support_sub_step_2 = 6, func_80053AA4(1); 2: func_8005C24C(Support_menu_selection), the two texts of
  *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, Support_list_answer = 0, Support_sub_step_2 = 4; 3: Support_list_answer = 0, Support_sub_step_2 = 7, func_80053AA4(1); else nothing.
- *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, D_801DC2A4 = 1.
+ *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else Moji_start_slot_message(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, D_801DC2A4 = 1.
  *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else Support_sub_step_2 = 8.
  *   - 8: the byte at D_800B56A4 + (D_801DC0C8[Support_menu_selection] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
- *     Support_weapon_list_frame_2(); Player_refill_selected_weapon(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); Support_sub_step_2 (read AFTER the calls) counts up.
+ *     Support_weapon_list_frame_2(); Player_refill_selected_weapon(); Moji_start_slot_message(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); Support_sub_step_2 (read AFTER the calls) counts up.
  *   - 12: the WORD Support_state_block = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image

@@ -450,12 +450,12 @@ typedef void RecFn(u8 *rec);
 /* Each entry is a PS1 code address indexed by the current action byte (+9).
  * Actor_action_step reads the action again after the first handler returns. */
 extern u32 Actor_action_first_handlers[], Actor_action_second_handlers[];
-s32 func_8004AF28(SVECTOR *pos);
+s32 Map_probe_trigger_part(SVECTOR *pos);
 void Player_hit_react(u8 *rec);
 void func_80051BAC(u8 *rec);
 
 /* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
- * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
+ * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test Map_probe_trigger_part on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers Actor_action_first_handlers[+9] and then
@@ -478,7 +478,7 @@ void Actor_action_step(u8 *rec) {
     rec[0x75] = rec[0x74];
     rec[0x77] = rec[0x76];
     rec[0xBD] &= 0xF7;
-    result = func_8004AF28((SVECTOR *)(rec + 0x14));
+    result = Map_probe_trigger_part((SVECTOR *)(rec + 0x14));
     if (result != 0) {
         /* PS1-layout: the record's raw byte offsets */
         rec[9] = 0xA;
