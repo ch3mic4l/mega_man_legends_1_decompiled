@@ -868,7 +868,7 @@ extern u32 D_80118258[];
 
 /* func_80051B68(rec, 7, 0, 0), calls D_80118258[f08](rec), then copies f38 with y lowered by 0x50 and
  * calls func_800341BC(&copy, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80). f48 = 0. */
-void func_8010C890(ObjHdr *h) {
+void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgPos p;
 

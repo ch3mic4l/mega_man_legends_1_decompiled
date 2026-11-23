@@ -211,3 +211,4 @@ Stg_puff_emit_short = 0x80110DB0; // type:func
 Stg_puff_particle_burst = 0x8011154C; // type:func
 Stg_puff_particle_fast = 0x80111370; // type:func
 Stg_walker_wake_when_near = 0x80108C68; // type:func
+Stg_step_and_queue_near_entry = 0x8010D1A0; // type:func

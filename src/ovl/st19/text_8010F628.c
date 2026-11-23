@@ -253,7 +253,7 @@ void func_8010C880(StgRec *arg0);
 void func_8010C888(StgRec *arg0);
 extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8010C890(ObjHdr *h);
+void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80118264[];
 void func_8010CB64(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);

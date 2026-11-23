@@ -1712,7 +1712,7 @@ void func_8010BD80(StgRec *unused) {}
 extern u32 D_80114914[];
 
 /* func_80051B68(obj, 7, 0, 0); calls D_80114914[f08](obj); p = f38 with y - 0x50; func_800341BC(&p, 0x64, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); then the word at 0x48 = 0. */
-void func_8010BD88(ObjHdr *h) {
+void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgPos p;
 
