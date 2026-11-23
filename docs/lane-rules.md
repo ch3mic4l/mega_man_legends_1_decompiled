@@ -53,14 +53,16 @@ changed" means this rule.
 
 **Naming tasks: preflight (retro 2026-11-21; one release rule since m7-claimevid1fix).** The "Stale claims" rule above is the only
 release rule, and `tools/namepreflight.py --evidence` applies it: at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip>
---evidence --task <your Servbot id>` (add `--late <your Step 0 merge sha> --base <the same sha>` in a fix round that relies on clause (iii): your BASE,
-the first master merge since the task started; a later master merge never counts, and `--late` without `--base` exits 2) for your range,
-table and last line, instead of hand-written evidence; a `LIVE` row is a deferral. Also paste the plain run `.venv/bin/python
+--evidence --task <your Servbot id>` for your range, table and last line, instead of hand-written evidence. By default (`--rule 23`) each
+row's verdict is `historical` (done with no open fix round, or absent from Servbot: does not block), `own-lane` or `LIVE` (queued or
+running now, or reviewed CHANGES and not yet merged; an unreadable Servbot is LIVE): a `LIVE` row is a deferral. A fix round that relies
+on clause (iii) runs the base rule instead: `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <your Servbot id>
+--rule base --late <your Step 0 merge sha> --base <the same sha>` (your BASE, the first master merge since the task started; a later
+master merge never counts; `--late` or `--base` without `--rule base`, and `--late` without `--base`, exit 2). Also paste the plain run `.venv/bin/python
 tools/namepreflight.py BASE..<tip> --skipped <your report>` (its table, skipped-file list and last line), which `tools/reportlint.py`
 checks: it lists the claim rows by the claims table alone, so its `UNRELEASED` rows are the ones the `--evidence` verdict decides
-(a `released`, `own-lane`, `pre-log` or `late-release` verdict for the same row clears it; a `LIVE` one is a deferral).
-Since m7-harden3 `--evidence` applies ruling 23 by default (`historical`, `own-lane` or `LIVE`; still advisory, ruling 22);
-`--rule base` gives the base rule's verdicts above, and clause (iii)'s `--late --base` needs it.
+(under `--rule 23` a `historical` or `own-lane` verdict for the same row clears it; under `--rule base` a `released`, `own-lane`,
+`pre-log` or `late-release` one; a `LIVE` one is a deferral). The `--evidence` verdicts stay advisory (ruling 22).
 
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in
