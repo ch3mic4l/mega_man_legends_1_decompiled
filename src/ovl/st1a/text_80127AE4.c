@@ -264,7 +264,7 @@ void func_8012800C(StgRec *record) {
 /* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
  * as s16, f38.y, f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the
  * word at +0x44 of rec = the address of the new record. */
-void func_8012806C(StgRec *rec) {
+void MainGate_spawn_kind_37_variant_1_partner(StgRec *rec) {
     StgRec *new_rec;
     u32 z;
 
@@ -285,7 +285,7 @@ void func_8012806C(StgRec *rec) {
 /* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
  * f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the word at +0x44
  * of rec = the address of the new record. */
-void func_801280DC(StgRec *rec) {
+void MainGate_spawn_kind_37_variant_3_partner(StgRec *rec) {
     StgRec *new_rec;
     u32 z;
 
@@ -1137,7 +1137,7 @@ void func_80129A24(StgFx *hdr) {
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls MainGate_place_camera_offset_sprite(rec). */
-void func_80129A60(StgRec *h) {
+void MainGate_init_camera_offset_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
     func_80036294(*(s8 *)&fx->f0C);

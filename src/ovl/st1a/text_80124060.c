@@ -1173,7 +1173,7 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
 
     sub = &record->f48;
     PS1_FN(StgFnArgs, D_801335C0[record->f08])(record, D_800C4C48, sub);
-    func_8012642C(record, sub);
+    MainGate_apply_effect_yaw(record, sub);
 }
 
 /* Initializes the kind 0x31 effect's graphics, colour and phase.
@@ -1244,7 +1244,7 @@ void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, vo
 /* Builds the object's rotation matrix at +0x18 (identity scaled by 0x1000 on every axis,
  * i.e. unscaled), then turns it about Y by the signed byte f0C << 6. Called by
  * MainGate_step_kind_31_vertical_effect after the state handler; the second parameter is not used. */
-void func_8012642C(void *h, void *unused) {
+void MainGate_apply_effect_yaw(void *h, void *unused) {
     StgRec *rec = (StgRec *)h;
     MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
     VECTOR scale;
@@ -1685,7 +1685,7 @@ void func_801272A4(StgFx *h) {
 /* State handler of a stage object (indexed by f09 through a table; caller not visible
  * in C): state 0 waits for D_800C4C51 == 0x21 and D_800C4C58 == 0, then advances f09;
  * state 1 counts the signed byte f0E down and advances f09 when it hits 0; state 2 idles. */
-void func_801272F8(StgFx *h) {
+void MainGate_wait_finale_cue_21_countdown(StgFx *h) {
     switch (((StgRec *)h)->f09) {
     case 0:
         if (D_800C4C51 == 0x21 && D_800C4C58 == 0) {
@@ -1868,14 +1868,14 @@ void func_80127814(StgRec *h) {
     PS1_FN(StgFxFn, D_80133678[fx->f3])(fx);
 }
 
-/* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; func_8012806C(rec). */
+/* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
 void func_80127850(StgFx *h) {
     StgRec *record = (StgRec *)h;
     STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
     func_8012800C(record);
     record->f0C = 0;
     record->f0D = 0;
-    func_8012806C(record);
+    MainGate_spawn_kind_37_variant_1_partner(record);
 }
 
 /* func_8012800C(rec); f0C = 1; f0D = 1. */
@@ -1905,7 +1905,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f02 = 0x37;
     record->f03 = 2;
     record->f40 = 0x2808080;
-    func_801280DC(record);
+    MainGate_spawn_kind_37_variant_3_partner(record);
     slot = 0;
     do {
         particle = (StgFx *)func_80031618();

@@ -9578,3 +9578,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1a 0x80102FEC` | `MainGate_arena_cue_0A_step_linked_effect` | func | m7-stgsingle2 r1 (docs/naming.md:1313) |
 | `st1a 0x80125438` | `MainGate_apply_actor_scale_and_rotation` | func | m7-stgsingle2 r1 (docs/naming.md:1275) |
 | `st1a 0x8012814C` | `MainGate_init_effect_matrix` | func | m7-stgsingle2 r1 (docs/naming.md:1273) |
+| `st1a 0x801272F8` | `MainGate_wait_finale_cue_21_countdown` | func | m7-stgsingle2 r1 (docs/naming.md:1277) |
+| `st1a 0x8012642C` | `MainGate_apply_effect_yaw` | func | m7-stgsingle2 r1 (docs/naming.md:1276) |
+| `st1a 0x80129A60` | `MainGate_init_camera_offset_sprite` | func | m7-stgsingle26 r1 (docs/naming.md:7382) |
+| `st1a 0x8012806C` | `MainGate_spawn_kind_37_variant_1_partner` | func | m7-stgsingle26 r1 (docs/naming.md:7379) |
+| `st1a 0x801280DC` | `MainGate_spawn_kind_37_variant_3_partner` | func | m7-stgsingle26 r1 (docs/naming.md:7380) |
