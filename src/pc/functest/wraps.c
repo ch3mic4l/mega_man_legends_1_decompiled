@@ -739,9 +739,9 @@ FTG_D(FTG_ST05_D6F8, st05__St05_step_actor_response_transition, (StgRec * a), (a
 FTG_V(FTG_3354C, Actor_reset_13_joint_scales, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST09_E33C, st09__Stg_actor_hop_wall_stop, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST09_E360, st09__Stg_actor_airborne_move, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST09_E360, st09__func_8010E360, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_E564, st1a__Stg_actor_hop_wall_stop, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST1A_E588, st1a__Stg_actor_airborne_move, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_E588, st1a__func_8010E588, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__func_80105F2C, (s8 a), (a), a, 0, 0)
 
@@ -2810,7 +2810,7 @@ FTG_D(FTG_ST1A_44A0, st1a__func_801144A0, (void *a, void *b, s32 c), (a,b,c), a,
 
 FTG_D(FTG_ST1A_44C8, st1a__func_801144C8, (void *a, void *b), (a,b), a,b,0)
 
-FTG_D(FTG_ST1A_7820, st1a__Stg_actor_start_spark_attack, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST1A_7820, st1a__func_80117820, (StgRec *a), (a), a,0,0)
 
 FTG_D(FTG_ST1A_7868, st1a__Stg_actor_start_charge, (StgRec *a), (a), a,0,0)
 
@@ -2918,7 +2918,7 @@ FTG_D(FTG_ST13_1B28, st13__func_80101B28, (StgRec *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST13_1BF8, st13__func_80101BF8, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST13_1C4C, st13__Stg_actor_start_spark_attack, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST13_1C4C, st13__func_80101C4C, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST13_1C94, st13__Stg_actor_start_charge, (StgRec *a), (a), a, 0, 0)
 

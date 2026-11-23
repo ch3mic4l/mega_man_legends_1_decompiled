@@ -1983,8 +1983,8 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
     }
 }
 
-void Stg_actor_airborne_move(StgRec *arg0);
-/* Sound 0x197 at pos; temp = func_80031F84 (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, Stg_actor_airborne_move. */
+void func_8010E360(StgRec *arg0);
+/* Sound 0x197 at pos; temp = func_80031F84 (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, func_8010E360. */
 void func_8010DA68(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *posp;
@@ -2001,7 +2001,7 @@ void func_8010DA68(void *arg) {
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    Stg_actor_airborne_move(rec);
+    func_8010E360(rec);
 }
 
 /* The word at f368 = 0; the position at +0x360 = pos; f362 -= 0x50; func_800341BC (+0x360, 0x50, 0, 0x8000, f01, +0x368, the word at f378 | 0x04080000, 0x800000, 0). */
@@ -2053,15 +2053,15 @@ void Stg_actor_try_start_chase(StgRec *r) {
     }
 }
 
-void Stg_actor_start_walk(StgRec *arg0);
-/* f37C counts down; at 0 Stg_actor_start_walk, otherwise Stg_actor_try_start_chase. */
+void func_8010E3D0(StgRec *arg0);
+/* f37C counts down; at 0 func_8010E3D0, otherwise Stg_actor_try_start_chase. */
 void Stg_actor_idle_wait(StgRec *r) {
     u16 timer;
 
     timer = r->f37C - 1;
     r->f37C = timer;
     if (!(timer & 0xFFFF)) {
-        Stg_actor_start_walk(r);
+        func_8010E3D0(r);
         return;
     }
     Stg_actor_try_start_chase(r);
@@ -2087,7 +2087,7 @@ void Stg_actor_walk_step(StgRec *r) {
     Stg_actor_try_start_chase(r);
 }
 
-/* goal = the halfword at +0x384. When f56 == goal: Stg_actor_start_walk, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then Stg_actor_try_start_chase. */
+/* goal = the halfword at +0x384. When f56 == goal: func_8010E3D0, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then Stg_actor_try_start_chase. */
 void Stg_actor_turn_to_heading(StgRec *r) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
@@ -2096,7 +2096,7 @@ void Stg_actor_turn_to_heading(StgRec *r) {
     cur = r->f56;
     goal = *(s16 *)((u8 *)r + 0x384); /* PS1-layout */
     if (cur == goal) {
-        Stg_actor_start_walk(r);
+        func_8010E3D0(r);
         return;
     }
     if (goal >= cur) {
@@ -2231,7 +2231,7 @@ void Stg_actor_dash_recover_wait(StgRec *r) {
     }
 }
 
-/* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 Stg_actor_start_walk, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
+/* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 func_8010E3D0, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
 void func_8010E168(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 timer; /* u16 kept: u32 or s32 each give 8 differing lines, 160 -> 156 B */
@@ -2242,7 +2242,7 @@ void func_8010E168(StgRec *r) {
     timer = r->f382 - 1;
     r->f382 = timer;
     if (timer == 0) {
-        Stg_actor_start_walk(r);
+        func_8010E3D0(r);
         return;
     }
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x80)) & 0xFFF;
@@ -2263,7 +2263,7 @@ void func_8010E208(StgRec *r) {
 
 void Stg_actor_hop_wall_stop(StgRec *arg0);
 
-/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then Stg_actor_airborne_move.
+/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
  * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 /* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E248(StgRec *r) {
@@ -2284,10 +2284,10 @@ void func_8010E248(StgRec *r) {
         } while (0);
         r->state += 1;
     }
-    Stg_actor_airborne_move(r);
+    func_8010E360(r);
 }
 
-/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, Stg_actor_airborne_move. */
+/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
 void Stg_actor_hit_hop_land(StgRec *r) {
     Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
@@ -2300,7 +2300,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
         func_8010E3FC(r);
         return;
     }
-    Stg_actor_airborne_move(r);
+    func_8010E360(r);
 }
 
 /* When the word at +0x35C has mask 1: f44 = 0, f48 = 0. */
@@ -2312,7 +2312,7 @@ void Stg_actor_hop_wall_stop(StgRec *r) {
 }
 
 /* f74 = 1; func_8002FEA4 (record, f44, f46, f48); f46 += f4E. */
-void Stg_actor_airborne_move(StgRec *r) {
+void func_8010E360(StgRec *r) {
     r->f74 = 1;
     func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
     r->f46 = (u16) r->f46 + (u16) r->f4E;
@@ -2330,7 +2330,7 @@ void Stg_actor_enter_idle(StgRec *r) {
 }
 
 /* fAC = 1, f44 = 0x18, f46 = 0, f4E = 0, f37E = 0x40, f09 = 1, state = 0. */
-void Stg_actor_start_walk(StgRec *r) {
+void func_8010E3D0(StgRec *r) {
     r->fAC = 1;
     r->f44 = 0x18;
     r->f46 = 0;

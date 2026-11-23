@@ -2044,10 +2044,10 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
     }
 }
 
-void Stg_actor_airborne_move(StgRec *);
+void func_8010C4B4(StgRec *);
 /* func_8001A050(0x197, &pos); v = func_80031F84(&pos, arg + 0x370, f56, 0); f56 = (v + 0x800)
  * & 0xFFF when the upper halfword of v is nonzero, else (s16)v. Then f44 = 0x80, f46 = -0x280,
- * f4E = 0x40 and Stg_actor_airborne_move(rec). */
+ * f4E = 0x40 and func_8010C4B4(rec). */
 void func_8010BBBC(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *at;
@@ -2064,7 +2064,7 @@ void func_8010BBBC(void *arg) {
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    Stg_actor_airborne_move(rec);
+    func_8010C4B4(rec);
 }
 
 
@@ -2123,9 +2123,9 @@ void Stg_actor_try_start_chase(StgRec *rec) {
     }
 }
 
-void Stg_actor_start_walk(StgRec *arg0);
+void func_8010C524(StgRec *arg0);
 
-/* f37C -= 1 (halfword); when it is then 0, Stg_actor_start_walk(rec) and return; otherwise
+/* f37C -= 1 (halfword); when it is then 0, func_8010C524(rec) and return; otherwise
  * Stg_actor_try_start_chase(rec). */
 void Stg_actor_idle_wait(StgRec *rec) {
     u16 remaining;
@@ -2133,7 +2133,7 @@ void Stg_actor_idle_wait(StgRec *rec) {
     remaining = rec->f37C - 1;
     rec->f37C = remaining;
     if (!(remaining & 0xFFFF)) {
-        Stg_actor_start_walk(rec);
+        func_8010C524(rec);
         return;
     }
     Stg_actor_try_start_chase(rec);
@@ -2161,7 +2161,7 @@ void Stg_actor_walk_step(StgRec *rec) {
     Stg_actor_try_start_chase(rec);
 }
 
-/* cur = f56, goal = the halfword at +0x384. When they are equal: Stg_actor_start_walk(rec) and
+/* cur = f56, goal = the halfword at +0x384. When they are equal: func_8010C524(rec) and
  * return. Otherwise f56 = cur + 0x10 when goal >= cur, else cur - 0x10; f56 &= 0xFFF;
  * Stg_actor_try_start_chase(rec). */
 void Stg_actor_turn_to_heading(StgRec *rec) {
@@ -2172,7 +2172,7 @@ void Stg_actor_turn_to_heading(StgRec *rec) {
     cur = rec->f56;
     goal = *(s16 *)((u8 *)rec + 0x384); /* PS1-layout */
     if (cur == goal) {
-        Stg_actor_start_walk(rec);
+        func_8010C524(rec);
         return;
     }
     if (goal >= cur) {
@@ -2315,7 +2315,7 @@ void Stg_actor_dash_recover_wait(StgRec *rec) {
 }
 
 /* pl = Player_work (D_800B51B0). When mask 0x05 of the word at +0x35C is set: f44 = 0. f382 -=
- * 1 (halfword); when it reaches 0, Stg_actor_start_walk(rec) and return. Otherwise f56 = (f56 +
+ * 1 (halfword); when it reaches 0, func_8010C524(rec) and return. Otherwise f56 = (f56 +
  * func_80031BEC(&pos, &pl->pos, f56, 0x80)) & 0xFFF and func_8002FEA4(rec, f44, f46, f48). */
 void func_8010C2BC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2327,7 +2327,7 @@ void func_8010C2BC(StgRec *rec) {
     left = rec->f382 - 1;
     rec->f382 = left;
     if (left == 0) {
-        Stg_actor_start_walk(rec);
+        func_8010C524(rec);
         return;
     }
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80)) & 0xFFF;
@@ -2364,11 +2364,11 @@ void func_8010C39C(StgRec *rec) {
             rec->state++;
         } while (0);
     }
-    Stg_actor_airborne_move(rec);
+    func_8010C4B4(rec);
 }
 
 /* Stg_actor_hop_wall_stop(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
- * and return; otherwise func_8010C550(rec) and return. When f74 != 0: Stg_actor_airborne_move(rec). */
+ * and return; otherwise func_8010C550(rec) and return. When f74 != 0: func_8010C4B4(rec). */
 void Stg_actor_hit_hop_land(StgRec *rec) {
     Stg_actor_hop_wall_stop(rec);
     if ((s8) rec->f74 == 0) {
@@ -2381,7 +2381,7 @@ void Stg_actor_hit_hop_land(StgRec *rec) {
         func_8010C550(rec);
         return;
     }
-    Stg_actor_airborne_move(rec);
+    func_8010C4B4(rec);
 }
 
 /* When mask 0x01 of the word at +0x35C is set: f44 = 0 and f48 = 0. */
@@ -2394,7 +2394,7 @@ void Stg_actor_hop_wall_stop(StgRec *rec) {
 
 
 /* f74 = 1; func_8002FEA4(rec, f44, f46, f48); f46 = (u16)f46 + (u16)f4E. */
-void Stg_actor_airborne_move(StgRec *rec) {
+void func_8010C4B4(StgRec *rec) {
     rec->f74 = 1;
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
@@ -2413,7 +2413,7 @@ void Stg_actor_enter_idle(StgRec *rec) {
 }
 
 /* fAC = 1, f44 = 0x18, f46 = 0, f4E = 0, f37E = 0x40, f09 = 1, state = 0. */
-void Stg_actor_start_walk(StgRec *rec) {
+void func_8010C524(StgRec *rec) {
     rec->fAC = 1;
     rec->f44 = 0x18;
     rec->f46 = 0;

@@ -247,7 +247,7 @@ void func_80108DA4(StgRec *evt) {
 }
 
 /* f22 = (the halfword at scratchpad 0x2 << 3) & 0x60. */
-void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
+void func_80109034(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     t = t << 3;
     fx->f22 = t & 0x60;

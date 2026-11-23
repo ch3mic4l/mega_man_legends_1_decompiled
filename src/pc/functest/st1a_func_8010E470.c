@@ -3,7 +3,7 @@
  * build's split, 128 bytes), in order, s0 = the record:
  *   - Stg_actor_hop_wall_stop(rec); v0 = lb 0x74(s0); if v0 != 0 skip to the last call;
  *   - halfword 0x44 = 0x40; halfword 0x46 = (lbu 9(s0) == 6) ? -0xE0 : -0xA0; halfword 0x4E = 0x20; byte 0xA = lbu 0xA(s0) + 1;
- *   - Stg_actor_airborne_move(rec).
+ *   - func_8010E588(rec).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram; the two callees are C in the same translation unit, so they are FUNCTEST_OVL_DOUBLES entries (strong FTG_D doubles in wraps.c that reach the generic
  * hook, installed only inside the test); each logs one record (callee, the record's RAM offset, a snapshot of the record at the call) and changes nothing.
@@ -27,7 +27,7 @@
 
 void st1a__func_8010E470(StgRec *arg0);
 void st1a__Stg_actor_hop_wall_stop(StgRec *arg0);
-void st1a__Stg_actor_airborne_move(StgRec *arg0);
+void st1a__func_8010E588(StgRec *arg0);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x200u
@@ -68,7 +68,7 @@ static void log_call(Log *l, const u8 *ram, int kind, u32 off) {
     l->n++;
 }
 
-/* the overlay's Stg_actor_hop_wall_stop and Stg_actor_airborne_move (C in its own translation unit: FTG_D doubles, wraps.c) reach this hook; it logs one record (callee, the record's RAM offset, a snapshot) and changes nothing */
+/* the overlay's Stg_actor_hop_wall_stop and func_8010E588 (C in its own translation unit: FTG_D doubles, wraps.c) reach this hook; it logs one record (callee, the record's RAM offset, a snapshot) and changes nothing */
 static long long gen(int kind, long long a, long long b, long long c) {
     (void)b;
     (void)c;

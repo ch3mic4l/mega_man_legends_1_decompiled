@@ -180,4 +180,3 @@ Stg_message_event_step = 0x8010C098; // type:func
 Stg_walker_check_player_behind = 0x801098FC; // type:func
 Stg_watch_player_fidget = 0x801051A0; // type:func
 Stg_hold_marker_init = 0x8010DC1C; // type:func
-Stg_hold_marker_cycle_sprite_u = 0x8010E248; // type:func
