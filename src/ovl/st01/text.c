@@ -58,7 +58,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void func_800319F4(u8 *);
 
-void func_80100400(TitleCtl *);
+void St01_start_scene_script(TitleCtl *);
 void func_8010045C(TitleCtl *);
 void func_80100A70(StgRec *, s32, s32, u32);
 
@@ -178,7 +178,7 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
 
 /* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
  * controller's callback field cb, then calls func_8001EAE8 with D_80100F1C. */
-void func_80100400(TitleCtl *c) {
+void St01_start_scene_script(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
     c->cb = PS1_A(D_80100F7C);
@@ -223,7 +223,7 @@ void func_8010049C(TitleCtl *ctl) {
         return;
     case 4:
         func_80017C30(2);
-        func_80100400(ctl);
+        St01_start_scene_script(ctl);
         ctl->state++;
         /* fall through */
     case 5:
