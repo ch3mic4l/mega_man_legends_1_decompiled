@@ -1973,7 +1973,7 @@ void func_80104F10(StgRec *obj) {
         } else {
             func_80032488(obj);
         }
-        func_80105148(obj);
+        St0e_update_move_contact_flags(obj);
         if (obj->f6E != 0) {
             St0e_add_actor_near_entry(obj);
         }
@@ -2016,7 +2016,7 @@ void St0e_apply_child_hit_damage(StgRec *rec) {
 }
 
 /* The word at 0x35C = 0; when func_8004B414(rec) has any of mask 0xF00: that word |= 1; when f74 is 0: that word |= 2. */
-void func_80105148(StgRec *rec) {
+void St0e_update_move_contact_flags(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x35C) = 0; /* PS1-layout: f35C as u32 */
     if (func_8004B414((u8 *)rec) & 0xF00) {
         *(u32 *)((u8 *)rec + 0x35C) |= 1; /* PS1-layout: f35C as u32 */
@@ -2094,7 +2094,7 @@ void func_80105344(StgRec *rec) {
 }
 
 /* func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else func_80105490(rec). */
-void func_801053AC(StgRec *rec) {
+void St0e_step_velocity_actor(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     func_80105798(rec);
     if (rec->state == 0) {
@@ -2139,7 +2139,7 @@ void func_80105490(StgRec *rec) {
     func_80105228(rec);
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else func_80105580(rec). */
+/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
 void St0e_step_turn_to_player_and_move(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x60)) & 0xFFF;
     func_8002FEA4((u8 *) rec, rec->f44, rec->f46, rec->f48);
@@ -2148,12 +2148,12 @@ void St0e_step_turn_to_player_and_move(StgRec *rec) {
         St0e_step_child_until_contact((u8 *) rec);
         return;
     }
-    func_80105580(rec);
+    St0e_test_child_move_end(rec);
 }
 
 /* Sets a done flag when the word at 0x35C has mask 1, when the word at 0x368 has any of mask 0x06000000, or when f378 (decremented here) reaches 0.
  * When the flag is set: the word at 0x370 = 0 and func_801056B8(rec). */
-void func_80105580(StgRec *rec) {
+void St0e_test_child_move_end(StgRec *rec) {
     s32 word;
     s32 done;
     u32 left;
@@ -3598,7 +3598,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", St0e_step_hit_swing_de
 #endif
 
 /* Calls D_801104EC[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
-void func_801082D8(StgRec *rec) {
+void St0e_step_and_build_rotation(StgRec *rec) {
     s32 scale[3];
     u8 *m;
 
