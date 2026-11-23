@@ -110,7 +110,7 @@ void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
 void func_80101178(StgRec *arg0);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);

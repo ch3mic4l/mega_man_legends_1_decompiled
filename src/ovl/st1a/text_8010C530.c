@@ -2757,7 +2757,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
                 pl->fC4.y = (u16)pl->f3EA + 0x30;
             }
             pl->fC4.z = (u16)o->pos.z + ((value * len) >> 12);
-            func_80030EE8((u8 *)o, &pl->fC4, 0x30);
+            Effect_set_velocity_toward_point((u8 *)o, &pl->fC4, 0x30);
             return;
         }
         o->pos.x = obj->f180[1].vx;
@@ -2770,7 +2770,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
         pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
         pl->fC4.z = (u16)o->pos.z + ((value * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
-        func_80030968((u8 *)o, pl, 0x14, 0, 0xFF);
+        Math_aim_at_target_with_lead((u8 *)o, pl, 0x14, 0, 0xFF);
     }
 }
 
@@ -2824,15 +2824,11 @@ void MainGate_init_two_cursor_scene_actor(StgRec *actor, void *unused_scene, voi
 
 void MainGate_spawn_kind_5_effect_at_offset(StgRec *arg0);
 
-/* Steps on f09 (0..6), driven by f09 and f10 of scene. Each step calls func_80111C18(obj, cursors,
- * n) with an n chosen from f10 and sometimes sets fAC (1, 2 or 3) with the halfword at cursors + 2
- * cleared. A matching f10 can advance f09. Steps 3 and 4 set fAD = 0xFF, step 5 at f10 0x121
- * also calls func_80111BF0 with 2, and step 6 calls MainGate_spawn_kind_5_effect_at_offset and increments f0C (f10 of 40
- * also clears mask 0x02 of f00 and the byte at cursors + 0x12, 45 also increments f09). */
-/* Advance the actor's animation and reset its cursor at the scene's phase and tick cues.
- * In the final step, spawn effects at successive offsets and hide the actor on the scheduled frame.
- * Keep the address name until the actor is identified. */
-void func_80111658(StgRec *obj, void *scene, void *cursors) {
+/* State 1 of D_80131F80 (state 0 is MainGate_init_two_cursor_scene_actor), run each frame by
+ * MainGate_step_two_cursor_scene_actor with Scene_work: steps f09 0..6 on the scene's phase (f09) and tick (f10), setting
+ * the clip fAC (cursor halfword +2 cleared) and the cursors' scripts (func_80111C18) at the cued ticks. The last step
+ * spawns MainGate_spawn_kind_5_effect_at_offset effects and at tick 40 clears mask 0x02 of f00 (hidden). */
+void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors) {
     switch (obj->f09) {
     case 0:
         if ((((StgRec *)scene)->f09 == 2) && (((StgRec *)scene)->f10 == 0x14)) {

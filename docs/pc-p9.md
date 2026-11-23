@@ -722,7 +722,7 @@ phase decides the count.
 *Where the time is (robot, passes 7450-10449, ticks a pass, Redux - PC).* The game
 threads (`func_80012C80`): +8 (the scene's tail), -19 (quiet), **+41** (the
 fight). Callees the model does not charge: `Sound_frame_step` 2.4-3.0,
-`Moji_run_windows` 0.7-3.5, `Cd_supervise` 0.4-0.9, `func_800178FC` 0.4, the loop
+`Moji_run_windows` 0.7-3.5, `Cd_supervise` 0.4-0.9, `Stage_image_upload` 0.4, the loop
 head 0.3. The final `DrawSync(0)` waits under 0.2 ticks on both sides: Redux's
 software GPU does not hold the CPU, so the missing cost is not GPU draw time. It
 is the game's own CPU work under Redux's interpreter timing, which the threads
@@ -930,7 +930,7 @@ set-up branch (it runs when the stage's sound bank changes):
 |---|---|---|---|
 | `Stage_idx_hed_init`'s IDX x HED search (`H0` to `H1`) | 1,431,973 | 102,526 | 2,048 IDX records; 37,270 / 1,638 HED compares (not retained) |
 | `Light_stage_models` lighting, `Light_bake_item_faces` per item (`H2` to `H4`) | 6,572,930 | 4,372,295 | 2,302 / 1,628 calls; 11,996 / 7,956 lit and 5,456 / 4,306 skipped primitives (the late `H3` records) |
-| `func_80017944`'s mask loop and the pass's end (`H6` to the next `D a0=0`) | 187,922 | 219,422 | 4,026 / 2,440 zero and 4,166 / 5,752 nonzero halfwords (not retained) |
+| `Stage_image_set_stp_bits`'s mask loop and the pass's end (`H6` to the next `D a0=0`) | 187,922 | 219,422 | 4,026 / 2,440 zero and 4,166 / 5,752 nonzero halfwords (not retained) |
 The call and primitive counts are Redux's, summed from the `H3` records after frame 12000
 (`awk '$1=="H3"{split($2,n,"=");split($3,s,"=");split($4,f,"="); if(f[2]>12000){c++;N+=n[2];S+=s[2]}} END{print c,N-S,S}'`); the
 PC's equal counts and the IDX, HED and halfword counts came from scratch counters on the PC build and were **not retained**. The PC

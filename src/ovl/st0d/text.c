@@ -127,8 +127,9 @@ void Stg_area_row_handler_run(void) {
 extern u8 D_8010C770[];
 void Stg_configure_boat_shop_tile(s32);
 
+/* Slot 0 of the area handler table D_8010C30C (slot 0 of D_8010C324 is the copy St0d_spawn_area_list_and_boat_shop_mode_0_once_b, identical asm). */
 /* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
-void func_801003F8(StgRec *rec) {
+void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         Stg_configure_boat_shop_tile(0);
@@ -154,8 +155,9 @@ void func_80100454(StgRec *rec) {
     }
 }
 
+/* Slot 0 of the area handler table D_8010C324; the same function as St0d_spawn_area_list_and_boat_shop_mode_0_once_a. */
 /* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
-void func_801004D8(StgRec *rec) {
+void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         Stg_configure_boat_shop_tile(0);
@@ -2430,7 +2432,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", Stg_aim_state_start);
 #endif
 
 extern u8 D_8010DC00[];
-s32 func_80030374(s16 *, s16 *);
+s32 Math_horizontal_distance(s16 *, s16 *);
 extern u16 D_8010DB98;
 extern u16 D_800C1C84;
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
@@ -2499,7 +2501,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     aim->f20 += aim->f24;
     rec->f56 = aim->f20 >> 16;
     func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
-    if (rec->f09 == 0 && (u32)func_80030374(&rec->pos.x, (s16 *)D_8010DC00) < 0x40) {
+    if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)D_8010DC00) < 0x40) {
         first = D_8010DB90;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
@@ -2580,7 +2582,8 @@ extern u32 D_8010DBF0[];
  * runs the state handler D_8010DBF0[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
  * taken from D_800BBCF8 indexed by the 6-bit counter in bob's first halfword (times 5, shifted right 12), counts that counter
  * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
- * from +0x14 to +0xAC and draws with func_80051B68 (1, -1, 0). */
+ * from +0x14 to +0xAC and calls func_80051B68 (1, -1, 0), which queues a hit test only when bit 0 or 1 of the
+ * object's first byte is set. */
 void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     StgMove *m = (StgMove *)obj;
     VECTOR scale;

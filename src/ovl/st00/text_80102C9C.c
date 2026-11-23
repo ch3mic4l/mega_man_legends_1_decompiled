@@ -1048,16 +1048,17 @@ void St00_step_turn_and_move(StgRec *rec) {
     func_8002FEA4((u8 *)rec, 0x900, -0xFA, 0);
 }
 
-/* Calls func_80030150(the address of +0x1C, the address of +0x14). */
-void func_80104764(StgRec *rec) {
+/* State 4 of the state table D_8011BF10: rounds the 16.16 position (+0x1C) into the halfword position (+0x14) with func_80030150.
+ * St00_round_pos_from_fix_b and _c are the same function. */
+void St00_round_pos_from_fix_a(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
 extern u32 D_8011BF10[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
-void func_80053158(u8 *, u8 *);
+void Contact_carry_actor_pose(u8 *, u8 *);
 /* Per-frame wrapper of an st00 actor record (installed through the object table; the caller is not visible in C): copies the fixed-point position
- * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler D_8011BF10[state], then calls func_80053158 with the
+ * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler D_8011BF10[state], then calls Contact_carry_actor_pose with the
  * first entry of main's actor address table D_800C4C6C and the record. Argument: the actor record. No return value. */
 void St00_step_states_and_carry_contact(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
@@ -1069,7 +1070,7 @@ void St00_step_states_and_carry_contact(StgRec *obj) {
     ((u32 *)&m->rot2)[0] = ((u32 *)&m->rot)[0]; /* PS1-layout: the 8-byte block as two aligned words (a StgPos copy would be lwl/lwr) */
     ((u32 *)&m->rot2)[1] = ((u32 *)&m->rot)[1];
     PS1_FN(StgFn, D_8011BF10[obj->state])(obj);
-    func_80053158(PS1_P(u8, D_800C4C6C[0]), (u8 *)obj);
+    Contact_carry_actor_pose(PS1_P(u8, D_800C4C6C[0]), (u8 *)obj);
 }
 
 extern u32 D_8011BF24[];

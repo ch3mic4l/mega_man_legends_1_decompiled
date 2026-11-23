@@ -1021,7 +1021,7 @@ void Cd_enqueue_4_id(u32);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_8005D9C4(void);
+void Hud_life_gauge_release_hold(void);
 
 /* Places the player for the chapter 11 scene in the Flutter and queues the CD cue.
  * Starts the scene script after the countdown, then restores player control
@@ -1087,7 +1087,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
             pl->f00 |= 2;
             func_80042314((u8 *)pl);
             pl->life = pl->fB0;
-            func_8005D9C4();
+            Hud_life_gauge_release_hold();
             func_8002EE90(0x56, 0x80);
             obj->f04++;
         }
