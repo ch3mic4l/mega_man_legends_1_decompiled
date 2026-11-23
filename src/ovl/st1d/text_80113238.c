@@ -16,11 +16,11 @@
 s32 func_80042238(u8 *);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_interactive_object_setup(StgRec *);
-s32 Stg_interactive_object_available(StgRec *);
+s32 func_80113ACC(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
- * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by Stg_interactive_object_available; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
+ * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by func_80113ACC; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
  * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, func_8005C150, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
@@ -40,7 +40,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (Stg_interactive_object_available(rec) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
+        if (func_80113ACC(rec) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
@@ -84,7 +84,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (Stg_interactive_object_available(rec) & 0xFF) { /* matching form: low-byte mask, as above */
+        if (func_80113ACC(rec) & 0xFF) { /* matching form: low-byte mask, as above */
             s8 v = rec->f0D; /* matching form: a signed byte local (an s32 local compiles to different registers) */
 
             if (v == 0) {
@@ -317,11 +317,11 @@ void func_80113AAC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* The interactive object's availability test (its state machine calls it before waiting for the player): 1 when its scene flag
- * 0x400 + f0C is still clear and the signed byte f0E is not -1, else 0. Callers test only the low byte. Written as an early
- * return: a single `return a && b` form turns into gcc's store-flag tail. */
-s32 Stg_interactive_object_available(StgRec *rec) {
-    if (Sce_flag_test(rec->f0C + 0x400) != 0 || (s8)rec->f0E == -1) {
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
+ * early return: a single `return a && b` form turns into gcc's store-flag tail. */
+s32 func_80113ACC(StgRec *obj) {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
     return 1;

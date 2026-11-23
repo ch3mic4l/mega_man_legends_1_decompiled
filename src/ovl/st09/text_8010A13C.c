@@ -89,7 +89,7 @@ void Stg_actor_slot_run(ObjHdr *h);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Stg_interactive_object_setup(StgRec *);
-s32 Stg_interactive_object_available(StgRec *);
+s32 func_8010A9D0(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* Per-tick state machine of a stage object (f08 0..10): sets up its animation (Stg_interactive_object_setup, func_800322A8), waits until the player's f184 holds
@@ -110,7 +110,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (Stg_interactive_object_available(rec) & 0xFF) {
+        if (func_8010A9D0(rec) & 0xFF) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
@@ -154,7 +154,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (Stg_interactive_object_available(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
+        if (func_8010A9D0(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
             s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
@@ -395,11 +395,11 @@ void func_8010A9B0(u8 *rec) {
     func_80031824(rec);
 }
 
-/* The interactive object's availability test (its state machine calls it before waiting for the player): 1 when its scene flag
- * 0x400 + f0C is still clear and the signed byte f0E is not -1, else 0. Callers test only the low byte. Written as an early
- * return: a single `return a && b` form turns into gcc's store-flag tail. */
-s32 Stg_interactive_object_available(StgRec *rec) {
-    if (Sce_flag_test(rec->f0C + 0x400) != 0 || (s8)rec->f0E == -1) {
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
+ * early return: a single `return a && b` form turns into gcc's store-flag tail. */
+s32 func_8010A9D0(StgRec *obj) {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
     return 1;
