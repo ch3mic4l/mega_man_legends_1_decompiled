@@ -9140,3 +9140,54 @@ entries. The lane report records the proposal and claim holds and the shared fam
   - st00 0x80117640: dropped at review: the drafted name only spelled its row-table address (D_8011CDCC)
   - st06 0x8010214C: left to lane6: the 0.975 spawn-list template with copies in st03, st04 and st05 (m7-stgsingle18 r1)
   - st08 0x801082F0 (464 B): already proposed as `Stg_run_camera_hold_scene` (m7-stageasm49, this file's row); the duplicate `St08_step_scene_camera_on_target` row was dropped in m7-stgsingle25 r1 (stgsingle23 review P3 #1)
+
+## m7-stgsingle25 r1
+
+- Naming pass on the remaining one-copy (single) stage-overlay functions still called `func_`, st00-st0f except st05 (decomp's),
+  from BASE 8e18ee0f8f. **Proposals only, no code change:** ruling 21 (user 2026-11-22, narrow scope) is still in force (swfix
+  m7-claimevid1 is not on master), and every C file in `src/ovl/st00`..`st0f` carries other lanes' claim rows (the broad `src/ovl/`
+  rows and per-file rows, as m7-stgsingle23 r1 found), so each name waits as a row in `docs/naming.md`.
+- Candidates: plain C (MATCHING or FAKEMATCH, outside `#ifdef NON_MATCHING`), still `func_`, whose address appears nowhere in
+  `docs/naming.md` or `docs/naming-log.md` (so no earlier proposal, keep decision or deferral is re-picked), and in no multi-member
+  `tools/families.py` family: 194 functions, 18,528 B. All 194 were examined: 173 proposals (17,248 B), 21 deferred.
+- Hex numbers in names (animation, pose, frame, kind) are upper-case digits without `0x`, as in earlier `_pose_1A` names; stage ids
+  are lower-case (`stage0b`). Negative Y is up throughout.
+
+| Overlay | Proposals | Bytes |
+| --- | ---: | ---: |
+| st00 | 76 | 6,316 |
+| st01 | 1 | 92 |
+| st03 | 4 | 288 |
+| st04 | 6 | 580 |
+| st06 | 25 | 2,716 |
+| st08 | 4 | 616 |
+| st09 | 4 | 472 |
+| st0a | 8 | 1,220 |
+| st0b | 20 | 2,000 |
+| st0d | 4 | 376 |
+| st0e | 19 | 2,072 |
+| st0f | 2 | 500 |
+| **Total** | **173** | **17,248** |
+
+- Deferred (meaning unread):
+  - st06 0x8010F7E8 (104 B): meaning unread: table step that runs func_80110AF0 on f32C mask 0x02 and D_80125234[f09], then clears f340; the callee and the fields are unnamed
+  - st0e 0x8010E7F8 (76 B): meaning unread: D_80110C60[0] picks f08 = 2 or mode 1 from D_800C1B62[0] != 3 and D_800C1C84 == 0x3F; neither global is identified
+  - st0b 0x80100F84 (36 B): meaning unread: cue in D_80119CAC clears f0D of the record at f28 at frame 0xA; the child's f0D use is not read
+  - st00 0x8010F0B4 (140 B): meaning unread: plain set-up (register, scale 0x200, colour 0x4210, f128 = 0xD, animation 0) of an object run by func_8010F314 whose kind is not identified
+  - st00 0x801044B4 (112 B): meaning unread: plain set-up (register, scale 0x200, colour 0x4210, heading 0xC00, animation 0) of an object run by func_80104474 whose kind is not identified
+  - st00 0x8010CF0C (84 B): meaning unread: starts animation 0x17 and sets f108 = 0x14, f114 = 0x15 (state 0 of its caller); what f108/f114 hold is not known
+  - st06 0x801028B8 (80 B): meaning unread: cue of D_80123468 that sets D_800C0F96 to 0, or to D_800B52D4 from tick 0x131 on, then runs the camera script; neither global is identified
+  - st00 0x80101D88 (36 B): meaning unread: cue of D_8011BE44 that on tick 0x23 writes 0xC to byte +0x128 of the record at f28; what that byte holds is not known
+  - st03 0x8010F238 (16 B): meaning unread: entry 5 of D_80117198 only sets f08 = 1 and f09 = 0; the object it belongs to is not identified
+  - st00 0x80113BF0 (64 B): meaning unread: copies f38 x/y/z from the scene child D_800C4C88[f0C]; what f38 holds in this record is unknown
+  - st0c 0x8010012C (60 B): meaning unread: a bare dispatch D_8010BE80[f04]; the table's handlers were not read, a name would only spell the table
+  - st00 0x80113054 (56 B): meaning unread: f38.y +2 on odd frames (scratchpad frame counter bit 0), -2 on even; what f38 is here is unknown
+  - st06 0x801177A4 (44 B): meaning unread: in state 0 steps state, clears fAC and sets f440 mask 0x20; the mask's meaning is unknown
+  - st0e 0x8010571C (28 B): meaning unread: sets f376 0x80, clears fAC and selects mode f09 1; fields f376 and fA7 (the caller's gate) unknown
+  - st06 0x80111250 (20 B): meaning unread: only sets f32C mask 0x01; the flag's meaning is unknown
+  - st0f 0x8010383C (16 B): meaning unread: returns (code & 0xFF) == 0x11 for kind f02 (stored in fAC); what kind 0x11 is is unknown
+  - st0a 0x80108624 (12 B): meaning unread: stores value & 0x3F in byte +0x89; the field is unknown
+  - st00 0x80113A6C (148 B): meaning unread: steps a frame counter f0D (state++ at 7), adds 0x100000 to D_800BC744[0] and lowers f38.z; what D_800BC744 and func_80113D64 (1 in 4 frames) are is not read
+  - st0b 0x80106228 (80 B): meaning unread: sets f15E 0x4210, steps the byte +0x43C and f0D, clears f440/+0x442/+0x45E, clears f380 mask 0x4000 and sets mask 0x02 on the byte at the +0x450 pointer; the unnamed +0x43C..+0x45E block is not read
+  - st0b 0x80105DC8 (44 B): meaning unread: clears two halfwords and steps the first byte of the 8-byte entry f38E of an unnamed array at +0x424; what the array holds is not read
+  - st0b 0x801060E0 (24 B): meaning unread: clears the halfwords +0x438/+0x43A and steps the byte +0x434 of an unnamed block; no caller in C
