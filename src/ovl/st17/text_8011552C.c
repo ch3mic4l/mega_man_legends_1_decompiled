@@ -834,37 +834,37 @@ void func_80116930(ObjHdr *h) {
 
 extern s16 D_800C1C86[];
 
-/* Scroll step of the 12-byte records at STAGE_IDX + 0x10 (St17_undo_record_scroll_and_free undoes it): the first call sets
- * the counter D_800C1C86[0] to -0x200 and shifts each record's halfword back by 0x200; later calls add 0x40 to the counter
+/* Scroll animation of the 12-byte records at STAGE_IDX + 0x10: the first call sets the counter
+ * D_800C1C86[0] to -0x200 and shifts each record back by 0x200; later calls add 0x40 to the counter
  * and to each record, and at 0x200 the records jump back by 0x3C0 and the counter restarts at -0x200. */
-void St17_step_record_scroll(StgFx *fx) {
-    u32 entry;
+void func_8011696C(StgFx *st) {
+    u32 rec;
 
-    if (fx->f08 == 0) {
+    if (st->f08 == 0) {
         if (D_800C1C86[0] == 0) {
             D_800C1C86[0] = -0x200;
-            entry = STAGE_IDX + 0x10;
+            rec = STAGE_IDX + 0x10;
             for (;;) {
-                u32 node = *PS1_P(u32, entry + 4);
+                u32 node = *PS1_P(u32, rec + 4);
                 if (node == 0) { break; }
-                *PS1_P(u16, entry) -= 0x200;
-                entry += 0xC;
+                *PS1_P(u16, rec) -= 0x200;
+                rec += 0xC;
             }
         }
-        fx->f08++;
+        st->f08++;
         return;
     }
     D_800C1C86[0] += 0x40;
-    entry = 0x10; /* offset of the first record from STAGE_IDX (the loop above walks full addresses; the same form here is 5 lines off) */
+    rec = 0x10; /* offset of the first record from STAGE_IDX (the loop above walks full addresses; the same form here is 5 lines off) */
     for (;;) {
-        u32 node = *PS1_P(u32, STAGE_IDX + entry + 4);
+        u32 node = *PS1_P(u32, STAGE_IDX + rec + 4);
         if (node == 0) { break; }
         if (D_800C1C86[0] == 0x200) {
-            *PS1_P(u16, STAGE_IDX + entry) -= 0x3C0;
+            *PS1_P(u16, STAGE_IDX + rec) -= 0x3C0;
         } else {
-            *PS1_P(u16, STAGE_IDX + entry) += 0x40;
+            *PS1_P(u16, STAGE_IDX + rec) += 0x40;
         }
-        entry += 0xC;
+        rec += 0xC;
     }
     if (D_800C1C86[0] == 0x200) {
         D_800C1C86[0] = -0x200;
