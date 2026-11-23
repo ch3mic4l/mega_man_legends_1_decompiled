@@ -1716,12 +1716,12 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     }
 }
 
-s32 St1a_pos_in_octagon_inner(StgPos *);
+s32 func_8011E9E8(StgPos *);
 
 /*
  * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
  * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
- *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when St1a_pos_in_octagon_inner accepts it, else a point
+ *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when func_8011E9E8 accepts it, else a point
  *      found with func_80030150/func_8002FFC4), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
  *   1  move: step by func_8002FEA4 with a growing speed (obj->f4E) while the 0x444 counter runs down; each time obj->fA7 is
  *      negative, advance obj->fAC up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
@@ -1749,7 +1749,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
         tail->f53 = 0;
         tail->f52 = 0;
-        if (St1a_pos_in_octagon_inner((StgPos *)D_800B51C4) != 0) {
+        if (func_8011E9E8((StgPos *)D_800B51C4) != 0) {
             tail->f38 = *(StgPos *)D_800B51C4;
         } else {
             tail->f40.y = (s32)0xFF3F0000;

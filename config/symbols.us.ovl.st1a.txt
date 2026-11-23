@@ -414,7 +414,6 @@ MainGate_init_camera_offset_sprite = 0x80129A60; // type:func
 MainGate_spawn_kind_37_variant_1_partner = 0x8012806C; // type:func
 MainGate_spawn_kind_37_variant_3_partner = 0x801280DC; // type:func
 St1a_init_actor_owner_states = 0x80118270; // type:func
-St1a_pos_in_octagon_inner = 0x8011E9E8; // type:func
 MainGate_set_stage1A_entry_request_at = 0x80103B34; // type:func
 MainGate_init_owner_orbit_sprite = 0x80129D64; // type:func
 MainGate_step_kind_13_variant_1 = 0x801183A4; // type:func
