@@ -2505,7 +2505,7 @@ void func_80104E94(StgRec *actor) {
 }
 
 /* When mask 0x01 of fA6 is set: f46 = 0, f4E = 0x40, f09 += 1. */
-void func_80104F04(StgRec *r) {
+void St19_reset_speed_y_on_fA6_mask_01(StgRec *r) {
     if (r->fA6 & 1) {
         r->f46 = 0;
         r->f4E = 0x40;
@@ -3397,7 +3397,7 @@ void func_80106860(StgRec *r) {
 }
 
 /* When fA7 == -1: f09 = 1 if f09 is 6, otherwise f09 += 1. */
-void func_80106A8C(StgRec *r) {
+void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *r) {
     u8 cur;
 
     if (r->fA7 == -1) {
@@ -3411,7 +3411,7 @@ void func_80106A8C(StgRec *r) {
 }
 
 /* When fA7 == -1: f09 = 0. */
-void func_80106AC0(StgRec *r) {
+void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *r) {
     if (r->fA7 == -1) {
         r->f09 = 0;
     }
@@ -3787,7 +3787,7 @@ void func_80107608(StgRec *r) {
 
 /* When state is 0: pos = (-0x6A4, 0, -0x9F6) and state += 1. Then, whatever the state, when
  * D_800C4C58 == 0x2D: f0D = 0. */
-void func_80107630(StgRec *r) {
+void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *r) {
     if (r->state == 0) {
         r->pos.x = -0x6A4;
         r->pos.y = 0;
