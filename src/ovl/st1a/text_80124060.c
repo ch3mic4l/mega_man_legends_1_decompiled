@@ -777,7 +777,7 @@ void MainGate_spawn_kind_1C_effect(StgRec *record) {
  * as separate identical arms (one `||` arm folds into a range test).
  * The other substates rotate and scale the local matrix through GTE helpers.
  * Preserve helper-visible writes and reload anchor coordinates after the call. */
-void func_80125628(ObjHdr *header) {
+void Stg_object_matrix_step(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
     VECTOR scale;
     SVECTOR rotation;

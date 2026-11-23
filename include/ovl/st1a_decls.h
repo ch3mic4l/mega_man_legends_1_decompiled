@@ -912,7 +912,7 @@ void func_801190C4(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801190EC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80119114(StgRec *, void *);
 void func_80119AF8(StgRec *arg0);
-s32 func_8011BC80(void);
+s32 MainGate_spawn_kind_13_actor(void);
 s32 St1a_choose_next_state(StgRec *);
 s32 func_8011C260(StgRec *);
 void MainGate_step_kind_16_actor(ObjHdr *h);
