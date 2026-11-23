@@ -80,7 +80,7 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
                 if (level >= 3) {
                     level = 3;
                     counter[0] = counter[0] - limit;
-                    Sce_flag_set(level_flag + 6);
+                    func_8001DA8C(level_flag + 6);
                 }
             done:;
             }
@@ -88,7 +88,7 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
         }
     }
     if (level < 3) {
-        Sce_flag_set(level_flag);
+        func_8001DA8C(level_flag);
     } else {
         func_8001DCD0(level_flag);
     }
@@ -155,7 +155,7 @@ void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
                 if (level >= 3) {
                     level = 3;
                     counter[0] = counter[0] - limit;
-                    Sce_flag_set(0x243);
+                    func_8001DA8C(0x243);
                 }
             done:;
             }
@@ -165,7 +165,7 @@ void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
         Stage_choice_set(6, record_ids[index], Stage_city_hall_level_choices[level][index]);
     }
     if (level < 3) {
-        Sce_flag_set(0x23D);
+        func_8001DA8C(0x23D);
     } else {
         func_8001DCD0(0x23D);
     }

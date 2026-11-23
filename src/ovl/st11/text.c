@@ -196,7 +196,7 @@ s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
             Scene_spawn_preserving_slot(D_8010E1CC);
         }
     }
-    Sce_flag_set(0x1FFU);
+    func_8001DA8C(0x1FFU);
     return 0;
 }
 

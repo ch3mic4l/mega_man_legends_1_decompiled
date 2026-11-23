@@ -138,7 +138,7 @@ void functest_Contact_test_object(void);
 void functest_Contact_probe_floor(void);
 void functest_Contact_push_out(void);
 void functest_Stage_set_cardon_forest_sound_ids(void);
-void functest_Sce_flag_set(void);
+void functest_func_8001DA8C(void);
 void functest_Moji_cmd_D1_patch_weapon_text(void);
 void functest_Stage_sync_player_sounds(void);
 void functest_Pool_reset_actor_pools(void);

@@ -85,7 +85,7 @@ void St04_spawn_actor_list_1B_AE5C_2(StgRec *arg0);
 void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
 void func_801014A4(StgRec *arg0);
 void func_801014E8(StgRec *arg0);
-void Sce_flag_set(u32 n);
+void func_8001DA8C(u32 n);
 void func_8010207C(s8 arg0);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
 void func_80101588(StgRec *arg0);

@@ -804,7 +804,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
-void Sce_flag_set(u32);
+void func_8001DA8C(u32);
 void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
@@ -846,7 +846,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
             func_80039820();
             D_800C356C[0] = D_800C356C[0] + 1;
             Game_advance_pending_chapter();
-            Sce_flag_set(0x2A);
+            func_8001DA8C(0x2A);
             scene->f00 = 0;
         }
         return;

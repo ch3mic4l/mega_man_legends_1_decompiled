@@ -218,7 +218,7 @@ void St06_select_city_hall_scene_branch(StgRec *scene) {
             scene->f04 = 4;
         } else {
             if ((Sce_flag_test(0x622U) != 0) && (Sce_flag_test(0x62AU) == 0)) {
-                Sce_flag_set(0x62AU);
+                func_8001DA8C(0x62AU);
                 scene->f0B = 0;
             } else {
                 if (Sce_flag_test(0x623U) != 0) {

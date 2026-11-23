@@ -4372,7 +4372,7 @@ INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100278);
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100284);
 
 void func_80052528(s32 arg0);
-void Sce_flag_set(u32);
+void func_8001DA8C(u32);
 extern s32 D_8011BBCC[5];
 extern s32 D_8011BBE0[5];
 extern s32 D_8011BC18[5];
@@ -4384,7 +4384,7 @@ extern s32 D_8011BC2C[5];
  * D_80098A58 has mask 0x08000000; then when a0 is set, Sce_flag_test(a0) nonzero gives
  * func_80017C30(0xA), f09 = 3, otherwise f0E = 0, f09 = 4; with a0 not set, f09 = 4 (the a1 not
  * set case does the same test with a0 != a1). 3: waits while D_80098A72 != 0, then f09++. 4:
- * clears mask 0x40 in the player's fBD, f09++. 5: Sce_flag_set(s1) when s1 is set and (a0 is
+ * clears mask 0x40 in the player's fBD, f09++. 5: func_8001DA8C(s1) when s1 is set and (a0 is
  * not set or Sce_flag_test(a0) != 0); when (s8)f0E == 1: with an entry col = D_8011BC18[f0D]
  * that is set, copies its halfwords at +0, +2, +4, +6 to D_800C3560, D_800C3562, D_800C3564,
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
@@ -4453,7 +4453,7 @@ void func_8011285C(StgRec *rec, s16 *unused) {
         return;
     case 5:
         if ((sequence_id != 0x7FFFFFFF) && ((flag_id == 0x7FFFFFFF) || (Sce_flag_test(flag_id) != 0))) {
-            Sce_flag_set(sequence_id);
+            func_8001DA8C(sequence_id);
         }
         if (*(s8 *)&rec->f0E == 1) {
             u32 camera_address = D_8011BC18[rec->f0D];
@@ -6409,7 +6409,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
         } else {
             if (Sce_flag_test(0x1C) == 0) {
                 rec->f03 = 1;
-                Sce_flag_set(0x1C);
+                func_8001DA8C(0x1C);
                 func_80017C30(2);
             } else {
                 rec->f03 = 2;

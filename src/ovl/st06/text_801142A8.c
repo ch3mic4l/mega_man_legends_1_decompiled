@@ -577,8 +577,8 @@ void St06_step_actor_three_bounces(StgRec *actor) {
         }
     }
     if (actor->state == 0) {
-        Sce_flag_set(0x640);
-        Sce_flag_set(0x51);
+        func_8001DA8C(0x640);
+        func_8001DA8C(0x51);
         actor->state = actor->state + 1;
     } else {
         actor->state = actor->state - 1;

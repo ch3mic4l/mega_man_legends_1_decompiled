@@ -95,7 +95,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 s32 n = ((u32)(v & 0x7F) << 8) | rec->f0E;
 
                 func_8005C150(2, 1, n, 0);
-                Sce_flag_set((s8)rec->f0C + 0x400);
+                func_8001DA8C((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
@@ -106,7 +106,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 } else {
                     func_8005C150(2, 0, rec->f0E, 0);
                 }
-                Sce_flag_set((s8)rec->f0C + 0x400);
+                func_8001DA8C((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {

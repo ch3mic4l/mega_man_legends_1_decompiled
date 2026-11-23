@@ -228,7 +228,7 @@ static const struct {
     {"Contact_probe_floor", functest_Contact_probe_floor},
     {"Contact_push_out", functest_Contact_push_out},
     {"Stage_set_cardon_forest_sound_ids", functest_Stage_set_cardon_forest_sound_ids},
-    {"Sce_flag_set", functest_Sce_flag_set},
+    {"func_8001DA8C", functest_func_8001DA8C},
     {"Moji_cmd_D1_patch_weapon_text", functest_Moji_cmd_D1_patch_weapon_text},
     {"Stage_sync_player_sounds", functest_Stage_sync_player_sounds},
     {"Pool_reset_actor_pools", functest_Pool_reset_actor_pools},

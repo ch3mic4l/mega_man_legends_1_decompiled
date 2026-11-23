@@ -194,7 +194,7 @@ extern s8 D_800C1B91;
  * f04 = 0xB if f04 is still 2. Case 10 calls func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * func_8003697C(), sets D_800A395C = 1, calls func_80039820(), clears mask 0x01 of f06 in the
  * record at f24 and adds 1 to f04. Case 11 calls func_80042314(D_800B51B0), sets D_800C1B91 = 1
- * and f00 = 0, and calls Sce_flag_set(0x45). */
+ * and f00 = 0, and calls func_8001DA8C(0x45). */
 void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     /* the state byte f04, the flag byte f00 and the link f24 are StgRec fields of the same record: cast at each use (no second pointer local) */
     switch (((StgRec *)scene)->f04) {
@@ -234,7 +234,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         func_80042314(D_800B51B0);
         D_800C1B91 = 1;
         ((StgRec *)scene)->f00 = 0;
-        Sce_flag_set(0x45);
+        func_8001DA8C(0x45);
         break;
     }
 }
@@ -346,7 +346,7 @@ void Camera_reset_behind_player(void);
  * St03_init_skip_52A_scene_scripts_and_actors and Camera_run_script and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when Scene_check_skip_request reports an input, and falls into state 2, which runs func_80104FB4, func_80104EBC for the player,
  * Camera_run_script and Scene_step_script_record and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
- * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, Sce_flag_set with 0x52A);
+ * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
  * state 11 hands the player back (func_80042314), runs Camera_reset_behind_player and clears f00. */
 void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
@@ -385,7 +385,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         func_80031824(PS1_P(u8, link));
         link = ((StgRec *)ctl)->f24;
         PS1_P(StgRec, link)->f08 = 8;
-        Sce_flag_set(0x52A);
+        func_8001DA8C(0x52A);
         ((StgRec *)ctl)->f04++;
         break;
     case 11:

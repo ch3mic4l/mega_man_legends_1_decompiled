@@ -1222,7 +1222,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
         }
     }
     if (D_8012BAA4 == 3 && (u8)D_8012BAA8 < 3) {
-        Sce_flag_set(0x627);
+        func_8001DA8C(0x627);
     }
     if (D_8012BAA0 == 0) {
         rec->f09 = 0;
@@ -1230,7 +1230,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     }
 }
 
-/* When f09 is 0: D_800AD146 = 0x7F, func_8001D854(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: Sce_flag_set(0x628), func_80031A4C(r). */
+/* When f09 is 0: D_800AD146 = 0x7F, func_8001D854(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), func_80031A4C(r). */
 void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     s32 count;
 
@@ -1246,7 +1246,7 @@ void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     count = *(s32 *)&r->pos - 1;
     STG_SET_HALF_PAIR_WORD(r->pos.x, r->pos.y, count);
     if (count == 0) {
-        Sce_flag_set(0x628U);
+        func_8001DA8C(0x628U);
         func_80031A4C((u8 *)r);
     }
 }
@@ -1922,35 +1922,35 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
             if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
-                Sce_flag_set(0x621);
-                Sce_flag_set(0x622);
+                func_8001DA8C(0x621);
+                func_8001DA8C(0x622);
                 return;
             }
             if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
-                Sce_flag_set(0x621);
-                Sce_flag_set(0x623);
+                func_8001DA8C(0x621);
+                func_8001DA8C(0x623);
                 return;
             }
             if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
-                Sce_flag_set(0x621);
-                Sce_flag_set(0x624);
+                func_8001DA8C(0x621);
+                func_8001DA8C(0x624);
                 return;
             }
             if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
-                Sce_flag_set(0x621);
-                Sce_flag_set(0x625);
+                func_8001DA8C(0x621);
+                func_8001DA8C(0x625);
                 if (Sce_flag_test(0x629) == 0) {
-                    Sce_flag_set(0x629);
+                    func_8001DA8C(0x629);
                 }
             } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
-                Sce_flag_set(0x621);
-                Sce_flag_set(0x626);
+                func_8001DA8C(0x621);
+                func_8001DA8C(0x626);
                 scene->f09 = scene->f09 + 1;
             }
         }
     } else {
         if (Sce_flag_test(0x629) == 0 && progress == 0) {
-            Sce_flag_set(0x629);
+            func_8001DA8C(0x629);
         }
         if (Sce_flag_test(0x640) != 0) {
             func_8001D854(0x10);

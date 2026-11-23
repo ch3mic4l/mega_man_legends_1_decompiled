@@ -190,7 +190,7 @@ void func_8001D648(u32);
 void func_8001D854(u8);
 s32 func_8001D878(void);
 s32 Sce_flag_test(u32 arg0);
-void Sce_flag_set(u32 n);
+void func_8001DA8C(u32 n);
 s32 Scene_check_skip_request(void);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_spawn_list(void *);

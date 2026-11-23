@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `Sce_flag_set` (src/main/game_80017618.c): sets scene flag n and applies the flags that follow from it. Boot rung of
+/* Equivalence test of the FUNCTIONAL `func_8001DA8C` (src/main/game_80017618.c): sets scene flag n and applies the flags that follow from it. Boot rung of
  * `build/pc/fncov/default.json`. Its callees are C and run for real: Sce_flag_test (reads a flag bit) and func_8001DCD0 (clears a flag bit, tested by
  * func_8001DCD0.c) and the function itself, recursively.
- * The expectation comes from the original asm, read instruction by instruction (Sce_flag_set.s of the matching build's split), n the argument:
+ * The expectation comes from the original asm, read instruction by instruction (func_8001DA8C.s of the matching build's split), n the argument:
  *
  *   - the flag byte is Sce_flag + (n >> 3) (logical shift of the whole 32-bit argument), the bit 0x80 shifted right (arithmetic, a positive value) by
  *     n & 7: it is or'ed in and the byte stored back; no other flag byte is touched here;
@@ -249,7 +249,7 @@ static void run_case(u32 n, u32 fmode, u32 lmode, u8 sum) {
     memcpy(ps1ram + AREA_F, before.f, AREA_F_LEN);
     memcpy(ps1ram + AREA_L, before.l, AREA_L_LEN);
     memcpy(ps1ram + AREA_S, before.s, AREA_S_LEN);
-    Sce_flag_set(n);
+    func_8001DA8C(n);
     ok = memcmp(ps1ram + AREA_F, want_c.f, AREA_F_LEN) == 0 && memcmp(ps1ram + AREA_L, want_c.l, AREA_L_LEN) == 0 &&
          memcmp(ps1ram + AREA_S, want_c.s, AREA_S_LEN) == 0;
     ncalls++;
@@ -272,7 +272,7 @@ static void run_case(u32 n, u32 fmode, u32 lmode, u8 sum) {
     if (n - 0x500u < 0x80u && n - 0x520u >= 0x20u)
         ndep++;
     if (!ok) {
-        fprintf(stderr, "Sce_flag_set(0x%X, fmode %u, list %u, sum 0x%02X): memory differs from the expected image\n", n, fmode, lmode, sum);
+        fprintf(stderr, "func_8001DA8C(0x%X, fmode %u, list %u, sum 0x%02X): memory differs from the expected image\n", n, fmode, lmode, sum);
         for (i = 0; i < AREA_F_LEN; i++)
             if (ps1ram[AREA_F + i] != want_c.f[i]) {
                 fprintf(stderr, "  flag area +0x%X (flag byte %u): got 0x%02X want 0x%02X\n", i, i - (FLAG_OFF - AREA_F), ps1ram[AREA_F + i], want_c.f[i]);
@@ -292,7 +292,7 @@ static void run_case(u32 n, u32 fmode, u32 lmode, u8 sum) {
     FT_CHECK(ok);
 }
 
-void functest_Sce_flag_set(void) {
+void functest_func_8001DA8C(void) {
     static const u8 SUM[] = {0, 1, 2, 3, 0x7F, 0x80, 0xFF};
     static const u16 SPECIAL[] = {0x2A, 0x51, 0x4FF, 0x500, 0x501, 0x51F, 0x520, 0x527, 0x528, 0x529, 0x539, 0x53A, 0x53B, 0x53C, 0x53D, 0x53F, 0x540, 0x541,
                                   0x542, 0x543, 0x544, 0x545, 0x557, 0x558, 0x559, 0x57F, 0x580, 0x581, 0x582, 0x587, 0x588, 0x589, 0x5BA, 0x5BB, 0x5BC,

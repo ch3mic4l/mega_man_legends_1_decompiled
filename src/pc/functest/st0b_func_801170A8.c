@@ -7,7 +7,7 @@
  *   1: mask 0x08000000 of D_80098A58 clear: func_8001A008(0x101, 0, 0), state 2;   2: func_8001D854(0x10), func_80017C30(0xA), state 3;
  *   3: D_80098A72 and D_80098788 both 0: Hud_row5_clear() (real: D_800BBE2C[0] = 0), state 4;
  *   4: func_80042238(pl) not 0: pl kind = 3, pl f09 = 0, state 5;
- *   5: pl f76, f449, the halfwords +0x44/+0x46/+0x48 = 0, pl f00 &= 0xFC, Sce_flag_set(0x1B), f08 = 2, f09 = 0, state 0;
+ *   5: pl f76, f449, the halfwords +0x44/+0x46/+0x48 = 0, pl f00 &= 0xFC, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state 0;
  *   any other state: nothing. The state 0xFF checks the wrap of the u8 state: no case reaches it.
  * The main callees go through the generic recording hook (wraps.h, ft_gen_hook; ft_st08_wrap opts into FTG_D854). */
 #include "functest.h"

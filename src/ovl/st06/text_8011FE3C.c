@@ -194,7 +194,7 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-/* When func_80049C24(mv) returns nonzero (v): func_80037BB4(mv), func_80037738(v, 0x8000), Sce_flag_set(0x30), Sce_flag_set(0x31C), func_8001A050(0x17F, pos). */
+/* When func_80049C24(mv) returns nonzero (v): func_80037BB4(mv), func_80037738(v, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
 void func_80120368(StgMove *mv) {
     s32 hit_val;
 
@@ -204,8 +204,8 @@ void func_80120368(StgMove *mv) {
     if (hit_val != 0) {
         func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(hit_val, 0x8000);
-        Sce_flag_set(0x30U);
-        Sce_flag_set(0x31CU);
+        func_8001DA8C(0x30U);
+        func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &mv->pos);
     }
 }

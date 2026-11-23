@@ -24,7 +24,7 @@
  * variant's effect (func_8005C150 with the entry of D_8010D8F0) and, for the full variant, marks the record live (bit 1) and takes the player's position with y - 0xC8 as f38,
  * 4 turns the record's matrix about Y by 16 times the counter (reset to a 0x400-scaled identity first in the full variant) for as long as bit 27 of D_80098A58 is set and
  * adds 10 to the counter, else gives the player animation 0x35 and goes to 5 (full variant) or straight to 10, 5 waits for the animation end and goes to 10, which plays the
- * variant's entry of D_8010D8B0 (Sce_flag_set), releases the player (func_80042314, f184 cleared, kind bit 1 set) and removes the record (func_80031A4C). */
+ * variant's entry of D_8010D8B0 (func_8001DA8C), releases the player (func_80042314, f184 cleared, kind bit 1 set) and removes the record (func_80031A4C). */
 void func_8010BBD4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR sc;
@@ -106,7 +106,7 @@ void func_8010BBD4(StgRec *obj) {
         }
         break;
     case 10:
-        Sce_flag_set(D_8010D8B0[obj->f03]);
+        func_8001DA8C(D_8010D8B0[obj->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;

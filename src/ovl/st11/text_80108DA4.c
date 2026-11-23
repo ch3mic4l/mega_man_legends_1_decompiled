@@ -158,7 +158,7 @@ void func_80031A4C(u8 *);
  * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (func_8005C150) and, for the main instance (f03 == 0), shows a
  * marker 0xC8 above the player; 4 spins the marker's matrix (scaled 0x400, yaw from the frame counter) while the button bit
  * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
- * (Sce_flag_set), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
+ * (func_8001DA8C), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
  */
 void func_80108DA4(StgRec *evt) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -237,7 +237,7 @@ void func_80108DA4(StgRec *evt) {
         }
         break;
     case 10:
-        Sce_flag_set(D_8010E1E0[evt->f03]);
+        func_8001DA8C(D_8010E1E0[evt->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;

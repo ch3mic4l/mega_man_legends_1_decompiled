@@ -9,11 +9,11 @@
  *   D (4): if func_8003A13C() != 0 return; byte (s1 + 0xBD) &= 0xBF; byte s1[0] |= 2; if byte +0xAC != 3: byte +8 = 1, byte +9 = 0. Return.
  *   F (20): byte +0 &= 0xFD; byte +9 += 1. Return.
  *   E (3, 21): Camera_move_end_scene_restore(); then H.   H: byte +9 += 1 (read again). Return.
- *   G (22): if func_8003A13C() != 0 return; byte (s1 + 0xBD) &= 0xBF (stored before Sce_flag_set runs: the delay slot of its jal); Sce_flag_set(0x238); byte s1[0] |= 2 (stored before
+ *   G (22): if func_8003A13C() != 0 return; byte (s1 + 0xBD) &= 0xBF (stored before func_8001DA8C runs: the delay slot of its jal); func_8001DA8C(0x238); byte s1[0] |= 2 (stored before
  *     func_80031824 runs: its delay slot); func_80031824(rec).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for func_800322A8, func_80053A08 and
- * Sce_flag_set, `ft_hook_func_80031824` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the
+ * func_8001DA8C, `ft_hook_func_80031824` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the
  * record and the player at the call). func_8003A13C runs for real on the byte D_800A3962 (it answers 1 when the byte is >= 0). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must
  * equal the model's, for the st12 function and for the st03 one. (2) By construction (independent of the model): the fields each state leaves. Model-only controls (each must differ from the asm model
  * on at least three cases): the halfword +0x56 not masked, masked to 8 bits; state 0 not falling into 1; the test of func_8003A13C inverted in state 1; func_80053A08's first argument 1, its second

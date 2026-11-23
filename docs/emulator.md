@@ -1298,7 +1298,7 @@ any logged pass or the end picture); the screenshot runs are different: a Redux 
 so pictures are for looking and the watch runs (no shots) are what compares.
 
 *The flag region.* `func_8001D8C0` clears the whole scenario array `Sce_flag` (0x100 bytes, 0x800BE378..0x800BE477, 0x800 flags); flag n is bit `0x80 >> (n&7)`
-of byte `n >> 3` (`Sce_flag_test` reads, `Sce_flag_set` sets, `func_8001DCD0` clears). The r1 watch covered 0x800BE378.. only partly; r2 watches all 0x100 bytes.
+of byte `n >> 3` (`Sce_flag_test` reads, `func_8001DA8C` sets, `func_8001DCD0` clears). The r1 watch covered 0x800BE378.. only partly; r2 watches all 0x100 bytes.
 Changes in the three runs (pass: flag, writer `ra`):
  - 133-134 and again 4119-4120 (`func_8001D8C0(0)` from `func_800156B0`, then the stage set-up in `func_8001570C..15774` and `func_80067E5C`): flags 0x1FE, 0x38A,
    0x3C7, 0x4C0, 0x527, 0x58A-0x58F, 0x5A3, 0x5A4, 0x5C0 cleared and set again (the default state of a stage start: nothing the player did).

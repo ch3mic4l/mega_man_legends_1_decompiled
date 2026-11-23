@@ -224,7 +224,7 @@ extern s8 Game_stage[];
 void func_80017C30(u32);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 Sce_flag_test(u32 arg0);
-void Sce_flag_set(u32 n);
+void func_8001DA8C(u32 n);
 void func_8001DCD0(u32 arg0);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_spawn_list(void *);

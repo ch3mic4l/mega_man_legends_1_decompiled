@@ -54,14 +54,14 @@ void func_801001D4(void) {
 }
 
 void func_801003B8(void);
-void Sce_flag_set(u32 arg0);
+void func_8001DA8C(u32 arg0);
 extern u32 D_801080D4[], D_80108160[], D_801081D4[], D_80108330[];
 extern u8 D_801081E8[], D_801082B0[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
- * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (Sce_flag_set) and D_800B55FE is cleared.
+ * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (func_8001DA8C) and D_800B55FE is cleared.
  * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801003B8 follows. */
 void Stg_entry_setup(void) {
     s32 off;
@@ -84,7 +84,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     if (entry == 0) {
-        Sce_flag_set(0x31F);
+        func_8001DA8C(0x31F);
     }
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_801081D4[D_800C1B61[0]];
@@ -159,7 +159,7 @@ void St12_step_transition_33(StgRec *scene) {
         Scene_release_spawned_actor(0);
         Scene_start_transition(0x33);
         scene->f04++;
-        Sce_flag_set(0x6A);
+        func_8001DA8C(0x6A);
     }
 }
 
@@ -220,7 +220,7 @@ s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through D
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
         Scene_spawn_preserving_slot(D_801087F0);
     }
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 

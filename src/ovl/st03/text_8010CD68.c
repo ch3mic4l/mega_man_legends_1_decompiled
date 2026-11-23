@@ -587,7 +587,7 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
         rec->f44 = 0;
         rec->f64 = 0;
         rec->state++;
-        Sce_flag_set(0x606);
+        func_8001DA8C(0x606);
     }
 }
 
@@ -629,7 +629,7 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         if (D_800B5334 != PS1_A(obj)) {
             break;
         }
-        Sce_flag_set(0x604);
+        func_8001DA8C(0x604);
         D_800B5334 = 0;
         obj->f0B = 0x10;
         obj->fAC = 0;
@@ -762,7 +762,7 @@ void func_8010DC54(StgRec *rec) {
 /* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
  * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
  * func_8001A008(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
- * Sce_flag_set(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
+ * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
     s32 dx;
     s32 dz;
@@ -796,7 +796,7 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
             rec->f44 = 0;
             rec->f64 = 0;
             rec->state = rec->state + 1;
-            Sce_flag_set(0x606U);
+            func_8001DA8C(0x606U);
             return;
         }
         return;

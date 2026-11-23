@@ -78,7 +78,7 @@ void func_80100A84(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
-void Sce_flag_set(u32 arg0);
+void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
@@ -470,7 +470,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 
 void func_80037738(s32 a, s32 b);
 /* hit = func_80049C24(rec). If hit != 0: func_80037BB4(rec), func_80037738(hit, 0x8000),
- * Sce_flag_set(0x30), Sce_flag_set(0x31C), func_8001A050(0x17F, &pos). */
+ * func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
 void func_8010BD20(StgMove *rec) {
     s32 hit;
 
@@ -480,8 +480,8 @@ void func_8010BD20(StgMove *rec) {
     if (hit != 0) {
         func_80037BB4(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(hit, 0x8000);
-        Sce_flag_set(0x30U);
-        Sce_flag_set(0x31CU);
+        func_8001DA8C(0x30U);
+        func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &rec->pos);
     }
 }
@@ -1432,7 +1432,7 @@ void func_8001DCD0(u32 n);
 void Sce_flag_select_in_group(u32 arg0);
 /* With a = Sce_flag_test(0x220), b = Sce_flag_test(0x221): if both are set, func_8001DCD0(0x220),
  * func_8001DCD0(0x221), Sce_flag_select_in_group(0x2E0). If a is set and b is clear, func_8001DCD0(0x220),
- * Sce_flag_set(0x221). Otherwise Sce_flag_set(0x220). */
+ * func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
@@ -1443,19 +1443,19 @@ void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
         if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
             func_8001DCD0(0x220U);
-            Sce_flag_set(0x221U);
+            func_8001DA8C(0x221U);
             return;
         }
     }
-    Sce_flag_set(0x220U);
+    func_8001DA8C(0x220U);
 }
 
-/* If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), Sce_flag_set(idx * 4 + 0x681 + off). */
+/* If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), func_8001DA8C(idx * 4 + 0x681 + off). */
 void Stg_flag_681_set(u8 idx, u8 off) {
     s32 t;
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = idx * 4 + 0x681;
-        Sce_flag_set(t + off);
+        func_8001DA8C(t + off);
     }
 }
 
@@ -1577,7 +1577,7 @@ void Stg_award_a_wait(StgRec *r) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 /* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
- * by Stg_award_a_ready (func_80063BC8 or func_8005C150, some values also Sce_flag_set), and releases the
+ * by Stg_award_a_ready (func_80063BC8 or func_8005C150, some values also func_8001DA8C), and releases the
  * player (func_80042314) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *r) {
@@ -1607,10 +1607,10 @@ void Stg_award_a_give(StgRec *r) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(0, 1, scaled / 10, 0);
-                    Sce_flag_set((s8)r->f0C + 0x400);
+                    func_8001DA8C((s8)r->f0C + 0x400);
                 } else if ((s8)r->f0E != -1) {
                     func_8005C150(0, 0, r->f0E, 0);
-                    Sce_flag_set((s8)r->f0C + 0x400);
+                    func_8001DA8C((s8)r->f0C + 0x400);
                 } else {
                     func_8005C150(0, 2, 0, 0);
                 }
@@ -1941,10 +1941,10 @@ void Stg_award_b_give(StgRec *r) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(1, 1, scaled / 10, 0);
-                    Sce_flag_set(r->f0C + 0x400);
+                    func_8001DA8C(r->f0C + 0x400);
                 } else if ((s8)r->f0E != -1) {
                     func_8005C150(1, 0, r->f0E, 0);
-                    Sce_flag_set(r->f0C + 0x400);
+                    func_8001DA8C(r->f0C + 0x400);
                 } else {
                     func_8005C150(1, 2, 0, 0);
                 }

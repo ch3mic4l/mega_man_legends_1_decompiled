@@ -4,7 +4,7 @@
  * byte is read again AFTER that call (lbu 0xA) and stored +1. Step 1 also sets fAC = 0x14 and the halfword +0x34C (sub +4) = 0x46,
  * step 3 fAC = 0x11 and f56 = 0x800, step 4 fAC = 1. Step 2 tests the signed byte fA7 < 0 (fAC = 0x15). Step 5 calls
  * func_80031BEC(rec + 0x14, D_8011709C, (s16)f56, 0x40), re-reads f56 after it, stores (f56 + r) & 0xFFF, and only when the low
- * halfword of r is zero (sll 16; bnez) calls Sce_flag_set(0x607) and, re-reading the state, sets fAC = 0x11 and state + 1.
+ * halfword of r is zero (sll 16; bnez) calls func_8001DA8C(0x607) and, re-reading the state, sets fAC = 0x11 and state + 1.
  * The doubles log their arguments and change the state byte / f56, so the re-reads and the call order are observable. */
 #include "functest.h"
 #include "wraps.h"

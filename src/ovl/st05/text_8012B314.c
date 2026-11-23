@@ -840,7 +840,7 @@ void func_8012B298(StgRec *arg0);
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
- * func_80063BC8(rec + 0x38, 2, 0, 0x45) and Sce_flag_set(0x546), then f09++. Case 4, when
+ * func_80063BC8(rec + 0x38, 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
  * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and func_80031A4C(rec). */
 void func_8012B314(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -876,7 +876,7 @@ void func_8012B314(StgRec *obj) {
     case 3:
         if (pl->fA7 < 0) {
             func_80063BC8((s32)PS1_A((u8 *)obj + 0x38), 2, 0, 0x45); /* PS1-layout */
-            Sce_flag_set(0x546);
+            func_8001DA8C(0x546);
             obj->f09 = obj->f09 + 1;
         }
         break;
@@ -1151,7 +1151,7 @@ extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 
-/* Switch on f09. Case 0 calls func_8001D854(0x10), Sce_flag_set(0x7E0) and func_8012BB3C(),
+/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and func_8012BB3C(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
  * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
@@ -1160,7 +1160,7 @@ void func_8012BBF8(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_8001D854(0x10);
-        Sce_flag_set(0x7E0);
+        func_8001DA8C(0x7E0);
         func_8012BB3C();
         obj->f09 = (u8) (obj->f09 + 1);
         return;

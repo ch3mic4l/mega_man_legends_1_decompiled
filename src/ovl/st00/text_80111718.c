@@ -106,7 +106,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
  * word; the original addresses each field as a symbol of its own. */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void Sce_flag_set(u32);
+void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
@@ -434,12 +434,12 @@ extern u8 D_801224EC[], D_801224ED[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
 s32 func_8002FE74(u32 arg0);
-void Sce_flag_set(u32);
+void func_8001DA8C(u32);
 
 /* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_801224EC
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_801224ED, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
- *     (Stg_edge), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
+ *     (Stg_edge), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
  *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_801224ED is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
@@ -497,7 +497,7 @@ void Stg_watch_update(StgRec *rec) {
                                 if (STG_EDGE(D_800989CC, D_801224E8, code[0]) != 0) {
                                 notify:
                                     code += 2;
-                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                                     break;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -541,7 +541,7 @@ void Stg_watch_update(StgRec *rec) {
                         goto next;
                     }
                     if (STG_EDGE(cur, prev, code[0]) != 0) {
-                        Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
+                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                     }
                     code += 2;
                 next:
@@ -901,7 +901,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
         if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
-            Sce_flag_set(0x7B2U);
+            func_8001DA8C(0x7B2U);
             func_8001A050(0x105, &rec->f38);
         }
     }
@@ -962,7 +962,7 @@ void func_801126DC(StgRec *door) {
 
 /* The door's state 3 (after func_801126DC): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
  * kept in word +0x44 (that arm also clears event 0x7B1 with func_8001DCD0). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
- * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (Sce_flag_set), sound 0x106 at the door's point
+ * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (func_8001DA8C), sound 0x106 at the door's point
  * (+0x38). (Named from the asm; what the next state does with the phase is for that state.) */
 void func_801127A0(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x44 of the record */
@@ -984,7 +984,7 @@ void func_801127A0(StgRec *door) {
                 RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
             }
             door->f00 |= 2;
-            Sce_flag_set(0x7B2);
+            func_8001DA8C(0x7B2);
             func_8001A050(0x106, &door->f38);
         }
     } else if (record_words[17] != Map_cell_tile((s16 *)D_800B51C4)) {
@@ -1002,7 +1002,7 @@ void func_801127A0(StgRec *door) {
             RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
         }
         door->f00 |= 2;
-        Sce_flag_set(0x7B2);
+        func_8001DA8C(0x7B2);
         func_8001A050(0x106, &door->f38);
         func_8001DCD0(0x7B1);
     }
@@ -1909,7 +1909,7 @@ extern VECTOR D_8011CB08[1];
  * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls func_80031A4C on the record
  * and func_80047228 on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
- * flag Sce_flag_set numbered by +0x46. */
+ * flag func_8001DA8C numbered by +0x46. */
 /* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st00_func_80114170. */
 void func_80114170(StgRec *obj) {
     u32 *flag_hw = &obj->f2C;
@@ -1946,11 +1946,11 @@ void func_80114170(StgRec *obj) {
             func_80031A4C((u8 *)obj);
             if ((obj->f03 & 0xF) == 1) {
                 func_80047228(obj, &obj->f38, 2);
-                Sce_flag_set(obj->f46);
+                func_8001DA8C(obj->f46);
                 return;
             }
             if ((obj->f03 & 0xF) == 2) {
-                Sce_flag_set(obj->f46);
+                func_8001DA8C(obj->f46);
             }
             func_80047228(obj, &obj->f38, PS1_GET_WORD_HI_U16(*flag_hw) & 1);
             return;
@@ -2113,7 +2113,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001D648(5);
-                Sce_flag_set(0x610);
+                func_8001DA8C(0x610);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
@@ -2137,7 +2137,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001D648(6);
-                Sce_flag_set(0x612);
+                func_8001DA8C(0x612);
             }
             break;
         }
@@ -2157,7 +2157,7 @@ void St00_step_scene_flag_613_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x613);
+                func_8001DA8C(0x613);
             }
             break;
         }
@@ -2187,7 +2187,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x614);
+                func_8001DA8C(0x614);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
@@ -2230,7 +2230,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
                 if (Sce_flag_test(0x607) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     *(u16 *)(entry + 0xC) = 0; /* PS1-layout */
-                    Sce_flag_set(0x615);
+                    func_8001DA8C(0x615);
                     if (Sce_flag_test(0x622) == 0) {
                         func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                     }
@@ -2257,7 +2257,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
                     if (Sce_flag_test(0x622) == 0) {
                         func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
                     }
-                    Sce_flag_set(0x61F);
+                    func_8001DA8C(0x61F);
                 }
             }
             break;
@@ -2287,7 +2287,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001D648(0xE);
-                Sce_flag_set(0x616);
+                func_8001DA8C(0x616);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
@@ -2314,7 +2314,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001D648(7);
-                Sce_flag_set(0x617);
+                func_8001DA8C(0x617);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
@@ -2350,7 +2350,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
                 func_8001D648(0x15);
-                Sce_flag_set(0x618);
+                func_8001DA8C(0x618);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 actor->f00 |= 1;
@@ -2369,14 +2369,14 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry) {
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
-                Sce_flag_set(0x618);
-                Sce_flag_set(0x60B);
+                func_8001DA8C(0x618);
+                func_8001DA8C(0x60B);
                 D_800B526D |= 0x40;
             }
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x619);
+                func_8001DA8C(0x619);
                 D_800B526D &= 0xBF;
             }
             break;
@@ -2408,7 +2408,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
             break;
         case 2:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x61A);
+                func_8001DA8C(0x61A);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x256, 2);
                 rec->f00 |= 1;
@@ -2434,7 +2434,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x61B);
+                func_8001DA8C(0x61B);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
@@ -2465,7 +2465,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x61C);
+                func_8001DA8C(0x61C);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 rec->f00 |= 1;
@@ -2492,7 +2492,7 @@ void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x61D);
+                func_8001DA8C(0x61D);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 actor->f00 |= 1;
@@ -2518,11 +2518,11 @@ void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x61E);
+                func_8001DA8C(0x61E);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
                 actor->f00 |= 1;
-                Sce_flag_set(0x622);
+                func_8001DA8C(0x622);
             }
             break;
         }
@@ -2558,7 +2558,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
             break;
         case 2:
             if (!(D_80098A58 & 0x08000000)) {
-                Sce_flag_set(0x621);
+                func_8001DA8C(0x621);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x276, 2);
                 actor->f00 |= 1;
@@ -2615,7 +2615,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
         case 4:
             if (D_80098A72 == 0) {
                 player->fBD &= 0xBF;
-                Sce_flag_set(0x608);
+                func_8001DA8C(0x608);
             }
             break;
         }
@@ -2716,7 +2716,7 @@ void func_80115C4C(StgRec *rec) {
     if (Sce_flag_test(0x61FU) != 0) {
         rec->f0B = 0x40;
         rec->f08++;
-        Sce_flag_set(0x60A);
+        func_8001DA8C(0x60A);
         func_8001A050(0x119, &rec->f38);
     }
 }
@@ -2760,7 +2760,7 @@ void St00_wait_player_near_set_flag_607(StgRec *rec) {
     if (dy > limy) {
         return;
     }
-    Sce_flag_set(0x607);
+    func_8001DA8C(0x607);
     func_8001A050(0x11E, &rec->f38);
     rec->f0B = 0x10;
     rec->f08++;
@@ -2934,7 +2934,7 @@ void func_801161D4(StgRec *obj) {
     }
     sel = &((PL_WORK *)D_800B51B0)->f184;
     if (*sel == PS1_A(obj)) {
-        Sce_flag_set(0x60E);
+        func_8001DA8C(0x60E);
         *sel = 0;
         obj->f10 = 0;
     }
@@ -2952,9 +2952,9 @@ void func_801161D4(StgRec *obj) {
         obj->f08++;
         func_8001A050(0xA2, &obj->f38);
         if (obj->f03 & 0x1F) {
-            Sce_flag_set(0x609);
+            func_8001DA8C(0x609);
         } else {
-            Sce_flag_set(0x608);
+            func_8001DA8C(0x608);
         }
     } else {
         obj->state = obj->state - hit;

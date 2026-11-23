@@ -106,7 +106,7 @@ equals the player's tile. Unlike st00's object, st13's state 1 has no lock flag 
 
 **Measured (survey card, not committed).** `p34-a3.mcd`: the chain to 102400, with 0x4C set, then `--save-at pass:102400 0
 --save-stage 19 --save-entry 3 --save-pos=-3700,0,2816,1024`. Continue refills HP to 80. A passive gdb trace (breakpoints on
-`Map_trigger_lookup`, `func_800519E4`, `Sce_flag_set`, `st13__func_80108840`) shows:
+`Map_trigger_lookup`, `func_800519E4`, `func_8001DA8C`, `st13__func_80108840`) shows:
 - the hit, type 3 at (-3840,0,2816), from (-3700,0,2816) facing 1024;
 - the first CIRCLE at 5400: the lock test passes, then 0x7B1;
 - 0x7B2 from the door objects of tile 104 (the player's tile);

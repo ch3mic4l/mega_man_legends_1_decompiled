@@ -472,8 +472,8 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_80037738(s32 a, s32 b);
-void Sce_flag_set(u32 n);
-/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), func_80037738(result, 0x8000), Sce_flag_set(0x30), Sce_flag_set(0x31C) and func_8001A050(0x17F, &pos). */
+void func_8001DA8C(u32 n);
+/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), func_80037738(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C) and func_8001A050(0x17F, &pos). */
 void func_8010B774(StgMove *mv) {
     s32 hit;
 
@@ -481,8 +481,8 @@ void func_8010B774(StgMove *mv) {
     if (hit != 0) {
         func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(hit, 0x8000);
-        Sce_flag_set(0x30U);
-        Sce_flag_set(0x31CU);
+        func_8001DA8C(0x30U);
+        func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &mv->pos);
     }
 }
@@ -1774,19 +1774,19 @@ void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
         if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
             func_8001DCD0(0x220U);
-            Sce_flag_set(0x221U);
+            func_8001DA8C(0x221U);
             return;
         }
     }
-    Sce_flag_set(0x220U);
+    func_8001DA8C(0x220U);
 }
 
-/* In stage 0x105 sets scene flag group * 4 + 0x681 + idx (Sce_flag_set). */
+/* In stage 0x105 sets scene flag group * 4 + 0x681 + idx (func_8001DA8C). */
 void Stg_flag_681_set(u8 group, u8 idx) {
     s32 t;
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1)) {
         t = group * 4 + 0x681;
-        Sce_flag_set(t + idx);
+        func_8001DA8C(t + idx);
     }
 }
 
@@ -1901,7 +1901,7 @@ void Stg_award_a_wait(StgRec *r) {
 void func_80042314(u8 *);
 /* The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 /* Takes the player once func_80042238 allows it; if Stg_award_a_ready then passes, calls func_80063BC8 or func_8005C150 by f0D
- * (mask 0x80 also calls Sce_flag_set). Once D_80098A58 mask 0x08000000 is clear, releases the player and resets. */
+ * (mask 0x80 also calls func_8001DA8C). Once D_80098A58 mask 0x08000000 is clear, releases the player and resets. */
 void Stg_award_a_give(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
@@ -1929,10 +1929,10 @@ void Stg_award_a_give(StgRec *r) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(0, 1, scaled / 10, 0);
-                    Sce_flag_set((s8)r->f0C + 0x400);
+                    func_8001DA8C((s8)r->f0C + 0x400);
                 } else if ((s8)r->f0E != -1) {
                     func_8005C150(0, 0, r->f0E, 0);
-                    Sce_flag_set((s8)r->f0C + 0x400);
+                    func_8001DA8C((s8)r->f0C + 0x400);
                 } else {
                     func_8005C150(0, 2, 0, 0);
                 }
@@ -2259,10 +2259,10 @@ void Stg_award_b_give(StgRec *r) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(1, 1, scaled / 10, 0);
-                    Sce_flag_set(r->f0C + 0x400);
+                    func_8001DA8C(r->f0C + 0x400);
                 } else if ((s8)r->f0E != -1) {
                     func_8005C150(1, 0, r->f0E, 0);
-                    Sce_flag_set(r->f0C + 0x400);
+                    func_8001DA8C(r->f0C + 0x400);
                 } else {
                     func_8005C150(1, 2, 0, 0);
                 }

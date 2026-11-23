@@ -164,7 +164,7 @@ void St13_init_area_0_counters(TitleCtl *area) {
             D_800C1CA6 = 0;
             D_800C1CA8 = 0;
             D_800C1CAA = 0;
-            Sce_flag_set(0x642);
+            func_8001DA8C(0x642);
         }
         area->state = (area->state + 1);
         break;
@@ -262,34 +262,34 @@ u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_8011738C[];
 
 /* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, St13_step_flag_23A_23B_phase_and_spawn_records(); otherwise sets flag 0x239
- * (Sce_flag_set) and calls Scene_spawn_preserving_slot(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
+ * (func_8001DA8C) and calls Scene_spawn_preserving_slot(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
 s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             St13_step_flag_23A_23B_phase_and_spawn_records();
         } else {
-            Sce_flag_set(0x239);
+            func_8001DA8C(0x239);
             Scene_spawn_preserving_slot(D_8011738C);
         }
     }
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 
 
 /* When the byte at +4 is 0 and flag 0x239 is set, calls St13_step_flag_23A_23B_phase_and_spawn_records(). In every case then sets flag 0x1FF
- * (Sce_flag_set) and returns 0. */
+ * (func_8001DA8C) and returns 0. */
 s32 func_80100920(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
         St13_step_flag_23A_23B_phase_and_spawn_records();
     }
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(TitleCtl *h) {
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 
@@ -312,7 +312,7 @@ extern u8 D_801174FC[];
 
 /* sel = Sce_flag_test(0x23B) * 2 | Sce_flag_test(0x23A). Switch on sel: for 0, 1 and 2, when the u16 timer
  * D_800C1B72 has reached 0xB, 0x15 and 0x1F respectively, the timer is reset to 0 after calls on flags 0x23A and
- * 0x23B: Sce_flag_set, func_8001DCD0 (sel 0); func_8001DCD0, Sce_flag_set (sel 1); Sce_flag_set on both (sel 2).
+ * 0x23B: func_8001DA8C, func_8001DCD0 (sel 0); func_8001DCD0, func_8001DA8C (sel 1); func_8001DA8C on both (sel 2).
  * sel 3 does nothing. Then reads the count byte D_801174FC[sel] (when D_800C1B61[0] is 0xD, base 9) or
  * D_801174F8[sel] (base 1) and calls Scene_spawn_preserving_slot(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
 void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
@@ -329,7 +329,7 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     case 0: {
         u16 *t = D_800C1B72;
         if (*t >= 0xBU) {
-            Sce_flag_set(0x23AU);
+            func_8001DA8C(0x23AU);
             func_8001DCD0(0x23BU);
             *t = 0;
         }
@@ -339,7 +339,7 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
         u16 *t = D_800C1B72;
         if (*t >= 0x15U) {
             func_8001DCD0(0x23AU);
-            Sce_flag_set(0x23BU);
+            func_8001DA8C(0x23BU);
             *t = 0;
         }
         break;
@@ -347,8 +347,8 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     case 2: {
         u16 *t = D_800C1B72;
         if (*t >= 0x1FU) {
-            Sce_flag_set(0x23AU);
-            Sce_flag_set(0x23BU);
+            func_8001DA8C(0x23AU);
+            func_8001DA8C(0x23BU);
             *t = 0;
         }
         break;

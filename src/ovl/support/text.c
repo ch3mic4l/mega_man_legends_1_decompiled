@@ -1802,7 +1802,7 @@ next:
     }
 }
 
-/* Roll's development recipes, 8-byte records: the first word holds up to three part flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number Sce_flag_set gets (0x2F4 added). */
+/* Roll's development recipes, 8-byte records: the first word holds up to three part flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added). */
 typedef struct {
     u32 word, other;
 } SupFlagRec;
@@ -1810,7 +1810,7 @@ PS1_LAYOUT(SupFlagRec, 8);
 extern SupFlagRec Support_develop_recipes[];
 
 /* Roll's item development: for each record of Support_develop_recipes whose part flags (0x500 + byte) are all set
- * (Sce_flag_test), clears them (func_8001DCD0) and sets the record's flag word + 0x2F4 (Sce_flag_set; Roll's message
+ * (Sce_flag_test), clears them (func_8001DCD0) and sets the record's flag word + 0x2F4 (func_8001DA8C; Roll's message
  * file turns it into the item, docs/pc-playthrough.md). Plays sound 0x8A if any record fired, else 0x8B; returns 1 or 0.
  * Run by Support_roll_item_ok. */
 s32 Support_develop_items(void) {
@@ -1843,7 +1843,7 @@ s32 Support_develop_items(void) {
     clear0:
         func_8001DCD0(flag[0] | 0x500);
         got = 1;
-        Sce_flag_set(Support_develop_recipes[i].other + 0x2F4);
+        func_8001DA8C(Support_develop_recipes[i].other + 0x2F4);
     }
     func_8001A008(got ? 0x8A : 0x8B, 0, 0);
     return got;
@@ -1852,7 +1852,7 @@ s32 Support_develop_items(void) {
 void Stage_idx_save_choices(void);
 
 /* The "Support Car" choice of Roll's menu (step 7 of Support_roll_talk_step): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte Support_sub_step. Sub-step 0 sets the scene flags
- * 0x318..0x31A (Sce_flag_set), clears the one of the current stage (the signed byte of the table D_801DC138 at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
+ * 0x318..0x31A (func_8001DA8C), clears the one of the current stage (the signed byte of the table D_801DC138 at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
  * text at SUPPORT_TEXT (slot 0, entry 0x19: the list of destinations; its text command Moji_cmd_CA_flag_count_jump builds the list from the set flags 0x318..0x31F); sub-step 1 waits for the text state D_80098A58 (not negative),
  * sets the current stage's flag again, keeps the answer (its low byte) in Support_menu_selection and goes to sub-step 3 when it is 8 ("Never Mind"), else runs Stage_idx_save_choices and goes on; sub-step 2 maps the answer 0..7 to a
  * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
@@ -1864,9 +1864,9 @@ void Support_roll_car_menu(void) {
 
     switch (*sub_step) {
     case 0:
-        Sce_flag_set(0x318);
-        Sce_flag_set(0x319);
-        Sce_flag_set(0x31A);
+        func_8001DA8C(0x318);
+        func_8001DA8C(0x319);
+        func_8001DA8C(0x31A);
         func_8001DCD0(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
         func_8005382C(0, SUPPORT_TEXT, 0x19);
         Support_model_b_anim_request = 8;
@@ -1874,7 +1874,7 @@ void Support_roll_car_menu(void) {
         break;
     case 1:
         if (D_80098A58 >= 0) {
-            Sce_flag_set(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+            func_8001DA8C(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
             /* (u8) kept: without it 1 differing line (formlint) */
             Support_menu_selection = (u8) D_80098A58;
             if (Support_menu_selection == 8) {

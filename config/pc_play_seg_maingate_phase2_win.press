@@ -4,7 +4,7 @@
 # Then the same doorroute.Walker KITE leg, live from pass 12968 (the P-S6.2 fix lets PC play on): [{"x":0,"z":0,"r":100000,
 # "act":"KITE","near":1200,"turn":700,"n":4000,"hold":"TRIANGLE"}]; the boss's HUD life 4224 at 12968, 1920 at 12986, 384
 # at 12998, 0 at 13004 (the leg ends). The player stays at HP 0 (not a death). No input after pass 12998.
-# Then (gdb on the replay, Sce_flag_set / Scene_start_transition): flag 0x6C at pass 13082, scene 0x46 at 13083 (st1a MainGate_step_area_15_boss_progress,
+# Then (gdb on the replay, func_8001DA8C / Scene_start_transition): flag 0x6C at pass 13082, scene 0x46 at 13083 (st1a MainGate_step_area_15_boss_progress,
 # case 2); scenes through areas 13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2, then stage 27 (st1b) area 1 at pass 21696
 # (chapter 9), where the screen stays black (P-S7.1: the forged chapter; pc_play_seg_maingate_to_ending.press goes on from a
 # chapter-10 card). Replay --end-pass 22000: stage 27, window 0x2e.

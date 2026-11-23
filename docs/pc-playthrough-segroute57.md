@@ -12,7 +12,7 @@ the raised Clozer boss entrance is outside this investigation.
 The setter is the Woods boss death handler,
 `src/ovl/st0a/text_80108794.c::func_8010E254`, state 3. With
 `D_80098A58 & 0x08000000` clear, it sets boss `f09 = 9`, calls
-`Sce_flag_set(0x604)` and `func_80052528(PS1_A(rec))`, sets
+`func_8001DA8C(0x604)` and `func_80052528(PS1_A(rec))`, sets
 `f440 = 0x200` and calls `func_8005D6E8(rec)`.
 The preceding states run the death effects and animations. This is a boss
 defeat event in stage 10, after the road approach and phase-one gauge break;

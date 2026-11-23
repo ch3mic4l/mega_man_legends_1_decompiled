@@ -902,7 +902,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
         obj->fAC = 0;
         obj->f44 = 0;
         obj->state++;
-        Sce_flag_set(0x61A + obj->f03); /* operand order kept: `obj->f03 + 0x61A` loads f03 before the state byte (4 lines) */
+        func_8001DA8C(0x61A + obj->f03); /* operand order kept: `obj->f03 + 0x61A` loads f03 before the state byte (4 lines) */
     }
 }
 

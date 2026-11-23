@@ -164,9 +164,9 @@ void Game_init_state(GameRec *game) {
         game->tbl[entry_index] = 0;
     }
     Stage_select_kind_tables();
-    Sce_flag_set(0x1FE);
-    Sce_flag_set(0x38A);
-    Sce_flag_set(0x3C7);
+    func_8001DA8C(0x1FE);
+    func_8001DA8C(0x38A);
+    func_8001DA8C(0x3C7);
 }
 
 /* Applies the initial story flags or waits for text, according to the substate.
@@ -177,12 +177,12 @@ void Game_entry_state(GameRec *game) {
 
     switch (game->sub) {
     case 0:
-        Sce_flag_set(0x527);
+        func_8001DA8C(0x527);
         if (!(game->b82 & 1) && game->b5B == 0) {
-            Sce_flag_set(0x510);
-            Sce_flag_set(0x522);
-            Sce_flag_set(0x446);
-            Sce_flag_set(0x448);
+            func_8001DA8C(0x510);
+            func_8001DA8C(0x522);
+            func_8001DA8C(0x446);
+            func_8001DA8C(0x448);
         }
         break;
     case 1:

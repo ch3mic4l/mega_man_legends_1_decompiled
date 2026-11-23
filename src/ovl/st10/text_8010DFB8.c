@@ -198,7 +198,7 @@ extern u32 D_80114A50[];
  * Case 3: when pl->fA7 is negative: func_8005C150(2, 0, D_80114A50[f03], 0); when f03 is 0: f00 |= 2 and f38 = (pl pos.x, pos.y - 0xC8, pos.z); then f09++.
  * Case 4: when D_80098A58 has mask 0x08000000: when f03 is 0, the 8 words at 0x18 are set (words 0, 2, 4 = 0x1000, the other five 0) and ScaleMatrix(m, (0x400, 0x400, 0x400)), RotMatrixZ(0, m), RotMatrixY(state << 4, m), RotMatrixX(0, m) follow; then, whether or not f03 was 0, state += 0xA. Otherwise (mask clear): when f03 is 0, pl->f448 = 0x35 and f09++, otherwise f09 = 0xA; f00 &= 0xFD.
  * Case 5: when pl->fA7 is negative: f09 = 0xA.
- * Case 10: Sce_flag_set(D_80114A10[f03]); func_80042314(pl); pl->f184 = 0; pl->f00 |= 2; func_80031A4C(obj). */
+ * Case 10: func_8001DA8C(D_80114A10[f03]); func_80042314(pl); pl->f184 = 0; pl->f00 |= 2; func_80031A4C(obj). */
 void func_8010DFB8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR sc;
@@ -280,7 +280,7 @@ void func_8010DFB8(StgRec *obj) {
         }
         break;
     case 10:
-        Sce_flag_set(D_80114A10[obj->f03]);
+        func_8001DA8C(D_80114A10[obj->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;

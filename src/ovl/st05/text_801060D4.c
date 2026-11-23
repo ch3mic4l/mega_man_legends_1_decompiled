@@ -224,7 +224,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
 
     switch (scene->f04) {
     case 0:
-        Sce_flag_set(0x7E0);
+        func_8001DA8C(0x7E0);
         scene->f04++;
         break;
     case 1:
@@ -575,7 +575,7 @@ void Stg_run_area_scene_handler(void) {
         if (D_800C1B62[0] != 0xB) {
             PS1_FN(TitleFnR, D_80130970[D_800C1B61[0]])(&D_800989F8);
         } else {
-            Sce_flag_set(0x1FF);
+            func_8001DA8C(0x1FF);
         }
     }
     if (Sce_flag_test(0x1FF) != 0) {
@@ -628,7 +628,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
     }
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
         Scene_start_transition(5);
-        Sce_flag_set(1);
+        func_8001DA8C(1);
         func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
         ctl->state = 0xFF;
         func_80105E2C(1);
@@ -690,7 +690,7 @@ s1:
     return;
 s2:
     if (Sce_flag_test(0x620) != 0) {
-        Sce_flag_set(0x621);
+        func_8001DA8C(0x621);
         Scene_start_transition(6);
         ctl->state++;
     }
@@ -701,7 +701,7 @@ s3:
     return;
 s4:
     if (Sce_flag_test(0x660) != 0) {
-        Sce_flag_set(0x59);
+        func_8001DA8C(0x59);
         Scene_start_transition(7);
         ctl->state++;
     }
@@ -1017,7 +1017,7 @@ void St05_spawn_actor_list_1B_08F4_4(TitleCtl *h) {
     }
 }
 
-/* When byte 4 == 0: Stg_spawn_list_by_index(0x15); with Sce_flag_test(0x234) set func_80105E2C(5) and (7), else func_80105E2C(4) and (6); Sce_flag_set(0x6F); byte 4 = 0xFF. */
+/* When byte 4 == 0: Stg_spawn_list_by_index(0x15); with Sce_flag_test(0x234) set func_80105E2C(5) and (7), else func_80105E2C(4) and (6); func_8001DA8C(0x6F); byte 4 = 0xFF. */
 void func_80107950(TitleCtl *h) {
     u8 *record_bytes = (u8 *)h;
     s32 entry_index;
@@ -1033,7 +1033,7 @@ void func_80107950(TitleCtl *h) {
             entry_index = 6;
         }
         func_80105E2C(entry_index);
-        Sce_flag_set(0x6FU);
+        func_8001DA8C(0x6FU);
         /* PS1-layout: record views use the explicit byte offsets below. */
         record_bytes[4] = 0xFFU;
     }
@@ -1061,7 +1061,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             Scene_spawn_preserving_slot(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
             Scene_spawn_preserving_slot(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             Stg_spawn_list_by_index(0x16);
-            Sce_flag_set(0x7E0);
+            func_8001DA8C(0x7E0);
             title->state = 0xFE;
             return 1;
         }
@@ -1069,8 +1069,8 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             scene_record = Scene_spawn_preserving_slot(D_8013232C);
             *(u32 *)(scene_record + 0xB8) = PS1_A(Scene_spawn_preserving_slot(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             Stg_spawn_list_by_index(0x17);
-            Sce_flag_set(0x235);
-            Sce_flag_set(0x7E0);
+            func_8001DA8C(0x235);
+            func_8001DA8C(0x7E0);
             title->state = 0xA;
             return 1;
         }
@@ -1098,9 +1098,9 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             if ((D_80098A58 & 0xFF) == 0) {
                 func_8001DCD0(0x7E0);
                 func_8001DCD0(0x235);
-                Sce_flag_set(0x24A);
-                Sce_flag_set(0x213);
-                Sce_flag_set(0x214);
+                func_8001DA8C(0x24A);
+                func_8001DA8C(0x213);
+                func_8001DA8C(0x214);
                 Sce_flag_select_in_group(0x2E4);
                 Scene_add_fade_step(6);
                 D_800C1B88 = 1;
@@ -1116,20 +1116,20 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
         }
         return 1;
     case 0xFF:
-        Sce_flag_set(0x1FF);
+        func_8001DA8C(0x1FF);
         break;
     default:
         break;
     }
     title->state = 0;
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 
 /* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
 s32 func_80107CC8(TitleCtl *c) {
     c->state = 0;
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 

@@ -223,7 +223,7 @@ void Sce_flag_select_in_group(u32 selected_flag) {
 
     for (group_flag = 0x2E0; group_flag < 0x2EC; group_flag++) {
         if (selected_flag == group_flag) {
-            Sce_flag_set(group_flag);
+            func_8001DA8C(group_flag);
         } else {
             func_8001DCD0(group_flag);
         }
@@ -254,9 +254,9 @@ void Scene_add_fade_step(s32 step_index) {
  * of the second byte as those enables. */
 void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary) {
     if (enable_primary != 0) {
-        Sce_flag_set(slot + 0x7E0);
+        func_8001DA8C(slot + 0x7E0);
         if (enable_secondary != 0) {
-            Sce_flag_set(slot + 0x7C0);
+            func_8001DA8C(slot + 0x7C0);
             return;
         }
     } else {

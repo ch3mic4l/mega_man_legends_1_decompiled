@@ -498,7 +498,7 @@ void func_801121E8(StgRec *r) {
 }
 
 /* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = func_80031BEC(pos, &D_801253AC,
- * (f56 + f352) & 0xFFF, f64); f352 = (f352 + t) & 0xFFF; once the low halfword of t is 0: fAC = 0, state += 1, Sce_flag_set(0x609). */
+ * (f56 + f352) & 0xFFF, f64); f352 = (f352 + t) & 0xFFF; once the low halfword of t is 0: fAC = 0, state += 1, func_8001DA8C(0x609). */
 void St06_step_turn_to_point_flag_609(StgRec *r) {
     s32 t;
     s32 st;
@@ -524,7 +524,7 @@ void St06_step_turn_to_point_flag_609(StgRec *r) {
     if ((s32)((u32)t << 16) == 0) {
         r->fAC = 0;
         r->state = r->state + 1;
-        Sce_flag_set(0x609);
+        func_8001DA8C(0x609);
     }
 }
 
@@ -566,14 +566,14 @@ void St06_step_actor_walk_to_flag_608(StgRec *actor) {
         actor->fAC = 0;
         actor->f44 = 0;
         actor->state = actor->state + 1;
-        Sce_flag_set(0x608);
+        func_8001DA8C(0x608);
     }
 }
 
-/* Returns 1. When D_800B5334 equals the argument: Sce_flag_set(0x605) and D_800B5334 = 0. */
+/* Returns 1. When D_800B5334 equals the argument: func_8001DA8C(0x605) and D_800B5334 = 0. */
 s32 St06_unbind_player_and_set_flag_605(s32 value) {
     if (D_800B5334 == value) {
-        Sce_flag_set(0x605);
+        func_8001DA8C(0x605);
         D_800B5334 = 0;
     }
     return 1;

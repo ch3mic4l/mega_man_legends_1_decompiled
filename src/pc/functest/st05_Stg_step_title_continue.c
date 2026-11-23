@@ -12,7 +12,7 @@
  *
  * The expectation is `model()`, the asm of Stg_step_title_continue step by step in its order (Stg_step_title_continue.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range
- * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before Scene_advance_script_record / Sce_flag_set(0x60C),
+ * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before Scene_advance_script_record / func_8001DA8C(0x60C),
  * the 0x430 word before func_80030150, the byte at 0x448 before func_80106098, the controller's +0xC word before the join). It makes the calls through the same record function, so
  * the call log (count, order, arguments, snapshots) and the final 2 MiB image must equal the C run's.
  *
@@ -121,7 +121,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for th
                                                "D_800A395C store skipped", "f0C store skipped when nonzero", "range test < 6", "range test <= 3", "callback test on f08",
                                                "callback word at +8", "stray RAM store", "func_80030150 arguments swapped", "callback pointer stored after the call",
                                                "0x448 stored as a halfword", "f0C = 0x1F", "Scene_advance_script_record skipped", "Moji_work_stop_all and Player_clear_request swapped",
-                                               "state 7: f00 cleared after func_80042314", "state 1: Sce_flag_set before the increment", "D_800C1B11 >= 2",
+                                               "state 7: f00 cleared after func_80042314", "state 1: func_8001DA8C before the increment", "D_800C1B11 >= 2",
                                                "func_80042238 result tested as a byte", "Scene_check_skip_request result tested as a byte", "flag query result tested as a byte"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE],

@@ -358,7 +358,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
-            Sce_flag_set(0x238U);
+            func_8001DA8C(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -492,7 +492,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
-            Sce_flag_set(0x239U);
+            func_8001DA8C(0x239U);
             obj->f08 = 1;
             obj->f09 = 0;
         }

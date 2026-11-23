@@ -86,7 +86,7 @@ void St04_spawn_actor_list_1B_AE5C_2(StgRec *arg0);
 void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
 void func_801014A4(StgRec *arg0);
 void func_801014E8(StgRec *arg0);
-void Sce_flag_set(u32 n);
+void func_8001DA8C(u32 n);
 void func_8010207C(s8 arg0);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
 void func_80101588(StgRec *arg0);
@@ -565,11 +565,11 @@ void Stg_award_b_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(1, 1, scaled / 10, 0);
-                    Sce_flag_set(obj->f0C + 0x400);
+                    func_8001DA8C(obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 51 differing lines, size 492 -> 472 B. */
                 } else if ((s8)obj->f0E != -1) {
                     func_8005C150(1, 0, obj->f0E, 0);
-                    Sce_flag_set(obj->f0C + 0x400);
+                    func_8001DA8C(obj->f0C + 0x400);
                 } else {
                     func_8005C150(1, 2, 0, 0);
                 }

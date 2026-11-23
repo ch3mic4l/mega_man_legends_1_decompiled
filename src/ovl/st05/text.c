@@ -1898,8 +1898,8 @@ void Stg_step_attack_item_scene(TitleCtl *scene) {
     case 3:
         func_80042314((u8 *)player);
         scene->f00 = 0;
-        Sce_flag_set(0x620);
-        Sce_flag_set(0x52D);
+        func_8001DA8C(0x620);
+        func_8001DA8C(0x52D);
         break;
     }
 }
@@ -1978,7 +1978,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
     case 1:
         if (D_800C1B11 == 2) {
             controller->f06++;
-            Sce_flag_set(0x60C);
+            func_8001DA8C(0x60C);
         }
         break;
     case 2:
@@ -1998,7 +1998,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         break;
     case 3:
         if (PS1_P(u8, controller->cb)[1] == 9) {
-            Sce_flag_set(0x607);
+            func_8001DA8C(0x607);
             controller->f06++;
         }
         break;
@@ -2036,7 +2036,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         func_80053A08(0, 4);
         controller->f00 = 0;
         func_80042314((u8 *)player);
-        Sce_flag_set(9);
+        func_8001DA8C(9);
         break;
     }
     if (controller->f06 != 0 && controller->f06 < 5) {
@@ -2197,7 +2197,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             Scene_advance_script_record();
-            Sce_flag_set(0x608);
+            func_8001DA8C(0x608);
             step_record->step++;
         }
         break;
@@ -2222,7 +2222,7 @@ PS1_LAYOUT(StgWords4, 0x10);
    func_8010602C(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
    4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y lowered by 0x18C
    (f20 follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
-   0x08000000 of D_80098A58 is clear, Scene_advance_script_record and Sce_flag_set(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
+   0x08000000 of D_80098A58 is clear, Scene_advance_script_record and func_8001DA8C(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
    8: at 0 D_8013803C state = 4, D_80138044 f0F |= 0x10, func_80106074(2). */
 void func_80104250(StgHdlRec *h) {
     StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
@@ -2292,7 +2292,7 @@ void func_80104250(StgHdlRec *h) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             Scene_advance_script_record();
-            Sce_flag_set(0x609);
+            func_8001DA8C(0x609);
             step_record->step = step_record->step + 1;
         }
         break;
@@ -2373,9 +2373,9 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
-            Sce_flag_set(0x607);
-            Sce_flag_set(0x608);
-            Sce_flag_set(0x609);
+            func_8001DA8C(0x607);
+            func_8001DA8C(0x608);
+            func_8001DA8C(0x609);
             step_record->step++;
         }
         break;
@@ -2392,7 +2392,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
             PS1_P(StgRec, D_80138040)->state = 4;
             PS1_P(StgRec, D_80138048)->f0F |= 0x10;
             func_80106074(3);
-            Sce_flag_set(0x60F);
+            func_8001DA8C(0x60F);
         }
         break;
     }
@@ -2461,8 +2461,8 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
         player->savedFix.z = 0xFA610000;
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x6D0;
-        Sce_flag_set(0x60B);
-        Sce_flag_set(0x60D);
+        func_8001DA8C(0x60B);
+        func_8001DA8C(0x60D);
         step->state += 1;
         return;
     case 6:
@@ -2477,7 +2477,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
             player->f448 = 0x32;
         }
         if (!(D_80098A58 & 0x08000000)) {
-            Sce_flag_set(0x60C);
+            func_8001DA8C(0x60C);
             step->state += 1;
         }
         return;
@@ -2493,7 +2493,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
             player->f448 = 0x32;
         }
         if (!(D_80098A58 & 0x08000000)) {
-            Sce_flag_set(0x60B);
+            func_8001DA8C(0x60B);
             step->state += 1;
         }
         return;
@@ -2509,7 +2509,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
             player->f448 = 0x32;
         }
         if (!(D_80098A58 & 0x08000000)) {
-            Sce_flag_set(0x60B);
+            func_8001DA8C(0x60B);
             step->state += 1;
         }
         return;
@@ -2527,12 +2527,12 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
             player->savedRot.y = (player->savedRot.y - 0x30) & 0xFFF;
             return;
         }
-        Sce_flag_set(0x60B);
+        func_8001DA8C(0x60B);
         player->f448 = 1;
         step->timer = 0x6C;
         step->state += 1;
-        Sce_flag_set(0x60C);
-        Sce_flag_set(0x60D);
+        func_8001DA8C(0x60C);
+        func_8001DA8C(0x60D);
         /* fallthrough */
     case 14:
         step->timer -= 1;
@@ -2582,8 +2582,8 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
             actor->f09 = 0;
             STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             Scene_advance_script_record();
-            Sce_flag_set(0x60C);
-            Sce_flag_set(0x60D);
+            func_8001DA8C(0x60C);
+            func_8001DA8C(0x60D);
             step_record->f02++;
         }
         break;
@@ -2607,7 +2607,7 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
         if (!(D_80098A58 & 0x08000000)) {
             actor->f09 = 0;
             STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
-            Sce_flag_set(0x60A);
+            func_8001DA8C(0x60A);
             step_record->f02++;
         }
         break;
@@ -2633,8 +2633,8 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
-            Sce_flag_set(0x60A);
-            Sce_flag_set(0x60C);
+            func_8001DA8C(0x60A);
+            func_8001DA8C(0x60C);
             step_record->f02++;
         }
         break;
@@ -2674,7 +2674,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
         if (!(D_80098A58 & 0x08000000)) {
             actor->f09 = 0;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
-            Sce_flag_set(0x60B);
+            func_8001DA8C(0x60B);
             effect->f2++;
         }
         break;
@@ -2703,7 +2703,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
         if (!(D_80098A58 & 0x08000000)) {
             actor->f09 = 0;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
-            Sce_flag_set(0x60A);
+            func_8001DA8C(0x60A);
             effect->f2++;
         }
         break;
@@ -2724,7 +2724,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
             *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
-            Sce_flag_set(0x61D);
+            func_8001DA8C(0x61D);
             effect->f2++;
         }
         break;
@@ -2737,11 +2737,11 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
 /* Per-frame function, switch on f02 (advanced by one per step). Acts on the D_80138040 record (bytes +9 f09, +0xA halfword
    cleared each time, +0xC halfword, +0xF flags). 0: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02 of +0xF set,
    func_8001DCD0 of 0x60D and 0x619. 1: func_80053A08(0, 9), advances f02 and falls into 2 (same call). 2: once mask 0x08000000 of D_80098A58 is clear,
-   f09 = 0, Sce_flag_set(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, mask 0x02 of +0xF set,
+   f09 = 0, func_8001DA8C(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, mask 0x02 of +0xF set,
    func_8001DCD0(0x60D), func_80053A08(0, 0xA). 4: like 2. 5: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02
    of +0xF cleared, func_8001DCD0(0x60C). 6: once mask 0x08000000 of D_80098A58 is clear and Sce_flag_test(0x61D) is set, f09 = 2,
    +0xC = 0x20, mask 0x02 of +0xF set, func_8001DCD0(0x61D), func_80053A08(0, 0xF). 7: once that mask is clear, f09 = 0,
-   Sce_flag_set(0x60F) (f02 stays 7). */
+   func_8001DA8C(0x60F) (f02 stays 7). */
 void func_80104FFC(StgHdlRec *h) {
     StgRec *ctl = (StgRec *)h; /* PS1-layout */
     /* NEEDED (formlint): local `step`: s8 -> s32: 1 differing line. */
@@ -2776,7 +2776,7 @@ void func_80104FFC(StgHdlRec *h) {
             *(linked_record + 9) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
-            Sce_flag_set(0x60A);
+            func_8001DA8C(0x60A);
             ctl->f02 += 1;
             return;
         }
@@ -2802,7 +2802,7 @@ void func_80104FFC(StgHdlRec *h) {
             *(linked_record + 9) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
-            Sce_flag_set(0x60A);
+            func_8001DA8C(0x60A);
             ctl->f02 += 1;
             return;
         }
@@ -2842,7 +2842,7 @@ void func_80104FFC(StgHdlRec *h) {
             *(linked_record + 9) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
-            Sce_flag_set(0x60F);
+            func_8001DA8C(0x60F);
         }
         break;
     }
@@ -2927,7 +2927,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
     case 3:
         if (--controller->f0C < 0) {
             controller->f06++;
-            Sce_flag_set(0x606);
+            func_8001DA8C(0x606);
             func_80053A08(0, 0xF);
         }
         break;
@@ -2936,10 +2936,10 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
             controller->f0C = 7;
             controller->f06++;
             func_80053A08(0, 0x10);
-            Sce_flag_set(0x606);
-            Sce_flag_set(0x607);
-            Sce_flag_set(0x608);
-            Sce_flag_set(0x609);
+            func_8001DA8C(0x606);
+            func_8001DA8C(0x607);
+            func_8001DA8C(0x608);
+            func_8001DA8C(0x609);
         }
         break;
     case 5:
@@ -2951,9 +2951,9 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         if (!(D_80098A58 & 0x08000000)) {
             controller->f0C = 0x46;
             controller->f06++;
-            Sce_flag_set(0x607);
-            Sce_flag_set(0x608);
-            Sce_flag_set(0x609);
+            func_8001DA8C(0x607);
+            func_8001DA8C(0x608);
+            func_8001DA8C(0x609);
         }
         break;
     case 7:
@@ -2966,8 +2966,8 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         if (!(D_80098A58 & 0x08000000)) {
             controller->f06++;
             func_80053A08(0, 0x12);
-            Sce_flag_set(0x606);
-            Sce_flag_set(0x60E);
+            func_8001DA8C(0x606);
+            func_8001DA8C(0x60E);
         }
         break;
     case 9:
@@ -2988,7 +2988,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
                 D_800A395C = 1;
                 func_80105D08();
                 Stg_spawn_list_by_index(1);
-                Sce_flag_set(5);
+                func_8001DA8C(5);
                 func_8001D854(0x20);
                 D_800AD146 = 0x7F;
             }
@@ -3060,7 +3060,7 @@ void St05_step_flag_606(StgHdlRec *h) {
 
 /* Per-frame function, switch on f2. Acts on the D_8013803C record cb. Steps 0, 1 and 2 each wait for Sce_flag_test(0x607), then
    func_8001DCD0(0x607), set cb f09 (1, 1, 2), clear cb f0A/f0B and advance f2. 3: when Sce_flag_test(0x61A) is set,
-   func_80105E2C(1), func_80106074(1), Sce_flag_set(0x61D). */
+   func_80105E2C(1), func_80106074(1), func_8001DA8C(0x61D). */
 void St05_step_flag_607(StgHdlRec *h) {
     StgFx *effect = (StgFx *)h; /* PS1-layout */
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
@@ -3096,7 +3096,7 @@ void St05_step_flag_607(StgHdlRec *h) {
         if (Sce_flag_test(0x61A) != 0) {
             func_80105E2C(1);
             func_80106074(1);
-            Sce_flag_set(0x61D);
+            func_8001DA8C(0x61D);
         }
         break;
     }
@@ -3170,7 +3170,7 @@ void St05_step_flag_608(StgHdlRec *h) {
 
 /* Per-frame function, switch on step (timer counts down). Acts on the D_80138044 record sub. 0, 1: when Sce_flag_test(0x609) is
    set, func_8001DCD0(0x609), sub f09 = 1. 2: same wait, func_8001DCD0(0x609), timer 0x1E. 3: at 0 sub f09 = 2 and the step advances;
-   every call falls into 4. 4: when Sce_flag_test(0x61C) is set, func_80105E2C(3), func_80106074(3), Sce_flag_set(0x61E). */
+   every call falls into 4. 4: when Sce_flag_test(0x61C) is set, func_80105E2C(3), func_80106074(3), func_8001DA8C(0x61E). */
 void St05_step_flag_609(StgHdlRec *h) {
     StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
     StgRec *sub = PS1_P(StgRec, D_80138044);
@@ -3213,7 +3213,7 @@ void St05_step_flag_609(StgHdlRec *h) {
         if (Sce_flag_test(0x61C) != 0) {
             func_80105E2C(3);
             func_80106074(3);
-            Sce_flag_set(0x61E);
+            func_8001DA8C(0x61E);
         }
         break;
     }

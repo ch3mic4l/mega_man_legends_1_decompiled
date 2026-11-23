@@ -32,7 +32,7 @@ void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
-void Sce_flag_set(u32);
+void func_8001DA8C(u32);
 void Sce_flag_select_in_group(u32);
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
@@ -262,7 +262,7 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
         break;
     case 5:
         if ((set_flag_id != 0x7FFFFFFF) && ((test_flag_id == 0x7FFFFFFF) || (Sce_flag_test(test_flag_id) != 0))) {
-            Sce_flag_set(set_flag_id);
+            func_8001DA8C(set_flag_id);
         }
         /* NEEDED (formlint): removing this signed-byte cast changes 1 instruction line. */
         if ((s8)rec->f0E == 1) {
@@ -2028,7 +2028,7 @@ void Stg_camera_scene_step(void *object, void *args) {
         u32 set_flag = St0d_scene_arg(args, 1);
         if (set_flag != 0x7fffffff) {
             u32 flag = St0d_scene_arg(args, 2);
-            if (flag == 0x7fffffff || Sce_flag_test(flag)) Sce_flag_set(set_flag);
+            if (flag == 0x7fffffff || Sce_flag_test(flag)) func_8001DA8C(set_flag);
         }
         if (St0d_scene_arg(args, 3) == 1) {
             u32 address = St0d_scene_arg(args, 4);
@@ -3130,10 +3130,10 @@ void Stg_award_a_give(StgRec *rec) {
                     n = ((u32)(v & 0x7F) << 8) | rec->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(0, 1, scaled / 10, 0);
-                    Sce_flag_set((s8)rec->f0C + 0x400);
+                    func_8001DA8C((s8)rec->f0C + 0x400);
                 } else if ((s8)rec->f0E != -1) {
                     func_8005C150(0, 0, rec->f0E, 0);
-                    Sce_flag_set((s8)rec->f0C + 0x400);
+                    func_8001DA8C((s8)rec->f0C + 0x400);
                 } else {
                     func_8005C150(0, 2, 0, 0);
                 }
@@ -3487,10 +3487,10 @@ void Stg_award_b_give(StgRec *rec) {
                     n = ((u32)(v & 0x7F) << 8) | rec->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     func_8005C150(1, 1, scaled / 10, 0);
-                    Sce_flag_set(rec->f0C + 0x400);
+                    func_8001DA8C(rec->f0C + 0x400);
                 } else if ((s8)rec->f0E != -1) {
                     func_8005C150(1, 0, rec->f0E, 0);
-                    Sce_flag_set(rec->f0C + 0x400);
+                    func_8001DA8C(rec->f0C + 0x400);
                 } else {
                     func_8005C150(1, 2, 0, 0);
                 }

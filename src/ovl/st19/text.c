@@ -85,7 +85,7 @@ extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
- * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with Sce_flag_set); then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0)
+ * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0)
  * and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 void Stg_entry_setup(void) {
     s32 w;
@@ -117,7 +117,7 @@ void Stg_entry_setup(void) {
         D_800B55FE[0] = 1;
         break;
     case 3:
-        Sce_flag_set(0x31D);
+        func_8001DA8C(0x31D);
         /* falls through: entry 3 requests the flag, then clears the byte like the other entries */
     default:
         pl->f44E = 0;
@@ -302,12 +302,12 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
     }
 }
 
-void Sce_flag_set(u32 arg0);
+void func_8001DA8C(u32 arg0);
 
-/* When f04 is 0 and Sce_flag_test(0x34) is 0: Sce_flag_set(0x34), Scene_start_transition(0x41), f04 += 1. */
+/* When f04 is 0 and Sce_flag_test(0x34) is 0: func_8001DA8C(0x34), Scene_start_transition(0x41), f04 += 1. */
 void St19_set_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) == 0) {
-        Sce_flag_set(0x34);
+        func_8001DA8C(0x34);
         Scene_start_transition(0x41);
         r->f04++;
     }
@@ -3671,7 +3671,7 @@ s32 func_80042208(void);
 
 /* Runs only when fA7 is -1: plays sound 0x1B5 once (f36A), then while the f35E countdown runs spawns kind 5 effects
  * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, func_80042208 decides: either
- * Sce_flag_set(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
+ * func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
 void St19_step_point_fx_then_flag(StgRec *r) {
     StgFx *fx;
     u8 slot;
@@ -3698,7 +3698,7 @@ void St19_step_point_fx_then_flag(StgRec *r) {
             }
             r->f35E--;
         } else if (func_80042208() != 0) {
-            Sce_flag_set(0x52);
+            func_8001DA8C(0x52);
             func_8001A050(0xA4, &r->pos);
             r->f09++;
         } else {

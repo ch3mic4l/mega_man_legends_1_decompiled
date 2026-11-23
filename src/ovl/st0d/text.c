@@ -38,7 +38,7 @@ void func_80031824(u8 *arg0);
 
 void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
-void Sce_flag_set(u32);
+void func_8001DA8C(u32);
 void Scene_spawn_list(void *);
 void Sce_flag_select_in_group(u32);
 
@@ -139,17 +139,17 @@ void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
 
 extern u8 D_8010C778[];
 
-/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, Sce_flag_set(0x7E1)
- * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_80100454(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
-            Sce_flag_set(0x7E1U);
+            func_8001DA8C(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            Sce_flag_set(0x7E3U);
+            func_8001DA8C(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -165,17 +165,17 @@ void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
     }
 }
 
-/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, Sce_flag_set(0x7E1)
- * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_80100534(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
-            Sce_flag_set(0x7E1U);
+            func_8001DA8C(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            Sce_flag_set(0x7E3U);
+            func_8001DA8C(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -206,17 +206,17 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
     }
 }
 
-/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, Sce_flag_set(0x7E1)
- * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_80100668(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
-            Sce_flag_set(0x7E1U);
+            func_8001DA8C(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            Sce_flag_set(0x7E3U);
+            func_8001DA8C(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -226,7 +226,7 @@ void func_80100668(StgRec *rec) {
  * transition 0x20 (Scene_start_transition) and selects flag 0x2EA of the 0x2E0..0x2EB group (Sce_flag_select_in_group). */
 void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
-        Sce_flag_set(0x11);
+        func_8001DA8C(0x11);
         Scene_start_transition(0x20);
         Sce_flag_select_in_group(0x2EA);
     }
@@ -253,17 +253,17 @@ void St0d_step_entry_flag_605_transition(StgRec *area) {
 }
 
 extern u8 D_8010C790[];
-/* When f05 is 0 - Scene_spawn_list(&D_8010C790); then, as two independent tests, Sce_flag_set(0x7E1)
- * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&D_8010C790); then, as two independent tests, func_8001DA8C(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_801007B0(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C790);
         if (Sce_flag_test(0x31U) == 0) {
-            Sce_flag_set(0x7E1U);
+            func_8001DA8C(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            Sce_flag_set(0x7E3U);
+            func_8001DA8C(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -880,7 +880,7 @@ void func_80101644(StgRec *rec) {
         rec->state = 0x80;
         if (Sce_flag_test(0x12) == 0) {
             rec->f0B = 0;
-            Sce_flag_set(0x12);
+            func_8001DA8C(0x12);
         } else {
             rec->f0B = 1;
         }

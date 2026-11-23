@@ -544,7 +544,7 @@ s32 St0f_flag_1FF_set_with_flags_27_207_spawn(s32 *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x27) != 0) && (Sce_flag_test(0x207) != 0) && (Sce_flag_test(0x545) == 0)) {
         Scene_spawn_preserving_slot(D_80106104);
     }
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 
@@ -578,13 +578,13 @@ s32 func_80100E3C(s32 *h) {
     return 1;
 fail:
     rec->f04 = 0;
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(s32 *h) {
-    Sce_flag_set(0x1FF);
+    func_8001DA8C(0x1FF);
     return 0;
 }
 
@@ -2167,7 +2167,7 @@ s32 func_80103CD8(StgRec *r) {
 }
 
 /* Returns 10 when Sce_flag_test(0x211) is set; else 8 when 0x545 is set; else 7 (also calling
- * Sce_flag_set(0x20A)) when 0x209 is set; else 5. */
+ * func_8001DA8C(0x20A)) when 0x209 is set; else 5. */
 s32 func_80103E08(void) {
     s32 ret;
 
@@ -2177,7 +2177,7 @@ s32 func_80103E08(void) {
         ret = 8;
     } else if (Sce_flag_test(0x209U) != 0) {
         ret = 7;
-        Sce_flag_set(0x20AU);
+        func_8001DA8C(0x20AU);
     } else {
         ret = 5;
     }

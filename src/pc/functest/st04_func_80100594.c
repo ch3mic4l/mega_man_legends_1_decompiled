@@ -2,7 +2,7 @@
 /* Focused test of case 11 of `func_80100594(obj)` of the st04 overlay (src/ovl/st04/text.c, MATCHING; the C symbol of the PC build is st04__func_80100594): the
  * step whose PL_WORK f0C..f0F word clear goes through STG_SET_BYTE_QUAD (m7-stgapply10fix r1, devicelint D16; review m7-stgapply10fix r1 P2). With obj f04 = 11:
  *   - func_80042238(Player_work) != 0: the player's kind (+0x08) = 3, f09 (+0x09) = 0, f448 (+0x448) = 0x30, the four bytes +0x0C..+0x0F = 0;
- *     Sce_flag_set(0x60F when obj f05 == 0, else 0x610); obj f04 = 0xC;
+ *     func_8001DA8C(0x60F when obj f05 == 0, else 0x610); obj f04 = 0xC;
  *   - func_80042238(Player_work) == 0: nothing else (the clear is gated).
  * The two main-file callees are recording doubles (wraps.h: the generic hook `ft_gen_hook`). Each case seeds the whole player record (f0C..f0F nonzero, and their
  * neighbours +0x0B and +0x10 nonzero), the object record and the callee's answer at random, runs the function and checks the call log and the whole of ps1ram

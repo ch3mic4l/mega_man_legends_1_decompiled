@@ -121,7 +121,7 @@ the family came back after m7-bytepair1's macro rewrite, so 17 rows now; it unlo
 
 **6. Unset locals.** st05 `func_80101420` and st0d `func_8010BB48` pass a stack word that is never written (`PS1_RESIDUE`) to a
 callee that reads it. The value depends on what an earlier call left there. This is real UB, and the PC build models it only through
-`PS1_RESIDUE`. No ruling is advised. 5 more rows (3,808 B, e.g. main `Sce_flag_set`) name the form, and none of them match.
+`PS1_RESIDUE`. No ruling is advised. 5 more rows (3,808 B, e.g. main `func_8001DA8C`) name the form, and none of them match.
 
 **7. Identical arms (D12).** `if (c) A else A`: st09 `func_8010F780`, st13 `func_801102D4`, st1a `func_8010F9A8` (264 B family; two
 have no functest). The arms keep a reload boundary. Style only: a FAKEMATCH candidate. Two more rows hold D12 next to a UB form
