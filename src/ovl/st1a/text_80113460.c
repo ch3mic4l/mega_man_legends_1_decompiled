@@ -1673,7 +1673,7 @@ void func_80116744(ObjHdr *hdr) {
  * fB0 = f6E = 0x10 * byte +8 of the f02 table record, fB2, f74 and several sub-record words
  * cleared, func_800322A8(rec, 3, 0), f08 = 1, f09, state and f0B cleared. */
 void func_80116780(StgRec *rec) {
-    s16 f6E_init;
+    s32 f6E_init;
 
     *(u16 *)((u8 *)rec + 0x158) = 0x200; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */

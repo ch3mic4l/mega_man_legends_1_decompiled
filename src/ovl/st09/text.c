@@ -607,7 +607,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
     if (((g->f3C + turn + 0x500) & 0xFFF) < 0xA00) {
         g->f3C = g->f3C + turn;
     }
-    PS1_FN(StgFn, D_8011DDE8[r->f09])(r);
+    PS1_FN(StgFn, D_8011DDE8[r->f09])(r); /* reread, not cached in a local: a local is 44 differing lines, 716 -> 720 B (formlint) */
     if (g->flags & 1) {
         switch (r->f09) {
         case 6:
@@ -655,7 +655,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             g->f50 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, g->f50)->f2 = 0x80;
+                PS1_P(StgFx, g->f50)->f2 = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 716 -> 708 B (formlint) */
                 PS1_P(StgFx, g->f50)->f3 = 0x41;
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }
