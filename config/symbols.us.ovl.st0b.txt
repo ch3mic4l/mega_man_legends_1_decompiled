@@ -278,6 +278,5 @@ St0b_init_vram_strip_scroll = 0x80117F0C; // type:func
 St0b_load_lake_stage_request = 0x80101E2C; // type:func
 St0b_step_entry_scene_table_switch = 0x80102270; // type:func
 St0b_step_timed_matrix_spin = 0x80114B44; // type:func
-St0b_spawn_burst_near_player = 0x80106C90; // type:func
 St0b_enter_mode_5_when_health_bar_empty = 0x80117DD8; // type:func
 St0b_free_multi_part_actor_and_child = 0x801053B0; // type:func
