@@ -68,9 +68,9 @@ static u32 asm_model(u8 *lo, u8 *hi, s32 arg0) {
     u32 a1, slot;
 
     if (flaw == 4)
-        lo[0x20] ^= 1;
+        lo[0x20] ^= 1; /* PS1-layout: a byte of the shadow image (mutant) */
     if (flaw == 5)
-        hi[0x10] ^= 1;
+        hi[0x10] ^= 1; /* PS1-layout: a byte of the shadow image (mutant) */
     if (!(flaw == 2 ? arg0 <= 0x20 : arg0 < 0x20))
         return 0;
     a1 = get32(lo, INUSE_OFF - AREA_LO);
@@ -82,11 +82,11 @@ static u32 asm_model(u8 *lo, u8 *hi, s32 arg0) {
         u32 v = a1 | ((1u << 31) >> ((u32)arg0 & 31)); /* srlv takes the amount mod 32 (flawed model 2 reaches 0x20) */
 
         put32(lo, INUSE_OFF - AREA_LO, v);
-        memset(s + 2, 0, 2);
+        memset(s + 2, 0, 2); /* PS1-layout */
         put32(s, 4, 0);
         put32(s, 0xC, 0);
         put32(s, 8, 0);
-        s[6] = 3;
+        s[6] = 3; /* PS1-layout */
         if (flaw != 1)
             put32(s, 0x10, 0);
     }
