@@ -10366,13 +10366,16 @@ Lane4 applied reviewed single-copy proposals in st10-st1f (ruling 23: only live 
 - **Item 1 (stgapply9's branchclash rows):** all three were clean on retry and are applied: st19 `0x80100AD0`
   `St19_spawn_scene_actors_release_0A_0B`, `0x80100CD0` `St19_spawn_scene_actors_by_flag_52`, st1a `0x8012748C`
   `MainGate_spawn_companion_kind_36`.
-- **Item 2 (inherited-lint rows):** the st16 formlint rows (`0x801002D4`, `0x80100328`: plain `+ 1` form) and the st18 byte-pair row
-  (`0x80101C08`: `STG_SET_BYTE_PAIR` / `STG_GET_BYTE_PAIR_HALF`) were fixed in their own commits and then renamed; the FAKEMATCH row st19
-  `0x80113930` (`St19_step_actor_clip_01_slide_z`) was applied with its body unchanged. The three D16 compound-store rows (st10
-  `0x80100C10`, st16 `0x80101804`, st1a `0x801130A8`) have no ruled form and the three extentlint scalar-extern-by-address rows (st17
-  `0x80114DD0`, st19 `0x80113548`, st17 `0x80118BB4`) are not cleared by a PS1-layout tag: these stay proposals.
-- **Item 3 (new names):** st17 `St17_orbit_actor_append_near_points`, `St17_step_orbit_actor_defeated`; st16 `Stg_request_0A`,
-  `Stg_begin_transition_31`/`_32`; st18 `Stg_build_object_matrix`, `St18_step_phase_and_transform`; st19 `St19_track_target_and_turn`,
+- **Item 2 (stgapply9's 7 inherited-lint rows):** the FAKEMATCH row st19 `0x80113930` (`St19_step_actor_clip_01_slide_z`) was
+  applied with its body unchanged (reverted to `func_80113930` in m7-stgapply11fix r1, below). The other six stay proposals: the three
+  D16 compound-store rows (st10 `0x80100C10`, st16 `0x80101804`, st1a `0x801130A8`) have no ruled form and the three extentlint rows
+  (st17 `0x80114DD0`, st19 `0x80113548`, st17 `0x80118BB4`) are not cleared by a PS1-layout tag.
+- **Older-format proposals with lint fixes (not stgapply9 rows):** the st16 formlint rows (`0x801002D4` `Stg_begin_transition_31`,
+  `0x80100328` `Stg_begin_transition_32`: plain `+ 1` form) and the st18 byte-pair row (`0x80101C08` `Stg_build_object_matrix`:
+  `STG_SET_BYTE_PAIR` / `STG_GET_BYTE_PAIR_HALF`, plus a PS1-layout tag on its `MulMatrix` line) were fixed in their own commits and
+  renamed.
+- **Item 3 (new names):** st17 `St17_orbit_actor_append_near_points`, `St17_step_orbit_actor_defeated`; st16 `Stg_request_0A`;
+  st18 `St18_step_phase_and_transform`; st19 `St19_track_target_and_turn`,
   `St19_start_clip_01_with_sound_1B4`; st1a `Stg_object_matrix_step` (m7-swfixst1b r1's older-format proposal),
   `Stg_scene_synced_actor_init`, `MainGate_spawn_kind_13_actor`. The behaviour names replace earlier "keep `func_`, identity unknown"
   decisions where a slot or kind index names the function honestly.
@@ -10382,8 +10385,12 @@ Lane4 applied reviewed single-copy proposals in st10-st1f (ruling 23: only live 
 - **Skipped:** faulted rows of stgapply9's review; family rows (masked-hash twins, `dupes.py --list`), among them st1a `0x8012369C`
   (the 313-copy empty handler); rows in files live-claimed by m7-stgapply10 r1 (lane3) or m7-stgapply6fix r1 (lane6); st17
   `0x801069BC` (the draw twin of `func_801068EC`, to be named with it); st1d `0x8010ADCC` (live claim, kind unknown).
-- **Claim:** this round's row in `docs/claims.md` was added before the first code edit, extended before each batch, and is released in
-  the last commit.
+- **Claim:** this round's row in `docs/claims.md` was added before the first code edit and released in the last commit. It was
+  extended late: st17 `8010A884`/`8010B458`, st16 `801002D4`/`80100328`/`80100970` and st18 `80101C08` were edited before
+  `d7f87ec1f8` listed them, and the three reverted st17 candidates before `790b32c817` did (m7-stgapply11fix r1 review finding).
+- **Fix round m7-stgapply11fix r1:** st19 `0x80113930` back to `func_80113930` (its FAKEMATCH finding is open; the name stays a
+  proposal); the `St19_track_target_and_turn` comment and row now call 0x20 the nominal turn step (`func_80031BEC` takes a residual
+  below 0x40 whole). Net renames of m7-stgapply11 r1: 15 (2,700 B; st19 4 / 564 B).
 ## m7-fnname10 r1
 
 Main FUNCTIONAL naming under ruling 23 (live claims only): the rows m7-fnname9 r1 left, then every address-named main FUNCTIONAL
