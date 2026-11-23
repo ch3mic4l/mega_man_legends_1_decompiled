@@ -180,7 +180,7 @@ void func_80100534(StgRec *rec) {
 }
 
 void func_8001DCD0(u32 arg0);
-void func_80100D54(s8, s8);
+void St0d_set_stage_entry_request(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
 
@@ -197,7 +197,7 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
     case 1:
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
-            func_80100D54(0xD, 4);
+            St0d_set_stage_entry_request(0xD, 4);
             scene->f04++;
         }
         break;
@@ -220,8 +220,9 @@ void func_80100668(StgRec *rec) {
     }
 }
 
-/* When Sce_flag_test(0x11) is 0 - func_8001DA8C(0x11), func_8001DDE4(0x20), func_8001E390(0x2EA). */
-void func_801006EC(StgRec *rec) {
+/* Area 4 handler of the Boat Shop area table D_8010C33C. On the first visit (scene flag 0x11 clear) sets flag 0x11, starts
+ * transition 0x20 (func_8001DDE4) and selects flag 0x2EA of the 0x2E0..0x2EB group (func_8001E390). */
+void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
         func_8001DA8C(0x11);
         func_8001DDE4(0x20);
@@ -231,19 +232,19 @@ void func_801006EC(StgRec *rec) {
 
 extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
 
-/* On f04: 0 - func_8001DF10(D_8010C788), func_80100BA4(2), f04 = 1; 1 - when Sce_flag_test(0x605) is
- * nonzero, func_8001DDE4(0x22) and f04 = 0xFF. */
-void func_8010072C(StgRec *rec) {
-    switch (rec->f04) {
+/* Area 0 handler of the Boat Shop area table D_8010C354. Step 0 spawns list D_8010C788 (func_8001DF10) and sets up entry
+ * mode 2 (func_80100BA4); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
+void St0d_step_entry_flag_605_transition(StgRec *area) {
+    switch (area->f04) {
     case 0:
         func_8001DF10(D_8010C788);
         func_80100BA4(2);
-        rec->f04 = 1;
+        area->f04 = 1;
         return;
     case 1:
         if (Sce_flag_test(0x605U) != 0) {
             func_8001DDE4(0x22);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }
@@ -437,12 +438,12 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sets D_800C356C to 2, D_800C356E to value_356e, D_800C356F to value_356f, D_800C3560, D_800C3562,
- * D_800C3564, D_800C356A and D_800C356D to 0, D_800C3571 to 0xA and D_800C3570 to 2. */
-void func_80100D54(s8 value_356e, s8 value_356f) {
+/* Fills the stage request (Stg_req at D_800C3558) for a stage entry: mode 2, the given stage and entry, destination and
+ * angle 0, b15 = 0, branch bytes b19 = 0xA and b18 = 2. St0d_step_entry_flag_606_transition passes (0xD, 4). */
+void St0d_set_stage_entry_request(s8 stage, s8 entry) {
     D_800C356C = 2;
-    D_800C356E = value_356e;
-    D_800C356F = value_356f;
+    D_800C356E = stage;
+    D_800C356F = entry;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -692,52 +693,48 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
 
 void func_800318D8(u8 *rec);
 
-/* When f10 is 0 - three records get position, 16.16 copy and f56 values. The f24 record gets pos
- * (0x30, -0x1DD, -0x122), f1C = 0x300000, f20 = 0xFE230000, f24 = 0xFEDE0000, f56 = 0x4E3. The f28
- * record gets pos (0, -0x17D, -0xA0), f1C = 0, f20 = 0xFE830000, f24 = 0xFF600000, f56 = 0xC00.
- * The f2C record gets pos (-0x16, -0x1DD, -0x14C), f1C = 0xFFEA0000, f20 = 0xFE230000, f24 =
- * 0xFEB40000, f56 = 0x7D0. Then func_800318D8 on the f30 record. Separately, when f10 is 0x82 -
- * the f28 record gets pos (0, -0x1DD, -0x7A), f1C = 0, f20 = 0xFE230000, f24 = 0xFF860000, f56 =
- * 0. */
-void func_8010134C(StgRec *rec) {
-    StgRec *t;
+/* Row 1 of script 1 in the Boat Shop entry scene table D_8010CEEC (cue header 0x02440101). On the row's first tick it sets
+ * the position, 16.16 position and heading f56 of the scene's f24, f28 and f2C actors and defers the free of its f30 actor
+ * (func_800318D8); at tick 0x82 it moves the f28 actor again. */
+void St0d_place_boat_shop_entry_actors(StgRec *scene) {
+    StgRec *actor;
 
-    if (rec->f10 == 0) {
-        t = PS1_P(StgRec, rec->f24);
-        t->pos.x = 0x30;
-        t->pos.z = -0x122;
-        t->f1C = 0x300000;
-        t->f24 = 0xFEDE0000;
-        t->pos.y = -0x1DD;
-        t->f20 = 0xFE230000;
-        t->f56 = 0x4E3;
-        t = PS1_P(StgRec, rec->f28);
-        t->pos.y = -0x17D;
-        t->pos.z = -0xA0;
-        t->f20 = 0xFE830000;
-        t->f24 = 0xFF600000;
-        t->pos.x = 0;
-        t->f1C = 0;
-        t->f56 = 0xC00;
-        t = PS1_P(StgRec, rec->f2C);
-        t->pos.x = -0x16;
-        t->pos.z = -0x14C;
-        t->f1C = 0xFFEA0000;
-        t->f24 = 0xFEB40000;
-        t->pos.y = -0x1DD;
-        t->f20 = 0xFE230000;
-        t->f56 = 0x7D0;
-        func_800318D8(PS1_P(u8, rec->f30));
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->f24);
+        actor->pos.x = 0x30;
+        actor->pos.z = -0x122;
+        actor->f1C = 0x300000;
+        actor->f24 = 0xFEDE0000;
+        actor->pos.y = -0x1DD;
+        actor->f20 = 0xFE230000;
+        actor->f56 = 0x4E3;
+        actor = PS1_P(StgRec, scene->f28);
+        actor->pos.y = -0x17D;
+        actor->pos.z = -0xA0;
+        actor->f20 = 0xFE830000;
+        actor->f24 = 0xFF600000;
+        actor->pos.x = 0;
+        actor->f1C = 0;
+        actor->f56 = 0xC00;
+        actor = PS1_P(StgRec, scene->f2C);
+        actor->pos.x = -0x16;
+        actor->pos.z = -0x14C;
+        actor->f1C = 0xFFEA0000;
+        actor->f24 = 0xFEB40000;
+        actor->pos.y = -0x1DD;
+        actor->f20 = 0xFE230000;
+        actor->f56 = 0x7D0;
+        func_800318D8(PS1_P(u8, scene->f30));
     }
-    if (rec->f10 == 0x82) {
-        t = PS1_P(StgRec, rec->f28);
-        t->pos.y = -0x1DD;
-        t->pos.z = -0x7A;
-        t->f20 = 0xFE230000;
-        t->pos.x = 0;
-        t->f1C = 0;
-        t->f24 = 0xFF860000;
-        t->f56 = 0;
+    if (scene->f10 == 0x82) {
+        actor = PS1_P(StgRec, scene->f28);
+        actor->pos.y = -0x1DD;
+        actor->pos.z = -0x7A;
+        actor->f20 = 0xFE230000;
+        actor->pos.x = 0;
+        actor->f1C = 0;
+        actor->f24 = 0xFF860000;
+        actor->f56 = 0;
     }
 }
 
@@ -1043,7 +1040,7 @@ extern s32 D_8010CF74;
  * record and on the f30 record, func_8001EAE8(&D_8010CF74), func_80101E04(3). */
 void func_80101BE8(StgRec *rec) {
     if (rec->f10 == 0) {
-        D_800B51B0[0] &= 0xFD;
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8((u8 *)&D_8010CF74);
@@ -1062,7 +1059,7 @@ extern u8 D_8010CFD8[];
  * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, func_80017C30(0xA). */
 void func_80101C64(StgRec *rec) {
     if (rec->f10 == 0) {
-        D_800B51B0[0] |= 2;
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
         func_8003187C(PS1_P(u8, rec->f28));
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
@@ -1084,7 +1081,7 @@ extern u8 D_8010CFD8[];
  * set to 1, and the last branch triggers when f10 is 0xDD. */
 void func_80101D3C(StgRec *rec) {
     if (rec->f10 == 0) {
-        D_800B51B0[0] |= 2;
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(u8, rec->f24)[9] = 1;
@@ -1098,16 +1095,16 @@ void func_80101D3C(StgRec *rec) {
     }
 }
 
-/* Sets D_800C356C to -1, D_800C356E to 0xD, D_800C3560 to 0x700, D_800C3562 to -0x25C, D_800C3564
- * to -0x4AA, D_800C356F to value_356f, D_800C356A and D_800C356D to 0, and D_800C3571 and D_800C3570 to
- * 0xFF. */
-void func_80101E04(s8 value_356f) {
+/* Fills the stage request (Stg_req at D_800C3558) for a placed return to the Boat Shop: mode -1 (as St19_load_stage_request
+ * writes it), stage 0xD, destination (0x700, -0x25C, -0x4AA), angle 0, the given entry, and branch bytes b18/b19 = 0xFF.
+ * The Boat Shop scene callbacks pass entries 3 and 5. */
+void func_80101E04(s8 entry) {
     D_800C356C = -1;
     D_800C356E = 0xD;
     D_800C3560 = 0x700;
     D_800C3562 = -0x25C;
     D_800C3564 = -0x4AA;
-    D_800C356F = value_356f;
+    D_800C356F = entry;
     D_800C356A = 0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;

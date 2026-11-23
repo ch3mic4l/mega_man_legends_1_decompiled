@@ -211,12 +211,15 @@ void func_80100ADC(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: func_8010214C(2), f04 = 0xFF, func_80102288(3 if func_80048E18(&D_80122668) is 0x4B, else 2). */
-void func_80100B38(TitleCtl *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f04 == 0) {
+/* Area 0 handler of the City Hall area table D_80122520 (D_80122610[1]): on its first step (f04 = 0) spawns list 2
+ * through func_8010214C and marks the step 0xFF (done), then starts slot actor 3 when the map cell under point D_80122668
+ * has attribute 0x4B (func_80048E18), else slot 2. Starting a slot (func_80102288) sets its actor's f08 to 2 and runs its
+ * class handler. */
+void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_8010214C(2);
-        stg->f04 = 0xFF;
+        area->f04 = 0xFF;
         func_80102288(func_80048E18(&D_80122668) == 0x4B ? 3 : 2);
     }
 }
@@ -271,10 +274,13 @@ title_default:
     }
 }
 
-/* When f04 is 0: func_8010214C(3), func_80102288(3 if func_80048E18(&D_80122668) is 0x4B, else 2), then func_80102288(5) when func_80048E18(&D_80122678) is not 0x4B. f04 = 0xFF. */
-void func_80100CE8(TitleCtl *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f04 == 0) {
+/* Area 0 handler of the City Hall area tables D_80122538, D_80122550, D_80122568 and D_80122580 (D_80122610[2 to 5]):
+ * on its first step (f04 = 0) spawns list 3 through func_8010214C, then starts slot actor 3 when the map cell under point
+ * D_80122668 has attribute 0x4B (func_80048E18), else slot 2; slot 5 also starts unless the cell under D_80122678 is 0x4B.
+ * Starting a slot (func_80102288) sets its actor's f08 to 2 and runs its class handler. Then it marks the step 0xFF. */
+void St06_spawn_area_list_03_and_start_slot_actors(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_8010214C(3);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(3);
@@ -284,7 +290,7 @@ void func_80100CE8(TitleCtl *h) {
         if (func_80048E18(&D_80122678) != 0x4B) {
             func_80102288(5);
         }
-        stg->f04 = 0xFFU;
+        area->f04 = 0xFFU;
     }
 }
 
@@ -296,10 +302,13 @@ void func_80100D78(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: func_8010214C(4), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
-void func_80100D94(TitleCtl *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f04 == 0) {
+/* Area 0 handler of the City Hall area table D_80122598 (D_80122610[6 and 7]): on its first step (f04 = 0) spawns list 4 through func_8010214C,
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (func_80102288) sets its actor's f08 to 2
+ * and runs its class handler. Then it marks the step 0xFF (done). */
+void St06_spawn_area_list_04_and_start_slot_actors(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_8010214C(4);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -309,14 +318,17 @@ void func_80100D94(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        stg->f04 = 0xFFU;
+        area->f04 = 0xFFU;
     }
 }
 
-/* When f04 is 0: func_8010214C(5), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
-void func_80100E24(TitleCtl *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f04 == 0) {
+/* Area 0 handler of the City Hall area table D_801225B0 (D_80122610[8]): on its first step (f04 = 0) spawns list 5 through func_8010214C,
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (func_80102288) sets its actor's f08 to 2
+ * and runs its class handler. Then it marks the step 0xFF (done). */
+void St06_spawn_area_list_05_and_start_slot_actors(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_8010214C(5);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -326,14 +338,17 @@ void func_80100E24(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        stg->f04 = 0xFFU;
+        area->f04 = 0xFFU;
     }
 }
 
-/* When f04 is 0: func_8010214C(6), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
-void func_80100EB4(TitleCtl *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f04 == 0) {
+/* Area 0 handler of the City Hall area table D_801225C8 (D_80122610[9]): on its first step (f04 = 0) spawns list 6 through func_8010214C,
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (func_80102288) sets its actor's f08 to 2
+ * and runs its class handler. Then it marks the step 0xFF (done). */
+void St06_spawn_area_list_06_and_start_slot_actors(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_8010214C(6);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -343,14 +358,17 @@ void func_80100EB4(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        stg->f04 = 0xFFU;
+        area->f04 = 0xFFU;
     }
 }
 
-/* When f04 is 0: func_8010214C(7), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
-void func_80100F44(TitleCtl *h) {
-    StgRec *stg = (StgRec *)h;
-    if (stg->f04 == 0) {
+/* Area 0 handler of the City Hall area table D_801225E0 (D_80122610[10]): on its first step (f04 = 0) spawns list 7 through func_8010214C,
+ * then starts slot actor 5 when the map cell under point D_80122668 has attribute 0x4B (func_80048E18), else slot 1;
+ * slot 3 also starts unless the cell under D_80122680 is 0x4B. Starting a slot (func_80102288) sets its actor's f08 to 2
+ * and runs its class handler. Then it marks the step 0xFF (done). */
+void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_8010214C(7);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -360,7 +378,7 @@ void func_80100F44(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        stg->f04 = 0xFFU;
+        area->f04 = 0xFFU;
     }
 }
 
@@ -743,7 +761,7 @@ void func_80101A60(StgHdlRec *h) {
     }
 }
 
-/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: func_8001F1DC(), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), func_8001DCD0 on 0x607, 0x608, 0x609 and 0x604, func_801023F4(), func_80102388(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, func_8001DCD0(0x604), func_80017C30(0xA), f06 += 1. Case 3: when D_80098A72 is 0: func_801023D0(i) for i = 0..2, func_80102238(), sets D_800C356C = 2, D_800C356E = 6, D_800C356F = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and func_8001DE84() is nonzero: Moji_work_stop_all(), func_80063BA8(), Cd_enqueue_2(0, 1, 0), func_8001B314(), func_8001DA8C(0x604), f06 = 2. */
+/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: func_8001F1DC(), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), func_8001DCD0 on 0x607, 0x608, 0x609 and 0x604, func_801023F4(), func_80102388(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, func_8001DCD0(0x604), func_80017C30(0xA), f06 += 1. Case 3: when D_80098A72 is 0: func_801023D0(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, D_800C356E = 6, D_800C356F = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and func_8001DE84() is nonzero: Moji_work_stop_all(), func_80063BA8(), Cd_enqueue_2(0, 1, 0), func_8001B314(), func_8001DA8C(0x604), f06 = 2. */
 /* Open the scene and spawn three actors after the player is staged.
  * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
@@ -786,7 +804,7 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
             func_801023D0(0);
             func_801023D0(1);
             func_801023D0(2);
-            func_80102238();
+            St06_set_spawned_actors_state_2();
             D_800C356C = 2; /* stored first in the source (the constant 2 gets its register before 6) */
             D_800C356E = 6;
             D_800C356F = 1;

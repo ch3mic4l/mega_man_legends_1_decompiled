@@ -57,7 +57,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
-void func_8010069C(StgRec *arg0);
+void St0b_step_lake_flag_1D_transition(StgRec *arg0);
 void func_8001DF10(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
@@ -72,7 +72,7 @@ void func_80039820(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern s16 D_80098A72;
-void func_80101070(s32, s32);
+void St0b_load_lake_stage_request_placed(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80100AF8(StgRec *arg0);
@@ -97,7 +97,6 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_80101070(s32 arg0, s32 arg1);
 extern u32 D_80119D08[];
 void func_80101234(StgRec *arg0);
 extern u8 D_80119D14[];
@@ -215,7 +214,7 @@ void func_80101480(StgRec *r) {
 void Game_advance_pending_chapter(void);
 extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
-/* Finish the Lake Jyun boat arrival once the CD gate is clear.
+/* Finish the Lake Jyun boat arrival once the fade/loading flag D_80098A72 clears.
  * Stop the CD, load the next records, then send the player to
  * Lake Jyun entry 2 and advance the pending chapter. */
 void St0b_finish_lake_boat_arrival(StgRec *scene) {
@@ -577,9 +576,9 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Stores constants into the D_800C3560 to D_800C3571 globals: 0xB into D_800C356E, -1 into
- * D_800C356C, entry into D_800C356F, 0xFF into D_800C3570 and D_800C3571, and 0 into D_800C356D,
- * D_800C3560, D_800C3562, D_800C3564 and D_800C356A. */
+/* Fills the stage request (Stg_req at D_800C3558) for a return to Lake Jyun: mode -1 (as St19_load_stage_request writes
+ * it), stage 0xB, the given entry, zero destination, angle and b15, and branch bytes b18/b19 = 0xFF. The lake scene
+ * callbacks in this file pass entries 1, 4 and 5. */
 void func_80101E2C(s8 entry) {
     D_800C356E = 0xB;
     D_800C356C = -1;

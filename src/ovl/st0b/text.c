@@ -162,11 +162,12 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
     }
 }
 
-/* When f05 is 0 and Sce_flag_test(0x1D) is not 0: func_8001DDE4(0x23) and f05 = 0xFF. */
-void func_8010069C(StgRec *rec) {
-    if (rec->f05 == 0 && Sce_flag_test(0x1D) != 0) {
+/* Lake Jyun transition table D_80119794[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
+ * waits for scene flag 0x1D, then starts transition 0x23 (func_8001DDE4) and marks the step 0xFF (done). */
+void St0b_step_lake_flag_1D_transition(StgRec *area) {
+    if (area->f05 == 0 && Sce_flag_test(0x1D) != 0) {
         func_8001DDE4(0x23);
-        rec->f05 = 0xFF;
+        area->f05 = 0xFF;
     }
 }
 
@@ -234,7 +235,7 @@ void func_8001F070(void);
 void func_8001F1DC(void);
 s32 func_80042238(u8 *);
 void func_8003187C(u8 *arg0);
-void func_80101070(s32, s32);
+void St0b_load_lake_stage_request_placed(s32, s32);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern s16 D_80098A72;
 extern u8 D_80119D04;
@@ -264,7 +265,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 9;
         obj->state = 0;
-        func_80101070(0, 0);
+        St0b_load_lake_stage_request_placed(0, 0);
         rec->f05++;
         break;
     case 1:
@@ -340,7 +341,7 @@ extern u8 D_800A395C;
 extern u8 D_800B5226;
 
 /* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: func_8003697C(), f05++.
- * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: func_80101070(1, 2) and f00 = 0.
+ * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
  * When state is not 0 it ends with func_8001EC0C() and func_8001F070(). */
 void func_80100AF8(StgRec *rec) {
     if (D_80098A72 == 0) {
@@ -361,12 +362,12 @@ void func_80100AF8(StgRec *rec) {
             func_80039820();
             func_80042314(D_800B51B0);
             D_800B5226 = 0;
-            D_800B51B0[0] |= 3;
+            ((PL_WORK *)D_800B51B0)->f00 |= 3;
         advance:
-            rec->f05 = (u8)(rec->f05 + 1);
+            rec->f05 = rec->f05 + 1;
             break;
         case 3:
-            func_80101070(1, 2);
+            St0b_load_lake_stage_request_placed(1, 2);
             rec->f00 = 0;
             break;
         }
@@ -411,14 +412,14 @@ void func_80100CAC(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then func_80101070(0, 2). */
+/* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
 void func_80100D10(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         func_8003187C(PS1_P(u8, rec->f24));
         func_8003187C(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
-        func_80101070(0, 2);
+        St0b_load_lake_stage_request_placed(0, 2);
     }
 }
 
@@ -469,7 +470,7 @@ void func_80100E2C(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, func_80101070(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
+/* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
  * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
 void func_80100E8C(StgHdlRec *h) {
     u8 *p;
@@ -481,7 +482,7 @@ void func_80100E8C(StgHdlRec *h) {
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
         func_80031824(PS1_P(u8, ((StgRec *)h)->f34));
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38));
-        func_80101070(0, 0);
+        St0b_load_lake_stage_request_placed(0, 0);
         ((StgRec *)h)->f06 = 0;
     }
     if (((StgRec *)h)->f06 == 0) {
@@ -566,16 +567,17 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Stores D_800C356C = -1, D_800C356D = 0, D_800C356E = 0xB, D_800C356F = entry, D_800C3570 = D_800C3571 = 0xFF. When use_offset is not 0: D_800C3560 = 0xA00, D_800C3562 = -0x262,
- * D_800C3564 = -0x2000, D_800C356A = 0x600; otherwise those four are 0. */
-void func_80101070(s32 use_offset, s32 entry) {
+/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like func_80101E2C: mode -1, stage 0xB,
+ * the given entry, b15 = 0, branch bytes b18/b19 = 0xFF. When `placed` is non-zero the destination is (0xA00, -0x262,
+ * -0x2000) with angle 0x600; otherwise destination and angle are 0. The lake callbacks in text.c pass (0, 0), (0, 2), (1, 2). */
+void St0b_load_lake_stage_request_placed(s32 placed, s32 entry) {
     D_800C356C = -1;
     D_800C356E = 0xB;
     D_800C356F = entry;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    if (use_offset != 0) {
+    if (placed != 0) {
         D_800C3560 = 0xA00;
         D_800C3562 = -0x262;
         D_800C3564 = -0x2000;

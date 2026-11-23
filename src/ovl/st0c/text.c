@@ -275,16 +275,16 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     }
 }
 
-/* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
- * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
-/* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
- * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
-void func_801008FC(StgRec *rec) {
+/* Row 1 of the Sub-Gate entry scene table D_8010BE80, between Stg_step_subgate_entry_scene and the skip path's
+ * Stg_finish_subgate_entry_scene; paused while D_80098A58 has mask 0x08000000. Requests fade 0xA (func_80017C30), then fills
+ * the entry request block (D_800C356C = 1, stage 3, entry 1) and Game_work +0x79/+0x7A; once the request reaches
+ * state 2 and D_80098A72 is clear it advances it, ends the scene record and returns control to the player (func_80042314). */
+void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
     if (!(D_80098A58 & 0x08000000)) {
-        if (rec->f05 == 0) {
+        if (scene->f05 == 0) {
             func_80017C30(0xA);
-            rec->f05++;
-        } else if (rec->f05 == 1) {
+            scene->f05++;
+        } else if (scene->f05 == 1) {
             D_800C356C = 1;
             D_800C356E = 3;
             D_800C356F = 1;
@@ -297,10 +297,10 @@ void func_801008FC(StgRec *rec) {
             D_800C3570 = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
-            rec->f05++;
+            scene->f05++;
         } else if ((D_800C356C == 2) && (D_80098A72 == 0)) {
             D_800C356C++;
-            rec->f00 = 0;
+            scene->f00 = 0;
             func_80042314(D_800B51B0);
         }
     }
@@ -438,20 +438,21 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* When f04 is 0: func_8001EAE8(D_8010CB70) gives a record whose byte +6 has mask 0x20 cleared;
- * calls func_8003AC9C(Map_cell_tile of the point (0xB00, 0, 0x900), 0xE0100); f04 = 0xFF. */
-void func_80100ED4(StgRec *rec) {
-    s16 pt[3];
-    u8 *obj;
+/* Area 0 handler of the South Cardon area table D_8010C798 (D_8010C848[0]): on its first step (f04 = 0) spawns record
+ * D_8010CB70 (func_8001EAE8) and clears bit 0x20 of its byte +6, then swaps the IDX node of the map tile under the point
+ * (0xB00, 0, 0x900) for the node keyed 0xE0100 (func_8003AC9C) and marks the step 0xFF (done). */
+void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
+    s16 point[3];
+    u8 *spawned;
 
-    if (rec->f04 == 0) {
-        obj = func_8001EAE8(D_8010CB70);
-        obj[6] &= 0xDF; /* PS1-layout */
-        pt[0] = 0xB00;
-        pt[1] = 0;
-        pt[2] = 0x900;
-        func_8003AC9C(Map_cell_tile(pt), 0xE0100);
-        rec->f04 = 0xFF;
+    if (area->f04 == 0) {
+        spawned = func_8001EAE8(D_8010CB70);
+        spawned[6] &= 0xDF; /* PS1-layout */
+        point[0] = 0xB00;
+        point[1] = 0;
+        point[2] = 0x900;
+        func_8003AC9C(Map_cell_tile(point), 0xE0100);
+        area->f04 = 0xFF;
     }
 }
 
@@ -568,9 +569,10 @@ void func_80101280(StgRec *rec) {
 u8 *func_8001EB98(u8 *);
 extern u8 D_8010D874[];
 
-/* When the byte at D_800989FC is 0, Sce_flag_test(0x21B) != 0 and Sce_flag_test(0x22A) == 0:
- * func_8001EB98(D_8010D874). Always then func_8001DA8C(0x1FF); returns 0. */
-s32 func_801012D4(StgRec *h) {
+/* Area 0 handler of the South Cardon flag table D_8010C888, whose other areas are Stg_flag_1FF_set. When the byte at
+ * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (func_8001EB98). It always
+ * sets flag 0x1FF and returns 0. */
+s32 St0c_flag_1FF_set_with_flag_21B_spawn(StgRec *area) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21B) != 0) && (Sce_flag_test(0x22A) == 0)) {
         func_8001EB98(D_8010D874);
     }

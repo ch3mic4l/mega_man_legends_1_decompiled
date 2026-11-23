@@ -191,3 +191,6 @@ St17_step_timed_model_animation = 0x80103084; // type:func
 St17_cue_timeline_06_spawn_actor = 0x801196A8; // type:func
 St17_spawn_orbit_homing_shot = 0x8010BE04; // type:func
 St17_copy_scene_actor_spark_points = 0x8010C30C; // type:func
+St17_init_scene_actor = 0x8010C014; // type:func
+St17_step_clip_00_actor = 0x80108998; // type:func
+St17_init_timed_paired_script_actor = 0x801078F0; // type:func
