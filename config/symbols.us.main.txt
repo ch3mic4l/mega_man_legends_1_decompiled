@@ -1119,3 +1119,4 @@ Stage_set_cardon_forest_flutter_sound_ids = 0x8001FDE4; // type:func
 Start_weapon_charge_draw = 0x80062118; // type:func
 Camera_aim_at_target = 0x80038370; // type:func
 Camera_build_eye_matrix = 0x800384F0; // type:func
+Math_test_horizontal_view = 0x8003081C; // type:func

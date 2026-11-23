@@ -1860,7 +1860,7 @@ s16 yaw;
  * Mask 0x10 marks a point behind the origin. For a point ahead, 0x02
  * marks the horizontal window used to admit the chase. The X halfword
  * of limits controls the X scaling before comparison with local Z. */
-s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
+s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     MATRIX m;
     SVECTOR d;
     VECTOR o;

@@ -611,7 +611,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     u8 *obj;
     PL_WORK *player;
     s32 object_id;
-    SVECTOR step, dir, object_pos; /* step: the steered velocity, then the move (first the nines vector func_8003081C takes); dir: the camera point, the normalised direction, then the half-step point */
+    SVECTOR step, dir, object_pos; /* step: the steered velocity, then the move (first the nines vector Math_test_horizontal_view takes); dir: the camera point, the normalised direction, then the half-step point */
     VECTOR delta;
 
     object_id = chase[6]; /* PS1-layout */
@@ -636,7 +636,7 @@ s32 Chase_step_toward_object(u8 *chase) {
         dir.vx = D_800A39F0[0];
         dir.vy = D_800A39F4[0];
         dir.vz = D_800A39F8[0];
-        if ((func_8003081C(&dir, (SVECTOR *)(obj + 0x14), &step, *(s16 *)D_800B5206) & 2) == 0) {
+        if ((Math_test_horizontal_view(&dir, (SVECTOR *)(obj + 0x14), &step, *(s16 *)D_800B5206) & 2) == 0) {
             return 0;
         }
         if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {
