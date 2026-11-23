@@ -235,7 +235,7 @@ void func_8001F070(void);
 void func_8001F1DC(void);
 s32 func_80042238(u8 *);
 void func_8003187C(u8 *arg0);
-void St0b_load_lake_stage_request_placed(s32, s32);
+void func_80101E2C_placed(s32, s32);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern s16 D_80098A72;
 extern u8 D_80119D04;
@@ -265,7 +265,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 9;
         obj->state = 0;
-        St0b_load_lake_stage_request_placed(0, 0);
+        func_80101E2C_placed(0, 0);
         rec->f05++;
         break;
     case 1:
@@ -341,7 +341,7 @@ extern u8 D_800A395C;
 extern u8 D_800B5226;
 
 /* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: func_8003697C(), f05++.
- * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
+ * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: func_80101E2C_placed(1, 2) and f00 = 0.
  * When state is not 0 it ends with func_8001EC0C() and func_8001F070(). */
 void St0b_step_lake_stage_reload_request(StgRec *rec) {
     if (D_80098A72 == 0) {
@@ -367,7 +367,7 @@ void St0b_step_lake_stage_reload_request(StgRec *rec) {
             rec->f05 = rec->f05 + 1;
             break;
         case 3:
-            St0b_load_lake_stage_request_placed(1, 2);
+            func_80101E2C_placed(1, 2);
             rec->f00 = 0;
             break;
         }
@@ -412,14 +412,14 @@ void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
+/* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then func_80101E2C_placed(0, 2). */
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         func_8003187C(PS1_P(u8, rec->f24));
         func_8003187C(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
-        St0b_load_lake_stage_request_placed(0, 2);
+        func_80101E2C_placed(0, 2);
     }
 }
 
@@ -470,7 +470,7 @@ void St0b_cue_spawn_five_entries(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
+/* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, func_80101E2C_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
  * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
 void func_80100E8C(StgHdlRec *h) {
     u8 *p;
@@ -482,7 +482,7 @@ void func_80100E8C(StgHdlRec *h) {
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
         func_80031824(PS1_P(u8, ((StgRec *)h)->f34));
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38));
-        St0b_load_lake_stage_request_placed(0, 0);
+        func_80101E2C_placed(0, 0);
         ((StgRec *)h)->f06 = 0;
     }
     if (((StgRec *)h)->f06 == 0) {
@@ -567,10 +567,10 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like St0b_load_lake_stage_request: mode -1, stage 0xB,
+/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like func_80101E2C: mode -1, stage 0xB,
  * the given entry, b15 = 0, branch bytes b18/b19 = 0xFF. When `placed` is non-zero the destination is (0xA00, -0x262,
  * -0x2000) with angle 0x600; otherwise destination and angle are 0. The lake callbacks in text.c pass (0, 0), (0, 2), (1, 2). */
-void St0b_load_lake_stage_request_placed(s32 placed, s32 entry) {
+void func_80101E2C_placed(s32 placed, s32 entry) {
     D_800C356C = -1;
     D_800C356E = 0xB;
     D_800C356F = entry;

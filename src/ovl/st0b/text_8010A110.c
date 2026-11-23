@@ -73,7 +73,7 @@ void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 extern s16 D_80098A72;
-void St0b_load_lake_stage_request_placed(s32, s32);
+void func_80101E2C_placed(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void St0b_step_lake_stage_reload_request(StgRec *arg0);
@@ -106,7 +106,7 @@ void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
-void St0b_load_lake_stage_request(s8 arg0);
+void func_80101E2C(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
@@ -5499,7 +5499,7 @@ void func_80114B24(StgRec *rec) {
  * - 2: 0 gives the halfwords at +0x28 and +0x18 = 0x300 and at +0x20 = scale * 0xC + rsin(ang) /
  * 32; 1 gives 0x200 there and +0x20 = scale * 0x10 + rcos(ang) / 16; 2 gives 0x300 at +0x28 and
  * +0x18. Then RotMatrixY(f09 << 7, matrix at +0x18). */
-void St0b_step_timed_matrix_spin(StgRec *rec) {
+void func_80114B44(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s32 old;
     u8 cnt; /* byte counter: a wider local changes 7 lines and shrinks the function from 336 to 332 bytes */
