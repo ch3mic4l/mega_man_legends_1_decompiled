@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St0e_update_animation` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__St0e_update_animation): the per-frame step of an actor
- * record. The asm (St0e_update_animation.s of the matching build's split, 400 bytes), in order, s0 = the record:
+/* Equivalence test of the FUNCTIONAL `func_80104F10` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__func_80104F10): the per-frame step of an actor
+ * record. The asm (func_80104F10.s of the matching build's split, 400 bytes), in order, s0 = the record:
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v0 = word 0x80, byte 0xAD = lbu 0xAC, halfword 0x15E = 0x4210; when v0 > 0x5F5E0F (unsigned) and lbu 6 & 0x80 is clear: byte 8 = 2, byte 9 = 0, return (no call);
  *   - func_801050A0(rec); v0 = func_8003648C(rec + 0x348, rec); word 0x358 = v0;
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__St0e_update_animation(StgRec *arg0);
+void st0e__func_80104F10(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
@@ -304,12 +304,12 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     memset(nth_of, 0, sizeof nth_of);
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
-    st0e__St0e_update_animation((StgRec *)(ps1ram + REC));
+    st0e__func_80104F10((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st0e St0e_update_animation (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st0e func_80104F10 (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         for (k = 0; k < (u32)mlog.n && k < (u32)clog.n && k < MAXCALL; k++)
             fprintf(stderr, "  call %u: got kind %d (%llx %llx %llx) want kind %d (%llx %llx %llx) rec %s\n", k, clog.c[k].kind, clog.c[k].v[0], clog.c[k].v[1], clog.c[k].v[2], mlog.c[k].kind, mlog.c[k].v[0], mlog.c[k].v[1], mlog.c[k].v[2], memcmp(clog.c[k].rec, mlog.c[k].rec, SZ_R) ? "differs" : "same");
         ok = 0;
@@ -317,13 +317,13 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st0e St0e_update_animation (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st0e func_80104F10 (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0e St0e_update_animation (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st0e func_80104F10 (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -335,7 +335,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     if (memcmp(r + 0x2C, keep_ram + REC + 0x14, 8) != 0 || memcmp(r + 0x34, keep_ram + REC + 0x1C, 16) != 0 || memcmp(r + 0x5C, keep_ram + REC + 0x54, 8) != 0 || /* PS1-layout */
         r[0xAD] != keep_ram[REC + 0xAC] || (r[0x15E] != 0x10 || r[0x15F] != 0x42) || /* PS1-layout */
         (early ? (clog.n != 0 || r[8] != 2 || r[9] != 0) : (clog.n < 3 || clog.c[0].kind != FTG_ST0E_50A0 || clog.c[1].kind != FTG_3648C || rd32(r + 0x358) != (u32)ret3648))) { /* PS1-layout */
-        fprintf(stderr, "st0e St0e_update_animation (%s, seed %u): by construction: a field is wrong\n", what, seed);
+        fprintf(stderr, "st0e func_80104F10 (%s, seed %u): by construction: a field is wrong\n", what, seed);
         ok = 0;
     }
 
@@ -352,7 +352,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     return ok;
 }
 
-void functest_st0e_St0e_update_animation(void) {
+void functest_st0e_func_80104F10(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -373,7 +373,7 @@ void functest_st0e_St0e_update_animation(void) {
     pc_r4_install(NULL);
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0e St0e_update_animation: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0e func_80104F10: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

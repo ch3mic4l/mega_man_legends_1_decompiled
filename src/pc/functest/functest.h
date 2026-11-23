@@ -323,7 +323,7 @@ void functest_st0e_Stg_fx_spawn_radial_burst(void);
 void functest_st0e_func_8010DC00(void);
 void functest_st0e_Stg_fx_spark_line(void);
 void functest_st0e_St0e_step_hit_swing_decay(void);
-void functest_st0e_St0e_update_animation(void);
+void functest_st0e_func_80104F10(void);
 void functest_st0e_func_8010714C(void);
 void functest_st0b_func_80115270(void);
 void functest_st0b_func_80114DAC(void);

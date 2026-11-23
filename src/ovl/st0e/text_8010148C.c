@@ -1948,7 +1948,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
  * ends the object (state 2) when its word f80 passes 0x5F5E0F (6,249,999) unless flag 0x80 holds, else runs the
  * chase step func_8003648C on the record at +0x348 into the word +0x358 after it, the handler D_801103B0[f09], the animation step
  * and the effect calls. Which object it is is not known. */
-void St0e_update_animation(StgRec *obj) {
+void func_80104F10(StgRec *obj) {
     u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
     StgChase348 *chase; /* the chase record and its result word (D7: a typed sub-record, two field uses) */
 

@@ -60,7 +60,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e Stg_actor_variant_init` | 10 | 10 | FUNCTIONAL unchanged | 408 / 408 | Foreign family: st09, st13, st14, st1d |
 | `st0e func_80103710` | 6 | 6 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st14, st1d |
 | `st0e Stg_actor_reaction_begin` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Foreign family: st09, st13, st14, st1d |
-| `st0e St0e_update_animation` | 20 | 20 | FUNCTIONAL unchanged | 400 / 400 | Eligible; Nested unsigned lifetime gate stays 20; threshold constant and copy/load register scheduling differ |
+| `st0e func_80104F10` | 20 | 20 | FUNCTIONAL unchanged | 400 / 400 | Eligible; Nested unsigned lifetime gate stays 20; threshold constant and copy/load register scheduling differ |
 | `st0e func_80106380` | 1 | 1 | FUNCTIONAL unchanged | 220 / 220 | Foreign family: st09, st13 |
 | `st0e func_8010645C` | 1 | 1 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st13 |
 | `st0e func_80106898` | 5 | 5 | FUNCTIONAL unchanged | 168 / 168 | Foreign family: st09, st13 |
@@ -163,7 +163,7 @@ Returned files are local build artifacts under `build/us/stageasm47/farm-<seed-t
 - `st19 func_80110630`: 1 lines, 148 / 148 B.
 - `st06 func_801067CC`: 5 lines, 180 / 176 B.
 - `st00 func_801129D4`: 8 lines, 224 / 224 B.
-- `st0e St0e_update_animation`: 20 lines, 400 / 400 B.
+- `st0e func_80104F10`: 20 lines, 400 / 400 B.
 - `st19 func_80106238`: 26 lines, 612 / 616 B.
 - `st19 St19_fire_muzzle`: 28 lines, 544 / 540 B.
 - `st17 func_80111AB8`: 31 lines, 664 / 668 B.

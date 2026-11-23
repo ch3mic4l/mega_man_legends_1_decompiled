@@ -550,7 +550,7 @@ static const struct {
     {"st0e_func_8010DC00", functest_st0e_func_8010DC00},
     {"st0e_Stg_fx_spark_line", functest_st0e_Stg_fx_spark_line},
     {"st0e_St0e_step_hit_swing_decay", functest_st0e_St0e_step_hit_swing_decay},
-    {"st0e_St0e_update_animation", functest_st0e_St0e_update_animation},
+    {"st0e_func_80104F10", functest_st0e_func_80104F10},
     {"st0e_func_8010714C", functest_st0e_func_8010714C},
     {"st0b_func_80115270", functest_st0b_func_80115270},
     {"st0b_func_80114DAC", functest_st0b_func_80114DAC},
