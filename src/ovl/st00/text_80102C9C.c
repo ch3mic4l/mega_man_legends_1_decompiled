@@ -991,7 +991,7 @@ void func_80104524(StgRec *rec) { /* a D_8011BF24 handler (called through StgFn)
 
 /* Sets the halfword at offset 0xC (over f0C/f0D) to 0x1F4 and increments state. */
 void func_8010452C(StgRec *rec) {
-    *(s16 *)((u8 *)rec + 0xC) = 0x1F4; /* PS1-layout: halfword over f0C/f0D */
+    STG_SET_BYTE_PAIR(rec->f0C, rec->f0D, 0xf4, 0x1);
     rec->state++;
 }
 

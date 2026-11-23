@@ -676,7 +676,7 @@ void func_80107AF0(StgRec *r) {
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801247E4);
     r->f0B = 0;
     r->state = 0;
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     r->f07 = 0;
     r->state = 0;
     func_8002EE90(0x56, 5);

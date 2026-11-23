@@ -490,7 +490,7 @@ void func_80100DF0(StgRec *rec) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010C8B0);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C8FC);
-        *(u32 *)&rec->f0C = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
@@ -905,7 +905,7 @@ void func_80101644(StgRec *rec) {
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->fC0 = rec->f24;
         func_8001E6C0(0, 0, 0);
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         if (rec->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);

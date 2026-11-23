@@ -134,7 +134,7 @@ void func_80101270(StgRec *r) {
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
         r->state = 0x80;
-        *(u32 *)((u8 *)r + 0x0C) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80119DDC);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A238); /* PS1-layout */
         func_80101E2C(4);
@@ -738,7 +738,7 @@ void func_80102270(StgRec *r) {
         break;
     case 2:
         func_8001E6C0(0, 0, 0);
-        *(u32 *)((u8 *)r + 0x0C) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011A3C4);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A410); /* PS1-layout */
         func_80017C30(2);

@@ -109,7 +109,7 @@ void func_801059D4(StgRec *r) {
     if (s->flags & 0x40) {
         if (r->f09 >= 2 && r->f09 != 6 && (u32)r->f80 <= 0xAFC8) {
             r->f09 = 5;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             s->flags &= 0xFF3F;
             D_8011E949[r->f0D * 2] = 0x96;
         }
@@ -117,7 +117,7 @@ void func_801059D4(StgRec *r) {
     if ((s->flags & 0x80) && D_8011E949[r->f0D * 2] != 0) {
         if (r->f09 >= 2) {
             r->f09 = 7;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         }
         s->flags &= 0xFF7F;
     }
@@ -152,7 +152,7 @@ void func_801059D4(StgRec *r) {
             }
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         s->flags &= 0xFFFE;
     }
     if (s->fA != 0) {

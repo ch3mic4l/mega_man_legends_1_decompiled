@@ -1277,7 +1277,7 @@ void func_80105C3C(StgRec *r) {
     }
     r->f0B = 0;
     r->state = 0;
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     r->f0B = 0;
     r->state = 0;
     func_8001DA8C(0x52CU);

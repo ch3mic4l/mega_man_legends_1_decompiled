@@ -1410,7 +1410,7 @@ extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object r
 
 /* The word holding f0C..f0F = 0, state++; the record at D_800C4C94 gets f09 = 1 and state = 0. */
 void func_801132BC(StgRec *rec) {
-    *(u32 *)&rec->f0C = 0; /* PS1-layout: f0C..f0F cleared as one word */
+    STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
     rec->state++;
     PS1_P(StgRec, D_800C4C94)->f09 = 1;
     PS1_P(StgRec, D_800C4C94)->state = 0;
