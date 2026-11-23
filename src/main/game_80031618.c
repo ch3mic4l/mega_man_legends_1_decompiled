@@ -294,7 +294,7 @@ s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     if (d < 0x801) {
         return step;
     }
-    return (s16)-step;
+    return (s16)-step; /* the (s16) cast is needed: without it 6 differing lines (formlint) */
 }
 
 #ifdef NON_MATCHING
