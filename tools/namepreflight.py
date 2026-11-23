@@ -572,9 +572,22 @@ CAST_FILLER = {"only", "solely", "just", "as", "for", "a", "an", "the", "this", 
                "read", "serves", "here", "known", "good", "known-good", "purposes", "purpose", "use", "reference"}
 
 
+# m7-harden8 r1 (harden7fix review P2 #1): a casting clause may name what the range is compared with (`used only for comparison
+# with master`): the words of such a target, after `with`/`against`/`to`/`versus`/`vs`
+CAST_TARGET = {"the", "its", "a", "an", "this", "that", "tip", "head", "base", "branch", "main", "origin", "upstream", "step", "0",
+               "merge", "previous", "earlier", "prior", "older", "round", "attempt", "run", "fix", "review", "reviewed", "range",
+               "revision", "commit", "lane's", "master's", "and", "or"}
+CAST_TARGET_LEAD = {"with", "against", "to", "versus", "vs", "vs."}
+
+
 def casting_clause(clause):
-    """True when CLAUSE holds a REVIEWED_OTHER word and nothing but CAST_FILLER words besides (`comparison only`)."""
+    """True when CLAUSE holds a REVIEWED_OTHER word and nothing but CAST_FILLER words besides (`comparison only`), optionally
+    followed by its comparison target (`with master`, `against lane3's tip`, `to the previous round`: m7-harden8 r1)."""
     words = [w.lower() for w in re.findall(r"[^\s,:*`()]+", clause)]
+    lead = next((k for k, w in enumerate(words) if w in CAST_TARGET_LEAD), None)
+    if lead is not None and lead > 0 and all(w in CAST_TARGET or LANE_WORD.fullmatch(w.removesuffix("'s").removesuffix("’s"))
+                                             or re.fullmatch(r"r?\d+|[0-9a-f]{7,40}", w) for w in words[lead + 1:]):
+        words = words[:lead]
     return bool(words) and any(REVIEWED_OTHER.fullmatch(w) for w in words) and all(
         w in CAST_FILLER or REVIEWED_OTHER.fullmatch(w) for w in words)
 

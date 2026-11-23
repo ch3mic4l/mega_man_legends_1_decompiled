@@ -1551,6 +1551,13 @@ def test_harden6_reviewed_header_forms(line, ok):
     ("Reviewed `{a}..{b}` on master. Used only for comparison.", False),
     ("Reviewed `{a}..{b}` in `/home/x/MML1-review-t9q`; baseline T9p findings are excluded.", True),
     ("Reviewed `{a}..{b}` in `MML1-swfix`. Compared the task's first-parent commits and the delta.", True),
+    # m7-harden8 r1 (harden7fix review P2 #1): a casting clause with its comparison target; controls that say more
+    ("Reviewed `{a}..{b}` on master. Used only for comparison with master.", False),
+    ("Reviewed `{a}..{b}` on master; comparison only, against lane3's tip.", False),
+    ("Reviewed `{a}..{b}` on master. Kept for comparison to the previous round.", False),
+    ("Reviewed `{a}..{b}` on master. Used only for comparison with `{a}`.", False),
+    ("Reviewed `{a}..{b}` in `MML1-swfix`. Compared with master, the range adds two fixtures.", True),
+    ("Reviewed `{a}..{b}` in `MML1-swfix`. Used for comparison with master and reviewed in full against the brief.", True),
 ])
 def test_harden7_comparison_label_or_qualifier_gives_no_revision(line, ok):
     """harden6 review P2 #1: a backticked comparison label before the range, or a comparison qualifier in the first sentence
@@ -1565,6 +1572,7 @@ def test_harden7_comparison_label_or_qualifier_gives_no_revision(line, ok):
     "Reviewed `{a}..{b}` only as the known-good comparison.",
     "Reviewed `{a}..{b}` on master; comparison only.",
     "Reviewed `{a}..{b}` on master. Used only for comparison.",
+    "Reviewed `{a}..{b}` on master. Used only for comparison with master.",     # m7-harden8 r1 (harden7fix review P2 #1)
 ])
 def test_harden7_comparison_tip_on_master_does_not_close_a_changes_review(tmp_path, capsys, servbot, header):
     """harden6 review P2 #1 probes: the only master revision is the comparison's tip; the CHANGES review is not closed by it:
