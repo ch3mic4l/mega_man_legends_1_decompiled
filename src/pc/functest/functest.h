@@ -1101,3 +1101,4 @@ void functest_st14_func_80100784(void);
 void functest_st0b_func_80105790(void);
 void functest_st0b_func_801170A8(void);
 void functest_st1d_Stg_gunner_fire_shot(void);
+void functest_func_80031CA4(void);

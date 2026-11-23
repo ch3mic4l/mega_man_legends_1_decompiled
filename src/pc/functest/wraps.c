@@ -848,7 +848,7 @@ _Static_assert(FT_SAME_TYPE(__real_st05__Stg_actor_shadow_take_hit, Stg_actor_sh
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
 s32 __real_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
-    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | (long long)((u32)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, Chase_reset, (u8 * block), (block), block, 0, 0)
 /* func_80030418 as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
