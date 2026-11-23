@@ -4897,7 +4897,7 @@ extern s32 D_8011BC7C[];
 /* Moves the word at +0x18 (pos.z) by D_8011BC7C[(s8)f0E] times a factor, by f03. 0: f0B < 0x3F:
  * minus 4 times it when f0B < 0x21, nothing between; f0B >= 0x3F: plus 8 times it. 1: plus 8
  * times it when f0B >= 0xE1. Then f0B--, and f08++ when f0B reaches 0. */
-void func_8011396C(StgRec *rec) {
+void Stg_colour_pulse_step(StgRec *rec) {
     u32 left;
 
     switch (rec->f03) {

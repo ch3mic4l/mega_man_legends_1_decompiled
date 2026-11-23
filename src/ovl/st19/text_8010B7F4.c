@@ -2175,7 +2175,7 @@ extern s32 D_80118308[];
 /* w = the word at 0x18. Switch on f03. 0: if f0B < 0x3F, then if f0B < 0x21, w -= D_80118308[signed f0E] * 4;
  * else (f0B >= 0x3F) w += D_80118308[signed f0E] * 8. 1: if f0B >= 0xE1, w += D_80118308[signed f0E] * 8.
  * Then f0B--; if f0B == 0, f08++. */
-void func_8010EC34(StgRec *r) {
+void Stg_colour_pulse_step(StgRec *r) {
     s32 *f18 = (s32 *)((u8 *)r + 0x18); /* PS1-layout */
 
     switch (r->f03) {

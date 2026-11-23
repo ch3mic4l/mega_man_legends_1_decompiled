@@ -3643,7 +3643,7 @@ void Stg_colour_pulse_emit_step(StgFx *a) {
 extern u32 D_8011CDF0[];
 /* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from D_8011CDF0[f0E] (kind 0: down by
  * four times it while f0B is below 0x21, up by eight times it from 0x3F on; kind 1: up by eight times it from 0xE1 on); then counts f0B down and advances f08 when it reaches 0. */
-void func_80117A94(u8 *record_bytes) {
+void Stg_colour_pulse_step(u8 *record_bytes) {
     StgFx *fx = (StgFx *)record_bytes;
 
     switch (fx->f3) {

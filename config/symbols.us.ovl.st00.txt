@@ -185,3 +185,4 @@ St00_wait_player_near_set_flag_607 = 0x80115D38; // type:func
 Stg_take_top_classE0_slot_and_free = 0x80119BE8; // type:func
 Stg_particle_fade_step = 0x80116A9C; // type:func
 Stg_colour_pulse_emit_step = 0x80117970; // type:func
+Stg_colour_pulse_step = 0x80117A94; // type:func

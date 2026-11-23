@@ -638,7 +638,7 @@ void Stg_colour_pulse_emit_step(StgRec *rec) {
 
 /* By f3. 0: when f0B is below 0x3F and below 0x21, f18 -= D_8010D7E8[(s8)f0E] * 4; when f0B is 0x3F or more, f18 += D_8010D7E8[(s8)f0E] * 8.
  * 1: when f0B is 0xE1 or more, f18 += D_8010D7E8[(s8)f0E] * 8. Then, for every f3, f0B--, and f08++ when f0B reaches 0. */
-void func_8010AF34(StgRec *rec) {
+void Stg_colour_pulse_step(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
 
     switch (fx->f3) {

@@ -277,7 +277,7 @@ extern u32 D_801182F8[];
 extern u32 D_80118300[];
 void func_8010EAA4(ObjHdr *h);
 extern s32 D_80118308[];
-void func_8010EC34(StgRec *arg0);
+void Stg_colour_pulse_step(StgRec *arg0);
 void func_8010ED08(StgRec *h);
 extern u32 D_80118328[];
 extern u32 D_80118338[];

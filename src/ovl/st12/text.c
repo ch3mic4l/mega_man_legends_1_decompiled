@@ -600,7 +600,7 @@ void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
 extern s32 D_80108B48[];
 
 /* Switch on f3. 0: when f0B < 0x3F: when f0B < 0x21: f18 -= D_80108B48[(s8)f0E] * 4; when f0B >= 0x3F: f18 += D_80108B48[(s8)f0E] * 8. 1: when f0B >= 0xE1: f18 += D_80108B48[(s8)f0E] * 8. Then f0B--; when it reaches 0: f08++. */
-void func_801011C4(u8 *obj_bytes) {
+void Stg_colour_pulse_step(u8 *obj_bytes) {
     StgFx *fx = (StgFx *)obj_bytes;
     /* NEEDED (formlint plain variants): local timer: u8 -> u32: 3 differing lines, size 212 -> 204
      * B. local timer: u8 -> s32: 3 differing lines, size 212 -> 204 B.
