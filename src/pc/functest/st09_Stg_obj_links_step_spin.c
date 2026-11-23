@@ -109,7 +109,7 @@ void functest_st09_Stg_obj_links_step_spin(void) {
             memcpy(alt, want, SP_WIN); alt[0x8] = 0; /* a word store over +0x8..+0xB (f09 is rewritten anyway) */
             FT_CHECK(memcmp(rec, alt, SP_WIN) != 0); w_ctl++;
         } else {
-            FT_CHECK(rec[0xA] != 0 && rec[0xB] != 0); kept++;
+            FT_CHECK(rec[0xA] != 0 && rec[0xB] != 0); kept++; /* PS1-layout: state, f0B */
         }
     }
     FT_CHECK(sites > 0 && kept > 0 && st_ctl == sites && b_ctl == sites && w_ctl == sites);
