@@ -498,37 +498,37 @@ void func_8010E890(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* Type 3 emitter of the puff effect, a burst: while its age f09 is below 7, when (f09 & 3) == 0 it starts a type-3 particle (life its own f0E less
- * 0..0xF, rise speed f0F copied, position spread back by 0..0x3F on X and Z, size 0xA0..0xBF); the age advances by 0 or 1 a frame, and at 7 the
- * record frees itself (func_80031988). Same asm as st05's func_8012D2F4. */
-void Stg_puff_emit_burst(StgRec *rec) {
-    StgFx *child; /* every use of rec is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+/* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
+ * until its count f09 reaches 7, and frees itself (func_80031988) when done.
+ * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+void func_8010E940(StgRec *obj) {
+    StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)rec)->f09 < 7U) {
-        if (!(((StgFx *)rec)->f09 & 3)) {
-            child = (StgFx *)func_80031618();
-            if (child != NULL) {
-                child->kind = 3;
-                child->f2 = ((StgFx *)rec)->f2;
-                child->f3 = ((StgFx *)rec)->f3;
-                child->f0C = ((StgFx *)rec)->f0C; /* f0C copied before the f0D store: store order kept for the match */
-                child->f0D = 1;
-                child->f0E = ((StgFx *)rec)->f0E - (rand() & 0xF);
-                child->f0F = ((StgFx *)rec)->f0F;
-                child->f1C = ((StgFx *)rec)->f1C - (rand() & 0x3F);
-                child->f20 = ((StgFx *)rec)->f20 - (rand() & 0x3F);
-                child->f1E = ((StgFx *)rec)->f1E;
-                child->f14 = 0x3D48004E;
-                child->f18 = 0x2E404040;
-                child->f22 = 0x20;
-                child->f23 = 0;
-                child->f24 = (rand() & 0x1F) + 0xA0;
+    if (((StgFx *)obj)->f09 < 7U) {
+        if (!(((StgFx *)obj)->f09 & 3)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = ((StgFx *)obj)->f2;
+                fx->f3 = ((StgFx *)obj)->f3;
+                fx->f0C = ((StgFx *)obj)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = ((StgFx *)obj)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)obj)->f0F;
+                fx->f1C = ((StgFx *)obj)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)obj)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)obj)->f1E;
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)rec)->f09 += rand() & 1;
+        ((StgFx *)obj)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)rec);
+    func_80031988((u8 *)obj);
 }
 
 /* Type 3 particle of the puff effect: while its life f0E is above 0, f1C and f20 drift back by 0..3 and f1E falls by the rise speed f0F plus
