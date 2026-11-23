@@ -314,8 +314,8 @@ void func_8010E264(ObjHdr *obj) {
  * (f09 & 3) == 0; when that passes and func_80031618 returns a free record (non-NULL), it copies its position words,
  * colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words 0x3D48004E / 0x2E404040, a start
  * brightness of 0x20 and a size of 1 or 2; the age advances by rand() & 1 a frame, and once f09 >= 7 the record frees itself (func_80031988).
- * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
-void func_8010E2D0(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_short (identical asm: tools/families.py). */
+void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 

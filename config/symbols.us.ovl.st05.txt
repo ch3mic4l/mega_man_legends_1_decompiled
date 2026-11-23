@@ -380,3 +380,4 @@ Stg_puff_particle_short = 0x8012CD7C; // type:func
 Stg_puff_emit_burst = 0x8012D2F4; // type:func
 Stg_puff_emit_continuous = 0x8012D11C; // type:func
 Stg_puff_emit_long = 0x8012CEB8; // type:func
+Stg_puff_emit_short = 0x8012CC84; // type:func
