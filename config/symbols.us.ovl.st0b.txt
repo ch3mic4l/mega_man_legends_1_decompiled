@@ -171,3 +171,4 @@ Stg_spark_step_slow_rise = 0x8010AA4C; // type:func
 Stg_homing_shot_draw_quads = 0x8010F3B8; // type:func
 Stg_spark_step_rise_drift_z = 0x8010A604; // type:func
 Stg_spark_step_rise = 0x8010A95C; // type:func
+Stg_spark_write_aged_sprite_packet_early = 0x8010ACE0; // type:func

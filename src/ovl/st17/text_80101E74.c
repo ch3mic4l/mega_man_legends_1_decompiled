@@ -376,7 +376,7 @@ void func_80102974(u8 *h, s32 color) {
 
 /* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
 /* Address name retained: spark packet; primitive identity unproven. */
-void func_80102A44(u8 *entry, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 table_value;
     u32 *packet;

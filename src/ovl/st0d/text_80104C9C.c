@@ -2634,7 +2634,7 @@ void func_801093C8(StgPos *entry, s32 color) {
  * 0x4E0000. */
 /* Writes a spark quad from the life-indexed UV table and the supplied color.
  * It runs only in the first two phases; the spark family has no established name. */
-void func_80109498(StgPos *rec, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
     StgSpark *spark = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
     s32 uv_left;
     s32 uv_right;

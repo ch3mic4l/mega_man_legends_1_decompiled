@@ -618,7 +618,7 @@ void func_80109294(StgSpark *spark, s32 color) {
  * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
  * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
 /* The primitive and effect identity are unknown, so the function and table keep their address names. */
-void func_80109364(StgSpark *spark, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(StgSpark *spark, s32 color) {
     s32 last_value;
     u32 *packet;
     s32 table_value;

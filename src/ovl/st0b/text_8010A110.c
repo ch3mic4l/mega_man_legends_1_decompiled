@@ -650,7 +650,7 @@ void func_8010AC10(s32 spark_ref, s32 color) {
 /* Builds the table-driven spark packet only while phase is below 2, with an
  * alternate word-5 marker. The packet primitive and effect identity are not
  * identified, so the function and coordinate table keep their address names. */
-void func_8010ACE0(s32 spark_ref, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
     u32 *packet;
