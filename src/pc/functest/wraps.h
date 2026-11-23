@@ -235,7 +235,7 @@ enum {
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its same-unit callee Stg_setup_area_locks */
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
-    /* st03_St03_step_area_2_scene_select.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
+    /* st03_St03_step_area_2_scene_select.c (the title-style controller's state handler): the overlay's Stg_spawn_list_by_index (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
     /* Game_over_state.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
@@ -757,7 +757,7 @@ extern FtGenHook *ft_hook_stagefix1;
 enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
-extern FtGenHook *ft_hook_st06_func_8010C408;
+extern FtGenHook *ft_hook_st06_Stg_step_actor_motion_snapshot;
 extern FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
 extern FtGenHook *ft_hook_st00_Stg_breakable_tip_over;
 

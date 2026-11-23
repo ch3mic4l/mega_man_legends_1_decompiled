@@ -120,7 +120,7 @@ All copies below are outside the pool and untouched.
 | st11 func_80106964 | 716 | st0a func_8010B0A8; st0c func_80108028; st10 func_80107D4C |
 | st11 func_80106D00 | 260 | st0a func_8010B444; st0c func_801083C4; st10 func_801080E8 |
 | st11 func_80106E04 | 456 | st0a func_8010B548; st0c func_801084C8; st10 func_801081EC |
-| st14 func_8010E03C | 116 | st0e func_80100B38 |
+| st14 Stg_title_controller_run | 116 | st0e Stg_title_controller_run |
 | st14 func_8010E0B0 | 252 | st0e func_80100BAC |
 | st14 func_801107AC | 244 | st00 func_80110070; st05 func_80122764; st06 func_8011DEA8; st09 func_80113878; st0a func_80112638; st0b func_80111558; st13 func_80102C7C; shl_05 func_800D935C |
 | st1d Stg_actor_variant_init | 408 | st09, st0e, st13 and st14 Stg_actor_variant_init |

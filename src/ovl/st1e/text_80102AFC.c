@@ -753,8 +753,11 @@ void func_80103D34(void) {}
 void func_80103760(StgRec *arg0);
 extern u32 D_80105C34[];
 
-/* If f0F == 0: func_80103760(rec). Otherwise calls D_80105C34[f03](rec). */
-void func_80103D3C(ObjHdr *h) {
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_80103760, which spawns up to
+ * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
+ * and then frees itself; otherwise it calls the
+ * subtype's handler D_80105C34[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+void Stg_texture_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0F == 0) {
         func_80103760((StgRec *)h);
         return;

@@ -77,14 +77,14 @@ static void exercise(unsigned arg3,unsigned f0c,unsigned kind,unsigned hp,unsign
 }
 void functest_st05_St05_init_landing_actor(void) {
     static const u8 kinds[]={0,1,2,3,128,255};
-    unsigned i,j,m; FtGenHook *oldhook=ft_gen_hook, *oldreg=ft_hook_st06_func_8010C408;
+    unsigned i,j,m; FtGenHook *oldhook=ft_gen_hook, *oldreg=ft_hook_st06_Stg_step_actor_motion_snapshot;
     memcpy(saved,ps1ram,sizeof saved); memcpy(initial,saved,sizeof initial); ram=initial;
     for(i=0;i<256;i++) { sw(TBL+4*i,PS1_KSEG0_BASE+TYP+16*i); sw(ALT+4*i,PS1_KSEG0_BASE+TYP+16*(255-i)); }
-    ft_gen_hook=hook; ft_hook_st06_func_8010C408=hook;
+    ft_gen_hook=hook; ft_hook_st06_Stg_step_actor_motion_snapshot=hook;
     for(m=0;m<2;m++) for(i=0;i<256;i++) {
         exercise(i,i^0xA5,i,i,m,i);
         for(j=0;j<6;j++) exercise(kinds[j],i,(i+j)&255,0x81,m,i+j);
         for(j=0;j<4;j++) exercise(j,0x87,i,i,m,i+j);
     }
-    ft_gen_hook=oldhook; ft_hook_st06_func_8010C408=oldreg; memcpy(ps1ram,saved,sizeof saved);
+    ft_gen_hook=oldhook; ft_hook_st06_Stg_step_actor_motion_snapshot=oldreg; memcpy(ps1ram,saved,sizeof saved);
 }

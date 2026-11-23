@@ -31,7 +31,7 @@ extern u16 Game_stage;
 
 void func_80052528(s32 arg0);
 
-void func_80105C18(s32 arg0);
+void Stg_spawn_list_by_index(s32 arg0);
 
 s32 func_8003648C(void *, u8 *);
 
@@ -1967,7 +1967,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
             controller->cb = PS1_A(D_80130224);
-            func_80105C18(3);
+            Stg_spawn_list_by_index(3);
             func_80106098();
             func_8010602C(0, 4);
             func_8010602C(1, 5);
@@ -1992,7 +1992,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             func_8010602C(0, 8);
             func_8001DCD0(0x60F);
             func_80105D08();
-            func_80105C18(4);
+            Stg_spawn_list_by_index(4);
             controller->f06++;
             func_8001F158();
         }
@@ -2030,7 +2030,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         }
         break;
     case 6:
-        func_80105C18(5);
+        Stg_spawn_list_by_index(5);
         controller->f06++;
         break;
     case 7:
@@ -2906,7 +2906,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         player->savedRot.x = 0;
         player->savedRot.z = 0;
         player->f448 = 0x30;
-        func_80105C18(0);
+        Stg_spawn_list_by_index(0);
         func_80106098();
         func_8010602C(0, 0);
         func_8010602C(1, 1);
@@ -2988,7 +2988,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
                 controller->f00 = 0;
                 D_800A395C = 1;
                 func_80105D08();
-                func_80105C18(1);
+                Stg_spawn_list_by_index(1);
                 func_8001DA8C(5);
                 func_8001D854(0x20);
                 D_800AD146 = 0x7F;
@@ -3232,7 +3232,7 @@ extern u32 D_800C4C6C[];
 /* Loads the entry list_index (low byte, as s8) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
    records. Clears D_8012F454, then for each record: idx = its first byte, func_8001EAE8 on the record, D_80138038[idx] =
    D_800C4C6C[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
-void func_80105C18(s32 list_index) {
+void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
     StgEnt8 *e = &D_80130668[(s8)list_index];
     /* NEEDED (formlint): local `i`: s16 -> s32: 41 differing lines, size 240 -> 224 B. */
