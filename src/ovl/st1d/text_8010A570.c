@@ -1227,7 +1227,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
     s32 len;
     s32 ang;
     s32 sinv;
-    s8 v;
+    s32 v;
     u8 *e;
     StgBurstSub *sub;
     s32 flags;
