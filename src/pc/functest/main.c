@@ -867,7 +867,7 @@ static const struct {
     {"st1e_Ending_step_kind_09_effect", functest_st1e_Ending_step_kind_09_effect},
     {"st1e_Ending_step_kind_34_effect", functest_st1e_Ending_step_kind_34_effect},
     {"st15_St15_init_object_vertex_schedules_10_13", functest_st15_St15_init_object_vertex_schedules_10_13},
-    {"st15_func_801019D0", functest_st15_func_801019D0},
+    {"st15_St15_init_actor_model_a", functest_st15_St15_init_actor_model_a},
     {"st15_Stg_step_kind_0a_epilogue_actor", functest_st15_Stg_step_kind_0a_epilogue_actor},
     {"st0b_St0b_init_oscillating_actor", functest_st0b_St0b_init_oscillating_actor},
     {"st0b_St0b_init_scene_variant_actor", functest_st0b_St0b_init_scene_variant_actor},
@@ -999,7 +999,7 @@ static const struct {
     {"st08_func_80107620", functest_st08_func_80107620},
     {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
 
-    {"st15_func_80101C40", functest_st15_func_80101C40},
+    {"st15_St15_init_actor_model_b", functest_st15_St15_init_actor_model_b},
     {"stg_ground_obj_mode_starts", functest_stg_ground_obj_mode_starts},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},

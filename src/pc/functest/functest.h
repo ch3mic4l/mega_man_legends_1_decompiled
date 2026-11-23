@@ -865,7 +865,7 @@ void functest_st1e_Ending_init_forward_actor(void);
 void functest_st1e_Ending_step_kind_09_effect(void);
 void functest_st1e_Ending_step_kind_34_effect(void);
 void functest_st15_St15_init_object_vertex_schedules_10_13(void);
-void functest_st15_func_801019D0(void);
+void functest_st15_St15_init_actor_model_a(void);
 void functest_st15_Stg_step_kind_0a_epilogue_actor(void);
 void functest_st0b_St0b_init_oscillating_actor(void);
 void functest_st0b_St0b_init_scene_variant_actor(void);
@@ -1034,7 +1034,7 @@ void functest_st08_func_80107620(void);
 void functest_st13_Stg_actor4e0_wait_for_flag(void);
 
 
-void functest_st15_func_80101C40(void);
+void functest_st15_St15_init_actor_model_b(void);
 void functest_stg_ground_obj_mode_starts(void);
 void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_func_8010F780(void);
