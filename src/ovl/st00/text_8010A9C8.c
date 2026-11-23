@@ -29,7 +29,7 @@
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
-void func_80113E10(StgRec *);
+void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
@@ -142,12 +142,12 @@ void St00_start_transition_from_event(void);
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
-void func_801007F0(TitleCtl *c);
+void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
 void func_801008D4(TitleCtl *c);
-void func_80100920(TitleCtl *c);
+void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
@@ -1626,7 +1626,7 @@ void St00_step_move_z_minus_20(StgRec *rec) {
 extern u32 D_8011C4BC[];
 
 /* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, func_8001A008(0x91, 0, 0x64). */
-void func_8010D5A4(StgRec *rec) {
+void St00_step_with_frame_sound(StgRec *rec) {
     u32 k;
     PS1_FN(StgFn, D_8011C4BC[rec->state])(rec);
     k = PS1_P(StgRec, rec->f98)->f00;
@@ -2065,7 +2065,7 @@ void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 /* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise func_80033A28 and
  * func_8003346C; then func_8002C8CC (0x32, 0x2AB). */
-void func_8010E474(StgRec *obj) {
+void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C72C[obj->f09])(obj);
     if (obj->f0C == 0) {
         func_80032488(obj);
@@ -2077,7 +2077,7 @@ void func_8010E474(StgRec *obj) {
 }
 
 /* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
- * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (func_8010E474 + func_8010DAE0 once
+ * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
  * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
  * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
  * meaning are not known, so the name stays. */
@@ -2089,7 +2089,7 @@ void func_8010E500(ObjHdr *h) {
     D_800B51DE[0] = rec->pos.y;
     D_800B51E0[0] = rec->pos.z;
     if (rec->f08 != 0) {
-        func_8010E474(rec);
+        St00_step_tinted_scene_actor_mode(rec);
         func_8010DAE0(rec);
     } else {
         St00_init_actor_trigger_cursors(rec);

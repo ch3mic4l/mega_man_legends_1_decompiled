@@ -28,7 +28,7 @@
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
-void func_80113E10(StgRec *);
+void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
@@ -137,12 +137,12 @@ void St00_start_transition_from_event(void);
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
-void func_801007F0(TitleCtl *c);
+void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
 void func_801008D4(TitleCtl *c);
-void func_80100920(TitleCtl *c);
+void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
@@ -329,7 +329,7 @@ void func_8010D4FC(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
-void func_8010D5A4(StgRec *rec);
+void St00_step_with_frame_sound(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
 void St00_step_move_z_until_pose_28(StgRec *rec);
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec);

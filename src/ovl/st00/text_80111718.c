@@ -33,7 +33,7 @@
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
-void func_80113E10(StgRec *);
+void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
@@ -141,12 +141,12 @@ void St00_start_transition_from_event(void);
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
-void func_801007F0(TitleCtl *c);
+void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
 void func_801008D4(TitleCtl *c);
-void func_80100920(TitleCtl *c);
+void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
@@ -333,7 +333,7 @@ void func_8010D4FC(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
-void func_8010D5A4(StgRec *rec);
+void St00_step_with_frame_sound(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
 void St00_step_move_z_until_pose_28(StgRec *rec);
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
@@ -1383,7 +1383,7 @@ void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
 
 /* With a = the record at D_800C4C6C[0], k = its signed byte f0E, h = its halfword at 0x1BA and d = the byte at address D_8011C9FC[k] + (the byte a->f98 points to):
- * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls func_80113E10(rec). */
+ * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls St00_spawn_effect_random_x(rec). */
 void St00_clamp_point_to_actor_height(StgRec *rec) {
     StgRec *a = PS1_P(StgRec, D_800C4C6C[0]);
     s8 k = a->f0E; /* formlint: local `k`: s8 -> s32 would give 1 differing line */
@@ -1393,7 +1393,7 @@ void St00_clamp_point_to_actor_height(StgRec *rec) {
     if (!(rec->f38.y < h - d)) {
         rec->f38.y = h - d;
         if (rand() % 6 == 0) {
-            func_80113E10(rec);
+            St00_spawn_effect_random_x(rec);
         }
     }
 }
@@ -1449,7 +1449,7 @@ void St00_init_descent_from_y(StgRec *rec) {
     rec->state++;
 }
 
-/* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls func_80113E10(rec); once f38.y > 0: state++. */
+/* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls St00_spawn_effect_random_x(rec); once f38.y > 0: state++. */
 void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44 + 0x14000; /* PS1-layout: the word at 0x44 */
     s32 r;
@@ -1457,7 +1457,7 @@ void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     rec->f38.y = v >> 16;
     r = rand();
     if (r % 6 == 0) {
-        func_80113E10(rec);
+        St00_spawn_effect_random_x(rec);
     }
     if (rec->f38.y > 0) {
         rec->state++;
@@ -1786,7 +1786,7 @@ void St00_spawn_effect_beside_source(StgRec *rec) {
 }
 
 /* Spawns a kind-1 effect (sub-kind 3) at the record's f38 position, x spread by a random byte (-0x7F..0x80). */
-void func_80113E10(StgRec *rec) {
+void St00_spawn_effect_random_x(StgRec *rec) {
     StgFx *e;
     e = (StgFx *)func_80031618();
     if (e != NULL) {

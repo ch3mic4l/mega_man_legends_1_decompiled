@@ -31,7 +31,7 @@ extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[],
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
 void func_80113EA4(StgRec *);
-void func_80113E10(StgRec *);
+void St00_spawn_effect_random_x(StgRec *);
 void St00_init_object_unit_scale(StgRec *);
 
 extern u16 D_8011CDA8[];
@@ -287,7 +287,7 @@ void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
 
 /* Title controller, at its counter f10 == 0: clears D_80122428, sets the object's fix.x = 0, f56 = 0x800, f09 = 1, state 0, and the second
  * object's f09 = 0, state 0, f38.x = 0, f40 = 0x808080. */
-void func_801007F0(TitleCtl *c) {
+void St00_step_title_cue_01_reset_actors(TitleCtl *c) {
     if (c->f10 == 0) {
         D_80122428 = 0;
         ((StgMove *)PS1_P(StgRec, c->obj))->fix.x = 0; /* formlint: reread `c->obj` x4 cached in a new local of the field's own type would give 11 differing lines, 124 -> 104 B */
@@ -341,7 +341,7 @@ void func_801008D4(TitleCtl *c) {
 
 /* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from func_80031618 and fills
  * it (kind 1, f2 2, f3 1, f0C 2, f0D 0, f0E 0, f1C 0x10, f1E -0x194, f20 0xDF0). */
-void func_80100920(TitleCtl *c) {
+void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
     StgFx *fx;
 
     if (c->f10 == 0x1E) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 4 differing lines, 144 -> 140 B */
