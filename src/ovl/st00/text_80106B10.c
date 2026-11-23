@@ -2183,7 +2183,7 @@ extern u32 D_8011E110[];
 void St00_step_actor_move_and_turn_on_pose_36(StgRec *obj);
 s8 func_8010FA68(StgRec *);
 extern u32 D_8011E128[];
-void func_8010EDD4(StgRec *rec);
+void St00_start_anim_10_and_advance_b(StgRec *rec);
 extern u32 D_8011E134[];
 void func_8010F020(StgRec *arg0);
 extern u32 D_8011E154[];

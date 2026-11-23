@@ -10982,6 +10982,55 @@ masked hash (`dupes.mask_function` over every function symbol above 16 B): no ex
   `Stg_walker_step` and `Stg_route_walk_to_point` carry 18 and 34 formlint findings, not reached this pass); the m7-stgapply6 r1
   rows not retried here (`Stg_roaming_npc_step`, `Stg_interactive_object_available` / `_facing_test`, `Stg_set_slot01_flags` /
   `Stg_set_slot2_flag`, row 8028, row 8040) keep their recorded blockers.
+
+## m7-stgapply19fix r1
+
+Fix round of m7-stgapply19 r1 (lane3; review `m7-stgapply19-r1-review.md`, CHANGES).
+- st00 `St00_start_anim_10_without_fAC_a/_b` re-renamed `St00_start_anim_10_and_advance_a/_b` (cfa99a9353): `func_800322A8` stores
+  the animation ID in fAC (`src/main/actor_anim.c` ~155), so fAC ends as 0x10; unlike `St00_start_anim_10` they leave f0E alone.
+- Byte counts (full ELF extents, return delay slot included): the st03 spawn pair is 76 B each (not 68), the st00 animation pair
+  64 B each (not 48). Totals: st03 152 B, st00 504 B, all 18 families 5,308 B (not 5,260).
+- Comments: `St00_round_pos_from_fix_b/_c` say `func_80030150` rounds (signed high half plus bit 15); the st06 talk-NPC setup
+  fixture header no longer calls the two plain-C setups FUNCTIONAL (fbd24ab438).
+- Corrections to the m7-stgapply15 r1 report (its addendum lives in the gitignored `.team/` report, recorded here):
+  - `Stg_actor_hit_hop_launch` (st09 0x8010E248, st14 0x8010C39C, st1a 0x8010E470) also stays a proposal: `tools/fakematch.py
+    --check --range` reports an inherited FAKEMATCH body-history finding on the st09 and st1a copies (promotion d5b87519ae).
+  - The skipped spiral family `Stg_slot_emitter_spiral_step` shares its files (st0b `text_8010A110.c`, st0d `text_80104C9C.c`)
+    with the applied spread family `Stg_slot_emitter_spread_step`; the spiral definitions stayed untouched.
+  - The hover handler comment fix (stgapply15 review finding 4) is 0062b2cfbc and f8fa6c4da5 (m7-stgapply19 r1).
+- The m7-stgapply15 r1 retry pool, rechecked at this round's BASE (b17e81e45d); none applied:
+  - Texture handler set `Stg_texture_cycle_pair4`, `Stg_texture_sequence_pair4..7` (st02/st17/st1e, 15 functions; the m7-stgapply15
+    set, which supersedes the m7-solsw88 and m7-solsw91 proposals): m7-stgapply12 is done (its claim is historical), but every
+    st17 copy (`text_8010C36C.c` 0x80114854, 0x801148E0, 0x801149C0, 0x80114AA0, 0x80114B80) and st1e 0x80103858 has a formlint
+    PLAIN MATCHES at BASE, so all five families stay proposals.
+  - `Stg_tile_script_event_run` (st13 0x8011417C, st03 0x801138D8, st1b 0x8010B9DC): the D16 store is now `STG_SET_BYTE_QUAD`
+    (m7-d16sweep4) and formlint/devicelint are clean, but live m7-d16sweep5 (swfix, running) edits the family's functests
+    `st13_func_8011417C.c` and `st1b_func_8010B9DC.c`, which the rename would change.
+  - `Stg_obj_links_check_hit` (st09 0x801031E8, st1d 0x80105318): st09 `text.c` is in live m7-d16sweep5's file claim, and live
+    m7-stgapply21 (lane6) edits st1d `text_801033E4.c`.
+  - `Stg_release_spawned_actor_slot` (st04 0x8010207C, st09 0x80100D14): st09 `text.c` (live m7-d16sweep5), and live
+    m7-stgapply21 edits st04 `text.c`.
+  - `Stg_entry_setup_with_ten_spawns` (st0b 0x80118C34, st0c 0x8010189C): devicelint D15 (two carry temps) still in its caller st0c
+    `func_801019A8`, and live m7-d16sweep5 edits st0c `text.c` (it converts `func_8010189C` itself).
+
+## m7-stgapply19 r1
+
+New stage families of 2 or 3 copies with no proposal before this pass (ruling 23, live claims only; section level for the claim rows
+that list functions by file), proposed and applied in one pass. Each family's copies match the full-ELF-extent masked hash
+(`dupes.mask_function` over every function symbol above 16 B): no extra copy anywhere. Copies in one unit take `_a`/`_b`/`_c` in
+address order, or the caller's message number (`St06_talk_npc_13/14_*`) or the table-slot suffix of their neighbours
+(`St03_spawn_actor_lists_13_25_4F7C_1` / `_4FA0_1`).
+- **Applied (18 families, 38 functions, 5,308 B; 5,260 B before the m7-stgapply19fix r1 correction):** st06 11 families (22 functions: the scene-cue pairs of `text_80103438.c`, whose
+  second copies no table or call refers to, `St06_start_scene_1A_or_spawn_pair_once_a/_b` and the talk-NPC helpers
+  `St06_talk_npc_13/14_wait_select`, `_setup`, `_init_mode`); st08 `St08_spawn_area_list_then_clear_lock_4_a/_b/_c`; st0d
+  `St0d_spawn_area_list_and_boat_shop_mode_0_once_a/_b`; st03 `St03_spawn_actor_lists_13_25_4F7C_1/_4FA0_1`; st00
+  `St00_step_y_shake_countdown_a/_b`, `St00_scroll_back_16_and_advance_a/_b`, `St00_start_anim_10_without_fAC_a/_b`,
+  `St00_round_pos_from_fix_a/_b/_c`.
+- **Reverted to proposals (section skip rule):** `St00_start_anim_16_once_a/_b` (a5a088e4a4) and `St06_actor_append_near_object_a/_b`
+  (a157152e2f): branchclash CONFLICT with farmhits (m7-stgapply17 renamed the adjacent declarations `func_8010CE40` and
+  `func_80111CF8`).
+- st0d `Stg_hover_bob_frame_update`: its comment and naming rows now say `func_80051B68 (1, -1, 0)` queues a hit test only when bit
+  0 or 1 of the object's first byte is set (stgapply15 review P3 #4; 0062b2cfbc, f8fa6c4da5).
 ## m7-stgapply14fix r1
 
 Fix round of m7-stgapply14 r1 (lane4; review `m7-stgapply14-r1-review.md`, CHANGES).

@@ -1089,7 +1089,7 @@ void functest_st1b_Stg_near_actor_init(void);
 
 
 
-void functest_st06_func_801134B8(void);
+void functest_st06_St06_talk_npc_13_setup(void);
 void functest_st06_func_80113DE4(void);
 void functest_st06_func_8010D7E8(void);
 void functest_st06_func_8010DAE0(void);

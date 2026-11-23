@@ -1041,7 +1041,7 @@ static const struct {
     {"st1d_Stg_init_object_with_children", functest_st1d_Stg_init_object_with_children},
     {"st1b_Stg_near_actor_init", functest_st1b_Stg_near_actor_init},
 
-    {"st06_func_801134B8", functest_st06_func_801134B8},
+    {"st06_St06_talk_npc_13_setup", functest_st06_St06_talk_npc_13_setup},
     {"st06_func_80113DE4", functest_st06_func_80113DE4},
     {"st06_func_8010D7E8", functest_st06_func_8010D7E8},
     {"st06_func_8010DAE0", functest_st06_func_8010DAE0},

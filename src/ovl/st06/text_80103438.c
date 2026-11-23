@@ -649,9 +649,10 @@ void func_801043FC(StgHdlRec *h) {
 /* Empty: the body does nothing. */
 void func_801045AC(StgHdlRec *h) {}
 
+/* Cue 2 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_linked_actors_state_2_cue_b (identical asm). */
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
  * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
-void func_801045B4(StgHdlRec *h) {
+void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
     StgRec *rec28;
     u8 *byte_ptr;
     s32 mask = ~2;
@@ -670,9 +671,10 @@ void func_801045B4(StgHdlRec *h) {
     }
 }
 
+/* Cue 3 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_37_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80104654(StgHdlRec *h) {
+void St06_step_message_37_actor_cue_a(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0x1F) {
@@ -749,12 +751,13 @@ void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
     }
 }
 
+/* Cue 8 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3C_turn_cue_b (identical asm). */
 /* Timed script on f10 (+0x10). At 0x10: func_8001A008(0x18C, 0, 0). At 0x1F: func_8001A008(0x18D, 0, 0), f0E = 8 and f0D =
  * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
  * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
  * D_80098A58 is clear, calls func_8001F158(). */
-void func_8010494C(StgHdlRec *h) {
+void St06_step_message_3C_turn_cue_a(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0x10) {
@@ -784,10 +787,11 @@ void func_8010494C(StgHdlRec *h) {
     }
 }
 
+/* Cue 9 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3D_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
  * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once mask 0x08000000 of D_80098A58 is clear,
  * func_8001F158(). */
-void func_80104AAC(StgHdlRec *h) {
+void St06_step_message_3D_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
@@ -804,9 +808,10 @@ void func_80104AAC(StgHdlRec *h) {
     }
 }
 
+/* Cue 10 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3E_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x3E); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80104B74(StgHdlRec *h) {
+void St06_step_message_3E_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
@@ -817,10 +822,11 @@ void func_80104B74(StgHdlRec *h) {
     }
 }
 
+/* Cue 11 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3F_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x3F); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, clears mask 0x02 in Player_work f00 and calls
  * func_8001F158(). */
-void func_80104BFC(StgHdlRec *h) {
+void St06_step_message_3F_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0D = 1;
@@ -832,9 +838,10 @@ void func_80104BFC(StgHdlRec *h) {
     }
 }
 
+/* Cue 12 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_40_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80104C98(StgHdlRec *h) {
+void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
@@ -1057,9 +1064,10 @@ void func_801052F0(StgHdlRec *h) {
 /* Empty: the body does nothing. */
 void func_801054A0(void) {}
 
+/* The same function as St06_step_linked_actors_state_2_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
  * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
-void func_801054A8(StgHdlRec *h) {
+void St06_step_linked_actors_state_2_cue_b(StgHdlRec *h) {
     StgRec *rec28;
     u8 *byte_ptr;
     s32 mask = ~2;
@@ -1078,9 +1086,10 @@ void func_801054A8(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_37_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105548(StgHdlRec *h) {
+void St06_step_message_37_actor_cue_b(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0x1F) {
@@ -1158,12 +1167,13 @@ void St06_cue_message_43_then_advance_script(StgRec *r) {
     }
 }
 
+/* The same function as St06_step_message_3C_turn_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10). At 0x10: func_8001A008(0x18C, 0, 0). At 0x1F: func_8001A008(0x18D, 0, 0), f0E = 8 and f0D =
  * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
  * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
  * D_80098A58 is clear, calls func_8001F158(). */
-void func_80105840(StgHdlRec *h) {
+void St06_step_message_3C_turn_cue_b(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0x10) {
@@ -1193,10 +1203,11 @@ void func_80105840(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_3D_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
  * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once mask 0x08000000 of D_80098A58 is clear,
  * func_8001F158(). */
-void func_801059A0(StgHdlRec *h) {
+void St06_step_message_3D_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
@@ -1213,9 +1224,10 @@ void func_801059A0(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_3E_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x3E); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105A68(StgHdlRec *h) {
+void St06_step_message_3E_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
@@ -1226,10 +1238,11 @@ void func_80105A68(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_3F_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x3F); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, clears mask 0x02 in Player_work f00 and calls
  * func_8001F158(). */
-void func_80105AF0(StgHdlRec *h) {
+void St06_step_message_3F_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0D = 1;
@@ -1241,9 +1254,10 @@ void func_80105AF0(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_40_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105B8C(StgHdlRec *h) {
+void St06_step_message_40_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
