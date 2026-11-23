@@ -308,8 +308,8 @@ void func_80100684(StgRec *arg0);
 void func_8010068C(ObjHdr *h);
 void func_80100E38(StgRec *h);
 void func_80100FE0(StgRec *arg0);
-void func_8010253C(StgRec *rec);
-void func_801027AC(StgRec *h);
+void Stg_link_wait_step(StgRec *rec);
+void St1d_path_start_anim_by_link_byte(StgRec *h);
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
 void func_801029F4(StgRec *h);

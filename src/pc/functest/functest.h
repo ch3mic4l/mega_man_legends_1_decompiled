@@ -800,7 +800,7 @@ void functest_st1d_Stg_actor_reaction_begin_alt(void);
 
 
 
-void functest_st1d_func_8010253C(void);
+void functest_st1d_Stg_link_wait_step(void);
 
 void functest_st14_Stg_ground_check_flags(void);
 void functest_st1d_Stg_chase_player_timed(void);

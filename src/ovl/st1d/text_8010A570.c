@@ -282,7 +282,7 @@ void func_8010AC80(StgRec *rec) {
 /* Copies pos to pos2 and fix to fix2, sets f15E = 0x4210 and sub.f6 = rand(), and f56 =
  * (func_80031198(position at +0x14 of func_80036294(f0C), pos) + 0x800) & 0xFFF. Calls
  * D_80114D50[f08](h), then zeroes the words f320, +0x328, +0x330 and f338. */
-void func_8010AD08(ObjHdr *h) {
+void Stg_linked_part_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1751,7 +1751,7 @@ void func_8010DD38(u8 *rec) {
 /* When f80 <= 0x120000 (unsigned) or the halfword Game_stage is 0x21D, sets f08 = 1, f09 = 5,
  * state = 0, fAC = 6, calls func_800322A8(rec, 6, 0) and sets mask 0x40 of fCA; otherwise calls
  * func_80032488. Then, when f03 == 2, f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
-void func_8010DD58(u8 *h) {
+void St1d_wait_actor_f80_or_area_2(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *channels;
 
@@ -2050,7 +2050,7 @@ void func_8010E494(StgRec *rec) {
 /* Sets f387 = 1. If f385 != 0, decrements it, adds func_80031BEC(pos, player pos, f56, 0x80) to
  * f56 (masked 0xFFF) and returns. Otherwise fAC = 2, calls func_800322A8(rec, 2, 0), for f03 == 2
  * sets f387 = 7 and the bytes at +0x64..+0x66 = 0, then f44 = 0x2D0, state = 2 and f382 = 0x10. */
-void func_8010E4E4(StgRec *rec) {
+void St1d_actor_turn_to_player_then_run(StgRec *rec) {
     rec->f387 = 1;
     if (rec->f385 != 0) {
         rec->f385--;

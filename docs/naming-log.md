@@ -9608,3 +9608,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1d 0x8010E838` | `Stg_actor_update_fade_alt` | func | m7-stgsingle26 r1 (docs/naming.md:7406) |
 | `st1d 0x8010CF78` | `Stg_object_with_children_step` | func | m7-stgsingle26 r1 (docs/naming.md:7398) |
 | `st1d 0x8010E710` | `St1d_actor_move_on_or_turn_at_wall` | func | m7-stgsingle26 r1 (docs/naming.md:7404) |
+| `st1d 0x8010253C` | `Stg_link_wait_step` | func | m7-solsw126 r1 (docs/naming.md:5464) |
+| `st1d 0x8010E4E4` | `St1d_actor_turn_to_player_then_run` | func | m7-stgsingle26 r1 (docs/naming.md:7402) |
+| `st1d 0x8010AD08` | `Stg_linked_part_run` | func | m7-stgsingle26 r1 (docs/naming.md:7394) |
+| `st1d 0x8010DD58` | `St1d_wait_actor_f80_or_area_2` | func | m7-stgsingle24 r1 (docs/naming.md:7195) |
+| `st1d 0x801027AC` | `St1d_path_start_anim_by_link_byte` | func | m7-stgsingle26 r1 (docs/naming.md:7388) |

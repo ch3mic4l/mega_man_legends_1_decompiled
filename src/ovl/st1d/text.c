@@ -1149,7 +1149,7 @@ spawn_done:
  * and sets bit 1 of f0C; otherwise, if that byte equals f0E or f0D, looks that record up (func_80036294) and clears bit 4 and sets bits 1
  * and 5 of its byte +0xE. Then it clears the counter and adds 1 to the state (+0xA). */
 /* FAKEMATCH(D7, edited body): early subrecord pointer used once for the shared timer reset, reachable via either call or with no call (ruling 2026-11-02; R2 scope 2026-11-11). */
-void func_8010253C(StgRec *rec) {
+void Stg_link_wait_step(StgRec *rec) {
     u8 *rec_b = (u8 *)rec;
     s16 timer; /* Widening the signed timer changes 13 assembly lines and shrinks the function from 216 to 212 B. */
     u8 *target_obj;
@@ -1231,7 +1231,7 @@ void Stg_path_step_clear_link(StgRec *record) {
 /* When byte +0x43A == 0xFF: fAC = 7, f0C |= 2, func_800322A8(h, 7, 0), f0B = 3. Otherwise: fAC
  * = 2, func_800322A8(h, 2, 0), and when (s8)f0E or (s8)(u8)f0D equals that byte, byte 0x0E of
  * func_80036294(byte) = 0x42. In both cases f0B = f0B + 1 last. */
-void func_801027AC(StgRec *h) {
+void St1d_path_start_anim_by_link_byte(StgRec *h) {
     u8 *raw = (u8 *)h;
     u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
 

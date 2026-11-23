@@ -818,7 +818,7 @@ static const struct {
     {"st14_Stg_actor_reaction_begin", functest_st14_Stg_actor_reaction_begin},
     {"st1d_Stg_actor_reaction_begin", functest_st1d_Stg_actor_reaction_begin},
     {"st1d_Stg_actor_reaction_begin_alt", functest_st1d_Stg_actor_reaction_begin_alt},
-    {"st1d_func_8010253C", functest_st1d_func_8010253C},
+    {"st1d_Stg_link_wait_step", functest_st1d_Stg_link_wait_step},
     {"st14_Stg_ground_check_flags", functest_st14_Stg_ground_check_flags},
     {"st1d_Stg_chase_player_timed", functest_st1d_Stg_chase_player_timed},
     {"st09_Stg_chase_player_timed", functest_st09_Stg_chase_player_timed},
