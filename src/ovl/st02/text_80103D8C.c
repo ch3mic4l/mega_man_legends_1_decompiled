@@ -1660,9 +1660,10 @@ void func_801066DC(void) {}
 void func_80106108(StgRec *rec);
 extern u32 Stg_texture_handlers[];
 
-/* Creates the animation-record set while signed f0F is zero; otherwise dispatches
- * Stg_texture_handlers by subtype. Proposed name: Stg_texture_update (copies outside pool). */
-void func_801066E4(ObjHdr *h) {
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_80106108, which spawns the
+ * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node) and frees itself; otherwise it calls the
+ * subtype's handler Stg_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)(StgRec *)h + 0xF) == 0) {
         func_80106108((StgRec *)h);
         return;
