@@ -88,7 +88,7 @@ void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
 void func_80100E8C(StgHdlRec *h);
 void func_80100F84(StgHdlRec *h);
-void St0b_cue_set_two_actor_modes(StgHdlRec *h);
+void func_80100FA8(StgHdlRec *h);
 void func_80101048(StgHdlRec *h);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -109,12 +109,12 @@ void Stg_spawn_lake_scene_effects(StgRec *);
 void func_80101E2C(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
-void St0b_cue_actor_and_spawn(StgHdlRec *h);
-void St0b_cue_increment_actor_f0D(StgHdlRec *h);
+void func_80101BD0(StgHdlRec *h);
+void func_80101C24(StgHdlRec *h);
 void func_800318D8(u8 *rec);
 extern u8 D_80119D14[];
 void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h);
-void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h);
+void func_80101D40(StgHdlRec *h);
 extern u8 D_80119D3C[];
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
@@ -809,7 +809,7 @@ void func_8010B288(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 3, 0), f0D = 0, state++. */
-void St0b_start_anim_3_once(StgRec *rec) {
+void func_8010B2D4(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         rec->f0D = 0;
