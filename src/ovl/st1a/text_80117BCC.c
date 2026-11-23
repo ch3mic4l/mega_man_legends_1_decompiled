@@ -2438,14 +2438,14 @@ void func_8011C620(StgRec *record) {
     }
 }
 
-void func_8011EAFC(StgRec *, s32);
+void MainGate_queue_kind_16_joint_near_objects(StgRec *, s32);
 void Stg_boss_apply_hit_damage(StgRec *);
 extern u32 D_80132EF0[];
 
 /* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
  * mode handler D_80132EF0[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
  * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls func_80032488, a negative one does nothing.
- * Last the halfword at +0x9C of the sub-record goes to func_8011EAFC. What the record is was not read. */
+ * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. What the record is was not read. */
 void func_8011C790(StgRec *rec) {
     StgSub440 *sub; /* the 0x440 sub-record, taken after the handler call */
 
@@ -2460,5 +2460,5 @@ void func_8011C790(StgRec *rec) {
     } else if (sub->f98 == 0) {
         func_80032488(rec);
     }
-    func_8011EAFC(rec, sub->f9C);
+    MainGate_queue_kind_16_joint_near_objects(rec, sub->f9C);
 }
