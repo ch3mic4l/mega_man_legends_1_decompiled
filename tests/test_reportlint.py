@@ -821,3 +821,99 @@ def test_harden7_a_vertical_tab_or_form_feed_inside_the_result_line(ntree, sep, 
     p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{real.replace(end, bad)}")
     code, found = cli(p, ntree)
     assert code == 1 and any("byte for byte" in x for x in found), found
+
+
+# --- m7-harden7: retro 2026-11-23 proposal 1 (naming evidence, [E1]-[E4]) ------------------------------------------------------
+NAMING_BRIEF = ("# m7-x r1\nChecks: `make check`, `tools/namepreflight.py BASE..<tip>` (paste the table), `tools/formlint.py --range "
+                "BASE`, `tools/devicelint.py --range BASE`, extentlint, `tools/claimslint.py`, `tools/reportlint.py` (run last).\n")
+LINTS = ("- formlint: 1 function in the range: clean\n- `tools/devicelint.py --range BASE HEAD`: `devicelint --range: 0 finding(s)`\n"
+         "- .venv/bin/python tools/extentlint.py --range BASE HEAD: 0 hit(s)\n- claimslint: exit 0\n")
+
+
+def evid(base, tip, renames=1, table=True, last=True):
+    """A namepreflight --evidence output over BASE..TIP, as tools/namepreflight.py prints it."""
+    rows = ("| file (rename) | claim row | lane / task | verdict | citations |\n|---|---|---|---|---|\n"
+            "| `src/main/cd.c` (abc1234567) | docs/claims.md:9 at master | lane3 / m7-cd1 r1 | **historical** | servbot ... |\n"
+            if table else "")
+    end = f"namepreflight: OK evidence ({renames} rename(s) in 1 file(s); 1 historical)\n" if last else ""
+    return (f"## namepreflight {base[:10]}..{tip[:10]} (lane swfix, master master) -- advisory evidence (ruling 22): no verdict "
+            f"releases a claim\n\n{rows}\n{end}")
+
+
+def e_rules(tree, tip, checks, brief=NAMING_BRIEF):
+    p = report(tree, tip, checks=checks)
+    return [(r, x) for r, _, x in rp.lint_text(p.read_text(), brief, tree) if r.startswith("E")]
+
+
+def good(base, tip, evidence=None, lints=LINTS, refs=None, fm=""):
+    refs = refs if refs is not None else f"- namepreflight --evidence run at {tip[:10]}; lane refs: swfix {tip[:10]}, lane3 {base[:10]}\n"
+    return (f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{lints}{refs}{fm}\n"
+            + (evidence if evidence is not None else evid(base, tip)) + "\n")
+
+
+def test_harden7_e_rules_only_for_a_naming_brief(ntree):
+    """A brief whose checks do not name tools/namepreflight.py gets no [E] finding (this brief, for one)."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    assert e_rules(ntree, tip, "- make check: OK\n", brief="# m7-x r1\nChecks: `make check`.\n") == []
+
+
+def test_harden7_complete_naming_evidence_passes(ntree):
+    """Passing control: the pasted evidence over the review range, lane refs by branch and sha, one line per lint."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    assert e_rules(ntree, tip, good(base, tip)) == []
+
+
+def test_harden7_e1_the_evidence_table_is_retained_over_the_range(ntree):
+    """Retro #1 (m7-stgapply11fix review P3 #1, m7-stgapply10 review): a summary is no table: the output is pasted or attached."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found = e_rules(ntree, tip, good(base, tip, evidence="namepreflight: OK evidence (1 rename(s) in 1 file(s); 1 historical)\n"))
+    assert [r for r, _ in found] == ["E1"] and "retains no" in found[0][1], found
+    (ntree / ".team/m7-x-r1-npf-evidence.txt").write_text(evid(base, tip))
+    attached = good(base, tip, evidence="Full output in `.team/m7-x-r1-npf-evidence.txt` (8 lines).\n")
+    assert e_rules(ntree, tip, attached) == []
+    found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, base)))
+    assert [r for r, _ in found] == ["E1"] and "not the review range" in found[0][1], found
+    found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, last=False)))
+    assert [r for r, _ in found] == ["E1"] and "no last line" in found[0][1], found
+    found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, table=False)))
+    assert [r for r, _ in found] == ["E1"] and "per-file table" in found[0][1], found
+    assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, renames=0, table=False))) == []
+
+
+@pytest.mark.parametrize("refs", ["- run against master and the lane refs.\n", ""])
+def test_harden7_e2_lane_refs_by_branch_and_sha(ntree, refs):
+    """Retro #1 (m7-mainname14fix review P2 #4): `against master and the lane refs` names none; nothing at all names none."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found = e_rules(ntree, tip, good(base, tip, refs=refs))
+    assert [r for r, _ in found] == ["E2"], found
+
+
+def test_harden7_e3_one_result_line_per_lint(ntree):
+    """Retro #1 (m7-mainname14fix review P2 #1-#3): each of formlint, devicelint, extentlint and claimslint has its own result line;
+    `- devicelint/extentlint: 0` gives neither, and two lints on one line give the second none."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    lints = "- formlint: clean. `tools/devicelint.py --range BASE`: 0 findings.\n- devicelint/extentlint: 0\n- `claimslint`:\n"
+    found = e_rules(ntree, tip, good(base, tip, lints=lints))
+    assert sorted(x.split(" for ")[1].split(":")[0] for r, x in found if r == "E3") == ["claimslint", "devicelint", "extentlint"]
+    assert e_rules(ntree, tip, good(base, tip, lints="- extentlint `--range BASE HEAD`: `extentlint --range: 0 hit(s)`\n"
+                                    "- formlint (after ninja): clean\n- devicelint: 0\n- `tools/claimslint.py` (exit 0): no output\n")) == []
+
+
+def test_harden7_e4_fakematch_counts_come_from_the_retained_output(ntree):
+    """Retro #1: a stated FAKEMATCH finding count must be the retained output's: its summary line, else its finding lines."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    out = "```\nsrc/a.c:9: f: FAKEMATCH body differs\nsrc/b.c: g: FAKEMATCH function has no functest registry row\nfakematch --check: 2 finding(s)\n```\n"
+    assert e_rules(ntree, tip, good(base, tip, fm="- `tools/fakematch.py --check --range BASE` (exit 1): 2 findings\n" + out)) == []
+    found = e_rules(ntree, tip, good(base, tip, fm="- `tools/fakematch.py --check --range BASE` (exit 1): 3 findings\n" + out))
+    assert [r for r, _ in found] == ["E4"] and "holds 2" in found[0][1], found
+    found = e_rules(ntree, tip, good(base, tip, fm="- fakematch: 44 findings at the tip and 44 at BASE\n"))
+    assert [r for r, _ in found] == ["E4"] and "retains no" in found[0][1], found
+    (ntree / ".team/fm.txt").write_text("src/a.c:9: f: FAKEMATCH body differs\nACCEPTED (x): src/c.c: FAKEMATCH ok\n")
+    assert e_rules(ntree, tip, good(base, tip, fm="- fakematch: 1 finding (full output `.team/fm.txt`)\n")) == []
+    assert e_rules(ntree, tip, good(base, tip, fm="- `func_80010000` FAKEMATCH(D7) 0 findings\n")) == []   # a marker, no run

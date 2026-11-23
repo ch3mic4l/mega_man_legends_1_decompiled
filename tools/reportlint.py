@@ -52,6 +52,13 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         preflight (m7-orchtool1). A range that holds no commit (`TIP..TIP`, a BASE past TIP) is a finding too
                         (m7-harden7, retro 2026-11-23 #2), like a blank, `HEAD` or one-revision `Review range:` field.
 
+  [E1-E4] naming       With --brief whose checks name tools/namepreflight.py (m7-harden7, retro 2026-11-23 #1): [E1] the report
+          evidence     retains the `namepreflight --evidence` output (heading, per-file table, last line), pasted or attached as a
+                        named `.team/` file, over the review range; [E2] a `lane refs` line names the lane refs by branch and sha;
+                        [E3] formlint, devicelint, extentlint and claimslint each have their own result line; [E4] a stated
+                        `fakematch` finding count equals the retained output's (its summary line, else its finding lines).
+                        Advisory: claim authorization stays ruling 23 (namepreflight is advisory, ruling 22).
+
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
@@ -511,6 +518,160 @@ def elapsed_hours(lines):
     return ((found[1] - found[0]) % (24 * 60)) / 60 if len(found) >= 2 else None
 
 
+
+# --- [E1]-[E4] naming evidence (m7-harden7 r1, retro 2026-11-23 #1) -----------------------------------------------------------
+# Advisory like every rule here: claim authorization stays ruling 23 (namepreflight --evidence is advisory, ruling 22).
+NP_EVID_HEAD_RE = re.compile(r"^## namepreflight (\S+?)\.\.(\S+?) \(lane [^)]*\) -- advisory evidence\b")
+NP_EVID_TABLE = "| file (rename) | claim row | lane / task | verdict | citations |"
+NP_EVID_END_RE = re.compile(r"^namepreflight: (?:OK evidence \((\d+) rename\(s\)|LIVE \d+ claim row\(s\))")
+ATTACH_RE = re.compile(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|md|log|out))")
+NAMING_LINTS = ("formlint", "devicelint", "extentlint", "claimslint")
+FM_SUMMARY_RE = re.compile(r"^fakematch --check: (\d+) finding\(s\)\s*$")
+FM_TOOL_RE = re.compile(r"fakematch(?:\.py\b| --check\b|`?:)")   # a line about the tool's run, not a `FAKEMATCH(D7)` marker
+FM_STATED_RE = re.compile(r"(\d[\d,]*)\s+(?:FAKEMATCH\s+)?findings?\b|(\d[\d,]*)\s+finding\(s\)")
+
+
+def naming_brief(brief):
+    """True when the brief requires the naming preflight: its `Checks:`/`Also:` lines name tools/namepreflight.py."""
+    return any(Path(w[0]).name == "namepreflight.py" for _c, w in brief_checks(brief or ""))
+
+
+def attachments(text, tree):
+    """{path as written: its text} for every `.team/...` file the text names that can be read (the tree's root, then the cwd)."""
+    out = {}
+    for m in ATTACH_RE.finditer(text):
+        p = m.group(1).rstrip(".")
+        cands = [Path(p).expanduser()] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
+        cands.append(Path.cwd() / p)
+        for c in cands:
+            try:
+                out[p] = c.read_bytes().decode("utf-8", errors="replace")
+                break
+            except OSError:
+                continue
+    return out
+
+
+def evidence_blocks(text):
+    """[(base, tip, block lines)] for each retained namepreflight --evidence output in TEXT: from its advisory heading to its last
+    line (`namepreflight: OK evidence (...)` or `namepreflight: LIVE ...`); a block without that last line ends at the text's end."""
+    lines, out = report_lines(text), []
+    for i, x in enumerate(lines):
+        m = NP_EVID_HEAD_RE.match(x)
+        if not m:
+            continue
+        j = next((k for k in range(i + 1, len(lines)) if NP_EVID_END_RE.match(lines[k]) or NP_EVID_HEAD_RE.match(lines[k])),
+                 len(lines))
+        out.append((m.group(1), m.group(2), lines[i:j + 1] if j < len(lines) and NP_EVID_END_RE.match(lines[j]) else lines[i:j]))
+    return out
+
+
+def same_rev(tree, a, b):
+    if tree:
+        ra = git(tree, "rev-parse", "--verify", "--quiet", a + "^{commit}")
+        rb = git(tree, "rev-parse", "--verify", "--quiet", b + "^{commit}")
+        if ra and rb:
+            return ra == rb
+    a, b = a.lower(), b.lower()
+    return len(min(a, b, key=len)) >= 7 and (a.startswith(b) or b.startswith(a))
+
+
+def lint_result_lines(lines, name):
+    """Line numbers of the report's result lines for NAME: a line that starts, after a bullet and backticks, with NAME, NAME.py or
+    tools/NAME.py (`.venv/bin/python` before it; its arguments inside or after the backticks), an optional parenthesis, a colon
+    and a word. Two lints on one line give the second none (m7-mainname14fix review P2 #2)."""
+    pat = re.compile(rf"^[\s>*_-]*`?(?:\.venv/bin/python\s+|python3\s+)?(?:tools/)?{name}(?:\.py)?`?(?:\s+`?[^:`\n]*`?)?\s*"
+                     r"(?:\([^)\n]*\)\s*)?:\s*\S", re.I)
+    return [i for i, x in enumerate(lines, 1) if pat.match(x)]
+
+
+def fakematch_count(text):
+    """FAKEMATCH findings in a retained `tools/fakematch.py --check` output: its `fakematch --check: N finding(s)` line, else the
+    count of its finding lines (`path:line: ...`, `path: ...`; `ACCEPTED (...)` lines are not findings); None when TEXT holds none."""
+    lines = report_lines(text)
+    for x in lines:
+        m = FM_SUMMARY_RE.match(x.strip())
+        if m:
+            return int(m.group(1))
+    hits = [x for x in lines if re.match(r"^[\w./-]+\.(?:c|h|s|txt|yaml|py)(?::\d+)?: \S", x) and "FAKEMATCH" in x]
+    return len(hits) or None
+
+
+def fenced_blocks(lines):
+    """[(first line number, text)] of the report's fenced (```) blocks."""
+    out, start = [], None
+    for i, x in enumerate(lines, 1):
+        if x.lstrip().startswith("```"):
+            if start is None:
+                start = i
+            else:
+                out.append((start, "\n".join(lines[start:i - 1])))
+                start = None
+    return out
+
+
+def naming_evidence(text, lines, brief, tree, rng):
+    """[E1]-[E4] findings for a brief that requires the naming preflight (m7-harden7 r1, retro 2026-11-23 #1)."""
+    if not naming_brief(brief):
+        return []
+    out, end = [], len(lines) or 1
+    att = attachments(text, tree)
+    blocks = [(b, t, blk, "the report") for b, t, blk in evidence_blocks(text)]
+    blocks += [(b, t, blk, p) for p, body in att.items() for b, t, blk in evidence_blocks(body)]
+    if not blocks:
+        out.append(("E1", end, "the brief requires the naming preflight; the report retains no `tools/namepreflight.py BASE..TIP "
+                    "--evidence --task ID` output (its `## namepreflight A..B (lane ...) -- advisory evidence` heading, per-file table "
+                    "and last line): paste it, or attach the full output under `.team/` and name the file (docs/lane-rules.md, "
+                    "\"Advisory evidence\"); the output stays advisory (ruling 22), claims are decided by ruling 23"))
+    covered = rng is None or any(same_rev(tree, b, rng[0]) and same_rev(tree, t, rng[1]) for b, t, _blk, _w in blocks)
+    for b, t, blk, where in blocks:
+        last = NP_EVID_END_RE.match(blk[-1]) if blk else None
+        if not last:
+            out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) has no last line "
+                        "`namepreflight: OK evidence (...)` or `namepreflight: LIVE ...`: retain the whole output"))
+        elif (last.group(1) is None or int(last.group(1)) > 0) and (NP_EVID_TABLE not in blk or
+                                                                     not any(x.startswith("| `") for x in blk)):
+            out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) reports renames but retains no "
+                        f"per-file table (`{NP_EVID_TABLE}` and its rows): retain the whole output"))
+        if not covered and not (same_rev(tree, b, rng[0]) and same_rev(tree, t, rng[1])):
+            out.append(("E1", end, f"the namepreflight --evidence output in {where} covers {b}..{t}, not the review range "
+                        f"{rng[0][:10]}..{rng[1][:10]}: run it over the review range"))
+    if blocks:
+        names = {x.strip() for x in (git(tree, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split()} \
+            if tree else set()
+        names = {n for n in names if n != "master"} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits"}
+        alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
+        pair = re.compile(rf"(?<![\w/-])(?:{alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?[0-9a-f]{{7,40}}\b")
+        refs = [x for x in lines + [y for body in att.values() for y in report_lines(body)] if re.search(r"lane refs?\b", x, re.I)]
+        if not any(pair.search(x) for x in refs):
+            out.append(("E2", end, "the report does not name the lane refs its namepreflight --evidence run used by branch and "
+                        "sha (a line such as `lane refs: lane3 1a2b3c4d5e, lane4 6f7a8b9c0d, ...`, at the revision the "
+                        "output was made)" + (" (its `lane refs` lines name none)" if refs else "")))
+    for name in NAMING_LINTS:
+        if not lint_result_lines(lines, name):
+            out.append(("E3", end, f"the naming brief needs one result line for {name}: write `- {name}: <its result>` "
+                        "(or say why it was not run); one line per lint, never two lints on one line"))
+    fences = fenced_blocks(lines)
+    for i, x in enumerate(lines, 1):
+        if not FM_TOOL_RE.search(x) or FM_SUMMARY_RE.match(x.strip()) or any(s < i < s + body.count("\n") + 2
+                                                                                 for s, body in fences):
+            continue
+        stated = [int((m.group(1) or m.group(2)).replace(",", "")) for m in FM_STATED_RE.finditer(x)]
+        if not stated:
+            continue
+        near = "\n".join(lines[i - 1:i + 3])
+        kept = [c for p, body in att.items() if p in near and (c := fakematch_count(body)) is not None]
+        kept += [c for s, body in fences if i < s <= i + 40 and (c := fakematch_count(body)) is not None]
+        if not kept:
+            out.append(("E4", i, f"the report states {stated[0]} FAKEMATCH finding(s) and retains no `tools/fakematch.py --check` "
+                        "output to derive it from: paste the output in a fenced block below the line, or attach it under `.team/` "
+                        "and name the file on the line"))
+        elif stated[0] not in kept:
+            out.append(("E4", i, f"the report states {stated[0]} FAKEMATCH finding(s); its retained output holds "
+                        f"{', '.join(map(str, kept))}: state the count the output gives"))
+    return out
+
+
 def lint(report_path, brief_path=None, tree=None):
     """-> [(rule, line number, text)]."""
     text = Path(report_path).read_text(errors="replace")
@@ -630,6 +791,7 @@ def lint_text(text, brief, tree, revision=None):
     read_at = (lambda path: show_strict(tree, f"{head}:{path}")[0]) if head else None
     read_base = (lambda path: show_strict(tree, f"{rbase}:{path}")[0]) if rbase else None
     out += retrypool.check_report(text, brief or "", summary_lines, tree, read_at, read_base, changed)
+    out += naming_evidence(text, lines, brief, tree, rng)
     if brief is not None:
         low = text.lower()
         for cmd, words in brief_checks(brief):
