@@ -834,7 +834,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
 
 /* Calls func_8001A050(0x197, &pos), then func_80031F84(&pos, rec + 0x370, f56, 0); when its
  * result has any of mask 0xFFFF0000, f56 = (result + 0x800) & 0xFFF, else f56 = the result. Sets
- * f44 = 0x80, f46 = -0x280, f4E = 0x40 and calls func_8010E588(rec). */
+ * f44 = 0x80, f46 = -0x280, f4E = 0x40 and calls Stg_actor_airborne_move(rec). */
 void func_8010DC90(void *arg) {
     StgRec *rec = (StgRec *)arg;
     StgPos *actor_pos;
@@ -851,7 +851,7 @@ void func_8010DC90(void *arg) {
     rec->f44 = 0x80;
     rec->f46 = -0x280;
     rec->f4E = 0x40;
-    func_8010E588(rec);
+    Stg_actor_airborne_move(rec);
 }
 
 /* Clears the word at +0x368, copies pos to +0x360 and lowers the halfword f362 by 0x50, then
@@ -894,7 +894,7 @@ void Stg_ground_check_flags(StgRec *r) {
 }
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
-void func_8010DEA4(StgRec *obj) {
+void Stg_actor_try_start_chase(StgRec *obj) {
     if (*(u32 *)((u8 *)obj + 0x358) /* PS1-layout */ != 0) {
         obj->fAC = 1;
         obj->f44 = 0x20;
@@ -905,8 +905,8 @@ void func_8010DEA4(StgRec *obj) {
     }
 }
 
-/* Decrements the halfword f37C; at 0 it calls func_8010E5F8(rec), else func_8010DEA4(rec). */
-void func_8010DEDC(StgRec *obj) {
+/* Decrements the halfword f37C; at 0 it calls func_8010E5F8(rec), else Stg_actor_try_start_chase(rec). */
+void Stg_actor_idle_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f37C - 1;
@@ -915,14 +915,14 @@ void func_8010DEDC(StgRec *obj) {
         func_8010E5F8(obj);
         return;
     }
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 void func_8010E5E0(StgRec *arg0);
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise it
  * decrements f37E; at 0 it calls func_8010E5E0(rec) and returns; else func_8002FEA4(rec, f44,
- * f46, f48) and func_8010DEA4(rec). */
+ * f46, f48) and Stg_actor_try_start_chase(rec). */
 void Stg_actor_walk_step(StgRec *obj) {
     u16 countdown;
 
@@ -937,13 +937,13 @@ void Stg_actor_walk_step(StgRec *obj) {
         return;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, (s32) obj->f48);
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 /* Compares f56 with the halfword at +0x384: when equal it calls func_8010E5F8(rec); otherwise
  * f56 moves by +0x10 when that halfword is >= f56, else by -0x10, then f56 &= 0xFFF and
- * func_8010DEA4(rec) is called. */
-void func_8010DFB8(StgRec *obj) {
+ * Stg_actor_try_start_chase(rec) is called. */
+void Stg_actor_turn_to_heading(StgRec *obj) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
@@ -960,7 +960,7 @@ void func_8010DFB8(StgRec *obj) {
         obj->f56 = cur - 0x10;
     }
     obj->f56 = (u16)obj->f56 & 0xFFF;
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise
@@ -1089,7 +1089,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
 }
 
 /* Decrements the halfword f380; at 0 it calls func_8010E658(rec). */
-void func_8010E354(StgRec *obj) {
+void Stg_actor_dash_recover_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f380 - 1;
@@ -1146,12 +1146,12 @@ void func_8010E470(StgRec *obj) {
         } while (0);
         obj->state++;
     }
-    func_8010E588(obj);
+    Stg_actor_airborne_move(obj);
 }
 
 /* Calls func_8010E564(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls func_8010E624(rec). When f74 is nonzero it calls
- * func_8010E588(rec). */
+ * Stg_actor_airborne_move(rec). */
 void Stg_actor_hit_hop_land(StgRec *obj) {
     func_8010E564(obj);
     if ((s8) obj->f74 == 0) {
@@ -1164,7 +1164,7 @@ void Stg_actor_hit_hop_land(StgRec *obj) {
         func_8010E624(obj);
         return;
     }
-    func_8010E588(obj);
+    Stg_actor_airborne_move(obj);
 }
 
 /* When the word at +0x35C has mask 0x1 set, clears f44 and f48. */
@@ -1176,7 +1176,7 @@ void func_8010E564(StgRec *obj) {
 }
 
 /* Sets f74 = 1, calls func_8002FEA4(rec, f44, f46, f48) and adds f4E to f46. */
-void func_8010E588(StgRec *obj) {
+void Stg_actor_airborne_move(StgRec *obj) {
     obj->f74 = 1;
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
     obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
