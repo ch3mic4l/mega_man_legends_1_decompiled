@@ -87,7 +87,7 @@ void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
 void func_80100E8C(StgHdlRec *h);
 void func_80100F84(StgHdlRec *h);
-void func_80100FA8(StgHdlRec *h);
+void St0b_cue_set_two_actor_modes(StgHdlRec *h);
 void func_80101048(StgHdlRec *h);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -474,7 +474,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
 
 /* Switch on f10. At 0x96 it clears f0D of the record at f24; at 0xB4 it calls
  * func_8001EAE8(D_80119D28). */
-void func_80101BD0(StgHdlRec *h) {
+void St0b_cue_actor_and_spawn(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     switch (rec->f10) {
     case 0x96:
@@ -487,7 +487,7 @@ void func_80101BD0(StgHdlRec *h) {
 }
 
 /* When f10 is 0, increments f0D of the record whose address f24 holds. */
-void func_80101C24(StgHdlRec *h) {
+void St0b_cue_increment_actor_f0D(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
@@ -527,7 +527,7 @@ void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h) {
 
 /* When f10 is 0, sets f09 of the f24 record to 7 and increments its f0D. When f10 is 0x1E, clears
  * f0D of the f28 record. */
-void func_80101D40(StgHdlRec *h) {
+void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h) {
     StgRec *child;
 
     if (((StgRec *)h)->f10 == 0) {
