@@ -152,15 +152,29 @@ def test_d5_a_used_local_is_clean():
 SIBS = 'INCLUDE_ASM("asm/us/main/nonmatchings/x", func_8002831C);\nINCLUDE_ASM("asm/us/main/nonmatchings/x", func_8002DEEC);\n'
 
 
-def test_d5_siblings_comment_allows_it():
-    """The siblings are defined in the same file (here as INCLUDE_ASM lines; m7-harden8 r1: they must be)."""
-    body = "    s32 tv[6]; /* unused: the sibling functions func_8002831C and func_8002DEEC have the same empty slot */\n    a->f00 = 1;"
+@pytest.fixture
+def asm_sibs(tmp_path, monkeypatch):
+    """m7-harden8fix r1: SIBS's two ASM siblings as asm files with a 0x48 frame (devicelint reads them from ASM_ROOT)."""
+    d = tmp_path / "asm/us/main/nonmatchings/x"
+    d.mkdir(parents=True)
+    for n in ("func_8002831C", "func_8002DEEC"):
+        (d / f"{n}.s").write_text(f"glabel {n}\n    /* 0 0 */  addiu      $sp, $sp, -0x48\n")
+    monkeypatch.setattr(devicelint, "ASM_ROOT", str(tmp_path))
+    return tmp_path
+
+
+def test_d5_siblings_comment_allows_it(asm_sibs):
+    """The siblings are defined in the same file (here as INCLUDE_ASM lines; m7-harden8 r1: they must be) and, as assembly,
+    have the frame the comment cites (m7-harden8fix r1)."""
+    body = ("    s32 tv[6]; /* unused: the sibling functions func_8002831C and func_8002DEEC have the same empty slot (frame 0x48) */"
+            "\n    a->f00 = 1;")
     assert rules(SIBS + fn(body)) == []
 
 
 def test_d5_a_sibling_named_by_its_capcom_style_name_allows_it():
-    src = "void Logo_scene_movie(void) {\n    func_8002831C();\n}\n\n"
-    assert rules(src + fn("    s32 pad[2]; /* unused local area, sibling of Logo_scene_movie */\n    a->f00 = 1;")) == []
+    src = "void Logo_scene_movie(void) {\n    s32 pad[2];\n    func_8002831C();\n}\n\n"
+    hits = lint(src + fn("    s32 pad[2]; /* unused local area, sibling of Logo_scene_movie */\n    a->f00 = 1;"))
+    assert [h for h in hits if h[1] == "f"] == [], hits
 
 
 # m7-harden8 r1 (stgapply18 review P2 #1; user 2026-11-04 and 2026-11-07): the sibling must be in the same source file
@@ -175,14 +189,15 @@ def test_harden8_d5_a_sibling_in_another_file_is_not_accepted_on_the_name(commen
     assert [h[2] for h in hits] == ["D5"] and "names no sibling this source file defines" in hits[0][3], hits
 
 
-def test_harden8_d5_a_sibling_defined_in_this_file_passes():
-    """Controls: a C sibling, a FUNCTIONAL sibling under `#ifdef NON_MATCHING` and an INCLUDE_ASM sibling of this file."""
-    body = "    u8 slot[8]; /* unused frame slot shared with the sibling {n} (in this file) */\n    a->f00 = 1;"
-    c_sib = "void Map_part_collide(void) {\n    func_8002831C();\n}\n\n"
-    fn_sib = ("#ifdef NON_MATCHING\nvoid Map_part_probe(s32 x) {\n    func_8002831C();\n}\n#else\n"
+def test_harden8_d5_a_sibling_defined_in_this_file_passes(asm_sibs):
+    """Controls: a C sibling, a FUNCTIONAL sibling under `#ifdef NON_MATCHING` (each with the same unused slot, m7-harden8fix
+    r1) and an INCLUDE_ASM sibling of this file (its asm frame the cited one)."""
+    body = "    u8 slot[8]; /* unused frame slot shared with the sibling {n} (in this file, frame 0x48) */\n    a->f00 = 1;"
+    c_sib = "void Map_part_collide(void) {\n    u8 pad[8];\n    func_8002831C();\n}\n\n"
+    fn_sib = ("#ifdef NON_MATCHING\nvoid Map_part_probe(s32 x) {\n    u8 unused[8];\n    func_8002831C();\n}\n#else\n"
               'INCLUDE_ASM("asm/us/main/nonmatchings/x", Map_part_probe);\n#endif\n\n')
-    assert rules(c_sib + fn(body.format(n="Map_part_collide"))) == []
-    assert rules(fn_sib + fn(body.format(n="Map_part_probe"))) == []
+    assert [h for h in lint(c_sib + fn(body.format(n="Map_part_collide"))) if h[1] == "f"] == []
+    assert [h for h in lint(fn_sib + fn(body.format(n="Map_part_probe"))) if h[1] == "f"] == []
     assert rules(SIBS + fn(body.format(n="func_8002DEEC"))) == []
     # one sibling here is enough when others are named in other overlays
     assert rules(SIBS + fn(body.format(n="func_8002DEEC and st17 func_80114B80"))) == []
@@ -557,8 +572,9 @@ def test_d10_needed_comment_and_formlint_site_pass():
     assert rules(fn("    s16 w; /* kept s16: widening changes the register allocation (formlint) */\n    w = a->f00;\n    a->f04 = w;")) == []
 
 
-def test_d10_the_sibling_frame_slot_comment_that_d5_allows_is_clean():
-    body = "    s32 pad[6]; /* unused frame slot shared by sibling functions func_8002831C and func_8002DEEC */\n    a->f00 = 1;"
+def test_d10_the_sibling_frame_slot_comment_that_d5_allows_is_clean(asm_sibs):
+    body = ("    s32 pad[6]; /* unused frame slot shared by sibling functions func_8002831C and func_8002DEEC, frame 0x48 */\n"
+            "    a->f00 = 1;")
     assert rules(SIBS + fn(body)) == []
     assert "D10" in rules(fn("    s32 pad[6]; /* unused frame slot: it fixes the frame size */\n    a->f00 = 1;"))   # without the siblings it is still a device
 
@@ -2091,3 +2107,70 @@ def test_d7_a_call_in_an_arm_that_returns_still_flags():
     assert "D7" in rules(fn(ret.replace("            return;\n        }\n", "        }\n")))
     assert "D7" in rules(fn(ret.replace("        return;\n    }\n", "    }\n")))
     assert "D7" in rules("#define EARLY_EXIT 0\n" + fn(ret.replace("        return;\n    }\n", "#if EARLY_EXIT\n        return;\n#endif\n    }\n")))
+
+
+# --- m7-harden8fix r1 (harden8 review P2 #6): the D5 sibling exists outside comments and carries the same frame device -------
+
+SLOT = "    u8 slot[8]; /* unused frame slot shared with the sibling {n}{extra} */\n    a->f00 = 1;"
+
+
+def d5(src, name="f"):
+    """NAME's D5 hits (a C sibling's own slot is a D5 of its own)."""
+    return [h for h in lint(src) if h[2] == "D5" and h[1] == name]
+
+
+def test_harden8fix_d5_a_commented_out_sibling_is_none():
+    """A sibling that exists only inside `/* ... */` (an INCLUDE_ASM line or a C body) is no definition."""
+    for sib in ('/* INCLUDE_ASM("asm/us/main/nonmatchings/x", func_8002831C); */\n',
+                "/*\nvoid Map_part_collide(void) {\n    u8 pad[8];\n}\n*/\n",
+                '// INCLUDE_ASM("asm/us/main/nonmatchings/x", func_8002831C);\n'):
+        n = "func_8002831C" if "8002831C" in sib else "Map_part_collide"
+        hits = d5(sib + fn(SLOT.format(n=n, extra=", frame 0x48")))
+        assert len(hits) == 1 and "names no sibling this source file defines" in hits[0][3], (sib, hits)
+
+
+@pytest.mark.parametrize("sib", [
+    "void Map_part_collide(void) {\n    func_8002831C();\n}\n\n",                   # no slot at all
+    "void Map_part_collide(void) {\n    u8 pad[8];\n    pad[0] = 1;\n}\n\n",          # a used array, not a slot
+    "void Map_part_collide(void) {\n    s32 n;\n    n = func_8002831C();\n    a(n);\n}\n\n",   # its locals all used
+])
+def test_harden8fix_d5_an_unrelated_c_sibling_is_not_enough(sib):
+    hits = d5(sib + fn(SLOT.format(n="Map_part_collide", extra="")))
+    assert len(hits) == 1 and "not the same frame device" in hits[0][3], hits
+
+
+@pytest.mark.parametrize("sib", [
+    "void Map_part_collide(void) {\n    u8 keep[8];\n    func_8002831C();\n}\n\n",
+    "void Map_part_collide(void) {\n    s32 pad[6]; /* frame slot */\n    func_8002831C();\n}\n\n",     # its own size
+    "#ifdef NON_MATCHING\nvoid Map_part_collide(s32 x) {\n    s32 pad[2];\n    func_8002831C();\n}\n#else\n"
+    'INCLUDE_ASM("asm/us/main/nonmatchings/x", Map_part_collide);\n#endif\n\n',                         # FUNCTIONAL
+])
+def test_harden8fix_d5_a_genuine_shared_slot_passes(sib):
+    assert d5(sib + fn(SLOT.format(n="Map_part_collide", extra=""))) == []
+
+
+@pytest.mark.parametrize("extra, ok, why", [
+    (", frame 0x48", True, None),
+    ("", False, "must cite the sibling's frame"),
+    (", frame 0x50", False, "is not the cited 0x50"),
+])
+def test_harden8fix_d5_an_asm_sibling_needs_its_frame_confirmed(asm_sibs, extra, ok, why):
+    hits = d5(SIBS + fn(SLOT.format(n="func_8002831C", extra=extra)))
+    assert (hits == []) is ok and (ok or why in hits[0][3]), hits
+
+
+def test_harden8fix_d5_an_asm_sibling_without_its_asm_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(devicelint, "ASM_ROOT", str(tmp_path))
+    hits = d5(SIBS + fn(SLOT.format(n="func_8002831C", extra=", frame 0x48")))
+    assert len(hits) == 1 and "cannot be read" in hits[0][3], hits
+
+
+def test_harden8fix_d5_a_functional_sibling_passes_on_its_asm_frame(asm_sibs):
+    """A FUNCTIONAL sibling with no unused local in its C body is assembly on PS1: a cited frame its asm confirms passes it."""
+    sib = ("#ifdef NON_MATCHING\nvoid func_8002831C(s32 x) {\n    g(x);\n}\n#else\n"
+           'INCLUDE_ASM("asm/us/main/nonmatchings/x", func_8002831C);\n#endif\n\n')
+    assert d5(sib + fn(SLOT.format(n="func_8002831C", extra=", frame 0x48"))) == []
+    hits = d5(sib + fn(SLOT.format(n="func_8002831C", extra="")))
+    assert len(hits) == 1 and "(FUNCTIONAL) has no unused local slot" in hits[0][3], hits
+    hits = d5(sib + fn(SLOT.format(n="func_8002831C", extra=", frame 0x50")))
+    assert len(hits) == 1 and "is not the cited 0x50" in hits[0][3], hits
