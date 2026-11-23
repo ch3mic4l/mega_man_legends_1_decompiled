@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "mojislot.h"
 #include "stage_id.h"
-void Stg_spawn_list_by_index(s32);
+void func_80103AB0(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);

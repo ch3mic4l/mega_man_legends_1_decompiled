@@ -7,12 +7,12 @@
  * state the asm's stores and the callee's reads depend on (the controller's 0xA8 bytes, the player record's bytes 0x420..0x44F, D_800BC7F0, D_800A395C, D_800C1B11 and the 8 bytes of
  * the callback record the controller points at), then applies the case's scripted effect (a store into the image after the n-th call of a callee: "the callee changed this byte")
  * and returns the case's scripted value (func_80042238, the flag query, func_8001DE84). A callee that is asm in the original (func_8001F158 and st05's 80105D08, 80105F2C) or a double has no other effect in the test; st05's C callees
- * Stg_spawn_list_by_index, 8010602C, 80106074 and 80106098 are in the same overlay, so `--wrap` cannot reach them: they are FUNCTEST_OVL_DOUBLES entries (the weakened original is the
+ * func_80105C18, 8010602C, 80106074 and 80106098 are in the same overlay, so `--wrap` cannot reach them: they are FUNCTEST_OVL_DOUBLES entries (the weakened original is the
  * fallback, a strong FTG_D in wraps.c records the call).
  *
  * The expectation is `model()`, the asm of Stg_step_title_continue step by step in its order (Stg_step_title_continue.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range
- * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before func_8001F158 / func_8001DA8C(0x60C),
+ * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before func_80105C18(3), the state byte before func_8001F158 / func_8001DA8C(0x60C),
  * the 0x430 word before func_80030150, the byte at 0x448 before func_80106098, the controller's +0xC word before the join). It makes the calls through the same record function, so
  * the call log (count, order, arguments, snapshots) and the final 2 MiB image must equal the C run's.
  *

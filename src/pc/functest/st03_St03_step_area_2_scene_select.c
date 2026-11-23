@@ -5,14 +5,14 @@
  *
  * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, func_8001DA8C and func_8001DCD0 (the generic hook ft_gen_hook), func_80031824 (its own
  * hook) and the asm routine func_80103CC4 of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
- * functions; the hooks are NULL outside this test), and so are the overlay's C functions Stg_spawn_list_by_index (queues and spawns the entry's objects) and func_80103BA0 (runs the queued
+ * functions; the hooks are NULL outside this test), and so are the overlay's C functions func_80103AB0 (queues and spawns the entry's objects) and func_80103BA0 (runs the queued
  * objects' handlers): both are in the same translation unit as St03_step_area_2_scene_select, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
- * st03__Stg_spawn_list_by_index / st03__func_80103BA0 (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
+ * st03__func_80103AB0 / st03__func_80103BA0 (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
  * offset it points to) and a snapshot of the state the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot D_800C4C6C, the controller's state
  * byte and the player's life). The flag query answers a case's scripted value (any nonzero pattern is true). **Everything else runs for real, in the C run and in the model**:
  * func_8001DDE4 (the scene change: it clears the 16 words of the record from +0x24, the slot D_800C4C6C among them), func_8001EAE8 (the spawn of the flag 0xC branch, with the four
  * pool allocators) and func_8002FE74. Their effects are in the image, so a wrong call, argument or order shows in the final RAM image or in a snapshot of the next logged call.
- * (Stg_spawn_list_by_index and func_80103BA0 ran for real here until m7-card-t9zz2; their own bodies are MATCHING C without a test of their own now, and a bug in them is not seen here.)
+ * (func_80103AB0 and func_80103BA0 ran for real here until m7-card-t9zz2; their own bodies are MATCHING C without a test of their own now, and a bug in them is not seen here.)
  *
  * **Fixtures.** The record D_80116754 the state 0 branch of flag 0xC spawns from has a class byte (a valid pool class) and a kind byte; the four pools' in-use words always have at
  * least two free slots (that spawn needs a free slot). The slot table D_800C4C6C holds valid RAM addresses. The controller sits at an unrelated address (placement 0), with its state
@@ -26,7 +26,7 @@
  *
  * Independent of the model, `literal rows` state the expected call list, the controller's state byte, the scene record bytes the scene change writes and D_800C4C4C by
  * literal numbers, and for the rows without a spawn that the rest of the image is unchanged. Flawed models (a wrong argument in a branch, a wrong next state, a query missing or
- * asked twice, the scene change before the state store, the scene-state byte before the scene change, the queue run (func_80103BA0) missing or after Stg_spawn_list_by_index, the slot not stored back, the
+ * asked twice, the scene change before the state store, the scene-state byte before the scene change, the queue run (func_80103BA0) missing or after func_80103AB0, the slot not stored back, the
  * free always, never or on the wrong byte, the wrong argument of the scene change, a flag tested as 16 bits, a stray RAM store and a stray scratchpad store) run on the same cases and
  * **must each be rejected** at least once; the unflawed model never is. */
 #include "functest.h"
@@ -89,8 +89,8 @@ enum {
     F_FREE_ALWAYS, F_FREE_NEVER, F_DA8C_ARG, F_DDE4_61, F_Q_HALF, F_ST_2_STORE, F_NO_Q22, F_DCD0_ARG, F_STRAY_RAM, F_STRAY_SCR, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
-    "none", "Stg_spawn_list_by_index(0xB) for flag 0x1A", "Stg_spawn_list_by_index(7) for flag 4", "Stg_spawn_list_by_index(7) for the default", "flag 4 not asked", "state 3 after flag 0x17",
-    "scene change before the state store", "scene-state byte before the scene change", "scene change 9", "queue run missing", "queue run after Stg_spawn_list_by_index", "func_80103CC4 missing",
+    "none", "func_80103AB0(0xB) for flag 0x1A", "func_80103AB0(7) for flag 4", "func_80103AB0(7) for the default", "flag 4 not asked", "state 3 after flag 0x17",
+    "scene change before the state store", "scene-state byte before the scene change", "scene change 9", "queue run missing", "queue run after func_80103AB0", "func_80103CC4 missing",
     "func_80103CC4 when flag 0x45 is set", "object flag kept", "slot not stored back", "free always", "free never", "func_8001DA8C(0x47)", "scene change 0x62 in state 5",
     "flag tested as 16 bits", "state 2 stored with flag 0x604", "flag 0x22 not asked", "func_8001DCD0(0x605)", "stray RAM store", "stray scratchpad store"};
 
@@ -475,7 +475,7 @@ static const Row ROWS[] = {
     {{"state 2, flag 6", 2, FB(B_6) | FB(B_604), 1, 0, 100, 0, 31}, 1, {{K_Q, 6, 0}}, 0xFF, 0, 0, 0, 1},
     {{"state 2, flag 0x604", 2, FB(B_604), 1, 0, 100, 0, 32}, 3, {{K_Q, 6, 0}, {K_Q, 0x604, 0}, {K_DCD0, 0x604, 0}}, 2, 1, 8, 4, 1},
     {{"state 2, no flag", 2, 0, 1, 0, 100, 0, 33}, 2, {{K_Q, 6, 0}, {K_Q, 0x604, 0}}, 2, 0, 0, 0, 1},
-    /* state 3: the queued objects' handlers run (func_80103BA0) before Stg_spawn_list_by_index replaces the queue */
+    /* state 3: the queued objects' handlers run (func_80103BA0) before func_80103AB0 replaces the queue */
     {{"state 3, flag 0x1A", 3, FB(B_1A), 1, 0, 100, 0, 41}, 4, {{K_Q, 0x1A, 0}, {K_53A08, 0, 0x67}, {K_BA0, 0, 0}, {K_AB0, 0xA, 0}}, 0xFF, 0, 0, 0, 0},
     {{"state 3, no flag", 3, 0, 1, 0, 100, 0, 42}, 1, {{K_Q, 0x1A, 0}}, 3, 0, 0, 0, 1},
     /* state 4 */
@@ -613,12 +613,12 @@ void functest_st03_St03_step_area_2_scene_select(void) {
     }
     FT_CHECK(ncases > 2500);
     FT_CHECK(nstate[0] > 4000 && nstate[2] > 20 && nstate[3] > 20 && nstate[4] > 20 && nstate[5] > 20);
-    FT_CHECK(nab0 > 1000); /* Stg_spawn_list_by_index was called in many cases */
+    FT_CHECK(nab0 > 1000); /* func_80103AB0 was called in many cases */
     FT_CHECK(nba0 > 30);   /* state 3 ran the queue (func_80103BA0) */
     FT_CHECK(nfree > 50);
     FT_CHECK(nplace[0] > 0 && nplace[1] > 0 && nplace[2] > 0);
     if (getenv("FT_VERBOSE")) {
-        fprintf(stderr, "st03 St03_step_area_2_scene_select: %d cases (states 0/2/3/4/5: %d/%d/%d/%d/%d; %d Stg_spawn_list_by_index, %d func_80103BA0 calls, %d frees)\n", ncases, nstate[0], nstate[2], nstate[3], nstate[4], nstate[5],
+        fprintf(stderr, "st03 St03_step_area_2_scene_select: %d cases (states 0/2/3/4/5: %d/%d/%d/%d/%d; %d func_80103AB0, %d func_80103BA0 calls, %d frees)\n", ncases, nstate[0], nstate[2], nstate[3], nstate[4], nstate[5],
                 nab0, nba0, nfree);
     }
     for (f = F_AB0_A_B; f < F_NFLAW; f++) {

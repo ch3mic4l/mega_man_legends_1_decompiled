@@ -23,7 +23,7 @@
 #include "stage_id.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
-void Stg_spawn_list_by_index(s32);
+void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -605,7 +605,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
             if (Sce_flag_test(0x208) != 0) {
                 func_8001DDE4(0x50);
             } else if (Sce_flag_test(2) != 0) {
-                Stg_spawn_list_by_index(2);
+                func_80105C18(2);
                 if (Sce_flag_test(1) != 0) {
                     func_80105E2C(1);
                     func_80105E2C(2);
@@ -617,7 +617,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
             } else if (Sce_flag_test(5) == 0) {
                 goto no_button; /* the original lays the no-button arm out after the shared state = 0xFF tail; the if/else form puts it first */
             } else {
-                Stg_spawn_list_by_index(1);
+                func_80105C18(1);
             }
         }
         ctl->state = 0xFF;
@@ -709,17 +709,17 @@ s4:
     }
     return;
 s5:
-    Stg_spawn_list_by_index(6);
+    func_80105C18(6);
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A34);
     ctl->state = 0xFF;
 }
 
 /* Area 2 handler of the Downtown area table D_8013082C (D_80130930[0]): on its first step (f04 = 0) spawns list 0x7
- * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
+ * through func_80105C18, then marks the step 0xFF (done). */
 void St05_spawn_area_list_07(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
-        Stg_spawn_list_by_index(7);
+        func_80105C18(7);
         area->f04 = 0xFF;
     }
 }
@@ -727,13 +727,13 @@ void St05_spawn_area_list_07(TitleCtl *ctl) {
 s32 func_80048E18();
 extern s32 D_80130984;
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(3). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(8) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(3). Then f04 = 0xFF. */
 void func_80107054(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(8);
+            func_80105C18(8);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(3);
             }
@@ -743,24 +743,24 @@ void func_80107054(TitleCtl *h) {
 }
 
 /* Area 2 handler of the Downtown area table D_80130840 (D_80130930[1]): on its first step (f04 = 0) spawns lists 0x7 and 0x18
- * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
+ * through func_80105C18, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
-        Stg_spawn_list_by_index(7);
-        Stg_spawn_list_by_index(0x18);
+        func_80105C18(7);
+        func_80105C18(0x18);
         area->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(7). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(9) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(7). Then f04 = 0xFF. */
 void func_8010711C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(9);
+            func_80105C18(9);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(7);
             }
@@ -769,23 +769,23 @@ void func_8010711C(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0xB), f04 = 0xFF. */
 void func_80107198(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0xb);
+        func_80105C18(0xb);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(7). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(9) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(7). Then f04 = 0xFF. */
 void func_801071DC(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(9);
+            func_80105C18(9);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(7);
             }
@@ -794,11 +794,11 @@ void func_801071DC(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0xB), f04 = 0xFF. */
 void func_80107258(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0xb);
+        func_80105C18(0xb);
         obj->f04 = 0xFF;
     }
 }
@@ -806,14 +806,14 @@ void func_80107258(TitleCtl *h) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_8010729C(TitleCtl *ctl) {}
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(8). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0xA) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(8). Then f04 = 0xFF. */
 void func_801072A4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(0xA);
+            func_80105C18(0xA);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(8);
             }
@@ -822,23 +822,23 @@ void func_801072A4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xC), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0xC), f04 = 0xFF. */
 void func_80107320(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0xc);
+        func_80105C18(0xc);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(8). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0xA) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(8). Then f04 = 0xFF. */
 void func_80107364(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(0xA);
+            func_80105C18(0xA);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(8);
             }
@@ -848,21 +848,21 @@ void func_80107364(TitleCtl *h) {
 }
 
 /* Area 2 handler of the Downtown area table D_80130890 (D_80130930[5]): on its first step (state 0) spawns lists 0xC and
- * 0x19 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
+ * 0x19 through func_80105C18, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_0C_19(TitleCtl *area) {
     if (area->state == 0) {
-        Stg_spawn_list_by_index(0xC);
-        Stg_spawn_list_by_index(0x19);
+        func_80105C18(0xC);
+        func_80105C18(0x19);
         area->state = 0xFF;
     }
 }
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
 void func_8010742C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(0xD);
+            func_80105C18(0xD);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(0);
             }
@@ -872,22 +872,22 @@ void func_8010742C(TitleCtl *h) {
 }
 
 /* Area 2 handler of the Downtown area table D_801308A4 (D_80130930[6]): on its first step (state 0) spawns lists 0xE and
- * 0x19 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
+ * 0x19 through func_80105C18, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     if (area->state == 0) {
-        Stg_spawn_list_by_index(0xE);
-        Stg_spawn_list_by_index(0x19);
+        func_80105C18(0xE);
+        func_80105C18(0x19);
         area->state = 0xFF;
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
 void func_801074F4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 124 -> 120 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(0xD);
+            func_80105C18(0xD);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(0);
             }
@@ -896,23 +896,23 @@ void func_801074F4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xE), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0xE), f04 = 0xFF. */
 void func_80107570(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0xe);
+        func_80105C18(0xe);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xF) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0xF) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
 void func_801075B4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(0xF);
+            func_80105C18(0xF);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(0);
             }
@@ -925,32 +925,32 @@ void func_801075B4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x10), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0x10), f04 = 0xFF. */
 void func_80107660(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0x10);
+        func_80105C18(0x10);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x1A), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0x1A), f04 = 0xFF. */
 void func_801076A4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0x1A);
+        func_80105C18(0x1A);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x11) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0x11) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
 void func_801076E8(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(0x11);
+            func_80105C18(0x11);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(0);
             }
@@ -963,32 +963,32 @@ void func_801076E8(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x12), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0x12), f04 = 0xFF. */
 void func_80107794(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0x12);
+        func_80105C18(0x12);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x1A), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0x1A), f04 = 0xFF. */
 void func_801077D8(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0x1A);
+        func_80105C18(0x1A);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x13) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0x13) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
 void func_8010781C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 2 differing lines, size 172 -> 168 B. */
         if (!(func_80107D68() & 0xFF)) {
-            Stg_spawn_list_by_index(0x13);
+            func_80105C18(0x13);
             if (func_80048E18(&D_80130984) == 0x100) {
                 func_80105E2C(0);
             }
@@ -1001,32 +1001,32 @@ void func_8010781C(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x14), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0x14), f04 = 0xFF. */
 void func_801078C8(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0x14);
+        func_80105C18(0x14);
         obj->f04 = 0xFF;
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x1B), f04 = 0xFF. */
+/* When f04 == 0: func_80105C18(0x1B), f04 = 0xFF. */
 void func_8010790C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        Stg_spawn_list_by_index(0x1b);
+        func_80105C18(0x1b);
         obj->f04 = 0xFF;
     }
 }
 
-/* When byte 4 == 0: Stg_spawn_list_by_index(0x15); with Sce_flag_test(0x234) set func_80105E2C(5) and (7), else func_80105E2C(4) and (6); func_8001DA8C(0x6F); byte 4 = 0xFF. */
+/* When byte 4 == 0: func_80105C18(0x15); with Sce_flag_test(0x234) set func_80105E2C(5) and (7), else func_80105E2C(4) and (6); func_8001DA8C(0x6F); byte 4 = 0xFF. */
 void func_80107950(TitleCtl *h) {
     u8 *record_bytes = (u8 *)h;
     s32 entry_index;
 
     /* PS1-layout: record views use the explicit byte offsets below. */
     if (record_bytes[4] == 0) {
-        Stg_spawn_list_by_index(0x15);
+        func_80105C18(0x15);
         if (Sce_flag_test(0x234) != 0) {
             func_80105E2C(5);
             entry_index = 7;
@@ -1062,7 +1062,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             func_8001EB98(D_8013776C);
             func_8001EB98(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
             func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
-            Stg_spawn_list_by_index(0x16);
+            func_80105C18(0x16);
             func_8001DA8C(0x7E0);
             title->state = 0xFE;
             return 1;
@@ -1070,7 +1070,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
             scene_record = func_8001EB98(D_8013232C);
             *(u32 *)(scene_record + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
-            Stg_spawn_list_by_index(0x17);
+            func_80105C18(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
             title->state = 0xA;

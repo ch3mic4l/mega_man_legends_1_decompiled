@@ -365,4 +365,3 @@ St05_spawn_area_lists_07_18 = 0x801070D0; // type:func
 Stg_block_pair_cycle_init = 0x80127190; // type:func
 Stg_block_pair_cycle_step = 0x80127224; // type:func
 Stg_dispatch_f0B_handler = 0x80125FBC; // type:func
-Stg_spawn_list_by_index = 0x80105C18; // type:func
