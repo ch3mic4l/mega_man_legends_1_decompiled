@@ -230,3 +230,4 @@ St17_spawn_flyby_fx_set_18 = 0x80101990; // type:func
 St17_init_timed_model_animation = 0x80103014; // type:func
 St17_run_kind_07_drift_state = 0x80111A7C; // type:func
 St17_group_12_dispatch_f03_variant = 0x8010C6A0; // type:func
+Stg_fx_spawn_kind5_at_pos = 0x8011058C; // type:func

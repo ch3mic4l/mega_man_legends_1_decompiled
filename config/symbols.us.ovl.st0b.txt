@@ -205,3 +205,4 @@ Stg_puff_emit_long = 0x80113D00; // type:func
 Stg_puff_emit_short = 0x80113ACC; // type:func
 Stg_puff_particle_burst = 0x80114268; // type:func
 Stg_puff_particle_fast = 0x8011408C; // type:func
+Stg_fx_spawn_kind5_at_pos = 0x8010F34C; // type:func

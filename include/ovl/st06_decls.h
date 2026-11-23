@@ -756,7 +756,7 @@ void func_8011BE74(StgRec *arg0);
 void func_8011BEC8(StgRec *arg0);
 void func_8011BEE8(StgRec *arg0);
 void func_8011BF08(StgRec *arg0);
-void func_8011C060(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_8011C1AC(ObjHdr *arg0);
 void func_8011C5B8(StgRec *arg0);
 void func_8011C5D8(StgRec *arg0);

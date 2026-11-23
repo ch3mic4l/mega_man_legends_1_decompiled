@@ -35,7 +35,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010A518(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8010F048[];
 extern u8 D_8010F1D4[];
@@ -860,14 +860,14 @@ void func_8010A32C(StgRec *obj) {
     }
 }
 
-/* Calls func_8010A518(obj). */
+/* Calls Stg_fx_spawn_kind5_at_pos(obj). */
 void func_8010A380(StgRec *obj) {
-    func_8010A518(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
-/* Calls func_8010A518(obj). */
+/* Calls Stg_fx_spawn_kind5_at_pos(obj). */
 void func_8010A3A0(StgRec *obj) {
-    func_8010A518(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
 extern u8 D_80114767[];
@@ -902,7 +902,7 @@ void func_8010A468(StgRec *obj) {
 
 u8 *func_80031618(void);
 /* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x42, fx->f38 = pos (x, y, z). */
-void func_8010A518(void *obj) {
+void Stg_fx_spawn_kind5_at_pos(void *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

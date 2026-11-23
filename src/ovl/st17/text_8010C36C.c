@@ -28,7 +28,7 @@ void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
-void func_8011058C(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
@@ -2303,14 +2303,14 @@ void func_801103A0(StgRec *obj) {
     }
 }
 
-/* Calls func_8011058C on the record. */
+/* Calls Stg_fx_spawn_kind5_at_pos on the record. */
 void func_801103F4(StgRec *obj) {
-    func_8011058C(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
-/* Calls func_8011058C on the record. */
+/* Calls Stg_fx_spawn_kind5_at_pos on the record. */
 void func_80110414(StgRec *obj) {
-    func_8011058C(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
 extern u8 D_8011BFAB[];
@@ -2349,7 +2349,7 @@ void func_801104DC(StgRec *obj) {
 u8 *func_80031618(void);
 /* Allocates a record with func_80031618; when non-NULL sets its kind = 5, f2 = 0x80, f3 = 0x42 and
  * f38 x, y, z to motion_bytes's pos x, y, z. */
-void func_8011058C(void *motion_bytes) {
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
