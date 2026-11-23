@@ -2962,7 +2962,7 @@ FTG_SOLSW118_D(FTG_ST0C_NEAR_STEP, st0c__Stg_near_actor_step, StgRec)
 
 FTG_D(FTG_ST08_NEAR_STEP, st08__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST1B_93EC, st1b__func_801093EC, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_ST1B_93EC, st1b__Flutter_begin_target_actor_talk, (s32 a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_B680, st05__St05_set_trial_player_start_pose, (StgRec * a), (a), a, 0, 0)
 

@@ -449,7 +449,7 @@ void func_801060AC(StgRec *obj) {
 }
 
 /* Switch on state. 0: func_800322A8(rec, 8, 0), state++. 1: if the record at the pointer f98 has f00 == 0x12: state = 0. */
-void func_801060F8(StgRec *obj) {
+void Flutter_step_linked_actor_anim_08(StgRec *obj) {
     u32 record;
 
     record = obj->state;

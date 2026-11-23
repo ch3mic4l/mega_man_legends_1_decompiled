@@ -715,7 +715,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
     PS1_COPY_BYTES8(move->rot2, move->rot);
     tab = obj->f4E0;
     if (PS1_GET_BYTES_HALF(tab) & 2) {
-        func_801093EC((s32)PS1_A(obj));
+        Flutter_begin_target_actor_talk((s32)PS1_A(obj));
     }
     PS1_FN(StgFn, D_8010E908[obj->f09])(obj);
     animation = obj->fAC;
@@ -878,7 +878,7 @@ void Flutter_restore_talk_actor_heading(StgRec *actor) {
 }
 
 /* If D_800B5334 == object_addr: obj = the record at D_800B5334; obj f09 = 1, the byte at +0x4E3 = 0, the halfword at +0x4E0 = (it | 4) & 0xFFFD. */
-void func_801093EC(s32 object_addr) {
+void Flutter_begin_target_actor_talk(s32 object_addr) {
     StgRec *obj;
 
     obj = PS1_P(StgRec, D_800B5334);
