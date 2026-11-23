@@ -379,8 +379,6 @@ void St19_actor_cue_05_select_scripts(StgHdlRec *h);
 void St19_actor_cue_07_set_linked_actor_states(StgHdlRec *h);
 void St19_actor_cue_08_set_linked_actor_state(StgHdlRec *arg0);
 void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *h);
-void Stg_script_cursor1_select(s32 a);
-void Stg_script_cursor2_select(s32 a);
 void St19_actor_cue_0A_select_scripts_and_set_linked_actor_states(StgHdlRec *h);
 void St19_actor_cue_0B_set_linked_actor_states(StgHdlRec *arg0);
 void St19_actor_cue_0C_set_linked_actor_state(StgHdlRec *arg0);
