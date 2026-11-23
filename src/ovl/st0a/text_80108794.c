@@ -3099,7 +3099,7 @@ extern s16 D_800B5206[];
 
 /* State handler. State 0: if func_80031DCC(fix, (f56 + 0x400) & 0xFFF, 0x400, pl->fix, D_800B5206[0], 0x800) is not 0 then fAC = 6, mask 0x40 of f440 set and 0x20
  * cleared; else fAC = 7, mask 0x20 set and 0x40 cleared; in either case sound 0xFC. State 1: when fA7 is negative, f440 = (f440 | 1) & 0xFE9F. */
-void func_8010E164(StgRec *r) {
+void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->state) {

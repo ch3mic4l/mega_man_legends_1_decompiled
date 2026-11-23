@@ -440,7 +440,7 @@ static const struct {
     {"st05_Stg_step_animation_block", functest_st05_Stg_step_animation_block},
     {"st05_Stg_step_animation_state", functest_st05_Stg_step_animation_state},
     {"st05_Stg_anim_palette_step", functest_st05_Stg_anim_palette_step},
-    {"st0a_func_8010E164", functest_st0a_func_8010E164},
+    {"st0a_St0a_woods_boss_step_pick_side_anim", functest_st0a_St0a_woods_boss_step_pick_side_anim},
     {"st0a_Stg_step_angle_away", functest_st0a_Stg_step_angle_away},
     {"famport1_angles", functest_famport1_angles},
     {"famport1_angles_toward", functest_famport1_angles_toward},

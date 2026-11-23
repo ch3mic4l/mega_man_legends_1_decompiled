@@ -188,3 +188,4 @@ St0a_servbot_init = 0x80104030; // type:func
 St0a_step_skippable_scene_after_cd_09 = 0x80101394; // type:func
 St0a_servbot_damage_take = 0x8010490C; // type:func
 St0a_step_homing_object_fall = 0x80111680; // type:func
+St0a_woods_boss_step_pick_side_anim = 0x8010E164; // type:func
