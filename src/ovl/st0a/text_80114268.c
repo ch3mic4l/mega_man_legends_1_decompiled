@@ -453,7 +453,7 @@ extern VECTOR D_80100304;
 /* Effect step: on the first call (f08 0) it ORs 6 into f00, calls func_8002F9EC for the object, sets f40 to 0x808080 and goes
  * to state 1. Every call it writes an identity matrix into +0x18..+0x34, scales it by the vector D_80100304 and, when f03 is
  * 0, calls func_8002CA10 for +0x38 with 0x140 and 0x200. */
-void func_80114580(ObjHdr *h) {
+void St0a_update_scaled_model(ObjHdr *h) {
     VECTOR scale = D_80100304;
 
     if (((StgRec *)h)->f08 == 0) {
