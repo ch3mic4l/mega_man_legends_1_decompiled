@@ -218,7 +218,7 @@ void func_801004D4(StgRec *arg0);
 void func_80100504(StgRec *arg0);
 void func_80100534(StgRec *arg0);
 void func_80100564(StgRec *arg0);
-void func_80100870(StgRec *rec);
+void St0e_finish_cutscene_and_advance_chapter(StgRec *rec);
 void func_80100AB8(StgRec *rec);
 void Stg_cue_cardon_actor_phase_5(StgRec *arg0);
 void Stg_title_controller_run(ObjHdr *h);

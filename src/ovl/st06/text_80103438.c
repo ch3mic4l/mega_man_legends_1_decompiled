@@ -16,7 +16,7 @@
 #include "ovl/st06_decls.h"
 extern u8 D_80123908[];
 extern u8 D_8012391C[];
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 
 /* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
  * The active state is f04; gates and callees decide when it advances. */
@@ -43,7 +43,7 @@ void St06_step_intro(StgRec *rec) {
     case 2:
         if (func_8001D878()) {
             rec->state |= 1;
-            func_8005D7C0();
+            Hud_rows_clear();
             *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
             rec->f04++;
         }
@@ -1279,7 +1279,7 @@ void func_80105C34(void) {}
 /* Calls func_8001E6C0(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
  * (+0xA4) = &D_80124374 and func_8001E390(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
  * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
-void func_80105C3C(StgRec *r) {
+void St06_select_scene_script_by_flag_629(StgRec *r) {
     func_8001E6C0(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&D_8012411C);
@@ -1291,7 +1291,7 @@ void func_80105C3C(StgRec *r) {
     }
     r->f0B = 0;
     r->state = 0;
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     r->f0B = 0;
     r->state = 0;
     func_8001DA8C(0x52CU);

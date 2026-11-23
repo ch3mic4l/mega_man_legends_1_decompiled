@@ -162,7 +162,7 @@ void func_801177A4(StgRec *r) {
     }
 }
 
-s32 func_80030374(s16 *a, s16 *b);
+s32 Math_horizontal_distance(s16 *a, s16 *b);
 
 /* Six-step handler on state, timed by t f04 (t = the StgTail440 at +0x440). It plays sound 0xFD on entry, turns r toward the player
  * (PL_WORK) or D_801258B8 and moves it with func_80030374 / func_8002FEA4, plays 0xFE while fA6 is set, and jumps ahead when
@@ -200,7 +200,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         *(StgPos *)((u8 *)tail + 0x38) = player->pos;
         *(StgPos32 *)((u8 *)tail + 0x40) = player->fix;
         func_8002FFC4((s16 *)((u8 *)tail + 0x38), (s32 *)((u8 *)tail + 0x40), func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos) & 0xFFF, 0x1100, 0, 0);
-        approach_speed = func_80030374((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->f04 + 1);
+        approach_speed = Math_horizontal_distance((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->f04 + 1);
         actor->f4C = approach_speed;
         clamped_speed = approach_speed;
         if ((s16)approach_speed >= 0x41) {

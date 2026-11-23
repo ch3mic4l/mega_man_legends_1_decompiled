@@ -31,7 +31,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -104,7 +104,7 @@ void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
@@ -394,7 +394,7 @@ void Stg_lake_step_run(StgRec *arg0);
 void func_80116A68(StgRec *arg0);
 void Stg_spawn_lake_encounter_actor(StgRec *, s32, s32, u8 *);
 s32 Stg_lake_trigger_row_reached(StgRec *, s32);
-void func_80117DD8(StgRec *);
+void St0b_enter_mode_5_when_health_bar_empty(StgRec *);
 s32 Actor_has_weapon_action(s8 *);
 void func_80053AA4(s32);
 void func_8001A008(u16, s32, s32);
@@ -607,11 +607,11 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         break;
     }
-    func_80117DD8(owner);
+    St0b_enter_mode_5_when_health_bar_empty(owner);
 }
 
 s32 func_80042238(u8 *);
-void func_8005D87C(void);
+void Hud_row5_clear(void);
 s32 func_80117DFC(void);
 void func_8001D854(u8);
 void func_8001DA8C(u32);
@@ -619,17 +619,17 @@ extern u8 D_80098788;
 
 /* Steps by state (pl is the player). 0: when func_80117DFC() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
  * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: func_8001D854(0x10), func_80017C30(0xA), state++.
- * 3: when D_80098A72 and D_80098788 are both 0: func_8005D87C(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
+ * 3: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state = 0. */
 void func_801170A8(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     switch (rec->state) {
     case 0:
         if (func_80117DFC() != 0) {
-            pl->fBD = (u8)(pl->fBD | 0x40);
+            pl->fBD = pl->fBD | 0x40;
             func_80053A08(0, 2);
             rec->f1C = 0;
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             return;
         }
         rec->f09 = 5;
@@ -638,19 +638,19 @@ void func_801170A8(StgRec *rec) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001A008(0x101, 0, 0);
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             return;
         }
         break;
     case 2:
         func_8001D854(0x10U);
         func_80017C30(0xAU);
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
         return;
     case 3:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            func_8005D87C();
-            rec->state = (u8)(rec->state + 1);
+            Hud_row5_clear();
+            rec->state = rec->state + 1;
             return;
         }
         break;
@@ -658,7 +658,7 @@ void func_801170A8(StgRec *rec) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             return;
         }
         break;
@@ -711,7 +711,7 @@ void Stg_lake_wait_encounter_cue(StgRec *actor) {
         break;
     }
     if ((u8) actor->state < 2U) {
-        func_80117DD8(actor);
+        St0b_enter_mode_5_when_health_bar_empty(actor);
     }
 }
 
@@ -722,7 +722,7 @@ extern u32 D_800C1C84[];
  * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
  * func_8001A008(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
  * otherwise func_80053A08(4, 6), func_8001A008(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
- * 4: when mask 0x800000 of D_80098A58 is clear: func_8001D854(0x10), func_80017C30(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: func_8005D87C(), state++.
+ * 4: when mask 0x800000 of D_80098A58 is clear: func_8001D854(0x10), func_80017C30(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++.
  * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
  * cleared, func_8001DA8C(0x1F), f08 = 2, f09 = 0, state = 0. */
 /* Stop the active audio when needed and play the next cue.
@@ -783,7 +783,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         break;
     case 5:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            func_8005D87C();
+            Hud_row5_clear();
             controller->state = (controller->state + 1);
             return;
         }
@@ -824,7 +824,7 @@ extern u32 D_80120368;
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
  * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
- * state = 0. While state is below 4 it ends with func_80117DD8(rec). */
+ * state = 0. While state is below 4 it ends with St0b_enter_mode_5_when_health_bar_empty(rec). */
 /* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
  * Run the exit cues and set scene flag 0x1D when the player is ready. */
 void Stg_lake_step_hud_encounter(StgRec *controller) {
@@ -891,7 +891,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
     case 6:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             PS1_P(StgRec, D_80120368)->f08 = 2;
-            func_8005D87C();
+            Hud_row5_clear();
             func_8005D6E8(PS1_P(u8, D_80120368));
             controller->state = controller->state + 1;
         }
@@ -911,7 +911,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         break;
     }
     if (controller->state < 4) {
-        func_80117DD8(controller);
+        St0b_enter_mode_5_when_health_bar_empty(controller);
     }
 }
 
@@ -1121,7 +1121,7 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
 
 
 /* When D_800C1B6C is 0: f09 = 5, state = 0. */
-void func_80117DD8(StgRec *rec) {
+void St0b_enter_mode_5_when_health_bar_empty(StgRec *rec) {
     if (D_800C1B6C == 0) {
         rec->f09 = 5;
         rec->state = 0;

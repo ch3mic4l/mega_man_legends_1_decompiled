@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -106,7 +106,7 @@ void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
@@ -1446,13 +1446,13 @@ void Stg_step_lake_actor_sweeping_shot(u8 *obj, u8 *chase) {
             aim[0] = (u32)(s32)((StgRec *)obj)->f180[3].vx << 16;
             aim[1] = (u32)(s32)((StgRec *)obj)->f180[3].vy << 16;
             aim[2] = (u32)(s32)((StgRec *)obj)->f180[3].vz << 16;
-            /* the heading difference is recomputed with swept_heading fresh call in each arm: the original calls func_800310CC three times */
-            if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) < 0) {
-                if (func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
+            /* the heading difference is recomputed with swept_heading fresh call in each arm: the original calls Bearing_between_vec three times */
+            if ((s16)((StgChase *)chase)->f1A - Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) < 0) {
+                if (Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
                     ((StgChase *)chase)->f18++;
                     return;
                 }
-            } else if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) >= 0x20) {
+            } else if ((s16)((StgChase *)chase)->f1A - Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) >= 0x20) {
                 ((StgChase *)chase)->f18++;
                 return;
             }
@@ -2214,15 +2214,15 @@ void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
     rec->f20 = (u32)(s32)rec->pos.y << 16;
 }
 
-/* Returns 1 when f56 is within 0x50 of func_800310CC(rec + 0x1C, player fix) (difference tested
+/* Returns 1 when f56 is within 0x50 of Bearing_between_vec(rec + 0x1C, player fix) (difference tested
  * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
 s32 func_8010DB7C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
-    if ((rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0
-             ? func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56
-             : rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix)) < 0x50) {
+    if ((rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
+             ? Bearing_between_vec(pos, (VECTOR *)&pl->fix) - rec->f56
+             : rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix)) < 0x50) {
         return 1;
     }
     return 0;
@@ -4172,7 +4172,7 @@ extern u32 D_800C1C84[]; /* read as a halfword below */
 extern StgAimSrc D_8011BB48[];
 extern u16 D_8011BB50;
 extern u8 D_8011BBB8[];
-s32 func_80030374(s16 *, s16 *);
+s32 Math_horizontal_distance(s16 *, s16 *);
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
@@ -4238,7 +4238,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
     aim->f20 += aim->f24;
     rec->f56 = aim->f20 >> 16;
     func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
-    if (rec->f09 == 0 && (u32)func_80030374(&rec->pos.x, (s16 *)D_8011BBB8) < 0x40) {
+    if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)D_8011BBB8) < 0x40) {
         first = D_8011BB48;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
@@ -5513,7 +5513,7 @@ void func_80114B24(StgRec *rec) {
  * - 2: 0 gives the halfwords at +0x28 and +0x18 = 0x300 and at +0x20 = scale * 0xC + rsin(ang) /
  * 32; 1 gives 0x200 there and +0x20 = scale * 0x10 + rcos(ang) / 16; 2 gives 0x300 at +0x28 and
  * +0x18. Then RotMatrixY(f09 << 7, matrix at +0x18). */
-void func_80114B44(StgRec *rec) {
+void St0b_step_timed_matrix_spin(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s32 old;
     u8 cnt; /* byte counter: a wider local changes 7 lines and shrinks the function from 336 to 332 bytes */
@@ -5524,7 +5524,7 @@ void func_80114B44(StgRec *rec) {
     old = fx->f0A;
     /* the matrix at 0x18 is cleared to the identity with word stores (the original does; halfword stores change the code) */
     *(u32 *)((u8 *)fx + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(fx->f20, fx->f22, fx->f23, 0x1000, 0, 0);
     *(u32 *)((u8 *)fx + 0x28) = 0x1000; /* PS1-layout */
     STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
     STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);
@@ -6380,7 +6380,7 @@ void func_801166EC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-void func_8005D844(s16, s16, u8);
+void Hud_row5_setup(s16, s16, u8);
 void St0b_spawn_kind_12_actor(StgRec *arg0);
 void St0b_spawn_kind_C_actor(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
@@ -6389,7 +6389,7 @@ extern u8 D_800C1B93[];
 extern u32 D_80120364;
 
 /* Initialize the encounter, selected flags and the player start state.
- * The third argument of func_8005D844 is u8 (read with lbu). */
+ * The third argument of Hud_row5_setup is u8 (read with lbu). */
 void Stg_setup_lake_boat_encounter(StgRec *rec) {
     PL_WORK *pl;
     StgRec *stage;
@@ -6418,7 +6418,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
             func_8001A008(0x10, 0, 0);
         }
         func_8001A008(0x100, 0, 0);
-        func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
+        Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             St0b_spawn_kind_C_actor(rec);

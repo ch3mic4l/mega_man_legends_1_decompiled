@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic queue words and layout offsets, not game data.
- * Independent model of func_8002CB18.s: a signed, cached count controls a
+ * Independent model of Shadow_draw_queue.s: a signed, cached count controls a
  * 12-byte address walk. Before each call, +6 becomes lhu(+8) >> 14. The call
  * receives (record, +8 & 0x3FFF, (lhu(+6) & 0xF000) >> 6,
  * lhu(+6) & 0xFFF, signed lh(+0xA)), using the old +6. Finally count = 0.
@@ -26,7 +26,7 @@ typedef struct {
     s16 fA;
 } QueueRec;
 PS1_LAYOUT(QueueRec, 12);
-void func_8002CB18(void);
+void Shadow_draw_queue(void);
 void __real_Shadow_draw_queued_quad(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
 
 #define QUEUE 0xACE00u
@@ -129,14 +129,14 @@ static void scene(s32 n, u32 packed, u32 width, u32 height, int randomize) {
     }
     next_call = 0;
     active = 1;
-    func_8002CB18();
+    Shadow_draw_queue();
     active = 0;
     FT_CHECK(next_call == call_count);
     FT_CHECK(count_get() == 0);
     FT_CHECK(memcmp(ps1ram + QUEUE - GUARD, expected, IMAGE) == 0);
 }
 
-void functest_func_8002CB18(void) {
+void functest_Shadow_draw_queue(void) {
     static const s32 lengths[] = {INT_MIN, -1, 0, 1, 2, 3, 63, 64};
     static const u32 lows[] = {0, 1, 0x7FF, 0x800, 0xFFE, 0xFFF};
     static const u32 heights[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF};

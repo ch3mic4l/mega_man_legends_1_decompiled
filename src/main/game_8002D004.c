@@ -1569,7 +1569,7 @@ void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
  * Add the rotated offset to savedFix (+0x428) and derive savedPos (+0x438)
  * from the result. Player_step_input copies both back into the live pose
  * on scripted or cleared input when bit 0x10 of fBD requests the restore. */
-void func_8002FF34(PL_WORK *player, s32 forward, s32 up, s32 side) {
+void Player_move_saved_position(PL_WORK *player, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
     Offset_rotate_y(offset, player->rot.y,  forward,  up,  side);
@@ -1640,7 +1640,7 @@ void func_80030150(s32 *fix, s16 *pos) {
 /* Rotates a world point about a pivot using the matrix's rotation.
  * ApplyMatrixLV takes the 32-bit displacement from the pivot. Adding
  * the pivot back places the rotated point in world coordinates. */
-void func_800301A8(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
+void Math_rotate_point_about_pivot(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
     VECTOR relative;
     VECTOR rotated;
 
@@ -1681,16 +1681,19 @@ s32 func_800302E4(u8 *a, u8 *b) {
 }
 
 /* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
-s32 func_80030374(s16 *a, s16 *b) {
+s32 Math_horizontal_distance(s16 *a, s16 *b) {
     VECTOR d;
+    s32 dx, dz;
 
     d.vx = b[0] - a[0];
     d.vz = b[2] - a[2];
-    return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
+    dx = d.vx;
+    dz = d.vz;
+    return SquareRoot0(dx * dx + dz * dz);
 }
 
-/* The squared distance in the horizontal plane (x and z) between the positions a and b: func_80030374 without the square root. */
-s32 func_800303CC(StgPos *a, StgPos *b) {
+/* The squared distance in the horizontal plane (x and z) between the positions a and b: Math_horizontal_distance without the square root. */
+s32 Math_horizontal_distance_squared(StgPos *a, StgPos *b) {
     VECTOR d;
     s32 dx, dz;
 
@@ -1899,14 +1902,15 @@ s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     return r;
 }
 
-void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed, s32 cap, s32 lead);
+void Math_aim_at_target_with_lead(u8 *obj, PL_WORK *tgt, s32 speed, s32 cap, s32 lead);
 
-/* Aims the record `obj` at the record `tgt` (the player's PL_WORK or a stage record; its halfword position copy at +0xC4): func_80030968 with the lead 0x100.
+/* Aims the record `obj` at the record `tgt` (the player's PL_WORK or a stage record; its halfword position copy at +0xC4): Math_aim_at_target_with_lead with the lead 0x100.
  * speed and cap are narrowed to halfwords here (the callers pass full words: the narrowing sits in the original's prologue). */
-void func_80030934(u8 *obj, u8 *tgt, s32 speed_, s32 cap_) {
+void Math_aim_at_target(u8 *obj, u8 *tgt, s32 speed_, s32 cap_) {
+    /* Keep both halfword copies: widening speed or cap alone changes 4 linked lines and 52 B to 44 B each. */
     s16 speed = speed_;
     s16 cap = cap_;
-    func_80030968(obj, (PL_WORK *)tgt, speed, cap, 0x100);
+    Math_aim_at_target_with_lead(obj, (PL_WORK *)tgt, speed, cap, 0x100);
 }
 
 void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_out, s16 *steps_out, s32 speed, s32 cap, s32 lead);
@@ -1914,7 +1918,7 @@ void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_ou
 /* Aim from the record position at +0x14 to the target position copy at +0xC4.
  * Store velocity at record +0x44 and step count at target +0xCA. Clear the
  * record's +0x4C and +0x50 halfwords and copy lead to +0x4E. */
-void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
+void Math_aim_at_target_with_lead(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
     /* Keep the halfword copies of the word arguments. Widening speed, cap
      * or lead alone changes 5, 3 or 7 linked lines and 120 B to 112 B each. */
@@ -1926,7 +1930,7 @@ void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
 }
 
-/* Computes 8.8 launch velocity and a step count between two halfword positions for func_80030968.
+/* Computes 8.8 launch velocity and a step count between two halfword positions for Math_aim_at_target_with_lead.
  * cap limits the horizontal distance in the vertical calculation, and lead reduces vertical
  * velocity in proportion to flight time. A zero distance or speed clears both outputs. The
  * original narrows the three word arguments to halfwords in the prologue. */
@@ -2017,7 +2021,7 @@ s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
 /* Aim an effect record at a point. Store the scaled 8.8 velocity and the number of steps.
  * A zero distance clears both outputs. A nonzero distance requires a nonzero speed.
  * The three other movement halfwords are cleared in either case. */
-void func_80030EE8(u8 *effect, StgPos *target, s32 speed) {
+void Effect_set_velocity_toward_point(u8 *effect, StgPos *target, s32 speed) {
     VECTOR delta;
     VECTOR velocity;
     s32 distance;
@@ -2047,7 +2051,7 @@ void func_80030EE8(u8 *effect, StgPos *target, s32 speed) {
 
 /* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
  * is 0xC00 for dx >= 0, else 0x400). */
-s32 func_800310CC(VECTOR *a, VECTOR *b) {
+s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
     s32 dz = (b->vz - a->vz) >> 12;
     s32 dx = b->vx - a->vx;
     s32 result;

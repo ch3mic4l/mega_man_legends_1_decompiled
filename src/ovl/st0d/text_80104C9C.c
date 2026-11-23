@@ -81,7 +81,7 @@ extern u32 D_8010C8FC[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *func_8001EAE8(u8 *arg0);
-void func_80100DF0(StgRec *arg0);
+void St0d_step_boat_repair_scene_start(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
@@ -125,7 +125,7 @@ extern u32 D_8010CF54[];
 void func_80101608(StgRec *arg0);
 void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
-void func_80101E04(s8 arg0);
+void St0d_load_boat_shop_stage_request(s8 arg0);
 void St0d_cue_free_actors_and_load_3(StgRec *arg0);
 void func_8003187C(u8 *);
 extern u8 D_8010CFB0[];

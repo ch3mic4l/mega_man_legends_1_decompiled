@@ -858,7 +858,7 @@ void func_801013F0(StgHdlRec *h) {
     }
 }
 
-s32 func_8003B2D4(s32, s32);
+s32 Stage_choice_get_for_stage(s32, s32);
 s32 func_8001DE84(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -867,7 +867,7 @@ void func_80042314(u8 *);
    1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
    5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
-   (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if func_8003B2D4(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
+   (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
  * Restores player control and sets scene flag 0x19 on completion. */
@@ -918,7 +918,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
             D_800C356C = 2;
             D_800C356E = 6;
             /* the store is repeated in each arm (the ?: form is 588 B against 584) */
-            if (func_8003B2D4(6, 0x205) == 3) {
+            if (Stage_choice_get_for_stage(6, 0x205) == 3) {
                 D_800C356F = 1;
             } else {
                 D_800C356F = 4;

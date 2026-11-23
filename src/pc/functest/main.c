@@ -30,7 +30,7 @@ void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_Stg_spawn_player_orbit_shot(void);
 void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
-void functest_st17_func_801069BC(void);
+void functest_st17_St17_spark_write_aged_sprite_packet_early(void);
 void functest_st1d_Subcity_request_area_reentry(void);
 void functest_st17_func_80102974(void);
 void functest_st17_func_801068EC(void);
@@ -282,7 +282,7 @@ static const struct {
     {"Tile_faces", functest_Tile_faces},
     {"Model_draw_billboard", functest_Model_draw_billboard},
     {"Mesh_draw_textured", functest_Mesh_draw_textured},
-    {"func_8002CB18", functest_func_8002CB18},
+    {"Shadow_draw_queue", functest_Shadow_draw_queue},
     {"Shadow_draw_queued_quad", functest_Shadow_draw_queued_quad},
     {"Effect_draw_queued_sprites", functest_Effect_draw_queued_sprites},
     {"Model_split_quad", functest_Model_split_quad},
@@ -410,7 +410,7 @@ static const struct {
     {"st17_St17_orbit_actor_append_near_points", functest_st17_St17_orbit_actor_append_near_points},
     {"st17_St17_cursor_effect_start", functest_st17_St17_cursor_effect_start},
     {"st17_St17_step_cursor_effect_group", functest_st17_St17_step_cursor_effect_group},
-    {"st17_func_80113234", functest_st17_func_80113234},
+    {"st17_St17_emit_sparks_below", functest_st17_St17_emit_sparks_below},
     {"st00_Stg_timed_turn_to_player", functest_st00_Stg_timed_turn_to_player},
     {"st0b_St0b_step_turret_sweep_fire", functest_st0b_St0b_step_turret_sweep_fire},
     {"st0b_Stg_setup_lake_boat_encounter", functest_st0b_Stg_setup_lake_boat_encounter},
@@ -420,7 +420,7 @@ static const struct {
     {"st17_Stg_spawn_linked_records", functest_st17_Stg_spawn_linked_records},
     {"st17_St17_place_player_for_entry_mode_2", functest_st17_St17_place_player_for_entry_mode_2},
     {"st17_St17_place_player_for_entry_mode_3", functest_st17_St17_place_player_for_entry_mode_3},
-    {"st17_func_801136C4", functest_st17_func_801136C4},
+    {"st17_St17_emit_sparks_negative_z", functest_st17_St17_emit_sparks_negative_z},
     {"st05_St05_test_gate_crossed", functest_st05_St05_test_gate_crossed},
     {"st05_Stg_track_place_record", functest_st05_Stg_track_place_record},
     {"st08_Stg_track_place_record", functest_st08_Stg_track_place_record},
@@ -602,6 +602,7 @@ static const struct {
     {"st09_func_8010E248", functest_st09_func_8010E248},
     {"st09_func_80100788", functest_st09_func_80100788},
     {"stgapply12_d16", functest_stgapply12_d16},
+    {"stgapply17_d16", functest_stgapply17_d16},
     {"st1b_Flutter_begin_ending_departure", functest_st1b_Flutter_begin_ending_departure},
     {"st09_Stg_actor_face_player_fadeout", functest_st09_Stg_actor_face_player_fadeout},
     {"st13_Stg_actor_fade_step", functest_st13_Stg_actor_fade_step},
@@ -749,7 +750,7 @@ static const struct {
     {"shl_05_Shl05_initialize_shot", functest_shl_05_Shl05_initialize_shot},
     {"shl_09_Shl09_update_attachment_matrix", functest_shl_09_Shl09_update_attachment_matrix},
     {"shl_09_Shl09_spawn_forward_effect", functest_shl_09_Shl09_spawn_forward_effect},
-    {"st17_func_801069BC", functest_st17_func_801069BC},
+    {"st17_St17_spark_write_aged_sprite_packet_early", functest_st17_St17_spark_write_aged_sprite_packet_early},
     {"shl_0d_Shl_append_beam_segments", functest_shl_0d_Shl_append_beam_segments},
     {"shl_0d_Shl_update_segmented_beam", functest_shl_0d_Shl_update_segmented_beam},
     {"shl_0d_Shl_initialize_segmented_beam", functest_shl_0d_Shl_initialize_segmented_beam},
@@ -942,7 +943,7 @@ static const struct {
     {"st19_func_80113548", functest_st19_func_80113548},
     {"st19_St19_step_actor_clip_04_script_cues", functest_st19_St19_step_actor_clip_04_script_cues},
     {"st19_St19_init_early_script_actor", functest_st19_St19_init_early_script_actor},
-    {"st08_func_80107AE4", functest_st08_func_80107AE4},
+    {"st08_St08_init_introduction_actor", functest_st08_St08_init_introduction_actor},
     {"st08_Stg_leash_obj_init", functest_st08_Stg_leash_obj_init},
     {"st01_Stg_title_sprite_update", functest_st01_Stg_title_sprite_update},
     {"st06_Stg_throwable_fly", functest_st06_Stg_throwable_fly},
@@ -1087,6 +1088,10 @@ static const struct {
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
+    {"st0b_func_80105790", functest_st0b_func_80105790},
+    {"st0b_func_801170A8", functest_st0b_func_801170A8},
+    {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
+    {"func_80031CA4", functest_func_80031CA4},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

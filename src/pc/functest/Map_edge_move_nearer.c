@@ -1,9 +1,9 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
 /* Equivalence test of Map_edge_move_nearer (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_edge_move_nearer.s), a listed big stop (1,032 B),
  * the callee of Map_edge_move that moves the position arg0 (and the second record arg1) against the nearer of two contact edges per axis (the nearer edge of S+0xF0/0xF8 from
- * x, S+0xF4/0xFC from z, S+0xF2/0xFA from y, the last always S+0xF2 with arg2 bit 1), as the y move (arg2 bit 0, small |e1|, S+0xFF & 0x30 clear; result func_80050BF4's) or the
- * x or z move with the setters func_80050B74 / func_80050BB4. The harness is wmtest.h (literal images of every row, model == literal == C, collateral-store control, sweeps,
- * the model-only control), the model wm400.h; the callees func_80050BF4, func_80050B74 and func_80050BB4 run for real (C). The function reaches no asm callee. Besides the sweeps
+ * x, S+0xF4/0xFC from z, S+0xF2/0xFA from y, the last always S+0xF2 with arg2 bit 1), as the y move (arg2 bit 0, small |e1|, S+0xFF & 0x30 clear; result Map_record_move_y's) or the
+ * x or z move with the setters Map_record_move_x / Map_record_move_z. The harness is wmtest.h (literal images of every row, model == literal == C, collateral-store control, sweeps,
+ * the model-only control), the model wm400.h; the callees Map_record_move_y, Map_record_move_x and Map_record_move_z run for real (C). The function reaches no asm callee. Besides the sweeps
  * with the two records apart there are sweeps where arg1 is arg0 (the asm stores arg0's halfword and loads arg1's afterwards, so an aliased call adds twice): model == C.
  * Hand mutations of the C this test fails are listed in the commit. */
 #include "wm400.h"

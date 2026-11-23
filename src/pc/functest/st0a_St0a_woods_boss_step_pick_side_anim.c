@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the C and the asm. */
 /* Test of the two st0a callers of main's func_80031DCC (src/ovl/st0a/text_80108794.c; the C symbols of the PC build are st0a__St0a_woods_boss_step_pick_side_anim and st0a__St0a_woods_boss_update_turn_from_player): they
- * passed emulated addresses (PS1_A) where the native body of func_80031DCC takes VECTOR * positions, which crashed func_800310CC on the PC (m7-card-t9zi review r1); they now
- * pass host pointers. This test runs both on the PC build into the real func_80031DCC and the real func_800310CC, over synthetic records in ps1ram:
+ * passed emulated addresses (PS1_A) where the native body of func_80031DCC takes VECTOR * positions, which crashed Bearing_between_vec on the PC (m7-card-t9zi review r1); they now
+ * pass host pointers. This test runs both on the PC build into the real func_80031DCC and the real Bearing_between_vec, over synthetic records in ps1ram:
  *
  *   - St0a_woods_boss_step_pick_side_anim, sub-state byte +0xA = 0: the state becomes 1; the bearing from the record's position (+0x1C) to the player's (Player_work + 0x1C) is tested against the
  *     windows (base1 = (the signed halfword +0x56 + 0x400) & 0xFFF, width 0x400; base2 = the signed halfword D_800B5206 (Player_work + 0x56), width 0x800, which contains every
@@ -12,7 +12,7 @@
  *     inside -> flags &= ~0x80, outside -> flags |= 0x80 and the halfword +0x482 = (+0x482 + 0x800) & 0xFFF.
  *
  * The expectation is the C of the two functions over the case's bytes with the window arithmetic written independently (the modular distances in 64-bit arithmetic), the bearing t
- * taken from the production func_800310CC on the same records before the call. A recording double of func_800310CC (wraps.c, FUNCTEST_DOUBLES, the hook of func_80031DCC's own
+ * taken from the production Bearing_between_vec on the same records before the call. A recording double of Bearing_between_vec (wraps.c, FUNCTEST_DOUBLES, the hook of func_80031DCC's own
  * test) checks, for every call under test, that it was called exactly once (zero times on the skip path) with the pointers ps1ram + record + 0x1C and ps1ram + Player_work + 0x1C
  * (a wrong one is counted and not dereferenced, so the old PS1_A form is reported as a failure here and not as a crash), and forwards to the production body. The bytes of the record
  * region, the queue region and the write end are compared with the expected image after the call; the rest of RAM (every 16th case) and the scratchpad must be unchanged.
@@ -36,7 +36,7 @@
 
 void st0a__St0a_woods_boss_step_pick_side_anim(u8 *rec);
 s32 st0a__St0a_woods_boss_update_turn_from_player(u8 *rec);
-s32 __real_func_800310CC(VECTOR *a, VECTOR *b);
+s32 __real_Bearing_between_vec(VECTOR *a, VECTOR *b);
 extern s32 D_80092B64[12];
 
 #define O_REC 0x001F0000u
@@ -70,7 +70,7 @@ static void st16(u32 off, u32 v) {
     memcpy(ps1ram + off, &h, 2);
 }
 
-/* the recording double of func_800310CC */
+/* the recording double of Bearing_between_vec */
 static struct {
     int calls, bad_ptr;
     VECTOR *want_a, *want_b;
@@ -82,7 +82,7 @@ static s32 bearing_double(VECTOR *a, VECTOR *b) {
         rec.bad_ptr++;
         return 0; /* not dereferenced: a wrong pointer is a failure of the case, not a crash */
     }
-    return __real_func_800310CC(a, b);
+    return __real_Bearing_between_vec(a, b);
 }
 
 static int by_construction(s32 t, s32 base1, s32 w1, s32 base2, s32 w2) {
@@ -148,7 +148,7 @@ static void run_case(const char *tag, int which, s32 ax, s32 az, s32 bx, s32 bz,
         memcpy(scr_snap, g_scratch, PS1_SCRATCH_SIZE);
     }
 
-    t = __real_func_800310CC(pa, pb);
+    t = __real_Bearing_between_vec(pa, pb);
     base1 = which == 0 ? (s32)(((s32)(s16)f56 + 0x400) & 0xFFF) : (s32)(u16)f484;
     inside = by_construction(t, base1, 0x400, (s32)(s16)pl56, 0x800);
     skip = which == 1 && cond == 1;
@@ -245,7 +245,7 @@ void functest_st0a_St0a_woods_boss_step_pick_side_anim(void) {
     u32 n, k;
     int which, cond;
 
-    ft_hook_func_800310CC = bearing_double;
+    ft_hook_Bearing_between_vec = bearing_double;
     check_controls();
     memcpy(old_table, D_80092B64, sizeof(old_table));
     memset(D_80092B64, 0, sizeof(D_80092B64)); /* catan is 0 for every input: t is the hand value */
@@ -280,7 +280,7 @@ void functest_st0a_St0a_woods_boss_step_pick_side_anim(void) {
         memcpy(ps1ram + O_REC + 0x24, &az, 4);
         memcpy(ps1ram + O_PLFIX, &bx, 4);
         memcpy(ps1ram + O_PLFIX + 8, &bz, 4);
-        t = __real_func_800310CC((VECTOR *)(ps1ram + O_REC + 0x1C), (VECTOR *)(ps1ram + O_PLFIX));
+        t = __real_Bearing_between_vec((VECTOR *)(ps1ram + O_REC + 0x1C), (VECTOR *)(ps1ram + O_PLFIX));
         /* aim the first window's distance at 0x7FF, 0x800, 0x801 or a random one: d1 = (t - f56) & 0xFFF for St0a_woods_boss_step_pick_side_anim, (0x400 + t - f484) & 0xFFF for St0a_woods_boss_update_turn_from_player */
         target = r == 0 ? 0x7FF : r == 1 ? 0x800 : (n & 4) ? 0x801 : (s32)(rng() & 0xFFF);
         f56 = (s32)(s16)(((rng() & 0xF) << 12) | (u32)((t - target) & 0xFFF));
@@ -293,7 +293,7 @@ void functest_st0a_St0a_woods_boss_step_pick_side_anim(void) {
         FT_CHECK(seen[which][1] > 2000);
     }
     FT_CHECK(skipped > 100);
-    ft_hook_func_800310CC = NULL;
+    ft_hook_Bearing_between_vec = NULL;
     memcpy(D_80092B64, old_table, sizeof(old_table));
     printf("st0a_St0a_woods_boss_step_pick_side_anim: %d calls, %d failures (St0a_woods_boss_step_pick_side_anim outside/inside %d/%d, St0a_woods_boss_update_turn_from_player %d/%d, skipped %d)\n", calls, fails, seen[0][0], seen[0][1], seen[1][0], seen[1][1], skipped);
 }

@@ -473,7 +473,7 @@ They must not be confused with the floating kind-`0x1b` object at
 `(134,-74,-8964)`. A passive read of the westward probe finds both contact
 states still zero. `Stg_player_contact` requires distance <900 and the
 bearing window yaw+0x400 ±0x100 before installing `0x60302/0x60402`;
-with yaw 0 that window faces west (`func_800310CC`). No successful contact
+with yaw 0 that window faces west (`Bearing_between_vec`). No successful contact
 change, input-earned Springs, or complete conveyor crossing is demonstrated.
 The natural message/energy sequence in this failed probe briefly increases
 HP 11→19, then damage reduces it; this heal is not in the retained entry.

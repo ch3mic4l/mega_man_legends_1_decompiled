@@ -3,7 +3,7 @@
  * original asm, read instruction by instruction (Contact_push_out.s of the matching build's split); S is the scratchpad, o the object record, object_pos / cur / sav the three vectors of the caller:
  *
  *   - 0x60(sp) is the pass counter n, s6 the hit (both start 0), S+0xFF is cleared; flag 0: rot = {-lhu(o+0x54), -lhu(o+0x56), -lhu(o+0x58)} (halfwords), RotMatrix(rot, m),
- *     func_800301A8(m, sav, object_pos), func_800301A8(m, cur, object_pos);
+ *     Math_rotate_point_about_pivot(m, sav, object_pos), Math_rotate_point_about_pivot(m, cur, object_pos);
  *   - func_80030150(object_pos, S+0xE0), func_80030150(sav, S+0xC8), func_80030150(cur, S+0xC0); the 8 bytes at S+0xC0 are kept (the start point, loc); S+0x100..0x116 (twelve halfwords) are cleared;
  *   - a pass: S+0xD0 = S+0xC0 - S+0xC8, S+0xD4 = S+0xC4 - S+0xCC, S+0xD2 = S+0xC2 - S+0xCA (16-bit); the list is the table whose address is the word at **(o+0x88): ent = **(o+0x88); an entry
  *     whose word +8 is zero ends the list (also the first); each entry (0x10 bytes: halfwords x0 x1 z0 z1, word +8 the part list, word +0xC the part count): box = {S+0xE0 + x0, S+0xE0 + x1,
@@ -14,12 +14,12 @@
  *     repeats when the old n was below 8, else the result is 0x80000000 (nothing else is done, flag 0's final turn included);
  *   - without: dx = loc.x - S+0xC0, dz = loc.z - S+0xC4, dy = loc.y - S+0xC2 (signed halfwords); all zero: the result is 0; else the dominant axis (|dz| < |dx|: |dy| < |dx| ? x : y; else
  *     |dy| < |dz| ? z : y; positive x 1, negative 2, z 3 / 4, y 5 / 6) and for each axis that differs cur.x = (S+0xC0 -/+ 2) << 16 (moving back towards loc), cur.z from S+0xC4, cur.y from
- *     S+0xC2, and 0x100/0x200, 0x400/0x800, 0x1000/0x2000 into the result; flag 0: the rotation halfwords are negated again, RotMatrixYXZ(rot, m), func_800301A8(m, cur, object_pos).
+ *     S+0xC2, and 0x100/0x200, 0x400/0x800, 0x1000/0x2000 into the result; flag 0: the rotation halfwords are negated again, RotMatrixYXZ(rot, m), Math_rotate_point_about_pivot(m, cur, object_pos).
  *
- * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, func_800301A8 and Map_part_collide, the generic hook for func_80030150, the table D_8008AA24 filled with
+ * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, Math_rotate_point_about_pivot and Map_part_collide, the generic hook for func_80030150, the table D_8008AA24 filled with
  * eight recording box tests; test doubles of pc_functest only). A double logs its arguments (a vector as a role number, the box and matrix by role, a RAM or scratchpad pointer as its
  * offset), the halfwords of the box, the matrix, the scratchpad window 0xC0..0x117 and the three vectors at entry, then applies the case's scripted effect (the halfwords func_80030150 stores,
- * the vector func_800301A8 writes, the scratchpad corrections Map_part_collide stores) and returns the case's scripted value.
+ * the vector Math_rotate_point_about_pivot writes, the scratchpad corrections Map_part_collide stores) and returns the case's scripted value.
  *
  * Two expectations per case: `model()`, the asm in its order (the registers and labels of the listing) on the same start image, calling the same doubles, and for the literal rows the
  * expected call list, the final scratchpad and vectors as numbers worked out by hand. For every case the C and the model must give the same result, the same call log, the same
@@ -85,7 +85,7 @@ typedef struct {
     s32 object_pos[4], cur[4], sav[4];
     u16 h54, h56, h58;
     s16 sp30150[3][4]; /* what func_80030150 stores at S+0xC0, S+0xC8, S+0xE0 */
-    s32 ap[3][3];      /* the vector func_800301A8's first, second and third call store */
+    s32 ap[3][3];      /* the vector Math_rotate_point_about_pivot's first, second and third call store */
     s32 nent;
     Ent e[5];
     s32 bt[NSCR];
@@ -139,8 +139,8 @@ enum {
     F_STRAY, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
-    "none", "flag test inverted", "rotation not negated", "rotation x/y swapped", "only the first func_800301A8", "sav and cur applied in the other order",
-    "func_800301A8's translation is sav", "func_80030150(object_pos) skipped", "func_80030150 C8 / C0 swapped", "start point from S+0xC8", "S+0x10C not cleared", "motion sign reversed",
+    "none", "flag test inverted", "rotation not negated", "rotation x/y swapped", "only the first Math_rotate_point_about_pivot", "sav and cur applied in the other order",
+    "Math_rotate_point_about_pivot's translation is sav", "func_80030150(object_pos) skipped", "func_80030150 C8 / C0 swapped", "start point from S+0xC8", "S+0x10C not cleared", "motion sign reversed",
     "box x from S+0xE4", "table index from the low nibble", "box test gets the low byte of the type", "box test result ignored", "box test failure keeps the hit", "skip bit sense inverted",
     "no part is ever skipped", "box[5] from y0", "Map_part_collide gets res 0", "Map_part_collide gets the param", "S+0x10C not shifted to 0x112", "S+0x108 / 0x10A added to the other axis",
     "S+0xC0 not advanced", "pass limit 7", "pass limit 9", "limit result -1", "dx sign reversed", "tie goes to the other axis", "back-off sign reversed", "cur not shifted", "x bits swapped",
@@ -402,14 +402,14 @@ static BoxFn *const btf[8] = {bt0, bt1, bt2, bt3, bt4, bt5, bt6, bt7};
 static void install(void) {
     ft_hook_RotMatrix = d_rot;
     ft_hook_RotMatrixYXZ = d_roty;
-    ft_hook_func_800301A8 = d_apply;
+    ft_hook_Math_rotate_point_about_pivot = d_apply;
     ft_hook_Map_part_collide = d_bdc8;
     ft_gen_hook = gen;
 }
 static void uninstall(void) {
     ft_hook_RotMatrix = NULL;
     ft_hook_RotMatrixYXZ = NULL;
-    ft_hook_func_800301A8 = NULL;
+    ft_hook_Math_rotate_point_about_pivot = NULL;
     ft_hook_Map_part_collide = NULL;
     ft_gen_hook = NULL;
 }
@@ -447,12 +447,12 @@ static s32 model(const Case *cs) {
         }
         RotMatrix(&rot, &mm);
         if (flaw == F_APPLY_ORDER) {
-            func_800301A8(&mm, (VECTOR *)fp, (VECTOR *)a1save);
-            func_800301A8(&mm, (VECTOR *)s0v, (VECTOR *)a1save);
+            Math_rotate_point_about_pivot(&mm, (VECTOR *)fp, (VECTOR *)a1save);
+            Math_rotate_point_about_pivot(&mm, (VECTOR *)s0v, (VECTOR *)a1save);
         } else {
-            func_800301A8(&mm, (VECTOR *)s0v, flaw == F_APPLY_TRANS ? (VECTOR *)s0v : (VECTOR *)a1save);
+            Math_rotate_point_about_pivot(&mm, (VECTOR *)s0v, flaw == F_APPLY_TRANS ? (VECTOR *)s0v : (VECTOR *)a1save);
             if (flaw != F_APPLY_ONE) {
-                func_800301A8(&mm, (VECTOR *)fp, (VECTOR *)a1save);
+                Math_rotate_point_about_pivot(&mm, (VECTOR *)fp, (VECTOR *)a1save);
             }
         }
     }
@@ -776,7 +776,7 @@ L800530D0:
     } else {
         RotMatrixYXZ(&rot, &mm);
     }
-    func_800301A8(&mm, (VECTOR *)fp, (VECTOR *)a1save);
+    Math_rotate_point_about_pivot(&mm, (VECTOR *)fp, (VECTOR *)a1save);
     return s0r;
 }
 
@@ -1616,7 +1616,7 @@ void functest_Contact_push_out(void) {
     memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
     literal_rows();
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_RotMatrix == NULL && ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL && ft_hook_Map_part_collide == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_RotMatrix == NULL && ft_hook_RotMatrixYXZ == NULL && ft_hook_Math_rotate_point_about_pivot == NULL && ft_hook_Map_part_collide == NULL);
     printf("Contact_push_out: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_FLAG_INV; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

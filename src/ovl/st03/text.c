@@ -1654,7 +1654,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)(first_actor + 0x14), player->savedRot.y, 0x50); /* PS1-layout */
         D_8011CA84 = turn_delta;
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
-        func_8002FF34(player, 0x200, 0, 0);
+        Player_move_saved_position(player, 0x200, 0, 0);
         if (--controller->f0C >= 0) {
             break;
         }
@@ -1784,7 +1784,7 @@ void Stg_step_officer_scene(StgRec *record) {
         controller->f06++;
         player->f448 = 1;
     case 3:
-        func_8002FF34(player, 0x200, 0, 0);
+        Player_move_saved_position(player, 0x200, 0, 0);
         if (controller->f0C == 5) {
             func_8001F158();
             first_actor->f09 = 3;

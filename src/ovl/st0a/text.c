@@ -651,11 +651,11 @@ void func_801011B4(StgRec *r) {
     func_8001F070();
 }
 
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 
-/* Steps on f05. Case 0 calls func_8001EC0C and, once func_8001D878() is non-zero, func_8005D7C0 and func_8001F1DC, sets D_800BC7F0 and fA4 to the
+/* Steps on f05. Case 0 calls func_8001EC0C and, once func_8001D878() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
  * and when func_8001DE84() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
  * adds 1 to f04 at once; it then calls func_8001EC0C. Every call ends with func_8001F070. */
@@ -664,7 +664,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
-            func_8005D7C0();
+            Hud_rows_clear();
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801155B4);
             ((StgHdlRec *)r)->fA4 = PS1_A(D_801158BC);

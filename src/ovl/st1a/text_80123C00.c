@@ -47,7 +47,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         part->fB4 = 0x808080;
         part->f4C = 0x60;
         part->state++;
-        step->f4 = func_80030374(PS1_P(StgMotionArr, step->f34)->pos.values,
+        step->f4 = Math_horizontal_distance(PS1_P(StgMotionArr, step->f34)->pos.values,
                                 ((StgPosArr *)&((PL_WORK *)D_800B51B0)->pos)->values) /
                    (part->f4C + 0x10);
         func_8001A050(0x1DA, &part->pos);
