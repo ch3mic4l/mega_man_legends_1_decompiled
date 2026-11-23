@@ -8994,3 +8994,52 @@ entries. The lane report records the proposal and claim holds and the shared fam
 - Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
   master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
   rename was reverted.
+
+## m7-stgsingle19fix r1
+
+Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
+restored as a family; they go back to address names and become `(proposed)` rows in `docs/naming.md` for the family lanes:
+
+- st14 `80100784`, `8010098C`, `80100A54` (m7-stgsingle10 r1: st0e `801005A0`; m7-stgsingle15 r1: lane3, st0e counterparts).
+- st17 `80105EC8`, `80105F90`, `80106058`, `80106120`, `801062CC`, `801063D8` (m7-stgsingle13 r1 and m7-stgsingle15 r1:
+  lane6, the st0d/st0b/st0a row-step and drift-mode copies).
+- st17 `80109F28`, `80109FD4` (m7-stgsingle15 r1: lane3, st0b/st06 paired-script rows) and `8010BF20` (m7-stgsingle13 r1:
+  lane6, the Flutter handler and st06/st1a copies).
+- st19 `80114BDC` (m7-stgsingle5 r1 `145caf8a40`; st17 `80100828`, st0d `80109834`).
+- st15 `80100264`, `80100534`, `801007B8` (m7-stgsingle10 r1 and m7-stgsingle15 r1: the shared scene entry and the cue
+  callbacks of st16/st18/st1e/st04 and st19/st0b/st07).
+
+The form commits on them (formlint plain matches, the PS1-layout tag, the st14 `STG_SET_BYTE_QUAD` clear) stay. Seven names
+stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C014`, state 0 beside the named states 1 and 2),
+`St17_step_clip_00_actor` (`80108998`), `St17_init_timed_paired_script_actor` (`801078F0`), and the st19 group 0B clip rows
+`St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
+`801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
+has a focused functest, `st14_func_80100784`.
+
+## m7-stgpair6 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds for this pass: a rename only in a file no other lane ever claimed. Two
+historical rows are read by `tools/namepreflight.py` as covering all of `src/ovl/` (`match` m7-headers1; `swfix` m7-swfix).
+Their own scope is narrower: m7-headers1 claimed only the `src/ovl/*/text.c` renames that its new header names forced
+(`docs/claims.md:166`), and m7-swfix claimed `src/ovl/**` except `st00/` and `st05/` (`docs/claims.md:225`). The pass keeps
+the parser's broad reading as the conservative one, so no 2- or 3-copy family qualified and it changes no code (wording
+fixed in m7-stgpair6fix r1, review #2).
+Thirteen families (30 functions, 4,780 B one copy each, 11,380 B in all) became `(proposed)` rows in `docs/naming.md`,
+section "m7-stgpair6 r1". Five clusters:
+
+- The player-hold marker of st0c/st10/st11: its steps 0 and 1 (`Stg_hold_marker_init`, `Stg_hold_marker_wait_interact`),
+  beside the kept step 2 rows.
+- The st04/st10 watcher kind: init and frame update around `Stg_watch_player_fidget` (stgpair5).
+- The st0a/st0b/st0d spark-group class: slots 1 and 2.
+- The two-script model-row steps (st0d/st1a, two variants; st0e/st14, the s16 form).
+- The st00/st09 shootable object (init, frame update, take hit, die). The die state is the 512 B FAKEMATCH pair stgpair5 left.
+
+Same-unit pairs (st06 `801043FC`/`801052F0`, `80104084`/`80104E70`, `8010494C`/`80105840`: script steps of two scenes) were
+left: one name cannot serve two symbols in one overlay, and the bodies do not say which scene each serves.
+
+m7-stgpair6fix r1 (review of m7-stgpair6 r1): the three stgfn2 leftovers got a disposition. st03 `func_8010D3E4`, slot 0
+of `D_80117110` (first call: state 1, animation 0; then nothing), is proposed as `St03_step_idle`. st13 and st14
+`func_8010D9F8` keep their address names: each is the tail of a different parent (`Stg_chase_player_timed`,
+`St14_spawn_crossing_fx`), not a function. The review's notes on the call sites (one call each, two cursors per call), the
+spark reset (bytes 4-7), the spark switch (groups 0-5 only), the live-bit guard and the hit branch were corrected in
+`docs/naming.md`.
