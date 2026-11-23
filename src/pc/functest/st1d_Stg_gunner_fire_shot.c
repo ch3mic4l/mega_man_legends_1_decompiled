@@ -2,11 +2,14 @@
 /* Test of st1d `Stg_gunner_fire_shot` (src/ovl/st1d/text_8010A570.c, MATCHING; PC symbol st1d__Stg_gunner_fire_shot), written
  * for m7-mainname15fix r1: it drives the path of the shot's kind byte +0xF (local `v`, retyped s8 -> s32 in c6a119e433):
  *   - func_80031518 (the double) gives no record: nothing is written, no sound;
- *   - else the record gets kind 3, +2 = 1, +4 = 0; mode bit 2 clear: func_8001A050(0x1BE, record + 0x14) and +0xF = 0x10, then the
- *     position is f180[0] and the aim goes through Effect_set_velocity_toward_point (no Math_aim_at_target_with_lead call);
- *     mode bit 2 set: no sound, +0xF = 9, the position is f180[1] and Math_aim_at_target_with_lead(record, player, 0x14, 0, 0xFF).
+ *   - else the record gets kind 3, +2 = 1, +4 = 0; mode mask 0x02 clear: func_8001A050(0x1BE, &rec->pos) (the gunner's own
+ *     position) and +0xF = 0x10, then the position is f180[0] and the aim goes through Effect_set_velocity_toward_point (no
+ *     Math_aim_at_target_with_lead call); mask 0x02 set: no sound, +0xF = 9, the position is f180[1] and
+ *     Math_aim_at_target_with_lead(record, player, 0x14, 0, 0xFF).
  *   - the 16.16 position at +0x1C is the position << 16 in both arms (func_8002FFC4 is a no-op double here).
- * Every mode low byte (0, 1, other) and the f03 low nibble 0..3 are crossed with both bit-2 values. */
+ * Nine sampled modes reach the three low-byte categories and both outcomes of mask 0x02, not every combination: low byte 0
+ * (0, 0x100) and 1 (1) only with the mask clear, other low bytes with it clear (4) and set (2, 3, 6, 0x102, -1). Each mode runs
+ * with the f03 low nibble 0..3 and with and without a record. Not every low byte is enumerated. */
 #include "functest.h"
 #include "runtime.h"
 #include "wraps.h"
