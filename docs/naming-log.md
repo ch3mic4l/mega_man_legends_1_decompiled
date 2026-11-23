@@ -8993,6 +8993,9 @@ naming pass renames only functions in files no other lane has ever claimed; a fa
   `src/ovl/st19/text_801106C4.c` and declared in **both** `src/ovl/st19/text_80112D00.c` (lines 347-362) and
   `src/ovl/st19/text_801141F4.c` (lines 346-361): a later rename covers all three files. Owners: `text_80112D00.c` farmhits (lane1)
   m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
+- **Skipped-file owners** (addendum, m7-stgsingle24 r1; claims lines at its BASE d19aff71c2): `text_801106C4.c` lane3 m7-retry8b
+  (`docs/claims.md:536`) and lane6 m7-padb3 (:690); `text_80112D00.c` farmhits (lane1) m7-stgsingle1 (:1068, :1172, released) and swfix
+  m7-retry9c (:518); `text_801141F4.c` lane4 only (:1081, :1086, :1177, :1810-1811); `src/pc/functest/wraps.c` not touched, not deferred.
 - **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
 - **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
 ## m7-stgsingle15 r1
