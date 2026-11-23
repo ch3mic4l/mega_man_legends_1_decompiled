@@ -1537,7 +1537,7 @@ void Stg_step_cardon_flagged_colour_pulse(StgRec *rec) {
 }
 
 /* When Sce_flag_test(halfword at +0x34) == 0: f09 = 0, state = 0, f0B = 0. */
-void func_8010BF34(StgRec *rec) {
+void St0e_reset_when_flag_clear(StgRec *rec) {
     if (Sce_flag_test(*(u16 *)&rec->f34) == 0) {
         rec->f09 = 0;
         rec->state = 0;
@@ -2910,7 +2910,7 @@ s32 func_8010ECB0(void *obj, void *ent) {
 }
 
 /* Returns 0 when Sce_flag_test of 0x604, 0x605 and 0x606 are all nonzero, else 1. */
-s32 func_8010ED14(StgRec *rec) {
+s32 St0e_trigger_unless_flags_604_to_606(StgRec *rec) {
     if (Sce_flag_test(0x604U) != 0) {
         if (Sce_flag_test(0x605U) != 0) {
             if (Sce_flag_test(0x606U) != 0) {

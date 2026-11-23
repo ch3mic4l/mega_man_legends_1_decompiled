@@ -619,7 +619,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
 }
 
 /* When D_800B5334 is the address of arg0, D_800B5334 = 0. Then func_80031824(arg0). */
-void func_80102518(StgRec *h, s32 unused1, s32 unused2) {
+void St0e_free_actor_drop_selection(StgRec *h, s32 unused1, s32 unused2) {
     if (D_800B5334 == PS1_A((u8 *)h)) {
         D_800B5334 = 0;
     }
@@ -2077,14 +2077,14 @@ void St0e_step_child_rise_to_ceiling(StgRec *rec) {
     }
 }
 
-/* f376 decrements; at 0: func_80105738(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
+/* f376 decrements; at 0: St0e_enter_rising_mode(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
 void St0e_step_child_turn_countdown(StgRec *rec) {
     u32 remaining;
 
     remaining = rec->f376 - 1;
     rec->f376 = remaining;
     if (!(remaining & 0xFFFF)) {
-        func_80105738(rec);
+        St0e_enter_rising_mode(rec);
         return;
     }
     rec->f56 = (rec->f56 + 0x20) & 0xFFF;
@@ -2223,7 +2223,7 @@ void func_8010571C(StgRec *rec) {
 }
 
 /* f44 = f374; fAC = 1; f46 = -0xF0; f378 = 0x3C; f4E = 0; f09 = 2; state = 0. */
-void func_80105738(StgRec *rec) {
+void St0e_enter_rising_mode(StgRec *rec) {
     u32 t = rec->f374;
     rec->fAC = 1;
     rec->f46 = -0xF0;
@@ -2253,7 +2253,7 @@ void func_80105798(StgRec *rec) {
 }
 
 /* D_80110504 decrements; func_80031824(record_bytes). */
-void func_801057C4(StgRec *h) {
+void St0e_free_spawned_child_actor(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     D_80110504--;
     func_80031824(record_bytes);
