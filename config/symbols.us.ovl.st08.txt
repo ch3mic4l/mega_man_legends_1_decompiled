@@ -193,3 +193,4 @@ Stg_track_actor_tilt_to_ground = 0x8010A418; // type:func
 Stg_track_actor_move = 0x80109B7C; // type:func
 Stg_track_actor_select_cell = 0x80109B44; // type:func
 Stg_step_tilt_and_vertical_speed = 0x80107264; // type:func
+Stg_route_actor_hit_on_contact = 0x8010B774; // type:func

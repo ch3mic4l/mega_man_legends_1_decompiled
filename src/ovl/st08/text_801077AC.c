@@ -2106,9 +2106,9 @@ void Stg_route_aim_point(StgRec *r) {
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = dist;
 }
 
-void func_8010B774(StgMove *arg0);
+void Stg_route_actor_hit_on_contact(StgMove *arg0);
 s32 func_8001A050(s32 id, StgPos *pos);
-/* Per-frame: f44 steps by f4C until it equals the halfword at +0xEA; func_8002FEA4(rec, f44, 0, 0), func_8010B774(rec). +0xE0 takes the old +0xDC and +0xDC the new func_800302E4 distance from pos to waypoint D_80114034[byte +0xEC] (8-byte entries). When the distance has grown (+0xE0 < +0xDC) the waypoint index advances: at 0xD it sets f09 = 3, f4C = 0x200, calls func_8001A050(0x180, &pos) and returns; otherwise f09 = 2, +0xE4 = bearing to the new waypoint (& 0xFFF), +0xE6 = |f56 - +0xE4| & 0xFFF folded to 0x1000 - x when it is 0x800 or more, and +0xE8 = +0xE6 / 2.
+/* Per-frame: f44 steps by f4C until it equals the halfword at +0xEA; func_8002FEA4(rec, f44, 0, 0), Stg_route_actor_hit_on_contact(rec). +0xE0 takes the old +0xDC and +0xDC the new func_800302E4 distance from pos to waypoint D_80114034[byte +0xEC] (8-byte entries). When the distance has grown (+0xE0 < +0xDC) the waypoint index advances: at 0xD it sets f09 = 3, f4C = 0x200, calls func_8001A050(0x180, &pos) and returns; otherwise f09 = 2, +0xE4 = bearing to the new waypoint (& 0xFFF), +0xE6 = |f56 - +0xE4| & 0xFFF folded to 0x1000 - x when it is 0x800 or more, and +0xE8 = +0xE6 / 2.
  * Slot 1 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
     s32 new_bearing;
@@ -2124,7 +2124,7 @@ void Stg_route_walk_to_point(StgRec *r) {
         r->f44 = (s16) (move + (u16) r->f4C);
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, 0, 0);
-    func_8010B774((StgMove *) r);
+    Stg_route_actor_hit_on_contact((StgMove *) r);
     cur_pos = (u8 *)r + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */;
     dist = func_800302E4(cur_pos, D_80114034 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
@@ -2167,7 +2167,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, func_8010B774 and the new heading from func_80031198 against route point D_80114034[point]. */
+ * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_80114034[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St08Route *route = (St08Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff = rec->f56 - route->heading;
@@ -2206,7 +2206,7 @@ snap:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_8010B774((StgMove *)rec);
+    Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + route->point * 8)) & 0xFFF;
 }
 #else

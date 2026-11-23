@@ -1107,22 +1107,22 @@ FTG_D(FTG_ST03_AB0, st03__func_80103AB0, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST03_BA0, st03__func_80103BA0, (void), (), 0, 0, 0)
 /* st03's Stg_route_point_event and func_80111A50 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST03_1524, st03__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST03_1A50, st03__func_80111A50, (StgMove * a), (a), a, 0, 0)
+FTG_D(FTG_ST03_1A50, st03__Stg_route_actor_hit_on_contact, (StgMove * a), (a), a, 0, 0)
 /* st12's Stg_route_point_event and func_801075FC (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st12_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST12_70D0, st12__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST12_75FC, st12__func_801075FC, (StgMove * a), (a), a, 0, 0)
+FTG_D(FTG_ST12_75FC, st12__Stg_route_actor_hit_on_contact, (StgMove * a), (a), a, 0, 0)
 /* st1b's Stg_route_point_event and func_8010AA54 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st1b_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST1B_A528, st1b__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST1B_AA54, st1b__func_8010AA54, (StgMove * a), (a), a, 0, 0)
+FTG_D(FTG_ST1B_AA54, st1b__Stg_route_actor_hit_on_contact, (StgMove * a), (a), a, 0, 0)
 /* st05's Stg_route_point_event and func_80123F4C (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st05_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST05_3A20, st05__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST05_3F4C, st05__func_80123F4C, (StgMove * a), (a), a, 0, 0)
+FTG_D(FTG_ST05_3F4C, st05__Stg_route_actor_hit_on_contact, (StgMove * a), (a), a, 0, 0)
 /* st08's Stg_route_point_event and func_8010B774 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st08_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST08_B248, st08__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
+FTG_D(FTG_ST08_B774, st08__Stg_route_actor_hit_on_contact, (StgMove * a), (a), a, 0, 0)
 /* st19's Stg_route_point_event and func_8010BD20 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST19_B7F4, st19__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_BD20, st19__Stg_route_actor_hit_on_contact, (StgMove * a), (a), a, 0, 0)
 /* st19's func_80114FC4 and Stg_select_script_pair (C, called by St19_setup_stage_entry and St19_step_phase_02_stage_request in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c) */
 FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_1C08, st19__Stg_select_script_pair, (s32 a), (a), a, 0, 0)
@@ -2261,11 +2261,11 @@ void st0c__Stg_route_point_event(StgRec *rec) {
         ft_gen_hook(FTG_ST0C_9B1C, FTG_ARG(rec), 0, 0);
     else __real_st0c__Stg_route_point_event(rec);
 }
-void __real_st0c__func_8010A048(StgRec *rec);
-void st0c__func_8010A048(StgRec *rec) {
+void __real_st0c__Stg_route_actor_hit_on_contact(StgRec *rec);
+void st0c__Stg_route_actor_hit_on_contact(StgRec *rec) {
     if (ft_st0c_walker_wrap && ft_gen_hook)
         ft_gen_hook(FTG_ST0C_A048, FTG_ARG(rec), 0, 0);
-    else __real_st0c__func_8010A048(rec);
+    else __real_st0c__Stg_route_actor_hit_on_contact(rec);
 }
 
 /* The actor-tick fixture records damage-helper entry independently per copy. */
