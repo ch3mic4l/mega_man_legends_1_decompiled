@@ -37,3 +37,4 @@ St16_cue_request_0A_and_switch_actor_flags = 0x80100A08; // type:func
 Stg_area_row_handler_run = 0x80100280; // type:func
 Stg_step_first_flight_scene_transition = 0x801006A8; // type:func
 St16_start_camera_script_and_spawn_3_records = 0x801005E4; // type:func
+St16_start_animation_1_then_unpack_pose = 0x801011B4; // type:func
