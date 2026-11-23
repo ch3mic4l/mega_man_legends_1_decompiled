@@ -89,7 +89,7 @@ void func_80106418(u8 *arg0);
 void func_80108B04(StgRec *arg0);
 void func_80109AEC(u8 *arg0);
 void func_80109F60(StgRec *arg0);
-void func_8010A5C4(StgRec *arg0);
+void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
 void func_8010A74C(StgRec *arg0);
 void func_8010A830(StgRec *arg0);
@@ -1210,7 +1210,7 @@ STATIC_ASSERT(STG_OFF(St14Area4E0, hit_locked) == 0x90, area4e0_hit_locked);
 STATIC_ASSERT(STG_OFF(St14Area4E0, warning_played) == 0x92, area4e0_warning_played);
 STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
 
-/* Kind 0x17 on the 0x5A4-byte pool (func_80017094, scratchpad +0x5C).
+/* Kind 0x17 on the 0x5A4-byte pool (Actor_step_pool_40, scratchpad +0x5C).
  * D_80114634[0x17] selects D_801144F0, whose handler dispatches through D_80115DB0.
  * The work area begins at +0x4E0 and includes the gate word at +0x574. */
 typedef struct {
@@ -1888,7 +1888,7 @@ void Stg_throwable_launch(StgRec *rec) {
 }
 
 void Stg_integrate_clamped_velocity(StgRec *arg0);
-void func_801108A0(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 
 /* Launches the object along the player's heading or releases it in
  * response to contact flags. While active, saves the position, steps
@@ -1913,7 +1913,7 @@ void Stg_throwable_fly(StgRec *rec) {
             {
                 u8 *fx = func_80031618();
                 if (fx != NULL) {
-                    func_801108A0(rec, (StgFx *)fx);
+                    Stg_throwable_set_break_fx(rec, (StgFx *)fx);
                 }
             }
             rec->f00 = 0;
@@ -1925,7 +1925,7 @@ void Stg_throwable_fly(StgRec *rec) {
         {
             u8 *fx = func_80031618();
             if (fx != NULL) {
-                func_801108A0(rec, (StgFx *)fx);
+                Stg_throwable_set_break_fx(rec, (StgFx *)fx);
             }
         }
         rec->f00 = 0;
@@ -1939,7 +1939,7 @@ void Stg_throwable_fly(StgRec *rec) {
             {
                 u8 *fx = func_80031618();
                 if (fx != NULL) {
-                    func_801108A0(rec, (StgFx *)fx);
+                    Stg_throwable_set_break_fx(rec, (StgFx *)fx);
                 }
             }
             rec->f00 = 0;
@@ -1983,7 +1983,7 @@ void Stg_throwable_fly(StgRec *rec) {
  * 0x2C808080, pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z. The bytes at
  * +0x96 and +0x97 = D_80115E48 and D_80115E4A when f03 has mask 0x80, else D_80115E30 and
  * D_80115E32, indexed by (s8)f0F * 2. The halfword at +0x98 = 0x20. fx = func_80031618(), and when
- * it is not NULL func_801108A0(rec, fx). Then f00 = 0 and func_800318D8(rec).
+ * it is not NULL Stg_throwable_set_break_fx(rec, fx). Then f00 = 0 and func_800318D8(rec).
  * Slot 2 of the throwable's handler row D_80115E60: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     s32 x;
@@ -2015,7 +2015,7 @@ void Stg_throwable_break(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = func_80031618();
     if (fx != NULL) {
-        func_801108A0(rec, (StgFx *)fx);
+        Stg_throwable_set_break_fx(rec, (StgFx *)fx);
     }
     rec->f00 = 0;
     func_800318D8((u8 *)rec);
@@ -2048,7 +2048,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_801108A0(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -2058,7 +2058,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
         rec->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_801108A0(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -2101,7 +2101,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_801108A0(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -2248,7 +2248,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 }
 
 /* fx: kind = 5, f2 = 0x80, f3 = 0x42 when rec state == 0, else 2, f38 = rec pos. */
-void func_801108A0(StgRec *rec, StgFx *effect) {
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *effect) {
     effect->kind = 5;
     effect->f2 = 0x80;
     if (rec->state == 0) {
@@ -2566,13 +2566,13 @@ void Stg_enemy_shot_release(StgRec *rec) {
 }
 
 /* Returns func_8003648C(record_bytes + 0xCC, record_bytes) != 0. */
-s32 func_801112E8(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_nonzero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
 /* Returns func_8003648C(record_bytes + 0xCC, record_bytes) == 0. */
-s32 func_8011130C(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
@@ -2581,8 +2581,8 @@ extern u8 D_80115E90[];
 void func_80036478(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08.
- * The same function as st03 func_80112348 (identical asm, F303). */
-void func_80111330(StgRec *rec) {
+ * The same function as st03 Stg_hoverer_init (identical asm, F303). */
+void Stg_hoverer_init(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
 
@@ -2612,7 +2612,7 @@ void func_80111330(StgRec *rec) {
     rec->f08++;
 }
 
-s32 func_801112E8(u8 *arg0);
+s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
@@ -2623,7 +2623,7 @@ void Stg_hoverer_idle(StgRec *r) {
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
-    if (func_801112E8((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
         r->f46 = 0;
         r->f66 = r->f56;
@@ -2670,7 +2670,7 @@ void func_801115E0(StgRec *rec) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_8011130C((u8 *)rec) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)rec) != 0) {
         rec->f09 = 0;
     }
     rec->fDC += 0x22;
@@ -2731,8 +2731,8 @@ void func_801115E0(StgRec *rec) {
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
- * The same function as st03's func_801128FC (identical asm: tools/families.py). */
-void func_801118E4(StgRec *r) {
+ * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
+void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
     s32 timer;
 

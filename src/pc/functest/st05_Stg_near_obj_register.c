@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and flag values derived by hand from the asm. */
 /* Regression test of the MATCHING `st05:Stg_near_obj_register` (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_near_obj_register) through the REAL
- * `func_8003430C` (src/main/nearobj_table.c; no double). The overlay function builds the first source on its stack (three signed halfwords: twice the record's position at +0x14
+ * `Nearobj_append_pair` (src/main/nearobj_table.c; no double). The overlay function builds the first source on its stack (three signed halfwords: twice the record's position at +0x14
  * minus its copy at +0x2C) and the helper copies EIGHT bytes from it (`*(NearSrc8 *)r = *(NearSrc8 *)a`): the stack array has a fourth halfword for that copy (PS1_RESIDUE zeroes
  * it on the host), so `make pc-san-test` (ASan) reports no stack over-read; with a three-halfword array it did. The table entry's halfword at +6 is overwritten by the flags store, so
  * the fourth halfword never reaches the table.

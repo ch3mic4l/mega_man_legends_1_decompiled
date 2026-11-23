@@ -77,7 +77,7 @@ void func_8010055C(void) {
     D_800B5320[0] = 0;
 }
 
-void func_80100780(void);
+void Stg_entry_finish_tracking_and_flags(void);
 extern u32 D_80116820[], D_80116970[], D_80116A88[], D_80116B90[];
 extern u8 D_80116A98[], D_80116B38[];
 extern s8 D_800B55FE[];
@@ -86,7 +86,7 @@ extern s8 D_800C356D[];
 /* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
  * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0)
- * and the controller's next step func_80100780 follow. */
+ * and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 void Stg_entry_setup(void) {
     s32 w;
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
@@ -129,12 +129,12 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80116B38[D_80116B90[entry] * 8], &D_80116A98[entry * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100780();
+    Stg_entry_finish_tracking_and_flags();
 }
 
 /* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_801171D0, &D_801171D8[D_800C1B62[0]]), then
  * D_800989FC = 0. */
-void func_80100780(void) {
+void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_801171D0, (u8 *)&D_801171D8[D_800C1B62[0]]);
     D_800989FC = 0;
@@ -245,20 +245,20 @@ void func_80100A84(StgRec *obj) {
     }
 }
 
-void func_8001E20C(s32 arg0);
+void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 
-/* When f04 is 0: func_8001DF10(&D_80117198), func_8001E20C(0xA), func_8001E20C(0xB), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(&D_80117198), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
 void func_80100AD0(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DF10(&D_80117198);
-        func_8001E20C(0xA);
-        func_8001E20C(0xB);
+        Scene_release_spawned_actor(0xA);
+        Scene_release_spawned_actor(0xB);
         r->f04 = 0xFF;
     }
 }
 
-void func_8001E068(void);
+void Scene_release_spawned_actors(void);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 extern u8 D_80098788[];
 
@@ -270,7 +270,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         if (Sce_flag_test(0x52) != 0) {
             scene->f04 = 0xFF;
         } else if (Sce_flag_test(0x34) != 0) {
-            func_8001E068();
+            Scene_release_spawned_actors();
             func_8001E460(0, 1, 0);
             scene->f04++;
         }
@@ -325,7 +325,6 @@ void func_80100CD0(StgRec *r) {
 }
 
 void func_8001DF10(void *);
-void func_8001E20C(s32);
 
 /* Sets up D_80117198 and releases the tracked actor slots selected by scene flag 0x52.
  * Sets f04 to 0xFF after the one-shot release. */
@@ -335,18 +334,18 @@ void St19_release_scene_actors_by_flag_52(StgRec *scene) {
     if (scene->f04 == 0) {
         func_8001DF10(D_80117198);
         if (Sce_flag_test(0x52) != 0) {
-            func_8001E20C(0);
-            func_8001E20C(1);
-            func_8001E20C(6);
-            func_8001E20C(7);
-            func_8001E20C(8);
+            Scene_release_spawned_actor(0);
+            Scene_release_spawned_actor(1);
+            Scene_release_spawned_actor(6);
+            Scene_release_spawned_actor(7);
+            Scene_release_spawned_actor(8);
             lastSlot = 9;
         } else {
-            func_8001E20C(0xA);
-            func_8001E20C(0xB);
+            Scene_release_spawned_actor(0xA);
+            Scene_release_spawned_actor(0xB);
             lastSlot = 6;
         }
-        func_8001E20C(lastSlot);
+        Scene_release_spawned_actor(lastSlot);
         scene->f04 = 0xFF;
     }
 }

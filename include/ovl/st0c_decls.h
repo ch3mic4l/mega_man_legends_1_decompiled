@@ -167,7 +167,7 @@ extern u8 D_8010D7A8[];
 extern u8 D_8010D7AC[];
 extern u8 D_8010D7B8[];
 extern u32 D_8010D7D0[];
-/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with func_8003430C. The first position is the record's own (+0x14) doubled
+/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
@@ -227,7 +227,7 @@ s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80100BB0(void);
-void func_80100DE8(void);
+void Stg_entry_finish_tracking_and_flags(void);
 void Stg_area_handler_run(void);
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *arg0);
 void func_80100F58(StgRec *arg0);
@@ -332,13 +332,13 @@ s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_npc_rise_away_init(StgRec *arg0);
 void Stg_npc_rise_away_step(StgRec *r);
-void func_801063C8(ObjHdr *h);
+void Stg_turning_actor_run(ObjHdr *h);
 void func_801068D8(u8 *arg0);
 void Stg_turning_actor_wait(StgRec *arg0);
 void Stg_shooter_run(ObjHdr *h);
 void Stg_shooter_step(StgRec *arg0);
 void func_80107E64(StgRec *arg0);
-void func_80108740(StgRec *arg0, s16 arg1, s16 arg2);
+void Stg_retarget_angle_away(StgRec *arg0, s16 arg1, s16 arg2);
 void Stg_leash_obj_run(ObjHdr *arg0);
 void Stg_leash_obj_init(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -348,8 +348,8 @@ void Stg_leash_obj_hover(StgRec *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_step(StgRec *arg0);
-void func_80109174(StgRec *arg0, StgFx *arg1);
-void func_801091B4(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 void func_801091E4(ObjHdr *arg0);
 void Stg_route_actor_run(StgFx *arg0);
 void Stg_route_actor_init(StgRec *arg0);

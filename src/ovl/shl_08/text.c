@@ -186,14 +186,14 @@ void Shl08_update_homing_shot(StgRec *rec) {
     Shl08_draw_trail(rec);
 }
 
-/* Registers the record in the near-object table (func_8003430C): the first position is the record's +0x14, the second a stack copy of the
+/* Registers the record in the near-object table (Nearobj_append_pair): the first position is the record's +0x14, the second a stack copy of the
  * three halfwords at +0x2C, both with extent 0x30; the flag is 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is; the other
  * arguments are 0x200, the byte +1, the area +0xC4, the player's table value (func_800375D4, slot 8) | 0x88000000, 0 and 0x80. */
 /* Registers current and previous shot positions with extent 0x30.
  * The player's slot-8 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at initialization and after each live flight step. */
 void Shl08_register_collision(StgRec *rec) {
-    s16 previous_pos[4]; /* func_8003430C copies 8 bytes from its third argument: the fourth halfword is never written (stack residue on the PS1) */
+    s16 previous_pos[4]; /* Nearobj_append_pair copies 8 bytes from its third argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 contact_value;
 
     PS1_RESIDUE(previous_pos[3]);
@@ -201,10 +201,10 @@ void Shl08_register_collision(StgRec *rec) {
     previous_pos[0] = *(u16 *)((u8 *)rec + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     previous_pos[1] = *(u16 *)((u8 *)rec + 0x2E); /* PS1-layout */
     previous_pos[2] = *(u16 *)((u8 *)rec + 0x30); /* PS1-layout */
-    if (rec->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a local `s32 flag`, assigned from `rec->f0C` just before it, changes 21 listing lines and shrinks the function from 212 to 180 bytes) */
-        func_8003430C((u8 *)rec + 0x14 /* PS1-layout */, 0x30, (u8 *)previous_pos, 0x30, 0x200, 0x6000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
+    if (rec->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a local `s32 flag`, assigned from `rec->f0C` just before it, changes 21 listing lines and shrinks the function from 212 to 180 bytes) */
+        Nearobj_append_pair((u8 *)rec + 0x14 /* PS1-layout */, 0x30, (u8 *)previous_pos, 0x30, 0x200, 0x6000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)rec + 0x14 /* PS1-layout */, 0x30, (u8 *)previous_pos, 0x30, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rec + 0x14 /* PS1-layout */, 0x30, (u8 *)previous_pos, 0x30, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     }
 }
 

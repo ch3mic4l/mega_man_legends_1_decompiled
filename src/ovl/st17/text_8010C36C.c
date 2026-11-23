@@ -44,16 +44,16 @@ extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
 void func_80102FD8(ObjHdr *arg0);
-void func_801052F8(StgRec *arg0);
+void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
-void func_801054D0(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
-void func_80105D04(ObjHdr *arg0);
+void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
@@ -2186,7 +2186,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     func_80110434(obj);
     PS1_FN(StgFn, D_8011C0C0[D_8011BFA8[obj->f03 * 0x2C]])(obj);
 }
-void func_801105F8(u8 *);
+void Stg_homing_shot_draw_quads(u8 *);
 void func_801104DC(StgRec *);
 extern u8 D_8011BF92[];
 extern u8 D_8011BF94[];
@@ -2273,7 +2273,7 @@ done:
         return;
     }
     func_80110434(proj);
-    func_801105F8((u8 *)proj);
+    Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_8011C0C8[D_8011BFA8[proj->f03 * 0x2C]])(proj);
 }
 
@@ -2281,12 +2281,12 @@ done:
 void func_8011033C(StgRec *unused_0) {}
 
 /* Calls func_8001A050(0x144, &pos). */
-void func_80110344(StgRec *obj) {
+void Stg_play_sound_144_at_pos(StgRec *obj) {
     func_8001A050(0x144, &obj->pos);
 }
 
 /* Sets f0C = 0xA and calls func_8001A050(0x141, &pos). */
-void func_80110368(StgRec *obj) {
+void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     obj->f0C = 0xA;
     func_8001A050(0x141, &obj->pos);
 }
@@ -2372,7 +2372,7 @@ typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St17QuadRec; 
 PS1_LAYOUT(St17QuadRec, 0xF4);
 /* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
  * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). */
-void func_801105F8(u8 *rec) {
+void Stg_homing_shot_draw_quads(u8 *rec) {
     u32 *packet;
     St17QuadRec *obj = (St17QuadRec *)rec;
     s32 count;
@@ -2540,11 +2540,11 @@ void Stg_sprite_drop_step(StgRec *r) {
     }
 }
 
-void func_80110C0C(StgRec *arg0, StgFx *arg1);
-void func_80110C4C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 
-/* Allocates a record with func_80031618; when it is non-NULL calls func_80110C0C(rec, fx) if the
- * mask 0x01 of f0F is set, else func_80110C4C(rec, fx). Sets f00 = 0 in every case, then calls
+/* Allocates a record with func_80031618; when it is non-NULL calls Stg_sprite_drop_set_end_fx_kind7(rec, fx) if the
+ * mask 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). Sets f00 = 0 in every case, then calls
  * func_800318D8 on the record.
  * Slot 2 of the sprite drop's state table (by f08) D_8011C104. */
 void Stg_sprite_drop_end(StgRec *obj) {
@@ -2554,10 +2554,10 @@ void Stg_sprite_drop_end(StgRec *obj) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (obj->f0F & 1) {
-            func_80110C0C(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind7(obj, fx);
             obj->f00 = 0;
         } else {
-            func_80110C4C(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind3(obj, fx);
             obj->f00 = 0;
         }
     } else {
@@ -2567,7 +2567,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
 }
 
 /* Sets fx's kind = 7, f2 = 0x80, f3 = 0x42 and f38 = obj's pos. */
-void func_80110C0C(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
     fx->kind = 7;
     fx->f2 = 0x80;
     fx->f3 = 0x42;
@@ -2575,7 +2575,7 @@ void func_80110C0C(StgRec *obj, StgFx *fx) {
 }
 
 /* Sets fx's kind = 3, f2 = 0x83, f3 = 0, f1C = obj's pos.x, f1E = -1 and f20 = obj's pos.z. */
-void func_80110C4C(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->kind = 3;
     fx->f2 = 0x83;
     fx->f3 = 0;
@@ -3552,13 +3552,13 @@ void Stg_update_aimed_shot(StgRec *r) {
 }
 
 extern s8 D_800B5321;
-/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with func_8003430C. The first position is the record's own (+0x14) doubled
+/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 void Stg_near_obj_register(StgRec *obj) {
-    s16 rel_pos[4]; /* func_8003430C copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
+    s16 rel_pos[4]; /* Nearobj_append_pair copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
@@ -3570,11 +3570,11 @@ void Stg_near_obj_register(StgRec *obj) {
         player_val = 0x1000;
     }
     if (obj->f03 & 0x40) {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4, 0x08000005, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
     } else if (obj->f0C != 0) {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     }
 }
 

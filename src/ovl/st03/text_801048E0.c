@@ -48,20 +48,20 @@ typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
-void func_80100F10(TitleCtl *h);
+void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
-void func_80101114(TitleCtl *h);
+void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
-void func_801011AC(TitleCtl *h);
+void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void func_801011F0(TitleCtl *h);
 void func_80101234(TitleCtl *h);
 void func_80101278(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
 void func_801012C4(TitleCtl *h);
-void func_80101308(TitleCtl *h);
-void func_8010134C(TitleCtl *h);
-void func_80101390(TitleCtl *h);
+void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
+void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
+void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
 void func_801013D4(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
@@ -850,7 +850,7 @@ void Stg_move_straight_timed(StgRec *rec) {
     }
 }
 
-s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
+s32 Bearing_in_windows_vec(VECTOR *, s32, s32, VECTOR *, s32, s32);
 /* Chase step of a ground enemy: wind up (state 0), then turn toward the player and walk at it (state 1). It switches to its
  * attack action (f09 = 6 or 7 by f0C) when it faces the player within 0x10 and is close enough, to action 5 when the
  * player is within the 0x800 / 0x400 reach test, and to action 0xC (back to its old position) when the ground rises more than 0x10.
@@ -882,7 +882,7 @@ void Stg_actor_chase_player(StgRec *rec) {
             tail->flags |= 1;
             return;
         }
-        if (func_80031E60((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400) != 0) {
             rec->f66 = 0x80;
             rec->f09 = 5;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

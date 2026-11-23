@@ -18,7 +18,7 @@ to a 32-damage hit. A return sets `f09 = 1`, clears the halfword at `0xA`
 and accumulation, and faces opposite the owner.
 
 `src/main/nearobj_table.c:func_800341BC` stores its seventh argument `g`
-in `D_800A32E0`; `func_8003430C` is the swept two-position variant.
+in `D_800A32E0`; `Nearobj_append_pair` is the swept two-position variant.
 Outgoing attack words must be read at the producer. A reciprocal enemy
 contact word observed on a shot or carrier does not identify the buster's
 outgoing word. Passive queue captures identify

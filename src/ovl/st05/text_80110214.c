@@ -188,7 +188,7 @@ void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
@@ -250,13 +250,13 @@ void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
 void func_80107570(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
 void func_80107660(TitleCtl *arg0);
-void func_801076A4(TitleCtl *arg0);
+void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
-void func_80107794(TitleCtl *arg0);
-void func_801077D8(TitleCtl *arg0);
+void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
+void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
-void func_8010790C(TitleCtl *arg0);
+void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
@@ -480,7 +480,7 @@ extern u8 D_800C4C48[];
 
 /* Per-frame step of a stage object with a mode handler table (D_80131344, indexed by the byte at +0x08), the sibling of func_80110850: copies the position (+0x14), the fixed-point
  * position (+0x1C) and the heading (+0x54) to their previous-frame copies, calls the mode's handler with the scene record (D_800C4C48) and the group at +0x348, and queues a shadow
- * (func_8002C8CC, 0x100, 0x200). Called through the object call table by func_80016FD4. */
+ * (func_8002C8CC, 0x100, 0x200). Called through the object call table by Actor_step_pool_20. */
 void func_801103D8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -632,7 +632,7 @@ extern u32 D_80131358[];
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
  * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
  * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (func_8002C8CC, 0x30, 0x200). Called through the
- * object call table by func_80016FD4. What the object is in the game is not known. */
+ * object call table by Actor_step_pool_20. What the object is in the game is not known. */
 void func_80110850(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 

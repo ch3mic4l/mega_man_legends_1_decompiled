@@ -36,9 +36,9 @@ extern u8 D_8010F2EC[];
 extern u8 D_8010F2F0[];
 void func_801002EC(void);
 void func_80100838(TitleCtl *h);
-void func_80100840(TitleCtl *h);
-void func_80100894(TitleCtl *h);
-void func_801008E8(TitleCtl *h);
+void St10_spawn_list_005C_once(TitleCtl *h);
+void St10_spawn_list_0084_once(TitleCtl *h);
+void St10_spawn_list_0054_once(TitleCtl *h);
 void func_8010093C(TitleCtl *h);
 extern u8 D_80110064[];
 void func_80100944(TitleCtl *h);
@@ -162,16 +162,16 @@ void func_8010924C(StgRec *arg0);
 extern u32 D_8011489C[];
 void func_80109A6C(ObjHdr *arg0);
 void func_8010A2C8(StgRec *arg0);
-void func_8010A2D0(StgRec *arg0);
-void func_8010A2F4(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
+void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_8010A324(StgRec *arg0);
 void func_8010A32C(StgRec *arg0);
 void func_8010A380(StgRec *arg0);
 void func_8010A3A0(StgRec *arg0);
 extern u32 D_801148C0[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
-void func_8010AB98(StgRec *arg0, StgFx *arg1);
-void func_8010ABD8(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_801148E8[];
 void func_8010B760(ObjHdr *arg0);
 void func_8010BD78(StgRec *arg0);
@@ -310,7 +310,7 @@ void func_8010E264(ObjHdr *obj) {
 
 /* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
-/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): on each update while its age f09 is below 7 it tests
+/* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): on each update while its age f09 is below 7 it tests
  * (f09 & 3) == 0; when that passes and func_80031618 returns a free record (non-NULL), it copies its position words,
  * colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words 0x3D48004E / 0x2E404040, a start
  * brightness of 0x20 and a size of 1 or 2; the age advances by rand() & 1 a frame, and once f09 >= 7 the record frees itself (func_80031988).

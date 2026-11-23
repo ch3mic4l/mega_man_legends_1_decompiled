@@ -1830,7 +1830,7 @@ void func_80109B00(StgRec *rec) {
 }
 
 /* If f385 is non-zero decrements it; otherwise f09 = 0 and f44 = 0x50. */
-void func_80109BF4(StgRec *rec) {
+void Stg_actor_approach_return_after_wait(StgRec *rec) {
     if (rec->f385 != 0) {
         rec->f385--;
         return;

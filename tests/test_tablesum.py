@@ -171,7 +171,7 @@ RETRY33A = """# m7-retry33a r1 report (lane4)
 | st11 `func_8010011C` | F354 | as in st1e `Stg_entry_setup` |
 | main `func_8001A6DC` | reload-block | restored |
 | main `func_800433FC` | frame-pad | restored |
-| main `func_80011C90` | volatile | `extern volatile s32 D_80098A90` |
+| main `Game_run_frame_loop` | volatile | `extern volatile s32 D_80098A90` |
 | st02 `func_8010469C` | carry-temp | clut first |
 | st12 `func_801019EC` | frame-pad, carry-temp | `u8 pad[16]` |
 | shl_04 `func_800D8AE4` | frame-pad | `u8 pad[24]` |

@@ -271,7 +271,7 @@ extern u32 D_80116130[];
 void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
-void func_80108630(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 void func_80109958(u8 *arg0);
 void func_8010AEE4(StgRec *);
 void Stg_leash_obj_wander(StgRec *arg0);
@@ -788,9 +788,9 @@ void Stg_sprite_drop_step(StgRec *r) {
     }
 }
 
-void func_801101EC(StgRec *arg0, StgFx *arg1);
-void func_8011022C(StgRec *arg0, StgFx *arg1);
-/* func_80031618 () gives an effect record; when it is not NULL, mask 1 of f0F selects func_801101EC (record, effect) else func_8011022C (record, effect). f00 = 0 in every case (also when it gets none), then func_800318D8 (record).
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+/* func_80031618 () gives an effect record; when it is not NULL, mask 1 of f0F selects Stg_sprite_drop_set_end_fx_kind7 (record, effect) else Stg_sprite_drop_set_end_fx_kind3 (record, effect). f00 = 0 in every case (also when it gets none), then func_800318D8 (record).
  * Slot 2 of the sprite drop's state table (by f08) D_801163EC. */
 void Stg_sprite_drop_end(StgRec *r) {
     StgFx *fx;
@@ -799,10 +799,10 @@ void Stg_sprite_drop_end(StgRec *r) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (r->f0F & 1) {
-            func_801101EC(r, fx);
+            Stg_sprite_drop_set_end_fx_kind7(r, fx);
             r->f00 = 0;
         } else {
-            func_8011022C(r, fx);
+            Stg_sprite_drop_set_end_fx_kind3(r, fx);
             r->f00 = 0;
         }
     } else {
@@ -812,7 +812,7 @@ void Stg_sprite_drop_end(StgRec *r) {
 }
 
 /* Fills the effect record: kind = 7, f2 = 0x80, f3 = 0x42, f38 = pos of the record. */
-void func_801101EC(StgRec *r, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *r, StgFx *effect) {
     effect->kind = 7;
     effect->f2 = 0x80;
     effect->f3 = 0x42;
@@ -820,7 +820,7 @@ void func_801101EC(StgRec *r, StgFx *effect) {
 }
 
 /* Fills the effect record: kind = 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1, f20 = pos.z of the record. */
-void func_8011022C(StgRec *r, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *effect) {
     effect->kind = 3;
     effect->f2 = 0x83;
     effect->f3 = 0;
@@ -1492,9 +1492,9 @@ void Stg_throwable_launch(StgRec *r) {
 }
 
 void Stg_integrate_clamped_velocity(StgRec *arg0);
-void func_8011272C(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 /* The per-frame step of a thrown piece (stage 0a; the object is unknown). Bit 0x20000000 of the hit word f9C launches it (velocity f44/f48 from the player heading, f46 = -0x1000, state 1); a hit
- * word with 0x1C000000 (state 1) or 0x1A000000 (state 0), or the flag f7C, makes it spawn an effect (func_8011272C) and removes it (func_800318D8). Otherwise it saves its
+ * word with 0x1C000000 (state 1) or 0x1A000000 (state 0), or the flag f7C, makes it spawn an effect (Stg_throwable_set_break_fx) and removes it (func_800318D8). Otherwise it saves its
  * positions, sets the colour word 0x2C808080 and the two colour bytes from a table by the signed f0F (bit 0x80 of f03 picks the table), steps the motion (Stg_integrate_clamped_velocity,
  * func_80030150 for both positions), ends after 0x96 frames or on a hit (state 3) and saves its rounded position at 0x90..0x94 (y raised by 0x10). The matching form keeps
  * the gotos (the spawn block sits before the step body), an unused 0x18-byte frame local and the permuter's empty loop. */
@@ -1533,7 +1533,7 @@ hit:
             r->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
-                func_8011272C(r, fx);
+                Stg_throwable_set_break_fx(r, fx);
             }
             r->f00 = 0;
             func_800318D8((u8 *)r);
@@ -1575,7 +1575,7 @@ hit:
 
 /* Copies the halfwords at +0x1E/+0x22/+0x26 to pos and to the view's f90/f92/f94; sets f88 = 0x3D48000E, view f8C =
  * 0x2C808080 and f98 = 0x20; view f96/f97 = D_80116518/D_8011651A (f03 mask 0x80 set) or D_80116500/D_80116502, at
- * (s8)f0F * 2. A record from func_80031618, when it returns one, goes to func_8011272C; then f00 = 0 and
+ * (s8)f0F * 2. A record from func_80031618, when it returns one, goes to Stg_throwable_set_break_fx; then f00 = 0 and
  * func_800318D8(r). */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout
  * Slot 2 of the throwable's handler row D_80116530: ends the object with its break effect and frees the record. */
@@ -1609,7 +1609,7 @@ void Stg_throwable_break(StgRec *r) {
     FX(r)->f98 = 0x20;
     spawned = (StgFx *)func_80031618();
     if (spawned != NULL) {
-        func_8011272C(r, spawned);
+        Stg_throwable_set_break_fx(r, spawned);
     }
     r->f00 = 0;
     func_800318D8((u8 *)r);
@@ -1642,7 +1642,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
             r->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_8011272C(r, fx);
+                Stg_throwable_set_break_fx(r, fx);
             }
             r->f00 = 0;
             func_800318D8((u8 *)r);
@@ -1652,7 +1652,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
         r->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011272C(r, fx);
+            Stg_throwable_set_break_fx(r, fx);
         }
         r->f00 = 0;
         func_800318D8((u8 *)r);
@@ -1695,7 +1695,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011272C(r, fx);
+            Stg_throwable_set_break_fx(r, fx);
         }
         r->f00 = 0;
         func_800318D8((u8 *)r);
@@ -1836,7 +1836,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* Fills the effect record effect: kind = 5, f2 = 0x80, f3 = 0x42 if r state == 0 else 2, f38 =
  * the position of r. */
-void func_8011272C(StgRec *r, StgFx *effect) {
+void Stg_throwable_set_break_fx(StgRec *r, StgFx *effect) {
     effect->kind = 5;
     effect->f2 = 0x80;
     if (r->state == 0) {
@@ -2283,13 +2283,13 @@ void Stg_update_aimed_shot(StgRec *r) {
 }
 
 extern s8 D_800B5321;
-/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with func_8003430C. The first position is the record's own (+0x14) doubled
+/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 void Stg_near_obj_register(StgRec *obj) {
-    s16 rel_pos[4]; /* func_8003430C copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
+    s16 rel_pos[4]; /* Nearobj_append_pair copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
@@ -2301,11 +2301,11 @@ void Stg_near_obj_register(StgRec *obj) {
         player_val = 0x1000;
     }
     if (obj->f03 & 0x40) {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4, 0x08000005, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
     } else if (obj->f0C != 0) {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     }
 }
 
@@ -2364,7 +2364,7 @@ void func_80113988(StgRec *r) {
 }
 
 /* Mask 2 set in f00; f08 advances; func_80113988 (record). */
-void func_80113A14(StgRec *r) {
+void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
     func_80113988(r);
@@ -2417,7 +2417,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_801148D8[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80113BEC(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_80113A68((StgRec *)h);
         return;

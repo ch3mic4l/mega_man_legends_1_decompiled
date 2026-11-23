@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, pad masks, flag words and the expected values derived by hand from the asm. */
 /*
- * Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, func_800638D8: the four cursor-menu steps of the debug menu (one pattern, four sub-records
+ * Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, Dbg_menu_step_size_choice: the four cursor-menu steps of the debug menu (one pattern, four sub-records
  * of the menu record at 0x1F0000, each with its own two-row table of flag words and 12-byte texts). The functest models the asm: a
  * state byte (0: set the checked row from a synced byte of the player work and fall into 2; 2: take the cursor from the record's
  * selection; 1: the menu body; 3: copy the checked row back to the synced byte, with a call of Actor_pad_masks_load (variant 2) or of
@@ -31,7 +31,7 @@
 _Static_assert(FT_SAME_TYPE(Dbg_menu_step_normal_weapon, s32 (DbgMenuRec *)), "Dbg_menu_step_normal_weapon takes the menu record and returns s32");
 _Static_assert(FT_SAME_TYPE(Dbg_menu_step_headgear, s32 (DbgMenuRec *)), "Dbg_menu_step_headgear takes the menu record and returns s32");
 _Static_assert(FT_SAME_TYPE(Dbg_menu_step_pad_layout, s32 (DbgMenuRec *)), "Dbg_menu_step_pad_layout takes the menu record and returns s32");
-_Static_assert(FT_SAME_TYPE(func_800638D8, s32 (DbgMenuRec *)), "func_800638D8 takes the menu record and returns s32");
+_Static_assert(FT_SAME_TYPE(Dbg_menu_step_size_choice, s32 (DbgMenuRec *)), "Dbg_menu_step_size_choice takes the menu record and returns s32");
 
 #define REC 0x1F0000u /* the menu record */
 #define TF(v, r) (0x8DCD4u + 0x20u * (v) + 16u * (r)) /* flag word of row r of variant v */
@@ -76,7 +76,7 @@ static const Var vars[4] = {
     {Dbg_menu_step_normal_weapon, 0, 0xB5321u, 1, 0},
     {Dbg_menu_step_headgear, 2, 0xB531Au, 0, 0},
     {Dbg_menu_step_pad_layout, 3, 0xC1B64u, 0, 1},
-    {func_800638D8, 4, 0xB531Bu, 0, 0},
+    {Dbg_menu_step_size_choice, 4, 0xB531Bu, 0, 0},
 };
 
 typedef struct { int kind; long long a, b, c; u8 snap[SNAPSZ]; } Ev;

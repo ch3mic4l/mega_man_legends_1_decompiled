@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and record fields derived by hand from the asm. */
-/* Test of the MATCHING `func_80016798` (src/main/game_800155A4.c), its step 2 (the CD restart that ends with the sound request 0x41), and of the steps that do nothing. The expectation is
- * read from the original's asm (func_80016798.s of the matching build's split), not taken from the C:
+/* Test of the MATCHING `Game_over_state` (src/main/game_800155A4.c), its step 2 (the CD restart that ends with the sound request 0x41), and of the steps that do nothing. The expectation is
+ * read from the original's asm (Game_over_state.s of the matching build's split), not taken from the C:
  *
  *   - the step byte is read with `lb` and compared as unsigned with 7 (`sltiu`): 7 and above, and every negative byte, leave the function at once, nothing called, nothing stored;
- *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword D_80098A70 := 0 (both before the first call), then Moji_work_stop_all, func_80063BA8, func_80063EF0, Cd_enqueue_2(0, 1, 0),
+ *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword D_80098A70 := 0 (both before the first call), then Moji_work_stop_all, Player_clear_request, func_80063EF0, Cd_enqueue_2(0, 1, 0),
  *     func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle, then the halfword +6 := 0x96 and the step byte +1 += 1 (both done when the sound call starts: the `sb` is in its delay
  *     slot), the sound request func_8001A008 with the command 0x41, and func_80017C30(2); the record's other bytes are not touched.
  *
@@ -83,6 +83,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 static int record_ok(const u8 *q) {
     u32 i;
 
+    /* PS1-layout: the queue record's command bytes +0..+3 */
     if (q[0] != 0 || q[2] != 0x41 || q[3] != 0) {
         return 0;
     }
@@ -91,7 +92,7 @@ static int record_ok(const u8 *q) {
             return 0;
         }
     }
-    if (q[1] != JUNK) {
+    if (q[1] != JUNK) { /* PS1-layout */
         return 0;
     }
     for (i = 12; i < 0x14; i++) {
@@ -155,7 +156,7 @@ static void fresh(u32 qoff) {
     nev = 0;
 }
 
-void functest_func_80016798(void) {
+void functest_Game_over_state(void) {
     static u8 keep_rec[RECLEN], keep_q[QLEN];
     u8 keep_ptr[4], keep_d70[2], keep_sp;
     static const u32 slots[] = {0, 1, 5, 11, 23};
@@ -178,7 +179,7 @@ void functest_func_80016798(void) {
         fresh(qoff);
         ps1ram[REC + 1] = 2;
         memcpy(before_q, ps1ram + QBASE, QLEN);
-        func_80016798((struct GameRec *)(ps1ram + REC));
+        Game_over_state((struct GameRec *)(ps1ram + REC));
         FT_CHECK(nev == NWANT);
         for (k = 0; k < NWANT && k < nev; k++) {
             FT_CHECK(ev[k].kind == want[k].kind);
@@ -207,7 +208,7 @@ void functest_func_80016798(void) {
     /* the queue full: the production request is dropped, everything else of the step as before */
     fresh(QSENT);
     ps1ram[REC + 1] = 2;
-    func_80016798((struct GameRec *)(ps1ram + REC));
+    Game_over_state((struct GameRec *)(ps1ram + REC));
     FT_CHECK(nev == NWANT && ev[8].kind == FTG_A008 && ev[8].b == 0 && ev[8].c == 0);
     FT_CHECK(get32(QPTR) == PS1_KSEG0_BASE + QSENT);
     for (k = 0; k < QLEN; k++) {
@@ -224,7 +225,7 @@ void functest_func_80016798(void) {
         ps1ram[REC + 1] = idle_steps[i];
         memcpy(before_rec, ps1ram + REC, RECLEN);
         memcpy(before_q, ps1ram + QBASE, QLEN);
-        func_80016798((struct GameRec *)(ps1ram + REC));
+        Game_over_state((struct GameRec *)(ps1ram + REC));
         FT_CHECK(nev == 0);
         FT_CHECK(memcmp(ps1ram + REC, before_rec, RECLEN) == 0);
         FT_CHECK(memcmp(ps1ram + QBASE, before_q, QLEN) == 0);

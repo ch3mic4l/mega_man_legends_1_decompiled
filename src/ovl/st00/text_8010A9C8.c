@@ -2583,7 +2583,7 @@ void Stg_throwable_launch(StgRec *rec) {
 }
 
 void Stg_integrate_clamped_velocity(StgRec *);
-void func_80110164(StgRec *, StgFx *);
+void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
@@ -2617,7 +2617,7 @@ hit:
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
-                func_80110164(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -2691,14 +2691,14 @@ void Stg_throwable_break(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        func_80110164(rec, fx);
+        Stg_throwable_set_break_fx(rec, fx);
     }
     rec->f00 = 0;
     func_800318D8((u8 *)rec);
 }
 
 /* State 3 of the f08 row D_8011C84C (Stg_throwable_fly enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
- * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (func_80110164, func_800318D8).
+ * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (Stg_throwable_set_break_fx, func_800318D8).
  * Otherwise it integrates (Stg_integrate_clamped_velocity, Stg_throwable_hit_bounce), copies pos to +0x90..+0x94 and blinks the colour word
  * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
@@ -2722,7 +2722,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_80110164(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -2732,7 +2732,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
         rec->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80110164(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -2775,7 +2775,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80110164(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -2916,7 +2916,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 }
 
 /* Sets fx kind = 5 and f2 = 0x80; f3 = 0x42 when state is 0, else 2; f38 = the position of rec. */
-void func_80110164(StgRec *rec, StgFx *fx) {
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
     fx->kind = 5;
     fx->f2 = 0x80;
     if (rec->state == 0) {
@@ -3069,7 +3069,7 @@ void Stg_child_actor_step(StgRec *obj) {
         tail->f0C = *(Bytes8 *)&((StgMove *)obj)->pos;
         ((StgMove *)obj)->pos = D_801224AC[0];
         ((StgMove *)obj)->fix = D_801224B4[0];
-        func_8003430C((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
+        Nearobj_append_pair((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
     }
 }
 
@@ -3278,7 +3278,7 @@ typedef struct {
 } StgBlkBC;
 PS1_LAYOUT(StgBlkBC, 0x38);
 void func_800398E0(s32 arg0);
-s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 /* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
  * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
  * glides back to its slot (sound 0xC7) and sets its done flags. Kind 9 trail effects while state < 5. A table handler (st00 and
@@ -3355,7 +3355,7 @@ void Stg_child_dash_and_return(StgRec *rec) {
                 func_8001A050(0xC6, &rec->pos);
             }
         }
-        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400) != 0) {
             rec->state = 4;
         }
         break;

@@ -263,7 +263,7 @@ extern s8 D_800B55FF[];
 
 /* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step): the list func_80022FD4 gets from the overlay's table, the entry's row of the
  * rectangle table (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then the spawn list
- * (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), Map_overlay_select_stage_row and the controller's next step (func_80100A20). Entry-specific: outside scene
+ * (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), Map_overlay_select_stage_row and the controller's next step (Stg_entry_finish_tracking_and_flags). Entry-specific: outside scene
  * D_800C1B62 == 0xB entries 0 and 2 set the player's f44E to 1, entry 1 also sets D_800C1B89 = 0x1B, D_800C1B8A = 1, D_800C1B8B = 0 first (the case falls into the next ones), any other
  * entry clears f44E; in scene 0xB it clears D_800C1B88, D_800C1B8B, D_800B55FE and D_800B55FF instead. */
 void Stg_entry_setup(void) {
@@ -314,11 +314,11 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0(&D_8010CF08[D_8010D108[rec] * 8], &D_8010CDA0[rec * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100A20();
+    Stg_entry_finish_tracking_and_flags();
 }
 
 /* Scene_clear_spawned_actor_tracking(); func_8001E4C4(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
-void func_80100A20(void) {
+void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
     D_800989FC = 0;
@@ -339,7 +339,7 @@ void func_80100A6C(void) {
 }
 
 /* If f04 == 0: func_8001DF10(D_8010D938), f04++. */
-void func_80100B30(StgRec *obj) {
+void St1b_spawn_list_D938_once(StgRec *obj) {
     if (obj->f04 == 0) {
         func_8001DF10(D_8010D938);
         obj->f04++;
@@ -381,9 +381,9 @@ void Flutter_setup_story_area_2(StgRec *entry) {
     if (entry->f04 == 0) {
         func_8001DF10(D_8010D948);
         if (Sce_flag_test(0x6F) == 0) {
-            func_8001E20C(0);
-            func_8001E20C(1);
-            func_8001E20C(2);
+            Scene_release_spawned_actor(0);
+            Scene_release_spawned_actor(1);
+            Scene_release_spawned_actor(2);
         }
         entry->f04++;
     }
@@ -994,14 +994,14 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
     }
 }
 
-/* func_8001E6C0(0, 0, 0); func_8001F20C(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
+/* func_8001E6C0(0, 0, 0); Scene_start_script(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
 void func_80101C00(StgRec *linked_objarg0) {
     u8 *table_entry;
     s32 entry_index;
 
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    func_8001F20C(D_8010DD68, D_8010DB10);
+    Scene_start_script(D_8010DD68, D_8010DB10);
     table_entry = D_8010DCF0;
     do {
         func_8001EAE8(table_entry);
@@ -1254,10 +1254,10 @@ void Flutter_begin_ending_departure(StgRec *unused) {
     u8 *table_entry;
     u16 *counter;
 
-    func_8001E068();
+    Scene_release_spawned_actors();
     func_8001E6C0(0, 0, 0);
     entry_index = 0;
-    func_8001F20C(D_8010DF28, D_8010DDC8);
+    Scene_start_script(D_8010DF28, D_8010DDC8);
     table_entry = D_8010DEB0;
     do {
         func_8001EAE8(table_entry);
@@ -1265,7 +1265,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
         table_entry += 0x14;
     } while (entry_index < 6);
     counter = D_800C1B28;
-    if ((*counter & 0xFFFF) != 0xFFFF) {
+    if (*counter != 0xFFFF) {
         *counter += 1;
     }
     D_800C1B24 = D_800C1B1C;

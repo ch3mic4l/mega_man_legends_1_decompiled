@@ -2090,7 +2090,7 @@ void Stg_homing_shot_init(StgRec *r) {
     PS1_FN(StgFn, D_8012B20C[D_8012B0F4[r->f03 * 0x2C]])(r);
 }
 
-void func_8011C0CC(u8 *);
+void Stg_homing_shot_draw_quads(u8 *);
 void func_8011BFB0(StgRec *);
 extern u8 D_8012B0DE[];
 extern u8 D_8012B0E0[];
@@ -2177,7 +2177,7 @@ done:
         return;
     }
     func_8011BF08(proj);
-    func_8011C0CC((u8 *)proj);
+    Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_8012B214[D_8012B0F4[proj->f03 * 0x2C]])(proj);
 }
 
@@ -2185,12 +2185,12 @@ done:
 void func_8011BE10(StgRec *r) {}
 
 /* func_8001A050(0x144, pos). */
-void func_8011BE18(StgRec *r) {
+void Stg_play_sound_144_at_pos(StgRec *r) {
     func_8001A050(0x144, &r->pos);
 }
 
 /* f0C = 0xA, func_8001A050(0x141, pos). */
-void func_8011BE3C(StgRec *r) {
+void Stg_homing_shot_launch_sound_141(StgRec *r) {
     r->f0C = 0xA;
     func_8001A050(0x141, &r->pos);
 }
@@ -2268,8 +2268,8 @@ typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St06QuadRec; 
 PS1_LAYOUT(St06QuadRec, 0xF4);
 
 /* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
- * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 func_80109A38. */
-void func_8011C0CC(u8 *rec) {
+ * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 Stg_homing_shot_draw_quads. */
+void Stg_homing_shot_draw_quads(u8 *rec) {
     u32 *packet;
     St06QuadRec *obj = (St06QuadRec *)rec;
     s32 count;
@@ -2893,7 +2893,7 @@ kill:
             rec->f9C = 0;
             effect = (StgFx *)func_80031618();
             if (effect != NULL) {
-                func_8011DF9C(rec, effect);
+                Stg_throwable_set_break_fx(rec, effect);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -2932,7 +2932,7 @@ kill:
     ((StgEffectMotionRec *)rec)->effect_z = ((StgMove *)rec)->pos.z;
 }
 
-/* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to func_8011DF9C(r, it). Then f00 = 0, func_800318D8(r).
+/* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to Stg_throwable_set_break_fx(r, it). Then f00 = 0, func_800318D8(r).
  * Slot 2 of the throwable's handler row D_8012B6C0: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *r) {
     s32 x;
@@ -2964,7 +2964,7 @@ void Stg_throwable_break(StgRec *r) {
     *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        func_8011DF9C(r, fx);
+        Stg_throwable_set_break_fx(r, fx);
     }
     r->f00 = 0;
     func_800318D8((u8 *)r);
@@ -2996,7 +2996,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
             r->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_8011DF9C(r, fx);
+                Stg_throwable_set_break_fx(r, fx);
             }
             r->f00 = 0;
             func_800318D8((u8 *)r);
@@ -3006,7 +3006,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
         r->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011DF9C(r, fx);
+            Stg_throwable_set_break_fx(r, fx);
         }
         r->f00 = 0;
         func_800318D8((u8 *)r);
@@ -3049,7 +3049,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011DF9C(r, fx);
+            Stg_throwable_set_break_fx(r, fx);
         }
         r->f00 = 0;
         func_800318D8((u8 *)r);
@@ -3178,7 +3178,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 }
 
 /* fx gets kind = 5, f2 = 0x80, f3 = 0x42 when state is 0 (else 2), f38 = the pos of rec. */
-void func_8011DF9C(StgRec *rec, StgFx *fx) {
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
     fx->kind = 5;
     fx->f2 = 0x80;
     if (rec->state == 0) {

@@ -82,7 +82,7 @@ void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
 void func_8010BE0C(StgRec *arg0);
-void func_8010C470(StgRec *arg0);
+void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_8011E060[];
 void func_8010C5F8(StgRec *arg0);
 void func_8010C6DC(StgRec *arg0);
@@ -120,7 +120,7 @@ void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 void Stg_two_child_actor_step_hud(StgRec *arg0);
-void func_8011396C(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
 void func_80113A00(ObjHdr *h);
@@ -130,7 +130,7 @@ void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 void func_800398E0(s32 arg0);
-s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
 /* The block at 0xBC of the record (PS1-layout: offsets from 0xBC in the comments): flag halfword, state timer, effect counter, hit word, parent. */
 typedef struct {
@@ -222,7 +222,7 @@ void Stg_child_dash_and_return(StgRec *r) {
                 func_8001A050(0xC6, &r->pos);
             }
         }
-        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400) != 0) {
             r->state = 4;
         }
         break;

@@ -75,7 +75,7 @@ void Camera_scene_reset(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70[];
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Card_clear_screen_work(void);
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
@@ -156,7 +156,7 @@ void Game_init_state(GameRec *game) {
     Stage_choice_init(restore_mode);
     Map_visit_init(restore_mode);
     func_80067E6C(restore_mode);
-    func_80063BA8();
+    Player_clear_request();
     func_80019FB4();
     game->state = 1;
     game->sub = 0;
@@ -239,7 +239,7 @@ void Music_request_area_sequence_change(void);
 void Music_start_area_sequence(void);
 void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
-void func_8003B140(void);
+void Stage_idx_save_choices(void);
 void func_80063F28(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
 void Game_advance_stage_change_after_fade(u8 *task);
@@ -365,10 +365,10 @@ void Game_play_state(GameRec *rec) {
                 rec->state = 2;
                 rec->sub = 0;
             }
-            func_8003B140();
+            Stage_idx_save_choices();
             Moji_work_stop_all();
             func_80063F28(-1);
-            func_80063BA8();
+            Player_clear_request();
         } else {
             Game_step_frame();
         }
@@ -387,10 +387,10 @@ void Actor_step_pool_C0(void);
 void Player_step_input(void);
 void Actor_pools_update_distances(void);
 void Hud_step(void);
-void func_80017094(void);
-void func_80016FD4(void);
+void Actor_step_pool_40(void);
+void Actor_step_pool_20(void);
 void Actor_step_pool_60(void);
-void func_800172F4(void);
+void Effect_step_stage_pool(void);
 void Actor_step_pool_E0(void);
 void Contact_run_queue(void);
 void Player_records_update(void);
@@ -421,10 +421,10 @@ void Game_step_frame(void) {
     Player_step_input();
     Actor_pools_update_distances();
     Hud_step();
-    func_80017094();
-    func_80016FD4();
+    Actor_step_pool_40();
+    Actor_step_pool_20();
     Actor_step_pool_60();
-    func_800172F4();
+    Effect_step_stage_pool();
     Actor_step_pool_E0();
     Contact_run_queue();
     Player_records_update();
@@ -755,7 +755,7 @@ void Island_map_screen_state(GameRec *rec) {
  * file 0x19, then prepares and draws the game-over screen with cue 0x41.
  * START or the end of the sequence in slot 0 advances to the exit fade. After the
  * screen and audio fades clear, schedule the title task. */
-void func_80016798(GameRec *game) {
+void Game_over_state(GameRec *game) {
     u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
     switch (*(s8 *)(rec + 1)) {
@@ -779,7 +779,7 @@ void func_80016798(GameRec *game) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         D_80098A70[0] = 0;
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
@@ -825,7 +825,7 @@ wait:
 /* Main state 10 uses entry fade 0x0F and loads the state 9 game-over screen.
  * Pad edge mask 0x08 or the end of sequence-slot 0 playback starts the exit
  * fade. Once the curtain finishes, reschedule the title task. */
-void func_800169AC(GameRec *game) {
+void Game_over_alt_state(GameRec *game) {
     u8 *game_bytes = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
     switch (*(s8 *)(game_bytes + 1)) { /* PS1-layout: signed step byte */
@@ -849,7 +849,7 @@ void func_800169AC(GameRec *game) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         D_80098A70[0] = 0;
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
@@ -919,7 +919,7 @@ void Game_check_soft_reset(void) {
             if (held_frames >= 0x3D) {
                 *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
                 Moji_work_stop_all();
-                func_80063BA8();
+                Player_clear_request();
                 func_80063EF0();
                 Card_clear_screen_work();
                 func_8001B314();
@@ -974,7 +974,7 @@ PS1_LAYOUT(QuadDB, 0x7C); /* the view's extent (up to the entry used), not the s
 /* Draws the GAME OVER lettering: one gray-modulated (0x80) textured quad over x 0x20..0x11F, y 0x38..0xB8 (256 x 128 texels, texture
  * page (0x140, 0x100), CLUT (0, 0x1F0)), linked into the third entry of the current display buffer's small ordering table. Takes the next 0x28
  * bytes of the primitive buffer through the scratchpad cursor (+0x70). Called every frame by steps 3, 4 and 5 of the actor record handler
- * (func_80016798), the game-over scene. Evidence for the name: on the PC build with this function made a no-op the frame stays black where
+ * (Game_over_state), the game-over scene. Evidence for the name: on the PC build with this function made a no-op the frame stays black where
  * the red GAME OVER lettering was (2026-10-12). Matched with the permuter: the `quad_fill` and `quad_link` copies of the quad pointer and
  * the `disp_buf_slot` temporary are codegen scaffolding that reproduce the original's register copies. */
 void Game_over_draw(void) {
@@ -1023,13 +1023,13 @@ extern u16 D_800C1B18; /* Game_work + 8: half the gap between the bars (0 = shut
  * Both bars are flat black quads, 0x140 (the screen width) wide. The top bar covers y = 0 .. 0x78 - D_800C1B18 and the bottom bar
  * y = D_800C1B18 + 0x77 .. 0xF0, so the gap between them is 2 * D_800C1B18 - 1 lines high and centred on the screen's middle: a
  * value of 0 shuts the screen, 0x78 leaves it almost fully open. D_800C1B18 is the +8 halfword of the record that Game_work (0x800C1B10)
- * is dispatched as, so it is the timer of the state-9 handler func_80016798: its step 0 sets it to 0x78 (open), and its step 1, this
+ * is dispatched as, so it is the timer of the state-9 handler Game_over_state: its step 0 sets it to 0x78 (open), and its step 1, this
  * function's caller, subtracts 2 from it each frame, clamped at 0 (so each bar advances 2 lines and the whole gap closes by 4 per
  * frame). Any other use of the halfword is not traced and stays unknown.
  *
  * The two quads are taken from the primitive buffer at the cursor word of the scratchpad (offset 0x70, a PS1 address), 0x28 bytes
  * apart whatever their size; the cursor is moved on past both. Each is linked into entry 1 (offset 0x74) of the display buffer
- * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of func_80016798's record handler (the step
+ * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of Game_over_state's record handler (the step
  * that also counts its timer +8 down by 2), after Game_step_frame.
  *
  * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 52 differing
@@ -1082,7 +1082,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Screen_curtain_draw);
 /* Steps live class-0x20 actors from Game_step_frame and Title_update_scene_frame.
  * Each of the sixteen slots must have bit 0 set in both flag and mask.
  * The table at scratchpad +0x58 dispatches by kind, then subkind. */
-void func_80016FD4(void) {
+void Actor_step_pool_20(void) {
     /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, an ObjHdr at +0; the cursor Actor_pool_20_cursor holds a slot's address */
     for (Actor_pool_20_cursor = PS1_A(D_8009F108); Actor_pool_20_cursor < PS1_A(D_8009F108) + 0x3C00; Actor_pool_20_cursor += 0x3C0) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_20_cursor);
@@ -1096,7 +1096,7 @@ void func_80016FD4(void) {
 /* Game_step_frame steps the four class-0x40 actor slots through this loop.
  * Each slot must have bit 0 set in both flag and mask.
  * The table at scratchpad +0x5C dispatches by kind, then subkind. */
-void func_80017094(void) {
+void Actor_step_pool_40(void) {
     /* PS1-layout: D_800C3580 is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor Actor_pool_40_cursor holds a slot's address */
     for (Actor_pool_40_cursor = PS1_A(D_800C3580); Actor_pool_40_cursor < PS1_A(D_800C3580) + 0x1690; Actor_pool_40_cursor += 0x5A4) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_40_cursor);
@@ -1150,7 +1150,7 @@ void Actor_step_pool_60(void) {
 /* Game_step_frame steps live effects of kinds below 0x80 through this loop.
  * The table at scratchpad +0x64 dispatches by kind. Effect_step_main_pool
  * steps the remaining kinds in the same pool. */
-void func_800172F4(void) {
+void Effect_step_stage_pool(void) {
     /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor Effect_pool_cursor holds a slot's address */
     for (Effect_pool_cursor = PS1_A(D_800A3B40); Effect_pool_cursor < PS1_A(D_800A3B40) + 0x1200; Effect_pool_cursor += 0x48) {
         ObjHdr *effect = PS1_P(ObjHdr, Effect_pool_cursor);

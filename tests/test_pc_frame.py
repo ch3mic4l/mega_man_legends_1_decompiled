@@ -237,7 +237,7 @@ def exe_with_loop_top(path, top, lbu=rf.LBU_V1_0_S2, addiu=rf.ADDIU_S1_S1 | 0x10
 
 
 def elf_syms(entry=BASE + 0x100):
-    names = {"Game_stage": BASE + 0x300, "func_80011C90": entry, "Cd_request_finish": BASE + 0x200, "D_80098934": BASE + 0x310, "_gp": BASE + 0x320}
+    names = {"Game_stage": BASE + 0x300, "Game_run_frame_loop": entry, "Cd_request_finish": BASE + 0x200, "D_80098934": BASE + 0x310, "_gp": BASE + 0x320}
     return [(n, a, 4, "func") for n, a in names.items()]
 
 
