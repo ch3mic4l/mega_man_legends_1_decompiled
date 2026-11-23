@@ -10895,3 +10895,13 @@ merged); `tools/namepreflight.py --evidence`: 42 renames in 2 files, 52 historic
   `Stg_interactive_object_state` copies st0e/st13/st14 (st13 `text_80104F90.c`, m7-d16sweep4 r1/fix).
 - **Not reached (orchestrator stop 10:35):** the 4+-copy families held only by unresolved asm pieces (24 B x 12, 84 B x 5,
   136/44/40 B st09/st1d, 40 B st02 x 4) and the inherited-lint pool rows (item 3).
+
+## m7-stgnamesw1 r1
+- The Opus naming swarm's 158 st00-st0f proposals (`opusswarm1`, 2026-11-23) checked against the code at BASE `8559dd2d7b` and
+  recorded as `(proposed)` rows in `docs/naming.md`, section "m7-stgnamesw1 r1": 130 kept (15 with a corrected name), 3 dropped for
+  an older row, 4 already applied at BASE, 21 confirmations of existing rows; 7 older `docs/naming.md` rows replaced in place
+  (st05 `0x8010BAD0`, `0x801075B4`, `0x801076E8`, `0x8010781C`; st06 `0x8010EA84`; st08 `0x80108EF0`). Families named once across
+  all copies: `Stg_kind_actor_back_off_advance` (st00, st09), `Stg_clear_entry_word` (10 copies, st07-st1e),
+  `Stg_walker_enter_step` (6 copies, st03-st1b). The older naming-log proposals they supersede (st07 `Stg_clear_entry_counter`,
+  `Stg_step_grounded_actor_anim_0` / `_13`, `Stg_step_transform_angles`, `Stg_dispatch_effect_state`; st00 `Stg_slot_approach_state`;
+  st02's m7-solsw87 `Stg_` rows) stay here as history; the `docs/naming.md` rows name them.
