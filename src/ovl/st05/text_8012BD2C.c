@@ -1270,15 +1270,14 @@ extern s8 D_800C1B88;
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 
-/* Step D_80137AA4[2] of an st05 record (state f09; called through func_8012CBA8): requests message 0x38, waits for the
- * message window to close (D_80098A58 mask 0x08000000), then fills the stage request D_800C3560..D_800C3571 for stage 8,
- * entry 2 (mode 1). Once the request mode reads 2 it steps it to 3, sets D_800AD146 = 0x7F, flags 0x7E0 and 0x200 and
- * D_800C1B88 = 1, and calls func_80042314 on the player and func_80031A4C on the record. */
-void St05_step_message_38_exit_to_stage8(StgRec *rec) {
-    switch (rec->f09) {
+/* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
+ * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
+ * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and func_80031A4C on the record. */
+void func_8012CA40(StgRec *obj) {
+    switch (obj->f09) {
     case 0:
         func_80053A08(0, 0x38);
-        rec->f09 += 1;
+        obj->f09 += 1;
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
@@ -1292,7 +1291,7 @@ void St05_step_message_38_exit_to_stage8(StgRec *rec) {
             D_800C356D[0] = 0;
             D_800C3571 = 0xA;
             D_800C3570 = 2;
-            rec->f09 += 1;
+            obj->f09 += 1;
         }
         return;
     case 2:
@@ -1303,7 +1302,7 @@ void St05_step_message_38_exit_to_stage8(StgRec *rec) {
             func_8001DCD0(0x200);
             D_800C1B88 = 1;
             func_80042314(D_800B51B0);
-            func_80031A4C((u8 *)rec);
+            func_80031A4C((u8 *)obj);
         }
         break;
     }

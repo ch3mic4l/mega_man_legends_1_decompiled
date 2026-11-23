@@ -19,7 +19,7 @@ near-miss line count in brackets), `st0e:func_80102104` for a declaration ruling
 
 | function | result |
 |---|---|
-| `st05:St05_step_message_38_exit_to_stage8` (8) | **stays ASM**. The hit wraps case 2's whole body in `if (D_80098A58) { A } else { A }` with identical arms. |
+| `st05:func_8012CA40` (8) | **stays ASM**. The hit wraps case 2's whole body in `if (D_80098A58) { A } else { A }` with identical arms. |
 | `st03:func_80101B70` (11) | **stays ASM**. The hit reads `timer` unset in `case 1` (`if (timer) { timer = &D_800C1B72; } else { timer = &D_800C1B72; }`) and jumps to a label inside case 2. |
 | `st0a:Stg_actor_shadow_step` (5) | **stays ASM**. The hit wraps one `pos` store in `do { ... } while (0)` and duplicates a block as `if (flags) { A } else { A }`. |
 | `st06:func_801067CC` (6; 5 lines and +4 B measured in the tree) | **stays ASM**. The permuter form is identical to the near-miss text except for the callee's prototype: `volatile long long func_8001E6C0(s32, s32, s32)` (the tree's, true for every caller, is `void`). The loop's `move a0,s1` / `addiu s1,s1,0x14` placement is what it buys. |
