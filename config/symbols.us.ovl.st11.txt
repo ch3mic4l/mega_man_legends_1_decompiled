@@ -133,3 +133,4 @@ Stg_turning_actor_run = 0x80104D04; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x80107638; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x80107678; // type:func
 Stg_entry_finish_tracking_and_flags = 0x80100284; // type:func
+Stg_retarget_angle_toward = 0x801070C0; // type:func

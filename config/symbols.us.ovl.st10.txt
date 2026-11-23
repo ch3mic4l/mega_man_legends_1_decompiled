@@ -185,3 +185,4 @@ Stg_event_object_wait_trigger = 0x8010BFA4; // type:func
 Stg_turning_actor_run = 0x801060EC; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x8010AB98; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x8010ABD8; // type:func
+Stg_retarget_angle_toward = 0x801084A8; // type:func

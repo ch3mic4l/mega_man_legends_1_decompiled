@@ -1675,7 +1675,7 @@ s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 void func_8010B7C0(StgRec *, s16, s16);
-void func_8010B804(StgRec *, s16, s16);
+void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
@@ -1714,14 +1714,14 @@ void Stg_track_player_pitch(StgRec *r) {
             if (second >= 0x800 && second < 0xfff) {
                 func_8010B7C0(r, first, second);
             } else {
-                func_8010B804(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
         if (first >= 0x800 && first < 0xfff) {
             if (second < 0x800) {
                 func_8010B7C0(r, first, second);
             } else {
-                func_8010B804(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
     }
@@ -1767,7 +1767,7 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
     }
 }
 
-/* When the two angles target and current differ by 0x21 or more, f328 is set to target + 0x20 if current < target, else target - 0x20 (mirror of func_8010B804). */
+/* When the two angles target and current differ by 0x21 or more, f328 is set to target + 0x20 if current < target, else target - 0x20 (mirror of Stg_retarget_angle_toward). */
 void func_8010B7C0(StgRec *rec, s16 target, s16 current) {
     s32 d = target - current;
 
@@ -1784,7 +1784,7 @@ void func_8010B7C0(StgRec *rec, s16 target, s16 current) {
 }
 
 /* When the two angles target and current differ by 0x21 or more, f328 is set to target - 0x20 if target > current, else target + 0x20 (mirror of func_8010B7C0). */
-void func_8010B804(StgRec *r, s16 target, s16 current) {
+void Stg_retarget_angle_toward(StgRec *r, s16 target, s16 current) {
     s32 d;
 
     d = target - current;
