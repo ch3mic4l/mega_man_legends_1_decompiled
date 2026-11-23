@@ -1031,6 +1031,7 @@ static const struct {
     {"st0c_func_80102A60", functest_st0c_func_80102A60},
     {"st09_func_801024C0", functest_st09_func_801024C0},
     {"st09_Stg_timed_step_back", functest_st09_Stg_timed_step_back},
+    {"st09_Stg_obj_links_step_spin", functest_st09_Stg_obj_links_step_spin},
     {"st09_func_80103A68", functest_st09_func_80103A68},
     {"st09_func_80103CC4", functest_st09_func_80103CC4},
     {"st0c_func_80107530", functest_st0c_func_80107530},

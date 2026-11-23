@@ -694,7 +694,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             r->f09 = 2;
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         g->flags &= 0xFFFE;
     }
     if (g->fA != 0) {

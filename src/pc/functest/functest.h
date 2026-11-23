@@ -1065,6 +1065,7 @@ void functest_st0c_func_80102568(void);
 void functest_st0c_func_80102A60(void);
 void functest_st09_func_801024C0(void);
 void functest_st09_Stg_timed_step_back(void);
+void functest_st09_Stg_obj_links_step_spin(void);
 void functest_st09_func_80103A68(void);
 void functest_st09_func_80103CC4(void);
 void functest_st0c_func_80107530(void);
