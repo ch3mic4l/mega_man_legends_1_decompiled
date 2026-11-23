@@ -2174,7 +2174,7 @@ extern u32 D_8011E09C[];
 void func_8010D584(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
-void func_8010E248(StgRec *);
+void St00_start_anim_1C_once(StgRec *);
 void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(void);

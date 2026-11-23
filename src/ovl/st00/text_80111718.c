@@ -327,7 +327,7 @@ void func_8010D3AC(StgRec *obj);
 void func_8010D3E8(StgRec *rec);
 void func_8010D430(StgRec *rec);
 void func_8010D460(StgRec *rec);
-void func_8010D4A0(StgRec *rec);
+void St00_move_down_until_frame(StgRec *rec);
 void func_8010D4F4(StgRec *rec);
 extern u32 D_8011C4A8[];
 void func_8010D4FC(StgRec *obj);

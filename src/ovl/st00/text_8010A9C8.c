@@ -1591,7 +1591,7 @@ void func_8010D460(StgRec *rec) {
 }
 
 /* fix.z -= 0x90000 and fix.y += 0x73333; when the record at f98 has f00 == 0x26: state++. */
-void func_8010D4A0(StgRec *rec) {
+void St00_move_down_until_frame(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x90000;
     ((StgMove *)rec)->fix.y += 0x73333;
     if (PS1_P(StgRec, rec->f98)->f00 == 0x26) {
@@ -1915,7 +1915,7 @@ void func_8010DF5C(StgRec *obj) {
 }
 
 /* State step: on state 0 starts animation 0x15 and advances state. */
-void func_8010DFB0(StgRec *obj) {
+void St00_start_anim_15(StgRec *obj) {
     if (obj->state == 0) {
         obj->fAC = 0x15;
         func_800322A8((u8 *)obj, 0x15, 0);
@@ -1935,7 +1935,7 @@ void func_8010E004(StgRec *rec) {
 }
 
 /* State step: on state 0 starts animation 0x17 and advances state. */
-void func_8010E058(StgRec *obj) {
+void St00_start_anim_17_once(StgRec *obj) {
     if (obj->state == 0) {
         obj->fAC = 0x17;
         func_800322A8((u8 *)obj, 0x17, 0);
@@ -1992,7 +1992,7 @@ void func_8010E20C(StgRec *obj) {
 }
 
 /* State step: at state 0 starts animation 0x1C and advances the state. */
-void func_8010E248(StgRec *obj) {
+void St00_start_anim_1C_once(StgRec *obj) {
     if (obj->state == 0) {
         obj->fAC = 0x1C;
         func_800322A8((u8 *)obj, 0x1C, 0);

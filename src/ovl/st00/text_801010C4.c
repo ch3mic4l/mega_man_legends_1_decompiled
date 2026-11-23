@@ -768,7 +768,7 @@ void func_8002EE90(s32 a, s32 b);
 
 /* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte at offset 0x128 is set to 0xD, and
  * func_8002EE90(0x40, 0x80) is called. */
-void func_80101EF0(TitleCtl *c) {
+void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     if (c->f10 == 0) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
         PS1_P(StgRec, c->f28)->f09 = 2;
