@@ -10899,7 +10899,7 @@ merged); `tools/namepreflight.py --evidence`: 42 renames in 2 files, 52 historic
 ## m7-stgnamesw1 r1
 - The Opus naming swarm's 158 st00-st0f proposals (`opusswarm1`, 2026-11-23) checked against the code at BASE `8559dd2d7b` and
   recorded as `(proposed)` rows in `docs/naming.md`, section "m7-stgnamesw1 r1": 130 kept (15 with a corrected name), 3 dropped for
-  an older row, 4 already applied at BASE, 21 confirmations of existing rows; 7 older `docs/naming.md` rows replaced in place
+  an older row, 4 already applied at BASE, 21 confirmations of existing rows; 6 older `docs/naming.md` rows replaced in place
   (st05 `0x8010BAD0`, `0x801075B4`, `0x801076E8`, `0x8010781C`; st06 `0x8010EA84`; st08 `0x80108EF0`). Families named once across
   all copies: `Stg_kind_actor_back_off_advance` (st00, st09), `Stg_clear_entry_word` (10 copies, st07-st1e),
   `Stg_walker_enter_step` (6 copies, st03-st1b). The older naming-log proposals they supersede (st07 `Stg_clear_entry_counter`,
