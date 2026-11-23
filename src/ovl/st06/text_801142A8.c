@@ -374,7 +374,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
 }
 
 /* f0C = 1, func_80031824(record), func_8001B2F0(0x12). */
-void func_80114EE4(StgRec *h) {
+void St06_free_contact_actor_and_key_off_12(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->f0C = 1;
     func_80031824(rec_bytes);

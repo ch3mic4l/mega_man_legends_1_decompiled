@@ -420,7 +420,7 @@ extern u32 D_80125374[];
 
 /* Per-frame step of a stage object (kind not shown by the code): saves the previous position, fixed-point position and
  * rotation, copies the animation id fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs
- * func_80112488 when tail flag 2 is set, then the state handler D_80125374[f09]; tail flag 1 sends the object back to f09 = 0
+ * St06_unbind_player_and_set_flag_605 when tail flag 2 is set, then the state handler D_80125374[f09]; tail flag 1 sends the object back to f09 = 0
  * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (func_80032304) or steps it (func_80032538),
  * copies f352 to scratchpad+0x132, calls func_8003346C, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
  * 0x30 (bit 1). */
@@ -435,7 +435,7 @@ void func_8011201C(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
     tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     if (tail->flags & 2) {
-        func_80112488((s32)PS1_A(obj));
+        St06_unbind_player_and_set_flag_605((s32)PS1_A(obj));
     }
     PS1_FN(StgFn, D_80125374[obj->f09])(obj);
     if (tail->flags & 1) {
@@ -571,7 +571,7 @@ void St06_step_actor_walk_to_flag_608(StgRec *actor) {
 }
 
 /* Returns 1. When D_800B5334 equals the argument: func_8001DA8C(0x605) and D_800B5334 = 0. */
-s32 func_80112488(s32 value) {
+s32 St06_unbind_player_and_set_flag_605(s32 value) {
     if (D_800B5334 == value) {
         func_8001DA8C(0x605);
         D_800B5334 = 0;

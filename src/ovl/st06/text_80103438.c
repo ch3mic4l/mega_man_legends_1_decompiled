@@ -376,7 +376,7 @@ void St06_step_scene_actor_mode_cues(StgHdlRec *handler) {
 void func_80103DC0(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xC, state = 0, f0D = 0. */
-void func_80103DC8(StgHdlRec *h) {
+void St06_start_scene_actor_mode_C(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
@@ -389,7 +389,7 @@ void func_80103DC8(StgHdlRec *h) {
 }
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xD, state = 0, f0D = 0. */
-void func_80103DF4(StgHdlRec *h) {
+void St06_start_scene_actor_mode_D(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
@@ -434,7 +434,7 @@ void func_80103E20(StgHdlRec *h) {
 }
 
 /* At f10 (+0x10) == 0x50: on the record at f28 (+0x28) sets f09 = 0x12, state = 0, f0D = 0. */
-void func_80103EA4(StgHdlRec *h) {
+void St06_start_scene_actor_mode_12_at_50(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
