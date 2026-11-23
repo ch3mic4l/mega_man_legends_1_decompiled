@@ -714,7 +714,7 @@ extern u8 D_8011A410[];
  * func_80017C30(2), func_8001EC0C and func_8001F070, increments f05 and runs on into case 3. Case
  * 3 calls func_8001EC0C and func_8001F070 and, when D_80098A72 is 0, points D_800BC7F0 and fA4 at
  * D_8011A30C and D_8011A394, clears f05, f06 and f07 and increments f04. */
-void func_80102270(StgRec *r) {
+void St0b_step_entry_scene_table_switch(StgRec *r) {
     PL_WORK *pl;
     u8 *obj;
 
@@ -2053,7 +2053,7 @@ extern u32 D_80098A58;
 #ifdef NON_MATCHING
 extern u32 D_8011AB30[], D_8011AB40[];
 extern s16 D_8011AB54[];
-s32 func_80106550(StgRec *);
+s32 St0b_apply_multi_part_damage(StgRec *);
 /* Update the multi-part actor and its companion from flags and handler tables.
  * Advance animation and timers, place effects, and issue gated messages each frame.
  * Player movement and stage callees may update the actor before later reads. */
@@ -2132,7 +2132,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
     tail->random = rand();
     func_8005D4C0();
-    if (tail->flags & 0x40) func_80106550((StgRec *)actor);
+    if (tail->flags & 0x40) St0b_apply_multi_part_damage((StgRec *)actor);
     if ((tail->flags & 0x1000) &&
         func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
                       (SVECTOR *)&player->pos, player->rot.y, 0x800))
@@ -2365,19 +2365,19 @@ void func_80105404(StgRec *rec) {
     }
 }
 
-void func_80106C90(StgRec *);
+void St0b_spawn_burst_near_player(StgRec *);
 
 /* Switch on state. State 0 increments state, sets mask 0x600 of f380 and falls into state 1, which sets fAC from the
  * masks 0xC/4 of f380 (both set: byte 0x38F + 1, and that byte is toggled by 1; mask 4: 1; else 2)
  * and increments state again (state 0 thus ends at 2). State 2: when the high nibble of fA6 is nonzero, fills an
  * effect from
  * func_80031618 (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
- * 8-byte entry that nibble selects, when non-NULL), calls func_80106C90, increments state and
+ * 8-byte entry that nibble selects, when non-NULL), calls St0b_spawn_burst_near_player, increments state and
  * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if func_80031EF0 (pos,
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
  * func_8001A050(0x153, pos) when it is 2. */
-void func_8010552C(StgRec *rec) {
+void Stg_step_lake_actor_animation_attack(StgRec *rec) {
     u8 *t = (u8 *)rec + 0x380; /* PS1-layout: the flag halfword f380 and the toggle byte at 0x38F */
     u32 fl;
     s32 hi;
@@ -2416,7 +2416,7 @@ void func_8010552C(StgRec *rec) {
                 fx->f1E = *(u16 *)(src + 0x182); /* PS1-layout */
                 fx->f20 = *(u16 *)(src + 0x184); /* PS1-layout */
             }
-            func_80106C90(rec);
+            St0b_spawn_burst_near_player(rec);
             rec->state++;
             func_800341BC((u8 *)&pl->pos, 0x60, 0, 0x8000, rec->f01, (u8 *)rec + 0x464 /* PS1-layout: the record view at +0x464 */, PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] /* PS1-layout: byte 0xE of the descriptor */ | 0x04000000, 0, 0x80);
         }
@@ -2618,7 +2618,7 @@ store_speed1:
                 tail->f384 = D_8011ABA4[0].count;
             }
         } else if ((s16)tail->f384 == 2) {
-            if (tail->f386 == 0) func_80106C90((StgRec *)actor);
+            if (tail->f386 == 0) St0b_spawn_burst_near_player((StgRec *)actor);
             tail->f386 = (tail->f386 + 1) & 0x3F;
             tail->f380 |= 0x400;
         }
@@ -2919,7 +2919,7 @@ extern u8 D_8011ABDC[5];
  * damage from f10 (at 0 or below, zeroes it, clears mask (2 << i) of f380, calls
  * D_8011AB1C[i](rec)), steps the counter at +0x45E while mask 0x800 of f380 is set, and plays
  * func_8001A050(0xA2 or 0xA0, pos); else it plays func_8001A050(0xA3, pos). */
-s32 func_80106550(StgRec *rec) {
+s32 St0b_apply_multi_part_damage(StgRec *rec) {
     StgPart *part[5] = {
         (StgPart *)((u8 *)rec + 0x410), /* PS1-layout */
         (StgPart *)((u8 *)rec + 0x390), /* PS1-layout */
@@ -3157,7 +3157,7 @@ void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
  * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
-void func_80106C90(StgRec *rec) {
+void St0b_spawn_burst_near_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *pos = (StgPos *)((u8 *)rec + 0x3C8); /* PS1-layout */
     StgFx *fx;

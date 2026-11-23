@@ -1797,7 +1797,7 @@ s32 func_8004B414(u8 *rec);
  * clear and pos.y == s, group+0x30 = 1; group+0x34 = (s != -1); func_800341BC(rec + 0x180, 0xC0,
  * 0, 0x8000, f01, group + 0x38, group halfword +0x1E | 0x05880000, 0x800000, group halfword
  * +0x14 & 0x80); then the word at group+0x38 = 0. */
-void func_8010CEE0(ObjHdr *h) {
+void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *group;
     s16 probe_y; /* formlint: local `probe_y`: s16 -> s32 would give 23 differing lines, 568 -> 548 B */

@@ -2099,7 +2099,7 @@ s32 __wrap_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031EF0, func_80031EF0), "short cone double type");
 FTG_V(FTG_D4C0, func_8005D4C0, (void), (), 0, 0, 0)
-FTG_DR(FTG_ST0B_6550, st0b__func_80106550, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST0B_6550, st0b__St0b_apply_multi_part_damage, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0)
 
 /* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
@@ -2116,7 +2116,7 @@ FTG_D(FTG_ST08_1858, st08__St08_set_message_value_by_count, (void), (), 0, 0, 0)
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
 FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
-FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST0B_6C90, st0b__St0b_spawn_burst_near_player, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST0B_6F6C, st0b__Stg_spawn_lake_actor_forward_burst, (StgRec *a), (a), a,0,0)
 
 /* st05 hit/spin controller: exact production callee signatures. */

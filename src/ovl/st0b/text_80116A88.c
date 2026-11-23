@@ -306,7 +306,7 @@ void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
-void func_8010CEE0(ObjHdr *h);
+void St0b_step_ground_probe_actor_dispatch(ObjHdr *h);
 void func_8010DC28(StgRec *arg0, u8 *arg1);
 void func_8010E34C(StgRec *arg0, s32 *arg1);
 void Stg_init_lake_scene_sway(StgRec *arg0);
