@@ -77,7 +77,7 @@ void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
 extern u8 D_80115470[];
-void func_80100A7C(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
@@ -2458,7 +2458,7 @@ s8 func_8010E95C(StgRec *, u8 *);
  * that, unless the player holds this record (pl f76 != 0, fC0 = it) or sub f40 != 0: f0D = 2 or 0xB (height gap under
  * 0x200, turn under 0x80, f80 at most 0x1FFFFF or 0x11FFFFF) or 1 (turn under 0x600). With f0D set: sub f44 = (f56 +
  * f42) & 0xFFF and sub f0 mask 0x01 set. */
-void func_8010CBBC(StgRec *rec) {
+void Stg_woods_boss_choose_attack(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn; /* the s16 result of func_80031BEC, kept narrow before the absolute-value tests: an s32 local changes the code and the size */
@@ -2520,7 +2520,7 @@ s32 func_8010EE60(StgRec *arg0, s32 arg1);
  * f56 and taken off f42 of the group at 0x440). State 1: when fA7 is negative, fAC = 3, state 2 and func_8010EE60(rec, 3). State 2: with no object at f80 it
  * sets fAC = 4 and jumps to state 4; with an object whose byte 0x0C is not 0 it sets fAC = 4, f4 = 0xE and goes to state 3. State 3: counts f4 down and at 0
  * takes 0x80 off byte 0x0C of the object at f80, clears f80 and goes to state 4. State 4: when fA7 is negative, f40 = 0x78 and mask 1 of f0 is set. */
-void func_8010CE0C(StgRec *rec) {
+void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
@@ -2681,15 +2681,15 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
 }
 
 u8 *func_80031418(void);
-void func_8010E9C8(StgRec *arg0, s32 arg1);
+void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0: fAC = 0, f4 = 0xF, the halfword at 0x4AE = |func_80031BEC(pl->pos, pos, f56, 0x200)| >> 4,
  * mask 0x2000 of f0 set. State 1 counts f4 down (below 0: mask 2 of f0 set, f4 = 0xB, next state). Unless pl->f76 is set and pl->fC0 is this record, it turns f56 towards the
  * player by func_80031BEC (step = the halfword at 0x4AE; f42 gets the opposite turn) and returns; else it advances the state once more (to 2, or to 3 when the count also went below 0 in that pass), f4 = 0xB, mask 2 of f0 set and sound 0xF7.
- * State 2 counts f4 down to below 0 (then state 3, f4 = 0xA) and calls func_8010E9C8(rec, 0). State 3, below 0: asks func_80031418 for a record (when it gets one: f00 = 1, f02 = 0,
+ * State 2 counts f4 down to below 0 (then state 3, f4 = 0xA) and calls St0a_shift_woods_model_parts(rec, 0). State 3, below 0: asks func_80031418 for a record (when it gets one: f00 = 1, f02 = 0,
  * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by func_8002FFC4(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
  * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
- * f0F and of f0 cleared, f4 = 0xF; in every pass it calls func_8010E9C8(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
+ * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
 void func_8010D2F4(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2731,7 +2731,7 @@ void func_8010D2F4(StgRec *rec) {
             rec->state++;
             r->f4 = 0xA;
         }
-        func_8010E9C8(rec, 0);
+        St0a_shift_woods_model_parts(rec, 0);
         return;
     case 3:
         cnt = r->f4 - 1;
@@ -2781,7 +2781,7 @@ void func_8010D2F4(StgRec *rec) {
             r->f4 = 0xF;
             r->f0 &= 0xFFFD;
         }
-        func_8010E9C8(rec, 1);
+        St0a_shift_woods_model_parts(rec, 1);
         return;
     case 6:
         cnt = r->f4 - 1;
@@ -2838,7 +2838,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             record->state++;
             boss->f4 = 0xA;
         }
-        func_8010E9C8(record, 0);
+        St0a_shift_woods_model_parts(record, 0);
         return;
     case 3:
         frames_left = boss->f4 - 1;
@@ -2889,7 +2889,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             boss->f4 = 0xF;
             boss->f0 &= 0xFFFD;
         }
-        func_8010E9C8(record, 1);
+        St0a_shift_woods_model_parts(record, 1);
         return;
     case 6:
         frames_left = boss->f4 - 1;
@@ -2909,7 +2909,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
  * 0xB, state++; then in every case 2 pass it stores 0x7FFF into the 15 halfwords at +0x186,
  * +0x18E ... +0x1F6 (8 bytes apart); return. 3: when fA7 < 0: the halfword at +0x480 = 0x78
  * and f440 |= 1. */
-void func_8010DAA8(StgRec *r) {
+void St0a_step_woods_part_flash(StgRec *r) {
     s32 bright;
     u32 p;
     s32 i;
@@ -3372,7 +3372,7 @@ u8 *Model_secondary_table_entry(u32, u32);
 /* Three passes (key = pass << 24): stores at 0x474, 0x478 and 0x47C the entries Model_table_entry(f88, key | 0x10E01), Model_secondary_table_entry(f88, key | 0x10E04) and
  * Model_secondary_table_entry(f88, key | 0x10E05). With side = 0 it takes 0x58 off the halfword at +2 of the 2nd and 3rd and adds 4 to the bytes +5 and +7 of the 1st; with any other side
  * it does the opposite (+0x58, -4). */
-void func_8010E9C8(StgRec *r, s32 side) {
+void St0a_shift_woods_model_parts(StgRec *r, s32 side) {
     u8 *blk = (u8 *)r + 0x440; /* PS1-layout: the three model pointers at 0x474.. */
     /* a halfword counter: as an s32, 14 differing lines, size 376 -> 364 B (formlint) */
     s16 i = 0;

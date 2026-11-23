@@ -70,7 +70,7 @@ void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_80115044[];
 extern u8 D_80115470[];
-void func_80100A7C(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);

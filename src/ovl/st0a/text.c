@@ -328,7 +328,7 @@ extern u8 D_80115470[];
  * mask 0x80 of state and f05 += 1. State 1: when f08 is 0xFF, f05 = 0 and f04 += 1; otherwise it calls the function at index 1
  * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then func_8001EC0C().
  * func_8001F070() runs after the switch. */
-void func_80100A7C(StgRec *r) {
+void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
     u8 flags;
 
     if (func_8001DE84() != 0) {
