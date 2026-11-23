@@ -9702,3 +9702,9 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
 - `func_80017820` -> `Stack_test_below_limit`, `func_80017860` -> `Cpu_break_1_6` (m7-mainname12 r1 proposals). The bodies are
   the two architectural macros of the 2026-11-07 ruling (`sltu v0, sp, a0`; `break 1,6`). Their address-named fixtures moved
   with them. The text of that ruling in `docs/lane-rules-functions.md` keeps the old names (a ruling's record).
+
+### `game_80047318.c`: two empty scale-effect states
+
+- `func_80047BC8` -> `Effect_scale_noop_substate_1`, `func_80047BD0` -> `Effect_scale_noop_substate_2` (m7-mainname12 r1
+  proposals). Linked words 0x8008A71C and 0x8008A720 of `D_8008A718` (read at this BASE: `0x80047BC8`, `0x80047BD0`);
+  both bodies are empty. The `u8 *effect` signature trial of m7-mainname12 is not applied (identifiers and comments only).

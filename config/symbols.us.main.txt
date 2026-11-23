@@ -1075,3 +1075,5 @@ Scene_start_script = 0x8001F20C; // type:func
 Scene_alloc_actor_for_slot = 0x8001E968; // type:func
 Stack_test_below_limit = 0x80017820; // type:func
 Cpu_break_1_6 = 0x80017860; // type:func
+Effect_scale_noop_substate_1 = 0x80047BC8; // type:func
+Effect_scale_noop_substate_2 = 0x80047BD0; // type:func
