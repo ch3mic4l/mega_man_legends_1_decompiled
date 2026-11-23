@@ -1495,7 +1495,7 @@ void Stg_puff_emit_continuous(StgRec *rec) {
 /* Step of a sinking kind-3 trail record (called through the tables D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
  * position words f1C and f20 each fall by a random 0..7, f1E falls by 10 plus a random 0..7, the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
  * life counts down. At 0 the record frees itself (func_80031988). */
-void func_8012D244(StgRec *rec) {
+void Stg_puff_particle_fast(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s8 life = fx->f0E; /* signed byte local: the original tests the life with a signed byte load (lb); an s32 local changes 1 line (lbu) */
 

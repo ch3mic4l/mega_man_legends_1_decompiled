@@ -2395,7 +2395,7 @@ typedef struct {
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* If signed f0E > 0: f1C -= rand() & 7, f20 -= rand() & 7, f1E = f1E - 0xA - (rand() & 7), f0E--, f24 += 2,
  * word at f18 += 0xFFFEFEFF. Otherwise func_80031988(rec). */
-void func_8010F354(StgRec *h) {
+void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *p = (Stg114Debris *)h; /* PS1-layout */
 
     if (p->life > 0) {

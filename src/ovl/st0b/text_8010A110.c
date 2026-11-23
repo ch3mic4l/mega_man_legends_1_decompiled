@@ -5102,7 +5102,7 @@ void Stg_puff_emit_continuous(StgRec *r) {
     }
 }
 
-/* The record func_8011408C steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
+/* The record Stg_puff_particle_fast steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
 typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
@@ -5119,7 +5119,7 @@ PS1_LAYOUT(Stg114Debris, 0x28);
 /* While the signed byte at +0x0E (life) is > 0: the halfwords at +0x1C and +0x20 -= rand() & 7,
  * the halfword at +0x1E = (u16)(f1E - 0xA) - (rand() & 7), life--, the halfword at +0x24 += 2,
  * the word at +0x18 += 0xFFFEFEFF, then return. Otherwise func_80031988(rec). */
-void func_8011408C(StgRec *h) {
+void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
     if (debris->life > 0) {

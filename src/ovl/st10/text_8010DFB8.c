@@ -485,7 +485,7 @@ typedef struct {
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* When life is above 0: f1C -= rand() & 7; f20 -= rand() & 7; f1E = f1E - 0xA - (rand() & 7); life--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(h). */
-void func_8010E890(StgRec *h) {
+void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
     if (debris->life > 0) {
