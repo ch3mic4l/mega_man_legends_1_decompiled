@@ -627,7 +627,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * 1: copies 8 bytes from +0x180 to +0xC4 and Player_work pos to its fC4, then func_80030418(record, Player_work, {2, 9, 4}, out);
  * when mask 0x01 of the result is set f56 -= 0x10 + 4 * (signed byte f0D), else when mask 0x02 is clear f56 += 0x10 + 4 * (signed byte f0D);
  * f44 = 0x200, f56 &= 0xFFF, func_8002FEA4(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
- * func_80111C4C(record) when the word at group +0x38 is below 0x400, state is 0 and *D_800C4C48 is 0. When mask 0x100 of the group's
+ * St06_spawn_kind_6_at_point_0(record) when the word at group +0x38 is below 0x400, state is 0 and *D_800C4C48 is 0. When mask 0x100 of the group's
  * f04 is set ORs 1 into it. */
 void func_80111264(StgRec *r) {
     StgGrp328 *grp;
@@ -673,7 +673,7 @@ void func_80111264(StgRec *r) {
         } else {
             grp->f08 = (grp->f06 & 0xF) + 0x18;
             if (*(u32 *)((u8 *)grp + 0x38) /* PS1-layout: a word over f38 and f3A of the group */ < 0x400 && r->state == 0 && *D_800C4C48 == 0) {
-                func_80111C4C(r);
+                St06_spawn_kind_6_at_point_0(r);
             }
         }
         if (grp->f04 & 0x100) {

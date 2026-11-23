@@ -24,7 +24,7 @@ void func_801004B4(void) {
 extern u32 D_80121EE4[], D_801220A0[], D_80122208[], D_801224F0[];
 extern u8 D_80122220[], D_80122310[];
 extern s8 D_800B55FE[];
-void func_801006B8(void);
+void St06_setup_area_locks(void);
 
 /* The draw set-up of the entry D_800C1B61 selects (the family skeleton, see st10 Stg_entry_setup). The entry-specific part: D_800B55FE becomes 1 for entry 2 of
  * scene D_800C1B62 == 0, else 0. */
@@ -58,7 +58,7 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
     Map_overlay_select_stage_row(0);
-    func_801006B8();
+    St06_setup_area_locks();
 }
 
 void Scene_clear_spawned_actor_tracking(void);
@@ -68,7 +68,7 @@ extern u8 D_801226AC[];
 
 /* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and applies the scene's lock row
  * of D_801226AC (func_8001E4C4); in scene 0 flag 1 (else flag 2) applies the override row 13 (else 12). Clears D_800989FC. */
-void func_801006B8(void) {
+void St06_setup_area_locks(void) {
     u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
     s8 *sel = D_800C1B62;
 
@@ -386,7 +386,7 @@ void St06_spawn_area_list_07_and_start_slot_actors(TitleCtl *ctl) {
 /* Area 0 of the City Hall flag table D_80122650 (Stg_area_handler_run), a Stg_flag_1FF_set variant: on its first step, with scene
  * flag 0x236 set it sets flags 0x7E1, 0x7E3, 0x7E4 and 0x7E5, and with 0x243, 0x244 or 0x245 set before scene 0xB it starts
  * transition 0x59. It always sets 0x1FF and returns 0. */
-s32 func_80100FD4(TitleCtl *h) {
+s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         if (Sce_flag_test(0x236U) != 0) {
