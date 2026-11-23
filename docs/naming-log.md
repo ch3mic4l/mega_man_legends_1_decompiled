@@ -9599,3 +9599,7 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1a 0x8012788C` | `MainGate_init_kind_37_variant_1` | func | m7-stgsingle26 r1 (docs/naming.md:7375) |
 | `st1a 0x80127EE8` | `MainGate_step_kind_37_variant_2_advance_angle` | func | m7-stgsingle26 r1 (docs/naming.md:7377) |
 | `st1a 0x80127F00` | `MainGate_step_kind_37_variant_3_copy_link_angle` | func | m7-stgsingle26 r1 (docs/naming.md:7378) |
+| `st1b 0x80106810` | `Flutter_step_facing_dialogue` | func | m7-stgsingle2 r1 (docs/naming.md:1453) |
+| `st1b 0x801022D4` | `Flutter_step_ending_departure` | func | m7-stgsingle2 r1 (docs/naming.md:1452) |
+| `st1b 0x80106498` | `St1b_start_animation_1B` | func | m7-stgsingle24 r1 (docs/naming.md:7243) |
+| `st1b 0x80106400` | `Stg_start_animation_1D` | func | m7-stgsingle26 r1 (docs/naming.md:7385) |
