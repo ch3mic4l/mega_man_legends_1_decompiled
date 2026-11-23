@@ -69,7 +69,7 @@ void func_801002E8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011638C);
 }
 
-void func_801004D8(void);
+void Stg_apply_scene_area_locks(void);
 extern u32 D_80116AF0[], D_80116F78[], D_80117220[], D_80115C64[];
 extern u8 D_80116FB0[], D_801171E0[];
 extern s8 D_800B55FE[];
@@ -81,7 +81,7 @@ void Map_overlay_select_stage_row(s32);
 /* Draw set-up of the title entry D_800C1B61 selects (st13's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list and with the sound
  * request func_8001DCD0(0x642) for the entries from 10 on, which clear D_800B55FE where the lower ones set it): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (func_8002EA50),
- * the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step func_801004D8 follow. */
+ * the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_apply_scene_area_locks follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -112,7 +112,7 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_801171E0[D_80117220[entry] * 8], &D_80116FB0[entry * 40]);
     Map_overlay_select_stage_row(D_80115C64[D_800C1B61[0]]);
-    func_801004D8();
+    Stg_apply_scene_area_locks();
 }
 
 extern s32 D_800989FC;
@@ -122,7 +122,7 @@ extern u8 D_80117498[];
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 
 /* Calls func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8), then sets D_800989FC to 0. */
-void func_801004D8(void) {
+void Stg_apply_scene_area_locks(void) {
     func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8);
     D_800989FC = 0;
 }
