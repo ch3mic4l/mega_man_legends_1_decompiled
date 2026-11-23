@@ -1382,7 +1382,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_object_with_c
  * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C.
  * The two point copies move all four halfwords of the SVECTOR (pad too) into the linked record's StgPos with memcpy (same 8-byte size;
  * the asm's lwl/lwr copy), not through a StgPos lvalue over the SVECTOR. */
-void func_8010CF78(u8 *rec_bytes) {
+void Stg_object_with_children_step(u8 *rec_bytes) {
     StgRec *owner = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0C);
     StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
                        * `sw v0,0x14(sp)`) and nothing reads them back, so the original kept the two links in a memory array (0x20 frame) */
@@ -2073,16 +2073,16 @@ void func_8010E4E4(StgRec *rec) {
 /* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
  * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
- * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
+ * St1d_actor_move_on_or_turn_at_wall; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
- * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls Stg_chase_player_timed. */
+ * record in the halfword at +0xC8 and calls Stg_actor_update_fade_alt; otherwise calls Stg_chase_player_timed. */
 /* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
  * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
- * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
+ * St1d_actor_move_on_or_turn_at_wall; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
- * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls Stg_chase_player_timed. */
-void func_8010E5AC(StgRec *rec) {
+ * record in the halfword at +0xC8 and calls Stg_actor_update_fade_alt; otherwise calls Stg_chase_player_timed. */
+void Stg_actor_approach_chase_alt(StgRec *rec) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
@@ -2097,7 +2097,7 @@ void func_8010E5AC(StgRec *rec) {
         rec->f385 = 0x14;
         rec->fCB = 0;
         rec->fCA |= 0x80;
-        func_8010E710(rec);
+        St1d_actor_move_on_or_turn_at_wall(rec);
         return;
     }
     rec->f1DE--;
@@ -2107,7 +2107,7 @@ void func_8010E5AC(StgRec *rec) {
         rec->fCA |= 2;
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         *(s16 *)((u8 *)rec + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC]; /* PS1-layout */
-        func_8010E838(rec);
+        Stg_actor_update_fade_alt(rec);
         return;
     }
     Stg_chase_player_timed(rec);
@@ -2117,7 +2117,7 @@ void func_8010E5AC(StgRec *rec) {
  * 0xFFF, fAC = 0xD if f380 >= f56 else 0xE, calls func_800322A8 and func_8010E1DC and returns.
  * Otherwise, if f385 != 0 calls func_8002FEA4(rec, f44, 0, 0) and decrements f385; else if fA6 !=
  * 1 calls func_8002FEA4; else sets f09 = 0 and f44 = 0x80. */
-void func_8010E710(StgRec *rec) {
+void St1d_actor_move_on_or_turn_at_wall(StgRec *rec) {
     s16 turned; /* narrow so the first angle compare loads the unsigned halfword like the original: an s32 turned changes one instruction */
 
     if (rec->fC4 & 0xF00) {
@@ -2168,7 +2168,7 @@ void func_8010E804(StgRec *rec) {
  * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
  * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
  * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
-void func_8010E838(StgRec *obj) {
+void Stg_actor_update_fade_alt(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: three colour channel bytes */
     u8 *tail = (u8 *)obj + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)obj + 0xC4; /* PS1-layout */

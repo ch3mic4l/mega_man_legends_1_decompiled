@@ -9603,3 +9603,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1b 0x801022D4` | `Flutter_step_ending_departure` | func | m7-stgsingle2 r1 (docs/naming.md:1452) |
 | `st1b 0x80106498` | `St1b_start_animation_1B` | func | m7-stgsingle24 r1 (docs/naming.md:7243) |
 | `st1b 0x80106400` | `Stg_start_animation_1D` | func | m7-stgsingle26 r1 (docs/naming.md:7385) |
+| `st1d 0x80112D3C` | `Subcity_step_key_count` | func | m7-stgsingle2 r1 (docs/naming.md:1469) |
+| `st1d 0x8010E5AC` | `Stg_actor_approach_chase_alt` | func | m7-stgsingle26 r1 (docs/naming.md:7403) |
+| `st1d 0x8010E838` | `Stg_actor_update_fade_alt` | func | m7-stgsingle26 r1 (docs/naming.md:7406) |
+| `st1d 0x8010CF78` | `Stg_object_with_children_step` | func | m7-stgsingle26 r1 (docs/naming.md:7398) |
+| `st1d 0x8010E710` | `St1d_actor_move_on_or_turn_at_wall` | func | m7-stgsingle26 r1 (docs/naming.md:7404) |

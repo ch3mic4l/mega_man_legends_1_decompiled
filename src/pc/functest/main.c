@@ -535,7 +535,7 @@ static const struct {
     {"st1d_Stg_actor_fade_step_alt", functest_st1d_Stg_actor_fade_step_alt},
     {"st1d_Stg_actor_face_player_fade", functest_st1d_Stg_actor_face_player_fade},
     {"st1d_Stg_actor_face_player_fade_alt", functest_st1d_Stg_actor_face_player_fade_alt},
-    {"st1d_func_8010CF78", functest_st1d_func_8010CF78},
+    {"st1d_Stg_object_with_children_step", functest_st1d_Stg_object_with_children_step},
     {"st1d_St1d_step_burst_then_fade", functest_st1d_St1d_step_burst_then_fade},
     {"st1d_func_80102864", functest_st1d_func_80102864},
     {"st1a_Stg_player_in_box", functest_st1a_Stg_player_in_box},

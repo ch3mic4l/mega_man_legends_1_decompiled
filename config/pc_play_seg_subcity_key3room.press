@@ -1,5 +1,5 @@
 # m7-segroute38-r1: sub-city 1's street 3 (st1d entry 2, stage 29 area 2): the east door to key room 3 (area 5), its chest
-# (item 0x39, flag 0x539: with keys 1 and 2 of this chain the third key, so st1d func_80112D3C sets flag 0x2B and raises the pending
+# (item 0x39, flag 0x539: with keys 1 and 2 of this chain the third key, so st1d Subcity_step_key_count sets flag 0x2B and raises the pending
 # chapter, live) and back out to the street. Follows config/pc_play_seg_subcity_street3.press on the same run (release entry
 # seg_key3room: the seg_street3_card card, then both files); starts at that file's end (pass 10900, both pools empty, flags
 # 0x68/0x618 set, HP 31).
