@@ -9644,8 +9644,8 @@ st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (n
 
 ## m7-stgapply3 r1
 
-Ruling 23 (live claims only): the reviewed m7-stgpair* proposals for stage families of 2 or 3 copies, applied as renames, every copy of a family in one `[sym]` commit (`tools/rename.py`, plus the unit's own `include/ovl/<unit>_decls.h` declarations); `make check` byte-identical per commit. Each row in `docs/naming.md` now reads "named by m7-stgapply3 r1" and keeps its proposal text as the source.
-Renamed: 32 families, 82 functions, 12,428 B across copies:
+Ruling 23 (live claims only): the reviewed m7-stgpair* proposals for stage families of 2 or 3 copies. **No rename stands: every `docs/naming.md` row stays `(proposed)`.**
+The pool after the family guard (relocation-masked hash of each full ELF extent against every function above 16 B; 3 families with more members than the proposal names were left out) was 182 families. 123 of them sit in files of lane1's running m7-stgapply1 r1 claim (21:30). Of the other 59: 1 reaches that claim through a caller edit, 3 conflict in branchclash (st03 `text_8010E198.c` with farmhits, st17 `text_80109334.c` with lane4), 4 bring an inherited devicelint or extentlint finding, 15 an inherited formlint finding, and 4 a formlint finding in a caller. The remaining 32 families (82 functions, 12,428 B) were renamed with make check byte-identical per commit, then reverted in this task: the claim rows of lane6's m7-stgapply4 r1 (22:27) and lane4's m7-stgapply2 r1 (22:34), both running, name their files, and both were committed before the first rename (22:53). Those 32 can be renamed again once both tasks have landed:
 - `Stg_hold_marker_init` (688 B x 3; m7-stgpair6 r1): st0c `func_8010B838`, st10 `func_8010DC1C`, st11 `func_80108A08`
 - `Stg_actor_dash_until_blocked` (312 B x 3; m7-stgpair9 r1): st09 `func_8010DFF4`, st14 `func_8010C148`, st1a `func_8010E21C`
 - `Stg_ground_obj_mode2_fire_shot` (260 B x 3; m7-stgpair9 r1): st09 `func_8010EC64`, st13 `func_8010F7B8`, st1a `func_8010EE8C`
@@ -9678,4 +9678,3 @@ Renamed: 32 families, 82 functions, 12,428 B across copies:
 - `Stg_spark_emitter_release_when_idle` (48 B x 2; m7-stgpair10 r1): st13 `func_80101F30`, st1a `func_8011FC74`
 - `Stg_actor_move_forward_fast` (40 B x 2; m7-stgpair10 r1): st15 `func_80101B64`, st1e `func_80101B84`
 - `Stg_actor_enter_idle` (24 B x 3; m7-stgpair10 r1): st09 `func_8010E3B8`, st14 `func_8010C50C`, st1a `func_8010E5E0`
-Left as proposals: 3 families whose hash has more members than the proposal names (family guard; outside the pool of 182), and of the 182: 124 under the live claim of lane1's running m7-stgapply1 r1 (123 by their own files, one by a caller edit), 3 through branchclash (st03 `text_8010E198.c` with farmhits, st17 `text_80109334.c` with lane4), 4 with an inherited devicelint or extentlint finding, 15 with an inherited formlint finding in the family, 4 whose rename brings an inherited formlint finding into a caller (renamed, then reverted in this task). The list is in the task report.
