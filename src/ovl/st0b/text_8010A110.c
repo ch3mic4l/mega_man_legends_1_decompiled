@@ -751,8 +751,10 @@ void func_80032488(void *);
 extern u32 D_8011B3EC[];
 extern u8 D_800C4C48[];
 
-/* Calls D_8011B3EC[f09](rec); then func_80032488(rec) when f0D is 0. */
-void func_8010B0B8(ObjHdr *h) {
+/* Object-loop handler (ObjCall table D_80119068[0]): runs the phase handler D_8011B3EC[f09] (phase 0 is
+ * St0b_init_scene_variant_actor), then steps the animation (func_80032488) while f0D is 0.
+ * St0b_step_phase_and_animate_b is the same code for D_80119068[1] with the table D_8011B3FC. */
+void St0b_step_phase_and_animate_a(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_8011B3EC[rec->f09])(rec);
     if (rec->f0D == 0) {
@@ -834,8 +836,10 @@ void func_8010B320(StgRec *rec) {
 
 extern u32 D_8011B3FC[];
 
-/* Calls D_8011B3FC[f09](rec); then func_80032488(rec) when f0D is 0. */
-void func_8010B394(ObjHdr *h) {
+/* Object-loop handler (ObjCall table D_80119068[1]): runs the phase handler D_8011B3FC[f09] (phase 0 is
+ * St0b_init_actor_anim_1_mode_1), then steps the animation (func_80032488) while f0D is 0; the same
+ * code as St0b_step_phase_and_animate_a. */
+void St0b_step_phase_and_animate_b(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_8011B3FC[rec->f09])(rec);
     if (rec->f0D == 0) {

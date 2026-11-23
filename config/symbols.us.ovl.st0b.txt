@@ -252,3 +252,5 @@ St0b_cue_actor_and_spawn = 0x80101BD0; // type:func
 St0b_start_anim_3_once = 0x8010B2D4; // type:func
 St0b_cue_set_two_actor_modes = 0x80100FA8; // type:func
 St0b_cue_increment_actor_f0D = 0x80101C24; // type:func
+St0b_step_phase_and_animate_a = 0x8010B0B8; // type:func
+St0b_step_phase_and_animate_b = 0x8010B394; // type:func
