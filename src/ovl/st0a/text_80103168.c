@@ -137,9 +137,9 @@ typedef struct {
     u16 f3A;        /* 0x3A */
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
-void func_801017F0(StgRec *arg0);
+void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
 void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
-void func_801019B0(StgRec *arg0);
+void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 void func_80101DA8(ObjHdr *arg0);
@@ -282,7 +282,7 @@ STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 
 /* State handler, switch on f09. Phase 0: fAC = 0x12, the byte at +0x110 = 8, f09++, falling into
  * phase 1, which increments *counters while it is below 0x39 and then sets f09 = 0 and f08++. */
-void func_801034B4(StgRec *r, u8 *unused, s16 *counters) {
+void St0a_step_woods_actor_timed_pause(StgRec *r, u8 *unused, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->fAC = 0x12;

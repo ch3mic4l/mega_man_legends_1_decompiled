@@ -144,9 +144,9 @@ typedef struct {
     u16 f3A;        /* 0x3A */
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
-void func_801017F0(StgRec *arg0);
+void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
 void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
-void func_801019B0(StgRec *arg0);
+void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 void func_80101DA8(ObjHdr *arg0);
@@ -166,7 +166,7 @@ typedef struct {
     u8 f110;
 } StgRecF110;
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
-void func_801034B4(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
 void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -1148,7 +1148,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", Stg_ring_rows_emit_fad
 #endif
 
 
-void func_80111788(StgMove *arg0);
+void St0a_prepare_pose_or_destroy(StgMove *arg0);
 void func_801118B4(StgRec *arg0);
 void func_80111864(StgRec *);
 extern u32 D_801164EC[];
@@ -1158,7 +1158,7 @@ void St0a_woods_homing_object_obj_call(ObjHdr *h) {
     StgPos tmp;
 
     if (((StgRec *)h)->f08 != 0) {
-        func_80111788((StgMove *)h);
+        St0a_prepare_pose_or_destroy((StgMove *)h);
     }
     PS1_FN(StgFn, D_801164EC[((StgRec *)h)->f08])((StgRec *)h);
     func_80111864((StgRec *)h);
@@ -1363,7 +1363,7 @@ void St0a_step_homing_object_fall(StgRec *rec) {
 /* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: func_801118B4(rec),
  * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =
  * RotMatrixYXZ(rot) scaled by (0x200, 0x200, 0x200) with ScaleMatrix. */
-void func_80111788(StgMove *motion) {
+void St0a_prepare_pose_or_destroy(StgMove *motion) {
     VECTOR vec;
     MATRIX *mtx;
 
