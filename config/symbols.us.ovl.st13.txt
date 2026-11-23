@@ -215,3 +215,4 @@ Stg_actor_start_charge = 0x80101C94; // type:func
 Stg_actor_chase_lead_in = 0x8010127C; // type:func
 Stg_actor_start_spark_attack = 0x80101C4C; // type:func
 Stg_spark_emitter_release_when_idle = 0x80101F30; // type:func
+Stg_flag_1FF_set_with_flag_238_spawn = 0x801008A8; // type:func
