@@ -275,11 +275,14 @@ def run_call(cmd, timeout):
 
 NODEID = r"tests/[^\s:]+\.py(?:::[^\s\[]+(?:\[[^\n]*?\])?)"      # a param id may hold spaces: `test_x[MML Coder]`
 FAILED = re.compile(rf"^(?:FAILED|ERROR) ({NODEID}|tests/[^\s:]+\.py)(?: - .*)?[ \t]*$", re.M)
-OUTCOME = r"(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
 # a -v progress line, read from its end (m7-orchtool1fix2, review P2 #2): the node id runs up to the LAST outcome word, which only
 # an optional `[ NN%]` follows, so a bracket or a space inside the parameter id (`test_x[a[b]c] FAILED [ 50%]`) stays in the id
 NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
-DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
+# m7-harden4 row 5: pytest -v (7+) writes a skip-type outcome's reason after the word, `SKIPPED (needs [asm] at 50%) [ 40%]`;
+# only SKIPPED, XFAIL and XPASS take one, and it closes with `)` before the suffix, so a node id (which ends in its name or `]`)
+# can never pass for a reason and a FAILED line is never read as a skip. The reason may hold brackets, `%` and outcome words.
+DONE_LINE = re.compile(r"^(tests/[^\s:]+\.py::\S.*?)[ \t]+(?:(PASSED|FAILED|ERROR)|(SKIPPED|XFAIL|XPASS)(?:[ \t]+\(.*\))?)"
+                       r"(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
 QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
 
 
@@ -337,7 +340,7 @@ def progress(stdout, events=""):
     for i, line in enumerate(nodes):
         m = DONE_LINE.match(line)
         if m:
-            if m.group(2) in ("FAILED", "ERROR"):
+            if m.group(2) in ("FAILED", "ERROR"):     # group 3 is a skip-type outcome (with or without its reason)
                 bad.append(m.group(1))
         elif i == len(nodes) - 1 and (line == running or bare_node(line)):
             seen = line

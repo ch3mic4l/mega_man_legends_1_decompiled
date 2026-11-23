@@ -744,3 +744,45 @@ def test_harden4_row2_a_settled_group_whose_leader_is_not_reaped_is_unsettled(mo
     monkeypatch.setattr(mt, "KILL_WAIT", 0.2)
     rc, _, err, capped, _ = mt.run_call(["pytest"], 0.1)
     assert capped and rc == mt.UNSETTLED and "leader" in err, (rc, err)
+
+
+# --- m7-harden4 row 5 (orchestrator): pytest -v prints a skip or xfail reason after the outcome word ---------------------------
+REASON_LINES = [
+    "tests/test_x.py::test_s SKIPPED (needs [asm] at 50% done)                [ 40%]",
+    "tests/test_x.py::test_xf XFAIL (bug [x] 100%)                            [ 60%]",
+    "tests/test_x.py::test_p[a[b]c] SKIPPED (skip ] [ 5%)                     [ 80%]",
+    "tests/test_x.py::test_xp XPASS (fixed (it seems) [ 1%])                  [ 90%]",
+    "tests/test_x.py::test_s2 SKIPPED (was PASSED once, then FAILED)",
+    "tests/test_x.py::test_plain_skip SKIPPED                                 [100%]",
+]
+
+
+def test_harden4_row5_skip_and_xfail_reasons_with_brackets_and_percent_are_done_lines():
+    """Row 5: `SKIPPED (reason)` / `XFAIL (reason)` (pytest -v since 7) were unreadable progress lines, so one skip with a reason
+    before the cap failed the merge test. A reason may hold brackets, percent signs, parentheses and outcome words."""
+    for line in REASON_LINES:
+        m = mt.DONE_LINE.match(line)
+        assert m and m.group(1) == line.split()[0], line
+    assert mt.progress("\n".join(REASON_LINES) + "\n") == ([], None)
+    # the reason never hides or forges a failure: a FAILED line is still one, an id with an outcome word and parentheses inside
+    # is read whole, and a reason only follows a skip-type outcome
+    out = "\n".join(REASON_LINES[:2] + ["tests/test_x.py::test_f[a SKIPPED (b)] FAILED                    [ 95%]"]) + "\n"
+    assert mt.progress(out) == (["tests/test_x.py::test_f[a SKIPPED (b)]"], None)
+    assert mt.progress("tests/test_x.py::test_f FAILED (x)        [ 5%]\n")[0] == [
+        "unreadable progress line: tests/test_x.py::test_f FAILED (x)        [ 5%]"]
+    # a running last line is still recognised after reason lines
+    assert mt.progress("\n".join(REASON_LINES) + "\ntests/test_x.py::test_next\n") == ([], "tests/test_x.py::test_next")
+
+
+def test_harden4_row5_real_pytest_reason_lines_before_the_cap_are_inconclusive(monkeypatch, tmp_path, capsys):
+    """Row 5: a real pytest -v run whose skip and xfail reasons hold brackets and percent signs, then a test still running at the
+    cap, is INCONCLUSIVE (no failure seen); the reason lines were unreadable before, which made it FAILED."""
+    real_pytest_dir(monkeypatch, tmp_path, "import time\nimport pytest\n\n"
+                    "@pytest.mark.skip(reason='needs [asm] at 50% done')\ndef test_s():\n    pass\n\n"
+                    "@pytest.mark.xfail(reason='bug [x] 100%')\ndef test_xf():\n    assert 0\n\n"
+                    "@pytest.mark.parametrize('v', ['a[b]c'])\ndef test_p(v):\n    pytest.skip('skip ] [ 5%')\n\n"
+                    "def test_slow():\n    time.sleep(60)\n")
+    monkeypatch.setattr(mt, "GRACE", 5.0)
+    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 0
+    out = capsys.readouterr().out
+    assert "mergetests: INCONCLUSIVE" in out and "running: tests/test_a.py::test_slow" in out, out[-3000:]
