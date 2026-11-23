@@ -344,7 +344,3 @@ St06_talk_npc_13_wait_select = 0x80113548; // type:func
 St06_talk_npc_14_wait_select = 0x8010F024; // type:func
 St06_talk_npc_13_setup = 0x801134B8; // type:func
 St06_talk_npc_14_setup = 0x8010EF94; // type:func
-St06_talk_npc_13_init_mode = 0x80113310; // type:func
-St06_talk_npc_14_init_mode = 0x8010EDEC; // type:func
-St06_actor_append_near_object_a = 0x80110A54; // type:func
-St06_actor_append_near_object_b = 0x80111D54; // type:func

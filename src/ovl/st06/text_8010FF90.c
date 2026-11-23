@@ -377,10 +377,9 @@ void Stg_select_actor_mode(void *actor) {
     }
 }
 
-/* Appends the actor's point f180[0] to the near-object table (func_800341BC); St06_actor_append_near_object_b is the same function. */
 /* Returns 1. f334 = byte +0x0A of the entry D_80098844[f02] (read through PS1_P); copies 8 bytes of f180[0] to +0x338;
  * func_800341BC(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
-s32 St06_actor_append_near_object_a(StgRec *r) {
+s32 func_80110A54(StgRec *r) {
     Bytes8 *d = (Bytes8 *)((u8 *)r + 0x338); /* PS1-layout */
 
     r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
@@ -415,7 +414,7 @@ s32 func_80110AF0(StgRec *r) {
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler D_8012524C[f08] (f08 at +0x08). When fAC
  * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
- * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
+ * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls func_80111D54(record). Ends with
  * func_8002CA10(record + 0x14, 0x100, 0x200, 0). */
 void func_80110BA4(ObjHdr *h) {
     StgGrp328 *grp;
@@ -441,7 +440,7 @@ void func_80110BA4(ObjHdr *h) {
         func_800322A8((u8 *)h, prev, ((StgRec *)h)->fA4);
     }
     if ((u16)grp->f04 & 8) {
-        St06_actor_append_near_object_b((StgRec *)h);
+        func_80111D54((StgRec *)h);
     }
     func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
