@@ -10159,3 +10159,8 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
 - index 8 (0x8008982C) `func_8001FB54` -> `Stage_set_uptown_entry_sound_id` (entry 0).
 - index 0xA (0x80089834) `func_8001FB8C` -> `Stage_set_clozer_woods_sub_gate_entry_sound_id` (entry 0; the proposal said
   `clozer_sub_gate`, the data and `STAGE_CLOZER_WOODS_SUB_GATE` say `clozer_woods_sub_gate`).
+- index 0xB (0x80089838) `func_8001FBC4` -> `Stage_set_lake_jyun_sound_ids` (entries 0, 2 and 3).
+- index 0xC (0x8008983C) `func_8001FC50` -> `Stage_set_south_cardon_sound_bank` (the bank word `Stage_south_cardon_bank_id` only).
+- index 0xD (0x80089840) `func_8001FCA4` -> `Stage_set_boat_shop_entry_sound_id` (entry 0).
+- index 0xF (0x80089848) `func_8001FCE4` -> `Stage_set_city_hall_return_entry_sound_id` (entry 2; the permuter test and
+  `tools/next.py` test use this function by name and follow the rename).

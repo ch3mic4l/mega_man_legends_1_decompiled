@@ -31,7 +31,7 @@
 # relocations: unnamed data such as a string literal) that differs from the -G32 object fails `make check`.
 # Once the difference has been settled in docs/compiler.md, list it under the unit's `g_probe_acknowledged` as
 # `{name: <function, symbol or section>, note: <one line>}` to silence it. A function or symbol is named as
-# is (`func_8001FCE4`, `tbl`); a section per file as `<objdiff unit>:<section>` (`main/game:.sdata`). While a
+# is (`Stage_set_city_hall_return_entry_sound_id`, `tbl`); a section per file as `<objdiff unit>:<section>` (`main/game:.sdata`). While a
 # symbol's finding touches a section the section's own line is not printed; once the symbol is acknowledged the
 # section's stands, so acknowledge both.
 

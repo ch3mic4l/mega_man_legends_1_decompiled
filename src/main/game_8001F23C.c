@@ -506,7 +506,7 @@ void Stage_set_clozer_woods_sub_gate_entry_sound_id(ObjHdr *unused) {
 extern s16 Stage_lake_jyun_entry_0_sound_id, Stage_lake_jyun_entry_2_sound_id, Stage_lake_jyun_entry_3_sound_id; /* the first, third and fourth Lake Jyun entry file IDs */
 /* Chooses three Lake Jyun entry file IDs by the saved selector at Game_work +0x52 and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
  * three; else flag 0x1B stores -1 in all three; else the last two get 0x7A. Any other byte stores 0x7B in the last two and leaves the first. */
-void func_8001FBC4(void) {
+void Stage_set_lake_jyun_sound_ids(void) {
     s32 sound_id;
 
     if (D_800C1B62[0] == 5) {
@@ -533,7 +533,7 @@ void func_8001FBC4(void) {
 extern s16 Stage_south_cardon_bank_id;
 /* Chooses the South Cardon sound bank by the saved selector at Game_work +0x52: 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
  * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in Music_set_stage1A_sequences: with a separate temporary it takes another register. */
-void func_8001FC50(ObjHdr *unused) {
+void Stage_set_south_cardon_sound_bank(ObjHdr *unused) {
     s32 saved_selector = D_800C1B62[0];
     s32 sound_id;
 
@@ -557,7 +557,7 @@ void func_8001FC50(ObjHdr *unused) {
 
 extern s16 Stage_boat_shop_entry_0_sound_id;
 /* Chooses the Boat Shop's first entry file ID from the saved selector at Game_work +0x52: 0..4 give 0x85, 5 gives 0x86, anything else 0x87. */
-void func_8001FCA4(ObjHdr *unused) {
+void Stage_set_boat_shop_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
@@ -582,7 +582,7 @@ extern s16 Stage_city_hall_return_entry_2_sound_id;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 /* Chooses the third City Hall return entry file ID by the saved selector at Game_work +0x52: 0x8E for 0, 0x8F for 1 to 5, 0x90 for 6 and 7, 0x91 for any other
  * value. The argument is not read. */
-void func_8001FCE4(ObjHdr *unused) {
+void Stage_set_city_hall_return_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
