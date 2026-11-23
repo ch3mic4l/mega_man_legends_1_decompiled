@@ -462,8 +462,9 @@ void func_80101064(TitleCtl *h) {
     }
 }
 
-/* When state is 0: Stg_spawn_list_by_index(0x13), Stg_spawn_list_by_index(0x25), state = 0xFF. */
-void func_801010C8(TitleCtl *ctl) {
+/* Slot 1 of the area handler table D_80114F7C (St03_spawn_actor_lists_13_25_4FA0_1 is the same function).
+ * When state is 0: Stg_spawn_list_by_index(0x13), Stg_spawn_list_by_index(0x25), state = 0xFF. */
+void St03_spawn_actor_lists_13_25_4F7C_1(TitleCtl *ctl) {
     if (ctl->state == 0) {
         Stg_spawn_list_by_index(0x13);
         Stg_spawn_list_by_index(0x25);
@@ -483,8 +484,9 @@ void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h) {
 /* No-op handler; leaves the supplied record unchanged. */
 void func_80101158(TitleCtl *ctl) {}
 
-/* When state is 0: Stg_spawn_list_by_index(0x13), Stg_spawn_list_by_index(0x25), state = 0xFF (the same body as func_801010C8). */
-void func_80101160(TitleCtl *ctl) {
+/* Slot 1 of the area handler table D_80114FA0, also listed in D_8011C69C. When state is 0: Stg_spawn_list_by_index(0x13),
+ * Stg_spawn_list_by_index(0x25), state = 0xFF (the same body as St03_spawn_actor_lists_13_25_4F7C_1). */
+void St03_spawn_actor_lists_13_25_4FA0_1(TitleCtl *ctl) {
     if (ctl->state == 0) {
         Stg_spawn_list_by_index(0x13);
         Stg_spawn_list_by_index(0x25);
