@@ -1237,7 +1237,7 @@ void MainGate_init_owner_orbit_sprite(StgRec *h) {
 /* Same shape as MainGate_follow_owner_camera_offset_sprite but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
  * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
-void func_80129DCC(StgRec *h) {
+void MainGate_step_owner_orbit_sprite(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
