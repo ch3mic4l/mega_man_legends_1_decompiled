@@ -8369,6 +8369,7 @@ The census groups m7-stgapply8 r1 proposed and applied in one pass had their row
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st17 0x8010F41C` | `St17_init_scene_descender` (was `func_8010F41C`) | func | Proposed and applied in m7-stgapply18 r1 (single copy; slot name). State 0 of the state table `D_8011BED8` that `St17_step_state_and_transform_points` runs; states 1 and 2 are `St17_tick_anim_until_scene_step_1` and `St17_step_descend_until_scene_step_4` (the object moves down, +Y, from scene step 1 to step 4). It sets scale 0xC00 and colour 0x4210, clears f78/f0C/f44/f48 and allocates the two kind effects of its +0x400 block (`St17_alloc_kind_effect`). |
+| `st1a 0x80111658` | `MainGate_cue_two_cursor_scene_actor` (was `func_80111658`) | func | Proposed and applied in m7-stgapply18 r1 (single copy; slot name, the vocabulary of `MainGate_step_actor_cue_02` and `MainGate_step_two_cursor_scene_actor`, row above). State 1 of `D_80131F80` (state 0 `MainGate_init_two_cursor_scene_actor`), called each frame with Scene_work `D_800C4C48`: steps its f09 0..6 on the scene phase f09 and tick f10, sets the clip fAC and the cursor scripts (`func_80111C18`, `func_80111BF0`) at the cued ticks; in scene phase 0xB it spawns `MainGate_spawn_kind_5_effect_at_offset` effects at ticks 25-45 and at 40 clears mask 0x02 of f00 and the cursor byte +0x12 (the draw gates of the step). |
 
 ### m7-stgapply10 r1: stage families of 2 or 3 copies applied as renames (ruling 23, live claims only)
 
