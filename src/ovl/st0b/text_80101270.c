@@ -2134,7 +2134,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     func_8005D4C0();
     if (tail->flags & 0x40) func_80106550((StgRec *)actor);
     if ((tail->flags & 0x1000) &&
-        Bearing_in_opposed_windows_svec((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
+        func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
                       (SVECTOR *)&player->pos, player->rot.y, 0x800))
         tail->flags = (tail->flags & 0xEFFF) | 2;
     actor->rot.y = (actor->rot.y - 2) & 0xFFF;
@@ -2329,7 +2329,7 @@ void func_801053E4(StgRec *rec) {
 
 /* Switch on state. State 0 increments state, sets fAC to 3 and sets mask 0x200 and clears mask
  * 0x400 of f380, then falls into state 1. State 1: when mask 0xC of f380 is set, sets mask 1 if
- * Bearing_in_opposed_windows_svec (pos, f56, 0x100, player pos, player rot.y, 0x800) is nonzero; else when mask 0x3C
+ * func_80031EF0 (pos, f56, 0x100, player pos, player rot.y, 0x800) is nonzero; else when mask 0x3C
  * is clear, sets mask 0x400. After the switch, in every state, calls func_8001A050(0x143, pos)
  * when mask 4 of f380 is set and fA6 is 1, and func_8001A050(0x146, pos) when mask 8 is set and
  * fA6 is 2. */
@@ -2349,7 +2349,7 @@ void func_80105404(StgRec *rec) {
     case 1:
         v = *flags;
         if (v & 0xC) {
-            if (Bearing_in_opposed_windows_svec((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
+            if (func_80031EF0((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
                 *flags = *flags | 1;
             }
         } else if (!(v & 0x3C)) {
@@ -2373,7 +2373,7 @@ void func_80106C90(StgRec *);
  * effect from
  * func_80031618 (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
  * 8-byte entry that nibble selects, when non-NULL), calls func_80106C90, increments state and
- * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if Bearing_in_opposed_windows_svec (pos,
+ * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if func_80031EF0 (pos,
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
  * func_8001A050(0x153, pos) when it is 2. */
@@ -2423,7 +2423,7 @@ void func_8010552C(StgRec *rec) {
         break;
     case 3:
         if (rec->fA7 < 0) {
-            if (Bearing_in_opposed_windows_svec((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) == 0) {
+            if (func_80031EF0((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) == 0) {
                 rec->f380 |= 1;
             } else {
                 rec->state = 1;
@@ -2854,7 +2854,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
         seq->f02 = 0;
         /* fallthrough */
     case 1:
-        if (Bearing_in_opposed_windows_svec((SVECTOR *)(PS1_P(u8, sub->fD0) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
+        if (func_80031EF0((SVECTOR *)(PS1_P(u8, sub->fD0) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
             spawned = (StgRec *)func_80031518();
             sub->f60 = PS1_A(spawned);
             if (spawned != NULL) {

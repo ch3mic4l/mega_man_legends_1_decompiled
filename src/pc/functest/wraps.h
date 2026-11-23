@@ -42,7 +42,7 @@ extern FtNormalColour *ft_hook_NormalColorCol;
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern FtCone *ft_hook_func_80031DCC;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
-extern FtShortCone *ft_hook_Bearing_in_opposed_windows_svec;
+extern FtShortCone *ft_hook_func_80031EF0;
 
 typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
@@ -138,7 +138,7 @@ typedef s32 FtLookup(s32 key);
 extern FtLookup *ft_hook_func_8003AC24;
 s32 ft_real_func_8003AC24(s32 key);
 
-/* func_80031198 (the bearing of two positions) is defined in the object of its caller Bearing_in_opposed_windows_svec (game_8001F23C.c): pc_functest links its -fno-inline, weakened copy (FUNCTEST_DOUBLES, with the
+/* func_80031198 (the bearing of two positions) is defined in the object of its caller func_80031EF0 (game_8001F23C.c): pc_functest links its -fno-inline, weakened copy (FUNCTEST_DOUBLES, with the
  * production body kept as __real_func_80031198) and wraps.c defines the strong func_80031198, which calls the hook when a test sets one and else the production body. Not in pc_game. */
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_func_80031198;

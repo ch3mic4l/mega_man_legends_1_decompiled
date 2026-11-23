@@ -550,9 +550,9 @@ void Stg_chance_event_step(StgRec *obj) {
 }
 
 
-/* Returns Bearing_in_opposed_windows_svec(&obj->f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
+/* Returns func_80031EF0(&obj->f38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
 u8 Stg_player_in_reach(StgRec *obj, StgRec *pl) {
-    return Bearing_in_opposed_windows_svec((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+    return func_80031EF0((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
