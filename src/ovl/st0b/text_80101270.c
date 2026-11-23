@@ -544,7 +544,7 @@ void func_80101D40(StgHdlRec *h) {
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C
  * and D_80119D3C + 0x8C and on five entries starting at D_80119D3C + 0x28 in steps of 0x14, then
  * func_80101E2C(5). */
-void func_80101D98(StgHdlRec *h) {
+void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     s32 i;
     u8 *base;
@@ -1152,7 +1152,7 @@ extern s32 D_800C4C58;
 /* When state is 0, calls func_800322A8(rec, 1, 0) and increments state. Then switches on
  * D_800C4C58. At 0x28 it calls func_801033C8(rec, tab, 1); at 0x41 it calls it with 0 (tab is the
  * block at +0x4E0). */
-void func_80103020(StgRec *rec) {
+void St0b_step_animation_1_script_rows_1_0(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1421,7 +1421,7 @@ void func_80103858(StgRec *rec) {
 
 /* When state is 0, calls func_800322A8(rec, 0xB, 0) and increments state. Then calls func_80103BC8
  * on the block at +0x4E0 with 4 when D_800C4C58 is 7 and with 5 when it is 0x4B. */
-void func_801038C0(StgRec *rec) {
+void St0b_step_animation_B_script_rows_4_5(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -3005,7 +3005,7 @@ s32 func_80106550(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1A0). In every case sets the signed bytes at +0x107 and
  * +0x10B to -1 and increments f0D. */
-void func_80106838(StgRec *rec) {
+void St0b_on_part_1_destroyed(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3083,7 +3083,7 @@ void func_801069E4(StgRec *rec) {
 /* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the pos of the record whose address is the word at +0x450). In every case clears
  * mask 0x02 of that record's f00. */
-void func_80106A70(StgRec *rec) {
+void St0b_spawn_burst_at_linked_record(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
