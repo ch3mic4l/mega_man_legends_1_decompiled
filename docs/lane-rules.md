@@ -53,8 +53,8 @@ changed" means this rule.
 
 **Naming tasks: preflight (retro 2026-11-21; one release rule since m7-claimevid1fix).** The "Stale claims" rule above is the only
 release rule, and `tools/namepreflight.py --evidence` applies it: at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip>
---evidence --task <your Servbot id>` (add `--late <your Step 0 merge sha>` in a fix round that relies on clause (iii): your first master
-merge since the task started; a later master merge never counts) for your range,
+--evidence --task <your Servbot id>` (add `--late <your Step 0 merge sha> --base <the same sha>` in a fix round that relies on clause (iii): your BASE,
+the first master merge since the task started; a later master merge never counts, and `--late` without `--base` exits 2) for your range,
 table and last line, instead of hand-written evidence; a `LIVE` row is a deferral. Also paste the plain run `.venv/bin/python
 tools/namepreflight.py BASE..<tip> --skipped <your report>` (its table, skipped-file list and last line), which `tools/reportlint.py`
 checks: it lists the claim rows by the claims table alone, so its `UNRELEASED` rows are the ones the `--evidence` verdict decides
