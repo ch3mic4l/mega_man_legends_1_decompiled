@@ -189,7 +189,7 @@ void functest_Tile_split_quad(void);
 void functest_Tile_faces(void);
 void functest_Model_draw_billboard(void);
 void functest_Mesh_draw_textured(void);
-void functest_func_8002CB18(void);
+void functest_Shadow_draw_queue(void);
 void functest_Shadow_draw_queued_quad(void);
 void functest_Effect_draw_queued_sprites(void);
 void functest_Model_split_quad(void);

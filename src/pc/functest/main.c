@@ -282,7 +282,7 @@ static const struct {
     {"Tile_faces", functest_Tile_faces},
     {"Model_draw_billboard", functest_Model_draw_billboard},
     {"Mesh_draw_textured", functest_Mesh_draw_textured},
-    {"func_8002CB18", functest_func_8002CB18},
+    {"Shadow_draw_queue", functest_Shadow_draw_queue},
     {"Shadow_draw_queued_quad", functest_Shadow_draw_queued_quad},
     {"Effect_draw_queued_sprites", functest_Effect_draw_queued_sprites},
     {"Model_split_quad", functest_Model_split_quad},

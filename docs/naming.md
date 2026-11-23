@@ -5864,6 +5864,7 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `0x8002CBDC` | `Shadow_draw_queued_quad` (was `Shadow_draw_queued_quad`, then `Effect_draw_queued_billboard`) | func | Behaviour: projects a semi-transparent textured quad in the XZ plane at the shadow record's height and links it at OTZ / 2 after AVSZ4. Called by the queue drain `func_8002CB18`. MATCHING. |
+| `main 0x8002CB18` | `Shadow_draw_queue` (was `func_8002CB18`) | func | Behaviour: for each of the `D_800987D8` queued shadow records (`D_800ACE00`, queued by `Shadow_queue_actor` / `Shadow_queue_actor_unclamped`) decodes the angle (mask 0xFFF) and spread (mask 0xF000) from +6 and the radius from +8, puts the top two bits of +8 in +6 and calls `Shadow_draw_queued_quad`; then zeroes the count. Caller: `Actor_draw_all`. m7-mainname15 r1. [m7-mainname15 r1](naming-log.md#m7-mainname15-r1) |
 
 ### Actor reach box (m7-nearmain1 r1)
 
