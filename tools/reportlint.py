@@ -542,6 +542,18 @@ OPEN_LANES_RE = re.compile(r"every open lane branch[^)\n]*", re.I)
 E3_PLACEHOLDER_RE = re.compile(r"^[\s`*_.…?-]*(?:tbd|todo|tba|fixme|xxx|pending|n/?a|<[^>\n]*>|\.\.\.|…)?[\s`*_.…?-]*$", re.I)
 
 
+# m7-harden8 r1 (harden7fix review P2 #3): a lane-refs passage of the reviewed run, or of an earlier one
+E2_CURRENT_RE = re.compile(r"\b(?:this|current|reviewed|final|tip(?:['’]s)?)\s+(?:run|preflight|revision|tip)\b", re.I)
+E2_EARLIER_RE = re.compile(r"\b(?:earlier|previous|prior|older|first|old|r\d+(?:['’]s)?)\s+(?:run|attempt|round|preflight)\b|"
+                           r"\bbefore the fix\b", re.I)
+
+
+# m7-harden8 r1 (harden7fix review P3 #4): the words that make a line a lint result (a count, an exit code, clean / green / fail)
+E3_RESULT_RE = re.compile(r"\bexit(?:\s+code)?\s*:?\s*\d+|\b\d[\d,]*\s+(?:findings?|hits?|errors?|warnings?|functions?)\b|"
+                          r"\b(?:finding|hit|error)\(s\)|\b(?:clean|green|red|passe[sd]|pass|fail(?:ed|s|ures?)?|ok|"
+                          r"no (?:findings?|hits?|output|errors?))\b", re.I)
+
+
 def naming_brief(brief):
     """True when the brief requires the naming preflight: its `Checks:`/`Also:` lines name tools/namepreflight.py, or its text
     asks for the `--evidence` output to be pasted (`Paste `tools/namepreflight.py --evidence` output per file as advisory`:
@@ -634,6 +646,21 @@ def lint_result_lines(lines, name):
     return [i for i, x in enumerate(lines, 1) if pat.match(x)]
 
 
+FM_RUN = r"(?P<run>tip|head|base)(?![\w-])"
+
+
+def fm_run(word):
+    """`tip` or `base` for a run label (HEAD is the tip), None for none."""
+    return None if not word else "tip" if word.lower() in ("tip", "head") else "base"
+
+
+def fm_label(text):
+    """The run a retained output's label names (an attachment path `.team/fm-tip.txt`, or the line above a fenced block
+    `Tip (2):`): `tip`, `base`, or None when it names neither or both."""
+    runs = {fm_run(w) for w in re.findall(r"(?<![a-z])(tip|head|base)(?![a-z])", text or "", re.I)}
+    return runs.pop() if len(runs) == 1 else None
+
+
 def fakematch_count(text):
     """FAKEMATCH findings in a retained `tools/fakematch.py --check` output: its `fakematch --check: N finding(s)` line, else the
     count of its finding lines (`path:line: ...`, `path: ...`; `ACCEPTED (...)` lines are not findings); None when TEXT holds none."""
@@ -676,9 +703,18 @@ def naming_evidence(text, lines, brief, tree, rng):
     for b, t, blk, where in blocks:
         last = NP_EVID_END_RE.match(blk[-1]) if blk else None
         cm = NP_EVID_COUNTS_RE.search(blk[-1]) if last else None
-        claims = None if cm is None else 0 if cm.group(1) == "no claim rows" else sum(
-            int(n) for n in re.findall(r"(\d+) [^,]+", cm.group(1)))
+        footer = {} if cm is None or cm.group(1) == "no claim rows" else {
+            v.strip().lower(): int(n) for n, v in re.findall(r"(\d+) ([^,]+)", cm.group(1))}
+        claims = None if cm is None else sum(footer.values())
         rows = sum(x.startswith("| `") for x in blk)
+        # m7-harden8 r1 (harden7fix review P2 #2): the footer's count per verdict is the verdict column's, not only the total
+        # (`1 LIVE, 1 historical` over two historical rows)
+        verdicts = {}
+        for x in blk:
+            if x.startswith("| `"):
+                cells = [c.strip() for c in x.strip().strip("|").split("|")]
+                v = cells[3].strip(" *`").lower() if len(cells) > 3 else ""
+                verdicts[v] = verdicts.get(v, 0) + 1
         if not last:
             out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) has no last line "
                         "`namepreflight: OK evidence (...)` or `namepreflight: LIVE ...`: retain the whole output"))
@@ -690,6 +726,10 @@ def naming_evidence(text, lines, brief, tree, rng):
                 out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) counts {claims} claim row(s) "
                             f"in its last line but retains {rows} table row(s)" + ("" if NP_EVID_TABLE in blk else
                             f" and no `{NP_EVID_TABLE}` heading") + ": retain the whole output"))
+            elif claims and verdicts != footer:
+                show = lambda d: ", ".join(f"{n} {v}" for v, n in sorted(d.items())) or "none"
+                out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) counts {show(footer)} in its "
+                            f"last line but its table's verdict column holds {show(verdicts)}: retain the whole output, unedited"))
             elif not claims and renamed and not any(x.startswith("Unclaimed renamed files") for x in blk):
                 out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) reports renames and no claim "
                             "rows but retains no `Unclaimed renamed files (...)` line: retain the whole output"))
@@ -707,19 +747,41 @@ def naming_evidence(text, lines, brief, tree, rng):
         pair = re.compile(rf"(?<![\w/-])(?:{alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?[0-9a-f]{{7,40}}\b")
         name_re = re.compile(rf"(?<![\w/.~-])({alt})(?![\w/-])")
         sha_re = re.compile(r"(?<![\w])[0-9a-f]{7,40}\b")
-        passages = lane_ref_passages(lines) + [p for body in att.values() for p in lane_ref_passages(report_lines(body))]
-        named, done = set(), set()
+        # an attachment adds lane refs only when it holds an evidence output (the attached run); a cited review or brief that
+        # quotes a probe list is no run's refs (the m7-harden7fix r1 report, m7-harden8 r1's sweep)
+        passages = lane_ref_passages(lines) + [p for body in att.values() if evidence_blocks(body)
+                                               for p in lane_ref_passages(report_lines(body))]
+        # m7-harden8 r1 (harden7fix review P2 #3): the lane refs are those of the run over the reviewed range. A passage that says
+        # it is an earlier run's is set aside, and when a passage says it is the reviewed run's (`this run`, `current run`, or it
+        # names the tip's sha) only those count; each passage's entries are checked on their own, so another run's sha never
+        # completes the reviewed run's list
+        tip_sha = rng[1] if rng else None
+        per = []
         for prose, rows in passages:
+            # a quoted multi-word span (`lane3 1234567, farmhits (sha omitted)`: a test string a report describes) is an example,
+            # not the run's refs, unless the span is itself the list (`lane refs: lane3 1a2b3c4d5e, ...`)
+            prose = re.sub(r"`([^`\n]*)`", lambda m: m.group(0) if not re.search(r"\s", m.group(1).strip())
+                           or re.search(r"lane refs?\b", m.group(1), re.I) else " ", prose)
+            pn, pd = set(), set()
             for m in name_re.finditer(prose):
-                named.add(m.group(1))
+                pn.add(m.group(1))
                 if pair.match(prose, m.start()):
-                    done.add(m.group(1))
+                    pd.add(m.group(1))
             for row in rows:
                 cells = [c.strip(" `*") for c in row.strip().strip("|").split("|")]
                 if cells and cells[0] in names:
-                    named.add(cells[0])
+                    pn.add(cells[0])
                     if any(sha_re.fullmatch(c) for c in cells[1:]):
-                        done.add(cells[0])
+                        pd.add(cells[0])
+            shas = sha_re.findall(prose) + [c.strip(" `*") for r in rows for c in r.split("|") if sha_re.fullmatch(c.strip(" `*"))]
+            current = bool(pn) and (bool(E2_CURRENT_RE.search(prose)) or bool(tip_sha) and any(same_rev(tree, x, tip_sha)
+                                                                                               for x in shas))
+            per.append((pn, pd, current, bool(E2_EARLIER_RE.search(prose)) and not current))
+        chosen = [x for x in per if x[2]] or [x for x in per if not x[3]]
+        named, done = set(), set()
+        for pn, pd, _c, _e in chosen:
+            named |= pn
+            done |= pd
         own = {blk[0].split("(lane ", 1)[1].split(",")[0].split(")")[0].strip() for _b, _t, blk, _w in blocks if blk}
         need = open_lanes(brief, tree) - own
         if not done:
@@ -729,8 +791,9 @@ def naming_evidence(text, lines, brief, tree, rng):
         else:
             # m7-harden7fix r1 (harden7 review P2 #4): every lane the refs name has its sha, and every open lane branch the brief
             # lists (this lane's own aside) is named
-            if named - done:
-                out.append(("E2", end, "the report's lane refs name " + ", ".join(sorted(named - done)) + " without a sha: name "
+            missing = set().union(*(pn - pd for pn, pd, _c, _e in chosen))
+            if missing:
+                out.append(("E2", end, "the report's lane refs name " + ", ".join(sorted(missing)) + " without a sha: name "
                             "each lane ref by branch and sha (`lane4 6f7a8b9c0d`)"))
             if need - named:
                 out.append(("E2", end, "the report's lane refs leave out the open lane branch(es) " + ", ".join(sorted(need - named))
@@ -744,8 +807,11 @@ def naming_evidence(text, lines, brief, tree, rng):
                         "<its result>` (or say why it was not run)" + (", not a placeholder" if found else "") + "; one line "
                         "per lint, never two lints on one line"))
         # a bold label (`- **Formlint:** r1's lint output was not kept, ...`) heads prose: it is no second result line when a
-        # plain one exists (m7-stgapply12fix r1 report, the false-positive sweep of m7-harden7fix r1)
-        elif len(dup := [i for i in found if not re.match(r"^[\s>_-]*\*\*", lines[i - 1])] or found) > 1:
+        # plain one exists (m7-stgapply12fix r1 report, the false-positive sweep of m7-harden7fix r1). m7-harden8 r1 (harden7fix
+        # review P3 #4): that is decided by the line's content, not its label: a bold line that states a result (`- **Formlint:**
+        # 3 findings`) is a result line like any other
+        elif len(dup := [i for i in found if not re.match(r"^[\s>_-]*\*\*", lines[i - 1])
+                         or E3_RESULT_RE.search(lines[i - 1].split(":", 1)[1] if ":" in lines[i - 1] else "")] or found) > 1:
             out.append(("E3", dup[1], f"the report has {len(dup)} result lines for {name} (lines "
                         f"{', '.join(map(str, dup))}): keep exactly one, with its result or the reason it was not run"))
     fences = fenced_blocks(lines)
@@ -753,12 +819,23 @@ def naming_evidence(text, lines, brief, tree, rng):
         if not FM_TOOL_RE.search(x) or FM_SUMMARY_RE.match(x.strip()) or any(s < i < s + body.count("\n") + 2
                                                                                  for s, body in fences):
             continue
-        stated = [int((m.group(1) or m.group(2)).replace(",", "")) for m in FM_STATED_RE.finditer(x)]
+        found_counts = list(FM_STATED_RE.finditer(x))
+        stated = [int((m.group(1) or m.group(2)).replace(",", "")) for m in found_counts]
         if not stated:
             continue
+        # m7-harden8 r1 (harden7fix review P3 #5): a count stated for a run (`2 findings at tip`, `BASE: 3 findings`) is matched
+        # to the output labelled for that run (the attachment's name, or the line above the fenced block), never by count alone
+        labels = []
+        for k, m in enumerate(found_counts):
+            stop = found_counts[k + 1].start() if k + 1 < len(found_counts) else len(x)
+            after = re.match(rf"[^;,.(]*?\b(?:at|on|for|in)\s+(?:the\s+)?{FM_RUN}", x[m.end():stop], re.I)
+            before = re.search(rf"{FM_RUN}\s*[:=]\s*`?$", x[found_counts[k - 1].end() if k else 0:m.start()], re.I)
+            labels.append(fm_run((after or before).group("run")) if after or before else None)
         near = "\n".join(lines[i - 1:i + 3])
-        kept = [c for p, body in att.items() if p in near and (c := fakematch_count(body)) is not None]
-        kept += [c for s, body in fences if i < s <= i + 40 and (c := fakematch_count(body)) is not None]
+        kept_l = [(c, fm_run(fm_label(p))) for p, body in att.items() if p in near and (c := fakematch_count(body)) is not None]
+        kept_l += [(c, fm_run(fm_label(next((y for y in reversed(lines[i:s - 1]) if y.strip()), ""))))
+                   for s, body in fences if i < s <= i + 40 and (c := fakematch_count(body)) is not None]
+        kept = [c for c, _l in kept_l]
         if not kept:
             out.append(("E4", i, f"the report states {stated[0]} FAKEMATCH finding(s) and retains no `tools/fakematch.py --check` "
                         "output to derive it from: paste the output in a fenced block below the line, or attach it under `.team/` "
@@ -766,10 +843,12 @@ def naming_evidence(text, lines, brief, tree, rng):
             continue
         # m7-harden7fix r1 (harden7 review P3, E4): every count on the line is bound to a retained output of its own (each
         # output stands for one stated count), not only the first
-        pool, bad = list(kept), []
-        for c in stated:
-            if c in pool:
-                pool.remove(c)
+        pool, bad = list(kept_l), []
+        for c, lab in sorted(zip(stated, labels), key=lambda z: z[1] is None):
+            same = [q for q in pool if q[1] == lab] if lab and any(q[1] == lab for q in pool) else pool
+            hit = next((q for q in same if q[0] == c), None)
+            if hit is not None:
+                pool.remove(hit)
             else:
                 bad.append(c)
         if bad:

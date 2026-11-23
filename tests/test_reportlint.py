@@ -830,11 +830,12 @@ LINTS = ("- formlint: 1 function in the range: clean\n- `tools/devicelint.py --r
          "- .venv/bin/python tools/extentlint.py --range BASE HEAD: 0 hit(s)\n- claimslint: exit 0\n")
 
 
-def evid(base, tip, renames=1, table=True, last=True, counts="1 historical", rows=None):
-    """A namepreflight --evidence output over BASE..TIP, as tools/namepreflight.py prints it."""
-    row = "| `src/main/cd.c` (abc1234567) | docs/claims.md:9 at master | lane3 / m7-cd1 r1 | **historical** | servbot ... |\n"
-    rows = ("| file (rename) | claim row | lane / task | verdict | citations |\n|---|---|---|---|---|\n" + row * (rows or 1)
-            if table else "")
+def evid(base, tip, renames=1, table=True, last=True, counts="1 historical", rows=None, verdicts=None):
+    """A namepreflight --evidence output over BASE..TIP, as tools/namepreflight.py prints it (VERDICTS: one per table row)."""
+    row = "| `src/main/cd.c` (abc1234567) | docs/claims.md:9 at master | lane3 / m7-cd1 r1 | **{v}** | servbot ... |\n"
+    verdicts = verdicts or ["historical"] * (rows or 1)
+    rows = ("| file (rename) | claim row | lane / task | verdict | citations |\n|---|---|---|---|---|\n"
+            + "".join(row.format(v=v) for v in verdicts) if table else "")
     end = f"namepreflight: OK evidence ({renames} rename(s) in 1 file(s); {counts})\n" if last else ""
     return (f"## namepreflight {base[:10]}..{tip[:10]} (lane swfix, master master) -- advisory evidence (ruling 22): no verdict "
             f"releases a claim\n\n{rows}\n{end}")
@@ -938,7 +939,8 @@ def test_harden7fix_e1_table_rows_match_the_footer_counts(ntree):
     base = git(ntree, "rev-parse", "HEAD")
     tip = sym_rename(ntree)
     assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts="2 historical", rows=2))) == []
-    assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts="1 LIVE, 2 historical", rows=3))) == []
+    assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts="1 LIVE, 2 historical",
+                                                             verdicts=["historical", "LIVE", "historical"]))) == []
     found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts="2 historical", rows=1)))
     assert [r for r, _ in found] == ["E1"] and "counts 2 claim row(s)" in found[0][1] and "retains 1" in found[0][1], found
 
@@ -1031,3 +1033,115 @@ def test_harden7fix_e4_every_count_on_the_line(ntree):
     assert [r for r, _ in found] == ["E4"] and "left for 99" in found[0][1], found
     found = e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=2)))
     assert [r for r, _ in found] == ["E4"] and "left for 2" in found[0][1], found
+
+
+# --- m7-harden8 r1: harden7fix review findings 2-5 ------------------------------------------------------------------------------
+@pytest.mark.parametrize("counts, verdicts", [
+    ("1 LIVE, 1 historical", ["historical", "historical"]),       # the review's probe: a LIVE row missing, the total right
+    ("2 historical", ["historical", "LIVE"]),
+    ("1 own-lane, 1 historical", ["historical", "LIVE"]),
+])
+def test_harden8_e1_footer_counts_per_verdict(ntree, counts, verdicts):
+    """harden7fix review P2 #2: the footer's count per verdict must be the verdict column's, not only the row total."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts=counts, verdicts=verdicts)))
+    assert [r for r, _ in found] == ["E1"] and "verdict column holds" in found[0][1], found
+
+
+def test_harden8_e1_a_correct_mixed_verdict_table_passes(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    for counts, verdicts in (("1 LIVE, 1 historical", ["LIVE", "historical"]),
+                             ("1 LIVE, 1 historical, 1 own-lane", ["own-lane", "historical", "LIVE"])):
+        assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts=counts, verdicts=verdicts))) == []
+
+
+def test_harden8_e2_an_earlier_runs_sha_completes_no_list(ntree):
+    """harden7fix review P2 #3: the reviewed run's lane refs leave farmhits without a sha; an earlier run's passage that has
+    `farmhits 4444444` does not complete them. Controls: the current run's list complete, with or without the earlier passage."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    earlier = "- Earlier run (r1, before the fix): lane refs: lane3 2222222, farmhits 4444444\n"
+    cur = "- lane refs for current run: lane3 1111111, farmhits (not recorded)\n"
+    for refs in (earlier + cur, cur + earlier):
+        found = e_rules(ntree, tip, good(base, tip, refs=refs), brief=OPEN_BRIEF)
+        assert [r for r, _ in found] == ["E2"] and "farmhits without a sha" in found[0][1], (refs, found)
+    ok = "- lane refs for current run: lane3 1111111, farmhits 3333333\n"
+    assert e_rules(ntree, tip, good(base, tip, refs=earlier + ok), brief=OPEN_BRIEF) == []
+    assert e_rules(ntree, tip, good(base, tip, refs=ok), brief=OPEN_BRIEF) == []
+    # an earlier run's list alone is not the reviewed run's
+    found = e_rules(ntree, tip, good(base, tip, refs=earlier), brief=OPEN_BRIEF)
+    assert [r for r, _ in found] == ["E2"], found
+
+
+def test_harden8_e3_a_bold_label_with_a_contradictory_result(ntree):
+    """harden7fix review P3 #4: `- formlint: exit 0` and `- **Formlint:** 3 findings` are two result lines (the bold label no
+    longer hides a result); the earlier-output prose control under a bold label still passes."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found = e_rules(ntree, tip, good(base, tip, lints=LINTS.replace("1 function in the range: clean", "exit 0")
+                                     + "- **Formlint:** 3 findings\n"))
+    assert [r for r, _ in found] == ["E3"] and "2 result lines for formlint" in found[0][1], found
+    assert e_rules(ntree, tip, good(base, tip, lints="- **Formlint:** r1's output was not kept, so the rows are rebuilt.\n"
+                                    + LINTS)) == []
+    assert e_rules(ntree, tip, good(base, tip, lints=LINTS.replace("- formlint:", "- **formlint:**"))) == []   # one, bold
+
+
+@pytest.mark.parametrize("where", ["attached", "fenced"])
+def test_harden8_e4_swapped_tip_and_base_counts(ntree, where):
+    """harden7fix review P3 #5: with outputs labelled Tip (2) and BASE (3), `3 findings at tip and 2 findings at BASE` fails;
+    the right pair passes, for attachments named for their run and for fenced blocks under a run label."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    if where == "attached":
+        (ntree / ".team/fm-tip.txt").write_text("fakematch --check: 2 finding(s)\n")
+        (ntree / ".team/fm-base.txt").write_text("fakematch --check: 3 finding(s)\n")
+        fm = "- fakematch: {t} findings at tip and {b} findings at BASE (`.team/fm-tip.txt`, `.team/fm-base.txt`)\n"
+    else:
+        fm = ("- fakematch: {t} findings at tip and {b} findings at BASE\n\nTip (2):\n```\nfakematch --check: 2 finding(s)\n```\n"
+              "BASE (3):\n```\nfakematch --check: 3 finding(s)\n```\n")
+    assert e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=3))) == []
+    found = e_rules(ntree, tip, good(base, tip, fm=fm.format(t=3, b=2)))
+    assert [r for r, _ in found] == ["E4"] and "left for 3, 2" in found[0][1], found
+    # the run before the count (`tip: 2 findings`) binds the same way
+    found = e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=3).replace(
+        "2 findings at tip and 3 findings at BASE", "BASE: 2 findings, tip: 3 findings")))
+    assert [r for r, _ in found] == ["E4"], found
+
+
+def test_harden8_e2_a_quoted_example_is_no_lane_ref(ntree):
+    """The false-positive sweep of m7-harden8 r1 (the m7-harden7fix r1 report): prose that quotes a test string
+    (`lane3 1234567, farmhits (sha omitted)`) is no lane-refs entry; the copied lane-rules form in backticks still counts."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    prose = ("- E2 fixed: each lane-refs passage is read; the test covers a mixed list (`lane3 1234567, farmhits (sha "
+             "omitted)`).\n")
+    ok = "- lane refs: lane3 1111111, farmhits 3333333\n"
+    assert e_rules(ntree, tip, good(base, tip, refs=prose + ok), brief=OPEN_BRIEF) == []
+    assert e_rules(ntree, tip, good(base, tip, refs="- `lane refs: lane3 1111111, farmhits 3333333`\n"), brief=OPEN_BRIEF) == []
+    found = e_rules(ntree, tip, good(base, tip, refs="- `lane refs: lane3 1111111, farmhits`\n"), brief=OPEN_BRIEF)
+    assert [r for r, _ in found] == ["E2"] and "farmhits without a sha" in found[0][1], found
+
+
+def test_harden8_e2_a_passage_naming_no_lane_selects_nothing(ntree):
+    """The m7-harden7fix r1 report again: a prose passage that names the tip's sha and no lane is no run's lane refs, so it
+    does not displace the passage that has them."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    refs = (f"- E2 (lane refs) fixed in `{tip[:10]}`: every lane a passage names needs a sha.\n"
+            "- lane refs at the run: lane3 1111111, farmhits 3333333\n")
+    assert e_rules(ntree, tip, good(base, tip, refs=refs), brief=OPEN_BRIEF) == []
+
+
+def test_harden8_e2_a_cited_review_is_no_lane_ref_source(ntree):
+    """m7-harden8 r1's sweep (the m7-harden7fix r1 report): a cited `.team/` review that quotes a probe
+    (`lane refs: lane3 1234567, lane4 (sha omitted)`) adds no lane refs; an attached evidence output with its refs still does."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    (ntree / ".team/m7-y-r1-review.md").write_text("1. **[P2]** The probe `lane refs: lane3 1234567, lane4 (sha omitted)` passed.\n")
+    refs = "- lane refs: lane3 1111111, farmhits 3333333 (the review `.team/m7-y-r1-review.md` asked for them)\n"
+    assert e_rules(ntree, tip, good(base, tip, refs=refs), brief=OPEN_BRIEF) == []
+    (ntree / ".team/m7-y-r1-npf.txt").write_text("lane refs: lane3 1111111, farmhits\n\n" + evid(base, tip))
+    found = e_rules(ntree, tip, good(base, tip, refs="", evidence="Full output: `.team/m7-y-r1-npf.txt`.\n"), brief=OPEN_BRIEF)
+    assert [r for r, _ in found] == ["E2"] and "farmhits without a sha" in found[0][1], found
