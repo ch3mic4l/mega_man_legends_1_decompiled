@@ -830,12 +830,12 @@ LINTS = ("- formlint: 1 function in the range: clean\n- `tools/devicelint.py --r
          "- .venv/bin/python tools/extentlint.py --range BASE HEAD: 0 hit(s)\n- claimslint: exit 0\n")
 
 
-def evid(base, tip, renames=1, table=True, last=True):
+def evid(base, tip, renames=1, table=True, last=True, counts="1 historical", rows=None):
     """A namepreflight --evidence output over BASE..TIP, as tools/namepreflight.py prints it."""
-    rows = ("| file (rename) | claim row | lane / task | verdict | citations |\n|---|---|---|---|---|\n"
-            "| `src/main/cd.c` (abc1234567) | docs/claims.md:9 at master | lane3 / m7-cd1 r1 | **historical** | servbot ... |\n"
+    row = "| `src/main/cd.c` (abc1234567) | docs/claims.md:9 at master | lane3 / m7-cd1 r1 | **historical** | servbot ... |\n"
+    rows = ("| file (rename) | claim row | lane / task | verdict | citations |\n|---|---|---|---|---|\n" + row * (rows or 1)
             if table else "")
-    end = f"namepreflight: OK evidence ({renames} rename(s) in 1 file(s); 1 historical)\n" if last else ""
+    end = f"namepreflight: OK evidence ({renames} rename(s) in 1 file(s); {counts})\n" if last else ""
     return (f"## namepreflight {base[:10]}..{tip[:10]} (lane swfix, master master) -- advisory evidence (ruling 22): no verdict "
             f"releases a claim\n\n{rows}\n{end}")
 
@@ -879,8 +879,8 @@ def test_harden7_e1_the_evidence_table_is_retained_over_the_range(ntree):
     found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, last=False)))
     assert [r for r, _ in found] == ["E1"] and "no last line" in found[0][1], found
     found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, table=False)))
-    assert [r for r, _ in found] == ["E1"] and "per-file table" in found[0][1], found
-    assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, renames=0, table=False))) == []
+    assert [r for r, _ in found] == ["E1"] and "retains 0 table row(s)" in found[0][1], found
+    assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, renames=0, table=False, counts="no claim rows"))) == []
 
 
 @pytest.mark.parametrize("refs", ["- run against master and the lane refs.\n", ""])
@@ -911,9 +911,123 @@ def test_harden7_e4_fakematch_counts_come_from_the_retained_output(ntree):
     out = "```\nsrc/a.c:9: f: FAKEMATCH body differs\nsrc/b.c: g: FAKEMATCH function has no functest registry row\nfakematch --check: 2 finding(s)\n```\n"
     assert e_rules(ntree, tip, good(base, tip, fm="- `tools/fakematch.py --check --range BASE` (exit 1): 2 findings\n" + out)) == []
     found = e_rules(ntree, tip, good(base, tip, fm="- `tools/fakematch.py --check --range BASE` (exit 1): 3 findings\n" + out))
-    assert [r for r, _ in found] == ["E4"] and "holds 2" in found[0][1], found
+    assert [r for r, _ in found] == ["E4"] and "hold 2" in found[0][1], found
     found = e_rules(ntree, tip, good(base, tip, fm="- fakematch: 44 findings at the tip and 44 at BASE\n"))
     assert [r for r, _ in found] == ["E4"] and "retains no" in found[0][1], found
     (ntree / ".team/fm.txt").write_text("src/a.c:9: f: FAKEMATCH body differs\nACCEPTED (x): src/c.c: FAKEMATCH ok\n")
     assert e_rules(ntree, tip, good(base, tip, fm="- fakematch: 1 finding (full output `.team/fm.txt`)\n")) == []
     assert e_rules(ntree, tip, good(base, tip, fm="- `func_80010000` FAKEMATCH(D7) 0 findings\n")) == []   # a marker, no run
+
+
+# --- m7-harden7fix r1: harden7 review findings 2-6 -------------------------------------------------------------------------------
+def test_harden7fix_e1_unclaimed_only_output_passes(ntree):
+    """P2 #3: tools/namepreflight.py prints no table when no claim row reaches a renamed file: its unclaimed-files line and the
+    footer `no claim rows` are the whole output, and they pass; without the unclaimed line the output is truncated."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    hdr = f"## namepreflight {base[:10]}..{tip[:10]} (lane swfix, master master) -- advisory evidence (ruling 22): x\n\n"
+    foot = "namepreflight: OK evidence (2 rename(s) in 2 file(s); no claim rows)\n"
+    ok = hdr + "\nUnclaimed renamed files (no claim row reaches them): `src/a.c`, `src/b.c`\n\n" + foot
+    assert e_rules(ntree, tip, good(base, tip, evidence=ok)) == []
+    found = e_rules(ntree, tip, good(base, tip, evidence=hdr + foot))
+    assert [r for r, _ in found] == ["E1"] and "Unclaimed renamed files" in found[0][1], found
+
+
+def test_harden7fix_e1_table_rows_match_the_footer_counts(ntree):
+    """P2 #3: a multirow run with one row removed fails (footer `2 historical`, one row); the complete table passes."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts="2 historical", rows=2))) == []
+    assert e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts="1 LIVE, 2 historical", rows=3))) == []
+    found = e_rules(ntree, tip, good(base, tip, evidence=evid(base, tip, counts="2 historical", rows=1)))
+    assert [r for r, _ in found] == ["E1"] and "counts 2 claim row(s)" in found[0][1] and "retains 1" in found[0][1], found
+
+
+@pytest.mark.parametrize("brief, naming", [
+    ("**Live-claim test per file/section (ruling 23):** for every other-lane claim row ... Historical rows (done, no open fix) "
+     "do not block. Paste `tools/namepreflight.py --evidence` output per file as advisory (ruling 22), but the live test "
+     "decides.\nChecks: `make check` per commit.\n", True),                                       # m7-stgapply12-18, fnname11
+    ("**Ruling 23:** live claims only. Paste `tools/namepreflight.py --evidence` per file as advisory (ruling 22); the live test "
+     "decides.\nChecks: `make check`.\n", True),                                                  # m7-mainname15/16
+    ("Still required: `tools/namepreflight.py --evidence` output is advisory (ruling 22): paste it, but the live test decides.\n"
+     "Checks: `make check`.\n", True),                                                             # ruling 23's own text
+    ("A naming pass renames only functions in files no other lane has claimed (`tools/namepreflight.py` shows no other-lane "
+     "claim row).\nChecks: `make check`.\n", False),                                              # a mention, no request
+    ("Fix `tools/namepreflight.py --evidence` so that a comparison closes no review.\nChecks: `make check`.\n", False),
+])
+def test_harden7fix_naming_brief_forms(brief, naming):
+    """P2 #2: the brief forms in use that ask for the --evidence output in prose require it; a brief that only mentions the tool
+    does not."""
+    assert rp.naming_brief(brief) is naming
+
+
+def test_harden7fix_e_rules_run_for_a_live_claim_brief(ntree):
+    """P2 #2: a live-claim brief (no namepreflight on its Checks line) gets the [E] rules: no evidence is an E1."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    brief = ("# m7-x r1\nLive-claim test. Paste `tools/namepreflight.py --evidence` output per file as advisory (ruling 22), "
+             "but the live test decides.\nChecks: `make check`.\n")
+    found = e_rules(ntree, tip, good(base, tip, evidence=""), brief=brief)
+    assert "E1" in [r for r, _ in found], found
+    assert e_rules(ntree, tip, good(base, tip), brief=brief) == []
+
+
+OPEN_BRIEF = NAMING_BRIEF + ("Live-claim test: `docs/claims.md` on master and on every open lane branch: `~/MML1-farmhits`, "
+                             "`~/MML1-lane3`, `~/MML1-swfix`). Paste `tools/namepreflight.py --evidence` output per file.\n")
+
+
+@pytest.mark.parametrize("refs, bad", [
+    ("- lane refs: lane3 1234567, farmhits (sha omitted)\n", "farmhits without a sha"),
+    ("- lane refs: lane3 1234567, farmhits `89abcde`, lane4\n", "lane4 without a sha"),
+    ("- lane refs: lane3 1234567\n", "leave out the open lane branch(es) farmhits"),
+    ("- lane refs read: master `8c8d30b4cc`, farmhits\n  `87ece12587`\n", "leave out the open lane branch(es) lane3"),
+])
+def test_harden7fix_e2_each_lane_entry_and_coverage(ntree, refs, bad):
+    """P2 #4: a mixed complete/incomplete list fails, and so does one that leaves out an open lane branch the brief lists (the
+    report's own lane, swfix, aside); a wrapped list naming every lane with its sha passes."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found = e_rules(ntree, tip, good(base, tip, refs=refs), brief=OPEN_BRIEF)
+    assert [r for r, _ in found] == ["E2"] and bad in found[0][1], found
+    ok = "- lane refs read: master `8c8d30b4cc`, farmhits\n  `87ece12587`, lane3 `8764ca5670`.\n"
+    assert e_rules(ntree, tip, good(base, tip, refs=ok), brief=OPEN_BRIEF) == []
+    table = ("### Lane refs\n\n| ref | worktree | at this run |\n|---|---|---|\n| farmhits | `~/MML1-farmhits` | `538e49a137` |\n"
+             "| lane3 | `~/MML1-lane3` | `15b85cceaf` |\n\n")
+    assert e_rules(ntree, tip, good(base, tip, refs=table), brief=OPEN_BRIEF) == []
+    found = e_rules(ntree, tip, good(base, tip, refs=table.replace("`15b85cceaf`", "(not read)")), brief=OPEN_BRIEF)
+    assert [r for r, _ in found] == ["E2"] and "lane3 without a sha" in found[0][1], found
+
+
+@pytest.mark.parametrize("line", ["- formlint: ...", "- formlint: TBD", "- formlint: `<result>`", "- formlint: …"])
+def test_harden7fix_e3_a_placeholder_is_no_result(ntree, line):
+    """P3 (E3): a placeholder after the label is no result."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    lints = LINTS.replace("- formlint: 1 function in the range: clean", line)
+    found = e_rules(ntree, tip, good(base, tip, lints=lints))
+    assert [r for r, _ in found] == ["E3"] and "placeholder" in found[0][1], found
+
+
+def test_harden7fix_e3_two_result_lines_for_one_lint(ntree):
+    """P3 (E3): two (here contradictory) result lines for one lint fail; one line passes (the control is the good report)."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found = e_rules(ntree, tip, good(base, tip, lints=LINTS + "- formlint: 3 findings\n"))
+    assert [r for r, _ in found] == ["E3"] and "2 result lines for formlint" in found[0][1], found
+    # a bold prose label is no second result line (m7-stgapply12fix r1 report: `- **Formlint:** r1's lint output was not kept`)
+    assert e_rules(ntree, tip, good(base, tip, lints="- **Formlint:** r1's output was not kept, so the rows are rebuilt.\n" + LINTS)) == []
+
+
+def test_harden7fix_e4_every_count_on_the_line(ntree):
+    """P3 (E4): `2 findings at tip and 99 findings at BASE` with retained outputs of 2 and 3 fails on the BASE count; the
+    correct pair passes."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    (ntree / ".team/fm-tip.txt").write_text("fakematch --check: 2 finding(s)\n")
+    (ntree / ".team/fm-base.txt").write_text("fakematch --check: 3 finding(s)\n")
+    fm = "- fakematch: {t} findings at tip and {b} findings at BASE (`.team/fm-tip.txt`, `.team/fm-base.txt`)\n"
+    assert e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=3))) == []
+    found = e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=99)))
+    assert [r for r, _ in found] == ["E4"] and "left for 99" in found[0][1], found
+    found = e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=2)))
+    assert [r for r, _ in found] == ["E4"] and "left for 2" in found[0][1], found

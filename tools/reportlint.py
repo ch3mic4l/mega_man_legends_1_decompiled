@@ -521,7 +521,7 @@ def elapsed_hours(lines):
 
 # --- [E1]-[E4] naming evidence (m7-harden7 r1, retro 2026-11-23 #1) -----------------------------------------------------------
 # Advisory like every rule here: claim authorization stays ruling 23 (namepreflight --evidence is advisory, ruling 22).
-NP_EVID_HEAD_RE = re.compile(r"^## namepreflight (\S+?)\.\.(\S+?) \(lane [^)]*\) -- advisory evidence\b")
+NP_EVID_HEAD_RE = re.compile(r"^## namepreflight (\S+?)\.\.(\S+?) \(lane ([^,)]*)[^)]*\) -- advisory evidence\b")
 NP_EVID_TABLE = "| file (rename) | claim row | lane / task | verdict | citations |"
 NP_EVID_END_RE = re.compile(r"^namepreflight: (?:OK evidence \((\d+) rename\(s\)|LIVE \d+ claim row\(s\))")
 ATTACH_RE = re.compile(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|md|log|out))")
@@ -529,11 +529,60 @@ NAMING_LINTS = ("formlint", "devicelint", "extentlint", "claimslint")
 FM_SUMMARY_RE = re.compile(r"^fakematch --check: (\d+) finding\(s\)\s*$")
 FM_TOOL_RE = re.compile(r"fakematch(?:\.py\b| --check\b|`?:)")   # a line about the tool's run, not a `FAKEMATCH(D7)` marker
 FM_STATED_RE = re.compile(r"(\d[\d,]*)\s+(?:FAKEMATCH\s+)?findings?\b|(\d[\d,]*)\s+finding\(s\)")
+# m7-harden7fix r1 (harden7 review P2 #3): the footer's claim counts, `(... file(s); 2 historical, 1 own-lane)` or `no claim rows`
+NP_EVID_COUNTS_RE = re.compile(r"; (no claim rows|\d+ [^;()]+)\)\s*$")
+# m7-harden7fix r1 (harden7 review P2 #2): the brief asks for the --evidence output in prose (`Paste `tools/namepreflight.py
+# --evidence` output per file as advisory (ruling 22)`), not on a `Checks:` line; a mere mention of the tool is no requirement
+NP_EVID_SPAN = r"`[^`\n]*namepreflight\.py[^`\n]*--evidence[^`\n]*`"
+NP_EVID_ASK_RE = re.compile(rf"\b(?:paste|retain|attach|include)\s+(?:the\s+|its\s+)?{NP_EVID_SPAN}|{NP_EVID_SPAN}"
+                            r"(?:\s+output)?(?:\s+is\s+advisory(?:\s*\([^)\n]*\))?)?\s*[:;,]\s*paste\b", re.I)
+# m7-harden7fix r1 (harden7 review P2 #4): the open lane branches the brief names (`on every open lane branch: `~/MML1-farmhits`, ...`)
+OPEN_LANES_RE = re.compile(r"every open lane branch[^)\n]*", re.I)
+# m7-harden7fix r1 (harden7 review P3, E3): a result that only holds a placeholder is none
+E3_PLACEHOLDER_RE = re.compile(r"^[\s`*_.…?-]*(?:tbd|todo|tba|fixme|xxx|pending|n/?a|<[^>\n]*>|\.\.\.|…)?[\s`*_.…?-]*$", re.I)
 
 
 def naming_brief(brief):
-    """True when the brief requires the naming preflight: its `Checks:`/`Also:` lines name tools/namepreflight.py."""
-    return any(Path(w[0]).name == "namepreflight.py" for _c, w in brief_checks(brief or ""))
+    """True when the brief requires the naming preflight: its `Checks:`/`Also:` lines name tools/namepreflight.py, or its text
+    asks for the `--evidence` output to be pasted (`Paste `tools/namepreflight.py --evidence` output per file as advisory`:
+    m7-harden7fix r1, harden7 review P2 #2)."""
+    return any(Path(w[0]).name == "namepreflight.py" for _c, w in brief_checks(brief or "")) or bool(
+        NP_EVID_ASK_RE.search(re.sub(r"\s*\n\s*", " ", brief or "")))
+
+
+def open_lanes(brief, tree):
+    """The lane branches the brief's `every open lane branch: `~/MML1-x`, ...` list names (a worktree path maps to its branch
+    through `git worktree list`, else `MML1-x` is branch `x`); an empty set when the brief lists none."""
+    m = OPEN_LANES_RE.search(re.sub(r"\s*\n\s*", " ", brief or ""))
+    if not m:
+        return set()
+    wt = {}
+    for blk in (git(tree, "worktree", "list", "--porcelain") or "").split("\n\n") if tree else []:
+        path = re.search(r"^worktree (.+)$", blk, re.M)
+        br = re.search(r"^branch refs/heads/(.+)$", blk, re.M)
+        if path and br:
+            wt[Path(path.group(1)).name] = br.group(1)
+    return {wt.get(f"MML1-{x}", x) for x in re.findall(r"MML1-([\w.-]+?)`", m.group(0))}
+
+
+def lane_ref_passages(lines):
+    """The report's lane-refs passages: from a line naming `lane refs` to the next blank line, bullet or heading (a wrapped
+    sentence continues), or a `Lane refs` heading's section; each joined into one string, a table row kept on its own line."""
+    out, i = [], 0
+    while i < len(lines):
+        x = lines[i]
+        if not re.search(r"lane refs?\b", x, re.I):
+            i += 1
+            continue
+        heading = re.match(r"\s*#+\s", x)
+        j = i + 1
+        while j < len(lines) and (heading and not re.match(r"\s*#+\s", lines[j]) or not heading and lines[j].strip()
+                                  and not re.match(r"\s*(?:[-*]\s|#+\s|\d+\.\s|```)", lines[j])):
+            j += 1
+        prose = " ".join(y.strip() for y in lines[i:j] if not y.lstrip().startswith("|"))
+        out.append((prose, [y for y in lines[i:j] if y.lstrip().startswith("|")]))
+        i = j
+    return out
 
 
 def attachments(text, tree):
@@ -626,11 +675,25 @@ def naming_evidence(text, lines, brief, tree, rng):
     covered = rng is None or any(same_rev(tree, b, rng[0]) and same_rev(tree, t, rng[1]) for b, t, _blk, _w in blocks)
     for b, t, blk, where in blocks:
         last = NP_EVID_END_RE.match(blk[-1]) if blk else None
+        cm = NP_EVID_COUNTS_RE.search(blk[-1]) if last else None
+        claims = None if cm is None else 0 if cm.group(1) == "no claim rows" else sum(
+            int(n) for n in re.findall(r"(\d+) [^,]+", cm.group(1)))
+        rows = sum(x.startswith("| `") for x in blk)
         if not last:
             out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) has no last line "
                         "`namepreflight: OK evidence (...)` or `namepreflight: LIVE ...`: retain the whole output"))
-        elif (last.group(1) is None or int(last.group(1)) > 0) and (NP_EVID_TABLE not in blk or
-                                                                     not any(x.startswith("| `") for x in blk)):
+        elif claims is not None:
+            # m7-harden7fix r1 (harden7 review P2 #3): the table holds exactly the footer's claim rows; an output with no claim
+            # row and renames lists them as unclaimed files instead (tools/namepreflight.py prints no table then)
+            renamed = last.group(1) is None or int(last.group(1)) > 0
+            if claims and (NP_EVID_TABLE not in blk or rows != claims):
+                out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) counts {claims} claim row(s) "
+                            f"in its last line but retains {rows} table row(s)" + ("" if NP_EVID_TABLE in blk else
+                            f" and no `{NP_EVID_TABLE}` heading") + ": retain the whole output"))
+            elif not claims and renamed and not any(x.startswith("Unclaimed renamed files") for x in blk):
+                out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) reports renames and no claim "
+                            "rows but retains no `Unclaimed renamed files (...)` line: retain the whole output"))
+        elif (last.group(1) is None or int(last.group(1)) > 0) and (NP_EVID_TABLE not in blk or not rows):
             out.append(("E1", end, f"the namepreflight --evidence output in {where} ({b}..{t}) reports renames but retains no "
                         f"per-file table (`{NP_EVID_TABLE}` and its rows): retain the whole output"))
         if not covered and not (same_rev(tree, b, rng[0]) and same_rev(tree, t, rng[1])):
@@ -642,15 +705,49 @@ def naming_evidence(text, lines, brief, tree, rng):
         names = {n for n in names if n != "master"} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits"}
         alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
         pair = re.compile(rf"(?<![\w/-])(?:{alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?[0-9a-f]{{7,40}}\b")
-        refs = [x for x in lines + [y for body in att.values() for y in report_lines(body)] if re.search(r"lane refs?\b", x, re.I)]
-        if not any(pair.search(x) for x in refs):
+        name_re = re.compile(rf"(?<![\w/.~-])({alt})(?![\w/-])")
+        sha_re = re.compile(r"(?<![\w])[0-9a-f]{7,40}\b")
+        passages = lane_ref_passages(lines) + [p for body in att.values() for p in lane_ref_passages(report_lines(body))]
+        named, done = set(), set()
+        for prose, rows in passages:
+            for m in name_re.finditer(prose):
+                named.add(m.group(1))
+                if pair.match(prose, m.start()):
+                    done.add(m.group(1))
+            for row in rows:
+                cells = [c.strip(" `*") for c in row.strip().strip("|").split("|")]
+                if cells and cells[0] in names:
+                    named.add(cells[0])
+                    if any(sha_re.fullmatch(c) for c in cells[1:]):
+                        done.add(cells[0])
+        own = {blk[0].split("(lane ", 1)[1].split(",")[0].split(")")[0].strip() for _b, _t, blk, _w in blocks if blk}
+        need = open_lanes(brief, tree) - own
+        if not done:
             out.append(("E2", end, "the report does not name the lane refs its namepreflight --evidence run used by branch and "
                         "sha (a line such as `lane refs: lane3 1a2b3c4d5e, lane4 6f7a8b9c0d, ...`, at the revision the "
-                        "output was made)" + (" (its `lane refs` lines name none)" if refs else "")))
+                        "output was made)" + (" (its `lane refs` lines name none)" if passages else "")))
+        else:
+            # m7-harden7fix r1 (harden7 review P2 #4): every lane the refs name has its sha, and every open lane branch the brief
+            # lists (this lane's own aside) is named
+            if named - done:
+                out.append(("E2", end, "the report's lane refs name " + ", ".join(sorted(named - done)) + " without a sha: name "
+                            "each lane ref by branch and sha (`lane4 6f7a8b9c0d`)"))
+            if need - named:
+                out.append(("E2", end, "the report's lane refs leave out the open lane branch(es) " + ", ".join(sorted(need - named))
+                            + " that the brief lists: name every lane ref the run read by branch and sha"))
     for name in NAMING_LINTS:
-        if not lint_result_lines(lines, name):
-            out.append(("E3", end, f"the naming brief needs one result line for {name}: write `- {name}: <its result>` "
-                        "(or say why it was not run); one line per lint, never two lints on one line"))
+        found = lint_result_lines(lines, name)
+        # m7-harden7fix r1 (harden7 review P3, E3): a placeholder (`...`, `TBD`, `<result>`) is no result, and a lint has one
+        real = [i for i in found if not E3_PLACEHOLDER_RE.match(lines[i - 1].split(":", 1)[1] if ":" in lines[i - 1] else "")]
+        if not real:
+            out.append(("E3", found[0] if found else end, f"the naming brief needs one result line for {name}: write `- {name}: "
+                        "<its result>` (or say why it was not run)" + (", not a placeholder" if found else "") + "; one line "
+                        "per lint, never two lints on one line"))
+        # a bold label (`- **Formlint:** r1's lint output was not kept, ...`) heads prose: it is no second result line when a
+        # plain one exists (m7-stgapply12fix r1 report, the false-positive sweep of m7-harden7fix r1)
+        elif len(dup := [i for i in found if not re.match(r"^[\s>_-]*\*\*", lines[i - 1])] or found) > 1:
+            out.append(("E3", dup[1], f"the report has {len(dup)} result lines for {name} (lines "
+                        f"{', '.join(map(str, dup))}): keep exactly one, with its result or the reason it was not run"))
     fences = fenced_blocks(lines)
     for i, x in enumerate(lines, 1):
         if not FM_TOOL_RE.search(x) or FM_SUMMARY_RE.match(x.strip()) or any(s < i < s + body.count("\n") + 2
@@ -666,9 +763,19 @@ def naming_evidence(text, lines, brief, tree, rng):
             out.append(("E4", i, f"the report states {stated[0]} FAKEMATCH finding(s) and retains no `tools/fakematch.py --check` "
                         "output to derive it from: paste the output in a fenced block below the line, or attach it under `.team/` "
                         "and name the file on the line"))
-        elif stated[0] not in kept:
-            out.append(("E4", i, f"the report states {stated[0]} FAKEMATCH finding(s); its retained output holds "
-                        f"{', '.join(map(str, kept))}: state the count the output gives"))
+            continue
+        # m7-harden7fix r1 (harden7 review P3, E4): every count on the line is bound to a retained output of its own (each
+        # output stands for one stated count), not only the first
+        pool, bad = list(kept), []
+        for c in stated:
+            if c in pool:
+                pool.remove(c)
+            else:
+                bad.append(c)
+        if bad:
+            out.append(("E4", i, f"the report states {', '.join(map(str, stated))} FAKEMATCH finding(s); its retained output(s) "
+                        f"hold {', '.join(map(str, kept))}, none of them left for {', '.join(map(str, bad))}: state each count "
+                        "the output of its own run gives, with that output retained"))
     return out
 
 
