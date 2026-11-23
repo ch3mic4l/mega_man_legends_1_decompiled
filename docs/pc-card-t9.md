@@ -673,7 +673,7 @@ st05 `func_80111CEC` is `St05_init_near_object_with_companion`,
 `Stg_step_tracking_fire`. From T9c, st05 `func_80106E38` is
 `Stg_step_uptown_attack`. The title disc loader, `func_801017C4` in those traces, is now `Title_step_disc_loader`.
 
-### T9za: Leave's second stage object and Enhance Weapon's weapon choice (m7-card-t9za: `st05:func_80111898`, `func_80111CEC`, `func_8011214C`, `func_801134E0`, `main:Bearing_step_pitch`, `main:func_80053AA4`; six of the six allowed, plus the T9z review fixes)
+### T9za: Leave's second stage object and Enhance Weapon's weapon choice (m7-card-t9za: `st05:func_80111898`, `func_80111CEC`, `func_8011214C`, `func_801134E0`, `main:func_80031CA4`, `main:func_80053AA4`; six of the six allowed, plus the T9z review fixes)
 
 Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, each run with its own `--log`). Every stop was measured at the commit that cleared the one before it.
 
@@ -682,7 +682,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
 | **Support Car** | not rerun (T9y: none in 200,000 frames) | none in 200,000 frames (T9y) |
-| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; 9 presses with the six Continue ones) | `st05:func_80111898` (1,108 B), `func_80111CEC` (660 B), `func_8011214C` (228 B), `func_801134E0` (396 B), `main:Bearing_step_pitch` (184 B) | **`st05:func_801228EC`** (432 B, asm; all 9 presses down) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; 9 presses with the six Continue ones) | `st05:func_80111898` (1,108 B), `func_80111CEC` (660 B), `func_8011214C` (228 B), `func_801134E0` (396 B), `main:func_80031CA4` (184 B) | **`st05:func_801228EC`** (432 B, asm; all 9 presses down) |
 | **Item Development / OK** | not rerun (T9z: none in 120,000 frames, 12 presses down) | none in 120,000 frames (T9z) |
 | **Change Weapon** | not rerun (T9y: none in 150,000 frames) | none in 150,000 frames (T9y) |
 | **Enhance Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 DOWN`, `27900 CROSS`, then **`pass:33000 CROSS`**, which chooses the weapon; 90,000 frames) | `main:func_80053AA4` (156 B) | **`main:func_8005861C`** (292 B, asm, `game_800485E4.c`; 13 of 15 presses down, the two extra ones `pass:38000` and `pass:43000` never went down because the run stops first) |
@@ -699,7 +699,7 @@ The Leave run showed a crash before it showed the next stop (below). Screenshots
 | 2 | `st05:func_80111CEC` | 660 B | MATCHING | none needed | entry 0 of the mode table `D_80131380` (`StgFn`) | keeps its name |
 | 3 | `st05:func_8011214C` | 228 B | MATCHING | none needed | entry 5 of `D_80131380` | keeps its name |
 | 4 | `st05:func_801134E0` | 396 B | MATCHING | none needed | entry 4 of the sub-state table `D_80131398` | keeps its name |
-| 5 | `main:Bearing_step_pitch` | 184 B | MATCHING | none needed | called by `func_801134E0` (declared in `include/stgturn.h`) | keeps its name (the pitch twin of `func_80031BEC`) |
+| 5 | `main:func_80031CA4` | 184 B | MATCHING | none needed | called by `func_801134E0` (declared in `include/stgturn.h`) | keeps its name (the pitch twin of `func_80031BEC`) |
 | 6 | `main:func_80053AA4` | 156 B | MATCHING (the flags store before the `D_80098A58` store; the mask kept in a local `v`) | none needed | called by the SUPPORT overlay | keeps its name |
 
 `St05Rec328` and `St05P8` (the sub-record at +0x328, 0x60 bytes, `PS1_LAYOUT`) are new in `include/ovl/st05obj.h`. No near-match went to `docs/hard.md`. Still asm and reachable from these objects (future stops): mode 1 `func_80111F80` (460 B), the sub-states `func_80112284`, `func_80112444`, `func_801126CC`, `func_80112B58`, `func_80113100`, `func_801132AC`, `func_8011366C`.
@@ -796,7 +796,7 @@ The first Leave stop after `func_801126CC` was `Moji_cmd_A7_screen_fx` (the scre
 
 | # | Function | Size | Tier | Test | Table type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st05:Stg_turn_shoot_substate` | 1,164 B | FUNCTIONAL (near-match 250, `docs/hard-ptrorder.md`; `#ifdef NON_MATCHING` over the C, `INCLUDE_ASM` in the PS1 build) | `st05_Stg_turn_shoot_substate.c`: 6,200 scenes on a model of the asm over the whole RAM (all states, turn results at the edges of both limits, shot placements over the sub-record, the object, the vector and the pointer itself), doubles for `func_80031BEC`, `Bearing_step_pitch`, `Chase_reset`, `func_80031518`, `func_8001A050`; 40 model mutants and 18 production mutants (one equivalent: `>= 0 ? (s16)yaw` against `> 0`) rejected; stray-store control | entry 3 of the sub-state table `D_80131398` (f09 = 3) (`StgFn`) | keeps its name |
+| 1 | `st05:Stg_turn_shoot_substate` | 1,164 B | FUNCTIONAL (near-match 250, `docs/hard-ptrorder.md`; `#ifdef NON_MATCHING` over the C, `INCLUDE_ASM` in the PS1 build) | `st05_Stg_turn_shoot_substate.c`: 6,200 scenes on a model of the asm over the whole RAM (all states, turn results at the edges of both limits, shot placements over the sub-record, the object, the vector and the pointer itself), doubles for `func_80031BEC`, `func_80031CA4`, `Chase_reset`, `func_80031518`, `func_8001A050`; 40 model mutants and 18 production mutants (one equivalent: `>= 0 ? (s16)yaw` against `> 0`) rejected; stray-store control | entry 3 of the sub-state table `D_80131398` (f09 = 3) (`StgFn`) | keeps its name |
 | 2 | `support:Support_roll_enhance_choice` | 680 B | FUNCTIONAL (near-match 640, `docs/hard-ptrorder.md`) | `support_Support_roll_enhance_choice.c`: 2,898 scenes over the whole RAM (the move flag, every pad combination, the column over its wrap edges, positions, the text state, the Zenny answer), doubles for `func_8005C224`, `func_8004327C`, `func_80053AA4` and `func_8005382C`; 50 model mutants and 12 production mutants (one equivalent, `col[0] + position`) rejected; stray-store control | step 5 of `func_801DAB58` (`Support_step_fn`) | keeps its name |
 | 3 | `main:Moji_cmd_A7_screen_fx` | 156 B | MATCHING | none needed | opcode 0xA7 of `D_8008A91C` (`MojiCmdFn`) | keeps its name (`Moji_cmd_A7_screen_fx` noted in `naming.md`) |
 | 4 | `main:Moji_sub_01_frame_anim` | 388 B | MATCHING (the three phase-1 byte updates in the order +0xB0, +0xB1, +0xB2 and the four corner stores of phase 0 in the order 2, 5, 6, 7 make the allocation) | none needed | `D_8008AAC0[1]` (`MojiDrawFn`) | keeps its name |
