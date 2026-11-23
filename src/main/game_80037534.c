@@ -1830,7 +1830,7 @@ s32 func_8003AC24(s32 key) {
 /* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
  * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 2 differing lines): the record is indexed from the literal address (IdxRecord at STAGE_IDX, the form
- * st00's func_80115B64 matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
+ * st00's St00_wait_flag_607_swap_idx_node matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
  * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py func_8003AC9C`: MATCH. */
 s32 func_8003AC9C(s32 slot, s32 key) {
     s32 old = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node;

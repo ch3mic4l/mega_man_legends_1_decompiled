@@ -1169,7 +1169,7 @@ void func_80112C84(StgRec *rec) {
 }
 
 /* Calls the handler D_8011CA08[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
-void func_80112C9C(StgRec *rec) {
+void St00_step_spin_matrix_about_y(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w;
     PS1_FN(StgFn, D_8011CA08[rec->state])(rec);
@@ -1214,7 +1214,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
      * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
-     * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (St00_set_matrix_at_slot0_actor_midpoint), and no
+     * handlers beside this one that build the same matrix write 0 there (St00_step_spin_matrix_about_y) or leave the old words (St00_set_matrix_at_slot0_actor_midpoint), and no
      * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
     PC_HOOK(matrix_trans_zero, &combined);
     PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&combined)[0]);
@@ -1334,7 +1334,7 @@ void func_801130A8(StgRec *rec) {
 }
 
 /* Calls the handler D_8011CA20[state]; then f38.y = f46 + 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f46 - 2. */
-void func_801130C0(StgRec *rec) {
+void St00_step_object_vertical_jitter(StgRec *rec) {
     s32 y;
 
     PS1_FN(StgFn, D_8011CA20[rec->state])(rec);
@@ -2681,7 +2681,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
  * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
  * with +0x2C). */
-void func_80115B64(StgRec *obj) {
+void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
     s32 *words;
     if (Sce_flag_test(0x607U) != 0) {
@@ -2695,7 +2695,7 @@ void func_80115B64(StgRec *obj) {
 
 void func_800398E0(s32 arg0);
 
-/* A step of an st00 actor with a countdown in the byte +0x0B (func_80115B64 sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
+/* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
  * byte +0x08, calls func_800398E0(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
  * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
 void func_80115BD8(StgRec *rec) {
@@ -2720,7 +2720,7 @@ void func_80115C4C(StgRec *rec) {
 }
 
 /* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
- * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (func_80115B64 stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
 void func_80115CA4(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words;

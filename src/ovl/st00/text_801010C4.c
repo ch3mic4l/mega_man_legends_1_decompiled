@@ -278,7 +278,7 @@ void func_80101364(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records
  * f2C and obj2 get f0C = 1. */
-void func_8010141C(TitleCtl *c) {
+void Title_step_cue_01_actor_modes(TitleCtl *c) {
     StgRec *a; /* both records are loaded (f2C first) before the stores, as in the original; direct stores change the load order */
     StgRec *b;
 

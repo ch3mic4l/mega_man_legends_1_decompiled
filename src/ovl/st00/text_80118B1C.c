@@ -474,7 +474,7 @@ void func_80112B9C(ObjHdr *h);
 void func_80112BDC(StgRec *rec);
 void func_80112C70(StgRec *rec);
 void func_80112C84(StgRec *rec);
-void func_80112C9C(StgRec *rec);
+void St00_step_spin_matrix_about_y(StgRec *rec);
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 void St00_step_slot0_offset_attachment(StgRec *rec);
@@ -487,7 +487,7 @@ void func_8011304C(StgRec *rec);
 void func_80113054(StgRec *rec);
 void func_8011308C(StgRec *rec);
 void func_801130A8(StgRec *rec);
-void func_801130C0(StgRec *rec);
+void St00_step_object_vertical_jitter(StgRec *rec);
 void func_80113130(StgRec *obj);
 void func_8011316C(StgRec *rec);
 void func_80113194(StgRec *rec);
@@ -597,7 +597,7 @@ s32 func_801159F8(StgRec *rec, u8 *entry);
 extern u32 D_8011CCE4[];
 void func_80115A4C(ObjHdr *hdr);
 void St00_init_object_unless_flag_607(StgRec *rec);
-void func_80115B64(StgRec *obj);
+void St00_wait_flag_607_swap_idx_node(StgRec *obj);
 void St00_wait_player_near_set_flag_607(StgRec *rec);
 void func_80115E34(StgRec *h);
 void func_80115E50(StgRec *rec);

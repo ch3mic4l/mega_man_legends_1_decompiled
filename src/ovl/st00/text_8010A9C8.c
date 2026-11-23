@@ -2277,7 +2277,7 @@ void func_8010EBA8(StgRec *obj) {
 
 extern u32 D_8011C7DC[];
 /* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
-void func_8010EBE4(StgRec *obj) {
+void St00_step_tracked_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7DC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_80032488(obj);
@@ -2293,7 +2293,7 @@ void St00_step_scene_actor_and_track_position(ObjHdr *actor_header) {
     D_800B51DE[0] = actor->pos.y;
     D_800B51E0[0] = actor->pos.z;
     if (actor->f08 != 0) {
-        func_8010EBE4(actor);
+        St00_step_tracked_scene_actor_mode(actor);
     } else {
         St00_init_tracked_scene_actor(actor);
     }
