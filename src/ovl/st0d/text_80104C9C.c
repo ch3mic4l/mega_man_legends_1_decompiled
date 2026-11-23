@@ -99,15 +99,15 @@ extern u8 D_8010C874;
 extern u8 D_8010C89C;
 void func_801011CC(StgRec *arg0);
 void func_80101268(StgRec *arg0);
-void St0d_step_boat_shop_cue_fade(StgRec *arg0);
+void func_8010129C(StgRec *arg0);
 extern s16 D_80098A72;
 extern s32 D_8010C888;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
 void func_800318D8(u8 *rec);
 void St0d_place_boat_shop_entry_actors(StgRec *arg0);
-void St0d_cue_clear_flag_2_and_turn_actor(StgRec *arg0);
-void St0d_cue_swap_actor_flag_2(StgRec *arg0);
-void St0d_cue_clear_flag_2_and_set_entry(StgRec *arg0);
+void func_8010146C(StgRec *arg0);
+void func_801014A8(StgRec *arg0);
+void func_801014F0(StgRec *arg0);
 typedef struct {
     s16 pos[4];  /* 0x00 */
     s16 dst[4];  /* 0x08, D_800C3560 */
@@ -170,7 +170,7 @@ extern u32 D_8010D5D8[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);
 extern u32 D_8010D5E0[];
-void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2);
+void func_80102AD4(StgRec *arg0, s32 *arg1, StgInitA *arg2);
 extern u32 D_8010D714[];
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8010D748[];
