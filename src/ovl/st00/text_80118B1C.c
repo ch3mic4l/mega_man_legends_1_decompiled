@@ -145,7 +145,7 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
@@ -276,7 +276,7 @@ void St00_start_anim_0(StgRec *rec);
 void St00_start_anim_16(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
 void St00_cue_slot3_actor_on_frame(StgRec *rec);
-void func_8010CACC(StgRec *rec);
+void St00_wait_anim_frame_3D(StgRec *rec);
 void St00_start_anim_11(StgRec *rec);
 void func_8010CB4C(StgRec *rec);
 void func_8010CB7C(StgRec *rec);

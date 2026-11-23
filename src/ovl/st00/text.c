@@ -392,7 +392,7 @@ void Title_step_intro_cue_07_advance_actor_modes(TitleCtl *scene) {
 }
 
 /* Title controller: at its counter f10 == 0x32 the object takes f09 = 8, state 0 and its fix.y grows by 0x500000. */
-void func_80100A3C(TitleCtl *c) {
+void St00_step_title_cue_08_lower_actor(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->obj);
 
     if (c->f10 == 0x32) {
@@ -496,7 +496,7 @@ void func_80100C30(TitleCtl *c) {
 }
 
 /* Title controller: at its counter 0 the second object takes f09 = 3 and state 0. */
-void func_80100D04(TitleCtl *c) {
+void St00_title_set_actor2_mode_3(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj2)->f09 = 3; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->obj2)->state = 0;

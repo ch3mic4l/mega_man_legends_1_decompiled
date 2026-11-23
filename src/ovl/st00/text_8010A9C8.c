@@ -150,7 +150,7 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
@@ -1288,7 +1288,7 @@ void St00_cue_slot3_actor_on_frame(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x3D: state++. */
-void func_8010CACC(StgRec *rec) {
+void St00_wait_anim_frame_3D(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x3D) {
         rec->state++;
     }
@@ -2224,7 +2224,7 @@ void func_8010E9C4(StgRec *rec) {
 }
 
 /* State step: advances state once the byte pointed to by f98 equals 0x18. */
-void func_8010EA04(StgRec *obj) {
+void St00_wait_anim_frame_18(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x18) {
         obj->state++;
     }

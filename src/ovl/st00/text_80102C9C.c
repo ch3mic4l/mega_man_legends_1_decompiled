@@ -147,7 +147,7 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
@@ -1043,7 +1043,7 @@ void St00_step_paired_effect_cues(StgRec *rec) {
 }
 
 /* Adds 0xC to f56, then calls func_8002FEA4(record, 0x900, -0xFA, 0). */
-void func_80104730(StgRec *rec) {
+void St00_step_turn_and_move(StgRec *rec) {
     rec->f56 = rec->f56 + 0xC;
     func_8002FEA4((u8 *)rec, 0x900, -0xFA, 0);
 }
