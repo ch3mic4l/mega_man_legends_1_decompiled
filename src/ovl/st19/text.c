@@ -317,7 +317,7 @@ extern u8 D_801171C0[];
 
 /* When f04 is 0: calls func_8001DF10 with D_801171C0 when Sce_flag_test(0x52) is nonzero, else
  * with D_801171B8; then f04 = 0xFF. */
-void func_80100CD0(StgRec *r) {
+void St19_spawn_scene_actors_by_flag_52(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DF10(Sce_flag_test(0x52) != 0 ? D_801171C0 : D_801171B8);
         r->f04 = 0xFF;

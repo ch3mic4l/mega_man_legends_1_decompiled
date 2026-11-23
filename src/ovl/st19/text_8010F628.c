@@ -75,7 +75,7 @@ void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
-void func_80100CD0(StgRec *arg0);
+void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void func_8001E20C(s32);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
@@ -525,7 +525,7 @@ extern u8 D_8011835C[];
 
 /* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set; sets f08 = 2 when D_8011835C[f0C * 2] is at most
  * D_800C4C50. */
-void func_8010FBF4(StgRec *r) {
+void St19_sparks_wait_scene_byte(StgRec *r) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         r->f0E = r->f0E + 1;
     }

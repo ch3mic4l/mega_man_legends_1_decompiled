@@ -77,7 +77,7 @@ void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
-void func_80100CD0(StgRec *arg0);
+void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void func_8001E20C(s32);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
@@ -292,7 +292,7 @@ void func_8010FAC4(ObjHdr *arg0);
 extern u32 D_80118488[];
 void func_8010FB00(StgFx *arg0);
 extern u8 D_8011835C[];
-void func_8010FBF4(StgRec *arg0);
+void St19_sparks_wait_scene_byte(StgRec *arg0);
 extern u32 D_80118494[];
 void func_8010FE88(StgFx *arg0);
 extern u16 D_80118370[];
@@ -1043,7 +1043,7 @@ void St19_group_09_step_clip_07(StgRec *r) {
 }
 
 /* Switch on state. 0: func_800322A8(rec, 8, 0), state++, falls into 1: func_80032488(rec). */
-void func_8011400C(StgRec *r) {
+void St19_group_09_step_clip_08(StgRec *r) {
     switch (r->state) {
     case 0:
         func_800322A8((u8 *)r, 8, 0);
@@ -1056,7 +1056,7 @@ void func_8011400C(StgRec *r) {
 }
 
 /* Switch on state. 0: func_800322A8(rec, 9, 0), state++, falls into 1: func_80032488(rec). */
-void func_80114078(StgRec *r) {
+void St19_group_09_step_clip_09(StgRec *r) {
     switch (r->state) {
     case 0:
         func_800322A8((u8 *)r, 9, 0);

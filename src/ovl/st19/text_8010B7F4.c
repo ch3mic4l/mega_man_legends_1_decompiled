@@ -81,7 +81,7 @@ void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
-void func_80100CD0(StgRec *arg0);
+void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void func_8001E20C(s32);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
