@@ -1525,7 +1525,7 @@ void func_8010D25C(StgRec *obj) {
 }
 
 /* When state is 0: fAC = 0x1B, func_800322A8(rec, 0x1B, 0), state++. */
-void func_8010D298(StgRec *rec) {
+void St00_start_anim_1B_once(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x1B;
         func_800322A8((u8 *)rec, 0x1B, 0);
@@ -1611,7 +1611,7 @@ void func_8010D4FC(StgRec *obj) {
 }
 
 /* The sibling of func_8010D3E8 with 0x1E: fAC = 0x1E, func_800322A8((u8 *)rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
-void func_8010D538(StgRec *rec) {
+void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec) {
     rec->fAC = 0x1E;
     func_800322A8((u8 *)rec, 0x1E, 0);
     rec->state++;
@@ -1832,7 +1832,7 @@ void func_8010DC84(StgRec *rec) {
 
 /* State step: sets the animation fAC to 2 and starts it, runs the position/motion update func_80030150 on obj, advances state.
  * Caller is not visible in C (state table). */
-void func_8010DCAC(StgRec *obj) {
+void St00_start_anim_2_at_rounded_pos(StgRec *obj) {
     obj->fAC = 2;
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
@@ -1961,7 +1961,7 @@ void St00_step_actor_recede_with_pose_sound(StgRec *actor) {
 }
 
 /* State step: starts animation 0x19, runs func_80030150 on obj and advances state. */
-void func_8010E144(StgRec *obj) {
+void St00_start_anim_19(StgRec *obj) {
     obj->fAC = 0x19;
     func_800322A8((u8 *)obj, 0x19, 0);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);

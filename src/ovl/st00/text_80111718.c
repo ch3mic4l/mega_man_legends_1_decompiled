@@ -317,7 +317,7 @@ void func_8010D1C8(StgRec *rec);
 void func_8010D210(StgRec *rec);
 void func_8010D254(StgRec *rec);
 void func_8010D25C(StgRec *obj);
-void func_8010D298(StgRec *rec);
+void St00_start_anim_1B_once(StgRec *rec);
 void func_8010D2EC(StgRec *rec);
 void func_8010D334(StgRec *rec);
 void func_8010D364(StgRec *rec);
@@ -331,7 +331,7 @@ void func_8010D4A0(StgRec *rec);
 void func_8010D4F4(StgRec *rec);
 extern u32 D_8011C4A8[];
 void func_8010D4FC(StgRec *obj);
-void func_8010D538(StgRec *rec);
+void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void func_8010D590(StgRec *rec);
 extern u32 D_8011C4BC[];
 void func_8010D5A4(StgRec *rec);
@@ -1595,7 +1595,7 @@ void func_80113768(StgRec *obj) {
 }
 
 /* When f0C != 0: the words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f40 = 0x808080, f0C = 0, f00 |= 6. */
-void func_801137A4(StgRec *rec) {
+void St00_reset_display_matrix(StgRec *rec) {
     if (rec->f0C != 0) {
         /* PS1-layout: the identity matrix words at 0x18..0x34 and the colour word at 0x40 of the record */
         s32 *w = (s32 *)rec;
