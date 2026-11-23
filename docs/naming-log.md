@@ -9348,3 +9348,41 @@ st1b `func_801007A8` are the `Stg_install_object_tables` body of st16, st18, st1
 without the `D_800B5320` clear), identical apart from the six addresses. Held: st1d `func_8010E0F0` (100 B; probably the
 `_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
 07/08/09, st17 cues 03/07/09, st1d areas 0/1).
+## m7-stgpair7 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds: at BASE `65c1cb42cb` `tools/namepreflight.py`'s own matcher finds another
+lane's claim row on all 178 stage source files (`src/ovl/st*/*.c`), so the pass changes no code. Twenty-seven families
+(74 functions, 5,640 B one copy each, 14,880 B in all) became `(proposed)` rows in `docs/naming.md`, section
+"m7-stgpair7 r1". Five clusters:
+
+- The st09/st0e/st13 leaper (18 families): init, frame update, action pick, wall and ground check, hit-test queue, walk,
+  turn back, wait, turn to the player, approach, leap, rebound, and the one-hit death. Names from the mode table
+  `D_8011E32C` and the bodies.
+- The st0b/st0d owner-tied slot emitter (6 families): the variant dispatcher, the shared init, the spiral, spread and
+  single steps, and the one-packet draw beside `Stg_draw_slot_pair_spread`.
+- st13/st1a: sub-state 0 of the slot-6 sub-table (an arc until f74 clears, then the life check).
+- st02/st17/st1e: the texture record set-up (`Stg_texture_spawn_set`, the name its comment proposed).
+- st05/st06/st08: the release of a record group.
+
+Left: the stgpair6 rows and the families it left (st06 same-unit pairs; the st0b/st0d `D_8011BB84` class); cut-scene
+timeline handlers whose event is not shown (st0b/st0c `func_80118978`, `func_80118B38`, `func_801188B4`); the st05/st06/st08
+`func_8012A83C` speed rule and its loop `func_8012A778` (the record kind is not shown); st03/st1b `func_8010E198` (lane6's
+open naming diff mentions `func_80106F04`).
+
+## m7-stgpair8 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `3c6e5d3787`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. Twenty-one families (44 functions, 2,932 B one copy each, 6,076 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair8 r1". Clusters:
+
+- st0b/st0d `D_8011BB84` class: the variant dispatcher and variant 3, the hovering object that bobs on the sine table.
+- st0b/st0d: the step of the kind-0x1D oscillating actor (beside `St0b_init_oscillating_actor`).
+- st06/st0b: the init and step of a record that follows actor slot 0.
+- st03/st04/st06: the route mode (phase runner and the 0x1E-tick pause beside `Stg_follow_waypoint_route`).
+- st05/st09: the two-block cycle (init and step); st05/st06 the actor step with shadow and hit queue; st09/st14/st1a the
+  near-record queue of `Stg_actor_update`; st05/st08 the window node bound to a fixed tile; st05/st0e the floater's mask 0x02 mode.
+- st13/st1a: mode 0 idle-until-hit and mode 5 turn; st03/st13 the flag 0x1FF table entry with the flag 0x238 spawn; st0b/st0c the
+  Z-turn pair; st0b/st0e the effect lifetime init; st03/st1b the actor set-up on the floor; st14 the actor phase update.
+
+Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
+st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
