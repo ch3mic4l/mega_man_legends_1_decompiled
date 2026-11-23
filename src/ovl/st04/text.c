@@ -232,7 +232,7 @@ void func_80100594(StgRec *obj) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             flag = 0x610; /* set first, then overwritten: the plain if/else swaps the two li */
             if (obj->f05 == 0) {
                 flag = 0x60F;
