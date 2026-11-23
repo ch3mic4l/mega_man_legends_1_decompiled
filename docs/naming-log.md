@@ -9696,3 +9696,9 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
   caller sits in a section a live claim covers; the other scene-script functions of this file (`func_8001EC0C`,
   `func_8001F070`, `func_8001EAE8`, `func_8001DF10`, `func_8001DDE4`, ...) stay proposals: their callers include sections
   the running stgapply tasks claim.
+
+### `game_80017618.c`: the stack-limit test and the break trap
+
+- `func_80017820` -> `Stack_test_below_limit`, `func_80017860` -> `Cpu_break_1_6` (m7-mainname12 r1 proposals). The bodies are
+  the two architectural macros of the 2026-11-07 ruling (`sltu v0, sp, a0`; `break 1,6`). Their address-named fixtures moved
+  with them. The text of that ruling in `docs/lane-rules-functions.md` keeps the old names (a ruling's record).

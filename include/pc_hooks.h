@@ -64,7 +64,7 @@ void pc_hook_stage_entry_register(void *rec);
  * alone), through an unprototyped declaration so the PS1 build keeps the original call; the PC build makes the typed one-argument call here. `rec` is the stage record (`StgRec *`). */
 int pc_hook_st06_ray_hit(void *rec);
 
-/* The R3000 `break` trap (PS1_BREAK in include/ps1ops.h; func_80017860's `break 1, 6`, PS1_DIV's `break 7` / `break 6`): on the PS1 the exception stops the game in the
+/* The R3000 `break` trap (PS1_BREAK in include/ps1ops.h; Cpu_break_1_6's `break 1, 6`, PS1_DIV's `break 7` / `break 6`): on the PS1 the exception stops the game in the
  * BIOS handler. The PC side stops the program through ps1_fatal with the code's two parts in the message, never silently. */
 void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
 

@@ -1073,3 +1073,5 @@ Scene_release_spawned_actors = 0x8001E068; // type:func
 Scene_release_spawned_actor = 0x8001E20C; // type:func
 Scene_start_script = 0x8001F20C; // type:func
 Scene_alloc_actor_for_slot = 0x8001E968; // type:func
+Stack_test_below_limit = 0x80017820; // type:func
+Cpu_break_1_6 = 0x80017860; // type:func
