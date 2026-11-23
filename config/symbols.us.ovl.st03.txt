@@ -243,3 +243,5 @@ St03_spawn_actor_list_24_509C_2 = 0x801016C0; // type:func
 St03_spawn_actor_list_23_509C_1 = 0x8010167C; // type:func
 St03_spawn_actor_list_23_5078_1 = 0x801015B0; // type:func
 St03_spawn_actor_list_16_4F58_0 = 0x80100ECC; // type:func
+St03_spawn_actor_list_17_4FC4_0 = 0x801011F0; // type:func
+St03_spawn_actor_list_13_4FE8_1 = 0x801012C4; // type:func
