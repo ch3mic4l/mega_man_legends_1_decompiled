@@ -974,7 +974,7 @@ void MainGate_step_key_shutter_2(StgFx *arg0);
 void MainGate_step_south_shutter(StgFx *arg0);
 void func_801272A4(StgFx *h);
 void func_80127380(StgRec *h);
-void func_801273A0(StgRec *);
+void MainGate_set_companion_scale_and_yaw(StgRec *);
 void func_8012742C(StgRec *arg0);
 void func_8012748C(StgRec *);
 void MainGate_shade_tile_companion(StgRec *);

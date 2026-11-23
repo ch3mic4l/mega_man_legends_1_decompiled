@@ -9631,3 +9631,4 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1a 0x80117E8C` | `MainGate_step_kind_13_scene_05_track_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7342) |
 | `st1a 0x80129AE0` | `MainGate_follow_owner_camera_offset_sprite` | func | m7-stgsingle24 r1 (docs/naming.md:7192) |
 | `st1a 0x80129DCC` | `MainGate_step_owner_orbit_sprite` | func | m7-stgsingle26 r1 (docs/naming.md:7384) |
+| `st1a 0x801273A0` | `MainGate_set_companion_scale_and_yaw` | func | m7-stgsingle2 r1 (docs/naming.md:1278) |

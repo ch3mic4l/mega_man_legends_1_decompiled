@@ -1270,7 +1270,7 @@ void MainGate_apply_effect_yaw(void *h, void *unused) {
 void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
     PS1_FN(StgFn, D_801335D0[record->f08])(record);
-    func_801273A0(record);
+    MainGate_set_companion_scale_and_yaw(record);
     if ((s8)record->f0F != 0) {
         MainGate_shade_tile_companion(record);
     }
@@ -1709,7 +1709,7 @@ void func_80127380(StgRec *rec) {
 }
 
 /* The matrix at 0x18 of the record (PS1-layout): identity, scaled in x by the signed byte +0xE times 128 (y and z unscaled), turned about y by half a turn when the signed byte +0xD is not 0. */
-void func_801273A0(StgRec *record) {
+void MainGate_set_companion_scale_and_yaw(StgRec *record) {
     VECTOR scale;
     MATRIX *mat;
     s32 w = (s8)record->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 1 differing line */
