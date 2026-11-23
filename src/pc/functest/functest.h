@@ -832,7 +832,7 @@ void functest_st06_St06_cutscene_stage_step(void);
 
 
 void functest_st13_func_80103C20(void);
-void functest_st19_func_80113930(void);
+void functest_st19_St19_step_actor_clip_01_slide_z(void);
 void functest_st19_func_80113048(void);
 void functest_st19_func_80114CC0(void);
 void functest_st19_St19_init_part_record(void);

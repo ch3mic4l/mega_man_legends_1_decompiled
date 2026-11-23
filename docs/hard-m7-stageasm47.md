@@ -118,7 +118,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st19 func_80111B1C` | 23 | 23 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: Recorded output-store order device; hard-dwaudit and hard-m7-smallasm1 |
 | `st19 func_80113048` | 1 | 1 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 func_80113460` | 12 | 12 | FUNCTIONAL unchanged | 120 / 132 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st19 func_80113930` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st19 St19_step_actor_clip_01_slide_z` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 func_80114E60` | 29 | 29 | FUNCTIONAL unchanged | 344 / 356 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 
 ## Retry log
