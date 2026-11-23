@@ -522,7 +522,7 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
 }
 
 /* Takes a record from func_80031618(); when it is non-NULL it sets its kind = 5, f2 = 0x80, f3 =
- * 0 and f38 = the position at +0x310 of rec, then calls Stage_pickup_drop_first(rec, &pos) and
+ * 0 and f38 = the position at +0x310 of rec, then calls func_80047148(rec, &pos) and
  * func_80031824(rec).
  * Slot 4 of the interactive object's f08 table D_80131E18; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *obj) {
@@ -533,7 +533,7 @@ void Stg_interactive_object_destroy(StgRec *obj) {
         fx->f2 = 0x80;
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)obj + 0x310); /* PS1-layout */
-        Stage_pickup_drop_first(obj, &obj->pos);
+        func_80047148(obj, &obj->pos);
         func_80031824((u8 *)obj);
     }
 }
@@ -761,7 +761,7 @@ void Stg_actor_update(StgRec *rec) {
 }
 
 /* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
- * f6E and is defeated at 0 (an effect, Stage_pickup_drop_first, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
+ * f6E and is defeated at 0 (an effect, func_80047148, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
  * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st09. */
 void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
@@ -800,7 +800,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
                 fx->f3 = 0;
                 fx->f38 = r->pos;
             }
-            Stage_pickup_drop_first(r, &r->pos);
+            func_80047148(r, &r->pos);
             r->f08 = 2;
             r->f09 = 0;
             r->state = 0;
@@ -1923,12 +1923,12 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after func_8010F3E0's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after func_8010F3E0's defeat): func_80047148 (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *obj) {
     u8 *rec = (u8 *)obj; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
 
-    Stage_pickup_drop_first(rec, rec + 0x180); /* PS1-layout */
+    func_80047148(rec, rec + 0x180); /* PS1-layout */
     func_80031824(rec);
 }
 
@@ -2645,7 +2645,7 @@ void Stg_gunner_recover_to_attack(StgRec *r) {
 }
 
 /* The gunner's defeat state (entry 5 of its f09 table): every 4 frames a kind 5 effect at one of its f180 points (from
- * a small point table by the count f1DD); the eighth calls Stage_pickup_drop_first at f180[0] and sets f08 2. Also in st1d. */
+ * a small point table by the count f1DD); the eighth calls func_80047148 at f180[0] and sets f08 2. Also in st1d. */
 void Stg_gunner_defeat_bursts(StgRec *rec) {
     StgFx *fx;
     u8 idx;
@@ -2663,7 +2663,7 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
                 fx->f38.y = rec->f180[0].vy;
                 fx->f38.z = rec->f180[0].vz;
             }
-            Stage_pickup_drop_first(rec, &rec->f180[0]);
+            func_80047148(rec, &rec->f180[0]);
             rec->f08 = 2;
         } else {
             idx = D_80131F44[rec->f1DD * 2];

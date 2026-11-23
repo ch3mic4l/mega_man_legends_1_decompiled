@@ -6,10 +6,10 @@
 #include "version.h"
 
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
- * `__real_` and `__wrap_` entry points with it. Stage_pickup_drop_row is C now (game_80043F34.c); its type is the one of its caller (st00). */
+ * `__real_` and `__wrap_` entry points with it. func_80047228 is C now (game_80043F34.c); its type is the one of its caller (st00). */
 s32 Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
-void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
+void func_80047228(void *rec, void *pos, s32 arg);
 void func_80022FD4(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 func_8003AC9C(s32 slot, s32 key);

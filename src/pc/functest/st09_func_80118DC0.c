@@ -59,7 +59,7 @@ void functest_st09_func_80118DC0(void){
     u8 saved[sizeof(StgRec)],cs[sizeof(StgFx)],vs[sizeof(VECTOR)],initial[sizeof(StgRec)],ci[sizeof(StgFx)],vi[sizeof(VECTOR)];
     StgRec expected;StgFx ce;VECTOR ve;u8 *r=(u8 *)&expected,*child=(u8 *)&ce;unsigned s,c,a,t,f,v,h,i,e;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(cs,ps1ram+CHILD,sizeof(cs));memcpy(vs,D_8011E4FC,sizeof(vs));
-    ft_hook_pool=pool;ft_hook_debris=alloc_hook;ft_hook_Stage_pickup_drop_row=effect;ft_hook_ScaleMatrix=scale;ft_gen_hook=flag;
+    ft_hook_pool=pool;ft_hook_debris=alloc_hook;ft_hook_func_80047228=effect;ft_hook_ScaleMatrix=scale;ft_gen_hook=flag;
     for(e=0;e<5;e++)for(s=0;s<5;s++)for(c=0;c<10;c++)for(a=0;a<2;a++)for(t=0;t<11;t++)for(f=0;f<3;f++)for(v=0;v<4;v++)for(h=0;h<4;h++){
         unsigned state=states[s],count,subtype;
         if(t>=7 && (e || s!=2 || c!=4 || a || f || v || h))continue;
@@ -99,5 +99,5 @@ void functest_st09_func_80118DC0(void){
         memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(ps1ram+CHILD,ci,sizeof(ci));memcpy(D_8011E4FC,vi,sizeof(vi));calls=0;st09__func_80118DC0((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,r,sizeof(expected))==0);FT_CHECK(memcmp(ps1ram+CHILD,child,sizeof(ce))==0);FT_CHECK(memcmp(D_8011E4FC,&ve,sizeof(ve))==0);
     }
-    ft_hook_pool=NULL;ft_hook_debris=NULL;ft_hook_Stage_pickup_drop_row=NULL;ft_hook_ScaleMatrix=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+CHILD,cs,sizeof(cs));memcpy(D_8011E4FC,vs,sizeof(vs));
+    ft_hook_pool=NULL;ft_hook_debris=NULL;ft_hook_func_80047228=NULL;ft_hook_ScaleMatrix=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+CHILD,cs,sizeof(cs));memcpy(D_8011E4FC,vs,sizeof(vs));
 }

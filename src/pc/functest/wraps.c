@@ -39,7 +39,7 @@ FtMoveProbe *ft_hook_func_80049C54;
 FtObjProbe *ft_hook_Actor_probe_player_direction;
 FtSteer *ft_hook_Math_steer_direction;
 FtHitFx *ft_hook_Player_start_hit_effect;
-FtFx47228 *ft_hook_Stage_pickup_drop_row;
+FtFx47228 *ft_hook_func_80047228;
 void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 void __real_Effect_scale_spray_init(u8 *rec);
 void Effect_scale_spray_init(u8 *rec) {
@@ -57,7 +57,7 @@ s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
-void __real_Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
+void __real_func_80047228(void *rec, void *pos, s32 arg);
 void __real_Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 void __real_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3);
@@ -166,11 +166,11 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
     return ft_hook_Bearing_between_vec != NULL ? ft_hook_Bearing_between_vec(a, b) : __real_Bearing_between_vec(a, b);
 }
 
-void __wrap_Stage_pickup_drop_row(void *rec, void *pos, s32 arg) {
-    if (ft_hook_Stage_pickup_drop_row != NULL) {
-        ft_hook_Stage_pickup_drop_row(rec, pos, arg);
+void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
+    if (ft_hook_func_80047228 != NULL) {
+        ft_hook_func_80047228(rec, pos, arg);
     } else {
-        __real_Stage_pickup_drop_row(rec, pos, arg);
+        __real_func_80047228(rec, pos, arg);
     }
 }
 
@@ -771,7 +771,7 @@ FTG_V(FTG_17C30, Fade_start_task, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
 FTG_V(FTG_1F5E4, Stage_sync_player_sounds, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
-FTG_V(FTG_47148, Stage_pickup_drop_first, (void *rec, void *pos), (rec, pos), rec, pos, 0)
+FTG_V(FTG_47148, func_80047148, (void *rec, void *pos), (rec, pos), rec, pos, 0)
 FTG_V(FTG_51BAC, func_80051BAC, (u8 * rec), (rec), rec, 0, 0)
 _Static_assert(FT_SAME_TYPE(__real_Actor_pad_masks_load, Actor_pad_masks_load), "__real_Actor_pad_masks_load vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), "__wrap_Actor_pad_masks_load vs its declaration");
@@ -1284,8 +1284,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_probe_player_direction, Actor_probe_player_direction), "__real_Actor_probe_player_direction vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Actor_probe_player_direction, Actor_probe_player_direction), "__wrap_Actor_probe_player_direction vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Stage_pickup_drop_row, Stage_pickup_drop_row), "__real_Stage_pickup_drop_row vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Stage_pickup_drop_row, Stage_pickup_drop_row), "__wrap_Stage_pickup_drop_row vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80047228, func_80047228), "__real_func_80047228 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80047228, func_80047228), "__wrap_func_80047228 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Sce_flag_test, Sce_flag_test), "__real_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Sce_flag_test, Sce_flag_test), "__wrap_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_80022FD4 vs its declaration");

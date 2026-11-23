@@ -517,12 +517,12 @@ void func_80110E20(StgRec *r) {
     grp->f18 = 0;
 }
 
-void Stage_pickup_drop_first(void *, void *);
+void func_80047148(void *, void *);
 void func_80111BE0(StgPos *);
 
 /* Switch on f09. 0: f330 = 3, func_80111BE0(&f180[0]), next f09. 1: f330 -= 1, func_80111BE0 on f180[3 - f330] and on f180[6 - f330]; at
  * f330 == 0 next f09. 2: when func_80031418() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
- * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: Stage_pickup_drop_first(record, f180[0] with y - 0x80) and ORs 1
+ * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: func_80047148(record, f180[0] with y - 0x80) and ORs 1
  * into f0C. */
 void St06_step_actor_effect_burst(StgRec *r) {
     StgPos aim;
@@ -564,8 +564,8 @@ void St06_step_actor_effect_burst(StgRec *r) {
         aim.x = r->f180[0].vx;
         aim.y = r->f180[0].vy - 0x80;
         aim.z = r->f180[0].vz;
-        PS1_RESIDUE(aim.w); /* Stage_pickup_drop_first reads the whole 8-byte vector; the fourth halfword is stack residue on the PS1 */
-        Stage_pickup_drop_first(r, &aim);
+        PS1_RESIDUE(aim.w); /* func_80047148 reads the whole 8-byte vector; the fourth halfword is stack residue on the PS1 */
+        func_80047148(r, &aim);
         r->f0C = r->f0C | 1;
         break;
     }

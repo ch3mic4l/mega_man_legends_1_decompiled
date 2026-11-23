@@ -1028,9 +1028,9 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     }
 }
 
-void Stage_pickup_drop_first(void *rec, void *pos);
+void func_80047148(void *rec, void *pos);
 void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], Stage_pickup_drop_first(rec, &f180). Then func_80052528(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
+/* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], func_80047148(rec, &f180). Then func_80052528(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
  * pos = f180[2]; f1C, f20, f24 = f180[1] x, y, z << 16; func_8002FEA4(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *rec) {
     StgFx *fx;
@@ -1041,7 +1041,7 @@ void Stg_launch_from_second_point(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&rec->f180[1]; /* PS1-layout */
-        Stage_pickup_drop_first((u8 *)rec, &rec->f180);
+        func_80047148((u8 *)rec, &rec->f180);
     }
     func_80052528(PS1_A(rec));
     rec->f00 = 1;

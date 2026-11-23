@@ -1247,11 +1247,11 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     }
 }
 
-void Stage_pickup_drop_first(void *rec, void *pos);
+void func_80047148(void *rec, void *pos);
 void func_80052528(s32 arg0);
 
 /* Setup of a record from its point pair at f180: asks func_80031618 for an effect record (when it gets one: kind 5, f2 0x80, f3 0x40, f38 copied from f180[1], and
- * it is handed to Stage_pickup_drop_first with the record and f180), always calls func_80052528, sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies
+ * it is handed to func_80047148 with the record and f180), always calls func_80052528, sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies
  * f180[2] to pos, sets f1C, f20 and f24 to the three halfwords of f180[1] shifted left by 16, then calls func_8002FEA4(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *r) {
     StgFx *fx;
@@ -1262,7 +1262,7 @@ void Stg_launch_from_second_point(StgRec *r) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&r->f180[1]; /* PS1-layout */
-        Stage_pickup_drop_first((u8 *)r, &r->f180);
+        func_80047148((u8 *)r, &r->f180);
     }
     func_80052528(PS1_A(r));
     r->f00 = 1;
@@ -1636,7 +1636,7 @@ void func_8010B374(StgRec *r) {
 
 #ifdef NON_MATCHING
 /* Like Stg_launch_from_second_point but from the third point f180[2] and without the func_80052528 call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
- * from f180[2], handed to Stage_pickup_drop_first with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
+ * from f180[2], handed to func_80047148 with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
  * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
 /* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
 void Stg_launch_from_third_point(StgRec *rec) {
@@ -1648,7 +1648,7 @@ void Stg_launch_from_third_point(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
-        Stage_pickup_drop_first((u8 *)rec, &rec->f180);
+        func_80047148((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
         rec->f00 = 1;

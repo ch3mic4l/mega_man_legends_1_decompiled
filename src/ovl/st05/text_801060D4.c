@@ -1419,7 +1419,7 @@ void Stg_roamer_release(StgRec *obj) {
     func_80031824((u8 *)obj);
 }
 
-void Stage_pickup_drop_first(void *, void *);
+void func_80047148(void *, void *);
 /* Roaming actor behaviour f09 8 (st05 D_80130A50 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
@@ -1463,7 +1463,7 @@ void Stg_roamer_defeat(StgRec *obj) {
         obj->f107 = -1;
         obj->f10B = -1;
         obj->f10F = -1;
-        Stage_pickup_drop_first(obj, obj->f180);
+        func_80047148(obj, obj->f180);
         /* fall through */
     case 1:
         timer = *(u16 *)&sub->f4 - 1;

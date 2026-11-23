@@ -308,7 +308,7 @@ void Stg_actor4e0_step(StgRec *rec) {
                 fx->f38 = rec->pos;
             }
             func_8003187C((u8 *)rec);
-            Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
+            func_80047228(rec, &rec->pos, rec->f0D);
             func_8001A050(0xA1, &rec->pos);
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             break;
@@ -1058,7 +1058,7 @@ s32 func_8011341C(StgRec *rec) {
 
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
- * is released and drops a pickup row (func_8003187C, Stage_pickup_drop_row); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st00. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1111,7 +1111,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                                 fx->f38 = rec->pos;
                             }
                             func_8003187C((u8 *)rec);
-                            Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
+                            func_80047228(rec, &rec->pos, rec->f0D);
                             func_8001A050(0xA1, &rec->pos);
                         }
                         break;

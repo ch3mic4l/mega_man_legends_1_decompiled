@@ -370,7 +370,7 @@ void Stg_interactive_object_spawn_three(StgRec *r) {
 }
 
 /* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos
- * at +0x310 of the record, then Stage_pickup_drop_first(rec, &rec->pos) and func_80031824(rec).
+ * at +0x310 of the record, then func_80047148(rec, &rec->pos) and func_80031824(rec).
  * Nothing happens when fx is NULL.
  * Slot 4 of the interactive object's f08 table D_80115AFC; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
@@ -381,7 +381,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
-        Stage_pickup_drop_first(rec, &rec->pos);
+        func_80047148(rec, &rec->pos);
         func_80031824((u8 *)rec);
     }
 }
@@ -1699,7 +1699,7 @@ void func_8010AF40(StgRec *rec) {
 }
 
 /* fx = func_80031618(); when it is non-NULL: header flag = 5, header kind = 0x80, fx f3 =
- * 0x40, the 8 bytes at fx f38 = the 8 bytes at f180[0], Stage_pickup_drop_first(rec, &f180[0]). Always
+ * 0x40, the 8 bytes at fx f38 = the 8 bytes at f180[0], func_80047148(rec, &f180[0]). Always
  * afterwards, f08 = 2 and f00 &= 0xFD (clears mask 0x02). */
 void func_8010B214(StgRec *rec) {
     StgFx *effect;
@@ -1710,7 +1710,7 @@ void func_8010B214(StgRec *rec) {
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
         *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
-        Stage_pickup_drop_first(rec, &rec->f180[0]);
+        func_80047148(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
     rec->f00 &= 0xFD;
@@ -1970,10 +1970,10 @@ typedef struct {
     u16 f386;       /* 0x386 */
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
-void Stage_pickup_drop_first(void *, void *);
+void func_80047148(void *, void *);
 void func_8010BBBC(void *arg);
 /* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
- * f6E and is defeated at 0 (an effect, Stage_pickup_drop_first, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
+ * f6E and is defeated at 0 (an effect, func_80047148, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
  * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st09, st1a. */
 void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
@@ -2012,7 +2012,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
                 fx->f3 = 0;
                 fx->f38 = r->pos;
             }
-            Stage_pickup_drop_first(r, &r->pos);
+            func_80047148(r, &r->pos);
             r->f08 = 2;
             r->f09 = 0;
             r->state = 0;
@@ -2630,7 +2630,7 @@ void Stg_step_lake_group_actor_fall(StgRec *actor) {
             func_8010D890((StgPos *)&actor->f180[1]);
             func_8010D890((StgPos *)&actor->f180[7]);
             func_8010D890((StgPos *)&actor->f180[8]);
-            Stage_pickup_drop_first(actor, actor->f180);
+            func_80047148(actor, actor->f180);
             func_80031824((u8 *)actor);
         }
         break;

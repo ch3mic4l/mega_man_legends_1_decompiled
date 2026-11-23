@@ -323,7 +323,7 @@ void Stg_interactive_object_spawn_three(StgRec *r) {
     Stg_interactive_object_take_damage(r);
 }
 
-/* When func_80031618() returns a record: its kind = 5, f2 = 0x80, f3 = 0, the position at its f38 = the position at rec + 0x310; then Stage_pickup_drop_first(rec, &rec->pos) and func_80031824(rec).
+/* When func_80031618() returns a record: its kind = 5, f2 = 0x80, f3 = 0, the position at its f38 = the position at rec + 0x310; then func_80047148(rec, &rec->pos) and func_80031824(rec).
  * Slot 4 of the interactive object's f08 table D_8011029C; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
@@ -333,7 +333,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
-        Stage_pickup_drop_first(rec, &rec->pos);
+        func_80047148(rec, &rec->pos);
         func_80031824((u8 *)rec);
     }
 }
@@ -1739,7 +1739,7 @@ void func_80104624(StgRec *rec) {
     }
 }
 
-/* When func_80031618() returns a record, it gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0], and Stage_pickup_drop_first(rec, &f180[0]) is called (inside that test). Then, always, f08 = 2 and f00 &= 0xFD. */
+/* When func_80031618() returns a record, it gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0], and func_80047148(rec, &f180[0]) is called (inside that test). Then, always, f08 = 2 and f00 &= 0xFD. */
 void func_801048F8(StgRec *rec) {
     StgFx *effect;
 
@@ -1749,7 +1749,7 @@ void func_801048F8(StgRec *rec) {
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
         *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
-        Stage_pickup_drop_first(rec, &rec->f180[0]);
+        func_80047148(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
     rec->f00 &= 0xFD;
@@ -2177,7 +2177,7 @@ void St0e_test_child_move_end(StgRec *rec) {
     }
 }
 
-/* When the word at 0x35C is non-zero: a record from func_80031618() (if any) gets flag = 5, kind = 0x80, f3 = 0 and the 8 bytes at f38 = the 8 bytes at pos; then, record or not, Stage_pickup_drop_first(rec, &pos); f08 = 2; f09 = 0; state = 0.
+/* When the word at 0x35C is non-zero: a record from func_80031618() (if any) gets flag = 5, kind = 0x80, f3 = 0 and the 8 bytes at f38 = the 8 bytes at pos; then, record or not, func_80047148(rec, &pos); f08 = 2; f09 = 0; state = 0.
  * Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
 void St0e_step_child_death_fall(StgRec *rec) {
     StgFx *effect;
@@ -2190,7 +2190,7 @@ void St0e_step_child_death_fall(StgRec *rec) {
             effect->f3 = 0;
             *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->pos;
         }
-        Stage_pickup_drop_first(rec, (u8 *)rec + 0x14); /* PS1-layout: the address of pos passed to Stage_pickup_drop_first as a byte pointer */
+        func_80047148(rec, (u8 *)rec + 0x14); /* PS1-layout: the address of pos passed to func_80047148 as a byte pointer */
         rec->f08 = 2;
         rec->f09 = 0;
         rec->state = 0;
@@ -2945,7 +2945,7 @@ void func_80106CAC(StgRec *rec) {
 }
 
 /* The halfword at 0xD4 decrements; f54 = (f54 + 0x200) & 0xFFF. Done when that halfword reaches 0, when fEC has mask 1, or when the byte f74 is 0.
- * When done: a record from func_80031618() (if any) gets kind = 5, f2 = 0x80, f3 = 0 and the 8 bytes at f38 = pos; Stage_pickup_drop_first(arg0, &pos); f08 = 2; f09 = 0; state = 0.
+ * When done: a record from func_80031618() (if any) gets kind = 5, f2 = 0x80, f3 = 0 and the 8 bytes at f38 = pos; func_80047148(arg0, &pos); f08 = 2; f09 = 0; state = 0.
  * Otherwise func_8002FEA4(arg0, f44, f46, f48) and f46 += f4E. */
 void func_80106D34(StgRec *r) {
     u16 cnt;
@@ -2970,7 +2970,7 @@ void func_80106D34(StgRec *r) {
             fx->f3 = 0;
             fx->f38 = r->pos;
         }
-        Stage_pickup_drop_first(r, &r->pos);
+        func_80047148(r, &r->pos);
         r->f08 = 2;
         r->f09 = 0;
         r->state = 0;
@@ -3150,7 +3150,7 @@ void func_8010714C(StgRec *r) {
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
- * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame.
+ * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
@@ -3172,7 +3172,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
             fx->f38 = r->pos;
         }
         r->f08 = 2;
-        Stage_pickup_drop_first(r, &r->pos);
+        func_80047148(r, &r->pos);
     }
     func_8004B414((u8 *)r);
 }
@@ -3772,7 +3772,7 @@ void St0e_apply_burst_actor_damage(StgRec *rec) {
                 fx->f3 = 0;
                 fx->f38 = rec->pos;
             }
-            Stage_pickup_drop_first(rec, &rec->pos);
+            func_80047148(rec, &rec->pos);
             if (D_80110504 < 8) {
                 do {
                     St0e_spawn_child_at_pos(rec);

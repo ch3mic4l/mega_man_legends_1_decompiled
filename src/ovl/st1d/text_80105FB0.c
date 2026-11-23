@@ -1037,7 +1037,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
 }
 
 /* State 1 of the actor with children's f09 table (st1d D_80114C88), entered when Stg_actor_damage_take empties its life: a burst
- * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
+ * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, func_80047148 on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
@@ -1074,7 +1074,7 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
                 fx->f3 = 0x40;
                 fx->f38 = *(StgPos *)((u8 *)rec + 0x188); /* PS1-layout */
             }
-            Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
+            func_80047148(rec, (u8 *)rec + 0x180); /* PS1-layout */
             if (!(rec->f0F & 0x42)) {
                 PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
             }

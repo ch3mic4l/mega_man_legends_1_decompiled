@@ -462,7 +462,7 @@ void func_8010CA98(StgRec *obj) {
                     if (tail->flags & 0x80) {
                         if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                             *(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ += 1;
-                            Stage_pickup_drop_row(obj, &((StgMove *)obj)->pos, 1);
+                            func_80047228(obj, &((StgMove *)obj)->pos, 1);
                         }
                     }
                     tail->flags |= 0x80;

@@ -663,7 +663,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
             PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
-            Stage_pickup_drop_row(r, (StgPos *)r->f180, 0);
+            func_80047228(r, (StgPos *)r->f180, 0);
             func_8001A050(0xA1, (StgPos *)r->f180);
         }
     }
@@ -716,7 +716,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             func_80031988(PS1_P(u8, g->f48));
             pos = (StgPos *)r->f180;
             PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
-            Stage_pickup_drop_row(r, pos, 1);
+            func_80047228(r, pos, 1);
             func_8001A050(0xA1, pos);
         }
     }
@@ -1870,7 +1870,7 @@ PS1_LAYOUT(Stg09Grp328BB, 0x44);
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st09 D_8011DE48[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
- * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
+ * effect (func_80031618, kind 5, at pos), calls func_80031824 and func_80047228 (with +0x32E) and plays sound 0xA1 (the death
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -1937,7 +1937,7 @@ void Stg_actor_mode_update(u8 *h) {
             }
             func_80031824((u8 *)rec);
             pos = (StgPos *)rec->f180;
-            Stage_pickup_drop_row(rec, pos, grp->f06);
+            func_80047228(rec, pos, grp->f06);
             func_8001A050(0xA1, pos);
         }
     }

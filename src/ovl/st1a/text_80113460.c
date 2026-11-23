@@ -2186,7 +2186,7 @@ void func_8011750C(StgRec *obj) {
 }
 
 /* When (s8)f74 == 0: func_8001A050(0x1BC, pos). If f6E == 0, func_80031618()'s record, when not
- * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then Stage_pickup_drop_first(rec, pos), f08 = 2, f09
+ * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then func_80047148(rec, pos), f08 = 2, f09
  * = 0, state = 0 and return. If f6E != 0, func_800322A8(rec, 0xC, 0), state++ and return. When f74
  * is nonzero, f74 = 1, func_8002FEA4(rec, f44, f46, f48), f46 += f4E and func_80032488(rec). */
 void Stg_fall_arc_then_check_life(StgRec *r) {
@@ -2202,7 +2202,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
                 fx->f3 = 0;
                 fx->f38 = r->pos;
             }
-            Stage_pickup_drop_first(r, &r->pos);
+            func_80047148(r, &r->pos);
             r->f08 = 2;
             r->f09 = 0;
             r->state = 0;
