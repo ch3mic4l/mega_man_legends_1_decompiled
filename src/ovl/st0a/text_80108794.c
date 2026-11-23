@@ -2030,7 +2030,7 @@ extern u32 D_8009884C;
 /* Initialiser of a multi-part record: sets bits 0x42 of f00, the 0x4210 brightness of the 15 entries from +0x186, f64/f66/f56, clears
  * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
  * animation 0 starts (func_800322A8) and Stg_woods_boss_step runs. */
-void func_8010BECC(StgRec *rec) {
+void St0a_woods_boss_init(StgRec *rec) {
     u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *slot;
     s32 i;
@@ -2607,7 +2607,7 @@ extern StgPos32 D_80116250[1];
  * mask 0x20 of f0 set and mask 0x40 cleared, sound 0xFC. States 1 to 4 count f4 down (7 -> 0xE in state 1; 0xE -> 0x10 in state 2 with mask 0x40 set, mask 0x20 cleared
  * and sound 0xFC again; 0x10 -> 0xA in state 3; state 4 only moves on). States 2, 3 and 4 also add 0x1E, -0x35 and 0x2B to f56 each frame (f42 gets the opposite),
  * and state 3 takes 2 more off f56 when its count ends. State 5: when fA7 is negative, f40 = 0x5A and f0 = (f0 & 0xFF9F) | 1. */
-void func_8010CFE8(StgRec *rec) {
+void Stg_woods_boss_step_orbit(StgRec *rec) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 ang;
     s32 cnt;
@@ -2992,7 +2992,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0 sets fAC = 1, negates f64 and f66 when mask 0x80 of r->f0 is set, sets r->f4 = 0x78 and
  * continues into state 1's body, which runs every frame: the point 0x800 in front of the record (angle f56 + f42) is turned towards by func_80031BEC (step 0x20, f42
- * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in func_8010CFE8 (vector D_80116248[0] / D_80116250[0] moved by func_8002FFC4(.., 0x5000, 0, 0),
+ * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in Stg_woods_boss_step_orbit (vector D_80116248[0] / D_80116250[0] moved by func_8002FFC4(.., 0x5000, 0, 0),
  * f42 = (angle + f66 - f56) & 0xFFF, mask 1 of fF2 set). f0D (the next action) is then picked: when the player holds this record (pl->f76 set and pl->fC0 is the record)
  * only when r->f4 has counted down below 0, with f0D = func_8010E95C(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn

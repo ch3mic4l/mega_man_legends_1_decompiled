@@ -721,7 +721,7 @@ void func_80103FE4(ObjHdr *header) {
 void func_80036478(u8 *, u8, u32);
 u8 *func_80036294(s32 id);
 void func_800322A8(u8 *, s32, s32);
-void func_80104154(u8 *);
+void St0a_servbot_run(u8 *);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80115988[];
 
@@ -737,7 +737,7 @@ PS1_LAYOUT(St0aTail35C, 0x10);
 
 /* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, func_80036478 on
  * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
- * mode 1 with f09 = 2, the work fields cleared; then animation 0 and func_80104154. */
+ * mode 1 with f09 = 2, the work fields cleared; then animation 0 and St0a_servbot_run. */
 void func_80104030(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     s32 entry28;
@@ -772,7 +772,7 @@ void func_80104030(u8 *hdr) {
     rec->fB0 = entry28;
     rec->fB2 = entry28;
     func_800322A8((u8 *)rec, 0, 0);
-    func_80104154((u8 *)rec);
+    St0a_servbot_run((u8 *)rec);
 }
 
 #include "nearobj.h"
@@ -789,7 +789,7 @@ extern u32 D_8011597C[];
  * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
  * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
  * and starts the effect func_800341BC on it. */
-void func_80104154(u8 *record_bytes) {
+void St0a_servbot_run(u8 *record_bytes) {
     u8 *s;
 
     ((StgRec *)record_bytes)->fAD = ((StgRec *)record_bytes)->fAC;
