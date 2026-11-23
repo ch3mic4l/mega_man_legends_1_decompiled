@@ -5,8 +5,8 @@
  * converted store on seeded records: the fields the macro writes must hold the macro's values, the other bytes of the record's
  * first 0x10 (and of the macro's area) the function does not write must be unchanged, and a negative control (the seeded
  * bytes the store replaces) must differ from the result, so that a macro which leaves one of its fields unwritten fails.
- *   - st00 func_80106584: group flag mask 0x01 with f09 0 / 1 / 2 / 3 (f08..f0B, state + f0B); the handler row D_8011C00C is a
- *     logged stand-in (pc_r4_install). st00 func_80106800: a lethal hit (state + f0B), the sound through ft_hook_func_8001A050.
+ *   - st00 St00_step_actor_contact_dispatch: group flag mask 0x01 with f09 0 / 1 / 2 / 3 (f08..f0B, state + f0B); the handler row D_8011C00C is a
+ *     logged stand-in (pc_r4_install). st00 St00_apply_hit_damage: a lethal hit (state + f0B), the sound through ft_hook_func_8001A050.
  *   - st06 func_80101DAC steps 3 and 4 and func_8010205C steps 0 and 1 (the counter halfword f08/f09 minus 1, STG_SET_BYTE_PAIR_HALF),
  *     with counters 1 (the zero branch), 2, 0x100, 0x1234 and 0; func_80102B3C step 1, func_80105C3C (both flag-0x629 arms) and
  *     func_80110F18 step 2 (the record from func_80031418, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
@@ -28,8 +28,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st00__func_80106584(StgRec *rec);
-s32 st00__func_80106800(StgRec *rec);
+void st00__St00_step_actor_contact_dispatch(StgRec *rec);
+s32 st00__St00_apply_hit_damage(StgRec *rec);
 void st06__func_80101DAC(StgRec *r);
 void st06__func_8010205C(StgRec *r);
 void st06__func_80102B3C(StgRec *r);
@@ -138,7 +138,7 @@ static void case_st00_contact(unsigned s) {
     w16(REC + 0x348, (u16)(0x01 | (s & 4 ? 0x10 : 0) | (s & 8 ? 0x0100 : 0))); /* PS1-layout: group flags, mask 0x40 and 0x02 clear */
     w16(REC + 0x352, (u16)(s & 4 ? 0 : 5));
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    st00__func_80106584(r);
+    st00__St00_step_actor_contact_dispatch(r);
     FT_CHECK(handled == 1);
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 0x0B] == 0); /* PS1-layout: state, f0B (STG_SET_BYTE_PAIR) */
     FT_CHECK(seedrec[0x0A] != 0 || seedrec[0x0B] != 0);
@@ -163,7 +163,7 @@ static void case_st00_hit(unsigned s) {
     w16(REC + 0x6E, (u16)(s & 1 ? 0x10 + s : 3));
     memcpy(seedrec, ps1ram + REC, RSIZE);
     ft_hook_func_8001A050 = sound;
-    st00__func_80106800((StgRec *)(ps1ram + REC));
+    st00__St00_apply_hit_damage((StgRec *)(ps1ram + REC));
     ft_hook_func_8001A050 = NULL;
     FT_CHECK(ncall == 1 && kinds[0] == 0xA050 && args[0][0] == 0xA3);
     FT_CHECK(ps1ram[REC + 9] == 1);
