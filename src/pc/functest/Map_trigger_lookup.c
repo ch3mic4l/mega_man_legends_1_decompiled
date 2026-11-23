@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `Map_trigger_lookup` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
- * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
+ * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, Map_set_probe_vector,
  * Map_part_slope_height, func_8004E304 (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (Map_trigger_lookup.s of the matching build's split), record R:
  *

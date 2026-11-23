@@ -395,7 +395,7 @@ typedef struct {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-void func_8004B3C0(Vec3i *vec);
+void Map_set_probe_vector(Vec3i *vec);
 s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
 
 /* The height probe: finds the highest floor under the point pos (8 bytes, copied to scratchpad 0xC0) that is not above `ceil`: for each cell
@@ -422,7 +422,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     PS1_ORDER();
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
-    func_8004B3C0((Vec3i *)vec);
+    Map_set_probe_vector((Vec3i *)vec);
     flip = (func_8002FE74(cls) == 0) << 15;
     do {
         prev = best;
@@ -617,7 +617,7 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     point = *(Bytes8 *)pos; /* snapshot first: the caller may pass scratchpad 0xBC, which overlaps 0xC0 by four bytes */
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
-    func_8004B3C0((Vec3i *)vec);
+    Map_set_probe_vector((Vec3i *)vec);
     mask = ((func_8002FE74(cls) == 0) << 15) ^ 0x8000;
     if (k-- != 0) do {
         s16 *cp = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
@@ -730,7 +730,7 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
-    func_8004B3C0((Vec3i *)vec);
+    Map_set_probe_vector((Vec3i *)vec);
     flip = (func_8002FE74(cls) == 0) << 15;
     while (n-- != 0) {
         s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
@@ -836,7 +836,7 @@ s32 func_80049C24(u8 *rec) {
 /* The move probe, the sibling of Map_wall_probe and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
- * Else the cells Map_cells_around_point lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class `cls`, whose flip is 0x8000 for class 0) are
+ * Else the cells Map_cells_around_point lists (mode 1; Map_set_probe_vector takes the vector `vec`, func_8002FE74 the class `cls`, whose flip is 0x8000 for class 0) are
  * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
  * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
@@ -871,7 +871,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
         return 0x40000000;
     }
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);
-    func_8004B3C0((Vec3i *)vec);
+    Map_set_probe_vector((Vec3i *)vec);
     flip = (func_8002FE74(cls) == 0) << 15;
     while (n-- != 0) {
         s16 *cell = &((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
@@ -1448,7 +1448,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty) {
 
 /* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and Map_wall_probe read as halfwords;
  * with NULL they are cleared. */
-void func_8004B3C0(Vec3i *vec) {
+void Map_set_probe_vector(Vec3i *vec) {
     if (vec != NULL) {
         s32 component = vec->x;
         *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = component;
@@ -1467,10 +1467,10 @@ s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
 extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where Contact_probe_floor uses it */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, Map_collide_move, Map_part_collide and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain Map_set_probe_vector, func_8002FE74, Map_collide_move, Map_part_collide and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 /* The position update of an actor record after its collision move: Map_collide_move moves the working position of the record's (x, y, z) at +0x14
  * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
- * gives the offsets func_8004B3C0 puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
+ * gives the offsets Map_set_probe_vector puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
  * is copied from the working position (scratchpad 0xC0, 0xC4, 0xC2) into the record's halfword and its 16.16 word (+0x1C, +0x24, +0x20), and the
  * mode byte takes the scratchpad's byte 0xF6 unless it is 2. A negative result (the move did not settle) puts the record back at the saved
  * position: with the class zero, also clearing +0x44, +0x48 and, when the mode byte was not 0, the mode byte and +0x46 and taking the height from +0x2E / +0x38;
@@ -1485,7 +1485,7 @@ s32 func_8004B414(u8 *rec) {
     u32 flag;
     s32 r;
 
-    func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
+    Map_set_probe_vector(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flag = (func_8002FE74(rec[1]) == 0) << 15;
     /* PS1-layout: the actor record's position +0x14, target +0x2C and mode byte +0x74 */
     r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
@@ -1550,7 +1550,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *bounds) {
     s32 hit;
 
-    func_8004B3C0((Vec3i *)bounds);
+    Map_set_probe_vector((Vec3i *)bounds);
     hit = Map_collide_move((SVECTOR *)position, (SVECTOR *)previous_pos, mode, 0);
     if (hit != 0) {
         if (hit > 0) {
@@ -2762,19 +2762,19 @@ s32 Map_wall_probe_step_x(s16 *arg0);
 s32 Map_wall_probe_step_z(s16 *arg0);
 s32 Map_wall_probe_step_y(s16 *arg0);
 s32 Map_wall_has_y_move(s16 *move);
-void func_80050B74(s16 *arg0);
-void func_80050BB4(s16 *arg0);
-s32 func_80050BF4(s16 *arg0);
+void Map_record_move_x(s16 *arg0);
+void Map_record_move_z(s16 *arg0);
+s32 Map_record_move_y(s16 *arg0);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
 
 /* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: edge_delta[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, edge_delta[2] =
  * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, edge_delta[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on edge_delta: probe_x = flags bit 0x10 ? Map_wall_probe_side_x :
  * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? Map_wall_probe_side_z : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? Map_wall_has_y_move : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
- * probe_x clear: with probe_z and no probe_y, or with probe_z, probe_y and |edge_delta[2]| < |edge_delta[1]|, the z move (pos[2] += edge_delta[2], S+0x110 = -edge_delta[2], func_80050BB4); else the y move (pos[1] += edge_delta[1], S+0x102 = -edge_delta[1],
- * result func_80050BF4(edge_delta)). probe_x set, probe_z clear: with probe_y and |edge_delta[0]| >= |edge_delta[1]| the y move, else the x move (pos[0] += edge_delta[0], S+0x10C = -edge_delta[0], func_80050B74). Both set: with probe_y and
+ * probe_x clear: with probe_z and no probe_y, or with probe_z, probe_y and |edge_delta[2]| < |edge_delta[1]|, the z move (pos[2] += edge_delta[2], S+0x110 = -edge_delta[2], Map_record_move_z); else the y move (pos[1] += edge_delta[1], S+0x102 = -edge_delta[1],
+ * result Map_record_move_y(edge_delta)). probe_x set, probe_z clear: with probe_y and |edge_delta[0]| >= |edge_delta[1]| the y move, else the x move (pos[0] += edge_delta[0], S+0x10C = -edge_delta[0], Map_record_move_x). Both set: with probe_y and
  * |edge_delta[1]| below both |edge_delta[0]| and |edge_delta[2]| the y move (S+0x102 only when flags bit 1 is clear); else |edge_delta[0]| < |edge_delta[2]| the x move (also S+0x100 = -edge_delta[0]) or the z move (also S+0x104 =
- * -edge_delta[2]). Moves return 0 except the y move's func_80050BF4 result. */
+ * -edge_delta[2]). Moves return 0 except the y move's Map_record_move_y result. */
 s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
     s16 edge_delta[3];
     s32 probe_x, probe_z, probe_y;
@@ -2815,7 +2815,7 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
         if (probe_z != 0 && (probe_y == 0 || ABS(edge_delta[1]) > ABS(edge_delta[2]))) {
             pos[2] += edge_delta[2];
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
-            func_80050BB4(edge_delta);
+            Map_record_move_z(edge_delta);
             return 0;
         }
     } else {
@@ -2829,27 +2829,27 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
     }
     pos[1] += edge_delta[1];
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
-    return func_80050BF4(edge_delta);
+    return Map_record_move_y(edge_delta);
 both: /* both walls */
     if (probe_y != 0 && ABS(edge_delta[1]) < (ABS(edge_delta[0]) < ABS(edge_delta[2]) ? ABS(edge_delta[0]) : ABS(edge_delta[2]))) {
         pos[1] += edge_delta[1];
         if (!(flags & 2)) {
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
         }
-        return func_80050BF4(edge_delta);
+        return Map_record_move_y(edge_delta);
     }
     if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
         pos[0] += edge_delta[0];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)edge_delta[0];
 move_x_tail:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
-        func_80050B74(edge_delta);
+        Map_record_move_x(edge_delta);
         return 0;
     }
     pos[2] += edge_delta[2];
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)edge_delta[2];
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
-    func_80050BB4(edge_delta);
+    Map_record_move_z(edge_delta);
     return 0;
 }
 
@@ -2860,13 +2860,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move);
 
 /* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of Map_edge_move; the z-axis twin of Map_wall_resolve_xy. */
 s32 Map_wall_probe_side_y(s16 *arg0);
-void func_80050BB4(s16 *arg0);
-s32 func_80050BF4(s16 *arg0);
-void func_80050B74(s16 *arg0);
+void Map_record_move_z(s16 *arg0);
+s32 Map_record_move_y(s16 *arg0);
+void Map_record_move_x(s16 *arg0);
 
 /* Resolves the y or z push selected by the wall probes during Map_edge_move and Bdc8's movement step.
  * The contact edges come from scratchpad and edge_sel chooses the z edge. Moves pos alone on contact,
- * otherwise moves pos and dst together. A y push returns the result of func_80050BF4. */
+ * otherwise moves pos and dst together. A y push returns the result of Map_record_move_y. */
 s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
     s16 push[3];
     s32 wall_z, wall_y;
@@ -2888,12 +2888,12 @@ s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
             if ((push[1] < 0 ? -push[1] : push[1]) < (push[2] < 0 ? -push[2] : push[2])) {
                 pos[1] += push[1];
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -push[1];
-                return func_80050BF4(push);
+                return Map_record_move_y(push);
             }
         }
         pos[2] += push[2];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -push[2];
-        func_80050BB4(push);
+        Map_record_move_z(push);
         return 0;
     } else {
         /* the nearer edge: |edge - working| compared in 32 bits, the push then taken in 16 */
@@ -2920,18 +2920,18 @@ s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
         if ((push[1] < 0 ? -push[1] : push[1]) < (push[2] < 0 ? -push[2] : push[2])) {
             pos[1] += push[1];
             dst[1] += push[1];
-            return func_80050BF4(push);
+            return Map_record_move_y(push);
         }
         pos[2] += push[2];
         dst[2] += push[2];
-        func_80050BB4(push);
+        Map_record_move_z(push);
         return 0;
     }
 }
 
 /* Resolves the y or x push selected by the wall probes during Map_edge_move and Bdc8's movement step.
  * The contact edges come from scratchpad and edge_sel chooses the x edge. Moves pos alone on contact,
- * otherwise moves pos and dst together. A y push returns the result of func_80050BF4. */
+ * otherwise moves pos and dst together. A y push returns the result of Map_record_move_y. */
 s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
     s16 push[3];
     s32 wall_x, wall_y;
@@ -2953,12 +2953,12 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
             if ((push[1] < 0 ? -push[1] : push[1]) < (push[0] < 0 ? -push[0] : push[0])) {
                 pos[1] += push[1];
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -push[1];
-                return func_80050BF4(push);
+                return Map_record_move_y(push);
             }
         }
         pos[0] += push[0];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -push[0];
-        func_80050B74(push);
+        Map_record_move_x(push);
         return 0;
     } else {
         /* the nearer edge: |edge - working| compared in 32 bits, the push then taken in 16 */
@@ -2985,11 +2985,11 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
         if ((push[1] < 0 ? -push[1] : push[1]) < (push[0] < 0 ? -push[0] : push[0])) {
             pos[1] += push[1];
             dst[1] += push[1];
-            return func_80050BF4(push);
+            return Map_record_move_y(push);
         }
         pos[0] += push[0];
         dst[0] += push[0];
-        func_80050B74(push);
+        Map_record_move_x(push);
         return 0;
     }
 }
@@ -3002,7 +3002,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
  * den = dx * dx + dz * dz (a zero den is the asm's break 7: PS1_DIV, include/ps1ops.h), e[0] = (t * dz) / den and e[2] = (t * dx) / den (the products wrap in 32 bits, each quotient is kept in 16 bits),
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero, |e[0]| >= |e[1]| and |e[2]| >= |e[1]| (the second test only when the first fails) the y move is
  * made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case pos[0] += e[0], pos[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
- * func_80050B74(e), func_80050BB4(e), result 0. */
+ * Map_record_move_x(e), Map_record_move_z(e), result 0. */
 /* m7-cgen1a: FUNCTIONAL, 4 differing lines alone, 724 = 724 bytes: cc1 schedules dx * dx before dx * dz, the asm the other way round
  * (every source order tried); see docs/hard-m7-cgen1a.md. */
 s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
@@ -3057,8 +3057,8 @@ s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode) {
         point->z += e[2];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)e[2];
-        func_80050B74(e);
-        func_80050BB4(e);
+        Map_record_move_x(e);
+        Map_record_move_z(e);
         return 0;
     }
     point->y += e[1];
@@ -3077,7 +3077,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_diagonal)
  * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at pos +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
  * in size keeps its sign pattern: |dz| < |dx| gives e[0] = +|dz| when dx > 0 else -|dz|, e[2] = dz; otherwise e[0] = dx, e[2] = +|dx| when dz > 0 else -|dx|.
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero and |e[0]| >= |e[1]| the y move is made: pos[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1;
- * every other case pos[0] += e[0], pos[2] += e[2], func_80050B74(e), func_80050BB4(e), result 0. */
+ * every other case pos[0] += e[0], pos[2] += e[2], Map_record_move_x(e), Map_record_move_z(e), result 0. */
 /* mainretry4: FUNCTIONAL, 88 differing lines, 532 bytes; see docs/hard-m7-mainretry4.md. */
 s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     s16 e[3];
@@ -3153,8 +3153,8 @@ s32 Map_wall_resolve_corner(s16 *pos, s32 mode) {
     }
     pos[0] += e[0];
     pos[2] += e[2];
-    func_80050B74(e);
-    func_80050BB4(e);
+    Map_record_move_x(e);
+    Map_record_move_z(e);
     return 0;
 }
 #else
@@ -3168,8 +3168,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_resolve_corner);
  * Moves the position pos (halfwords x y z; pos2 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: edge_delta[0] is S+0xF0 or
  * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), edge_delta[2] is S+0xF4 or S+0xFC the same way from z, edge_delta[1] is S+0xF2 (always when flags bit 1 is set)
  * or S+0xFA from y, each minus the coordinate (16 bits). With flags bit 0 set, |edge_delta[1]| < the smaller of |edge_delta[0]| and |edge_delta[2]| and S+0xFF & 0x30 clear: the y move,
- * pos[1] += edge_delta[1], pos2[1] += edge_delta[1], S+0x102 = -edge_delta[1], the result is func_80050BF4(edge_delta). Otherwise the x move (pos[0], pos2[0] += edge_delta[0], func_80050B74(edge_delta)) when |edge_delta[0]| < |edge_delta[2]|
- * or when neither |edge_delta[2]| < |edge_delta[0]| nor S+0xFF & 3, else the z move (pos[2], pos2[2] += edge_delta[2], func_80050BB4(edge_delta)); result 0. (The asm also tests S+0xFF & 0xC on the way to
+ * pos[1] += edge_delta[1], pos2[1] += edge_delta[1], S+0x102 = -edge_delta[1], the result is Map_record_move_y(edge_delta). Otherwise the x move (pos[0], pos2[0] += edge_delta[0], Map_record_move_x(edge_delta)) when |edge_delta[0]| < |edge_delta[2]|
+ * or when neither |edge_delta[2]| < |edge_delta[0]| nor S+0xFF & 3, else the z move (pos[2], pos2[2] += edge_delta[2], Map_record_move_z(edge_delta)); result 0. (The asm also tests S+0xFF & 0xC on the way to
  * the third test; it cannot change the outcome, and the C keeps it as the asm has it.) */
 #define SP16(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -3199,19 +3199,19 @@ s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags) {
             pos[1] += edge_delta[1];
             pos2[1] += edge_delta[1];
             SP16(0x102) = -edge_delta[1];
-            return func_80050BF4(edge_delta);
+            return Map_record_move_y(edge_delta);
         }
     }
     if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
         ((ABS(edge_delta[0]) < ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(edge_delta[0]) < ABS(edge_delta[2]))) {
         pos[0] += edge_delta[0];
         pos2[0] += edge_delta[0];
-        func_80050B74(edge_delta);
+        Map_record_move_x(edge_delta);
         return 0;
     }
     pos[2] += edge_delta[2];
     pos2[2] += edge_delta[2];
-    func_80050BB4(edge_delta);
+    Map_record_move_z(edge_delta);
     return 0;
 }
 #undef MIN
@@ -3388,7 +3388,7 @@ s32 Map_wall_has_y_move(s16 *move) {
 }
 
 /* Records an x move: when S+0xFF has bit 0 or 1 set the halfword S+0x106 is cleared; S+0xFF becomes 1 when move[0] > 0, else 2. */
-void func_80050B74(s16 *move) {
+void Map_record_move_x(s16 *move) {
     u8 *flag_byte = MEMMAP_PTR(SCRATCHPAD(0xFF));
 
     if (*flag_byte & 0x3) {
@@ -3402,7 +3402,7 @@ void func_80050B74(s16 *move) {
 }
 
 /* Records a z move: when S+0xFF has bit 2 or 3 set the halfword S+0x10A is cleared; S+0xFF becomes 4 when move[2] > 0, else 8. */
-void func_80050BB4(s16 *move) {
+void Map_record_move_z(s16 *move) {
     u8 *flag_byte = MEMMAP_PTR(SCRATCHPAD(0xFF));
 
     if (*flag_byte & 0xC) {
@@ -3416,7 +3416,7 @@ void func_80050BB4(s16 *move) {
 }
 
 /* Records a y move: S+0xFF becomes 0x10 and the result 0 when move[1] > 0, else S+0xFF becomes 0x20 and the result 1. */
-s32 func_80050BF4(s16 *move) {
+s32 Map_record_move_y(s16 *move) {
     if (move[1] > 0) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x10;
         return 0;
@@ -3723,7 +3723,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Map_trigger_lookup.c. m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
- * identity a word at a time, func_8004B3C0's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
+ * identity a word at a time, Map_set_probe_vector's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
  * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept. */
@@ -3764,7 +3764,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     ApplyMatrixSV(&m, &fwd, &rot);
     mov.vx = mov.vx + rot.vx;
     mov.vz = mov.vz + rot.vz;
-    if (vec != 0) { /* func_8004B3C0's body, written out here */
+    if (vec != 0) { /* Map_set_probe_vector's body, written out here */
         s32 component = PS1_P(Vec3i, vec)->x;
         *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = component;
         component = PS1_P(Vec3i, vec)->y;
@@ -4147,7 +4147,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
 
     Contact_read_part_positions(PS1_A(object_rec), object_pos, object_prev, part_index);
     vec = *(u32 *)(target_rec + 0x78); /* PS1-layout */
-    func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
+    Map_set_probe_vector(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flip = (func_8002FE74(target_rec[1]) == 0) << 15; /* PS1-layout */
     if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) == 0) {
         if (*(s8 *)(target_rec + 0x76) == 0 || obj2 != *(u32 *)(target_rec + 0xC0)) { /* PS1-layout */
@@ -4402,7 +4402,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
 
     Contact_read_part_positions(object, object_pos, object_prev, part_index);
     result = 0;
-    func_8004B3C0(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
+    Map_set_probe_vector(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
     flip = (func_8002FE74(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
     if (Contact_probe_floor(target, object, object_pos, probe_mode, flip) != 0) {
         *(Words4 *)current_pos = *(Words4 *)(target_rec + 0x1C); /* PS1-layout */
