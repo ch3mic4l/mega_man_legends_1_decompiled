@@ -184,7 +184,7 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
 
 
 /* When f04 is 0 and Sce_flag_test(0x34) is nonzero: func_8001DDE4(0x41), f04 += 1. */
-void func_801008F0(StgRec *r) {
+void St19_step_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) != 0) {
         func_8001DDE4(0x41);
         r->f04++;
@@ -305,7 +305,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
 void func_8001DA8C(u32 arg0);
 
 /* When f04 is 0 and Sce_flag_test(0x34) is 0: func_8001DA8C(0x34), func_8001DDE4(0x41), f04 += 1. */
-void func_80100C6C(StgRec *r) {
+void St19_set_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) == 0) {
         func_8001DA8C(0x34);
         func_8001DDE4(0x41);
@@ -2687,7 +2687,7 @@ typedef void StgRawFn80117B38(u8 *);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, clears f15E, sets pad = 0x4210 in f180[0..7],
  * stores rand() in the halfword at +0x360, and calls D_80117B38[f08](rec). */
-void func_80105474(ObjHdr *h) {
+void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
     u8 *sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
@@ -3316,7 +3316,7 @@ void func_801066C0(StgRec *r) {
 
 /* When mask 0x10 of fA6 is set: fAC = 5, func_80032304(rec, 5, 0), f09 += 1. Separately, when mask
  * 0x20 of fA6 is set: fAC = 4, func_80032304(rec, 4, 0), f09 += 1. */
-void func_801067D0(StgRec *r) {
+void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
     if (r->fA6 & 0x10) {
         r->fAC = 5;
         func_80032304((u8 *)r, 5, 0);
@@ -3612,7 +3612,7 @@ extern u32 D_80117B70[];
 
 /* Calls St19_apply_body_and_part_damage, D_80117B70[f09], func_80032538 and func_8003346C, then clears f314 and the
  * words at +0x31C, +0x324 and +0x32C. */
-void func_80107090(u8 *h) {
+void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     StgRec *r = (StgRec *)h;
 
     St19_apply_body_and_part_damage(r);
