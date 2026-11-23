@@ -5134,11 +5134,11 @@ void func_8011408C(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
 /* While f09 is below 7, periodically allocates kind-3 effects with copied
  * fields and randomized position and size, then advances f09 randomly.
  * At 7 or above calls func_80031988; the effect identity is unknown. */
-void func_8011413C(StgRec *effect_record) {
+void Stg_puff_emit_burst(StgRec *effect_record) {
     StgFx *spawned_effect; /* every use of effect_record is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)effect_record)->f09 < 7U) {

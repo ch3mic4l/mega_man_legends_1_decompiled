@@ -815,10 +815,10 @@ void func_80111370(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
 /* While f09 < 7, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 3 is 0, and
  * adds rand() & 1 to f09; after that frees the record (func_80031988). */
-void func_80111420(StgRec *r) {
+void Stg_puff_emit_burst(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {

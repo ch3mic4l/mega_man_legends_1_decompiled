@@ -197,3 +197,4 @@ Stg_init_yass_scene_controller = 0x801010C8; // type:func
 St10_flag_1FF_set_with_flag_21B_spawn = 0x80100ADC; // type:func
 Stg_puff_particle_long = 0x8010E628; // type:func
 Stg_puff_particle_short = 0x8010E3C8; // type:func
+Stg_puff_emit_burst = 0x8010E940; // type:func

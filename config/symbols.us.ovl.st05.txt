@@ -377,3 +377,4 @@ St05_spawn_actor_list_12_08E0_2 = 0x80107794; // type:func
 St05_spawn_actor_list_1B_08F4_4 = 0x8010790C; // type:func
 Stg_puff_particle_long = 0x8012CFDC; // type:func
 Stg_puff_particle_short = 0x8012CD7C; // type:func
+Stg_puff_emit_burst = 0x8012D2F4; // type:func

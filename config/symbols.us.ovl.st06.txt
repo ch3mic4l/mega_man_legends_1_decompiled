@@ -250,3 +250,4 @@ St06_update_raid_progress_effects = 0x8011B4E0; // type:func
 St06_spawn_fx_at_point_5_or_10 = 0x801187D4; // type:func
 Stg_puff_particle_long = 0x80121060; // type:func
 Stg_puff_particle_short = 0x80120E00; // type:func
+Stg_puff_emit_burst = 0x80121378; // type:func

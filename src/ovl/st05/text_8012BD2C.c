@@ -1514,7 +1514,7 @@ void func_8012D244(StgRec *rec) {
 /* Step of a kind-3 trail spawner: f09 is its age. Below 7, every 4th age it takes a record from the pool (func_80031618) and fills it as a kind-3 trail record
  * (colour words f14/f18, brightness f22 = 0x20, size f24 = 0xA0 + a random 0..31) at its own position, with the life f0E lowered by a random 0..15 and the positions f1C/f20 by a
  * random 0..63; the age then grows by a random 0 or 1. From age 7 the spawner frees itself (func_80031988). */
-void func_8012D2F4(StgRec *obj) {
+void Stg_puff_emit_burst(StgRec *obj) {
     StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)obj)->f09 < 7U) {

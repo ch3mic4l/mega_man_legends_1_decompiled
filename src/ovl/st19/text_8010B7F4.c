@@ -2412,8 +2412,8 @@ void func_8010F354(StgRec *h) {
 
 /* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
  * until its count f09 reaches 7, and frees itself (func_80031988) when done.
- * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
-void func_8010F404(StgRec *r) {
+ * The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
+void Stg_puff_emit_burst(StgRec *r) {
     StgFx *fx; /* every use of r is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {
