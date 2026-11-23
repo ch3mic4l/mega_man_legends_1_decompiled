@@ -199,7 +199,7 @@ extern s8 D_800C3571;
 /* Writes a mode-2 stage request into the Stg_req record at D_800C3558 (game_800485E4.c layout): the given stage and entry, the
  * destination (x, y, z), angle 0, b19 = 0xA and b18 = 2. Stg_step_area_entry_requests calls it for Uptown entries 3 and 4 and for
  * stage 5 entry 0. */
-void St08_set_stage_entry_request(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
+void func_80100724(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
     D_800C356C = 2;
     D_800C356E = stage;
     D_800C356F = entry;
@@ -231,13 +231,13 @@ void Stg_step_area_entry_requests(StgRec *controller) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             if (Sce_flag_test(0x604) != 0) {
-                St08_set_stage_entry_request(8, 3, 0, 0, 0);
+                func_80100724(8, 3, 0, 0, 0);
             } else if (Sce_flag_test(0x605) != 0) {
-                St08_set_stage_entry_request(8, 4, 0, 0, 0);
+                func_80100724(8, 4, 0, 0, 0);
             } else if (Sce_flag_test(0x606) != 0) {
                 D_800C1B88 = 0;
                 func_8001DA8C(0x200);
-                St08_set_stage_entry_request(5, 0, 0x426, -1, 0x239F);
+                func_80100724(5, 0, 0x426, -1, 0x239F);
             }
             func_8001DCD0(0x604);
             func_8001DCD0(0x605);
@@ -581,7 +581,7 @@ void func_8010116C(StgRec *r) {
 
 /* Area 0 of the flag table D_80113110 (Stg_area_handler_run), the Stg_flag_1FF_set variant of this area: on its first step,
  * with scene flag 0x22E set and 0x22F clear, it sets 0x22F. It always sets 0x1FF and returns 0. */
-s32 St08_flag_1FF_set_with_flag_22F(StgRec *r) {
+s32 func_80101228(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
         func_8001DA8C(0x22F);
     }
@@ -693,7 +693,7 @@ void func_80101478(s32 x, s32 y, s32 z, s32 heading) {
 /* Inserts a score into the three-row ranking at ranks (D_800C1C24: 0x10-byte rows, a u32 score and four u16). The first row whose
  * score is <= score and the rows after it move down one (the last drops), the score goes into that row and its rank 0..2 is
  * returned; 3 when the score is below all three. Stg_update_score_scene state 7 calls it at the end of a round. */
-s32 St08_insert_score_rank(u8 *ranks, u32 score) {
+s32 func_80101508(u8 *ranks, u32 score) {
     s32 i;
     u8 *row;
     u8 *dst;
@@ -736,7 +736,7 @@ s32 St08_insert_score_rank(u8 *ranks, u32 score) {
 
 /* Writes a mode-1 stage request into the Stg_req record at D_800C3558: stage 8 (Uptown), entry 2, the given destination and
  * heading, b19 = 0xA and b18 = 2. The score scene (Stg_update_score_scene state 13) calls it to hand the player back. */
-void St08_set_uptown_entry_request(s16 x, s16 y, s16 z, s16 heading) {
+void func_8010159C(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
     D_800C356E = 8;
     D_800C356F = 2;
@@ -840,7 +840,7 @@ extern u8 D_80113224;
 /* Sets the number the next score-scene message prints (func_8005C224 -> D_80098AF4), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
  * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7. */
-void St08_set_message_value_by_count(void) {
+void func_80101858(void) {
     s32 excess;
     s32 value;
 
@@ -943,18 +943,18 @@ void Stg_update_score_scene(void *record) {
             if (D_800C4C52[0] < D_8011320C[D_800C1C30 * 8]) {
                 func_8001A008(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
-                D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
+                D_80118510 = func_80101508(D_800C1C24, D_800C4C52[0]);
                 func_8001E3F0(7);
                 flag = Sce_flag_test(0x314);
                 if (D_80118510 == 0) {
                     if (!flag && D_800C1C30 == 3) {
                         func_8005C218(100); func_80053A08(0, 7); func_8001DA8C(0x314);
-                    } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
+                    } else { func_80101858(); func_80053A08(0, 6); }
                     func_8001A008(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
                 } else {
                     if (!flag && D_800C1C30 == 3) {
                         func_8005C218(100); func_8001DA8C(0x314); func_80053A08(0, 5);
-                    } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
+                    } else { func_80101858(); func_80053A08(0, 4); }
                     func_8001A008(0x1B, 1, 0);
                 }
                 if ((u32)D_800C1C30 < 3) ++D_800C1C30;
@@ -980,7 +980,7 @@ void Stg_update_score_scene(void *record) {
     case 12: if (D_80098A72 == 0) controller->f04 = 3; break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
-            St08_set_uptown_entry_request(-190, -65, 662, 0x800); controller->f04 = 14;
+            func_8010159C(-190, -65, 662, 0x800); controller->f04 = 14;
         }
         break;
     case 14:

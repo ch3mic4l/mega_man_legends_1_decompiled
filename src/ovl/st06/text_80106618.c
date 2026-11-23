@@ -180,7 +180,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
 
 /* Writes a mode-1 stage request into the Stg_req record at D_800C3558: stage 6 (City Hall), entry 0, the given destination
  * and heading, b19 = 0xA and b18 = 2. Called by Stg_city_hall_step_scene (state 3) and St06_step_scene_player_restore
- * (state 0); st08's twin is St08_set_uptown_entry_request. */
+ * (state 0); st08's twin is func_8010159C. */
 void func_80106A44(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
     D_800C356E = 6;
