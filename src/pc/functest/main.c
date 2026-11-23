@@ -282,7 +282,7 @@ static const struct {
     {"Tile_faces", functest_Tile_faces},
     {"Model_draw_billboard", functest_Model_draw_billboard},
     {"Mesh_draw_textured", functest_Mesh_draw_textured},
-    {"func_8002CB18", functest_func_8002CB18},
+    {"Shadow_draw_queue", functest_Shadow_draw_queue},
     {"Shadow_draw_queued_quad", functest_Shadow_draw_queued_quad},
     {"Effect_draw_queued_sprites", functest_Effect_draw_queued_sprites},
     {"Model_split_quad", functest_Model_split_quad},
@@ -1087,6 +1087,10 @@ static const struct {
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
+    {"st0b_func_80105790", functest_st0b_func_80105790},
+    {"st0b_func_801170A8", functest_st0b_func_801170A8},
+    {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
+    {"func_80031CA4", functest_func_80031CA4},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 

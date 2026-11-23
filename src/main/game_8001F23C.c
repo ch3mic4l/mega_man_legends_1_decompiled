@@ -62,8 +62,8 @@ void Memory_range_zero(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
 void Stage_idx_hed_init(void);
 void Stage_idx_apply_choices(void);
-void func_8001D928(s32 arg0);
-void func_80017944(void);
+void Scene_transition_reset(s32 arg0);
+void Stage_image_set_stp_bits(void);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the sound-bank ids are Game_work fields (sound_bank, sound_entry), the last bank is read before the
  * stage's bank table, the table address is read again for the entry's id, the stage variable is the clear loop's counter and the mode byte is
@@ -98,7 +98,7 @@ s32 Stage_main_step(void) {
         Stage_idx_apply_choices();
     }
     PS1_FN(StepFn, Stage_overlay_init_handlers[stage])();
-    func_8001D928(D_800C1B92[0] & 1);
+    Scene_transition_reset(D_800C1B92[0] & 1);
     w->frames++;
     mode = w->mode;
     id = mode;
@@ -109,7 +109,7 @@ s32 Stage_main_step(void) {
     for (stage = 7; stage >= 0; stage--) {
         w->tbl[stage] = 0;
     }
-    func_80017944();
+    Stage_image_set_stp_bits();
     return 0;
 }
 

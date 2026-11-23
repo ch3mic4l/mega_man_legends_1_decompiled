@@ -30,6 +30,6 @@ s32 Map_ground_height(s16 *p);
 s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 mode, void *tab);
 
 /* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
-void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
+void Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b);
 
 #endif

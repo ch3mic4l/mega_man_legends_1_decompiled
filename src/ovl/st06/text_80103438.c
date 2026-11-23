@@ -16,7 +16,7 @@
 #include "ovl/st06_decls.h"
 extern u8 D_80123908[];
 extern u8 D_8012391C[];
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 
 /* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
  * The active state is f04; gates and callees decide when it advances. */
@@ -43,7 +43,7 @@ void St06_step_intro(StgRec *rec) {
     case 2:
         if (func_8001D878()) {
             rec->state |= 1;
-            func_8005D7C0();
+            Hud_rows_clear();
             *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
             rec->f04++;
         }

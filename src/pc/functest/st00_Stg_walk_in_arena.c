@@ -31,7 +31,7 @@ void functest_st00_Stg_walk_in_arena(void) {
     put16(tab+12 /* PS1-layout */,40); put16(tab+14 /* PS1-layout */,40); put16(tab+16 /* PS1-layout */,320); put16(tab+18 /* PS1-layout */,320); /* PS1-layout: synthetic rectangle or player fields */
     put16(tab+0x78 /* PS1-layout */,0); put16(tab+0x7A /* PS1-layout */,0); put16(tab+0x7C /* PS1-layout */,400); put16(tab+0x7E /* PS1-layout */,400); /* PS1-layout: synthetic rectangle or player fields */
     ft_hook_func_8002FEA4=move_hook; ft_hook_func_8004B414=probe_hook; ft_hook_func_80048E6C=height_hook;
-    ft_hook_func_8001A050=sound_hook; ft_hook_func_800310CC=bearing_hook;
+    ft_hook_func_8001A050=sound_hook; ft_hook_Bearing_between_vec=bearing_hook;
     for(state=0;state<3;state++) for(test=0;test<11;test++) for(hit=0;hit<2;hit++)
     for(sub=0;sub<2;sub++) for(sound=0;sound<2;sound++) {
         int branch=0;
@@ -68,6 +68,6 @@ void functest_st00_Stg_walk_in_arena(void) {
         else FT_CHECK(moves==1 && probes==1 && heights==1 && sounds==!sound && !bearings);
     }
     ft_hook_func_8002FEA4=NULL; ft_hook_func_8004B414=NULL; ft_hook_func_80048E6C=NULL;
-    ft_hook_func_8001A050=NULL; ft_hook_func_800310CC=NULL;
+    ft_hook_func_8001A050=NULL; ft_hook_Bearing_between_vec=NULL;
     memcpy(record,saved,sizeof(saved)); memcpy(pl,player,sizeof(player)); memcpy(tab,table,sizeof(table));
 }

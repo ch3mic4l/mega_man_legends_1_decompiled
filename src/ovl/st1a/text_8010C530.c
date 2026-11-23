@@ -2757,7 +2757,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
                 pl->fC4.y = (u16)pl->f3EA + 0x30;
             }
             pl->fC4.z = (u16)o->pos.z + ((value * len) >> 12);
-            func_80030EE8((u8 *)o, &pl->fC4, 0x30);
+            Effect_set_velocity_toward_point((u8 *)o, &pl->fC4, 0x30);
             return;
         }
         o->pos.x = obj->f180[1].vx;
@@ -2770,7 +2770,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
         pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
         pl->fC4.z = (u16)o->pos.z + ((value * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
-        func_80030968((u8 *)o, pl, 0x14, 0, 0xFF);
+        Math_aim_at_target_with_lead((u8 *)o, pl, 0x14, 0, 0xFF);
     }
 }
 

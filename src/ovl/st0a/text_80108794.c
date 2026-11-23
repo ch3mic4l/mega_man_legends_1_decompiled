@@ -113,7 +113,7 @@ void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
 void func_80101178(StgRec *arg0);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
@@ -1066,7 +1066,7 @@ void Stg_turning_actor_approach(StgRec *r) {
     }
 }
 
-void func_80030EE8(u8 *, StgPos *, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 /* Burst state in the actor's +0x2E8 tail. */
 typedef struct {
     u8 pad0[0x44];
@@ -1115,7 +1115,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
                 func_8002FFC4(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
-                func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
+                Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 3;
@@ -1548,7 +1548,7 @@ void func_8010AF04(StgRec *actor) {
     }
 }
 
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst. */
 void func_8010B0A8(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
@@ -1590,7 +1590,7 @@ void func_8010B0A8(StgRec *r) {
             pl->fC4.y = pl->pos.y - 0x50;
             pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
         }
-        func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
+        Math_aim_at_target_with_lead((u8 *)shot, pl, sh->f366, 0, 0xAC);
         Stg_track_player_pitch(r);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
