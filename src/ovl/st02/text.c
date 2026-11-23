@@ -380,7 +380,7 @@ void func_8010086C(StgHdlRec *scene) {}
 
 /* When f10 == 0: the record at f24 gets f1C = 0xF6C10000, f20 = 0xFF9F0000, f24 = 0xFEA00000, f09 = 1, state = 0, f56 = 0;
  * the record at f28 gets f09 = 3 and state = 0. When f10 == 0x6C: the record at f24 gets f09 = 2 and state = 0. */
-void func_80100874(StgHdlRec *scene) {
+void St02_place_flight_actor_and_step_modes(StgHdlRec *scene) {
     StgRec *linked_actor;
 
     linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f24);
@@ -448,7 +448,7 @@ void func_80100950(StgRec *rec) {
 
 /* When f10 == 0: the record at f24 gets f09 = 5, state = 0, f0D = 1; the record at f28 gets f09 = 3, state = 0; D_800BBAB0 = 0.
  * When f10 == 0x4F: the record at f24 gets f0D = 0. */
-void func_80100970(StgHdlRec *scene) {
+void St02_step_flight_actor_modes_5_and_3(StgHdlRec *scene) {
     StgRec *link24_actor;
     StgRec *link28_actor;
 
@@ -743,7 +743,7 @@ void func_80100F88(StgHdlRec *scene) {
 
 /* When f10 == 0: the record at f30 gets f1C = f20 = f24 = 0, f09 = 3 and state = 0; D_800BBC02 = -0x80.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_801010D4(StgHdlRec *scene) {
+void St02_step_flight_actor_effect_cue(StgHdlRec *scene) {
     StgRec *rec;
 
     if (((StgRec *)scene)->f10 == 0) {

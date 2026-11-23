@@ -60,12 +60,12 @@ void func_8010068C(void);
 void func_80100828(StgHdlRec *arg0);
 void func_80100830(StgHdlRec *h);
 void func_8010086C(StgHdlRec *arg0);
-void func_80100874(StgHdlRec *h);
+void St02_place_flight_actor_and_step_modes(StgHdlRec *h);
 void func_801008D8(StgHdlRec *h);
 void func_80100914(StgHdlRec *h);
 void func_80100950(StgRec *arg0);
 extern s16 D_800BBAB0;
-void func_80100970(StgHdlRec *h);
+void St02_step_flight_actor_modes_5_and_3(StgHdlRec *h);
 void func_801009D4(StgHdlRec *h);
 void func_801009F4(StgHdlRec *h);
 void func_80100E74(StgHdlRec *h);
@@ -76,7 +76,7 @@ StgFx *func_80105724(u32, s32, s32, s32, u8);
 void func_80100EE4(StgHdlRec *h);
 void func_80100F80(StgHdlRec *arg0);
 extern s16 D_800BBC02;
-void func_801010D4(StgHdlRec *h);
+void St02_step_flight_actor_effect_cue(StgHdlRec *h);
 extern u16 D_800BBC00;
 void func_80101240(StgHdlRec *h);
 void func_801012A0(StgHdlRec *h);
@@ -328,7 +328,7 @@ void func_801040D8(StgRec *obj) {
 
 void func_80103F08(StgRec *arg0);
 /* Initializes the motion record through func_80103F08 on f08 == 0; otherwise
- * dispatches its f09 phase. Called by func_80104154; the object identity is unknown. */
+ * dispatches its f09 phase. Called by St02_step_flight_motion_object_subtype_0; the object identity is unknown. */
 void func_80104114(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80103F08((StgRec *)h);
@@ -341,7 +341,7 @@ void func_80104114(ObjHdr *h);
 
 /* Runs func_80104114 only for subtype f03 == 0. The subtype gate alone does not
  * identify the object subsystem, so the address name is retained. */
-void func_80104154(ObjHdr *h) {
+void St02_step_flight_motion_object_subtype_0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f03 == 0) {
         func_80104114(h);

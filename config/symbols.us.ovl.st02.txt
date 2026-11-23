@@ -74,3 +74,7 @@ St02_cue_entry_1_linked_actors = 0x80101800; // type:func
 St02_step_flight_scene_layers = 0x80101500; // type:func
 Stg_scene_step_ascending_actor = 0x801026E8; // type:func
 St02_flight_scene_7_place_actors = 0x80100D78; // type:func
+St02_step_flight_actor_effect_cue = 0x801010D4; // type:func
+St02_place_flight_actor_and_step_modes = 0x80100874; // type:func
+St02_step_flight_actor_modes_5_and_3 = 0x80100970; // type:func
+St02_step_flight_motion_object_subtype_0 = 0x80104154; // type:func
