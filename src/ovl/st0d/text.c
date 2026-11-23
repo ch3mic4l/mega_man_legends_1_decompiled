@@ -270,7 +270,7 @@ void St0d_spawn_list_and_set_flags_7E1_7E3_C354(StgRec *rec) {
 extern u8 D_8010C798[];
 
 /* When f04 is 0 - func_8001DF10(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
-void St0d_spawn_list_and_tile_mode_3_C36C(StgRec *rec) {
+void func_80100834(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C798);
         Stg_configure_boat_shop_tile(3);
@@ -289,7 +289,7 @@ void func_80100890(StgRec *rec) {
 }
 
 /* When f04 is 0 - func_8001DF10(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
-void St0d_spawn_list_and_tile_mode_3_C384(StgRec *rec) {
+void func_801008E4(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C798);
         Stg_configure_boat_shop_tile(3);
@@ -307,7 +307,7 @@ void func_80100940(StgRec *rec) {
 
 extern u8 D_8010C7A8[];
 /* When f04 is 0 - func_8001DF10(D_8010C7A8), Stg_configure_boat_shop_tile(3), f04 += 1. */
-void St0d_spawn_list_and_tile_mode_3_C39C(StgRec *rec) {
+void func_80100994(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C7A8);
         Stg_configure_boat_shop_tile(3);
@@ -326,7 +326,7 @@ void func_801009F0(StgRec *rec) {
 
 extern u8 D_8010C7B8[];
 /* When f04 is 0 - func_8001DF10(D_8010C7B8), Stg_configure_boat_shop_tile(3), f04 += 1. */
-void St0d_spawn_list_and_tile_mode_3_C3B4(StgRec *rec) {
+void func_80100A44(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C7B8);
         Stg_configure_boat_shop_tile(3);
@@ -345,7 +345,7 @@ void func_80100AA0(StgRec *rec) {
 
 extern u8 D_8010C7C8[];
 /* When f04 is 0 - func_8001DF10(D_8010C7C8), Stg_configure_boat_shop_tile(3), f04 += 1. */
-void St0d_spawn_list_and_tile_mode_3_C3CC(StgRec *rec) {
+void func_80100AF4(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C7C8);
         Stg_configure_boat_shop_tile(3);
