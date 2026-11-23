@@ -10964,3 +10964,19 @@ Fix round of review m7-stgapply20-r1 (lane4, 2026-11-23).
   boundary needs its own task with a fixture driving the real helper (idx, cur, prev, str, neighbouring fields preserved).
 - **P2 timing (P3):** moot, item 3 was not kept.
 - **P3 (docs):** the st1a `0x80117AB4` row lists both callers of `St1a_init_record_eighth_scale`.
+
+## m7-stgapply23 r1
+
+Ruling 23 (live claims only). BASE a062c18964 (Step 0 merge of master). The blockers stgapply20 r1 recorded, st10-st1f:
+- **Applied:** st17 `func_80118BB4` -> `St17_step_player_byte_script_pair` (m7-stgsingle26 r1), after its inherited extentlint was
+  fixed: `D_80122B78` is now `extern StgVoicePair D_80122B78[]` (one record, unsized), its setters `func_80118B44`/`func_80118B7C`
+  write its fields and the stepper reads it without the old PS1-layout cast view (caaac603e6). st14 `func_8010D374` ->
+  `St14_step_interpolated_leap_and_turn` (m7-stgsingle3 r1): of three proposals, the one that names the leap (f46 = -0x400 up,
+  +0x40 a tick) with X and yaw interpolated over 30 ticks; `Stg_step_timed_jump_turn` (no family: one copy) and
+  `St14_step_turning_jump` (leaves out the X travel) marked superseded. st1a `func_801130A8` -> `MainGate_start_cursor_script`
+  (m7-stgsingle26 r1), after its inherited D16 store became `PS1_SET_BYTE_QUAD_WORD` (FAKEMATCH ps1-split, edited body;
+  f0052602a5) with functest `st1a_MainGate_start_cursor_script` (real helper, neighbours, negative controls, a hand mutant killed).
+- **Still blocked:** st10 `func_80100C10` (`St10_step_message_scene_player_cues`) and st16 `func_80101804`
+  (`Stg_step_flight_actor_spawn_and_countdown`): swfix `mml-m7-d16sweep5-r1` is running and its claim row covers st10 `text.c` and
+  st16 `text_80100F68.c` (live).
+- **Family guard:** the five addresses' full ELF extents, masked by `dupes.mask_function`, match no other function symbol above 16 B.
