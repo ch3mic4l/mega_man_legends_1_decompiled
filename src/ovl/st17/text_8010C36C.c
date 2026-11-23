@@ -2332,8 +2332,8 @@ void func_801104DC(StgRec *obj) {
     SVECTOR rotation;
     VECTOR scale;
     MATRIX *matrix;
-    s16 velocity_z;
-    s16 velocity_x;
+    s32 velocity_z;
+    s32 velocity_x;
 
     velocity_x = obj->f44;
     velocity_z = obj->f48;

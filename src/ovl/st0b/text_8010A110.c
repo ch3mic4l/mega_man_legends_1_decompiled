@@ -2812,8 +2812,8 @@ void func_8010F29C(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *mat;
-    s16 dz;
-    s16 dx;
+    s32 dz;
+    s32 dx;
 
     dx = rec->f44;
     dz = rec->f48;

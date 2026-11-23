@@ -1074,8 +1074,8 @@ void func_8010991C(StgRec *r) {
     SVECTOR ang;
     VECTOR scl;
     MATRIX *m;
-    s16 dz;
-    s16 dx;
+    s32 dz;
+    s32 dx;
 
     dx = r->f44;
     dz = r->f48;
