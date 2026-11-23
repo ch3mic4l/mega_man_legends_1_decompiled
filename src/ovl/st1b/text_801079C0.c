@@ -885,7 +885,7 @@ void func_801093EC(s32 object_addr) {
     if (D_800B5334 == object_addr) {
         obj->f09 = 1;
         obj->f4E0[3] = 0;
-        *(u16 *)&obj->f4E0[0] = (u16)((*(u16 *)&obj->f4E0[0] | 4) & 0xFFFD); /* PS1-layout */
+        *(u16 *)&obj->f4E0[0] = (*(u16 *)&obj->f4E0[0] | 4) & 0xFFFD; /* PS1-layout */
     }
 }
 
