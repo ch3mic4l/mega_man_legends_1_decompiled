@@ -15,22 +15,22 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 
 | Function | Size (B) | File | Blocker (m7-mainretry6) | Class | Why / farm record |
 | --- | ---: | --- | --- | --- | --- |
-| `func_800177CC` | 20 | game_80017618.c | Inclusive fill cursor copy and backedge scheduling. | run | codegen; no farm permuter run recorded for its form |
+| `func_800177CC` | 20 | game_80017618.c | Inclusive fill cursor copy and backedge scheduling. | run | codegen; no farm permuter run recorded for its form; farm `stz1lq0x` (started 2026-11-22 21:33), best 5: no hit, stays FUNCTIONAL |
 | `Stack_restore_scratchpad` | 24 | game_800155A4.c | Restores the live stack pointer before returning. | stays | farm run recorded: permsweep1 best 310; 400 |
 | `Stack_restore_high` | 24 | game_80017618.c | Restores the live stack pointer without a copy back. | stays | farm run recorded: permsweep1 best 310; 400 |
-| `Memory_range_clear` | 24 | game_80017618.c | Inclusive clear retains a cursor copy before the branch. | run | codegen; no farm permuter run recorded for its form |
+| `Memory_range_clear` | 24 | game_80017618.c | Inclusive clear retains a cursor copy before the branch. | run | codegen; no farm permuter run recorded for its form; farm `su0dd3z4` (started 2026-11-22 21:33), best 20: no hit, stays FUNCTIONAL |
 | `Stack_switch_scratchpad` | 32 | game_800155A4.c | Saves the live stack pointer and installs the scratchpad stack. | stays | farm run recorded: permsweep1 best 570; 600 |
-| `Memory_range_is_clear` | 40 | game_80017618.c | Final-word scan, load/test allocation and branch scheduling. | run | codegen; no farm permuter run recorded for its form |
-| `Memory_clear_mask_bits` | 52 | game_80017618.c | Register allocation in the forward overlap-safe mask loop. | run | codegen; no farm permuter run recorded for its form |
+| `Memory_range_is_clear` | 40 | game_80017618.c | Final-word scan, load/test allocation and branch scheduling. | run | codegen; no farm permuter run recorded for its form; farm `stzp1dla` (started 2026-11-22 21:33), best 0: hit refused (see "Hits" below) |
+| `Memory_clear_mask_bits` | 52 | game_80017618.c | Register allocation in the forward overlap-safe mask loop. | run | codegen; no farm permuter run recorded for its form; farm `stz1pbvc` (started 2026-11-22 21:33), best 55: no hit, stays FUNCTIONAL |
 | `Memory_copy_blocks16` | 56 | game_80017618.c | Block copy scheduling. The latest farm run found no hit. | stays | farm run recorded: permsweep1 best 180 |
-| `Boot_start_title_task` | 64 | game.c | Word clear proves four TaskRec byte lanes (rulings 1 and 10). Try the split store without a D1 compiler change. | run | codegen; no farm permuter run recorded for its form |
+| `Boot_start_title_task` | 64 | game.c | Word clear proves four TaskRec byte lanes (rulings 1 and 10). Try the split store without a D1 compiler change. | run | codegen; no farm permuter run recorded for its form; farm `stz1fyn6` (started 2026-11-22 21:33), best none: no hit, stays FUNCTIONAL |
 | `Table_copy_row8` | 76 | game_8002D004.c | Bytes8 can split, but the match independently needs the refused two-local word copy. | stays | R3/refused: the match needs the refused two-local word copy (11-02) |
 | `Stack_switch_high` | 80 | game_80017618.c | Captures the live stack pointer, changes stacks and jumps with the old bounds. | stays | architectural: live $sp capture and stack switch (permsweep1 rows failed before the run); no C form outside the 11-07 asm-macro ruling |
 | `func_800176DC` | 88 | game_80017618.c | Block-copy loop scheduling. The latest farm run found no hit. | stays | farm run recorded: permsweep1 best 320; 350 |
-| `func_80031D5C` | 112 | game_80031618.c | Angle result register allocation. Early narrowing fails. | run | codegen; no farm permuter run recorded for its form |
-| `Moji_cmd_call_selected` | 112 | game_800485E4.c | Selection table result register and load-delay return. Retain selector and table reloads across the opaque call. | run | codegen; no farm permuter run recorded for its form |
+| `func_80031D5C` | 112 | game_80031618.c | Angle result register allocation. Early narrowing fails. | run | codegen; no farm permuter run recorded for its form; farm `stz1dxn4` (started 2026-11-22 21:33), best 30: no hit, stays FUNCTIONAL |
+| `Moji_cmd_call_selected` | 112 | game_800485E4.c | Selection table result register and load-delay return. Retain selector and table reloads across the opaque call. | run | codegen; no farm permuter run recorded for its form; farm `stz2ly6v` (started 2026-11-22 21:33), best 0: hit refused (see "Hits" below) |
 | `Pool_take_classC0_object` | 120 | game_80031618.c | Bitmap probe and word clear scheduling in a raw pool slot. No proved named pad field. | stays | farm run recorded: permsweep1 best 60 |
-| `Pool_take_classE0_object` | 120 | game_80031618.c | Bitmap load and mask precede an overlapping word clear. No proved named pad field. | run | codegen; no farm permuter run recorded for its form |
+| `Pool_take_classE0_object` | 120 | game_80031618.c | Bitmap load and mask precede an overlapping word clear. No proved named pad field. | run | codegen; no farm permuter run recorded for its form; farm `stz1kksy` (started 2026-11-22 21:33), best 5: no hit, stays FUNCTIONAL |
 | `Model_draw_jointed_pools_unflagged` | 144 | game_8002D004.c | Separate end pointers and backward sweep by 0x560. | stays | farm run recorded: permsweep1 best 190; 275 |
 | `Cd_flush_marked_image_pages` | 152 | game_80017618.c | Hand-scheduled GTE code and address materialization. | stays | farm run recorded: permsweep1 best 2700 |
 | `func_8001B33C` | 168 | game_80017618.c | Second cursor steps outside the 0x20-byte table. R3. | stays | R3 bound-overrun (second cursor outside the 0x20-byte table) |
@@ -48,14 +48,14 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `Moji_sub_03_frame_place` | 304 | game_800485E4.c | State and cursor reloads plus corner load/store interleaving. Separate use required by D7 is absent. | stays | farm run recorded: permsweep1 best 10; 585 |
 | `Moji_frame_step` | 304 | game_800485E4.c | Frame state dispatch and register allocation. Latest farm sweep missed. | stays | farm run recorded: permsweep1 best 590; 620 |
 | `func_80031F84` | 308 | game_80031618.c | The callers supply a full-width argument. Early u16 narrowing is refused. | stays | R3 narrow-param (callers pass a full word; ruling 6 u16 flag) |
-| `Shadow_queue_actor_unclamped` | 312 | game_8002C794.c | Height store and probe/branch scheduling. Allowed control flow still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
+| `Shadow_queue_actor_unclamped` | 312 | game_8002C794.c | Height store and probe/branch scheduling. Allowed control flow still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm: failed before submit (2026-11-22 21:34): not run: the permuter cannot parse the file's `extern s32 D_800987D8_view[] __asm__("D_800987D8");` alias (import.py "Syntax error in base.c"); lever: a parseable alias in the permuter context |
 | `Screen_curtain_draw` | 324 | game_800155A4.c | Height and packet-store scheduling. Volatile trial misses. | stays | farm run recorded: permsweep1 best 2645; 2675 |
-| `func_8002C8CC` | 324 | game_8002C794.c | Post-probe height-store schedule. F1 trial still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
+| `func_8002C8CC` | 324 | game_8002C794.c | Post-probe height-store schedule. F1 trial still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm: failed before submit (2026-11-22 21:34): not run: same `D_800987D8_view` `__asm__` alias parse error as Shadow_queue_actor_unclamped |
 | `func_80031AA4` | 328 | game_80031618.c | Load/store sequence spans separate globals. R3 covers the load. swfix has an active naming claim. | stays | R3 scalar-extern (10-28) |
 | `Cd_supervise` | 336 | game_80017618.c | CD result-buffer address held across multiple library calls plus D1 allocation. | stays | D7 address across several calls (refused 11-11 11:25) plus D1 allocation |
 | `func_8001E550` | 368 | game_8001DDE4.c | Unset locals are now eligible for a split, and swfix claims this function in m7-fnname5. | stays | farm run recorded: permsweep1 best 1185; 1510 |
-| `Map_draw_queued_tiles` | 380 | game_800203A8.c | VZ rule resolves the pad read, and lane6 claims the function in m7-ubfree1. | run | codegen; no farm permuter run recorded for its form |
-| `func_80067E6C` | 396 | game_80064060.c | Register allocation and code size gap outside split-form scope. | run | codegen; no farm permuter run recorded for its form |
+| `Map_draw_queued_tiles` | 380 | game_800203A8.c | VZ rule resolves the pad read, and lane6 claims the function in m7-ubfree1. | run | codegen; no farm permuter run recorded for its form; farm `su0dox3i` (started 2026-11-22 21:34), best 6340: no hit, stays FUNCTIONAL |
+| `func_80067E6C` | 396 | game_80064060.c | Register allocation and code size gap outside split-form scope. | run | codegen; no farm permuter run recorded for its form; farm `stzgs9ov` (started 2026-11-22 21:34), best 2225: no hit, stays FUNCTIONAL |
 | `Map_walk_models_mode01` | 416 | game_800203A8.c | Model traversal allocation and scheduling. Latest farm sweep missed. | stays | farm run recorded: permsweep1 best 3010; 3140 |
 | `Map_walk_models_mode23` | 416 | game_800203A8.c | Model traversal allocation and scheduling. Latest farm sweep missed. | stays | farm run recorded: permsweep1 best 3010 |
 | `Nearobj_collide_pairs` | 416 | game_8003450C.c | The PS1 callee consumes inherited frame residue. Its native interface passes explicit state as an extra argument. | stays | farm run recorded: permsweep1 best 1935; 2030 |
@@ -96,20 +96,20 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `Map_wall_resolve_diagonal` | 724 | game_800485E4.c | Multiply/denominator register allocation and call-delay scheduling. Volatile forcing is refused. | stays | farm run recorded: permsweep1 `otecfou2` score 0, refused: the hit only adds `dx++; dx--;` (cancelling operations, a scheduling device) |
 | `Effect_draw_queued_squares` | 740 | game_8002D004.c | Unaccessed 12-byte inline-GTE frame hole with no approved device for this body. | stays | device-unruled: unaccessed 12-byte frame hole with no sibling (frame-gap rule) |
 | `StgFx_spray` | 764 | game_80043F34.c | Effect spray loop and call scheduling. Latest permuter did not improve the seed. | stays | farm run recorded: permsweep1 best none |
-| `Map_probe_ceiling` | 764 | game_800485E4.c | Direct scratchpad copy loses the alias-aware source read timing. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `func_8004F150` | 764 | game_800485E4.c | Clip cursor register allocation and address hoisting leave a 64-byte gap. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Light_bake_item_faces` | 780 | game_80037534.c | Lighting maximum selection and scan scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Load_screen_spin_step` | 796 | game_80017618.c | Bearing arithmetic and quad cursor allocation. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Contact_run_queue` | 804 | game_800485E4.c | Contact cases 4 and 5 plus queue control flow and frame layout. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Effect_scale_start` | 848 | game_80047318.c | Known word write combines the MATRIX diagonal lane and SDK padding (R1). Try split stores with the existing overlap-sensitive paths. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Scene_draw_step` | 852 | game_800203A8.c | Scene pool traversal, frame-timer and register scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
+| `Map_probe_ceiling` | 764 | game_800485E4.c | Direct scratchpad copy loses the alias-aware source read timing. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzhqpy7` (started 2026-11-22 21:34), best 2550: no hit, stays FUNCTIONAL |
+| `func_8004F150` | 764 | game_800485E4.c | Clip cursor register allocation and address hoisting leave a 64-byte gap. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzi7v7b` (started 2026-11-22 21:34), best 5585: no hit, stays FUNCTIONAL |
+| `Light_bake_item_faces` | 780 | game_80037534.c | Lighting maximum selection and scan scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzh4y01` (started 2026-11-22 21:34), best 5735: no hit, stays FUNCTIONAL |
+| `Load_screen_spin_step` | 796 | game_80017618.c | Bearing arithmetic and quad cursor allocation. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzkt84j` (started 2026-11-22 21:34), best 3375: no hit, stays FUNCTIONAL |
+| `Contact_run_queue` | 804 | game_800485E4.c | Contact cases 4 and 5 plus queue control flow and frame layout. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzly8v9` (started 2026-11-22 21:34), best 6915: no hit, stays FUNCTIONAL |
+| `Effect_scale_start` | 848 | game_80047318.c | Known word write combines the MATRIX diagonal lane and SDK padding (R1). Try split stores with the existing overlap-sensitive paths. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzxr76r` (started 2026-11-22 21:34), best 2655: no hit, stays FUNCTIONAL |
+| `Scene_draw_step` | 852 | game_800203A8.c | Scene pool traversal, frame-timer and register scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzytsti` (started 2026-11-22 21:34), best 14365: no hit, stays FUNCTIONAL |
 | `func_80048EA4` | 872 | game_800485E4.c | Register allocation and the refused cursor increment device. | stays | farm run recorded: permsweep1 best 90 |
 | `func_80037FB4` | 880 | game_80037534.c | Bytes 18 and 19 include a live shift count. A generic matrix pad store does not model these bytes. | stays | device-unruled: bytes 18/19 hold a live shift count, not a matrix pad (no split shape) |
-| `Moji_cmd_B8_answer_list_build` | 928 | game_800485E4.c | Retained answer count, coordinates and flag register scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Player_draw_prepare` | 932 | game_800203A8.c | Scratch cursor, shade gate and register lifetimes. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Effect_draw_radial_mesh` | 936 | game_800203A8.c | Radial phase cursor and packet traversal allocation. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Model_block_draw` | 984 | game_8002D004.c | Load and store scheduling on the GTE path. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
-| `Mesh_draw_colour_attributes` | 996 | game_800203A8.c | Face-loop allocation and packet store scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm) |
+| `Moji_cmd_B8_answer_list_build` | 928 | game_800485E4.c | Retained answer count, coordinates and flag register scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzzj1q2` (started 2026-11-22 21:34), best 965: no hit, stays FUNCTIONAL |
+| `Player_draw_prepare` | 932 | game_800203A8.c | Scratch cursor, shade gate and register lifetimes. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `stzyph7s` (started 2026-11-22 21:34), best 9470: no hit, stays FUNCTIONAL |
+| `Effect_draw_radial_mesh` | 936 | game_800203A8.c | Radial phase cursor and packet traversal allocation. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `su02o4zb` (started 2026-11-22 21:34), best 4590: no hit, stays FUNCTIONAL |
+| `Model_block_draw` | 984 | game_8002D004.c | Load and store scheduling on the GTE path. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `su030hp8` (started 2026-11-22 21:34), best 28275: no hit, stays FUNCTIONAL |
+| `Mesh_draw_colour_attributes` | 996 | game_800203A8.c | Face-loop allocation and packet store scheduling. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm `su06h6z9` (started 2026-11-22 21:34), best 20830: no hit, stays FUNCTIONAL |
 | `Sound_mixer_step` | 1,024 | game_80017618.c | Mixer dispatch, accumulator and register lifetimes. | stays | over 1,000 B |
 | `Stage_pickup_spray` | 1,028 | game_80043F34.c | Spray field copy and colour store ordering still miss with defined fields. | stays | over 1,000 B |
 | `Map_edge_move_nearer` | 1,032 | game_800485E4.c | Near-edge move register allocation and shared tail. Farm search was documented. | stays | over 1,000 B |
@@ -162,4 +162,33 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `Cd_state_read_chunks` | 3,236 | game_80017618.c | Typed ring indexing and cursor reuse do not close the header and destination scheduling gap. | stays | over 1,000 B |
 | `Map_part_collide` | 9,532 | game_800485E4.c | Handwritten GTE and the large collision walk need independent codegen work. | stays | over 1,000 B |
 
+Farm runs (item 2): `tools/permute_sweep.py --jobs 24 --seeds 1 --where any --time 25m --deadline 1800 --cores 8`, ledger in the task scratch (not committed), all 24 rows started 2026-11-22 21:33-21:35. 22 ran (2 hits, 20 no hit), 2 failed before submitting.
+
 Counts: run 24, stays 122.
+
+## Hits (items 2 and 3), 2026-11-22
+
+Neither hit is usable, so no conversion. Each function had a second farm run, seeded from the best honest hand form (2 seeds, same
+settings, ledgers in the task scratch). Figures are `tools/diff.py --nonmatching` unless marked linked.
+
+- **`Memory_range_is_clear`** (40 B, FUNCTIONAL baseline 3 lines). First hit `stzp1dla` (score 0): `new_var = -1; new_var2 = *first;`
+  hoisted above the `for (;;)`. Compiled with the permuter's own `compile.sh`, its back branch is `bne a1,a0,<itself>` and never
+  reloads `*first`, unlike the original, whose `bne` returns to the `lw`. The permuter's score ignores branch targets, so this is wrong code
+  and a parked constant as well. Refused. Hand forms (45 min box): a `const s32 cleared = -1;` local held ahead of the loop (11-01
+  named const local, with a loop): 3 lines (score 210), the closest form, so not better than the baseline. The same without `const`: 4 (220).
+  A `result` local with breaks: 11 lines, 60 vs 40 B. `while (*first == result)`: 10 lines, 52 B. A `do { } while (last != first++)`
+  form, with or without const: 5 lines, 44 B. A `goto` loop: 6 lines, 44 B. Operand-order swaps: 3-4. The hit verbatim in the build is 1 line (score 5).
+  The seeded runs `svgtm1ur` and `svgtm9un` (start: the const form) both reached score 0 with the same out-of-loop
+  `*first` read (one through `(double)`/`(long long)` casts and an assignment to a const local). Refused for the same reason.
+  The blocker is register choice: the original holds -1 in v0 and the word in v1, so the -1 return needs no move. Stays FUNCTIONAL.
+- **`Moji_cmd_call_selected`** (112 B). First hit `stz2ly6v` (score 0) and both seeded hits `svikx37y`/`svikxfp1` (score 0)
+  change the callee's declaration in the permuter context: `void func_8001DA8C(u32 n);` becomes `volatile unsigned short` (first
+  hit) or `volatile short` (seeded). That is a call through an incompatible type (R3 `incompatible-call`), so all three are refused. The typed
+  form of its MATCHING sibling `Moji_cmd_C1_call` (`slot->stack2[slot->hC0++] = slot->w6C + 1;`, then the call and the table load) is
+  byte-identical in the permuter's cut-down context with the real prototype (its seed #2 output is that form unchanged). In the
+  whole file, cc1 picks `$2` instead of `$3` for the table entry (cc1 `-S` of both contexts compared), so the `li v0,1` does not fill the
+  load delay: linked 4 lines, 116 vs 112 B (score 170). A flag temp before the store, a `depth` local or index casts
+  (`(u32)`, `(s32)`, `& 0xFF`, pointer form): all 5 lines, 116 B. The typed form also indexes `stack2[8]` with the unchecked depth (the
+  body's `PS1-layout` comment), so the FUNCTIONAL body keeps its PS1-layout store. Stays FUNCTIONAL. Lever: the file context
+  that changes cc1's register choice (the cut-down context is byte-identical).
+- **`Map_wall_resolve_diagonal`** (stays row): permsweep1's `otecfou2` score 0, noted in triage, only adds `dx++; dx--;`. Refused.
