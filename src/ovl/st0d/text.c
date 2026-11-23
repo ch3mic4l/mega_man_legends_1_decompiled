@@ -141,7 +141,7 @@ extern u8 D_8010C778[];
 /* When f05 is 0 - func_8001DF10(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void St0d_spawn_list_and_set_flags_7E1_7E3_C30C(StgRec *rec) {
+void func_80100454(StgRec *rec) {
     if (rec->f05 == 0) {
         func_8001DF10(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
@@ -166,7 +166,7 @@ void func_801004D8(StgRec *rec) {
 /* When f05 is 0 - func_8001DF10(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void St0d_spawn_list_and_set_flags_7E1_7E3_C324(StgRec *rec) {
+void func_80100534(StgRec *rec) {
     if (rec->f05 == 0) {
         func_8001DF10(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
@@ -207,7 +207,7 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
 /* When f05 is 0 - func_8001DF10(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void St0d_spawn_list_and_set_flags_7E1_7E3_C33C(StgRec *rec) {
+void func_80100668(StgRec *rec) {
     if (rec->f05 == 0) {
         func_8001DF10(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
@@ -254,7 +254,7 @@ extern u8 D_8010C790[];
 /* When f05 is 0 - func_8001DF10(&D_8010C790); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void St0d_spawn_list_and_set_flags_7E1_7E3_C354(StgRec *rec) {
+void func_801007B0(StgRec *rec) {
     if (rec->f05 == 0) {
         func_8001DF10(&D_8010C790);
         if (Sce_flag_test(0x31U) == 0) {

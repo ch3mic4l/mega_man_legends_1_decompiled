@@ -153,7 +153,3 @@ Stg_hover_bob_frame_update = 0x80104A48; // type:func
 St0d_step_model_row_script_7E = 0x80103CB8; // type:func
 St0d_cue_place_pair_and_set_entry = 0x80101118; // type:func
 St0d_cue_place_boat_shop_actor = 0x801011CC; // type:func
-St0d_spawn_list_and_set_flags_7E1_7E3_C30C = 0x80100454; // type:func
-St0d_spawn_list_and_set_flags_7E1_7E3_C324 = 0x80100534; // type:func
-St0d_spawn_list_and_set_flags_7E1_7E3_C33C = 0x80100668; // type:func
-St0d_spawn_list_and_set_flags_7E1_7E3_C354 = 0x801007B0; // type:func
