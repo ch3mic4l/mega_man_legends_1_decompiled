@@ -30,7 +30,7 @@ void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_Stg_spawn_player_orbit_shot(void);
 void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
-void functest_st17_func_801069BC(void);
+void functest_st17_St17_spark_write_aged_sprite_packet_early(void);
 void functest_st1d_Subcity_request_area_reentry(void);
 void functest_st17_func_80102974(void);
 void functest_st17_func_801068EC(void);
@@ -410,7 +410,7 @@ static const struct {
     {"st17_St17_orbit_actor_append_near_points", functest_st17_St17_orbit_actor_append_near_points},
     {"st17_St17_cursor_effect_start", functest_st17_St17_cursor_effect_start},
     {"st17_St17_step_cursor_effect_group", functest_st17_St17_step_cursor_effect_group},
-    {"st17_func_80113234", functest_st17_func_80113234},
+    {"st17_St17_emit_sparks_below", functest_st17_St17_emit_sparks_below},
     {"st00_Stg_timed_turn_to_player", functest_st00_Stg_timed_turn_to_player},
     {"st0b_St0b_step_turret_sweep_fire", functest_st0b_St0b_step_turret_sweep_fire},
     {"st0b_Stg_setup_lake_boat_encounter", functest_st0b_Stg_setup_lake_boat_encounter},
@@ -420,7 +420,7 @@ static const struct {
     {"st17_Stg_spawn_linked_records", functest_st17_Stg_spawn_linked_records},
     {"st17_St17_place_player_for_entry_mode_2", functest_st17_St17_place_player_for_entry_mode_2},
     {"st17_St17_place_player_for_entry_mode_3", functest_st17_St17_place_player_for_entry_mode_3},
-    {"st17_func_801136C4", functest_st17_func_801136C4},
+    {"st17_St17_emit_sparks_negative_z", functest_st17_St17_emit_sparks_negative_z},
     {"st05_St05_test_gate_crossed", functest_st05_St05_test_gate_crossed},
     {"st05_Stg_track_place_record", functest_st05_Stg_track_place_record},
     {"st08_Stg_track_place_record", functest_st08_Stg_track_place_record},
@@ -749,7 +749,7 @@ static const struct {
     {"shl_05_Shl05_initialize_shot", functest_shl_05_Shl05_initialize_shot},
     {"shl_09_Shl09_update_attachment_matrix", functest_shl_09_Shl09_update_attachment_matrix},
     {"shl_09_Shl09_spawn_forward_effect", functest_shl_09_Shl09_spawn_forward_effect},
-    {"st17_func_801069BC", functest_st17_func_801069BC},
+    {"st17_St17_spark_write_aged_sprite_packet_early", functest_st17_St17_spark_write_aged_sprite_packet_early},
     {"shl_0d_Shl_append_beam_segments", functest_shl_0d_Shl_append_beam_segments},
     {"shl_0d_Shl_update_segmented_beam", functest_shl_0d_Shl_update_segmented_beam},
     {"shl_0d_Shl_initialize_segmented_beam", functest_shl_0d_Shl_initialize_segmented_beam},
