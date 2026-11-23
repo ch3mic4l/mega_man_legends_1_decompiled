@@ -2452,7 +2452,7 @@ void func_80105790(StgRec *rec) {
     PL_WORK *pl;
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
 
-    u8 st = rec->state;
+    u32 st = rec->state;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
