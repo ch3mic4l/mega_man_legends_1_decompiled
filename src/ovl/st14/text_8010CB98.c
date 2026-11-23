@@ -1093,10 +1093,10 @@ void func_8010E728(ObjHdr *h) {
     }
 }
 
-/* When state == 0: mask 0x02 set in f00, func_8002F9C4(rec, &f03), f158 = 0x02000200, f15C = 0x200
- * (with f15E as one word) and then f15E = 0x4210, f56 = 0x800, func_800322A8(rec, 0, 0), f0D += 1,
- * f0E += 1, state += 1. */
-void func_8010E800(StgRec *rec) {
+/* Slot 0 of the phase table D_80115D9C (run by func_8010E728), once, when state == 0: f00
+ * mask 0x02, func_8002F9C4(rec, &f03), scale 0x200 on all three axes, colour 0x4210, f56 = 0x800, clip 0
+ * started (func_800322A8(rec, 0, 0)), then f0D, f0E and state each advance by 1. */
+void St14_init_phase_actor_play_clip_0(StgRec *rec) {
     if (rec->state == 0) {
         rec->f00 |= 2;
         func_8002F9C4((u8 *)rec, &rec->f03);
