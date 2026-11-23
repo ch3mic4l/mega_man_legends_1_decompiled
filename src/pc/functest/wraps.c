@@ -762,7 +762,7 @@ FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
 
 /* the callees of Game_over_state (src/pc/functest/Game_over_state.c) that no other test replaces: the generic hook again */
-FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
+FTG_V(FTG_63EF0, Screen_fx_clear_slots, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 /* st05 Stg_step_intro_player_walk (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request */
 FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
@@ -1389,8 +1389,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001A008, func_8001A008), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A008, func_8001A008), "__wrap_func_8001A008 vs its declaration");
 
 /* the new wrappers with a shared declaration (cdqueue.h, sndseq.h, gamehelpers.h) have its type */
-_Static_assert(FT_SAME_TYPE(__real_func_80063EF0, func_80063EF0), "__real_func_80063EF0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_80063EF0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Screen_fx_clear_slots, Screen_fx_clear_slots), "__real_Screen_fx_clear_slots vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_clear_slots, Screen_fx_clear_slots), "__wrap_Screen_fx_clear_slots vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Thread_exit, Thread_exit), "__real_Thread_exit vs its declaration");

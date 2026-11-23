@@ -10219,3 +10219,10 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   (`Stage_copy_halfwords`) and calls the stage's word of `D_8008980C`, the setter table named above. The proposal's hold
   (the native type of a void(void) call to entries declared with an unused `ObjHdr *`) concerns the PC call, which this
   rename does not change; extentlint and devicelint report nothing for it.
+
+### `game_80043F34.c` and `game_80063BA8.c`: two more m7-mainname2 proposals
+
+- `func_80043F34` -> `StgFx_dispatch_effect`: word 0x80 of the stage object loop's kind table, dispatching
+  `StgFx_effect_handlers` by the state byte, as `StgFx_dispatch_sprite` does for kind 0x83.
+- `func_80063EF0` -> `Screen_fx_clear_slots`: clears the four `Screen_fx_slot` records; called from `game.c`,
+  `game_800155A4.c` and `game_8005ECE0.c`, all in main and none under a live claim of another lane.

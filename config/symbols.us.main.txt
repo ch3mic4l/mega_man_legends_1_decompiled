@@ -1127,3 +1127,5 @@ Sound_frame_step = 0x8001A110; // type:func
 StgFx_step_animated_sprite = 0x80044BA0; // type:func
 StgFx_step_scaled_sprite = 0x80045170; // type:func
 Stage_refresh_entry_tables = 0x8001F740; // type:func
+StgFx_dispatch_effect = 0x80043F34; // type:func
+Screen_fx_clear_slots = 0x80063EF0; // type:func

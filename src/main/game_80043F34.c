@@ -20,7 +20,7 @@ extern u32 StgFx_effect_handlers[]; /* kind 0x80 effect state handlers */
 
 /* Dispatches the kind 0x80 effect using its state byte at +8. The three handlers initialize, step and release the record.
  * The stage object loop reaches this function through D_80089858[0x80]. */
-void func_80043F34(u8 *rec) {
+void StgFx_dispatch_effect(u8 *rec) {
     PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
@@ -60,7 +60,7 @@ extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed b
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
-/* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher func_80043F34: kind 0xFE becomes 0xC2 (f0C 0,
+/* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher StgFx_dispatch_effect: kind 0xFE becomes 0xC2 (f0C 0,
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
  * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
@@ -1248,7 +1248,7 @@ extern u8 Stage_pickup_sprite_radii[]; /* per pickup type: radius consumed by th
 void StgFx_refill_spray_entries(void);
 u32 *func_8002D464(void);
 
-/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
+/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at StgFx_dispatch_effect): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {

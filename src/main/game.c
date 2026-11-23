@@ -822,7 +822,7 @@ void Boot_init_task(TaskStateRec *rec) {
         black_tile->h = 0xF0;
         SetDrawMode(&D_80098A10[buffer_index], 0, 0, GetTPage(2, 2, 0, 0), 0);
     }
-    func_80063EF0();
+    Screen_fx_clear_slots();
     Moji_work_reset();
     Card_clear_screen_work();
     Cd_enqueue_6(0x1D);
@@ -908,7 +908,7 @@ void Title_run_task(void) {
     func_80019FB4();
     Moji_work_stop_all();
     Player_clear_request();
-    func_80063EF0();
+    Screen_fx_clear_slots();
     Title_copy_image_blocks();
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
