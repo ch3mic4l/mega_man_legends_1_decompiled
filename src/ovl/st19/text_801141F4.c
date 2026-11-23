@@ -415,7 +415,7 @@ void St19_step_actor_clip_05_script_cues(StgRec *arg0);
 void St19_select_actor_script_by_stage_id(StgRec *arg0);
 void func_80113460(StgRec *arg0);
 void St19_step_actor_script_11_cues(StgRec *arg0);
-void St19_step_actor_clip_07_script_cues(StgRec *arg0);
+void func_80113548(StgRec *arg0);
 void St19_place_script_actor_at_z_300(StgRec *actor);
 void St19_step_actor_clip_09_script_cues(StgRec *actor);
 void St19_select_late_actor_script_cues(StgRec *arg0);
@@ -443,7 +443,7 @@ void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Saves the actor transform and initializes its cursors on entry.
  * Selects scripts from the group 9 scene cue and frame, then advances the cursors. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 St19_step_actor_clip_07_script_cues). */
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void St19_step_group_09_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;
@@ -1162,7 +1162,7 @@ void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
 /* Saves the actor transform and initializes its cursors on entry.
  * Selects scripts from the group 0x0B scene cue and frame, then advances the cursors. */
-/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 St19_step_actor_clip_07_script_cues). */
+/* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
 void St19_step_group_0B_actor_cues(ObjHdr *h) {
     SceneRec *scene;
     St19ScriptCur *sub;

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records and timers only.
- * Model derived from st19/text_80112D00/St19_step_actor_clip_07_script_cues.s. Each call checks the
+ * Model derived from st19/text_80112D00/func_80113548.s. Each call checks the
  * complete guarded record, arguments and order; callback changes exercise
  * post-call reloads, byte wrap and timer dispatch. */
 #include "functest.h"
@@ -8,7 +8,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st19__St19_step_actor_clip_07_script_cues(StgRec *);
+void st19__func_80113548(StgRec *);
 extern s32 D_800C4C58;
 #define BASE 0x140000u
 #define SIZE 0x620u
@@ -47,7 +47,7 @@ static long long call(int k,long long a,long long b,long long c) {
 static void substep(void *a,void *b,s32 arg) {
     FT_CHECK(b==ps1ram+BASE+R+0x4E0); observe(0,a,arg);
 }
-void functest_st19_St19_step_actor_clip_07_script_cues(void) {
+void functest_st19_func_80113548(void) {
     static const s32 times[]={-1,0,4,5,6,0x3B,0x3C,0x3D,0x1234};
     static const u8 states[]={0,1,0x80,0xFF};
     u8 saved[SIZE]; s32 saved_timer=D_800C4C58;
@@ -62,7 +62,7 @@ void functest_st19_St19_step_actor_clip_07_script_cues(void) {
         if(states[s]==0){event(FTG_22A8,7);event(0,0x12);model[R+0xD]=0;model[R+0xA]++;}
         if(timer==5)event(0,0x13);
         if(timer==0x3C)event(0,0x12);
-        st19__St19_step_actor_clip_07_script_cues((StgRec *)(ps1ram+BASE+R));
+        st19__func_80113548((StgRec *)(ps1ram+BASE+R));
         FT_CHECK(seen==count && D_800C4C58==timer);
         FT_CHECK(memcmp(ps1ram+BASE,model,SIZE)==0);
     }

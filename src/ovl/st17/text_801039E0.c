@@ -545,7 +545,7 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
     *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
 }
 
-/* The record handed to func_80104498, St17_run_part_velocity_script_0 and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -565,13 +565,13 @@ typedef struct {
 } StgStepRec;
 PS1_LAYOUT(StgStepRec, 0x26);
 
-void St17_run_part_velocity_script_0(StgRec *arg0, s32 *arg1);
-void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
+void func_80104BBC(StgRec *arg0, s32 *arg1);
+void func_80104D78(StgRec *arg0, s32 *arg1);
 
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
  * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
- * into case 1. Case 1 calls St17_run_part_velocity_script_0(obj, st) when st f1A is 0, else St17_run_part_velocity_script_1(obj, st).
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
  * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
  * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
  * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
@@ -585,7 +585,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
  * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
- * into case 1. Case 1 calls St17_run_part_velocity_script_0(obj, st) when st f1A is 0, else St17_run_part_velocity_script_1(obj, st).
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
  * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
  * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
  * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
@@ -619,9 +619,9 @@ void func_80104498(StgRec *obj, s32 *sub_words) {
     case 1:
         /* The record goes through st, not sub_words: with sub_words cc1 reuses the incoming a1 and drops the move into a1. */
         if (st->f1A == 0) {
-            St17_run_part_velocity_script_0(obj, (s32 *)st);
+            func_80104BBC(obj, (s32 *)st);
         } else {
-            St17_run_part_velocity_script_1(obj, (s32 *)st);
+            func_80104D78(obj, (s32 *)st);
         }
         break;
     case 2:
@@ -838,7 +838,7 @@ void St17_queue_textured_quad_at_point(s16 *pos) {
  * is below 0 else -1 (0x5A); f14 = 0 (0x6A); f16 = -4 (0x75); f14 = -1 when pos.x is below 0 else 1
  * (0x7A); then st fE++ and returns. Once st fE is 0x8A or more: zeroes f12, f14, f16 and fE, sets
  * the mask 0x0040 in st f4 and increments obj's f0B. */
-void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words) {
+void func_80104BBC(StgRec *obj, s32 *sub_words) {
     if (((StgStepRec *)sub_words)->fE < 0x8A) {
         switch (((StgStepRec *)sub_words)->fE) {
         case 0x0:
@@ -892,7 +892,7 @@ void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words) {
     obj->f0B++;
 }
 
-/* One step of a timed motion on the record sub_words (st) for obj, like St17_run_part_velocity_script_0 with other
+/* One step of a timed motion on the record sub_words (st) for obj, like func_80104BBC with other
  * values. While st fE is below 0x8A, selects on fE: f12 = f14 = 0 and f16 = -3 (0); f16 = 0 (0x20);
  * f16 = 3 and the mask 0x0008 set in st f4 (0x25); f12 = 4 when pos.x is below 0 else -4 (0x31);
  * f12 = -4 when pos.x is above 0 else 4 (0x49); f12 = 0 (0x41 and 0x59); f14 = 1 when pos.x is
@@ -900,7 +900,7 @@ void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words) {
  * (0x6A); f14 = -1 when pos.x is below 0 else 1 (0x7A); then st fE++ and returns. Once st fE is
  * 0x8A or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and increments obj's
  * f0B. */
-void St17_run_part_velocity_script_1(StgRec *obj, s32 *sub_words) {
+void func_80104D78(StgRec *obj, s32 *sub_words) {
     if (((StgStepRec *)sub_words)->fE < 0x8A) {
         switch (((StgStepRec *)sub_words)->fE) {
         case 0x0:

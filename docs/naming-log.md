@@ -9478,8 +9478,6 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st17 0x8010C36C` | `St17_init_stage_actor_and_link` | func | m7-stgsingle3 r1 (docs/naming.md:4735) |
 | `st17 0x80104900` | `St17_spawn_air_battle_part_effect_pair` | func | m7-stgsingle26 r1 (docs/naming.md:7294) |
 | `st17 0x8010B7A4` | `St17_step_cursor_effect_group` | func | m7-stgsingle3 r1 (docs/naming.md:4749) |
-| `st17 0x80104D78` | `St17_run_part_velocity_script_1` | func | m7-stgsingle17 r1 (docs/naming.md:6864) |
-| `st17 0x80104BBC` | `St17_run_part_velocity_script_0` | func | m7-stgsingle17 r1 (docs/naming.md:6863) |
 | `st17 0x80109D18` | `St17_group_0B_init_scene_variant_actor` | func | m7-stgsingle24 r1 (docs/naming.md:7181) |
 | `st17 0x80100D2C` | `St17_apply_row_hit_to_stage_health` | func | m7-stgsingle15 r1 (docs/naming.md:6673) |
 | `st17 0x8010F600` | `St17_transform_18_model_points` | func | m7-stgsingle26 r1 (docs/naming.md:7301) |
@@ -9512,7 +9510,6 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st19 0x80111634` | `St19_step_phase_04_stage_request` | func | m7-stgsingle3 r1 (docs/naming.md:4684) |
 | `st19 0x80112BD8` | `St19_setup_actor_cue_table` | func | m7-stgsingle3 r1 (docs/naming.md:4693) |
 | `st19 0x80114DAC` | `St19_init_group_actor_script_cursors` | func | m7-stgsingle15 r1 (docs/naming.md:6675) |
-| `st19 0x80113548` | `St19_step_actor_clip_07_script_cues` | func | m7-stgsingle24 r1 (docs/naming.md:7173) |
 | `st19 0x80111A78` | `St19_phase_05_cue_02_spawn_pair_and_end_selector` | func | m7-stgsingle22 r1 (docs/naming.md:7069) |
 | `st19 0x80110F44` | `St19_phase_00_cue_0C_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7064) |
 | `st19 0x801119DC` | `St19_phase_05_cue_01_spawn_pair_and_restart_actors` | func | m7-stgsingle22 r1 (docs/naming.md:7068) |
