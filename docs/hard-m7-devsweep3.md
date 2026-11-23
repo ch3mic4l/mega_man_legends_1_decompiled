@@ -1,7 +1,7 @@
 # m7-devsweep3 (lane 4, r1, 2026-10-25): the device sweep's last findings
 
 Continues `docs/hard-m7-devsweep1.md` and `docs/hard-m7-devsweep2.md`. Range base: the master merge `423a9d9c3`. Start: `devicelint --tree src` listed 12 findings (D7 4, D10 8):
-the 11 of the devsweep2 "Not done" list, plus one new D7 from code merged since (`st1a:func_8011925C`). End: 0.
+the 11 of the devsweep2 "Not done" list, plus one new D7 from code merged since (`st1a:MainGate_step_kind_13_sub_2_actor`). End: 0.
 
 ## Why the demotions had failed (item 1)
 

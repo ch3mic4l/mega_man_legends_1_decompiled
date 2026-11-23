@@ -11,7 +11,7 @@ Final promotion decisions used the actual PS1 compilation context and a full byt
 
 ## Retained promotion
 
-`st1a func_8011C260`: `b4feed3cf`, threshold cleanup `8a1061029`, naming `6fafba051` / `cd815070b`.
+`st1a St1a_foe_apply_hit_damage`: `b4feed3cf`, threshold cleanup `8a1061029`, naming `6fafba051` / `cd815070b`.
 The pad fill is initialized once at its declaration in the fill block. The original holds 0x7FFF in its own register ahead of the loop.
 The 11-01 named-constant ruling permits non-const when const changes the match and its meaning is explained.
 Actual PS1 context: non-const MATCH; const 6 lines / score 95, both 868 B. Whole-unit NON_MATCHING baseline was 7 lines / score 35.

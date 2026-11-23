@@ -17,7 +17,7 @@ any other operator gives no hit. Negative and form tests are in `tests/test_devi
 | after (bounded rule) | 249 | 253 |
 
 No r1 hit was a false positive: every one of the 248 sites and every one of the 43 demoted functions' NON_MATCHING bodies (44 sites) still hits. The 5 new functions use the nested form
-`*(u32 *)&((StgRec *)h)->f15C`, which the r1 regex (one parenthesis level) missed: st01 func_8010080C, st03 func_8010CB4C, st0d St0d_step_actor_anim_by_index, st17 func_80100828, support Support_model_b_init (marked * below; support is not a stage overlay).
+`*(u32 *)&((StgRec *)h)->f15C`, which the r1 regex (one parenthesis level) missed: st01 func_8010080C, st03 func_8010CB4C, st0d St0d_step_actor_anim_by_index, st17 St17_init_and_step_model_clip, support Support_model_b_init (marked * below; support is not a stage overlay).
 
 ## Demoted in r1 (43 functions, 44 sites)
 

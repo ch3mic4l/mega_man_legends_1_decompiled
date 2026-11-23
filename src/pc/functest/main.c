@@ -7,7 +7,7 @@ void functest_st1a_St1a_step_table_object(void);
 void functest_st17_St17_init_flyby_actor(void);
 void functest_st17_St17_step_actor_axis_motion(void);
 void functest_st17_St17_init_timed_model_animation(void);
-void functest_st17_func_80100828(void);
+void functest_st17_St17_init_and_step_model_clip(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
 
 void functest_main_Moji_cmd_A5_aim_camera(void);
@@ -78,7 +78,7 @@ static const struct {
     {"st17_St17_init_flyby_actor", functest_st17_St17_init_flyby_actor},
     {"st17_St17_step_actor_axis_motion", functest_st17_St17_step_actor_axis_motion},
     {"st17_St17_init_timed_model_animation", functest_st17_St17_init_timed_model_animation},
-    {"st17_func_80100828", functest_st17_func_80100828},
+    {"st17_St17_init_and_step_model_clip", functest_st17_St17_init_and_step_model_clip},
     {"st17_St17_step_type_1A_effect_group_setup", functest_st17_St17_step_type_1A_effect_group_setup},
 
 
@@ -645,7 +645,7 @@ static const struct {
     {"st1a_Stg_init_scaled_motion", functest_st1a_Stg_init_scaled_motion},
     {"st1a_Stg_step_scaled_motion", functest_st1a_Stg_step_scaled_motion},
     {"st1a_Stg_boss_step_select_attack", functest_st1a_Stg_boss_step_select_attack},
-    {"st1a_func_8011BA74", functest_st1a_func_8011BA74},
+    {"st1a_St1a_bob_one_cycle_then_set_flag_58", functest_st1a_St1a_bob_one_cycle_then_set_flag_58},
     {"st1a_Stg_transition_step", functest_st1a_Stg_transition_step},
     {"st1a_MainGate_step_camera_entry", functest_st1a_MainGate_step_camera_entry},
     {"st1a_Stg_place_owner_orbit_sprite", functest_st1a_Stg_place_owner_orbit_sprite},
@@ -917,7 +917,7 @@ static const struct {
     {"st17_St17_group_09_step_scene_scripts", functest_st17_St17_group_09_step_scene_scripts},
     {"st17_St17_group_06_step_clips_and_cued_scripts", functest_st17_St17_group_06_step_clips_and_cued_scripts},
 
-    {"st1a_func_80118440", functest_st1a_func_80118440},
+    {"st1a_MainGate_step_kind_13_sub_1_actor", functest_st1a_MainGate_step_kind_13_sub_1_actor},
     {"shl_0a_Shl_update_ballistic_shell", functest_shl_0a_Shl_update_ballistic_shell},
     {"st19_Stg_near_actor_init", functest_st19_Stg_near_actor_init},
 
