@@ -1000,6 +1000,25 @@ static const struct {
     {"st0c_Stg_near_actor_init", functest_st0c_Stg_near_actor_init},
 
     {"st1b_func_80106A54", functest_st1b_func_80106A54},
+    {"st03_Stg_walker_appear_at_player", functest_st03_Stg_walker_appear_at_player},
+    {"st03_func_801138D8", functest_st03_func_801138D8},
+    {"st04_func_8010A044", functest_st04_func_8010A044},
+    {"st04_func_8010A32C", functest_st04_func_8010A32C},
+    {"st05_func_8012AB24", functest_st05_func_8012AB24},
+    {"st05_func_8012B314", functest_st05_func_8012B314},
+    {"st0c_func_8010BBD4", functest_st0c_func_8010BBD4},
+    {"st10_Stg_walker_appear_at_player", functest_st10_Stg_walker_appear_at_player},
+    {"st10_func_8010DFB8", functest_st10_func_8010DFB8},
+    {"st11_func_80108DA4", functest_st11_func_80108DA4},
+    {"st12_Stg_walker_appear_at_player", functest_st12_Stg_walker_appear_at_player},
+    {"st13_Stg_walker_appear_at_player", functest_st13_Stg_walker_appear_at_player},
+    {"st13_func_8011417C", functest_st13_func_8011417C},
+    {"st1b_Stg_walker_appear_at_player", functest_st1b_Stg_walker_appear_at_player},
+    {"st1b_func_8010B9DC", functest_st1b_func_8010B9DC},
+    {"st09_func_80117248", functest_st09_func_80117248},
+    {"st0c_func_80107530", functest_st0c_func_80107530},
+    {"st10_func_80107254", functest_st10_func_80107254},
+    {"st11_func_80105E6C", functest_st11_func_80105E6C},
     {"st08_func_80107620", functest_st08_func_80107620},
     {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
 
@@ -1065,6 +1084,7 @@ static const struct {
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
+    {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
 int main(int argc, char **argv) {
