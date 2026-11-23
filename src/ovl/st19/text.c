@@ -3130,21 +3130,44 @@ typedef struct {
     u8 mode;
 } St19DirectionWork;
 PS1_LAYOUT(St19DirectionWork, 0x84);
+
+/* The kind St19_choose_direction runs on: like StgProbeRec it keeps a copy of its position at +0xC4 for the collision probe
+ * func_80030628, and its direction work sits at +0x2E8 (m7-matchsweep3 measured this view: no instruction changes). */
+typedef struct St19DirKindRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;                 /* 0x0F */
+    STG_REC_010
+    StgPos probe;           /* 0xC4, a copy of pos */
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    StgSaved06 f2C8;        /* 0x2C8 */
+    u8 pad2E0[0x8];
+    St19DirectionWork dir;  /* 0x2E8 */
+} St19DirKindRec;
+PS1_LAYOUT(St19DirKindRec, 0x36C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St19DirKindRec, probe) == 0xC4, st19dirkindrec_off_probe);
+STATIC_ASSERT(STG_OFF(St19DirKindRec, dir) == 0x2E8, st19dirkindrec_off_dir);
+#endif
 extern u8 D_80117B04[];
 
-/* FUNCTIONAL: chooses a direction from the bearing and a stage table, with a collision fallback. */
-#ifdef NON_MATCHING
+/* Chooses a direction from the bearing and a stage table, with a collision fallback. */
 void St19_choose_direction(StgRec *rec) {
-    St19DirectionWork *work = (St19DirectionWork *)((u8 *)rec + 0x2E8); /* PS1-layout: direction work begins at +0x2E8 */
+    St19DirectionWork *work = &((St19DirKindRec *)rec)->dir;
     s32 direction = 0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 angle, yaw, hit;
+    /* NEEDED (formlint): `first` as u32 or s32: 27 differing lines, 612 B. */
     u8 first;
-    u8 choice;
+    /* NEEDED (formlint): `choice` holds a table byte (0..0xFF, 0xFF = none); as u8 the original's andi 0xff placement is lost
+     * (2 linked lines, score 400), as s32 38 differing lines, 608 B; s16 matches (farm permuter, m7-ovlretry2). */
+    s16 choice;
 
     if (!(work->flags & 4))
         return;
+    /* NEEDED (formlint): `rec->pos` or `pl->pos` cached in a local: 31 / 33 differing lines, 648 / 656 B. */
     angle = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos);
+    /* NEEDED (formlint): without the `(s16)` cast 12 differing lines, 612 B (the bearing's low halfword). */
     yaw = (s16)angle;
     if (((yaw - 0x600) & 0xFFF) < 0x400)
         direction = ((yaw + 0x800) & 0xFFF) | 0x20000;
@@ -3159,7 +3182,7 @@ void St19_choose_direction(StgRec *rec) {
         work->bounds.vx = 2;
         work->bounds.vy = 9;
         work->bounds.vz = 2;
-        *(StgPos *)((u8 *)rec + 0xC4) = rec->pos; /* PS1-layout */
+        ((St19DirKindRec *)rec)->probe = rec->pos;
         pl->fC4 = pl->pos;
         hit = func_80030628((u8 *)rec, (u8 *)pl, &work->bounds, &work->motion, 0x800);
         if (D_80117B04[work->direction * 4 + (hit & 1)] == 0xFF)
@@ -3186,9 +3209,6 @@ void St19_choose_direction(StgRec *rec) {
     rec->f09 = 5;
     work->flags &= 0xFE;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_choose_direction);
-#endif
 
 extern u8 D_800B5558[];
 
