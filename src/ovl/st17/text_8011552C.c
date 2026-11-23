@@ -1860,11 +1860,11 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
 }
 
 extern u8 D_80121A6C[];
-void func_8011896C(u8 *arg0, s32 arg1);
+void St17_set_stage17_entry_request_saved_pose_a(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 
 /* Two-step handler, step in f10. Step 0 clears the player's f448 byte, clears bit 1 of the flag byte of the player and
- * of the f28 and f24 objects, and issues two func_8001EAE8 calls and a func_8011896C(D_800C3558, 1) request. Step 1
+ * of the f28 and f24 objects, and issues two func_8001EAE8 calls and a St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1) request. Step 1
  * takes a pool slot and initialises its bytes +0, +2 and +0xF. */
 void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
     u8 *obj;
@@ -1878,7 +1878,7 @@ void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
         *PS1_P(u8, stg->f24) &= lock_clear; /* PS1-layout */
         func_8001EAE8(D_80121A6C);
         func_8001EAE8(D_80121A6C + 0x14);
-        func_8011896C(D_800C3558, 1);
+        St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1);
     } else if (stg->f10 == 1) {
         obj = Pool_take_classC0_object();
         if (obj != NULL) {
@@ -1920,7 +1920,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
         func_80031824(PS1_P(u8, scene->f30));
         scene->f2C = 0;
         scene->f30 = 0;
-        func_8011896C(D_800C3558, 3);
+        St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 3);
         scene->state = scene->state | 0x80;
         func_8001A008(0x181, 0, 0);
         func_8001A008(0x183, 0, 0);
@@ -1958,7 +1958,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
 extern u8 D_80121A94[];
 
 /* When f10 == 1: f05 = 4, state &= 0x7F, the player's f00 and byte 0 of the f28 object each &= ~2,
- * func_8003187C on the f24 object, func_8001EAE8(D_80121A94), func_8011896C(D_800C3558, 2). */
+ * func_8003187C on the f24 object, func_8001EAE8(D_80121A94), St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2). */
 void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     PL_WORK *pl;
     u8 *linked_bytes;
@@ -1973,7 +1973,7 @@ void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
         *linked_bytes &= mask;
         func_8003187C(PS1_P(u8, obj->f24));
         func_8001EAE8(D_80121A94);
-        func_8011896C(D_800C3558, 2);
+        St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 2);
     }
 }
 
@@ -2007,11 +2007,12 @@ void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
     }
 }
 
-/* Sets the request globals D_800C356F = mode, D_800C356C[0] = -1, D_800C356E = 0x17, D_800C356D[0]
- * = 0, D_800C3571[0] and D_800C3570[0] = 0xFF, and D_800C3560, D_800C3562, D_800C3564 and
- * D_800C356A [0] from D_800B55E8, D_800B55EA, D_800B55EC and D_800B55F2. unused_0 is not used. */
-void func_8011896C(u8 *unused_0, s32 mode) {
-    D_800C356F = mode;
+/* Requests stage 0x17 at entry `entry`, placed at the player's saved pose: D_800C356F = entry,
+ * D_800C356C[0] = -1, D_800C356E = 0x17, D_800C356D[0] = 0, D_800C3571[0] and D_800C3570[0] = 0xFF,
+ * and D_800C3560, D_800C3562, D_800C3564, D_800C356A from PL_WORK savedPos x, y, z and savedRot y
+ * (D_800B55E8..EC, D_800B55F2). unused_0 is not used. _b in text_80119474.c is the same code. */
+void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry) {
+    D_800C356F = entry;
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356D[0] = 0;
@@ -2351,11 +2352,11 @@ void func_801192B4(StgRec *unused_0) {}
 void func_801192BC(StgRec *unused_0) {}
 
 extern u8 D_80122010[];
-void func_80119838(u8 *arg0, s32 arg1);
+void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
 
 /* When f10 == 0: the player's f448 = 0, mask ~2 cleared from the player's f00 and from byte 0 of
  * the f24 and f28 objects, func_8001EAE8 on D_80122010 and D_80122010 + 0x14,
- * func_80119838(D_800C3558, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
+ * St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
  * nonnull, its byte 0 = 1, byte 2 = 6 and byte 0xF = 0. */
 void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
     u8 *obj;
@@ -2373,7 +2374,7 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
         obj[0] &= mask; /* PS1-layout */
         func_8001EAE8(D_80122010);
         func_8001EAE8(D_80122010 + 0x14);
-        func_80119838(D_800C3558, 1);
+        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 1);
     } else if (record->f10 == 1) {
         obj = Pool_take_classC0_object();
         if (obj != NULL) {
@@ -2386,7 +2387,7 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
 
 /* When f10 == 0: the player's f00 |= 2; byte 0 of the f24 object |= 2 and its byte +8 += 1; byte 0
  * of the f28 object |= 2; func_8003187C on the f2C object, func_80031824 on the f30 object; f2C
- * and f30 = 0; func_80119838(D_800C3558, 3). */
+ * and f30 = 0; St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3). */
 void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
     u8 *obj;
     u8 *other;
@@ -2409,7 +2410,7 @@ void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
         func_80031824(PS1_P(u8, record->f30));
         record->f2C = 0;
         record->f30 = 0;
-        func_80119838(D_800C3558, 3);
+        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3);
     }
 }
 
