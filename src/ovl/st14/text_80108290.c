@@ -923,9 +923,9 @@ void Stg_actor_patrol_step(StgRec *obj) {
     }
 }
 
-void func_80109F90(StgRec *arg0);
+void Stg_actor_patrol_turn_back(StgRec *arg0);
 /* When fC4 mask 0xF00 is set: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE when f56 >
- * f380 else 0xD, func_800322A8(rec, fAC, 0), func_80109F90(rec) and return. Otherwise
+ * f380 else 0xD, func_800322A8(rec, fAC, 0), Stg_actor_patrol_turn_back(rec) and return. Otherwise
  * func_8002FEA4(rec, f44, 0, 0); then when f385 != 0 it is decremented. When f385 == 0 and
  * fA6 == 1 (other fA6: nothing): unless f1DA mask 0x01 is set, byte +0x384++ when (s8)f0F == 0
  * and, if that byte is then not 1, f385 = 0x78, f0F = 0 and return; otherwise state = 3, f0D =
@@ -944,7 +944,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_80109F90((StgRec *)rec);
+        Stg_actor_patrol_turn_back((StgRec *)rec);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -1053,7 +1053,7 @@ void func_80109F60(StgRec *rec) {
 /* When f56 equals f380: f44 = 0x50, state = 0, f0F = 0, byte +0x384 = 0, fAC = 1, fCA &= 0xFE,
  * func_800322A8(h, 1, 0). Otherwise f56 moves by 0x80 (+ when f380 >= f56, - otherwise). In
  * both cases f56 is then reduced to its low 12 bits. */
-void func_80109F90(StgRec *h) {
+void Stg_actor_patrol_turn_back(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     StgRec *r = (StgRec *)record_bytes;
     /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
@@ -1236,7 +1236,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
 }
 
 /* When fC4 mask 0xF00 is set: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF,
- * fAC = 0xE when f380 < f56 else 0xD, func_800322A8(rec, fAC, 0), func_80109F90(rec) and
+ * fAC = 0xE when f380 < f56 else 0xD, func_800322A8(rec, fAC, 0), Stg_actor_patrol_turn_back(rec) and
  * return. Otherwise with f385 != 0: func_8002FEA4(rec, f44, 0, 0) and f385--; with f385 == 0
  * and fA6 != 1: func_8002FEA4(rec, f44, 0, 0) only; with f385 == 0 and fA6 == 1: f09 = 0 and
  * f44 = 0x50. */
@@ -1252,7 +1252,7 @@ void Stg_actor_approach_give_up(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_80109F90((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        Stg_actor_patrol_turn_back((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
     if (rec->f385 != 0) {

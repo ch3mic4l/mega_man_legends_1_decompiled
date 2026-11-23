@@ -166,3 +166,4 @@ St1d_actor_count_f385_then_patrol = 0x8010E804; // type:func
 Subcity_wait_actor_fa7_then_mode_0 = 0x8010B75C; // type:func
 Stg_actor_approach_give_up = 0x80109B00; // type:func
 Stg_actor_approach_aim = 0x801098C8; // type:func
+Stg_actor_patrol_turn_back = 0x801095C0; // type:func

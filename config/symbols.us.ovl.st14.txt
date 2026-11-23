@@ -143,3 +143,4 @@ St14_step_scene_callback_until_input = 0x80100EF0; // type:func
 St14_test_player_in_cell_box = 0x801006DC; // type:func
 Stg_actor_approach_give_up = 0x8010A4D0; // type:func
 Stg_actor_approach_aim = 0x8010A298; // type:func
+Stg_actor_patrol_turn_back = 0x80109F90; // type:func

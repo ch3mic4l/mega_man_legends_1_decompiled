@@ -84,3 +84,4 @@ St0e_step_child_death_fall = 0x801055F8; // type:func
 St0e_init_eighth_scale_actor = 0x8010BCDC; // type:func
 Stg_actor_approach_give_up = 0x80103BB4; // type:func
 Stg_actor_approach_aim = 0x8010397C; // type:func
+Stg_actor_patrol_turn_back = 0x80103674; // type:func

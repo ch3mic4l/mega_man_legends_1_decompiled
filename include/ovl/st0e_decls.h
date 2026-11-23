@@ -239,7 +239,7 @@ void Stg_actor_variant_run(ObjHdr *h);
 void Stg_actor_variant_release(StgRec *arg0);
 void func_80103500(StgRec *);
 void func_80103644(StgRec *arg0);
-void func_80103674(StgRec *);
+void Stg_actor_patrol_turn_back(StgRec *);
 void Stg_actor_approach_give_up(StgRec *);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 void func_80103E30(StgRec *arg0);
