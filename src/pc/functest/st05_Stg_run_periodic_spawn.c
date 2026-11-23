@@ -30,10 +30,10 @@ void functest_st05_Stg_run_periodic_spawn(void){
     static const u16 counters[]={0,1,2,3,59,60,61,32766,32767,32768,65534,65535};
     static const u16 flags[]={0,1,0x400,0x401,0xfbfe,0xffff};
     u8 *saved=malloc(PS1_RAM_SIZE),expected[sizeof(StgRec)];
-    FtAlloc *old_alloc=ft_hook_func_80031518;FtPlProbe *old_probe=ft_hook_func_80030418;
+    FtAlloc *old_alloc=ft_hook_func_80031518;FtPlProbe *old_probe=ft_hook_Actor_probe_target_direction;
     unsigned state,latch,gate,ci,fi,ri,i,want_alloc,mode;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    ft_hook_func_80031518=no_child;ft_hook_func_80030418=probe;
+    ft_hook_func_80031518=no_child;ft_hook_Actor_probe_target_direction=probe;
     for(state=0;state<256;state++)for(latch=0;latch<2;latch++)for(gate=0;gate<2;gate++)
     for(ci=0;ci<12;ci++)for(fi=0;fi<6;fi++)for(ri=0;ri<4;ri++){
         u8 *r=ps1ram+REC,*pl=ps1ram+PLAYER;unsigned timer;
@@ -61,6 +61,6 @@ void functest_st05_Stg_run_periodic_spawn(void){
         FT_CHECK(memcmp(r,expected,sizeof expected)==0);
         FT_CHECK(memcmp(pl,player_probe,sizeof player_probe)==0);
     }
-    ft_hook_func_80031518=old_alloc;ft_hook_func_80030418=old_probe;
+    ft_hook_func_80031518=old_alloc;ft_hook_Actor_probe_target_direction=old_probe;
     memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }

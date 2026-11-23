@@ -623,8 +623,8 @@ typedef struct {
 PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* When the word at 0x350 is (unsigned) below 0x64: the position at 0xC4 = the position at 0x180; D_800B5274 = *D_800B51C4; builds hit_params = {2, 9, 4}; calls func_80030418(r, Player_work, hit_params, hit_result). When its result has mask 0x10 the function returns 1; otherwise pos = pos2, the 16 bytes at 0x1C = the 16 bytes at 0x34, and then: when the byte at 0xAC is nonzero, func_800322A8(r, 0, 0) and f0B = 0; otherwise f0B++ and, when it reaches 0x3D, func_800322A8(r, 1, 0), f09 = 0x14, the halfword at 0x34A = (f56 + 0x800) & 0xFFF. Returns 0 on that path. Returns 1 when the word at 0x350 is (unsigned) 0x64 or more. */
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+/* When the word at 0x350 is (unsigned) below 0x64: the position at 0xC4 = the position at 0x180; D_800B5274 = *D_800B51C4; builds hit_params = {2, 9, 4}; calls Actor_probe_target_direction(r, Player_work, hit_params, hit_result). When its result has mask 0x10 the function returns 1; otherwise pos = pos2, the 16 bytes at 0x1C = the 16 bytes at 0x34, and then: when the byte at 0xAC is nonzero, func_800322A8(r, 0, 0) and f0B = 0; otherwise f0B++ and, when it reaches 0x3D, func_800322A8(r, 1, 0), f09 = 0x14, the halfword at 0x34A = (f56 + 0x800) & 0xFFF. Returns 0 on that path. Returns 1 when the word at 0x350 is (unsigned) 0x64 or more. */
 s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
@@ -639,7 +639,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
-        if (!(func_80030418((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */

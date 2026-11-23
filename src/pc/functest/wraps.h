@@ -570,10 +570,10 @@ enum { FTA_D320 = 1, FTA_D404 };
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
 
-/* func_80030418 (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
+/* Actor_probe_target_direction (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
  * NULL (every other test) calls the production function. */
 typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
-extern FtPlProbe *ft_hook_func_80030418;
+extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);

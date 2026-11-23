@@ -283,8 +283,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_800176DC",
                         # Full-angle pose builder used by st06_Stg_step_saved_path_return.
                         "func_800334C4",
-                        # st05's St05_step_dash_to_point_face_player: the player probe (src/pc/functest/st05_St05_step_dash_to_point_face_player.c; ft_hook_func_80030418)
-                        "func_80030418",
+                        # st05's St05_step_dash_to_point_face_player: the player probe (src/pc/functest/st05_St05_step_dash_to_point_face_player.c; ft_hook_Actor_probe_target_direction)
+                        "Actor_probe_target_direction",
                         # st1a Stg_enemy_shot_fly_aimed's test: the actor record's hit probe (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c; ft_hook_func_80049C24)
                         "func_80049C24",
                         # cone probe of st19 St19_step_aim_release_child

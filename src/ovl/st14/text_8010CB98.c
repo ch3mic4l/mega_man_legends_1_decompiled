@@ -630,10 +630,10 @@ void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
 #endif
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
 /* Returns r. pl->fC4 = the StgPos at player +0x3A8 and the StgPos at record +0xC4 = f180[0];
- * sp20 = {probe_range, 9, 4} (s16); r = func_80030418(rec, player work, sp20, sp10). When mask 0x2 of r
+ * sp20 = {probe_range, 9, 4} (s16); r = Actor_probe_target_direction(rec, player work, sp20, sp10). When mask 0x2 of r
  * is clear: f56 = f56 - turn_step if mask 0x1 of r is set, else f56 + turn_step, then & 0xFFF. When mask
  * 0x2 is set, f56 is left alone. */
 s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_step) {
@@ -647,7 +647,7 @@ s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_st
     probe_args[1] = 9;
     probe_args[0] = probe_range;
     probe_args[2] = 4;
-    r = func_80030418((u8 *)rec, D_800B51B0, probe_args, probe_result);
+    r = Actor_probe_target_direction((u8 *)rec, D_800B51B0, probe_args, probe_result);
     if (!(r & 2)) {
         if (r & 1) {
             rec->f56 = rec->f56 - turn_step;

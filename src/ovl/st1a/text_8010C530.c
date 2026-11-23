@@ -554,9 +554,9 @@ s32 func_8010D468(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at +0x180 of rec to +0xC4 and the player's pos to the player's fC4, builds
- * the three halfwords {2, 9, 4} and calls func_80030418(rec, player, those, buffer); returns 0
+ * the three halfwords {2, 9, 4} and calls Actor_probe_target_direction(rec, player, those, buffer); returns 0
  * when its result has mask 0x10 set, else 1. */
 s32 func_8010D4B4(StgRec *obj) {
     s32 result_words[4];
@@ -567,7 +567,7 @@ s32 func_8010D4B4(StgRec *obj) {
     test_params[0] = 2;
     test_params[1] = 9;
     test_params[2] = 4;
-    if (func_80030418((u8 *)obj, D_800B51B0, test_params, result_words) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)obj, D_800B51B0, test_params, result_words) & 0x10) {
         return 0;
     }
     return 1;
