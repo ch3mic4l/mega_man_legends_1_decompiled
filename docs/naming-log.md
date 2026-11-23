@@ -8979,3 +8979,135 @@ entries. The lane report records the proposal and claim holds and the shared fam
 - Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
   master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
   rename was reverted.
+
+## m7-stgsingle23 r1
+
+- Naming pass on one-copy (single) stage-overlay functions still called `func_`, st00-st0f except st05 (decomp's), from BASE
+  da786fcd2b. **Proposals only, no code change:** ruling 21 (user 2026-11-22, narrow scope) renames only in files no other lane
+  has ever claimed, and every `src/ovl/st00`..`st0f` C file is covered by other lanes' claim rows (the broad `src/ovl/` rows of
+  lane3 m7-card-t9*, m7-families1-5, lane4 m7-lane4a-d, lane6 m7-lane6big1, swfix m7-swfix*, match m7-headers1/2, plus per-file rows).
+  Only the `config/symbols.us.stNN.txt` files are unclaimed, and a rename cannot touch only them.
+- Candidates: plain-C (MATCHING or FAKEMATCH) functions named `func_` with no `docs/naming.md` row, in no `tools/families.py`
+  family (835 functions, 112,760 B). Taken largest first per overlay; 94 proposals (30,820 B), the rows in `docs/naming.md` beside
+  the m7-stgsingle21fix proposals. Every name comes from the body, its callers or table slot and its callees (behaviour rows).
+
+| Overlay | Proposals | Bytes |
+| --- | ---: | ---: |
+| st00 | 12 | 4,064 |
+| st01 | 1 | 516 |
+| st02 | 4 | 980 |
+| st03 | 6 | 1,984 |
+| st04 | 5 | 2,616 |
+| st06 | 22 | 5,496 |
+| st08 | 1 | 464 |
+| st09 | 8 | 3,744 |
+| st0a | 16 | 4,296 |
+| st0b | 19 | 6,660 |
+| **Total** | **94** | **30,820** |
+
+- Looked at and not proposed (meaning unread, already proposed, a name clash, or a family):
+  - st00 0x801053B8 (904 B): already proposed (naming-log, m7-userpath60: `Stg_slot_approach_state`)
+  - st00 0x801062EC (416 B): meaning unread: generic actor-slot frame wrapper, actor not identified
+  - st03 0x8010D9A4 (324 B): meaning unread: actor init, sets fields only, actor not identified
+  - st03 0x8010C6A8 (320 B): meaning unread: actor init, sets fields only, actor not identified
+  - st03 0x8010D130 (312 B): meaning unread: actor init, sets fields only, actor not identified
+  - st00 0x80106584 (308 B): meaning unread: group-flag step of an unidentified actor slot
+  - st03 0x8010FE24 (296 B): meaning unread: run of an unidentified actor family (twin of 0x80111F98)
+  - st03 0x8010FF4C (288 B): meaning unread: init twin of Stg_route_actor_init, actor not identified
+  - st03 0x80111F98 (256 B): meaning unread: run of an unidentified actor family, table D_80117414
+  - st03 0x80112098 (248 B): meaning unread: init twin of Stg_route_actor_init, actor not identified
+  - st00 0x8010E500 (248 B): meaning unread: owner and camera words unknown (its comment says so)
+  - st00 0x8010648C (248 B): meaning unread: actor-slot init, actor not identified
+  - st00 0x8010673C (196 B): meaning unread: two-phase action, fields +0x34C/+0x384 opaque
+  - st03 0x8011006C (188 B): meaning unread: state step of unidentified actor (D_801171F0 table)
+  - st00 0x80101364 (184 B): meaning unread: timed title cue, record roles opaque
+  - st06 0x801180F8 (644 B): meaning unread: five-state firing machine of the +0x440-tail record, purpose open
+  - st06 0x80107B94 (540 B): meaning unread: scene sequence with no located table slot or caller
+  - st06 0x80111264 (520 B): meaning unread: turn/chase state with timed spawns, actor identity open
+  - st06 0x8010F154 (520 B): meaning unread: generic per-frame update through D_80125204, actor unknown
+  - st06 0x8011ADD0 (512 B): already proposed (St06_step_texture_u_scroll)
+  - st06 0x80119514 (468 B): already proposed (St06_init_city_hall_linked_slots)
+  - st06 0x8010246C (464 B): meaning unread: scene setup sequence with many unnamed calls
+  - st06 0x80110F18 (448 B): already proposed (St06_step_actor_effect_burst)
+  - st06 0x8010374C (440 B): meaning unread: CD-load scene sequence, scene content unknown
+  - st06 0x801081B0 (408 B): meaning unread: scene sequence of unnamed helpers and CD requests
+  - st06 0x8011201C (396 B): meaning unread: generic per-frame step, object kind not shown
+  - st06 0x801110D8 (376 B): already proposed (St06_step_actor_timed_visibility)
+  - st06 0x80101DAC (368 B): already proposed (St06_step_stage_flag_607_turn)
+  - st06 0x801144DC (364 B): meaning unread: two-phase animation-row handler, purpose open
+  - st06 0x8011B00C (344 B): already proposed (St06_init_city_hall_map_slots)
+  - st06 0x80110BA4 (344 B): already proposed (St06_step_actor_with_variant_dispatch)
+  - st06 0x80114648 (336 B): already proposed (St06_step_timed_animation_row)
+  - st06 0x80102B3C (288 B): already proposed (St06_step_load_variant_scene_script)
+  - st06 0x80113784 (284 B): meaning unread: generic actor init, only constants differ from siblings
+  - st06 0x80112C9C (284 B): meaning unread: generic actor init, only constants differ from siblings
+  - st06 0x80113A1C (280 B): meaning unread: generic actor init twin, no distinguishing behaviour
+  - st06 0x8010DAE0 (276 B): meaning unread: generic actor init, no distinguishing behaviour
+  - st06 0x80116C20 (264 B): meaning unread: generic per-frame dispatch through D_8012587C
+  - st06 0x80110E20 (248 B): meaning unread: mode dispatcher with unnamed movement helpers
+  - st06 0x8011193C (244 B): meaning unread: vertical move until ground test, direction of f46 unproven
+  - st06 0x8011611C (240 B): meaning unread: D_800C4C58-timed cue table calls, scene unknown
+  - st06 0x80106AAC (236 B): meaning unread: slot scan plus flags 0x318-0x31A, purpose open
+  - st06 0x80103998 (236 B): meaning unread: CD request and setup step, scene unknown
+  - st06 0x801196E8 (232 B): meaning unread: re-placement over a second table, twin of a proposed init; needs owner
+  - st06 0x80114798 (232 B): meaning unread: generic two-phase animation handler
+  - st06 0x8011680C (212 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x8011569C (200 B): meaning unread: carries the D_800C4C70 record, relation unknown
+  - st06 0x80114CFC (200 B): meaning unread: animation countdown step, purpose open
+  - st06 0x801129A4 (188 B): meaning unread: talker set-up, only heading constant distinguishes it
+  - st06 0x8010D7E8 (188 B): meaning unread: talker set-up shared by two state machines
+  - st06 0x801067CC (176 B): already proposed (kept row in naming-log)
+  - st06 0x80116D28 (172 B): meaning unread: generic init step of D_8012587C
+  - st06 0x80116994 (172 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x80116760 (172 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x80116570 (172 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x8010F490 (172 B): meaning unread: generic mode dispatcher through D_80125218
+  - st06 0x80113B34 (168 B): meaning unread: turn then func_80063BC8 request, request meaning open
+  - st06 0x80115524 (164 B): meaning unread: generic init with motion constants
+  - st06 0x80103C34 (164 B): meaning unread: table copy into D_800BBA90 entries, purpose open
+  - st06 0x80102EB8 (164 B): meaning unread: generic script step through fA4 word 1
+  - st06 0x80115FA8 (160 B): meaning unread: init of a +0x4E0 cue actor, purpose open
+  - st06 0x8011B444 (156 B): meaning unread: minimum of func_80037C14 cell values, callee meaning open
+  - st0b 0x8010552C (612 B): meaning unread: alternating anim, effect nibble and facing-window state machine
+  - st04 0x80101C1C (548 B): meaning unread: player placement plus camera script, idle loop purpose open
+  - st0b 0x80101270 (528 B): meaning unread: one phase of a scene script, CD and camera, purpose open
+  - st0b 0x8010D288 (524 B): meaning unread: generic flag-driven mode/sub-state stepper of D_8011B43C
+  - st04 0x80102FA0 (468 B): meaning unread: pace-and-turn step with front-box check, actor role open
+  - st0b 0x80102270 (448 B): meaning unread: one phase of a scene script, CD and camera, purpose open
+  - st0b 0x8010DC28 (432 B): meaning unread: chase-record step with flag masks, role open
+  - st07 0x80104B34 (416 B): already proposed
+  - st0b 0x8010D558 (340 B): meaning unread: flag ramps of f54 and a sound threshold, role open
+  - st0b 0x80114B44 (336 B): meaning unread: matrix scale/rotation effect step, effect role open
+  - st04 0x8010849C (336 B): meaning unread: init of a scaled rotated object, kind unknown
+  - st04 0x80104CB8 (336 B): meaning unread: generic per-frame dispatcher of D_8010C980, kind unknown
+  - st07 0x80100598 (320 B): already proposed
+  - st0b 0x80105404 (296 B): meaning unread: flag/sound state step with facing window, role open
+  - st07 0x80102EA8 (292 B): already proposed
+  - st07 0x80102D84 (292 B): already proposed
+  - st0b 0x80114C94 (280 B): meaning unread: matrix scale/rotation effect step, effect role open
+  - st0b 0x8010CD90 (272 B): meaning unread: generic per-frame dispatcher of D_8011B438, kind unknown
+  - st04 0x80104BA8 (272 B): meaning unread: init of an object of unknown kind (twin of st05 func_8010FE4C)
+  - st0b 0x80117830 (264 B): meaning unread: sets Game_work mode 10, whose meaning is not documented
+  - st0b 0x8010CC94 (252 B): meaning unread: init of an object of unknown kind (its comment says so)
+  - st0b 0x80100E8C (248 B): meaning unread: mixed scene step: hides records, stage request, spawns entries
+  - st0b 0x80116228 (220 B): meaning unread: effect ageing handler, no behaviour comment to build on
+  - st07 0x801012A0 (204 B): already proposed
+  - st07 0x80103460 (188 B): already proposed
+  - st0b 0x80116170 (184 B): meaning unread: effect start handler, no behaviour comment to build on
+  - st04 0x801083E4 (184 B): meaning unread: generic dispatcher of D_8010CBB0 plus near-table entry
+  - st04 0x801053BC (184 B): meaning unread: returns an item-or-message code by scene flags, use open
+  - st07 0x80103EDC (180 B): already proposed
+  - st0b 0x8010403C (172 B): name clash: animation 3 script cues already names 0x80103240
+  - st0b 0x801037AC (172 B): name clash: animation 9 also started by 0x80102B30 with another row helper
+  - st0b 0x80102B30 (172 B): name clash: animation 9 also started by 0x801037AC with another row helper
+  - st0b 0x80102430 (172 B): meaning unread: scene script phase dispatcher through fA4, purpose open
+  - st0b 0x8010E5F0 (168 B): meaning unread: anim 0 with f0D toggled by scene bytes, role open
+  - st09 0x80109260 (904 B): meaning unread: table state machine at 0x8011DFA0, moves, purpose opaque
+  - st09 0x80105658 (536 B): meaning unread: generic stage-object step, kind not shown
+  - st0a 0x8010DAA8 (352 B): meaning unread: woods boss row 5 sound/flash chain, purpose opaque
+  - st0a 0x8010E9C8 (376 B): meaning unread: model-entry side tweaks, what the side is unknown
+  - st0a 0x8010E95C (108 B): meaning unread: returns 4 or 3 from counters, meaning open
+  - st0a 0x8010F0F4 (252 B): meaning unread: its comment says the handlers' common job is unknown
+  - st03 0x8010D268: dropped at review: the drafted name only spelled its table address (D_80117110)
+  - st00 0x80117640: dropped at review: the drafted name only spelled its row-table address (D_8011CDCC)
+  - st06 0x8010214C: left to lane6: the 0.975 spawn-list template with copies in st03, st04 and st05 (m7-stgsingle18 r1)
