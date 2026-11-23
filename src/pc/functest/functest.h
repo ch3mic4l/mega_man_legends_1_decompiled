@@ -78,7 +78,7 @@ void functest_st16_Stg_init_flight_model_A(void);
 void functest_st16_Stg_step_reverse_facing_flight_actor(void);
 void functest_st16_Stg_step_vertex_A_actor(void);
 void functest_st16_Stg_step_vertex_B_actor(void);
-void functest_st16_func_801006A8(void);
+void functest_st16_Stg_step_first_flight_scene_transition(void);
 void functest_st07_func_80100ED0(void);
 void functest_st07_func_80101810(void);
 void functest_st07_Stg_step_expanding_effect(void);

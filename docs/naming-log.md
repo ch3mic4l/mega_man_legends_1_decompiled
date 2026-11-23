@@ -9472,3 +9472,5 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st15 0x80100264` | `St15_start_scene_4A` | func | m7-stgsingle19 r1 (docs/naming.md:6927) |
 | `st15 0x80100534` | `St15_cue_first_actor_phase_4` | func | m7-stgsingle19 r1 (docs/naming.md:6928) |
 | `st15 0x801007B8` | `St15_cue_second_actor_phase_2` | func | m7-stgsingle19 r1 (docs/naming.md:6929) |
+| `st16 0x801006A8` | `Stg_step_first_flight_scene_transition` | func | m7-stgsingle3 r1 (docs/naming.md:4772) |
+| `st16 0x801005E4` | `St16_start_camera_script_and_spawn_3_records` | func | m7-stgsingle26 r1 (docs/naming.md:7288) |

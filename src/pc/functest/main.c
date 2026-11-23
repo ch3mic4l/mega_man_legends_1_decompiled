@@ -168,7 +168,7 @@ static const struct {
     {"st16_Stg_step_reverse_facing_flight_actor", functest_st16_Stg_step_reverse_facing_flight_actor},
     {"st16_Stg_step_vertex_A_actor", functest_st16_Stg_step_vertex_A_actor},
     {"st16_Stg_step_vertex_B_actor", functest_st16_Stg_step_vertex_B_actor},
-    {"st16_func_801006A8", functest_st16_func_801006A8},
+    {"st16_Stg_step_first_flight_scene_transition", functest_st16_Stg_step_first_flight_scene_transition},
     {"st07_func_80100ED0", functest_st07_func_80100ED0},
     {"st07_func_80101810", functest_st07_func_80101810},
     {"st07_Stg_step_expanding_effect", functest_st07_Stg_step_expanding_effect},
