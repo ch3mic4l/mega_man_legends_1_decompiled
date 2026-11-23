@@ -1641,22 +1641,20 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the kind-0x37 foe (slot 7 of D_8011E00C; `Stg_actor_variant_step` sets f09 = 7 when the hit points f6E <= 0 after a hit): takes a pool
- * record (func_80031618) for a kind-0x80 effect (flag 5, f3 = 0x40) at the point f180[0] and calls func_80047148 there, then sets f08 = 2
- * (slot 2 of D_8011DFFC, the release) and clears f00 bit 1. */
-void Stg_actor_defeat_release(StgRec *rec) {
-    StgFx *effect;
+/* The same function as st0e's func_801048F8 (identical asm: tools/families.py). */
+void func_8010D0C0(StgRec *r) {
+    StgFx *fx;
 
-    effect = (StgFx *)func_80031618();
-    if (effect != NULL) {
-        ((ObjHdr *)effect)->flag = 5;
-        ((ObjHdr *)effect)->kind = 0x80;
-        effect->f3 = 0x40;
-        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
-        func_80047148(rec, &rec->f180[0]);
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        ((ObjHdr *)fx)->flag = 5;
+        ((ObjHdr *)fx)->kind = 0x80;
+        fx->f3 = 0x40;
+        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->f180[0];
+        func_80047148(r, &r->f180[0]);
     }
-    rec->f08 = 2;
-    rec->f00 &= 0xFD;
+    r->f08 = 2;
+    r->f00 &= 0xFD;
 }
 
 extern u32 D_8011E088[];
