@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -2313,7 +2313,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
 void func_8003187C(u8 *arg0);
 
 /* Calls func_8003187C(rec), then func_80031824 on the record whose address is the word at +0x450. */
-void func_801053B0(StgRec *rec) {
+void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
     func_8003187C((u8 *)rec);
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
@@ -2365,14 +2365,14 @@ void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
     }
 }
 
-void func_80106C90(StgRec *);
+void St0b_spawn_burst_near_player(StgRec *);
 
 /* Switch on state. State 0 increments state, sets mask 0x600 of f380 and falls into state 1, which sets fAC from the
  * masks 0xC/4 of f380 (both set: byte 0x38F + 1, and that byte is toggled by 1; mask 4: 1; else 2)
  * and increments state again (state 0 thus ends at 2). State 2: when the high nibble of fA6 is nonzero, fills an
  * effect from
  * func_80031618 (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
- * 8-byte entry that nibble selects, when non-NULL), calls func_80106C90, increments state and
+ * 8-byte entry that nibble selects, when non-NULL), calls St0b_spawn_burst_near_player, increments state and
  * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if func_80031EF0 (pos,
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
@@ -2416,7 +2416,7 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
                 fx->f1E = *(u16 *)(src + 0x182); /* PS1-layout */
                 fx->f20 = *(u16 *)(src + 0x184); /* PS1-layout */
             }
-            func_80106C90(rec);
+            St0b_spawn_burst_near_player(rec);
             rec->state++;
             func_800341BC((u8 *)&pl->pos, 0x60, 0, 0x8000, rec->f01, (u8 *)rec + 0x464 /* PS1-layout: the record view at +0x464 */, PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] /* PS1-layout: byte 0xE of the descriptor */ | 0x04000000, 0, 0x80);
         }
@@ -2618,7 +2618,7 @@ store_speed1:
                 tail->f384 = D_8011ABA4[0].count;
             }
         } else if ((s16)tail->f384 == 2) {
-            if (tail->f386 == 0) func_80106C90((StgRec *)actor);
+            if (tail->f386 == 0) St0b_spawn_burst_near_player((StgRec *)actor);
             tail->f386 = (tail->f386 + 1) & 0x3F;
             tail->f380 |= 0x400;
         }
@@ -3157,7 +3157,7 @@ void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
  * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
-void func_80106C90(StgRec *rec) {
+void St0b_spawn_burst_near_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *pos = (StgPos *)((u8 *)rec + 0x3C8); /* PS1-layout */
     StgFx *fx;
@@ -3254,9 +3254,9 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
-/* One call: func_801053B0(rec). */
+/* One call: St0b_free_multi_part_actor_and_child(rec). */
 void func_801070B0(void *rec) {
-    func_801053B0(rec);
+    St0b_free_multi_part_actor_and_child(rec);
 }
 
 extern u32 D_8011ABEC[];
