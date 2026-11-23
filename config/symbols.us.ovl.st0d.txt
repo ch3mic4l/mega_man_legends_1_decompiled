@@ -155,3 +155,5 @@ St0d_spawn_area_list_and_boat_shop_mode_0_once_b = 0x801004D8; // type:func
 St0d_step_model_row_script_7E = 0x80103CB8; // type:func
 St0d_cue_place_pair_and_set_entry = 0x80101118; // type:func
 St0d_cue_place_boat_shop_actor = 0x801011CC; // type:func
+St0d_step_boat_repair_scene_start = 0x80100DF0; // type:func
+St0d_load_boat_shop_stage_request = 0x80101E04; // type:func

@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -106,7 +106,7 @@ void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
@@ -5513,7 +5513,7 @@ void func_80114B24(StgRec *rec) {
  * - 2: 0 gives the halfwords at +0x28 and +0x18 = 0x300 and at +0x20 = scale * 0xC + rsin(ang) /
  * 32; 1 gives 0x200 there and +0x20 = scale * 0x10 + rcos(ang) / 16; 2 gives 0x300 at +0x28 and
  * +0x18. Then RotMatrixY(f09 << 7, matrix at +0x18). */
-void func_80114B44(StgRec *rec) {
+void St0b_step_timed_matrix_spin(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s32 old;
     u8 cnt; /* byte counter: a wider local changes 7 lines and shrinks the function from 336 to 332 bytes */
@@ -5524,7 +5524,7 @@ void func_80114B44(StgRec *rec) {
     old = fx->f0A;
     /* the matrix at 0x18 is cleared to the identity with word stores (the original does; halfword stores change the code) */
     *(u32 *)((u8 *)fx + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(fx->f20, fx->f22, fx->f23, 0x1000, 0, 0);
     *(u32 *)((u8 *)fx + 0x28) = 0x1000; /* PS1-layout */
     STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
     STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);

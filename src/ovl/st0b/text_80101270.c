@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -111,12 +111,12 @@ void func_8001E6C0(s32, s32, s32);
 void func_8001F1DC(void);
 void func_80017C30(u32);
 void Cd_enqueue_4_id(u32);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 s32 func_80042238(u8 *);
 
 /* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0,
  * 0), sets state to 0x80, clears the word at +0x0C, points D_800BC7F0 and fA4 at D_80119DDC and
- * D_8011A238, calls func_80101E2C(4) and Cd_enqueue_6(0x7F). Case 1 waits for
+ * D_8011A238, calls St0b_load_lake_stage_request(4) and Cd_enqueue_6(0x7F). Case 1 waits for
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
  * of its f00 and sets mask 0x10 of fBD. Case 2 increments the player f09. Case 3 waits for
  * Cd_is_busy() to be 0, calls func_8001EAE8 on three entries of D_80119D14 (+0, +0x14, +0x28) and
@@ -134,10 +134,10 @@ void func_80101270(StgRec *r) {
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
         r->state = 0x80;
-        *(u32 *)((u8 *)r + 0x0C) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80119DDC);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A238); /* PS1-layout */
-        func_80101E2C(4);
+        St0b_load_lake_stage_request(4);
         Cd_enqueue_6(0x7F);
         r->f05++;
         break;
@@ -392,7 +392,7 @@ extern u8 D_80119D50[];
 
 /* When f10 is 0 it calls func_8003187C on the records at f24 and f28, func_80031824 on the record
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
- * func_80101E2C(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
+ * St0b_load_lake_stage_request(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
  * Stg_spawn_lake_scene_effects(record). */
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -401,7 +401,7 @@ void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
         func_8001EAE8(D_80119D50);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 2;
-        func_80101E2C(5);
+        St0b_load_lake_stage_request(5);
     }
     if (((StgRec *)h)->f10 == 0x46) {
         func_80017C30(0xE);
@@ -463,7 +463,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
             func_80031824(PS1_P(u8, *(u32 *)&r->f38.z)); /* PS1-layout */
             func_800318D8(PS1_P(u8, *(u32 *)&r->f38.x)); /* PS1-layout */
             func_8001EAE8(D_80119D14);
-            func_80101E2C(1);
+            St0b_load_lake_stage_request(1);
         }
         break;
     }
@@ -498,7 +498,7 @@ void St0b_cue_increment_actor_f0D(StgHdlRec *h) {
 }
 
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C +
- * 0x28, D_80119D3C and D_80119D3C + 0x8C, then func_80101E2C(5). */
+ * 0x28, D_80119D3C and D_80119D3C + 0x8C, then St0b_load_lake_stage_request(5). */
 void St0b_step_cue_swap_actors(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
@@ -506,14 +506,14 @@ void St0b_step_cue_swap_actors(StgHdlRec *h) {
         func_8001EAE8(D_80119D3C + 0x28);
         func_8001EAE8(D_80119D3C);
         func_8001EAE8(D_80119D3C + 0x8C);
-        func_80101E2C(5);
+        St0b_load_lake_stage_request(5);
     }
 }
 
 
 /* When f10 is 0, calls func_80031824 on the record at the word at +0x3C, func_800318D8 on the
  * record at +0x38, func_80031824 on the f24 record, func_8001EAE8 on D_80119D14 and D_80119D14 +
- * 0x14, then func_80101E2C(1). */
+ * 0x14, then St0b_load_lake_stage_request(1). */
 void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
@@ -521,7 +521,7 @@ void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h) {
         func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
         func_8001EAE8(D_80119D14);
         func_8001EAE8(D_80119D14 + 0x14);
-        func_80101E2C(1);
+        St0b_load_lake_stage_request(1);
     }
 }
 
@@ -543,7 +543,7 @@ void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h) {
 
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C
  * and D_80119D3C + 0x8C and on five entries starting at D_80119D3C + 0x28 in steps of 0x14, then
- * func_80101E2C(5). */
+ * St0b_load_lake_stage_request(5). */
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     s32 i;
@@ -563,7 +563,7 @@ void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h) {
             i++;
             p += 0x14;
         } while (i < 5);
-        func_80101E2C(5);
+        St0b_load_lake_stage_request(5);
     }
 }
 
@@ -579,7 +579,7 @@ extern u8 D_800C3571;
 /* Fills the stage request (Stg_req at D_800C3558) for a return to Lake Jyun: mode -1 (as St19_load_stage_request writes
  * it), stage 0xB, the given entry, zero destination, angle and b15, and branch bytes b18/b19 = 0xFF. The lake scene
  * callbacks in this file pass entries 1, 4 and 5. */
-void func_80101E2C(s8 entry) {
+void St0b_load_lake_stage_request(s8 entry) {
     D_800C356E = 0xB;
     D_800C356C = -1;
     D_800C356F = entry;
@@ -714,7 +714,7 @@ extern u8 D_8011A410[];
  * func_80017C30(2), func_8001EC0C and func_8001F070, increments f05 and runs on into case 3. Case
  * 3 calls func_8001EC0C and func_8001F070 and, when D_80098A72 is 0, points D_800BC7F0 and fA4 at
  * D_8011A30C and D_8011A394, clears f05, f06 and f07 and increments f04. */
-void func_80102270(StgRec *r) {
+void St0b_step_entry_scene_table_switch(StgRec *r) {
     PL_WORK *pl;
     u8 *obj;
 
@@ -738,7 +738,7 @@ void func_80102270(StgRec *r) {
         break;
     case 2:
         func_8001E6C0(0, 0, 0);
-        *(u32 *)((u8 *)r + 0x0C) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011A3C4);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A410); /* PS1-layout */
         func_80017C30(2);
@@ -2313,7 +2313,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
 void func_8003187C(u8 *arg0);
 
 /* Calls func_8003187C(rec), then func_80031824 on the record whose address is the word at +0x450. */
-void func_801053B0(StgRec *rec) {
+void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
     func_8003187C((u8 *)rec);
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
@@ -3254,9 +3254,9 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
-/* One call: func_801053B0(rec). */
+/* One call: St0b_free_multi_part_actor_and_child(rec). */
 void func_801070B0(void *rec) {
-    func_801053B0(rec);
+    St0b_free_multi_part_actor_and_child(rec);
 }
 
 extern u32 D_8011ABEC[];
