@@ -566,12 +566,27 @@ def reviewed_prefix_ok(prefix):
     return words_ok(header_words(prefix), REVIEWED_WORDS)
 
 
+# m7-harden7fix r1 (harden7 review P2 #1): a later clause that only casts the range (`; comparison only.`, `. Used only for
+# comparison.`) is attached to it: these filler words and REVIEWED_OTHER are all such a clause holds.
+CAST_FILLER = {"only", "solely", "just", "as", "for", "a", "an", "the", "this", "it", "is", "was", "range", "tip", "used", "kept",
+               "read", "serves", "here", "known", "good", "known-good", "purposes", "purpose", "use", "reference"}
+
+
+def casting_clause(clause):
+    """True when CLAUSE holds a REVIEWED_OTHER word and nothing but CAST_FILLER words besides (`comparison only`)."""
+    words = [w.lower() for w in re.findall(r"[^\s,:*`()]+", clause)]
+    return bool(words) and any(REVIEWED_OTHER.fullmatch(w) for w in words) and all(
+        w in CAST_FILLER or REVIEWED_OTHER.fullmatch(w) for w in words)
+
+
 def reviewed_suffix_ok(suffix):
-    """True unless the first sentence after a header's range casts it as another range (REVIEWED_OTHER): later sentences
-    are free (`... in /path. BASE is the Step 0 merge`); `only as the known-good comparison` or a backticked
-    `known-good comparison` label gives no revision (m7-harden7 r1, harden6 review P2 #1)."""
-    first = re.split(r"[.;!?](?:\s|$)", header_words(suffix.lstrip("`*")), maxsplit=1)[0]
-    return not REVIEWED_OTHER.search(first)
+    """True unless the first sentence after a header's range casts it as another range (REVIEWED_OTHER), or a later clause of
+    the line does nothing else (`; comparison only.`: m7-harden7fix r1, harden7 review P2 #1). Later sentences that say more
+    are free (`... in /path. BASE is the Step 0 merge, compared with master`; `; baseline T9p findings are excluded`);
+    `only as the known-good comparison` or a backticked `known-good comparison` label gives no revision (m7-harden7 r1,
+    harden6 review P2 #1)."""
+    clauses = re.split(r"[.;!?](?:\s|$)", header_words(suffix.lstrip("`*")))
+    return not REVIEWED_OTHER.search(clauses[0]) and not any(casting_clause(c) for c in clauses[1:])
 
 
 def reviewed_tip(review):

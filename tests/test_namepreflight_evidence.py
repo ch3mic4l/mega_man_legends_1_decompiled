@@ -1545,6 +1545,12 @@ def test_harden6_reviewed_header_forms(line, ok):
     ("Reviewed `/home/x/MML1-decomp` at `{b}`, exactly `{a}..{b}`.", True),
     ("Range: `{a}..{b}` in `~/MML1-lane3` (HEAD = tip).", True),
     ("Reviewed `{a}..{b}` on the clean, stationary `lane3` checkout. Findings follow.", True),
+    # m7-harden7fix r1 (harden7 review P2 #1): a later clause that only casts the range; controls that say more
+    ("Reviewed `{a}..{b}` on master; comparison only.", False),
+    ("Reviewed `{a}..{b}` on master; for comparison.", False),
+    ("Reviewed `{a}..{b}` on master. Used only for comparison.", False),
+    ("Reviewed `{a}..{b}` in `/home/x/MML1-review-t9q`; baseline T9p findings are excluded.", True),
+    ("Reviewed `{a}..{b}` in `MML1-swfix`. Compared the task's first-parent commits and the delta.", True),
 ])
 def test_harden7_comparison_label_or_qualifier_gives_no_revision(line, ok):
     """harden6 review P2 #1: a backticked comparison label before the range, or a comparison qualifier in the first sentence
@@ -1557,6 +1563,8 @@ def test_harden7_comparison_label_or_qualifier_gives_no_revision(line, ok):
 @pytest.mark.parametrize("header", [
     "Reviewed `known-good comparison` `{a}..{b}`",
     "Reviewed `{a}..{b}` only as the known-good comparison.",
+    "Reviewed `{a}..{b}` on master; comparison only.",
+    "Reviewed `{a}..{b}` on master. Used only for comparison.",
 ])
 def test_harden7_comparison_tip_on_master_does_not_close_a_changes_review(tmp_path, capsys, servbot, header):
     """harden6 review P2 #1 probes: the only master revision is the comparison's tip; the CHANGES review is not closed by it:
