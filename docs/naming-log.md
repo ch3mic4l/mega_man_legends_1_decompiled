@@ -10195,3 +10195,28 @@ Fix round of m7-stgapply8 r1 (review m7-stgapply8-r1, CHANGES REQUESTED; ruling 
 - Register: `docs/naming.md` rows for the nine applied census names (every copy), the two proposals above, four stale stgpair9
   `(proposed)` rows reconciled, the obsolete "rename waits" text dropped from `Stg_fx_spark_init` (edd1aeee4f). The duplicate applied
   `Stg_entry_setup_with_ten_spawns` row removed from this log; its proposal row keeps the devicelint reason (5a4b248b11).
+
+## m7-stgapply10 r1
+
+Ruling 23 (live claims only). Reviewed 2- and 3-copy stage family proposals applied as renames, every copy of a family in one
+commit, each with `make check` byte-identical and `tools/branchclash.py` OK; every family passed the full-extent masked-hash guard
+(its members and no other function). Eight families stand (19 functions, 3,576 B in all, 1,548 B one copy each):
+- `Stg_title_controller_run` (st0e 0x80100B38, st14 0x8010E03C; 116 B; FAKEMATCH family, `tools/fakematch.py` proof clean);
+- `Stg_run_area_scene_handler` (st05 0x80106C08, st1b 0x80100A6C; 196 B);
+- `Stg_spawn_list_by_index` (st03 0x80103AB0, st04 0x80101E68, st05 0x80105C18; 240 B);
+- `Stg_actor_enter_phase1_clip_0F` (st13 0x80101B84, st1a 0x80117758; 84 B; the callers' outer `(u16)` cast dropped, formlint PLAIN MATCHES);
+- `Stg_eighth_scale_actor_frame_update` (st05 0x801228EC, st0e 0x801057F8; 432 B);
+- `Stg_texture_update` (st02 0x801066E4, st17 0x80114D38, st1e 0x80103D3C; 92 B; the "node pair" reading settled from the code:
+  `docs/naming.md`);
+- `Stg_step_actor_motion_snapshot` (st06 0x8010C408, st07 0x80102B28; 240 B);
+- `Stg_run_scene_script` (st06 0x80103904, st0b 0x80100A64, st17 0x80116D94; 148 B; the `(u8)` f04 cast dropped, formlint PLAIN MATCHES).
+
+Not applied:
+- `Stg_actor_hit_hop_launch` (st09 0x8010E248, st14 0x8010C39C, st1a 0x8010E470) was renamed and then reverted: the rename surfaced the
+  st09/st1a copies' inherited FAKEMATCH body-history finding (promotion d5b87519ae), and the brief keeps such a family a proposal.
+- `St14_start_scene_25` (st14 0x80100784) and st0e 0x801005A0: devicelint D16 in the st0e copy at BASE, and their masked hashes
+  differ (not one family).
+- `Stg_entry_setup_with_ten_spawns` and `Stg_release_spawned_actor_slot`: devicelint D15/D16 inherited at BASE.
+- `Stg_actor_hop_wall_stop`: out by the brief (lane4's open `wraps.c` edit).
+- Conflicting proposals (the st02/st17/st1e tile/scroll versus node-pair handler names; `Stg_fx6_spawn` versus `StgFx_spawn_attached`),
+  kept or retained rows, and Boat Shop `D_800C356C` (not yet honest), as in m7-stgapply8 r1.
