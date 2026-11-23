@@ -256,8 +256,8 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Walks the StgSpawnEnt list whose address is at hdr+8 (hdr is the record's word at +0x18) until id == -1. For
- * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 func_80031498,
- * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
+ * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 Pool_take_class20_actor, 0x40 Pool_take_class40_actor,
+ * 0x60 Pool_take_class60_actor, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
  * Slot 2 of the watch record's state table D_80110538 (indexed by f08; slot 1 Stg_watch_update). */
@@ -274,7 +274,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -287,7 +287,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x40: {
-                    u8 *o = func_80031498();
+                    u8 *o = Pool_take_class40_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -300,7 +300,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -1817,7 +1817,7 @@ call_last:
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / Pool_take_class60_actor), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1848,7 +1848,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
             if (Sce_flag_test(0x60C) != 0) {
                 func_8001DCD0(0x60C);
             }
-            obj = (StgRowObj *)func_80031418();
+            obj = (StgRowObj *)Pool_take_class20_actor();
             if (obj != NULL) {
                 obj->f00 = row->f00;
                 obj->f02 = row->f02;
@@ -1882,7 +1882,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                 if (skip != 0) {
                     continue;
                 }
-                obj = (StgRowObj *)func_80031518();
+                obj = (StgRowObj *)Pool_take_class60_actor();
 
                 if (obj != NULL) {
                     obj->f00 = row->f00;
@@ -1928,7 +1928,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_row_spawn_walk);
 #endif
 
 /* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
- * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from func_80031418 (the row's bytes,
+ * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
  * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
  * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
@@ -1940,7 +1940,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     if (row->f00 != -1) {
         do {
             if (row->kind == 0x20) {
-                actor = (StgRec *)func_80031418();
+                actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
                     actor->f00 = row->f00;
                     actor->f02 = row->f02;

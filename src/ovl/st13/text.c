@@ -757,11 +757,11 @@ void func_8010150C(StgRec *rec) {
 /* Does nothing (empty body). */
 void func_8010160C(StgRec *unused) {}
 
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 void func_80101704(StgRec *);
 void func_801017DC(StgRec *);
 
-/* Switch on state. Case 0: func_80101704. Case 1: o = func_80031518(); when non-NULL, its bytes 0, 2, 3 and 0xF =
+/* Switch on state. Case 0: func_80101704. Case 1: o = Pool_take_class60_actor(); when non-NULL, its bytes 0, 2, 3 and 0xF =
  * 1, 5, 0 and f01, its pos = the StgPos at rec + 0x188 and its fix x, y, z = pos x, y, z << 16; then (regardless
  * of o) func_8001A050(0x1BA, &pos) and state += 1. Case 2 and default: func_801017DC. */
 void Stg_actor_spark_attack_run(StgRec *rec) {
@@ -773,7 +773,7 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
         func_80101704(rec);
         return;
     case 1:
-        p = func_80031518();
+        p = Pool_take_class60_actor();
         if (p != NULL) {
             m = (StgMove *)p;
             p[0] = 1; /* PS1-layout */

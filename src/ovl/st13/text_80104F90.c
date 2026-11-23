@@ -362,13 +362,13 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-u8 *func_80031418(void);
-u8 *func_80031498(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 /* Walks the StgSpawnEnt list of the header at the word +0x18 until id == -1; for each entry whose
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
- * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
+ * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
  * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
@@ -385,7 +385,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = func_80031418();
+                    u8 *o = Pool_take_class20_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -398,7 +398,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x40: {
-                    u8 *o = func_80031498();
+                    u8 *o = Pool_take_class40_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -411,7 +411,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -1777,7 +1777,7 @@ void func_80107DDC(ObjHdr *h) {
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / Pool_take_class60_actor), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1808,7 +1808,7 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
             if (Sce_flag_test(0x60C) != 0) {
                 func_8001DCD0(0x60C);
             }
-            obj = (StgRowObj *)func_80031418();
+            obj = (StgRowObj *)Pool_take_class20_actor();
             if (obj != NULL) {
                 obj->f00 = row->f00;
                 obj->f02 = row->f02;
@@ -1842,7 +1842,7 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
                 if (skip != 0) {
                     continue;
                 }
-                obj = (StgRowObj *)func_80031518();
+                obj = (StgRowObj *)Pool_take_class60_actor();
 
                 if (obj != NULL) {
                     obj->f00 = row->f00;
@@ -1908,7 +1908,7 @@ typedef struct {
 PS1_LAYOUT(StgSpawnRow20, 0x14);
 
 /* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
- * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from func_80031418 (the row's bytes,
+ * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
  * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
  * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
@@ -1920,7 +1920,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     if (row->f00 != -1) {
         do {
             if (row->f01 == 0x20) {
-                actor = (StgRec *)func_80031418();
+                actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
                     actor->f00 = row->f00;
                     actor->f02 = row->f02;
@@ -4172,7 +4172,7 @@ void *Stg_turn_offset_by_heading(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
     return dst;
 }
 
-/* When func_80031518() returns a record: sets its bytes 0, 2 and 3 to 3, 6 and 0, calls
+/* When Pool_take_class60_actor() returns a record: sets its bytes 0, 2 and 3 to 3, 6 and 0, calls
  * func_8002FEA4(r, 0x6E, 0, 0), lowers pos.y by 0x3C, copies pos and pos << 16 into the new
  * record, sets its words +0x9C = 0x20, +0xA0 = 0x10 and halfword +0x64 = f56, restores r's pos and
  * fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos). Returns 1 when a record was taken,
@@ -4185,7 +4185,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *source_move;
     StgMove *new_move;
 
-    obj = func_80031518();
+    obj = Pool_take_class60_actor();
     if (obj != NULL) {
         new_move = (StgMove *)obj;
         source_move = (StgMove *)rec;
@@ -5858,7 +5858,7 @@ block_7:
     }
 }
 
-/* Only when fA7 < 0 and f350 == 0: func_80031518() gives a record; when it is non-NULL its bytes
+/* Only when fA7 < 0 and f350 == 0: Pool_take_class60_actor() gives a record; when it is non-NULL its bytes
  * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, func_8002FFC4(pos, fix, f56
  * & 0xFFF, 0x800, 0x140, 0) and the halfword at +0x64 = f56. Then, NULL or not: f350 = 0xF, fAC =
  * 4, f09 += 1. */
@@ -5867,7 +5867,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     StgMove *m;
 
     if ((rec->fA7 < 0) && (rec->f350 == 0)) {
-        obj = func_80031518();
+        obj = Pool_take_class60_actor();
         if (obj != NULL) {
             m = (StgMove *)obj;
             obj[0] = 1;

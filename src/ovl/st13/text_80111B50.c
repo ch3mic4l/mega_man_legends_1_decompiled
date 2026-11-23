@@ -515,7 +515,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             break;
         }
         if (grp->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
-            spawned = (StgRec *)func_80031518();
+            spawned = (StgRec *)Pool_take_class60_actor();
             if (spawned != 0) {
                 spawned->f00 = 1;
                 spawned->f02 = 6;

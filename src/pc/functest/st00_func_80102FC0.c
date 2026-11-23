@@ -7,7 +7,7 @@
  *   - the counter C is the group halfword +4 (record +0x32C), counted down in each block (lhu, -1, sh) and tested as a signed halfword;
  *   - state 0: +0xA = 1, +0xAC = 0x15, C = 0xD, the group +8 (+0x330) = 0 (stored in the delay slot of the call, so before it), func_8001A050(0xB1, record + 0x14), then block 1;
  *   - block 1: C - 1; >= 0: func_8002FEA4(record, -0x70, 0, 0) and the height block; else +0xA = 2 and C = (group +6 nonzero ? 0 : 0x10), then block 2;
- *   - block 2: C - 1; > 0 (bgtz) leaves; else +0xA = 3, +0xAC += 1, C = 0xB (stored in the delay slot of the call, before it), Stg_actor_spawn_shot(record), which asks func_80031518 for an actor (the double: none) and stores 0 to +0x374;
+ *   - block 2: C - 1; > 0 (bgtz) leaves; else +0xA = 3, +0xAC += 1, C = 0xB (stored in the delay slot of the call, before it), Stg_actor_spawn_shot(record), which asks Pool_take_class60_actor for an actor (the double: none) and stores 0 to +0x374;
  *   - block 3: C - 1; >= 0: func_8002FEA4(record, -(C) << 5, 0, 0) and the height block; else +0xA = 4, C = 6, then block 4;
  *   - block 4: C - 1; >= 0: func_8002FEA4(record, 0xE0, 0, 0) and the height block; else the byte at (the word at D_80098844)[byte +2] + (group +6) * 16 + 0xC is loaded (lbu,
  *     before the flag store), the group flags |= 1 and the group +0x34 = the byte;
@@ -15,7 +15,7 @@
  *     reloaded, lh) - (+0x2E); d >= 0x21 or d <= -0x21 (a signed compare with 0x21 on d, or on -d for a negative d) copies the 8 bytes at +0x2C to +0x14 and the 16 bytes at
  *     +0x34 to +0x1C.
  *
- * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C and, as the call inside the real Stg_actor_spawn_shot, func_80031518): each call is logged with the
+ * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C and, as the call inside the real Stg_actor_spawn_shot, Pool_take_class60_actor): each call is logged with the
  * arguments and a snapshot of the record's state byte, +0xAC, the counter, the group +8, the group flags and the group +0x34 at the call, so a store moved across a call shows.
  * func_80048E6C returns the case's height (all 32 bits, also values beyond a halfword).
  *
@@ -144,7 +144,7 @@ static s32 h_height(u8 *rec) {
     ev_ram(&g_log, EV_HEIGHT, 0, 0, 0, NULL);
     return g_height;
 }
-/* Stg_actor_spawn_shot runs for real: its first act is func_80031518, whose double answers 0 (no actor), so it stores 0 to +0x374 and returns; it has no test of its own */
+/* Stg_actor_spawn_shot runs for real: its first act is Pool_take_class60_actor, whose double answers 0 (no actor), so it stores 0 to +0x374 and returns; it has no test of its own */
 static u8 *h_alloc(void) {
     ev_ram(&g_log, EV_F4078, 0, 0, 0, NULL);
     return NULL;
@@ -481,7 +481,7 @@ void functest_st00_func_80102FC0(void) {
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_height;
-    ft_hook_func_80031518 = h_alloc;
+    ft_hook_Pool_take_class60_actor = h_alloc;
 
     /* (1) the literal rows against the model, and the C == the model on each */
     for (i = 0; i < nrows; i++) {
@@ -553,7 +553,7 @@ void functest_st00_func_80102FC0(void) {
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
-    ft_hook_func_80031518 = NULL;
+    ft_hook_Pool_take_class60_actor = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }

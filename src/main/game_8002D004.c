@@ -889,9 +889,9 @@ extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
  * a record for player 0), 68 lines, score 2,245, 1,096 B. Residue: register choice around that base and the pool kinds' shared tail. */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
 extern s8 Game_stage[]; /* read here as a halfword */
-u8 *func_80031418(void);
-u8 *func_80031498(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
+u8 *Pool_take_class60_actor(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classC0_object(void);
 u8 *Pool_take_classE0_object(void);
@@ -976,14 +976,14 @@ void func_8002EA50(u8 *list, s32 place) {
             }
             break;
         case 0x20:
-            s = func_80031418();
+            s = Pool_take_class20_actor();
             if (s != 0) {
                 Spawn_head(s, r);
                 Spawn_pose(s, r);
             }
             break;
         case 0x40:
-            s = func_80031498();
+            s = Pool_take_class40_actor();
             if (s != 0) {
                 Spawn_head(s, r);
                 Spawn_pose(s, r);
@@ -993,7 +993,7 @@ void func_8002EA50(u8 *list, s32 place) {
             if (r->h2.b[0] == 0x11 && (D_800C1B88[0] == 0 || ((s32)(*(u32 *)D_800C1B88 << 8) >> 16) != *(s16 *)Game_stage)) {
                 break;
             }
-            s = func_80031518();
+            s = Pool_take_class60_actor();
             if (s != 0) {
                 Spawn_head(s, r);
                 Spawn_pose(s, r);

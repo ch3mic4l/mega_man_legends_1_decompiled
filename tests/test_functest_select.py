@@ -13,7 +13,7 @@ fs = importlib.util.module_from_spec(spec)
 sys.modules["functest_select"] = fs
 spec.loader.exec_module(fs)
 
-TESTS = ["func_8001F798", "func_80031418", "st05_func_80103B10", "st00_func_80103B10", "support_Support_open_step", "Chase_step_toward_player_with_yaw", "fntwins"]
+TESTS = ["func_8001F798", "Pool_take_class20_actor", "st05_func_80103B10", "st00_func_80103B10", "support_Support_open_step", "Chase_step_toward_player_with_yaw", "fntwins"]
 OBJ = "build/pc/obj/"
 
 
@@ -26,7 +26,7 @@ def write(root, rel, text):
 # what the scratch build compiles: source -> (headers it includes); the test units include their own header chain
 UNITS = {
     "src/pc/functest/func_8001F798.c": ["include/common.h", "src/pc/functest/functest.h", "src/pc/functest/fullmem.h"],
-    "src/pc/functest/func_80031418.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/Pool_take_class20_actor.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/st05_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/st00_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/support_Support_open_step.c": ["include/common.h", "src/pc/functest/functest.h"],
@@ -35,7 +35,7 @@ UNITS = {
     "src/pc/functest/wraps.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],           # the shared harness
     "src/pc/runtime/ram.c": ["include/common.h", "include/memmap.h"],                                                  # the runtime
     "src/main/game_8001F000.c": ["include/common.h"],                                                                  # defines func_8001F798
-    "src/main/game_80031000.c": ["include/common.h"],                                                                  # defines func_80031418
+    "src/main/game_80031000.c": ["include/common.h"],                                                                  # defines Pool_take_class20_actor
     "src/main/game_80036000.c": ["include/common.h", "include/gamehelpers.h"],                                         # defines Chase_step_toward_player_with_yaw
     "src/main/untested.c": ["include/common.h", "include/onlyuntested.h"],                                             # defines no tested function
     "src/ovl/st05/text_80103B10.c": ["include/common.h"],
@@ -44,7 +44,7 @@ UNITS = {
 }
 SOURCES = {
     "src/main/game_8001F000.c": "int x;\nvoid func_8001F798(int a) {\n}\n",
-    "src/main/game_80031000.c": "static int func_80031418_helper(void) { return 0; }\nint x = func_80031418(1);\nvoid func_80031418(void) {\n}\n",
+    "src/main/game_80031000.c": "static int Pool_take_class20_actor_helper(void) { return 0; }\nint x = Pool_take_class20_actor(1);\nvoid Pool_take_class20_actor(void) {\n}\n",
     "src/main/game_80036000.c": "s32 Chase_step_toward_player_with_yaw(s32 a) {\n}\n",
     "src/main/untested.c": "void func_8009ABCD(void) {\n}\n",
     "src/ovl/st05/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
@@ -119,8 +119,8 @@ def test_a_slow_test_is_selected_by_an_include_change_through_the_real_selection
     try:
         hit, _, why = sel(tree, "include/gamehelpers.h")
         assert why == "" and "Chase_step_toward_player_with_yaw" in hit
-        run, skipped = fs.select(["Chase_step_toward_player_with_yaw", "func_80031418"], {"Chase_step_toward_player_with_yaw": 53.3, "func_80031418": 80.0}, hit, 30.0)
-        assert run == ["Chase_step_toward_player_with_yaw"] and skipped == [("func_80031418", 80.0)]
+        run, skipped = fs.select(["Chase_step_toward_player_with_yaw", "Pool_take_class20_actor"], {"Chase_step_toward_player_with_yaw": 53.3, "Pool_take_class20_actor": 80.0}, hit, 30.0)
+        assert run == ["Chase_step_toward_player_with_yaw"] and skipped == [("Pool_take_class20_actor", 80.0)]
     finally:
         UNITS["src/pc/functest/wraps.c"] = ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"]
 
@@ -207,8 +207,8 @@ def test_the_census_uses_the_registered_names(tmp_path):
 
 def test_a_call_or_a_helper_of_a_similar_name_is_not_a_definition(tree):
     got, _, why = sel(tree, "src/main/game_80031000.c")
-    assert got == {"func_80031418", "fntwins"} and why == ""
-    write(tree, "src/main/game_80031000.c", "static int func_80031418_helper(void) { return 0; }\nint x = func_80031418(1);\n")
+    assert got == {"Pool_take_class20_actor", "fntwins"} and why == ""
+    write(tree, "src/main/game_80031000.c", "static int Pool_take_class20_actor_helper(void) { return 0; }\nint x = Pool_take_class20_actor(1);\n")
     got, unmapped, why = sel(tree, "src/main/game_80031000.c")
     assert got == set() and unmapped == ["src/main/game_80031000.c"] and why == ""
 
@@ -225,7 +225,7 @@ def test_notes_and_tools_select_nothing_and_notes_are_not_listed(tree):
 
 
 def test_a_deleted_code_file_still_selects_what_depended_on_it(tree):
-    assert sel(tree, "src/pc/functest/func_80031418.c")[0] == {"func_80031418"}
+    assert sel(tree, "src/pc/functest/Pool_take_class20_actor.c")[0] == {"Pool_take_class20_actor"}
     got, _, why = sel(tree, "src/pc/functest/gone.h")
     assert got == set() and why == ""
 

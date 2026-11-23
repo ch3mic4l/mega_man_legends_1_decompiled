@@ -6,7 +6,7 @@
  *   - the record R (the argument): the word +0x18 is the address H of a header (the halfwords +0 and +2, the address L of the entry list at +8); L's entries are 0x18
  *     bytes: the signed byte +0 (-1 ends the list, tested before the first entry and after each), the class +1, the bytes +2 +3 +4 +5 +6 +7, the word +8, the halfwords
  *     +0xC +0xE +0x10 (x, y, z), the word +0x14 (a scene flag number);
- *   - per entry: when Sce_flag_test(flag) is nonzero the entry is skipped; the class 0x20 / 0x40 / 0x60 / 0xE0 takes an object o from func_80031418 / 98 / 18 / 34
+ *   - per entry: when Sce_flag_test(flag) is nonzero the entry is skipped; the class 0x20 / 0x40 / 0x60 / 0xE0 takes an object o from Pool_take_class20_actor / 98 / 18 / 34
  *     (any other class: skipped; o == 0: skipped); o gets, in this order and with the entry's fields loaded just before each store (the entry may overlap o): bytes
  *     0, 2, 3 (classes 0x20 and 0x40: also 4 and 5), the word +0xC = the entry's +8, x << 16 into +0x34 and +0x1C, y << 16 into +0x38 and +0x20, z << 16 into +0x3C and
  *     +0x24, the entry's bytes +0xC..+0x13 (both words loaded first) into +0x2C..+0x33 and, read back, into +0x14..+0x1B, the halfwords +0x5C and +0x54 = 0, then the
@@ -279,7 +279,7 @@ static int m_flag(u32 n) {
     return (mL8(KSEG0(FLG + idx)) & (0x80u >> (n & 7))) != 0;
 }
 
-/* func_80031418 / 98 / 18 / 34 from their asm: the first free bit from the top, marked, the header cleared (the three big pools also +0x78 and +0x74) */
+/* Pool_take_class20_actor / 98 / 18 / 34 from their asm: the first free bit from the top, marked, the header cleared (the three big pools also +0x78 and +0x74) */
 static u32 m_alloc(u32 ci) {
     u32 inuse = KSEG0(pinuse[ci]);
     u32 a2 = mL32(inuse), a1, slot = KSEG0(pbase[ci]);

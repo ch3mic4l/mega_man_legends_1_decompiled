@@ -305,7 +305,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         break;
     case 5:
         if (D_800C356C == 0) {
-            lead_actor = (StgRec *)func_80031418();
+            lead_actor = (StgRec *)Pool_take_class20_actor();
             if (lead_actor != NULL) {
                 lead_actor->f00 = 1;
                 lead_actor->f02 = 5;
@@ -353,7 +353,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             camera->at[1] = 0x01540000;
             camera->at[2] = 0xFFE00000;
             do {
-                spawned_actor = (StgMove *)func_80031518();
+                spawned_actor = (StgMove *)Pool_take_class60_actor();
                 if (spawned_actor != NULL) {
                     spawned_actor->pos.x = spawn_x;
                     ((StgRec *)spawned_actor)->f00 = 1;

@@ -64,8 +64,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -638,7 +638,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 
 /* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
  * marks the controller finished. The explicit comparison tree preserves the linked dispatch. */
@@ -1140,7 +1140,7 @@ void St05_spawn_uptown_kind_32_pair(void) {
     u8 *actor;
 
     do {
-        actor = func_80031418();
+        actor = Pool_take_class20_actor();
         if (actor != 0) {
             /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
             actor[0] = 1;
@@ -1230,7 +1230,7 @@ void func_80036478(u8 *, u8, u32);
 
 /* Mode slot 0 (init) of the roaming actor (st05 D_80130A44): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
  * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
- * and animation. With f0C set it links a child from func_80031518 at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
+ * and animation. With f0C set it links a child from Pool_take_class60_actor at sub.u38.link, 0x64 above it. Colour 0x4210 last. */
 void Stg_roamer_init(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
@@ -1302,7 +1302,7 @@ void Stg_roamer_init(StgRec *obj) {
     obj->f03 = obj->f03 & 0xF;
     if (obj->f0C != 0) {
         /* NEEDED: the link is reread from sub->u38.link at each store; a local copy of it gives 752 B against 820 B, 47 differing lines. */
-        sub->u38.link = PS1_A(func_80031518());
+        sub->u38.link = PS1_A(Pool_take_class60_actor());
         if (sub->u38.link != 0) {
             PS1_P(StgRec, sub->u38.link)->f00 = 1;
             PS1_P(StgRec, sub->u38.link)->f02 = 6;
@@ -2351,7 +2351,7 @@ void Stg_roamer_rise_and_drop(StgRec *obj) {
     }
 }
 
-/* Roaming actor behaviour f09 0x11 (st05 D_80130A50 entry 17): takes a child from the pool (func_80031518; none: f09 0xF) and lifts
+/* Roaming actor behaviour f09 0x11 (st05 D_80130A50 entry 17): takes a child from the pool (Pool_take_class60_actor; none: f09 0xF) and lifts
  * it, rising 4 a frame for 15 frames while turning toward the player with the child 0x64 above, then throws it along the heading
  * (child f08 0, f9C 0x18, fA0 8) and drops back 8 a frame; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_child(StgRec *obj) {
@@ -2361,7 +2361,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->f0D = 0;
-        sub->u38.link = PS1_A(func_80031518());
+        sub->u38.link = PS1_A(Pool_take_class60_actor());
         if (sub->u38.link == 0) {
             obj->f09 = 0xF;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);

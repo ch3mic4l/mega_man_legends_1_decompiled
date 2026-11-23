@@ -92,8 +92,8 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *func_80031418(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
@@ -705,7 +705,7 @@ extern s32 D_800C4C58;
 
 /* The twin of Stg_react_or_slide_actor for this record (hit word at +0xBC, state
  * f08): on a hit, sound 0x160 and the D_800C4C58 count; every fifth count spawns
- * a func_80031418 record (kind 8), the others a func_80031518 one (kind 0x21).
+ * a Pool_take_class20_actor record (kind 8), the others a Pool_take_class60_actor one (kind 0x21).
  * Otherwise slide pos.x down by 0x14 to 0 (f58 -= 0x100). Then matrix and draw. */
 void Stg_react_with_periodic_effect(StgRec *rec) {
     s32 *count;
@@ -722,14 +722,14 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
         /* add modulo 32 bits as the MIPS addiu does */
         *count = (s32)((u32)*count + 1u);
         if (*count % 5 == 0) {
-            spark = func_80031418();
+            spark = Pool_take_class20_actor();
             if (spark != NULL) {
                 spark[0] = 1; /* PS1-layout */
                 spark[2] = 8; /* PS1-layout */
                 spark[8] = 1; /* PS1-layout */
             }
         } else {
-            spark2 = func_80031518(); /* a second local; with one shared pointer 4 lines differ (score 20) */
+            spark2 = Pool_take_class60_actor(); /* a second local; with one shared pointer 4 lines differ (score 20) */
             if (spark2 != NULL) {
                 spark2[0] = 1; /* PS1-layout */
                 spark2[2] = 0x21; /* PS1-layout */
@@ -865,7 +865,7 @@ void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
     StgRec *spawn;
     s32 heading;
 
-    spawn = (StgRec *)func_80031518();
+    spawn = (StgRec *)Pool_take_class60_actor();
     if (spawn != NULL) {
         spawn->f00 = 1;
         spawn->f02 = 0x26;
@@ -2148,14 +2148,14 @@ s32 Stg_award_a_ready(StgRec *r) {
     return 0;
 }
 
-/* Three times (k = 0..2): takes a record from func_80031418; when there is one: f00 = 1, f02 = 0x10, f04 = 1, pos = r's f38, f56 = k * 0x600, and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
+/* Three times (k = 0..2): takes a record from Pool_take_class20_actor; when there is one: f00 = 1, f02 = 0x10, f04 = 1, pos = r's f38, f56 = k * 0x600, and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
 void Stg_award_a_burst_spawn(StgRec *r) {
     s32 k;
     StgRec *child;
 
     k = 0;
     do {
-        child = (StgRec *)func_80031418();
+        child = (StgRec *)Pool_take_class20_actor();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0x10;
@@ -2383,7 +2383,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         return;
     }
     for (index = 0; index < D_801141BC[rec->f03].count; index++) {
-        slot = (StgRec *)func_80031518();
+        slot = (StgRec *)Pool_take_class60_actor();
         if (slot == NULL) {
             continue;
         }
@@ -2875,7 +2875,7 @@ void Stg_spawn_trial_round_objects(void *trial_arg) {
     s32 speed;
 
     for (entry_index = 0; entry_index < spawn_set->count; entry_index++, entry++) {
-        spawn = (StgRec *)func_80031518();
+        spawn = (StgRec *)Pool_take_class60_actor();
         if (spawn != NULL) {
             spawn->f00 = 1;
             spawn->f02 = 0x26;

@@ -11,7 +11,7 @@
  *   - Stg_rowtab_create(rec, 2, rec + 0x14) (the target also passes two more words, which the 3-parameter function ignores: the test cannot see them); arg1 +0x28 = its result;
  *   - byte 9 = 0, byte 8 = byte 8 + 1.
  *
- * The test runs the REAL func_80031618, Stg_rowtab_create, func_80031418 and Stg_aim_load_path_step (the fx pool of 64 records at D_800A3B40 with the in-use words D_80098838[0..1], the row-table pool D_8009F108 of 16 slots
+ * The test runs the REAL func_80031618, Stg_rowtab_create, Pool_take_class20_actor and Stg_aim_load_path_step (the fx pool of 64 records at D_800A3B40 with the in-use words D_80098838[0..1], the row-table pool D_8009F108 of 16 slots
  * of 0x3C0 bytes with the in-use word D_800987E8 - always with a free slot: with a full pool the asm stores through NULL), and records func_8002F9C4 through the generic hook (ft_gen_hook), snapshotting the first 0x160
  * bytes of the record at the call. The fx pool is tried with free records, one free record (the second func_80031618 returns NULL) and none. The two table entries get a divisor (the halfword at +8) that is neither 0 nor 0xFFFF
  * (x86 idiv traps on both). Expectations. (1) By construction (neither the C nor the model): the call is func_8002F9C4(rec, 0) and sees byte 0 | 6 and the old halfword +0x44; the fx records are the first free ones and
@@ -216,7 +216,7 @@ static void sp_model(u8 *img, Log *lg, unsigned flaw) {
         s[6] |= (flaw == 18 ? 0x10 : 0x20); /* PS1-layout */
     }
 
-    /* func_80031418: the first slot whose bit 31 - i is clear */
+    /* Pool_take_class20_actor: the first slot whose bit 31 - i is clear */
     in_use = rd32(img + INUSE_OFF);
     slot_off = POOL_OFF;
     for (a1 = 0; a1 < 16; a1++, slot_off += SLOT)

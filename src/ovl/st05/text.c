@@ -493,8 +493,8 @@ void func_80101420(StgRec *rec) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_801016E8(TitleCtl *ctl) {}
 
-u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
 
 /* Spawn the kind-9 Tron talk point and the kind-0x2A Paprika actor.
  * Each slot is optional and begins at its own position on the same street. */
@@ -502,7 +502,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
     StgRec *talk_point;
     StgRec *paprika;
 
-    talk_point = (StgRec *)func_80031498();
+    talk_point = (StgRec *)Pool_take_class40_actor();
     if (talk_point != NULL) {
         talk_point->f00 = 1;
         talk_point->f02 = 9;
@@ -517,7 +517,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
         talk_point->f24 = 0x145F0000;
         func_80030150(((StgMotionArr *)talk_point)->fix.values, ((StgMotionArr *)talk_point)->pos.values);
     }
-    paprika = (StgRec *)func_80031418();
+    paprika = (StgRec *)Pool_take_class20_actor();
     if (paprika != NULL) {
         paprika->f00 = 1;
         paprika->f02 = 0x2A;
@@ -714,7 +714,7 @@ extern u8 D_8012EDE0[];
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
  * sound 10 and func_8001D854(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
- * f09 stepped. Step 2 spawns an object (func_80031498; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
+ * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls func_8001A008(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
 void func_80101C24(StgRec *record) {
@@ -766,7 +766,7 @@ void func_80101C24(StgRec *record) {
         record->f06++;
         break;
     case 2:
-        obj = (StgRec *)func_80031498();
+        obj = (StgRec *)Pool_take_class40_actor();
         if (obj != NULL) {
             obj->f00 = 1;
             STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */

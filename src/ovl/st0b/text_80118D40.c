@@ -403,7 +403,7 @@ extern s8 D_800B5325;
 extern s8 D_800B55F9;
 extern s8 D_800C1B11;
 void func_80117830(StgRec *h);
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 extern u32 D_80120364;
 void St0b_spawn_kind_12_actor(StgRec *arg0);
 extern s16 D_800C1B6C;

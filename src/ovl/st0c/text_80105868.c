@@ -876,7 +876,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
         if (sub->cooldown == 0) {
             func_80032304((u8 *)actor, (u8)actor->fAC, 0);
             actor->fAD = actor->fAC;
-            shot = (StgRec *)func_80031518();
+            shot = (StgRec *)Pool_take_class60_actor();
             if (shot != NULL) {
                 func_8001A050(0xDD, &actor->pos);
                 shot->f00 = 3;
@@ -1130,7 +1130,7 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
                 if (s[0x4F] != 0) { /* PS1-layout */
                     i = 1;
                     do {
-                        o = (StgRec *)func_80031518();
+                        o = (StgRec *)Pool_take_class60_actor();
                         if (o != NULL) {
                             func_8001A050(0xEB, &rec->pos);
                             o->f00 = 1;
@@ -1353,7 +1353,7 @@ void Stg_shooter_fire(StgRec *actor) {
     }
     heading = actor->f56 + actor->f320.vy;
     actor->f320.vy = (actor->f320.vy + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, heading & 0xFFF, 0x10)) & 0xFFF;
-    shot = (StgRec *)func_80031518();
+    shot = (StgRec *)Pool_take_class60_actor();
     if (shot != NULL) {
         func_8001A050(0x148, &actor->pos);
         shot->f00 = 3;

@@ -49,13 +49,13 @@ static long long pitch_hook(int k, long long a, long long b, long long c) {
 void functest_st19_St19_step_aim_release_child(void) {
     u8 sp[sizeof(StgRec)], sc[sizeof(StgRec)], wp[sizeof(StgRec)], wc[sizeof(StgRec)];
     FtTurn *ot = ft_hook_func_80031BEC; FtBearing *ob = ft_hook_func_80031198;
-    FtCone *oc = ft_hook_func_80031DCC; FtAlloc *oa = ft_hook_func_80031518;
+    FtCone *oc = ft_hook_func_80031DCC; FtAlloc *oa = ft_hook_Pool_take_class60_actor;
     FtApplyMatrix *om = ft_hook_ApplyMatrix; FtGenHook *op = ft_gen_hook;
     int s, active, flag, delay, ready, allowed, allocated, timer, pitch;
     parent = (StgRec *)(ps1ram+REC); child = (StgRec *)(ps1ram+CHILD); player = (PL_WORK *)D_800B51B0;
     memcpy(sp,parent,sizeof sp); memcpy(sc,child,sizeof sc);
     ft_hook_func_80031BEC=turn; ft_hook_func_80031198=bear; ft_hook_func_80031DCC=cone_hook;
-    ft_hook_func_80031518=alloc_hook; ft_hook_ApplyMatrix=matrix_hook; ft_gen_hook=pitch_hook;
+    ft_hook_Pool_take_class60_actor=alloc_hook; ft_hook_ApplyMatrix=matrix_hook; ft_gen_hook=pitch_hook;
     for (s=0;s<2;s++) for(active=0;active<2;active++) for(flag=0;flag<2;flag++) for(delay=0;delay<2;delay++)
     for(ready=0;ready<2;ready++) for(allowed=0;allowed<2;allowed++) for(allocated=0;allocated<2;allocated++)
     for(timer=0;timer<3;timer++) for(pitch=0;pitch<3;pitch++) {
@@ -133,6 +133,6 @@ void functest_st19_St19_step_aim_release_child(void) {
         overlap = 0; bearing_child = NULL; child = ordinary; ps1ram[12] = saved_zero;
     }
     ft_hook_func_80031BEC=ot; ft_hook_func_80031198=ob; ft_hook_func_80031DCC=oc;
-    ft_hook_func_80031518=oa; ft_hook_ApplyMatrix=om; ft_gen_hook=op;
+    ft_hook_Pool_take_class60_actor=oa; ft_hook_ApplyMatrix=om; ft_gen_hook=op;
     memcpy(parent,sp,sizeof sp); memcpy(child,sc,sizeof sc);
 }

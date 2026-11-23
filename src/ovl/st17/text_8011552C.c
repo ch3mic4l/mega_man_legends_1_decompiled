@@ -362,8 +362,8 @@ void St17_step_air_battle_607(StgFx *header) {
     }
 }
 
-u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Hud_row5_setup(s16, s16, u8);
 extern u16 D_800C1B6E;
@@ -383,7 +383,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
     StgRec *pod;
 
     D_800C1B6E = PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[8] << 5;
-    pool_rec = (StgRec *)func_80031418();
+    pool_rec = (StgRec *)Pool_take_class20_actor();
     if (pool_rec != NULL) {
         pool_rec->f00 = 1;
         pool_rec->f02 = 0xA;
@@ -424,7 +424,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
     }
     Hud_row5_setup(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
     if (owner->f03 == 0) {
-        cam = (StgRec *)func_80031418();
+        cam = (StgRec *)Pool_take_class20_actor();
         if (cam != NULL) {
             cam->pos.x = 0;
             cam->f00 = 1;
@@ -448,7 +448,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
             D_80122B4C = PS1_A(cam);
         }
     } else {
-        pod = (StgRec *)func_80031498();
+        pod = (StgRec *)Pool_take_class40_actor();
         if (pod != NULL) {
             pod->f00 = 1;
             if (owner->f03 == 1) {
@@ -513,7 +513,7 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
 
     slot = 0;
     do {
-        target = (StgRec *)func_80031418();
+        target = (StgRec *)Pool_take_class20_actor();
         if (target != NULL) {
             target->f00 = 1;
             target->f02 = 0x32;

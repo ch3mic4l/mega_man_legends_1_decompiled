@@ -67,8 +67,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -264,7 +264,7 @@ void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
-/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
@@ -619,7 +619,7 @@ extern u8 D_800B51B0[];
  * of the three objects D_801380A0 / D_801380A4 / D_801380A8 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
  * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (func_80031CA4,
  * limit 0x10) toward the vector at +0x3E8 of the player's record; when sub-record +0x38 is 0 and both turns came to less than their limits, state 3 and the countdown +4 is read from the byte table D_801313D4
- * by the byte +3. State 3 keeps turning the pitch; when D_80138024 equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
+ * by the byte +3. State 3 keeps turning the pitch; when D_80138024 equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (Pool_take_class60_actor: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
  * by the side, the heading and the pitch angle plus 0x400 as +0x64 / +0x66, the vector copied as its position and as its 16.16 position, sound 0xE3) is made and +0x38 set to 5; then the countdown
  * +4 runs out, and either state 4 comes (+4 = 0x1E) or, when D_80138024 is another number, the flags bit 0 is set and the byte +0xF bit 0 cleared. State 4 counts +4 down and, below 0, sets the flags bit 0, steps
  * D_80138024 modulo 3 and clears the byte +0xF bit 0. Named Stg_turn_shoot_substate since m7-swfix16 (from the behaviour: it turns a vector of the object toward the player and drops a shot; which stage object this is
@@ -672,7 +672,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
-            sub->f50 = PS1_A(func_80031518());
+            sub->f50 = PS1_A(Pool_take_class60_actor());
             /* the shot's address is read from +0x50 again for every store, as the asm does (cached in a local: 50 differing lines, 1108 vs 1164 B; tools/diff.py on the built tree after that temporary edit) */
             if (sub->f50 != 0) {
                 PS1_P(StgRec, sub->f50)->f00 = 1;
@@ -765,7 +765,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         pitch_field = PS1_P(u16, sub->f3C);
         *pitch_field = (*pitch_field + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
-            shot = func_80031518();
+            shot = Pool_take_class60_actor();
             sub->f50 = PS1_A(shot);
             if (shot != 0) {
                 *shot = 1;
@@ -1135,7 +1135,7 @@ void func_801137AC(ObjHdr *h) {
     sub->f14 = 0;
 }
 
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 extern u16 D_8013179C[];
 extern u16 D_801317A4[];
 extern u16 D_801317AC[];
@@ -1174,7 +1174,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         sub->flags = 0;
     }
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-    sub->comp = PS1_A(func_80031418());
+    sub->comp = PS1_A(Pool_take_class20_actor());
     if (sub->comp != 0) {
         PS1_P(StgRec, sub->comp)->f00 = 1;
         PS1_P(StgRec, sub->comp)->f02 = 0x1A;
@@ -1243,7 +1243,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         D_80138080 = 0;
         D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         if (obj->f03 == 2) {
-            D_80138094 = PS1_A(func_80031518());
+            D_80138094 = PS1_A(Pool_take_class60_actor());
             if (D_80138094 != 0) {
                 PS1_P(u8, D_80138094)[0] = 1;
                 PS1_P(u8, D_80138094)[2] = 0xD;

@@ -726,8 +726,8 @@ s32 Stg_turn_pick_weighted(StgRec *obj) {
     return 1;
 }
 
-u8 *func_80031518(void);
-/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
+u8 *Pool_take_class60_actor(void);
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from Pool_take_class60_actor (its address in
  * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
  * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
@@ -735,7 +735,7 @@ u8 *func_80031518(void);
 void Stg_actor_spawn_shot(StgRec *rec) {
     /* PS1-layout: +0x328 */
     u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
-    u8 *shot = func_80031518();
+    u8 *shot = Pool_take_class60_actor();
 
     /* PS1-layout: +0x374 */
     *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout */

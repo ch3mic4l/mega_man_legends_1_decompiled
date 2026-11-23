@@ -63,8 +63,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class20_actor(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -260,7 +260,7 @@ void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
-/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
@@ -1917,7 +1917,7 @@ void func_80119718(u8 *rec, u16 *s) {
     }
 }
 
-/* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
+/* Spawns two kind-0x24 records (pool Pool_take_class60_actor) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
  * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_80119718. */
 void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
@@ -1930,7 +1930,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
 
     Offset_rotate_y(forward, rec->f56, 0x600, 0, 0);
     func_80030150(forward, angles.values);
-    first = (StgRec *)func_80031518();
+    first = (StgRec *)Pool_take_class60_actor();
     if (first != NULL) {
         first->f00 = 3;
         first->f02 = 1;
@@ -1951,7 +1951,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
         first->f4E = 0;
         first->f4C = 0;
     }
-    second = (StgRec *)func_80031518();
+    second = (StgRec *)Pool_take_class60_actor();
     if (second != NULL) {
         second->f00 = 3;
         second->f02 = 1;

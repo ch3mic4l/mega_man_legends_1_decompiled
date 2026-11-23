@@ -15,7 +15,7 @@
 
 #define JEV_FOE_POOL_RECORDS 16
 #define JEV_FOE_POOL_STRIDE 0x3C0
-/* m7-pcplay37: the big-actor pool D_800C3580 (4 records of 0x5A4, in-use bits D_80098B20; func_80031498), where st13's boss puts its
+/* m7-pcplay37: the big-actor pool D_800C3580 (4 records of 0x5A4, in-use bits D_80098B20; Pool_take_class40_actor), where st13's boss puts its
  * three bodies (selector 0x11, func_80114BC8); the picker scans it too, with the same rules */
 #define JEV_FOE_POOL3_RECORDS 4
 #define JEV_FOE_POOL3_STRIDE 0x5A4

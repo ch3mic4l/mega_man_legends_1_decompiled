@@ -2072,7 +2072,7 @@ void func_801171E0(StgRec *unused) {} /* a table handler (D_80132AEC) that has n
 
 void func_801172D8(StgRec *arg0);
 void func_801173B0(StgRec *arg0);
-/* Switch on state. Case 0 calls func_801172D8. Case 1 takes func_80031518()'s record; when it is
+/* Switch on state. Case 0 calls func_801172D8. Case 1 takes Pool_take_class60_actor()'s record; when it is
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
  * and any other value call func_801173B0. */
@@ -2085,7 +2085,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
         func_801172D8(record);
         return;
     case 1:
-        spawned = func_80031518();
+        spawned = Pool_take_class60_actor();
         if (spawned != NULL) {
             m = (StgMove *)spawned;
             spawned[0] = 1; /* PS1-layout */

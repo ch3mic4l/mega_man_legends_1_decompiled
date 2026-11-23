@@ -3,14 +3,14 @@
  * The asm, in its order, on the record r (r+N = the byte offset N), sel = signed byte r+0x366, h(N) = signed halfword r+N:
  *   - sel 0 reads v = h(0x358), sel 1 reads v = h(0x35A), any other sel returns at once;
  *   - v <= 0: r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1, return;
- *   - k := (r+0x366 == 0) ? 4 : 7; p := func_80031518() (a piece record, NULL for none); for a non-NULL p: func_8001A050(0x1B1, r+0x14); p+0 := 3, p+2 := 1, p+4 := 0, p+0xF := 1; the
+ *   - k := (r+0x366 == 0) ? 4 : 7; p := Pool_take_class60_actor() (a piece record, NULL for none); for a non-NULL p: func_8001A050(0x1B1, r+0x14); p+0 := 3, p+2 := 1, p+4 := 0, p+0xF := 1; the
  *     halfwords p+0x14/0x16/0x18 := the vector r+0x180+8k (x, y - 0x20, z); the words p+0x1C/0x20/0x24 := those halfwords << 16; func_8002FFC4(p+0x14, p+0x1C, (h(0x56) + h(0x350 + 2 sel)) & 0xFFF,
  *     0x770, 0, 0); func_800302E4(player+0x14, r+0x180+8k) (its result is unused); the halfwords player+0xC4/0xC6/0xC8 := player+0x14/0x16/0x18; Effect_set_velocity_toward_point(p, player+0xC4, 0x62);
  *   - e := func_80031618(); for a non-NULL e: e+0 := 3, e+2 := 0xF, e+3 := 3, e+0xC := 1, the halfwords e+0x1C/0x1E/0x20 := q+0x14/0x16/0x18, where q = p, or address 0 (low RAM) when p is NULL;
  *   - r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1; when h(0x358) <= 0 and h(0x35A) <= 0 (both): r+0x366 := 0xFF.
  *
  * Expectations. `model()` replays that on a copy of the fixture image (the record, the piece, the effect record and the player record; the rest of ps1ram must stay as it was) and logs the callee
- * calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for func_80031518 (ft_hook_func_80031518), func_8001A050, func_8002FFC4 (this one logs and then runs
+ * calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for Pool_take_class60_actor (ft_hook_Pool_take_class60_actor), func_8001A050, func_8002FFC4 (this one logs and then runs
  * the real callee, so the later reads see the moved position) and func_80031618 (ft_hook_debris, FTG_31618); the call logs (kind and arguments, a pointer as its RAM offset) and the
  * whole image must be equal. Effect_set_velocity_toward_point and func_8002FFC4 (with its func_80030150, which indexes both array arguments [0..2])
  * run for real in both (pure main-lib functions with their own places); func_800302E4 runs for real in the C only: its result is unused
@@ -320,12 +320,12 @@ void functest_st19_St19_fire_muzzle(void) {
         memset(&cl, 0, sizeof(cl));
         g_c = &cs;
         g_log = &cl;
-        ft_hook_func_80031518 = h_piece;
+        ft_hook_Pool_take_class60_actor = h_piece;
         ft_hook_func_8001A050 = h_sound;
         ft_hook_func_8002FFC4 = h_move;
         ft_hook_debris = h_debris;
         st19__St19_fire_muzzle((StgRec *)(ps1ram + REC));
-        ft_hook_func_80031518 = NULL;
+        ft_hook_Pool_take_class60_actor = NULL;
         ft_hook_func_8001A050 = NULL;
         ft_hook_func_8002FFC4 = NULL;
         ft_hook_debris = NULL;

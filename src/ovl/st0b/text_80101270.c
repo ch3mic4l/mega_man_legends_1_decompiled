@@ -1857,7 +1857,7 @@ void St0b_step_multipart_clear_damage(ObjHdr *h) {
 void func_80036478(u8 *, u8, u32);
 void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
-u8 *func_80031418(void);
+u8 *Pool_take_class20_actor(void);
 extern u8 D_8011AAF0[];
 extern u8 D_8011AB48[];
 
@@ -1926,7 +1926,7 @@ PS1_LAYOUT(StgSub380, 0xEC);
 
 /* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
- * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
+ * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from Pool_take_class20_actor (none: func_8003187C); ends with
  * Stg_update_multi_part_actor. */
 /* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_Stg_init_lake_multipart_actor */
 void Stg_init_lake_multipart_actor(StgRec *actor) {
@@ -2022,7 +2022,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
         sub->f00 |= 0x2000; /* PS1-layout */
         break;
     }
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     if (rec != NULL) {
         sub->fD0 = PS1_A(rec);
         rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4 and 0xC */
@@ -2727,7 +2727,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                 entry->angle = (entry->angle + entry->turn) & 0xFFF;
                 aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
                 if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
-                    shot = (StgMove *)func_80031518();
+                    shot = (StgMove *)Pool_take_class60_actor();
                     if (shot != NULL) {
                         ((StgRec *)shot)->f00 = 3;
                         ((StgRec *)shot)->f02 = 6;
@@ -2855,7 +2855,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (func_80031EF0((SVECTOR *)(PS1_P(u8, sub->fD0) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
-            spawned = (StgRec *)func_80031518();
+            spawned = (StgRec *)Pool_take_class60_actor();
             sub->f60 = PS1_A(spawned);
             if (spawned != NULL) {
                 spawned->f00 = 1;
@@ -3112,7 +3112,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
     StgMove *motion;
     u8 *matrix;
 
-    child = (StgRec *)func_80031518();
+    child = (StgRec *)Pool_take_class60_actor();
     transform = (u8 *)rec + 0x380; /* PS1-layout */
     if (child != NULL) {
         motion = (StgMove *)child;
@@ -4761,7 +4761,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+/* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
@@ -4779,7 +4779,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     s32 row_idx;
     u32 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     row_count = (u8)count_arg; /* NEEDED: removing (u8): 22 differing lines, 324 -> 340 B. */
     if (rec == NULL) {
         return NULL;
@@ -4825,7 +4825,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record with func_80031418 (NULL if that fails). For kind 0, 1 or 3 it sets up a row table at +0x88: constants by kind, the
+/* Allocates a record with Pool_take_class20_actor (NULL if that fails). For kind 0, 1 or 3 it sets up a row table at +0x88: constants by kind, the
  * actor's f01, and 8 entries per row whose first word is entry_val, plus 8 for each further row; any other kind releases the record with
  * func_80031824 and returns NULL. Returns the record. */
 u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
@@ -4836,7 +4836,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
     u8 entry_idx;
 
-    rec = func_80031418();
+    rec = Pool_take_class20_actor();
     if (rec == NULL) {
         return NULL;
     }
