@@ -68,7 +68,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         g_sounds = g_aims = 0; g_sound_pos = NULL; g_aim_rec = NULL;
         st1d__Stg_gunner_fire_shot(rec, mode);
         if (none) {
-            FT_CHECK(shot[0] == 0xA5 && shot[0xF] == (u8)(0xA5 ^ 0xF));
+            FT_CHECK(shot[0] == 0xA5 && shot[0xF] == (u8)(0xA5 ^ 0xF)); /* PS1-layout */
             FT_CHECK(g_sounds == 0 && g_aims == 0);
             continue;
         }
@@ -77,11 +77,11 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         FT_CHECK(g_sounds == (alt ? 0u : 1u));
         if (!alt) FT_CHECK(g_sound_id == 0x1BE && g_sound_pos == (void *)&rec->pos);
         FT_CHECK(h16(shot + 0x14) == (alt ? -0x444 : 0x111));           /* PS1-layout: position x */
-        FT_CHECK(h16(shot + 0x16) == (alt ? 0x555 : -0x222));
-        FT_CHECK(h16(shot + 0x18) == (alt ? -0x666 : 0x333));
+        FT_CHECK(h16(shot + 0x16) == (alt ? 0x555 : -0x222)); /* PS1-layout */
+        FT_CHECK(h16(shot + 0x18) == (alt ? -0x666 : 0x333)); /* PS1-layout */
         FT_CHECK(w32(shot + 0x1C) == (s32)((u32)(u16)h16(shot + 0x14) << 16)); /* PS1-layout: the 16.16 position */
-        FT_CHECK(w32(shot + 0x20) == (s32)((u32)(u16)h16(shot + 0x16) << 16));
-        FT_CHECK(w32(shot + 0x24) == (s32)((u32)(u16)h16(shot + 0x18) << 16));
+        FT_CHECK(w32(shot + 0x20) == (s32)((u32)(u16)h16(shot + 0x16) << 16)); /* PS1-layout */
+        FT_CHECK(w32(shot + 0x24) == (s32)((u32)(u16)h16(shot + 0x18) << 16)); /* PS1-layout */
         FT_CHECK(g_aims == (alt ? 1u : 0u));
         if (alt) FT_CHECK(g_aim_rec == shot && g_aim_pl == (PL_WORK *)D_800B51B0 && g_aim_a == 0x14 && g_aim_b == 0 && g_aim_c == 0xFF);
     }
