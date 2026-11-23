@@ -106,7 +106,7 @@ void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
 void func_80101E2C(s8 arg0);
 extern u8 D_80119D50[];
-void func_80101914(StgHdlRec *h);
+void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void func_80101BD0(StgHdlRec *h);
 void func_80101C24(StgHdlRec *h);
 void func_800318D8(u8 *rec);
@@ -164,7 +164,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80103FC4(StgRec *arg0);
 void func_8010403C(StgRec *arg0);
 void St0b_step_animation_4_script_cues(StgRec *arg0);
-void func_801041A8(StgRec *arg0);
+void St0b_step_animation_5_script_cues(StgRec *arg0);
 void func_80104254(StgRec *arg0);
 void func_801042DC(StgRec *arg0);
 void func_8002F9EC(u8 *rec, u8 *key);
@@ -996,7 +996,7 @@ u8 *func_80031498(void);
 
 /* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
  * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
-void func_80117A74(StgRec *caller) {
+void St0b_spawn_kind_C_actor(StgRec *caller) {
     StgRec *r;
 
     r = (StgRec *)func_80031498();

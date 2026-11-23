@@ -194,7 +194,7 @@ void func_80101270(StgRec *r) {
  * the handler at index 1 of the table whose address fA4 holds, then, when (f08 is not 2 and
  * func_8001DE84() is nonzero) or state is 1, calls func_80017C30(8), clears f05 and increments
  * f04. Both paths end with func_8001EC0C and func_8001F070. */
-void func_80101480(StgRec *r) {
+void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
     if (r->f08 == 0xFF) {
         func_80017C30(0xA);
         r->f05 = 0;
@@ -394,7 +394,7 @@ extern u8 D_80119D50[];
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
  * func_80101E2C(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
  * Stg_spawn_lake_scene_effects(record). */
-void func_80101914(StgHdlRec *h) {
+void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
@@ -1707,7 +1707,7 @@ void St0b_step_animation_4_script_cues(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 5, 0) and func_80104404(rec, tab, 8) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 9 at 0xA and with 0xA at 0x4B. */
-void func_801041A8(StgRec *rec) {
+void St0b_step_animation_5_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;

@@ -551,7 +551,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80103C90",
                                   "Stg_near_actor_step", "func_80100358"]),
                         # st0b_Stg_waypoint_component_step.c: waypoint steps; st0b_Stg_update_multi_part_actor.c: component steps; st0b_Stg_init_lake_multipart_actor.c: its component-step callee Stg_update_multi_part_actor.
-                        ("st0b", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_8011164C", "Stg_aim_load_path_step", "Stg_rowtab_create", "func_80106C90", "Stg_spawn_lake_actor_forward_burst", "func_80106550", "Stg_emit_lake_actor_effect", "St0b_spawn_kind_12_actor", "func_80117A74",
+                        ("st0b", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "func_8011164C", "Stg_aim_load_path_step", "Stg_rowtab_create", "func_80106C90", "Stg_spawn_lake_actor_forward_burst", "func_80106550", "Stg_emit_lake_actor_effect", "St0b_spawn_kind_12_actor", "St0b_spawn_kind_C_actor",
                                     "func_80103BC8",
                                     "func_80102D90",
                                     "func_80104404",
