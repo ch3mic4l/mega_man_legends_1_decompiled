@@ -4,12 +4,12 @@
  *   - the words r+0x1C, r+0x20 and r+0x24 += h(0x44) << 8, h(0x46) << 8 and h(0x48) << 8;
  *   - the high halfwords of those words (r+0x1E, r+0x22, r+0x26) are stored to r+0x14, r+0x16, r+0x18 and to r+0xAC, r+0xAE, r+0xB0;
  *   - h(0x44) += h(0x4C), h(0x46) += h(0x4E), h(0x48) += h(0x50) (16-bit wrap); h(0x46) > 0x3200 (signed) then h(0x46) := 0x3200;
- *   - r+0xB := r+0xB - 1 (u8 wrap); r+0xB == 0: St0a_spawn_kind_5_fx_at_actor(r) (an effect slot of func_80031618, or NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x42, the 8 bytes fx+0x38 := the 8 bytes at r+0x14),
+ *   - r+0xB := r+0xB - 1 (u8 wrap); r+0xB == 0: func_801118B4(r) (an effect slot of func_80031618, or NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x42, the 8 bytes fx+0x38 := the 8 bytes at r+0x14),
  *     then func_800318D8(r) (the release of the record) and return;
  *   - else r+0xA := 3 and func_80051BAC(r).
  *
  * Expectations. `model()` replays that on a copy of the fixture image and logs the callee calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for
- * func_80031618 (ft_hook_debris: answers the case's slot or NULL; St0a_spawn_kind_5_fx_at_actor itself runs for real, its stores are compared through the image), func_800318D8 (ft_hook_pool) and
+ * func_80031618 (ft_hook_debris: answers the case's slot or NULL; func_801118B4 itself runs for real, its stores are compared through the image), func_800318D8 (ft_hook_pool) and
  * func_80051BAC (the generic hook). The call logs (kind and arguments, a pointer as its RAM offset) and the whole image must be equal.
  * Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see NFLAW below). */
 #include "functest.h"
