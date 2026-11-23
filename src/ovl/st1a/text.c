@@ -1655,7 +1655,7 @@ extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer decl
  * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
  * byte +9 cleared, its y position -0x15) and calls func_80017C30(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
-void func_801031C8(StgRec *rec) {
+void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     StgRec *cam_obj;
 
     switch (rec->f10) {

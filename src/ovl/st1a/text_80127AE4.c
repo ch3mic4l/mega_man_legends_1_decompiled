@@ -1743,7 +1743,7 @@ void func_8012ABE0(StgFx *fx) {
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
  * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
  * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
-void func_8012AD08(StgFx *emitter) {
+void MainGate_step_particle_emitter(StgFx *emitter) {
     StgFx *fx; /* the new particle */
     s32 i;
 
@@ -1857,7 +1857,7 @@ void MainGate_dispatch_particle_variant(ObjHdr *header) {
     switch (kind) {                              /* irregular */
     case 0:
         if (particle->f08 != 2) {
-            func_8012AD08(particle);
+            MainGate_step_particle_emitter(particle);
             return;
         }
         func_80031988((u8 *)particle);
@@ -1898,7 +1898,7 @@ StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f2
         }
         emitter->f28 = vertical_step;
         for (step = 0; step < warmup_steps; step++) {
-            func_8012AD08(emitter);
+            MainGate_step_particle_emitter(emitter);
         }
     }
     return emitter;

@@ -9548,3 +9548,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st19 0x80112A10` | `St19_actor_cue_0C_set_linked_actor_state` | func | m7-stgsingle24 r1 (docs/naming.md:7237) |
 | `st19 0x8011251C` | `St19_actor_cue_04_set_linked_actor_state` | func | m7-stgsingle26 r1 (docs/naming.md:7326) |
 | `st19 0x80112A60` | `St19_actor_cue_0E_set_linked_actor_state_09` | func | m7-stgsingle26 r1 (docs/naming.md:7327) |
+| `st1a 0x8012751C` | `MainGate_shade_tile_companion` | func | m7-stgsingle2 r1 (docs/naming.md:1370) |
+| `st1a 0x80106018` | `MainGate_cue_14_replace_scene_actor` | func | m7-stgsingle2 r1 (docs/naming.md:1379) |
+| `st1a 0x801031C8` | `MainGate_arena_cue_0E_release_actors_and_reset_view` | func | m7-stgsingle2 r1 (docs/naming.md:1358) |
+| `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:7338) |
+| `st1a 0x8012AD08` | `MainGate_step_particle_emitter` | func | m7-stgsingle2 r1 (docs/naming.md:1387) |

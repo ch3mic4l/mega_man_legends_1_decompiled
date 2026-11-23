@@ -1272,7 +1272,7 @@ void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
     PS1_FN(StgFn, D_801335D0[record->f08])(record);
     func_801273A0(record);
     if ((s8)record->f0F != 0) {
-        func_8012751C(record);
+        MainGate_shade_tile_companion(record);
     }
 }
 
@@ -1770,7 +1770,7 @@ void func_8012748C(StgRec *record) {
 /* The front/behind shading of the companion object (kind 0x36) set up by func_8012748C: the same projection test as func_80125840 (three points through the GTE: the player's
  * D_800B51C4, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
  * not 0 and moved by the position); the colour word +0x40 is 0x2404040 when the test says "behind", else 0x808080. */
-void func_8012751C(StgRec *record) {
+void MainGate_shade_tile_companion(StgRec *record) {
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;
     MATRIX rot;
