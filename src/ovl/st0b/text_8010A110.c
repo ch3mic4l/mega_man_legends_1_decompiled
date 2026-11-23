@@ -86,7 +86,7 @@ void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
-void func_80100E8C(StgHdlRec *h);
+void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h);
 void func_80100F84(StgHdlRec *h);
 void St0b_cue_set_two_actor_modes(StgHdlRec *h);
 void St0b_cue_child_mode_5(StgHdlRec *h);
@@ -6217,7 +6217,7 @@ extern u8 D_8011BE84[];
 extern u8 D_8011BE8C[];
 
 /* The table passes the slot as a StgRec; this handler starts an effect record, so every access casts to StgFx (PS1-layout). */
-void func_80116170(StgRec *r) {
+void St0b_start_phased_sprite_fx(StgRec *r) {
     ((StgFx *)r)->f14 = 0x3DC8000A;
     ((StgFx *)r)->f18 = 0x2E808080;
     ((StgFx *)r)->kind = ((StgFx *)r)->kind | 2;
@@ -6235,7 +6235,7 @@ void func_80116170(StgRec *r) {
 }
 
 /* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
-void func_80116228(StgRec *r) {
+void St0b_age_phased_sprite_fx(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_sprite_fx_fade_shrink (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u32 i;

@@ -472,7 +472,7 @@ void St0b_cue_spawn_five_entries(StgHdlRec *h) {
 
 /* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
  * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
-void func_80100E8C(StgHdlRec *h) {
+void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
     u8 *p;
     u8 *q;
 
