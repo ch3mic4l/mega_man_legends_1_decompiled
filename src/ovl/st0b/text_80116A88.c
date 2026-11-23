@@ -158,7 +158,7 @@ void func_8010444C(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 void func_80103D5C(ObjHdr *h);
-void func_80103E68(StgRec *arg0);
+void St0b_step_animation_1_script_cues(StgRec *arg0);
 void func_80103F3C(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80103FC4(StgRec *arg0);
