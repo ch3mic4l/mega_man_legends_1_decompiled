@@ -9082,3 +9082,16 @@ lane's claim row, so the pass changes no code. Twenty-one families (44 functions
 
 Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
 st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
+## m7-stgsingle21fix r1
+
+Review m7-stgsingle21 r1 (P2 #1 to #3, P3 #6, #7). Under ruling 21 (user 2026-11-22: until swfix m7-claimevid1 merges, a
+naming pass renames only in files no other lane has ever claimed), every one of the 21 names m7-stgsingle21 r1 kept goes back
+to its address name: each defining unit (st03 `text.c`, st04 `text.c`, st06 `text.c` and `text_80106618.c`, st08 `text.c`,
+`text_8010B248.c` and `text_801105AC.c`, st0f `text.c`) carries claim rows of lanes 3, 4, 6, match or swfix. The reverts are
+rename-only, one commit per original rename commit, newest first; the comments, local names and form of the pass stay. The 21
+names are `(proposed)` rows in the [Names table](naming.md#names) and can be reapplied by hand from those rows once the ruling
+is lifted, with `tools/namepreflight.py` rerun. st0a `func_801004E4` keeps its address name (proposal `St0a_setup_area_locks`,
+lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `func_8010031C` is one of 22 linked copies (st00
+to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
+what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
+round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.

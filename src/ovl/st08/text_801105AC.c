@@ -493,11 +493,9 @@ void Stg_step_timed_trial(StgRec *trial) {
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 
-/*
- * Step handler (`obj->f09` is the step) of a stage-8 cut: step 0 puts up message 0x15; step 1 waits for the D_80098A58 bit 0x08000000
- * to clear, then fills the camera request block at D_800C3560..D_800C3571 (state 1, position (-0xBE, -0x41, 0x296), yaw 0x800,
- * mode 2); step 2 waits for that request to reach state 2, then advances it, calls func_80042314 on the player, sets D_800AD146 to
- * 0x7F and hands the object to func_80031A4C.
+/* Row 2 of the timed-trial step table D_80114394, after Stg_step_timed_trial: puts up message 0x15, then (with the
+ * D_80098A58 bit 0x08000000 clear) requests stage 8 entry 2 at (-0xBE, -0x41, 0x296), angle 0x800, through the Stg_req
+ * record; once that request reaches state 2 it advances it, stops the player, sets D_800AD146 to 0x7F and frees the object.
  */
 void func_80110A54(StgRec *obj) {
     switch (obj->f09) {
