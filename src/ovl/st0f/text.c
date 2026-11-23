@@ -540,7 +540,7 @@ extern u8 D_80106104[];
 /* Area 0 of the flag table D_80104E24 (Stg_area_handler_run), a Stg_flag_1FF_set variant: with the byte D_800989FC clear,
  * scene flags 0x27 and 0x207 set and 0x545 clear it spawns the object of D_80106104 (func_8001EB98). It always sets 0x1FF
  * and returns 0. */
-s32 func_80100DD0(s32 *h) {
+s32 St0f_flag_1FF_set_with_flags_27_207_spawn(s32 *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x27) != 0) && (Sce_flag_test(0x207) != 0) && (Sce_flag_test(0x545) == 0)) {
         func_8001EB98(D_80106104);
     }
