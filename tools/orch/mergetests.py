@@ -252,7 +252,9 @@ OUTCOME = r"(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
 # a -v progress line, read from its end (m7-orchtool1fix2, review P2 #2): the node id runs up to the LAST outcome word, which only
 # an optional `[ NN%]` follows, so a bracket or a space inside the parameter id (`test_x[a[b]c] FAILED [ 50%]`) stays in the id
 NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
-DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
+# pytest -v writes a skip or xfail reason in parentheses after the word (`SKIPPED (reason) [ 78%]`, cut to the terminal width):
+# read only after SKIPPED or XFAIL (orchestrator 2026-11-23: a capped t278 run failed on one)
+DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:(?<=SKIPPED)[ \t]+\(.*\)|(?<=XFAIL)[ \t]+\(.*\))?(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
 QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
 
 
