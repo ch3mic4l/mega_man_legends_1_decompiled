@@ -609,7 +609,7 @@ void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
     actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
-void func_8010E7F8(StgRec *arg0, s32 *arg1);
+void St17_step_path_2_4_acceleration(StgRec *arg0, s32 *arg1);
 void St17_step_outer_path_acceleration(StgRec *arg0, StgSubTail *arg1);
 
 /* The +0x308 sub-record of the stage record as this handler sees it (PS1-layout: offsets from 0x308 in the comments; the 0x140 byte is StgRec's 0x448). */
@@ -842,7 +842,7 @@ void St17_step_paired_motion_path(StgRec *actor, StgSubTail *motion) {
     }
     path = actor->f09;
     if ((path == 2) || (path == 4)) {
-        func_8010E7F8(actor, (s32 *) motion);
+        St17_step_path_2_4_acceleration(actor, (s32 *) motion);
     } else {
         St17_step_outer_path_acceleration(actor, motion);
     }
@@ -909,7 +909,7 @@ typedef struct {
 PS1_LAYOUT(StgCounters, 0x148);
 void St17_choose_effect_cycle_flags(StgRec *arg0, StgCounters *arg1);
 void St17_spawn_kind_07_at_selected_point(StgRec *arg0, StgRec *arg1, s32 arg2);
-void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
+void St17_spawn_kind_07_effect_in_row_slot(StgRec *arg0, StgRec *arg1, s32 arg2);
 
 extern s16 D_800BBCF8[];
 
@@ -976,7 +976,7 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
 
 /* Sibling of St17_step_timed_effect_bob on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
- * calls func_8010EFC8 with its index, at 0x100 it restarts and calls St17_choose_effect_cycle_flags. pos.y = +0x1C + a table wave. */
+ * calls St17_spawn_kind_07_effect_in_row_slot with its index, at 0x100 it restarts and calls St17_choose_effect_cycle_flags. pos.y = +0x1C + a table wave. */
 /* Bobs the actor through a 0x100-tick cycle and selects effects every 24 ticks below 0xC0.
  * Resets the cycle and calls the counter-update helper at 0x100. */
 void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
@@ -1010,7 +1010,7 @@ void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
         St17_choose_effect_cycle_flags(actor, counters);
     }
     if (selection != -1) {
-        func_8010EFC8(actor, (StgRec *)counters, selection);
+        St17_spawn_kind_07_effect_in_row_slot(actor, (StgRec *)counters, selection);
     }
     if ((counters->f14 & 0x40) && !(counters->f18 & 0x3F)) {
         counters->f18 = 0;
@@ -1467,7 +1467,7 @@ void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
  * 0x120 gives f4E = f50 = -1; 0x130 gives f4E = 0 and then, like 0x10, f50 = 0; 0x1AC gives f4C = -1
  * when f09 is 2, else 1, and f4E = 1) and the counter is incremented. From 0x1BC on it is set to 0,
  * the halfword at +0x14 is ORed with 5 and f4C, f4E, f50 are zeroed. */
-void func_8010E7F8(StgRec *obj, s32 *sub_words) {
+void St17_step_path_2_4_acceleration(StgRec *obj, s32 *sub_words) {
     s32 t = *(s16 *)((u8 *)sub_words + 0x18); /* PS1-layout */
     s32 v;
 
@@ -1788,7 +1788,7 @@ extern u16 D_8011BEC4;
  * = ((u16)source pos.y >> 2) & 1, f0E = 1, f0F = the byte at source + 0x1E, fCC = the address of
  * D_800B5558, pos.x = obj pos.x + D_8011BEC0 + (s16)(index % 4) * 0xC8, pos.y = obj pos.y +
  * D_8011BEC2, pos.z = obj pos.z + D_8011BEC4, and calls func_8001A050(0x1A1, &o->pos). */
-void func_8010EFC8(StgRec *obj, StgRec *source, s32 index) {
+void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 index) {
     StgRec *o = (StgRec *)func_80031518();
 
     if (o != NULL) {
@@ -3079,7 +3079,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift
 #endif
 
 extern u32 D_8011C204[];
-void func_80112748(StgRec *, u8 *);
+void St17_check_kind_07_drift_contact(StgRec *, u8 *);
 
 /* The drift record St17_step_target_drift gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
 typedef struct {
@@ -3117,7 +3117,7 @@ void St17_step_kind_07_drift_motion(StgRec *actor, s32 *sub_words) {
     ((StgEffectMotionRec *)actor)->effect_x = actor->pos.x;
     ((StgEffectMotionRec *)actor)->effect_y = actor->pos.y;
     ((StgEffectMotionRec *)actor)->effect_z = actor->pos.z;
-    func_80112748(actor, (u8 *)sub_words);
+    St17_check_kind_07_drift_contact(actor, (u8 *)sub_words);
     flags = ((StgDrift *)sub_words)->f0;
     if (flags & 1) {
         ((StgDrift *)sub_words)->f0 = flags & 0xFE;
@@ -3354,7 +3354,7 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
  * and either f0C is 0 with pos.x below the halfword at sub_bytes + 0xA or f0C is 1 with pos.x above it, sets that mask too; then, whether
  * or not it did, calls func_800341BC(&pos, 0x40, 0, 0x8000, f01, rec + 0xBC, (halfword at sub_bytes + 0xC) | 0x04000000, 0, (f0E != 0) << 7).
  * In both cases it then clears the word at +0xBC, and sets the mask 0x01 of byte 0 of sub_bytes when func_80049C24(obj) is nonzero. */
-void func_80112748(StgRec *obj, u8 *sub_bytes) {
+void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
     u8 *effect_word_bytes;
     s32 shape_flag; /* computed up front, as the original does, as a local so cc1 keeps the sltu/sll pair */
     s32 side;

@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st17__St17_step_timed_effect_bob(StgRec *, void *);
-void __real_st17__func_8010EFC8(StgRec *, StgRec *, s32);
+void __real_st17__St17_spawn_kind_07_effect_in_row_slot(StgRec *, StgRec *, s32);
 void __real_st17__St17_choose_effect_cycle_flags(StgRec *, void *);
 void __real_st17__St17_spawn_kind_07_at_selected_point(StgRec *, StgRec *, s32);
 #define BASE 0x140000u
@@ -20,7 +20,7 @@ void __real_st17__St17_spawn_kind_07_at_selected_point(StgRec *, StgRec *, s32);
 #define TAB 0xBBCF8u    /* D_800BBCF8, 64 halfwords */
 #define RESET (-1)
 #define PICK (-2)
-#define PICK24 (-3)  /* func_8010EFC8 */
+#define PICK24 (-3)  /* St17_spawn_kind_07_effect_in_row_slot */
 typedef struct { int id; long long a, b, c; u8 image[SIZE]; } Call;
 static u8 expected[SIZE]; static Call calls[4];
 static unsigned count, seen, seed; static int active;
@@ -62,9 +62,9 @@ void st17__St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *src, s32 se
     if (active) consume(PICK, (intptr_t)obj, (intptr_t)src, sel);
     else __real_st17__St17_spawn_kind_07_at_selected_point(obj, src, sel);
 }
-void st17__func_8010EFC8(StgRec *obj, StgRec *src, s32 sel) {
+void st17__St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *src, s32 sel) {
     if (active) consume(PICK24, (intptr_t)obj, (intptr_t)src, sel);
-    else __real_st17__func_8010EFC8(obj, src, sel);
+    else __real_st17__St17_spawn_kind_07_effect_in_row_slot(obj, src, sel);
 }
 static void model(void) {
     u8 *e = expected; int sel = -1; s32 f, y;
