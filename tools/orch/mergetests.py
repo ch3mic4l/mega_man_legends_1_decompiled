@@ -226,8 +226,9 @@ def wait_group(p, secs):
 def run_call(cmd, timeout):
     """(returncode, stdout, stderr, hit the cap, events) for CMD stopped at TIMEOUT. CMD runs in a process group of its own that this
     script alone supervises (m7-orchtool1fix, review P2 #3: the wrapper had started pytest in another group, so the kill at the cap
-    missed it): at the cap SIGINT to the group, GRACE s for it to empty, then SIGKILL, and this returns only once the group is empty,
-    however long that takes. The output goes to files, not pipes, so a child that closes or keeps them cannot block the read. EVENTS
+    missed it): at the cap SIGINT to the group, GRACE s for it to empty, then SIGKILL, and this returns once the group is empty, or
+    UNSETTLED after KILL_WAIT s (every wait bounded, m7-harden3/harden4). The output goes to files, not pipes, so a child that
+    closes or keeps them cannot block the read. EVENTS
     is the text mergetests_hook wrote ($MERGETESTS_EVENTS)."""
     with tempfile.TemporaryDirectory(prefix="mergetests-") as d:
         ev = Path(d) / "events"
@@ -248,7 +249,17 @@ def run_call(cmd, timeout):
                     with contextlib.suppress(ProcessLookupError):
                         os.killpg(p.pid, signal.SIGKILL)
                     settled = wait_group(p, KILL_WAIT)
-            p.wait()
+            # m7-harden4 (harden3 review P2 #4): never a bare wait here. A group that did not settle may hold a leader in
+            # uninterruptible sleep that is never reaped: poll it and fail at the deadline. A settled group's leader is reaped
+            # within KILL_WAIT, else the call fails the same way.
+            leader = ""
+            if not settled:
+                p.poll()
+            else:
+                try:
+                    p.wait(timeout=KILL_WAIT)
+                except subprocess.TimeoutExpired:
+                    settled, leader = False, f"its leader {p.pid} was not reaped"
             if settled and group_alive(p):  # the command exited and left a member of its group running (backstop timeout, a leak)
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(p.pid, signal.SIGKILL)
@@ -258,7 +269,7 @@ def run_call(cmd, timeout):
             out, err = fo.read(), fe.read()
             if not settled:             # m7-harden3 (harden2 review P2 #3): bounded; a group that never empties fails the call
                 return (UNSETTLED, out, err + f"\nmergetests: process group {p.pid} did not empty within {KILL_WAIT:g} s after "
-                        "SIGKILL (its census never settled)\n", capped, ev.read_text(errors="replace"))
+                        f"SIGKILL ({leader or 'its census never settled'})\n", capped, ev.read_text(errors="replace"))
             return p.returncode, out, err, capped, ev.read_text(errors="replace")
 
 

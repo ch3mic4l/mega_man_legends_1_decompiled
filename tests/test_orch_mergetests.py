@@ -686,3 +686,61 @@ def test_harden3_row1_3_the_wait_after_sigkill_is_bounded_and_fails(monkeypatch,
     out = capsys.readouterr().out
     assert "mergetests: FAILED unsettled:" in out and "INCONCLUSIVE" not in out and "passed" not in out, out
     assert failed.read_text().startswith("unsettled:")
+
+
+# --- m7-harden4 row 2 (harden3 review P2 #4) ------------------------------------------------------------------------------------
+def test_harden4_row2_an_unreaped_leader_never_gets_an_unbounded_wait(monkeypatch):
+    """Harden3 review P2 #4: after SIGKILL and a census that never settles (the leader in uninterruptible sleep, never reaped),
+    run_call called a bare `p.wait()` before returning UNSETTLED, a wait with no limit. A mocked leader that stays unreaped past
+    every deadline fails the test on any wait without a timeout; the call returns the failure at the deadline."""
+    sent = []
+
+    class Leader:
+        pid, returncode = 4_000_000, None
+
+        def __init__(self, *a, **k):
+            pass
+
+        def wait(self, timeout=None):
+            if timeout is None:
+                raise AssertionError("unbounded p.wait() on an unreaped leader")
+            mt.time.sleep(min(timeout, 0.05))
+            raise subprocess.TimeoutExpired("pytest", timeout)
+
+        def poll(self):
+            return None
+
+    monkeypatch.setattr(mt.subprocess, "Popen", Leader)
+    monkeypatch.setattr(mt.os, "killpg", lambda pgid, sig: sent.append(sig) if sig else None)
+    monkeypatch.setattr(mt, "group_census",
+                        lambda pgid, proc="/proc": ({7: "D"}, False) if mt.signal.SIGKILL in sent else ({pgid: "S"}, False))
+    monkeypatch.setattr(mt, "GRACE", 0.2)
+    monkeypatch.setattr(mt, "KILL_WAIT", 0.3)
+    rc, _, err, capped, _ = mt.run_call(["pytest"], 0.1)
+    assert capped and rc == mt.UNSETTLED and "did not empty" in err, (rc, err)
+    assert sent == [mt.signal.SIGINT, mt.signal.SIGKILL], sent
+
+
+def test_harden4_row2_a_settled_group_whose_leader_is_not_reaped_is_unsettled(monkeypatch):
+    """Harden3 review P2 #4: the group census empties but the leader is still not reapable: the leader's wait is bounded too, and
+    the call fails at the deadline instead of blocking."""
+    class Leader:
+        pid, returncode = 4_000_001, None
+
+        def __init__(self, *a, **k):
+            pass
+
+        def wait(self, timeout=None):
+            if timeout is None:
+                raise AssertionError("unbounded p.wait() on an unreaped leader")
+            raise subprocess.TimeoutExpired("pytest", timeout)
+
+        def poll(self):
+            return None
+
+    monkeypatch.setattr(mt.subprocess, "Popen", Leader)
+    monkeypatch.setattr(mt, "group_alive", lambda p, proc="/proc": False)
+    monkeypatch.setattr(mt.os, "killpg", lambda pgid, sig: None)
+    monkeypatch.setattr(mt, "KILL_WAIT", 0.2)
+    rc, _, err, capped, _ = mt.run_call(["pytest"], 0.1)
+    assert capped and rc == mt.UNSETTLED and "leader" in err, (rc, err)
