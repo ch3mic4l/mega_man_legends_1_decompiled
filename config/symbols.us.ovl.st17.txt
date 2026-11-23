@@ -285,3 +285,5 @@ St17_init_multi_phase_scene_actor = 0x80108B28; // type:func
 St17_step_type_0A_sub_1_actor = 0x80100ACC; // type:func
 St17_init_scene_descender = 0x8010F41C; // type:func
 St17_spark_write_aged_sprite_packet_early = 0x801069BC; // type:func
+St17_step_record_scroll = 0x8011696C; // type:func
+St17_step_timeline_unlock_and_spawn_records = 0x80118578; // type:func
