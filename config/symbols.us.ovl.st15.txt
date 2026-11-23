@@ -40,3 +40,4 @@ St15_cue_step_first_actor_phases_2_and_3 = 0x801004EC; // type:func
 St15_cue_request_1_and_enable_actor_trio = 0x8010031C; // type:func
 Stg_area_row_handler_run = 0x80100210; // type:func
 St15_step_spinning_actor = 0x80101FA4; // type:func
+Stg_actor_move_forward_fast = 0x80101B64; // type:func
