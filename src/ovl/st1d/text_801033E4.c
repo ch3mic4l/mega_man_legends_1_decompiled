@@ -105,7 +105,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
             func_80031988(PS1_P(u8, s->f44));
             func_80031988(PS1_P(u8, s->f48));
             PS1_P(StgRec, s->f40)->f0F |= 2;
-            func_80047228(rec, rec->f180, 0);
+            Stage_pickup_drop_row(rec, rec->f180, 0);
             func_8001A050(0xA1, (StgPos *)rec->f180);
         }
     }
@@ -156,7 +156,7 @@ void Stg_obj_links_step_spin(StgRec *rec) {
             func_80031988(PS1_P(u8, grp->f44));
             func_80031988(PS1_P(u8, grp->f48));
             PS1_P(StgRec, grp->f40)->f0F |= 2;
-            func_80047228(rec, rec->f180, 1);
+            Stage_pickup_drop_row(rec, rec->f180, 1);
             func_8001A050(0xA1, (StgPos *)rec->f180);
         }
     }
@@ -1239,7 +1239,7 @@ void func_80105724(StgRec *rec) {
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1d D_80114C14[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
- * effect (func_80031618, kind 5, at pos), calls func_80031824 and func_80047228 (with +0x32E) and plays sound 0xA1 (the death
+ * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(StgRec *rec) {
     Stg1dGrp328D *grp = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
@@ -1302,7 +1302,7 @@ void Stg_actor_mode_update(StgRec *rec) {
                 PS1_P(StgFx, grp->f40)->f38 = ((StgMove *)rec)->pos;
             }
             func_80031824((u8 *)rec);
-            func_80047228(rec, rec->f180, grp->f06);
+            Stage_pickup_drop_row(rec, rec->f180, grp->f06);
             func_8001A050(0xA1, (StgPos *)rec->f180);
         }
     }

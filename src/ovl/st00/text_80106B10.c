@@ -186,7 +186,7 @@ void func_80036478(u8 *, u8, u32);
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
@@ -1575,7 +1575,7 @@ extern u16 D_8011C15C[];
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
- * (func_8005D6E8, func_8003187C, func_800318D8) and drops a pickup row (func_80047228). Also in st09. */
+ * (func_8005D6E8, func_8003187C, func_800318D8) and drops a pickup row (Stage_pickup_drop_row). Also in st09. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
@@ -1675,7 +1675,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
             func_8003187C((u8 *)actor);
             func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
             func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
-            func_80047228(actor, &actor->f180[0], actor->f03);
+            Stage_pickup_drop_row(actor, &actor->f180[0], actor->f03);
         }
         break;
     }

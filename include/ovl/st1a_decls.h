@@ -606,7 +606,7 @@ s32 func_80042208(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80047148(void *, void *);
-void func_80047228(void *, void *, s32);
+void Stage_pickup_drop_row(void *, void *, s32);
 s32 Map_cell_tile(s16 *arg0);
 s32 func_80048E6C(u8 *);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);

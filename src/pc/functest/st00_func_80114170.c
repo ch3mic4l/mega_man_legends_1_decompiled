@@ -96,11 +96,11 @@ void functest_st00_func_80114170(void) {
     static const u16 effect_heights[]={0,1,0x7f,0x80,0x81,0x7fff,0x8000,0xffff};
     u8 saved[WIN],savedfx[sizeof effect_image],savedscale[16];
     FtGenHook *oldgen=ft_gen_hook,*olddebris=ft_hook_debris;FtPoolHook *oldpool=ft_hook_pool;
-    FtFx47228 *oldeffect=ft_hook_func_80047228;FtScaleMat *oldscale=ft_hook_ScaleMatrix;
+    FtFx47228 *oldeffect=ft_hook_Stage_pickup_drop_row;FtScaleMat *oldscale=ft_hook_ScaleMatrix;
     unsigned s,n,t,p,k,v,i,serial=0;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedfx,ps1ram+FX,sizeof savedfx);memcpy(savedscale,ps1ram+SCALE,16);
     memset(colour_hits,0,sizeof colour_hits);
-    ft_gen_hook=flag;ft_hook_debris=allocate;ft_hook_pool=pool;ft_hook_func_80047228=effect;ft_hook_ScaleMatrix=scale;
+    ft_gen_hook=flag;ft_hook_debris=allocate;ft_hook_pool=pool;ft_hook_Stage_pickup_drop_row=effect;ft_hook_ScaleMatrix=scale;
     for(s=0;s<6;s++) for(n=0;n<256;n++) for(t=0;t<7;t++) for(p=0;p<2;p++) for(k=0;k<2;k++) for(v=0;v<4;v++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
         for(i=0;i<sizeof effect_image;i++) effect_image[i]=(u8)(i*19+serial);
@@ -130,6 +130,6 @@ void functest_st00_func_80114170(void) {
     }
     for(i=0;i<4;i++) FT_CHECK(colour_hits[i]);
     FT_CHECK(serial==172552);
-    ft_gen_hook=oldgen;ft_hook_debris=olddebris;ft_hook_pool=oldpool;ft_hook_func_80047228=oldeffect;ft_hook_ScaleMatrix=oldscale;
+    ft_gen_hook=oldgen;ft_hook_debris=olddebris;ft_hook_pool=oldpool;ft_hook_Stage_pickup_drop_row=oldeffect;ft_hook_ScaleMatrix=oldscale;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+FX,savedfx,sizeof savedfx);memcpy(ps1ram+SCALE,savedscale,16);
 }

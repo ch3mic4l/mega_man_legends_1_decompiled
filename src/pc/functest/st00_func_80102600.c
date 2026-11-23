@@ -5,7 +5,7 @@
  * bit 5 of +3 set (func_8003648C is not called; group flag 0x10 is cleared), group flags 1 and 2 clear (no state change, no func_801041B0), group flag 0x40 set, the handler (a
  * native stand-in reached through the R4 table, D_8011BEA8[byte +9]) does nothing; the halfword +0x360 counted down underflows (0 or 0x8001..0xFFFF) -> func_80031618 (real), then,
  * with a record, kind 5, +2 := 0x80, +3 := 0x41 and the record's position (+0x14, 8 bytes) at the effect record's +0x38; then, record or not, func_80031824 (real: the actor record is
- * slot 0 of the 0x3C0-byte pool: its pending bit, byte +0 := 0), func_80047228 (asm: a hook, wraps.h: the record, record + 0x180, the halfword +0x32E) and func_8001A050 (real: the
+ * slot 0 of the 0x3C0-byte pool: its pending bit, byte +0 := 0), Stage_pickup_drop_row (asm: a hook, wraps.h: the record, record + 0x180, the halfword +0x32E) and func_8001A050 (real: the
  * sound 0xA1 and the words at +0x180 into the queue). The counters +0x35C, +0x35E, +0x332 (nonzero ones count down) are also checked.
  * The state-done branch (group flag 1, review of m7-fakematch4 r1, finding 1): with record byte +9 = 1 it takes +0xE, with +9 = 6 and the halfword +0x6E below 0x33 it takes 5
  * (the paths that call nothing); then the halfword store of zero at +0xA (state and +0xB, STG_SET_BYTE_PAIR), bit 6 of +3 and group flag 1 cleared (asm: sh zero,10(s0);
@@ -256,7 +256,7 @@ void functest_st00_func_80102600(void) {
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     sf_snapshot();
     pc_r4_install(&r4_t);
-    ft_hook_func_80047228 = hook47;
+    ft_hook_Stage_pickup_drop_row = hook47;
     memset(&c, 0, sizeof(c));
     c.f03 = 0x20;
     c.f09 = 3;
@@ -342,7 +342,7 @@ void functest_st00_func_80102600(void) {
         fprintf(stderr, "st00 func_80102600: record %u none %u nobranch %u done %u\n", c_ok, c_none, c_nobranch, c_done);
     }
     FT_CHECK(c_ok > 30 && c_none > 10 && c_nobranch > 100 && c_done > 100);
-    ft_hook_func_80047228 = NULL;
+    ft_hook_Stage_pickup_drop_row = NULL;
     pc_r4_install(NULL);
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);

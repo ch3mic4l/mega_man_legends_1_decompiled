@@ -6,13 +6,13 @@
  *   old value), +0x6E -= a (halfword); if the result (as s16) is <= 0: group flags +0x4E0 := (flags & 0xFFFD) | 4 and a := (descriptor byte +9) * 16, the descriptor = (word at D_8009884C)[byte +2]
  *   (a PS1 address, then + (signed byte +0xD) * 16). Flag 4 (re-read) set: +0x4EA += a (halfword); if (s16)+0x4EA >= descriptor byte +9 * 16: sound 0xA2, then by the state byte +9: 0 -> 6;
  *   1, 2, 3, 9, 11 -> 7; 4, 5, 10 -> y = +0x16 (halfword, signed) read before func_80048E6C(rec): equal -> 6, else y re-read before Map_probe_record_ceiling(rec): equal -> 7, else the effect record
- *   (func_80031618, real: byte 0 := 5, +2 := 0x80, +3 := 0x40, the record's +0x14..+0x1B copied to +0x38), func_8003187C(rec), func_80047228(rec, rec + 0x14, signed byte +0xD), sound 0xA1;
+ *   (func_80031618, real: byte 0 := 5, +2 := 0x80, +3 := 0x40, the record's +0x14..+0x1B copied to +0x38), func_8003187C(rec), Stage_pickup_drop_row(rec, rec + 0x14, signed byte +0xD), sound 0xA1;
  *   then the halfword +0xA := 0 and +0x4EA := 0. Below the limit: sound 0xA0 (the halfword +0x4EA stays). Flag 4 clear: sound 0xA2 if (s16)+0x4EA >= the limit else 0xA0, nothing stored.
  *   Every path that took the amount ends with +0x15E := 0x7FFF. The return value is 1.
- * The callees (func_8001A050, func_80048E6C, Map_probe_record_ceiling, func_8003187C, func_80047228) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
+ * The callees (func_8001A050, func_80048E6C, Map_probe_record_ceiling, func_8003187C, Stage_pickup_drop_row) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
- * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm; and what the real callee
- * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which Map_set_probe_vector copies), for func_80047228 the class func_8002FE74 gives the byte +1, the class-selected table's stored address
+ * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes Stage_pickup_drop_row reads), compared with the model's at the same point of the asm; and what the real callee
+ * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which Map_set_probe_vector copies), for Stage_pickup_drop_row the class func_8002FE74 gives the byte +1, the class-selected table's stored address
  * (D_80098844 / D_8009884C / D_80098928 / D_8009892C), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to Stage_pickup_spray (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
  * All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
@@ -64,7 +64,7 @@ typedef struct {
     u32 w;            /* +0x4F4 */
     u16 life, grp, cnt, st; /* +0x6E, +0x4E0, +0x4EA, +0xA (+0xB zero) */
     u8 id, f09;       /* +2, +9 */
-    u8 cls;           /* +1, the animation set (its class picks func_80047228's table) */
+    u8 cls;           /* +1, the animation set (its class picks Stage_pickup_drop_row's table) */
     u32 vec;          /* the offset of the vector the word at +0x78 points to (VECW + ...), 0 for none */
     s8 row;           /* +0xD */
     u8 d9;            /* the descriptor byte +9 */
@@ -128,7 +128,7 @@ static void put_vec(Ev *e, SfImg *w, u32 rec) {
 
 /* The memory each real callee reads at its entry and follows, taken at the call: from ps1ram in the doubles (w == NULL), from the model's image in the model, so the same moment of the asm:
  * the sound copies the eight position bytes (func_8001A050(id, pos)); func_80048E6C and Map_probe_record_ceiling read the animation-set byte +1, the position +0x14..+0x1B and the vector
- * word +0x78 (func_80048E6C also the halfword +0x2E) and, through Map_set_probe_vector, the vector's three words; func_80047228 reads the bytes +1 and +2 and the position, and follows the table
+ * word +0x78 (func_80048E6C also the halfword +0x2E) and, through Map_set_probe_vector, the vector's three words; Stage_pickup_drop_row reads the bytes +1 and +2 and the position, and follows the table
  * the class of byte +1 selects: the table's stored address, the entry [byte +2 * 4] and the row's first word [row * 16]; func_8003187C reads the slot address only. */
 static void ev_inputs(Ev *e, SfImg *w) {
     e->nin = 0;
@@ -312,11 +312,11 @@ enum {
     F_EQ2_SKIP,     /* the second probe is skipped */
     F_FX_3,         /* the effect record's +3 is 0x41 */
     F_FX_NOPOS,     /* the position is not copied */
-    F_ARG_U,        /* the row byte passed to func_80047228 unsigned */
+    F_ARG_U,        /* the row byte passed to Stage_pickup_drop_row unsigned */
     F_15E_NO,       /* +0x15E not stored when the counter is below the limit */
     F_NOFLAG_ADD,   /* flag 4 clear path adds too */
     F_FLAGS2,       /* group flag 2 is not cleared */
-    F_TAB_FIXED,    /* func_80047228's followed table is always the class 0x40 one (a capture flaw) */
+    F_TAB_FIXED,    /* Stage_pickup_drop_row's followed table is always the class 0x40 one (a capture flaw) */
     F_VEC_NOCAP,    /* the probes' vector words are not captured (a capture flaw) */
     F_N
 };
@@ -675,7 +675,7 @@ void functest_st00_Stg_take_hit_stagger_or_defeat(void) {
     sf_snapshot();
     ft_hook_func_8001A050 = dsnd;
     ft_hook_func_80048E6C = de6c;
-    ft_hook_func_80047228 = d47;
+    ft_hook_Stage_pickup_drop_row = d47;
     ft_hook_pool = dpool;
     ft_gen_hook = dgen;
     /* literal rows */
@@ -727,7 +727,7 @@ void functest_st00_Stg_take_hit_stagger_or_defeat(void) {
         }
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "  func_80047228 calls by class 0x20 %u 0x40 %u 0x60 %u 0xE0 %u other %u; probe calls with a null vector %u, with one %u\n", n_cls[0], n_cls[1], n_cls[2], n_cls[3], n_cls[4], n_probe_null, n_probe_vec);
+        fprintf(stderr, "  Stage_pickup_drop_row calls by class 0x20 %u 0x40 %u 0x60 %u 0xE0 %u other %u; probe calls with a null vector %u, with one %u\n", n_cls[0], n_cls[1], n_cls[2], n_cls[3], n_cls[4], n_probe_null, n_probe_vec);
     }
     FT_CHECK(n_fx > 100 && n_nofx > 50 && n_snd[3] > 100);
     for (f = 0; f < 5; f++) {
@@ -739,7 +739,7 @@ void functest_st00_Stg_take_hit_stagger_or_defeat(void) {
     }
     ft_hook_func_8001A050 = NULL;
     ft_hook_func_80048E6C = NULL;
-    ft_hook_func_80047228 = NULL;
+    ft_hook_Stage_pickup_drop_row = NULL;
     ft_hook_pool = NULL;
     ft_gen_hook = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);

@@ -929,9 +929,9 @@ PS1_LAYOUT(St10Tail348b, 0x38);
  * func_8001A050(0xA2). 1/2: func_8002FEA4, f46 += f4E, func_8004B414; a hit mask 0xF00 adds 0x800 to f56; a
  * hit mask 0x1000 plays 0xDA, sets f44 = 0x60, f46 = -0x200 and state++, and only when sub flags mask 0x40 is clear it
  * also
- * sets that mask and, when mask 0x80 was already set and f34 < 3, does f34++ and func_80047228, then sets mask 0x80.
+ * sets that mask and, when mask 0x80 was already set and f34 < 3, does f34++ and Stage_pickup_drop_row, then sets mask 0x80.
  * Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++.
- * Mode 3 of the hopping actor's mode table St10_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table St10_shadow_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *obj) {
     St10Tail348b *t = (St10Tail348b *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -1003,7 +1003,7 @@ enter_fall:
                     if (t->flags & 0x80) {
                         if (t->f34 < 3) {
                             t->f34 = t->f34 + 1;
-                            func_80047228(obj, &obj->pos, 1);
+                            Stage_pickup_drop_row(obj, &obj->pos, 1);
                         }
                     }
                     t->flags = t->flags | 0x80;
