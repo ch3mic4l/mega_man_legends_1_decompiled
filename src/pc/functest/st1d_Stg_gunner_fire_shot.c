@@ -1,0 +1,95 @@
+/* DATA-OK: synthetic records, mode values, sound id and offsets read by hand from the asm. */
+/* Test of st1d `Stg_gunner_fire_shot` (src/ovl/st1d/text_8010A570.c, MATCHING; PC symbol st1d__Stg_gunner_fire_shot), written
+ * for m7-mainname15fix r1: it drives the path of the shot's kind byte +0xF (local `v`, retyped s8 -> s32 in c6a119e433):
+ *   - func_80031518 (the double) gives no record: nothing is written, no sound;
+ *   - else the record gets kind 3, +2 = 1, +4 = 0; mode bit 2 clear: func_8001A050(0x1BE, record + 0x14) and +0xF = 0x10, then the
+ *     position is f180[0] and the aim goes through Effect_set_velocity_toward_point (no Math_aim_at_target_with_lead call);
+ *     mode bit 2 set: no sound, +0xF = 9, the position is f180[1] and Math_aim_at_target_with_lead(record, player, 0x14, 0, 0xFF).
+ *   - the 16.16 position at +0x1C is the position << 16 in both arms (func_8002FFC4 is a no-op double here).
+ * Every mode low byte (0, 1, other) and the f03 low nibble 0..3 are crossed with both bit-2 values. */
+#include "functest.h"
+#include "runtime.h"
+#include "wraps.h"
+#include "ovl/stgrec.h"
+#include "plwork.h"
+#include <string.h>
+
+void st1d__Stg_gunner_fire_shot(StgRec *rec, s32 mode);
+extern u8 D_800B51B0[];
+
+#define REC 0x001F0000u
+#define REC_LEN 0x400u
+#define SHOT 0x001F1000u
+#define SHOT_LEN 0x60u
+
+static u8 *g_shot;
+static unsigned g_sounds, g_aims;
+static s16 g_sound_id;
+static void *g_sound_pos;
+static u8 *g_aim_rec;
+static PL_WORK *g_aim_pl;
+static s32 g_aim_a, g_aim_b, g_aim_c;
+
+static u8 *fake_alloc(void) { return g_shot; }
+static void fake_sound(s16 id, void *pos) { g_sounds++; g_sound_id = id; g_sound_pos = pos; }
+static void fake_posmove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) { (void)pos; (void)fix; (void)ang; (void)a; (void)b; (void)c; }
+static void fake_aim(u8 *rec, PL_WORK *pl, s32 a, s32 b, s32 c) { g_aims++; g_aim_rec = rec; g_aim_pl = pl; g_aim_a = a; g_aim_b = b; g_aim_c = c; }
+
+static s16 h16(const u8 *p) { s16 v; memcpy(&v, p, 2); return v; }
+static s32 w32(const u8 *p) { s32 v; memcpy(&v, p, 4); return v; }
+
+void functest_st1d_Stg_gunner_fire_shot(void) {
+    static const s32 modes[] = {0, 1, 2, 3, 4, 6, 0x100, 0x102, -1};
+    u8 rec_saved[REC_LEN], shot_saved[SHOT_LEN], pl_saved[sizeof(PL_WORK)];
+    unsigned m, nib, none;
+    memcpy(rec_saved, ps1ram + REC, REC_LEN);
+    memcpy(shot_saved, ps1ram + SHOT, SHOT_LEN);
+    memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
+    ft_hook_func_80031518 = fake_alloc;
+    ft_hook_func_8001A050 = fake_sound;
+    ft_hook_func_8002FFC4 = fake_posmove;
+    ft_hook_Math_aim_at_target_with_lead = fake_aim;
+    for (none = 0; none < 2; none++) for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) for (nib = 0; nib < 4; nib++) {
+        StgRec *rec = (StgRec *)(ps1ram + REC);
+        u8 *shot = ps1ram + SHOT;
+        s32 mode = modes[m];
+        int alt = (mode & 2) != 0;
+        unsigned n;
+        for (n = 0; n < REC_LEN; n++) ps1ram[REC + n] = (u8)(n * 7 + m);
+        for (n = 0; n < SHOT_LEN; n++) shot[n] = (u8)(0xA5 ^ n);
+        memset(D_800B51B0, 0, sizeof(pl_saved));
+        rec->f03 = (u8)(0x30 | nib);
+        rec->f56 = (s16)(0x123 * (m + 1));
+        rec->f80 = 0x40000;
+        rec->f180[0].vx = 0x111; rec->f180[0].vy = -0x222; rec->f180[0].vz = 0x333;
+        rec->f180[1].vx = -0x444; rec->f180[1].vy = 0x555; rec->f180[1].vz = -0x666;
+        ps1ram[REC + 0x1DE] = 0; /* PS1-layout: e[6], the D_80114E00 index of the "other mode" arm */
+        g_shot = none ? NULL : shot;
+        g_sounds = g_aims = 0; g_sound_pos = NULL; g_aim_rec = NULL;
+        st1d__Stg_gunner_fire_shot(rec, mode);
+        if (none) {
+            FT_CHECK(shot[0] == 0xA5 && shot[0xF] == (u8)(0xA5 ^ 0xF));
+            FT_CHECK(g_sounds == 0 && g_aims == 0);
+            continue;
+        }
+        FT_CHECK(shot[0] == 3 && shot[2] == 1 && shot[4] == 0);          /* PS1-layout: kind, +2, +4 */
+        FT_CHECK((s8)shot[0xF] == (alt ? 9 : 0x10));                    /* PS1-layout: +0xF, the changed local's store */
+        FT_CHECK(g_sounds == (alt ? 0u : 1u));
+        if (!alt) FT_CHECK(g_sound_id == 0x1BE && g_sound_pos == (void *)&rec->pos);
+        FT_CHECK(h16(shot + 0x14) == (alt ? -0x444 : 0x111));           /* PS1-layout: position x */
+        FT_CHECK(h16(shot + 0x16) == (alt ? 0x555 : -0x222));
+        FT_CHECK(h16(shot + 0x18) == (alt ? -0x666 : 0x333));
+        FT_CHECK(w32(shot + 0x1C) == (s32)((u32)(u16)h16(shot + 0x14) << 16)); /* PS1-layout: the 16.16 position */
+        FT_CHECK(w32(shot + 0x20) == (s32)((u32)(u16)h16(shot + 0x16) << 16));
+        FT_CHECK(w32(shot + 0x24) == (s32)((u32)(u16)h16(shot + 0x18) << 16));
+        FT_CHECK(g_aims == (alt ? 1u : 0u));
+        if (alt) FT_CHECK(g_aim_rec == shot && g_aim_pl == (PL_WORK *)D_800B51B0 && g_aim_a == 0x14 && g_aim_b == 0 && g_aim_c == 0xFF);
+    }
+    ft_hook_func_80031518 = NULL;
+    ft_hook_func_8001A050 = NULL;
+    ft_hook_func_8002FFC4 = NULL;
+    ft_hook_Math_aim_at_target_with_lead = NULL;
+    memcpy(ps1ram + REC, rec_saved, REC_LEN);
+    memcpy(ps1ram + SHOT, shot_saved, SHOT_LEN);
+    memcpy(D_800B51B0, pl_saved, sizeof(pl_saved));
+}
