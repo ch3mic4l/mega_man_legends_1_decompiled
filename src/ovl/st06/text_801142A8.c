@@ -321,12 +321,12 @@ void Stg_step_contact_approach(StgRec *rec) {
         func_800334C4((u8 *)rec);
         rec->state = 0xF;
     }
-    St06_queue_joint_4_near_entry(rec);
+    func_80114F48(rec);
     rec->f2C8.f14 = rec->f0B * 2;
 }
 
 /* When fA7 is negative it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1, func_80032304(r, 2, 0),
- * func_800334C4(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls func_80032538(r), func_800334C4(r), St06_queue_joint_4_near_entry(r). */
+ * func_800334C4(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls func_80032538(r), func_800334C4(r), func_80114F48(r). */
 void func_80114CFC(StgRec *r) {
     StgMove *m;
 
@@ -345,7 +345,7 @@ void func_80114CFC(StgRec *r) {
     }
     func_80032538(r);
     func_800334C4((u8 *)r);
-    St06_queue_joint_4_near_entry(r);
+    func_80114F48(r);
 }
 
 /* Retraces the saved path as the countdown expires, clearing occupied slots.
@@ -397,7 +397,7 @@ PS1_LAYOUT(Stg06EffectWords, 8);
 
 /* Starts an effect from joint 4 using the two words at +0x2D0, then clears the first word.
  * The effect's identity is unknown. */
-void St06_queue_joint_4_near_entry(StgRec *owner) {
+void func_80114F48(StgRec *owner) {
     func_800341BC((u8 *)&owner->f180[4], 0x20, 0, 0xA000, owner->f01,
                  (u8 *)((Stg06EffectWords *)((u8 *)owner + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
     owner->f2C8.f08 = 0;
@@ -938,7 +938,7 @@ void func_80115F34(ObjHdr *hdr) {
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
  * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
  * 0x02000200, the word at +0x15C = 0x42100200, f09 = 1, f0D += 1, state += 1. */
-void St06_init_table_cue_actor(StgRec *r) {
+void func_80115FA8(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
     r->pos.z = -0x32;
@@ -1112,7 +1112,7 @@ void St06_start_anim_8_once(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 9, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0xF), state += 1. Then when D_800C4C58 is 0x4B, f0D += 1; when it is 0x5C, func_80116A8C(r, tab, 0x11). */
-void St06_step_anim_9_table_cues(StgRec *r) {
+void func_80116570(StgRec *r) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)r->f4E0;
