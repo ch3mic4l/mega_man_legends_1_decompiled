@@ -9259,3 +9259,30 @@ round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided
   [m7-stgsingle25 r1](#m7-stgsingle25-r1): 202 functions, 23,304 B). **Proposals only, no code change:** ruling 21 (user
   2026-11-22, narrow scope) is still in force (swfix m7-claimevid1 is not on master) and every C file in `src/ovl/st00`..`st0f`
   carries other lanes' claim rows, so each name waits as a row in `docs/naming.md`.
+
+- Candidates are keyed by overlay and address (see the census correction); the family test is a multi-member
+  `tools/families.py` family or a masked body that also occurs in another built unit. All 202 were examined: 199 proposals
+  (22,976 B), 3 deferred. Four read-only helper agents drafted the rows from the body,
+  the callers and the callees; each name is unique and unused in `src/ include/ config/ docs/naming*.md` (grep -w).
+  Name style follows m7-stgsingle25 r1 (upper-case hex digits without `0x`, negative Y is up).
+
+| Overlay | Proposals | Bytes |
+| --- | ---: | ---: |
+| st00 | 57 | 4,752 |
+| st02 | 2 | 132 |
+| st03 | 3 | 384 |
+| st04 | 4 | 412 |
+| st06 | 44 | 4,404 |
+| st08 | 15 | 2,564 |
+| st09 | 1 | 84 |
+| st0a | 12 | 2,372 |
+| st0b | 30 | 3,192 |
+| st0d | 13 | 2,112 |
+| st0e | 16 | 2,196 |
+| st0f | 2 | 372 |
+| **Total** | **199** | **22,976** |
+
+- Deferred (meaning unread):
+  - st00 0x801066D8 (100 B): meaning unread: D_8011C00C[0] of func_80106584; state 0 sets state 1 and clears fAC and f350, then sets bit 0 of the +0x348 group flags while the word +0x80 is at most 0x4E200; what +0x80 holds (a distance or a timer) and what the flag triggers are not identified.
+  - st0b 0x80103D5C (132 B): meaning unread: per-frame ObjCall (D_801190B4 entry 6) that runs the mode table D_8011A938[f09], steps the animation while f0D is 0 and calls func_8010444C on the +0x4E0 block while Scene_work byte 7 is 0; the actor and func_8010444C are unidentified.
+  - st0b 0x801070D0 (96 B): meaning unread: ObjCall (D_801190D0 entry 2) that runs the mode table D_8011ABEC[f09] (init, a drift of x + 2 and y - 1, a row-table init, func_80107298) with the +0x380 block and steps the animation while f0D is 0; the actor is unidentified.
