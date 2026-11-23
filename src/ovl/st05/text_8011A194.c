@@ -7339,7 +7339,7 @@ void func_800319F4(u8 *arg0);
 
 /* Looks up func_8003AC24(0x50000). If that is 0, calls func_800319F4(rec). Otherwise adds 1 to f08, takes the node at the returned address (masked with
  * PSX_TAG_ADDR_MASK), stores its two sub words in D_80137F98 and D_80137F9C, and loads the record's f1C and f20 from word 9 of the data each one points at. */
-void func_80127190(StgRec *obj) {
+void Stg_block_pair_cycle_init(StgRec *obj) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
     u32 b;
@@ -7360,7 +7360,7 @@ void func_80127190(StgRec *obj) {
 
 /* Twice over (record words +0x1C and +0x20): takes the 8-word block that the word points at, adds 0x10001 to its words 0 and 1 and, when the first sum exceeds
  * 0xC0C0FEBF, resets them to 0xC080FE80 and 0xC0BFFEBF. The pair is then written to all four word pairs of the block. */
-void func_80127224(StgRec *obj) {
+void Stg_block_pair_cycle_step(StgRec *obj) {
     u8 *p;
     s32 i;
     u32 a;
