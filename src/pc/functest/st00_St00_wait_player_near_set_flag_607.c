@@ -1,6 +1,6 @@
-/* Equivalence test of `func_80115D38` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
- * st00__func_80115D38): a stage-object state handler that fires when the player stands in a box around the record's point. The expectation comes from the original asm, read
- * instruction by instruction (func_80115D38.s of the matching build's split):
+/* Equivalence test of `St00_wait_player_near_set_flag_607` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
+ * st00__St00_wait_player_near_set_flag_607): a stage-object state handler that fires when the player stands in a box around the record's point. The expectation comes from the original asm, read
+ * instruction by instruction (St00_wait_player_near_set_flag_607.s of the matching build's split):
  *
  *   - the player's x, z and y halfwords (D_800B51C4, D_800B51C8, D_800B51C6, signed) minus the record's halfwords at +0x38, +0x3C and +0x3A, plus 0x3C
  *     (x, z) or 0xA (y), as an unsigned 32-bit number, must be at most 0x78, 0x78 and 0xAA (the tests are made in that order; none has a side effect);
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st00__func_80115D38(StgRec *a);
+void st00__St00_wait_player_near_set_flag_607(StgRec *a);
 
 #define FLAG_OFF 0x000BE438u /* Sce_flag + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
@@ -123,7 +123,7 @@ static struct {
 static int run_model_case(const Case *c) {
     prepare(c);
     memcpy(expect, ps1ram, sizeof(expect));
-    st00__func_80115D38((StgRec *)(ps1ram + c->rec));
+    st00__St00_wait_player_near_set_flag_607((StgRec *)(ps1ram + c->rec));
     model(expect, c);
     return memcmp(ps1ram, expect, sizeof(expect)) == 0;
 }
@@ -214,7 +214,7 @@ static unsigned fixture_run(const Fx *f, unsigned wrong) {
     if (memcmp(fx_mod, fx_lit, sizeof(fx_lit)) == 0)
         r |= FX_MODEL_OK;
     if (wrong == 0) {
-        st00__func_80115D38((StgRec *)(ps1ram + f->c.rec));
+        st00__St00_wait_player_near_set_flag_607((StgRec *)(ps1ram + f->c.rec));
         if (memcmp(ps1ram, fx_lit, sizeof(fx_lit)) == 0)
             r |= FX_C_OK;
     }
@@ -229,11 +229,11 @@ static int fixture_rows(void) {
         unsigned r = fixture_run(&FIXTURES[i], 0);
 
         if (!(r & FX_C_OK)) {
-            fprintf(stderr, "st00 func_80115D38: the fixture \"%s\": the C differs from the literal image\n", FIXTURES[i].name);
+            fprintf(stderr, "st00 St00_wait_player_near_set_flag_607: the fixture \"%s\": the C differs from the literal image\n", FIXTURES[i].name);
             bad++;
         }
         if (!(r & FX_MODEL_OK)) {
-            fprintf(stderr, "st00 func_80115D38: the fixture \"%s\": the model differs from the literal image\n", FIXTURES[i].name);
+            fprintf(stderr, "st00 St00_wait_player_near_set_flag_607: the fixture \"%s\": the model differs from the literal image\n", FIXTURES[i].name);
             bad++;
         }
     }
@@ -342,7 +342,7 @@ static void count_case(const Case *c) {
 
 static Case cases[NCASE];
 
-void functest_st00_func_80115D38(void) {
+void functest_st00_St00_wait_player_near_set_flag_607(void) {
     unsigned i, w;
     unsigned bad = 0;
 
@@ -358,7 +358,7 @@ void functest_st00_func_80115D38(void) {
 
         prepare(&c);
         memcpy(expect, ps1ram, sizeof(expect));
-        st00__func_80115D38((StgRec *)(ps1ram + REC_A));
+        st00__St00_wait_player_near_set_flag_607((StgRec *)(ps1ram + REC_A));
         model(expect, &c);
         FT_CHECK(memcmp(ps1ram, expect, sizeof(expect)) == 0);
         expect[0x123456] ^= 0x10;
@@ -377,21 +377,21 @@ void functest_st00_func_80115D38(void) {
             if (!(fixture_run(&FIXTURES[i], w) & FX_MODEL_OK))
                 fx_rejected++;
         if (fx_rejected == 0)
-            fprintf(stderr, "st00 func_80115D38: the wrong model %u is not rejected by any fixture\n", w);
+            fprintf(stderr, "st00 St00_wait_player_near_set_flag_607: the wrong model %u is not rejected by any fixture\n", w);
         FT_CHECK(fx_rejected > 0);
 
         for (i = 0; i < NCTRL; i++) {
             g_wrong = w;
             prepare(&cases[i]);
             memcpy(expect, ps1ram, sizeof(expect));
-            st00__func_80115D38((StgRec *)(ps1ram + cases[i].rec));
+            st00__St00_wait_player_near_set_flag_607((StgRec *)(ps1ram + cases[i].rec));
             model(expect, &cases[i]);
             g_wrong = 0;
             if (memcmp(ps1ram, expect, sizeof(expect)) != 0)
                 rejected++;
         }
         if (rejected == 0)
-            fprintf(stderr, "st00 func_80115D38: the wrong model %u is not rejected by any of the first %d sweep cases\n", w, NCTRL);
+            fprintf(stderr, "st00 St00_wait_player_near_set_flag_607: the wrong model %u is not rejected by any of the first %d sweep cases\n", w, NCTRL);
         FT_CHECK(rejected > 0);
     }
 
@@ -399,14 +399,14 @@ void functest_st00_func_80115D38(void) {
     for (i = 0; i < NCASE; i++) {
         count_case(&cases[i]);
         if (!run_model_case(&cases[i])) {
-            fprintf(stderr, "st00 func_80115D38: the sweep case %u differs (rec 0x%X p %d %d %d r %d %d %d)\n", i, cases[i].rec, cases[i].px, cases[i].py, cases[i].pz,
+            fprintf(stderr, "st00 St00_wait_player_near_set_flag_607: the sweep case %u differs (rec 0x%X p %d %d %d r %d %d %d)\n", i, cases[i].rec, cases[i].px, cases[i].py, cases[i].pz,
                     cases[i].rx, cases[i].ry, cases[i].rz);
             bad++;
         }
     }
     FT_CHECK(bad == 0);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st00 func_80115D38: in %u out %u edge_in %u edge_out %u sentinel %u wrap %u neg %u far %u\n", cnt.in, cnt.out, cnt.edge_in, cnt.edge_out,
+        fprintf(stderr, "st00 St00_wait_player_near_set_flag_607: in %u out %u edge_in %u edge_out %u sentinel %u wrap %u neg %u far %u\n", cnt.in, cnt.out, cnt.edge_in, cnt.edge_out,
                 cnt.sentinel, cnt.wrap, cnt.neg, cnt.far);
     FT_CHECK(cnt.in > 150 && cnt.out > 150 && cnt.edge_in > 150 && cnt.edge_out > 150 && cnt.sentinel > 150 && cnt.wrap > 150 && cnt.neg > 150 && cnt.far > 150);
 

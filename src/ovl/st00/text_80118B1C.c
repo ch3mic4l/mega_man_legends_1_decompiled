@@ -598,7 +598,7 @@ extern u32 D_8011CCE4[];
 void func_80115A4C(ObjHdr *hdr);
 void St00_init_object_unless_flag_607(StgRec *rec);
 void func_80115B64(StgRec *obj);
-void func_80115D38(StgRec *rec);
+void St00_wait_player_near_set_flag_607(StgRec *rec);
 void func_80115E34(StgRec *h);
 void func_80115E50(StgRec *rec);
 void func_80116A54(StgRec *obj);

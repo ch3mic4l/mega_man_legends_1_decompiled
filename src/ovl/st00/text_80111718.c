@@ -2745,7 +2745,7 @@ void func_80115CA4(StgRec *obj) {
  * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (3 differing lines, 188 -> 184 B); `lim`
  * reused for it, 4 lines (188 -> 184 B); the second local set at the top, 12 lines. The same order as one `||` chain (dy and the limit assigned
  * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard-m7-swfix13.md). */
-void func_80115D38(StgRec *rec) {
+void St00_wait_player_near_set_flag_607(StgRec *rec) {
     u32 lim = 0x78;
     u32 dy;
     u32 limy;
@@ -2764,7 +2764,7 @@ void func_80115D38(StgRec *rec) {
     rec->f08++;
 }
 
-/* The state after func_80115D38 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
+/* The state after St00_wait_player_near_set_flag_607 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
 void func_80115DF4(StgRec *obj) {
     obj->f0B--;
@@ -3036,7 +3036,7 @@ void Stg_fx_countdown_next(StgRec *obj) {
 
 /* The state that follows Stg_fx_countdown_next's wait: spawns one kind-5 effect (0x80, 0x82) at the record's position moved back along the heading +0x30 by 100 (x and z by
  * sin/cos, the height unchanged) and sets f08 to 9. */
-void func_8011668C(StgRec *obj) {
+void St00_spawn_kind5_fx_behind_heading(StgRec *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

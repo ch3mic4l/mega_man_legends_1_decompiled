@@ -462,7 +462,7 @@ void functest_st05_St05_step_tossed_bounce(void);
 void functest_st08_Stg_walker_slide_on_player_heading(void);
 void functest_st08_Stg_step_trial_thrown_object(void);
 void functest_st00_func_80115B64(void);
-void functest_st00_func_80115D38(void);
+void functest_st00_St00_wait_player_near_set_flag_607(void);
 void functest_st00_func_801159F8(void);
 void functest_st00_Stg_step_sprite_sequences(void);
 void functest_st00_Stg_scaling_object_init(void);

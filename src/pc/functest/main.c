@@ -373,7 +373,7 @@ static const struct {
     {"st00_func_80111718", functest_st00_func_80111718},
     {"st00_Stg_watch_update", functest_st00_Stg_watch_update},
     {"st00_func_80115B64", functest_st00_func_80115B64},
-    {"st00_func_80115D38", functest_st00_func_80115D38},
+    {"st00_St00_wait_player_near_set_flag_607", functest_st00_St00_wait_player_near_set_flag_607},
     {"st00_func_801159F8", functest_st00_func_801159F8},
     {"st00_Stg_step_sprite_sequences", functest_st00_Stg_step_sprite_sequences},
     {"st00_Stg_scaling_object_init", functest_st00_Stg_scaling_object_init},
