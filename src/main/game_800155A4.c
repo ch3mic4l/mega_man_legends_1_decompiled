@@ -239,7 +239,7 @@ void Music_request_area_sequence_change(void);
 void Music_start_area_sequence(void);
 void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
-void func_8003B140(void);
+void Stage_idx_save_choices(void);
 void func_80063F28(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
 void Game_advance_stage_change_after_fade(u8 *task);
@@ -365,7 +365,7 @@ void Game_play_state(GameRec *rec) {
                 rec->state = 2;
                 rec->sub = 0;
             }
-            func_8003B140();
+            Stage_idx_save_choices();
             Moji_work_stop_all();
             func_80063F28(-1);
             Player_clear_request();

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, flag words, choice words and expected values derived by hand from the asm and an independent script. */
-/* Equivalence test of `func_8003B140` (src/main/game_80037534.c, MATCHING since m7-swfix18): the walk over the 0x800 twelve-byte records at D_8015C006/D_8015C008 that sets or clears the
- * 2-bit choices of the stage's group. The asm is func_8003B140.s of the matching build's split. In words:
+/* Equivalence test of `Stage_idx_save_choices` (src/main/game_80037534.c, MATCHING since m7-swfix18): the walk over the 0x800 twelve-byte records at D_8015C006/D_8015C008 that sets or clears the
+ * 2-bit choices of the stage's group. The asm is Stage_idx_save_choices.s of the matching build's split. In words:
  *
  *   - Stage_prepare_downtown_city_hall() first (C since m7-userpath3; it does something only in stage 5 and 6, where it calls asm functions, so the test keeps the stage out of {5, 6}).
  *   - grp = the signed byte D_80089F04[Game_stage]; negative: nothing more happens (D_8015C008's first word is not written).
@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_8003B140(void);
+void Stage_idx_save_choices(void);
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
 #define K(x) (SGN + (x))
@@ -68,7 +68,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_8003B140 test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "Stage_idx_save_choices test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -306,7 +306,7 @@ static int chain_quiet;
 /* the C on the image: put, run, take */
 static void run_c(Img *m) {
     put(m);
-    func_8003B140();
+    Stage_idx_save_choices();
     take(m);
 }
 
@@ -434,7 +434,7 @@ static void random_scene(Img *m) {
         cov[C_GRP3]++;
 }
 
-void functest_func_8003B140(void) {
+void functest_Stage_idx_save_choices(void) {
     static Img save;
     int i, w, seen;
 
@@ -478,7 +478,7 @@ void functest_func_8003B140(void) {
         if (cov[i] > 150)
             seen++;
         else
-            fprintf(stderr, "func_8003B140 test: path %s reached only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Stage_idx_save_choices test: path %s reached only %u times\n", cov_name[i], cov[i]);
     }
     FT_CHECK(seen == NCOV);
     put(&save);

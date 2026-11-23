@@ -1081,3 +1081,4 @@ Player_clear_request = 0x80063BA8; // type:func
 Model_init_joint_record = 0x80031324; // type:func
 Bearing_in_windows_vec = 0x80031E60; // type:func
 Nearobj_append_pair = 0x8003430C; // type:func
+Stage_idx_save_choices = 0x8003B140; // type:func

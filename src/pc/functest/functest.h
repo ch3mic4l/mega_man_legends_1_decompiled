@@ -270,7 +270,7 @@ void functest_Pool_take_child_effect_slot(void);
 void functest_Player_hit_react(void);
 void functest_Actor_seek_target(void);
 void functest_Actor_probe_reach_box(void);
-void functest_func_8003B140(void);
+void functest_Stage_idx_save_choices(void);
 void functest_Stage_idx_apply_choices(void);
 void functest_Camera_scene_step(void);
 void functest_func_800317AC(void);

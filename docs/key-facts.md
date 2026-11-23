@@ -33,13 +33,13 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   window records' 2-bit states `D_800BD3B8` (copy `D_800B6230`, restored by `func_8003B278`: `func_800176DC` count 0x70, units of 0x20
   bytes; read per record by `Stage_choice_get`). Not cosmetic: two Uptown fights that leave bytes +0x605..+0x610 of it in other
   states make the next leg's replay differ for a while (m7-uptown1). The records are the stage's destructible pieces: record n's live
-  halfword d (stage index `0x8015C000` + n * 12 + 6, low 12 bits) is its strength, worn by shots; `func_8003B140` (callers not traced; one
+  halfword d (stage index `0x8015C000` + n * 12 + 6, low 12 bits) is its strength, worn by shots; `Stage_idx_save_choices` (callers not traced; one
   write each in the two Uptown fights) writes state 3 for a piece whose flag word's top nibble is 0 and clears the state of one whose d reached 0. Of the
   Uptown fight's changed group-3 records, record 59 (byte +0x60E bits 6-7; d 80 at the fight's start) is the one that matters to sub-city 1's
   replay: on resealed cards, restoring record 59's state alone recovered all 6,510 of sub-city 1's state lines among the tested changes (`sub-only9` loses 44 matches, `sub-fix9` restores all 6,510); the captures do not count reads of the other group-3 records; restoring records 20, 22, 36, 44 or 65 changed nothing there (m7-uptown2; pc_game `--jev-wrec`). Record 59 stands near (-1500, z 1200..1700),
   by the boss: its d is worn by the boss's own lobbed kind-2 shots (16 or 20 a landing), aimed by where the player stands; it is at 20 by
   pass 20424 on every route from m7-pcplay58's presses.
-- m7-segroute113: the window records' 2-bit states are cleared only when `func_8003B140` walks the stage index (callers not traced; observed: not
+- m7-segroute113: the window records' 2-bit states are cleared only when `Stage_idx_save_choices` walks the stage index (callers not traced; observed: not
   while a fight wears pieces down, `wr0_79` read 3 through pass 33400 after its d reached 0 at 32117, and the card saved at 38201 has it
   cleared). On st05's uptown boss, a
   no-hit win whose dodging let the boss's kind-1 shot stream wear group 0's records 79 and 82 to d 0 saved a card with those two states

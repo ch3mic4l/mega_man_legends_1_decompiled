@@ -611,7 +611,7 @@ typedef struct {
     u8 b[8];
 } Raw8;
 void Save_encode_title_glyphs(void);
-void func_8003B140(void);
+void Stage_idx_save_choices(void);
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
 
@@ -634,7 +634,7 @@ void Save_image_build(void) {
     for (glyph = 0; glyph < 8; glyph++) {
         (image + glyph)[0x101] = D_80097FD4[glyph];
     }
-    func_8003B140();
+    Stage_idx_save_choices();
     SV(u32, 0x128) = GW(u32, 0x10);
     SV(u32, 0x12C) = GW(u32, 0x14);
     SV(u16, 0x130) = GW(u16, 0x18);

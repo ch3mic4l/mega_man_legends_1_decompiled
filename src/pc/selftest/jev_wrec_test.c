@@ -1,4 +1,4 @@
-/* --jev-wrec's `wd` scan (src/pc/game/jev_wrec.h; m7-uptown2fix): on a synthetic stage index, slot 0 is func_8003B140's sentinel and
+/* --jev-wrec's `wd` scan (src/pc/game/jev_wrec.h; m7-uptown2fix): on a synthetic stage index, slot 0 is Stage_idx_save_choices's sentinel and
  * never a terminator (0 after a complete walk, 1 during one), a live record after it, then the real terminator (address word 0), and
  * the defined result -1 for slot 0, past the terminator and past the 0x800 records. No game function runs. */
 #include "selftest_cases.h"

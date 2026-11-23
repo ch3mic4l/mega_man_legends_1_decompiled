@@ -363,7 +363,7 @@ static const struct {
     {"Player_hit_react", functest_Player_hit_react},
     {"Actor_seek_target", functest_Actor_seek_target},
     {"Actor_probe_reach_box", functest_Actor_probe_reach_box},
-    {"func_8003B140", functest_func_8003B140},
+    {"Stage_idx_save_choices", functest_Stage_idx_save_choices},
     {"Stage_idx_apply_choices", functest_Stage_idx_apply_choices},
     {"Camera_scene_step", functest_Camera_scene_step},
     {"func_800317AC", functest_func_800317AC},
