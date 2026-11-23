@@ -1,7 +1,7 @@
-/* Equivalence test of `func_80052528` (src/main/game_800485E4.c, MATCHING since m7-swfix18): for every slot in use of the four actor pools it calls Contact_clear_carry_link(arg0, slot).
+/* Equivalence test of `Contact_clear_carry_links` (src/main/game_800485E4.c, MATCHING since m7-swfix18): for every slot in use of the four actor pools it calls Contact_clear_carry_link(arg0, slot).
  * Title rung of `build/pc/fncov/default.json`. The callee is C (matching) and is run for real: the slot's flag byte at +0x76, when nonzero, and its word at
  * +0xC0, when equal to arg0, are both cleared; nothing else.
- * The expectation comes from the original asm, read instruction by instruction (func_80052528.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Contact_clear_carry_links.s of the matching build's split):
  *
  *   - four passes in this order, each with its own in-use word loaded once, just before that pass's loop (the first pass's word at the function's start): pool 1
  *     is the 2 players' records of Player_work (0x5F4 bytes apart) with the word D_8009888C; pool 2 the 16 records at D_8009F108 (0x3C0 apart) with
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 
 typedef struct {
     u32 off;    /* the pool's PS1 offset */
@@ -182,7 +182,7 @@ static void run_case(s32 arg0, const u32 bits[4]) {
     for (p = 0; p < 4; p++)
         put32(ps1ram, POOLS[p].bits, bits[p]);
 
-    func_80052528(arg0);
+    Contact_clear_carry_links(arg0);
 
     ncalls++;
     ok = 1;
@@ -196,13 +196,13 @@ static void run_case(s32 arg0, const u32 bits[4]) {
         if (get32(ps1ram, POOLS[p].bits) != bits[p])
             ok = 0;
     if (!ok)
-        fprintf(stderr, "func_80052528: arg0 0x%X bits 0x%08X 0x%08X 0x%08X 0x%08X: memory differs\n", (u32)arg0, bits[0], bits[1], bits[2], bits[3]);
+        fprintf(stderr, "Contact_clear_carry_links: arg0 0x%X bits 0x%08X 0x%08X 0x%08X 0x%08X: memory differs\n", (u32)arg0, bits[0], bits[1], bits[2], bits[3]);
     FT_CHECK(ok);
 }
 
 static const s32 ARGS[] = {0, 1, -1, (s32)(1u << 31), 0x7FFFFFFF, 0x1234, 0x100, (s32)0xDEADBEEFu};
 
-void functest_func_80052528(void) {
+void functest_Contact_clear_carry_links(void) {
     u32 a, b, p, i, m;
     u32 bits[4];
 

@@ -215,7 +215,7 @@ static const struct {
     {"Map_clear_near_bits", functest_Map_clear_near_bits},
     {"Map_cells_around_point", functest_Map_cells_around_point},
     {"Weapon_refill_normal_row_one", functest_Weapon_refill_normal_row_one},
-    {"func_80052528", functest_func_80052528},
+    {"Contact_clear_carry_links", functest_Contact_clear_carry_links},
     {"Save_encode_title_glyphs", functest_Save_encode_title_glyphs},
     {"func_80067E6C", functest_func_80067E6C},
     {"Game_reset_start_work", functest_Game_reset_start_work},

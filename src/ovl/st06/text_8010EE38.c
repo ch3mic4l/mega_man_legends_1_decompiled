@@ -243,10 +243,10 @@ void func_8010F490(StgRec *r) {
 }
 
 void func_80047148(void *, void *);
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 
 /* Switch on the state byte (+0x0A). 0: f330 = 0xF, fAC = 0xB when f09 is non-zero, next state. 1: decrements f330; every
- * fourth value calls func_80110734(&f180[f330 >> 2]); at 0: func_80052528(record), func_80047148(record, &f180), ORs 1 into
+ * fourth value calls func_80110734(&f180[f330 >> 2]); at 0: Contact_clear_carry_links(record), func_80047148(record, &f180), ORs 1 into
  * f0C and goes to the next state. */
 void St06_step_timed_actor_pickup_drop(StgRec *r) {
     s32 st = r->state; /* signed: slti, not sltiu, in the original */
@@ -270,7 +270,7 @@ void St06_step_timed_actor_pickup_drop(StgRec *r) {
         func_80110734((StgPos *)&r->f180[r->f330 >> 2]);
     }
     if (r->f330 == 0) {
-        func_80052528(PS1_A(r));
+        Contact_clear_carry_links(PS1_A(r));
         func_80047148(r, &r->f180);
         r->f0C |= 1;
         r->state++;

@@ -1266,7 +1266,7 @@ pcplay23's scratch probe applied and reverted; evidence `build/pc/p26/mx2.txt`, 
 - The legs past it go on from a disclosed forge.
 
 **Which flags the defeat writes (from the code).** The boss's death state, st0a `func_8010E254` state 3, sets scene flag **0x604**
-and no other flag. It also calls `func_80052528` and `func_8005D6E8` on the record and sets the record's state words.
+and no other flag. It also calls `Contact_clear_carry_links` and `func_8005D6E8` on the record and sets the record's state words.
 The rest follows in the stage's own code:
 - the controller `func_80114268` (state 2) waits for 0x604, locks the player (fBD 0x40) and stops the messages;
 - state 3 starts fade 0xE; state 4 waits 0x2E counts; state 5 sets **0x10** once `D_80098A72` and `D_80098788` are 0;

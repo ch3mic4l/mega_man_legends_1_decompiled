@@ -4371,7 +4371,7 @@ INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100278);
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100284);
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 void func_8001DA8C(u32);
 extern s32 D_8011BBCC[5];
 extern s32 D_8011BBE0[5];
@@ -4388,7 +4388,7 @@ extern s32 D_8011BC2C[5];
  * not set or Sce_flag_test(a0) != 0); when (s8)f0E == 1: with an entry col = D_8011BC18[f0D]
  * that is set, copies its halfwords at +0, +2, +4, +6 to D_800C3560, D_800C3562, D_800C3564,
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
- * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then func_80052528(rec)
+ * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then Contact_clear_carry_links(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
 /* Address name retained: camera sequence handler; owning actor identity unproven. */
 void func_8011285C(StgRec *rec, s16 *unused) {
@@ -4476,7 +4476,7 @@ void func_8011285C(StgRec *rec, s16 *unused) {
                     D_800C3570 = 2;
                 }
             }
-            func_80052528(PS1_A(rec));
+            Contact_clear_carry_links(PS1_A(rec));
             func_800318D8((u8 *)rec);
             return;
         }

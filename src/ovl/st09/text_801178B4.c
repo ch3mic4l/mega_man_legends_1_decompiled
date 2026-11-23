@@ -884,7 +884,7 @@ void func_80118D98(StgRec *rec) {
 /* Empty: the body does nothing. */
 void func_80118DB8(StgRec *r) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
 
-void func_80052528(s32 arg0);
+void Contact_clear_carry_links(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
 /* State handler that spawns a kind-5 effect from f38, then counts down before
@@ -904,7 +904,7 @@ void func_80118DC0(StgRec *rec) {
         rec->f0C = 1;
         rec->f40 = 0x808080;
         PS1_AND_WORD_LO_U16(rec->f2C, 0xFFF7);
-        func_80052528(PS1_A(rec));
+        Contact_clear_carry_links(PS1_A(rec));
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             effect->kind = 5;

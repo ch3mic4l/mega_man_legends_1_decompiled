@@ -517,7 +517,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
 }
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; Stg_fx_spawn_radial_burst(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
- * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
+ * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; Contact_clear_carry_links(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
  * Then func_80032488(arg0); f78 = the address of D_801102D4; Stage_trigger_test(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
@@ -554,7 +554,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
             *(Bytes8 *)(obj + 0x14) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
             obj[0xC] = 3; /* PS1-layout */
         }
-        func_80052528((s32)PS1_A(rec));
+        Contact_clear_carry_links((s32)PS1_A(rec));
         rec->f08 = 2;
         return;
     }
