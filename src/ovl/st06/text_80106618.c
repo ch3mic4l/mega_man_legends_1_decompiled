@@ -181,7 +181,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
 /* Writes a mode-1 stage request into the Stg_req record at D_800C3558: stage 6 (City Hall), entry 0, the given destination
  * and heading, b19 = 0xA and b18 = 2. Called by Stg_city_hall_step_scene (state 3) and St06_step_scene_player_restore
  * (state 0); st08's twin is func_8010159C. */
-void func_80106A44(s16 x, s16 y, s16 z, s16 heading) {
+void St06_set_city_hall_entry_request(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
     D_800C356E = 6;
     D_800C3571 = 0xA;
@@ -290,7 +290,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80106A44(0x200, -0x300, 0x9E1, 0);
+            St06_set_city_hall_entry_request(0x200, -0x300, 0x9E1, 0);
             scene->f05++;
         }
         break;
@@ -509,7 +509,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
     }
 }
 
-/* Stage the player pose through func_80106A44. Once the pose
+/* Stage the player pose through St06_set_city_hall_entry_request. Once the pose
  * transition reaches 2, restore player control and optionally start
  * the player camera, then retire the scene record. */
 void St06_step_scene_player_restore(StgRec *scene) {
@@ -517,7 +517,7 @@ void St06_step_scene_player_restore(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        func_80106A44(0x1A9, -0x301, 0x1940, 0x800);
+        St06_set_city_hall_entry_request(0x1A9, -0x301, 0x1940, 0x800);
         scene->f05 = scene->f05 + 1;
         break;
     case 1:
@@ -543,7 +543,7 @@ void func_801074F0(StgRec *obj) {
 
 /* At f10 (+0x10) == 0: func_8001DCD0(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
  * func_80017C30(9), clears the state byte (+0x0A) and calls func_8001F158(). */
-void func_8010752C(StgHdlRec *h) {
+void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8001DCD0(((StgRec *)h)->f06 + 0x243);
         func_80053A08(0, 0x49);
@@ -589,7 +589,7 @@ void func_8010772C(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 1: func_80053A08(0, 0x4A) and f0E = 8, f0D = 1 on the record whose pointer is word f06 of the table at
  * +0x24. At f10 == 0x3D calls func_8001F158(). */
-void func_8010775C(StgHdlRec *h) {
+void St06_cue_actor_text_at_start(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x4A);
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0E = 8; /* PS1-layout */
@@ -601,7 +601,7 @@ void func_8010775C(StgHdlRec *h) {
 }
 
 /* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_801077EC(StgHdlRec *h) {
+void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (stg->f10 >= 0xB6)) {
         func_8001F158();

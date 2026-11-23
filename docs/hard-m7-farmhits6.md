@@ -34,8 +34,8 @@ near-miss line count in brackets), `st0e:func_80102104` for a declaration ruling
 | `st08:func_8010876C` | the `f10` store before the `0x350` store (near-miss: after it). |
 | `st0d:func_80101644` | `pl->savedPos.z = -0x4AA;` after `pl->f09 = 1;`; formlint's plain casts and the `bd` width applied. |
 | `st1c:func_801034C8` | `f0C` read into a local before the `f40` select (the hit's `new_var`, a used local, not an unset read). |
-| `st00:func_80116A08` | the three shifted parts of the `f40` word as three named locals (the hit assigned one inside the expression). |
-| `st06:func_80115330` | the `f24` copy before the `f0F` toggle (the hit's `new_var` alias of `arg0` is not needed). |
+| `st00:St00_step_colour_fade_out` | the three shifted parts of the `f40` word as three named locals (the hit assigned one inside the expression). |
+| `st06:St06_step_jitter_at_lead_actor` | the `f24` copy before the `f0F` toggle (the hit's `new_var` alias of `arg0` is not needed). |
 | `st17:func_80114250` | `tile->b0 = tile->g0 = tile->r0 = lvl;` (`setRGB0(tile, lvl, lvl, lvl)` is 12 differing lines). A chained assignment is a plain C form, not on the device list; flagged for the reviewer. |
 
 ## Main FUNCTIONALs through the farm permuter (`tools/permute_farm.py --where nfs`)

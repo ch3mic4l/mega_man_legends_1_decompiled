@@ -149,7 +149,7 @@ extern StgEnt8 D_801152E4; /* the 8-byte table func_8001E4C4 reads, ahead of D_8
 extern StgEnt8 D_801152EC[];
 extern s32 D_800989FC;
 void Scene_clear_spawned_actor_tracking(void);
-void func_80101B2C(void);
+void St03_set_forest_landing_effects_state_2(void);
 
 /* Applies the area's lock table at the end of Stg_entry_setup.
  * Area 0 also applies the first story override for flags 2, 0xE and 0, in that order.
@@ -168,7 +168,7 @@ void Stg_setup_area_locks(void) {
     }
     D_800989FC = 0;
     if (D_801152E0 == 1) {
-        func_80101B2C();
+        St03_set_forest_landing_effects_state_2();
     }
     D_801152E0 = 0;
 }
@@ -511,7 +511,7 @@ void func_801011F0(TitleCtl *h) {
 }
 
 /* When f04 is 0: func_80103AB0(0x18), then f04 = 0xFF. */
-void func_80101234(TitleCtl *h) {
+void Stg_area_spawn_list_18_once(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x18);
@@ -607,7 +607,7 @@ void St03_spawn_area_list_1F(TitleCtl *ctl) {
 }
 
 /* When f04 is 0: func_80103AB0(0x20), then f04 = 0xFF. */
-void func_801014E4(TitleCtl *h) {
+void Stg_area_spawn_list_20_once(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x20);
@@ -682,7 +682,7 @@ void func_801016C0(TitleCtl *h) {
 /* Area 0 of the flag table D_80115124 (Stg_area_handler_run), a Stg_flag_1FF_set variant: on its first step, with scene flag
  * 0x235 set, it sets flags 0x7E2, 0x7E3, 0x7E4 and 0x7E8. A record held at f04 = 0xFF returns 1 without touching flag 0x1FF
  * (it stays as it was, set or clear); at any other f04 it sets 0x1FF and returns 0. */
-s32 func_80101704(TitleCtl *h) {
+s32 St03_flag_1FF_set_with_flags_7E2_7E8_unless_held(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
 
     switch (rec->f04) {
@@ -732,7 +732,7 @@ u8 *func_8001EB98(u8 *);
 extern u8 D_801151DC[];
 /* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), func_8001EB98(D_801151DC).
  * Then func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101838(TitleCtl *h) {
+s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             func_80101B70();
@@ -818,7 +818,7 @@ void Stg_spawn_forest_landing_effects(s32 variant) {
 }
 
 /* For i in 0..3: the record whose PS1 address is D_8011CA70[i] gets f08 = 2. */
-void func_80101B2C(void) {
+void St03_set_forest_landing_effects_state_2(void) {
     s16 i = 0; /* asm: `sll v1,v1,16; sra v1,v1,16` narrows the counter (v1/v1) that an addiu steps */
 
     do {

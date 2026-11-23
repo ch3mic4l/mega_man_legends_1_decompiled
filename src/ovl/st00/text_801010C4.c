@@ -145,12 +145,12 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -158,7 +158,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
  * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
@@ -197,7 +197,7 @@ void func_801010C4(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 6:
-        func_8010102C(ctl);
+        St00_step_cue_callback_with_scroll_sway(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
@@ -208,7 +208,7 @@ void func_801010C4(TitleCtl *ctl) {
         }
         break;
     case 7:
-        func_8010102C(ctl);
+        St00_step_cue_callback_with_scroll_sway(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
@@ -278,7 +278,7 @@ void func_80101364(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records
  * f2C and obj2 get f0C = 1. */
-void func_8010141C(TitleCtl *c) {
+void Title_step_cue_01_actor_modes(TitleCtl *c) {
     StgRec *a; /* both records are loaded (f2C first) before the stores, as in the original; direct stores change the load order */
     StgRec *b;
 
@@ -300,13 +300,13 @@ void func_8010141C(TitleCtl *c) {
 /* Title controller: at its counter 0 the object takes f09 = 4 and state 0. */
 void func_8010148C(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in func_801014BC below */
+        PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in St00_step_scene2_cue_03_slot0_mode_5 below */
         PS1_P(StgRec, c->obj)->state = 0;
     }
 }
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
-void func_801014BC(TitleCtl *c) {
+void St00_step_scene2_cue_03_slot0_mode_5(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->obj)->state = 0;
@@ -350,7 +350,7 @@ void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
 
 
 /* Title controller: at its counter 0 the object takes f09 = 6 and state 0. */
-void func_80101598(TitleCtl *c) {
+void St00_cue_actor_mode_6(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 6;
@@ -382,7 +382,7 @@ void func_80101618(TitleCtl *ctl) {}
 
 /* When the word f10 is 0: sets f09 to 8, the state byte to 0 and the word at +0x24 to 0xFC200000
  * on the object at obj, and f09 and the state byte to 0 on the object at f28. */
-void func_80101620(TitleCtl *c) {
+void St00_cue_set_actor_modes_8_and_0(TitleCtl *c) {
     StgRec *obj;
 
     if (c->f10 == 0) {
@@ -417,7 +417,7 @@ void func_80101678(void) {
 }
 
 /* Title controller: at its counter 0x1E the object takes f09 = 9 and state 0. */
-void func_80101680(TitleCtl *c) {
+void St00_cue_main_object_mode_9_at_1E(TitleCtl *c) {
     if (c->f10 == 0x1E) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 9;
@@ -427,7 +427,7 @@ void func_80101680(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the third object takes f09 = 3, state 0 and a zero in the word at 0x24; at 0x3C it takes f09 = 0 and
  * state 0. */
-void func_801016B0(TitleCtl *c) {
+void St00_step_scene2_cue_0F_slot1_modes_3_and_0(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->f28);
 
     if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
@@ -441,7 +441,7 @@ void func_801016B0(TitleCtl *c) {
     }
 }
 
-void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y);
+void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y);
 /* Spawn two drifting pieces on the first frame of cue 0x10.
  * Give both the same height and pitch, with separate X/Z
  * positions and headings. */
@@ -452,16 +452,16 @@ void Title_spawn_drifting_effect_pair(TitleCtl *scene) {
         position.x = 0x260;
         position.y = -0x1D70;
         position.z = -0xF0;
-        func_8011877C(&position, 0x250, 0x50);
+        St00_spawn_drifting_effect_at_angles(&position, 0x250, 0x50);
         position.x = 0x1D0;
         position.y = -0x1D70;
         position.z = -0xB0;
-        func_8011877C(&position, 0x250, 0x8E0);
+        St00_spawn_drifting_effect_at_angles(&position, 0x250, 0x8E0);
     }
 }
 
 /* At its counter f10 == 0 the record whose address is in f24 gets f24 = 0xFC380000 and takes f09 = 0xA and state 0. */
-void func_80101764(TitleCtl *c) {
+void St00_cue_child_mode_A(TitleCtl *c) {
     StgRec *rec = (StgRec *)c;
     StgRec *child = PS1_P(StgRec, rec->f24);
 
@@ -494,14 +494,14 @@ void Title_step_cue_13_actor_modes(TitleCtl *scene) {
 }
 
 /* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
-void func_801017E8(TitleCtl *c) {
+void St00_step_scene2_cue_14_set_slot1_z(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
     }
 }
 
 /* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0. */
-void func_8010180C(TitleCtl *c) {
+void St00_step_scene2_cue_15_slot1_mode_2(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->f28)->f09 = 2;
@@ -536,7 +536,7 @@ u8 *func_8001EAE8(u8 *);
 
 /* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
  * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
-void func_80101888(TitleCtl *c) {
+void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
@@ -566,7 +566,7 @@ void func_8010190C(TitleCtl *c) {
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
  * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
  * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
- * and steps; 5 calls func_80101888 and steps. State 6 steps once D_80098A72 == 0 and
+ * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
  * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
@@ -605,7 +605,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         }
         return;
     case 5:
-        func_80101888(ctl);
+        St00_init_scene_camera_and_records(ctl);
         ctl->state++;
         return;
     case 6:
@@ -641,7 +641,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
 }
 
 /* Title controller: at its counter 0xF the record f28 takes f09 = 1 and state 0. */
-void func_80101B6C(TitleCtl *c) {
+void St00_cue_set_actor_mode_1(TitleCtl *c) {
     if (c->f10 == 0xF) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->f28)->f09 = 1;
@@ -768,7 +768,7 @@ void func_8002EE90(s32 a, s32 b);
 
 /* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte at offset 0x128 is set to 0xD, and
  * func_8002EE90(0x40, 0x80) is called. */
-void func_80101EF0(TitleCtl *c) {
+void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     if (c->f10 == 0) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
         PS1_P(StgRec, c->f28)->f09 = 2;
@@ -800,7 +800,7 @@ extern u8 D_8011BE44[];
 /* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
  * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
-void func_80101F7C(TitleCtl *c) {
+void St00_setup_ruin_exit_scene(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* unused frame slot shared with the sibling functions Stg_kind_actor_update, func_80106584, Stg_two_child_actor_step_hud (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
@@ -833,7 +833,7 @@ void Player_refill_life(void);
 /* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls Hud_rows_clear
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
- * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
+ * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
@@ -864,7 +864,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         }
         return;
     case 4:
-        func_80101F7C(ctl);
+        St00_setup_ruin_exit_scene(ctl);
         ctl->state++;
         /* fallthrough */
     case 5:

@@ -49,7 +49,7 @@ extern u8 D_801192FC[];
 void func_8010037C(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
-void func_80100570(void);
+void St0b_reset_spawn_tracking_and_entry_word(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_80119814[];
@@ -80,16 +80,16 @@ void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
-void func_80100CAC(StgHdlRec *h);
+void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
 void func_8003187C(u8 *arg0);
-void func_80100D10(StgHdlRec *h);
+void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
-void func_80100E2C(StgHdlRec *h);
+void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
 void func_80100E8C(StgHdlRec *h);
 void func_80100F84(StgHdlRec *h);
-void func_80100FA8(StgHdlRec *h);
-void func_80101048(StgHdlRec *h);
+void St0b_cue_set_two_actor_modes(StgHdlRec *h);
+void St0b_cue_child_mode_5(StgHdlRec *h);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -100,23 +100,23 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 D_80119D08[];
 void func_80101234(StgRec *arg0);
-void func_80101864(StgHdlRec *h);
-void func_80101890(StgHdlRec *h);
-void func_801018BC(StgHdlRec *h);
-void func_801018E8(StgHdlRec *h);
+void St0b_cue_set_actor_mode_2(StgHdlRec *h);
+void St0b_step_cue_set_child_mode_2(StgHdlRec *h);
+void St0b_cue_set_actor_mode_3(StgHdlRec *h);
+void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
 void func_80101E2C(s8 arg0);
 extern u8 D_80119D50[];
-void func_80101914(StgHdlRec *h);
-void func_80101BD0(StgHdlRec *h);
-void func_80101C24(StgHdlRec *h);
+void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
+void St0b_cue_actor_and_spawn(StgHdlRec *h);
+void St0b_cue_increment_actor_f0D(StgHdlRec *h);
 void func_800318D8(u8 *rec);
 extern u8 D_80119D14[];
-void func_80101CC8(StgHdlRec *h);
-void func_80101D40(StgHdlRec *h);
+void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h);
+void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h);
 extern u8 D_80119D3C[];
-void func_80101D98(StgHdlRec *h);
+void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h);
 extern u32 D_8011A2E8[];
 void func_80102234(StgRec *arg0);
 void func_801024DC(StgRec *h);
@@ -127,7 +127,7 @@ extern u32 D_8011A420[];
 void func_801028E8(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
-void func_80102AA8(StgRec *arg0);
+void St0b_step_animation_8_script_rows_3_0(StgRec *arg0);
 void func_80102B30(StgRec *arg0);
 void St0b_step_animation_0a_script_cues(StgRec *actor);
 extern u8 D_800C4C51;
@@ -138,8 +138,8 @@ void func_80102D90(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103410(void *, void *);
 extern u32 D_8011A570[];
 void func_80102F24(ObjHdr *h);
-void func_80103020(StgRec *arg0);
-void func_801030BC(StgRec *arg0);
+void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
+void St0b_start_mode_3_anim_2_script_row_B(StgRec *arg0);
 void func_80103238(StgRec *arg0);
 void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
@@ -148,9 +148,9 @@ void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103C10(void *, void *);
 extern u32 D_8011A75C[];
 void func_8010355C(ObjHdr *h);
-void func_80103724(StgRec *arg0);
-void func_80103858(StgRec *arg0);
-void func_801038C0(StgRec *arg0);
+void St0b_step_animation_8_script_rows_1_0(StgRec *arg0);
+void St0b_start_animation_A_script_row_3(StgRec *arg0);
+void St0b_step_animation_B_script_rows_4_5(StgRec *arg0);
 void Stg_step_lake_actor_timed_cues(StgRec *arg0);
 void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
@@ -161,25 +161,25 @@ extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 void func_80103D5C(ObjHdr *h);
 void St0b_step_animation_1_script_cues(StgRec *arg0);
-void func_80103F3C(StgRec *arg0);
+void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80103FC4(StgRec *arg0);
+void St0b_start_mode_4_anim_3(StgRec *arg0);
 void func_8010403C(StgRec *arg0);
 void St0b_step_animation_4_script_cues(StgRec *arg0);
-void func_801041A8(StgRec *arg0);
-void func_80104254(StgRec *arg0);
-void func_801042DC(StgRec *arg0);
+void St0b_step_animation_5_script_cues(StgRec *arg0);
+void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
+void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
 void func_8002F9EC(u8 *rec, u8 *key);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
 void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_801053E4(StgRec *arg0);
-void func_80106958(StgRec *arg0);
-void func_801069E4(StgRec *arg0);
+void St0b_spawn_burst_at_sub_point(StgRec *arg0);
+void St0b_on_part_4_destroyed(StgRec *arg0);
 void func_801070B0(void *arg0);
-void func_80107130(StgRec *arg0, s32 *arg1);
-void func_801071A0(StgRec *arg0, s32 *arg1);
+void St0b_init_actor_anim_0_mode_1(StgRec *arg0, s32 *arg1);
+void St0b_step_drift_x_and_up(StgRec *arg0, s32 *arg1);
 void func_80107298(StgRec *arg0, s32 *arg1);
 extern u32 D_8011B170[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -679,7 +679,7 @@ void func_8010AF98(StgRec *r, StgTabRec *h);
 /* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: St0b_init_oscillating_actor(rec, the record at
  * +0x348), func_800322A8(rec, 0, 0), f08++. Otherwise: func_8010AF98(rec, the record at +0x348),
  * then func_80032488(rec). */
-void func_8010ADC4(ObjHdr *header) {
+void Stg_oscillating_actor_frame_update(ObjHdr *header) {
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
     ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
@@ -809,7 +809,7 @@ void func_8010B288(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 3, 0), f0D = 0, state++. */
-void func_8010B2D4(StgRec *rec) {
+void St0b_start_anim_3_once(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         rec->f0D = 0;
@@ -846,7 +846,7 @@ void func_8010B394(ObjHdr *h) {
 /* Init step of a stage object: sets mask 0x02 of f00, calls func_8002F9C4, sets the scale to 0x200
  * on each axis and the colour to 0x4210, calls func_800322A8(rec, 1, 0), then f09 = 1, state = 0
  * and f0D++. Object kind unknown, so func_ stays. */
-void func_8010B3F4(StgRec *rec) {
+void St0b_init_actor_anim_1_mode_1(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -1035,7 +1035,7 @@ PS1_LAYOUT(StgDash, 0x24);
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher St0b_step_lake_actor_dispatch passes it), a halfword of flag bits at +0x14 (the record's f31C). */
 /* The per-frame step of an object with a small state machine (f09: 1 to 4; the object kind is not known): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
- *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and func_8010BAFC (which reads a damage word at +0x34 of the record it gets) run first;
+ *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and St0b_apply_hit_damage_and_flash (which reads a damage word at +0x34 of the record it gets) run first;
  *   fAC (animation number): 0 goes to 1 on 0x04 when f03 == 1 and to 2 on 0x800; 1 goes back to 0 when fA7 is -1 and to 2 on 0x800;
  *   then the handler of the current f09 (table D_8011B410) runs, and when it left bit 0x01 set the f09 state advances:
  *   1 to 4 on 0x800, to 3 on 0x200, to 2 on 0x04; 2 to 4 on 0x800, to 3 on 0x200, else back to 1 (and 0x2D into +0x24, flag 0x08);
@@ -1043,9 +1043,9 @@ PS1_LAYOUT(StgDash, 0x24);
  * The goto labels keep the f09 = 3 and f09 = 4 stores shared the way the original compiled (plain nested ifs merge them into one). */
 extern u32 D_8011B410[];
 void Stg_step_lake_actor_dash(StgRec *arg0, StgDash *arg1);
-void func_8010BAFC(StgRec *arg0, StgRec *arg1);
+void St0b_apply_hit_damage_and_flash(StgRec *arg0, StgRec *arg1);
 /* State step; flags = the halfword at grp+0x14 (the record's f31C). Mask 0x02 set:
- * Stg_step_lake_actor_dash(obj, grp) too when mask 0x40 is set, then func_8010BAFC(obj, grp). fAC == 0: set
+ * Stg_step_lake_actor_dash(obj, grp) too when mask 0x40 is set, then St0b_apply_hit_damage_and_flash(obj, grp). fAC == 0: set
  * to 1 when f03 == 1 and mask 0x04, then to 2 when mask 0x800. fAC == 1: set to 0 when fA7 ==
  * -1, then to 2 when mask 0x800. Then calls D_8011B410[f09](obj, grp). When flags mask 0x01 is
  * set: a switch on f09 picks the next f09 (1 and 2: 4 on mask 0x800, else 3 on mask 0x200, else
@@ -1057,7 +1057,7 @@ void func_8010B914(StgRec *obj, s32 *grp) {
         if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             Stg_step_lake_actor_dash(obj, (StgDash *)grp);
         }
-        func_8010BAFC(obj, (StgRec *)grp);
+        St0b_apply_hit_damage_and_flash(obj, (StgRec *)grp);
     }
     if ((u8)obj->fAC == 0) {
         if (obj->f03 == 1 && (*(u16 *)((u8 *)grp + 0x14) & 4)) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
@@ -1126,7 +1126,7 @@ void func_8010B914(StgRec *obj, s32 *grp) {
 
 /* other is the attacking record, read through the StgMove view of its mover part (PS1-layout): its word at +0x34 holds the damage
  * (low 24 bits) and two flag bits (0x18000000). */
-void func_8010BAFC(StgRec *rec, StgRec *other) {
+void St0b_apply_hit_damage_and_flash(StgRec *rec, StgRec *other) {
     s32 dmg;
 
     dmg = ((StgMove *)other)->fix2.x & 0x00FFFFFF;
@@ -4521,7 +4521,7 @@ void func_801131F0(StgRec *);
 extern u32 D_8011BC58[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_80112CA8(ObjHdr *h) {
+void St0b_homing_trail_obj_call(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80113120((StgRec *)h);
     }
@@ -4537,7 +4537,7 @@ extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as
 /* Initializes the trail texture and head pose, fills all five saved positions from the spawn
  * position, and starts the initial motion and 180-tick lifetime. */
 void St0b_init_homing_trail(StgRec *rec) {
-    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under func_80112CA8, this one
+    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under St0b_homing_trail_obj_call, this one
      * through D_8011BC58): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     StgPosUV *trail_head = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
@@ -5634,8 +5634,8 @@ typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byt
 
 /* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24), copied in the
- * record's field order (the same copy as st0e func_8010D7EC). */
-void func_80114E5C(ObjHdr *h) {
+ * record's field order (the same copy as st0e Stg_object_step_then_fill_packet). */
+void Stg_object_step_then_fill_packet(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     u32 *packet;
     u32 w;
@@ -5684,7 +5684,7 @@ void func_80114F54(u8 *b) {
  * writes the record's packet colour word at +0x18 as code 0x2E with the remaining lifetime as a grey level (eight times it in each of the three
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
- * (func_80114E5C). */
+ * (Stg_object_step_then_fill_packet). */
 void Stg_effect_fade_step(u8 *fx) {
     u32 ticks;
     u32 level;
@@ -6365,7 +6365,7 @@ void func_801166EC(ObjHdr *hdr) {
 
 void Hud_row5_setup(s16, s16, u8);
 void St0b_spawn_kind_12_actor(StgRec *arg0);
-void func_80117A74(StgRec *);
+void St0b_spawn_kind_C_actor(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
 extern u8 D_800A395E[];
 extern u8 D_800C1B93[];
@@ -6404,7 +6404,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
         Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
-            func_80117A74(rec);
+            St0b_spawn_kind_C_actor(rec);
         }
         pl = (PL_WORK *)D_800B51B0;
         pl->f449 = -1;

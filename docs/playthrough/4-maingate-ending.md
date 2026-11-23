@@ -870,7 +870,7 @@ street (x 512 north to z 4608, east to x 10752, south to z -5632, west). It pull
 z -640 and -384, inner ones x 5390).
 - The train takes damage only while f0C bit 1 is clear (st1d `func_80100920`). Its step `func_80100E58` counts the pool's
   0x37 and 0x03 records. While that count stays below 8 or 9, a counter at sub +0x4E rises; at 0x3C the train runs its
-  `D_80114A94` steps. One of them, `func_80101F08`, clears bit 1 on an animation event. That count was never kept low.
+  `D_80114A94` steps. One of them, `St1d_path_wait_link_fa7_then_advance`, clears bit 1 on an animation event. That count was never kept low.
 - A car takes damage only while f0E bit 1 is clear (`func_8010AF10`), and only through its hit word at +0x328. That word belongs
   to a radius-70 sphere on joint 7, about 290 above the ground (joint 7 y -412, +0x78). The front car (record 1) stays armoured.
   The rear car (record 2) opens for about 90 passes of every 200 (f0E 0x08, then 0x10).
@@ -933,7 +933,7 @@ Open: street 3 is not cleared, and there is no route file. Next:
    loops.
 2. Then reach the point about 730 behind the rear car before its window (the counter at sub +0x4E is above about 40) without
    crossing the track.
-3. 9 buster hits on the rear car. Then watch the train (f0C bit 1, `func_80101F08`) and the front car.
+3. 9 buster hits on the rear car. Then watch the train (f0C bit 1, `St1d_path_wait_link_fa7_then_advance`) and the front car.
 
 **PC fixes.** None. The hit-timing difference above is a candidate, not yet investigated.
 

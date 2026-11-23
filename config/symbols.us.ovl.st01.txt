@@ -7,3 +7,4 @@ Stg_title_start_sound = 0x8010022C; // type:func
 Stg_title_run_entry = 0x801001EC; // type:func
 Stg_title_picture_init = 0x801008FC; // type:func
 Title_step_intro_sprite_cues = 0x801002E4; // type:func
+St01_start_scene_script = 0x80100400; // type:func

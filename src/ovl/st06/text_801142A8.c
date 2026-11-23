@@ -282,7 +282,7 @@ void func_80114AE8(StgRec *r) {
 }
 
 /* f08 += 1, then func_8001A050(0xFF, &pos). */
-void func_80114AFC(StgRec *r) {
+void St06_advance_mode_with_sound_FF(StgRec *r) {
     r->f08++;
     func_8001A050(0xFF, &r->pos);
 }
@@ -304,7 +304,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     rec->pos.z = (u16) rec->f2C8.pos.z + ((s32) (rec->f48 * distance) >> 0xC);
     func_80032538(rec);
     func_800334C4((u8 *)rec);
-    if (func_80114F10(rec) != 0) {
+    if (St06_test_hit_or_collision(rec) != 0) {
         func_8001B2F0(0x12);
         func_8001A050(0x140, &rec->pos);
         ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -357,7 +357,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
 
     if (rec->fA7 < 0) {
         *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
-        func_8011505C(rec, rec->f0B >> 1);
+        St06_clear_approach_marker_bit(rec, rec->f0B >> 1);
         frames_left = rec->f0B - 1;
         distance = frames_left * 0x32;
         rec->f0B = frames_left;
@@ -374,7 +374,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
 }
 
 /* f0C = 1, func_80031824(record), func_8001B2F0(0x12). */
-void func_80114EE4(StgRec *h) {
+void St06_free_contact_actor_and_key_off_12(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->f0C = 1;
     func_80031824(rec_bytes);
@@ -382,7 +382,7 @@ void func_80114EE4(StgRec *h) {
 }
 
 /* Returns 1 when the top byte of f2C8.f08 is nonzero; otherwise returns func_80049C24(r) != 0. */
-s32 func_80114F10(StgRec *r) {
+s32 St06_test_hit_or_collision(StgRec *r) {
     if ((r->f2C8.f08 & (0xFFu << 24)) == 0) {
         return func_80049C24((u8 *)r) != 0;
     }
@@ -423,7 +423,7 @@ void func_80114FA8(StgRec *r, s32 slot) {
 }
 
 /* Clears the mask (1 << bit_idx) in f2C8.f10. */
-void func_8011505C(StgRec *r, s32 bit_idx) {
+void St06_clear_approach_marker_bit(StgRec *r, s32 bit_idx) {
     r->f2C8.f10 &= ~(1 << bit_idx);
 }
 
@@ -497,7 +497,7 @@ void func_80115248(StgRec *r) {
 }
 
 /* Adds -0x400000 to f20, calls func_80030150 with the three words from +0x1C and pos, then func_80032488(r). */
-void func_80115268(StgRec *r) {
+void St06_step_bouncing_actor_rise(StgRec *r) {
     r->f20 += 0xFFC00000;
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(r);
@@ -505,7 +505,7 @@ void func_80115268(StgRec *r) {
 
 /* Takes the record at D_800C4C6C[0]: copies its pos, fix.x and fix.z, sets fix.y = its fix.y + 0x02600000, calls
  * func_80030150(&fix, &pos), then func_80032488(r). */
-void func_801152B0(StgRec *r) {
+void St06_step_follow_lead_actor(StgRec *r) {
     StgMove *m = (StgMove *)r;
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
@@ -522,7 +522,7 @@ void func_801152B0(StgRec *r) {
  * position, 8 units in the 16.16 position word), then calls func_80030150 with the words at +0x1C and the halfwords at +0x14
  * and finishes with func_80032488(obj). Argument: obj, the stage object record. No return value. What the record at
  * D_800C4C6C[0] is and what the two callees do is not read here, so the name stays func_. */
-void func_80115330(StgRec *obj) {
+void St06_step_jitter_at_lead_actor(StgRec *obj) {
     StgRec *src = PS1_P(StgRec, D_800C4C6C[0]);
 
     obj->f1C = src->f1C;
@@ -587,7 +587,7 @@ void St06_step_actor_three_bounces(StgRec *actor) {
 }
 
 /* Sets f15E = 0x4210, then calls the handler D_80125554[f08](record). */
-void func_801154E4(ObjHdr *h) {
+void St06_step_forward_motion_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     stg_rec->f15E = 0x4210;
     PS1_FN(StgFn, D_80125554[stg_rec->f08])(stg_rec);
@@ -635,7 +635,7 @@ void St06_step_actor_forward_motion(StgRec *actor) {
 }
 
 /* Sets f4C = -0x40 and f08 = 4, then calls func_80032488(r). */
-void func_80115670(StgRec *h) {
+void St06_set_accel_and_enter_mode_4(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->f4C = -0x40;
     h->f08 = 4;
@@ -955,7 +955,7 @@ void func_80115FA8(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), f10C = 0x14, state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_80116048(StgRec *r) {
+void St06_start_anim_1_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -969,7 +969,7 @@ void func_80116048(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 1), state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_801160B4(StgRec *r) {
+void St06_start_anim_1_select_table_1(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
@@ -1008,7 +1008,7 @@ void func_8011611C(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 3, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 6), state += 1. Every call: when D_800C4C58 == 0x23A, func_80116A8C(..., 7). */
-void func_8011620C(StgRec *r) {
+void St06_step_anim_3_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1024,7 +1024,7 @@ void func_8011620C(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 4, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 8), f0D += 1, state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_80116294(StgRec *r) {
+void St06_start_anim_4_select_table_8_stop_tick(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
@@ -1038,7 +1038,7 @@ void func_80116294(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 5, 0), the byte at +0x118 = 0x16, func_80116A8C(r, the StgTabRec at +0x4E0, 9), state += 1.
  * Every call: when D_800C4C58 == 0x1E, func_80116A8C(..., 0xA). */
-void func_80116304(StgRec *r) {
+void St06_step_anim_5_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1055,7 +1055,7 @@ void func_80116304(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 6, 0), the byte at +0x118 = 0x15, func_80116A8C(r, the StgTabRec at +0x4E0, 0xB), state += 1.
  * Every call: when D_800C4C58 == 0xF2, func_80116A8C(..., 0). */
-void func_80116394(StgRec *r) {
+void St06_step_anim_6_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1071,7 +1071,7 @@ void func_80116394(StgRec *r) {
 }
 
 /* When state is 0: pos = (-0x39, 0x1D, -0x352), func_80116A8C(r, the StgTabRec at +0x4E0, 0xC), state += 1. */
-void func_80116424(StgRec *r) {
+void St06_place_actor_and_select_table_C(StgRec *r) {
     StgTabRec *t = (StgTabRec *)r->f4E0;
 
     if (r->state == 0) {
@@ -1085,7 +1085,7 @@ void func_80116424(StgRec *r) {
 
 /* When state is 0: pos = (0, 0, -0x32), func_800322A8(r, 7, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0xD), state += 1.
  * Every call: when D_800C4C58 == 0x78, func_80116A8C(..., 0xE). */
-void func_80116488(StgRec *r) {
+void St06_place_actor_and_step_anim_7_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1103,7 +1103,7 @@ void func_80116488(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 8, 0), the byte at +0x118 = 8, state += 1. */
-void func_80116520(StgRec *r) {
+void St06_start_anim_8_once(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
         r->f118 = 8;
@@ -1212,7 +1212,7 @@ void func_8011680C(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0xD, 0), state += 1. */
-void func_801168E0(StgRec *r) {
+void St06_start_anim_0D_once(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0xd, 0);
         r->state++;
@@ -1221,7 +1221,7 @@ void func_801168E0(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 0x10, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_8011692C(StgRec *r) {
+void St06_start_anim_10_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
@@ -1251,7 +1251,7 @@ void func_80116994(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0xF, 0), state += 1. */
-void func_80116A40(StgRec *r) {
+void St06_start_anim_F_once(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0xf, 0);
         r->state++;

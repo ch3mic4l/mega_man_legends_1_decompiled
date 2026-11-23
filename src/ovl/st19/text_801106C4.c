@@ -74,7 +74,7 @@ extern u8 D_80117198[];
 void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
-extern u8 D_801171C0;
+extern u8 D_801171C0[];
 void func_80100CD0(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
@@ -168,7 +168,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
-void func_801044B4(u8 *arg0);
+void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
     s16 f16;
@@ -182,7 +182,7 @@ typedef struct {
     u8 f34F;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
-void func_8010464C(St19Rec344 *arg0);
+void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void func_80104E94(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
@@ -194,22 +194,22 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(u8 *);
-void func_801052E8(StgRec *arg0);
+void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
-void func_801066C0(StgRec *arg0);
+void St19_walk_and_snap_to_waypoint(StgRec *arg0);
 void func_80032304(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
-void func_801070FC(StgRec *arg0);
-void func_8010714C(StgRec *arg0);
+void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
+void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void func_8005D6E8(u8 *);
-void func_80107178(StgRec *arg0);
+void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
 void func_801073CC(ObjHdr *h);
@@ -221,9 +221,9 @@ void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
 void func_80108038(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
-void func_80108D18();
+void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
-void func_801086F0(StgRec *arg0);
+void St19_turn_to_player_then_state_1(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
@@ -289,7 +289,7 @@ void func_8010FAC4(ObjHdr *arg0);
 extern u32 D_80118488[];
 void func_8010FB00(StgFx *arg0);
 extern u8 D_8011835C[];
-void func_8010FBF4(StgRec *arg0);
+void St19_sparks_wait_scene_byte(StgRec *arg0);
 extern u32 D_80118494[];
 void func_8010FE88(StgFx *arg0);
 extern u16 D_80118370[];
@@ -1579,14 +1579,14 @@ void St19_actor_cue_06_advance_linked_actor_state(StgHdlRec *header) {
 
 /* When f10 is 0: the record at f2C gets f09 = 2, state = 0 and mask 0x02 set in f00; the record at
  * f28 gets f09 = 0xA and state = 0. When f10 is 5: the records at f28 and f2C get state = 2. */
-void func_801126CC(StgHdlRec *h) {
+void St19_actor_cue_07_set_linked_actor_states(StgHdlRec *h) {
     StgRec *dst;
 
     if (((StgRec *)h)->f10 == 0) {
         dst = PS1_P(StgRec, ((StgRec *)h)->f2C);
         dst->f09 = 2;
         dst->state = 0;
-        dst->f00 = (u8) (dst->f00 | 2);
+        dst->f00 = dst->f00 | 2;
         dst = PS1_P(StgRec, ((StgRec *)h)->f28);
         dst->f09 = 0xA;
         dst->state = 0;

@@ -81,11 +81,11 @@ void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
 /* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), f09++. Cases 1 and 3: func_80032488(rec).
  * Case 2: func_800322A8(rec, 0, 0), f09++. Then switches on D_800C4C58: 0 calls
  * func_80117910(other, 2) and func_80117930(other, 5); 0x96 calls func_80117930(other, 2). */
-void func_80117D98(StgRec *rec, StgRec *other) {
+void MainGate_step_kind_13_scene_04_anims_14_00(StgRec *rec, StgRec *other) {
     switch (rec->f09) {
     case 0:
         func_800322A8((u8 *) rec, 0x14, 0);
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
     case 3:
@@ -93,7 +93,7 @@ void func_80117D98(StgRec *rec, StgRec *other) {
         break;
     case 2:
         func_800322A8((u8 *) rec, 0, 0);
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09 = rec->f09 + 1;
         break;
     }
     switch (D_800C4C58) {

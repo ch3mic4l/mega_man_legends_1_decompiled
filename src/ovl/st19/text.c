@@ -313,13 +313,13 @@ void St19_set_flag_34_transition_41(StgRec *r) {
     }
 }
 
-extern u8 D_801171C0;
+extern u8 D_801171C0[];
 
-/* When f04 is 0: calls func_8001DF10 with &D_801171C0 when Sce_flag_test(0x52) is nonzero, else
+/* When f04 is 0: calls func_8001DF10 with D_801171C0 when Sce_flag_test(0x52) is nonzero, else
  * with D_801171B8; then f04 = 0xFF. */
 void func_80100CD0(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DF10(Sce_flag_test(0x52) != 0 ? &D_801171C0 : D_801171B8);
+        func_8001DF10(Sce_flag_test(0x52) != 0 ? D_801171C0 : D_801171B8);
         r->f04 = 0xFF;
     }
 }
@@ -2156,25 +2156,25 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_aim_release_child);
  * 0x01 of the byte at +0x34A is set. The same for the halfword at +0x332 with mask 0x02 of the
  * byte at +0x34A. When the byte at +0x34A is then 3 it is cleared and the byte at +0x349 is set to
  * 2. */
-void func_801044B4(u8 *p) {
+void St19_unwind_two_angles_then_mode_2(u8 *p) {
     s16 h330;
-    s16 h332;
+    s16 h332; /* kept as written (formlint: local `h332`: s16 -> s32 gives 6 differing lines, size 148 -> 144 B) */
     u8 *base;
 
     h330 = *(s16 *)(p + 0x330);
     base = p + 0x2C8;
     if (h330 >= 0x801) {
-        *(s16 *)(p + 0x330) = (s16) ((h330 + 0x20) & 0xFFF);
+        *(s16 *)(p + 0x330) = (h330 + 0x20) & 0xFFF; /* PS1-layout */
     } else {
         *(s16 *)(p + 0x330) = 0;
-        p[0x34A] = (u8) (p[0x34A] | 1);
+        p[0x34A] = p[0x34A] | 1; /* PS1-layout */
     }
     h332 = *(s16 *)(base + 0x6A);
     if (h332 >= 0x801) {
-        *(s16 *)(base + 0x6A) = (s16) ((h332 + 0x20) & 0xFFF);
+        *(s16 *)(base + 0x6A) = (h332 + 0x20) & 0xFFF; /* PS1-layout */
     } else {
         *(s16 *)(base + 0x6A) = 0;
-        base[0x82] = (u8) (base[0x82] | 2);
+        base[0x82] = base[0x82] | 2; /* PS1-layout */
     }
     if (base[0x82] == 3) {
         base[0x82] = 0;
@@ -2211,19 +2211,19 @@ void func_80104548(u8 *owner_bytes) {
 
 /* When the halfword f344 is nonzero it is decremented and the function returns; otherwise, when
  * D_800B51C6[0] <= f16, sets f344 = 0, f34B = 1, f34F = 0 and sets mask 0x02 of f34D. */
-void func_8010464C(St19Rec344 *r) {
-    u16 count;
+void St19_countdown_then_wait_player_not_below(St19Rec344 *r) {
+    u32 count;
 
     count = r->f344;
     if (count != 0) {
-        r->f344 = (u16) (count - 1);
+        r->f344 = count - 1;
         return;
     }
     if (D_800B51C6[0] <= r->f16) {
         r->f344 = 0;
         r->f34B = 1;
         r->f34F = 0;
-        r->f34D = (u8) (r->f34D | 2);
+        r->f34D = r->f34D | 2;
     }
 }
 
@@ -2625,22 +2625,22 @@ void St19_init_kind_40_scene_actor(StgRec *actor) {
 
 
 /* Only when state is 0: pos.y = -0x82, func_80032538, func_800334C4, state += 1. */
-void func_801052E8(StgRec *r) {
+void St19_pose_kind_40_actor_at_y_minus_82(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = -0x82;
         func_80032538(r);
         func_800334C4((u8 *)r);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
 }
 
 /* Only when state is 0: pos.y = 0x46, func_80032538, func_800334C4, state += 1. */
-void func_8010533C(StgRec *r) {
+void St19_pose_kind_40_actor_at_y_46(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = 0x46;
         func_80032538(r);
         func_800334C4((u8 *)r);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
 }
 
@@ -3282,18 +3282,18 @@ extern u8 D_80117ADA[];
  * 0x363 is set f344 = func_800302E4(&+0x14, &+0x30C) and the mask is cleared; saves f344 in the
  * word at +0x348, recomputes f344 with func_800302E4, and when the old value minus the new is
  * negative sets pos.x and pos.z from the table entries and f09 += 1. */
-void func_801066C0(StgRec *r) {
+void St19_walk_and_snap_to_waypoint(StgRec *r) {
     s32 val;
-    u16 tx;
-    u16 tz;
-    u8 n;
-    u16 tw;
+    u32 tx;
+    u32 tz;
+    u32 n;
+    u32 tw;
 
     if (*(u8 *)((u8 *)r + 0x363) & 2) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         r->f30C = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         tz = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
-        r->f30E = (u16)((StgMove *)r)->pos.y;
+        r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
         if (*(u8 *)((u8 *)r + 0x363) & 8) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
             r->f344 = func_800302E4((u8 *)r + 0x14, (u8 *)r + 0x30C); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
@@ -3337,18 +3337,18 @@ void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
  * or (turn nonzero) clears mask 0x10 of byte 0x363, calls func_80032304 and resets the two digit
  * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
  * mask 0x10. */
-void func_80106860(StgRec *r) {
+void St19_step_turn_to_waypoint(StgRec *r) {
     u8 *sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
     s32 turn;
     s16 turn16; /* narrow copy of the turn: the original tests the halfword, not the word, after the call (needed for the match) */
     u8 cnt;
-    u8 flags;
-    u16 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
+    u32 flags;
+    u32 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
 
     if (*(u8 *)((u8 *)r + 0x363) & 4) { /* PS1-layout: byte views +0x363/+0x367 */
         r->f30C = *(u16 *)(D_80117AD8 + ((u32)*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout */
         tz = *(u16 *)(D_80117ADA + ((u32)*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout */
-        r->f30E = (u16)((StgMove *)r)->pos.y;
+        r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
         turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x30C) /* PS1-layout */, r->f56, *(u8 *)((u8 *)r + 0x368)); /* PS1-layout */
         turn16 = turn;
@@ -3373,7 +3373,7 @@ void func_80106860(StgRec *r) {
         sub[0x80] = cnt / 10 + 0xC; /* PS1-layout */
         sub[0x81] = sub[0x81] % 10; /* PS1-layout */
         if (turn16 == 0) {
-            if (r->fA7 == -1) {
+            if (r->fA7 == -1) { /* kept as written (formlint: reread `r->fA7` x2 cached in a new local of the field's own type gives 11 differing lines, size 556 -> 564 B) */
                 r->f09 = r->f09 + 1;
                 sub[0x7B] = (sub[0x7B] | 8) & 0xEF; /* PS1-layout */
             }
@@ -3625,18 +3625,18 @@ void St19_step_eight_point_actor_state_and_pose(u8 *h) {
 }
 
 /* fAC = 6, func_80032304(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
-void func_801070FC(StgRec *r) {
+void St19_start_clip_06_with_sound_1B4(StgRec *r) {
     r->fAC = 6;
     func_80032304((u8 *)r, 6, 0);
-    r->f09 = (u8) (r->f09 + 1);
+    r->f09 = r->f09 + 1;
     func_8001A050(0x1B4, &r->pos);
 }
 
 /* When mask 0x01 of fA6 is set: f44 = 0x4C and f09 += 1. */
-void func_8010714C(StgRec *r) {
+void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *r) {
     if (r->fA6 & 1) {
         r->f44 = 0x4C;
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09 = r->f09 + 1;
     }
 }
 
@@ -3645,7 +3645,7 @@ void func_8005D6E8(u8 *);
 /* When fA7 is not -1: f44 = 0x6C if mask 0x02 of fA6, then func_8002FFC4(&+0x14, &+0x1C, (f56 +
  * 0x800) & 0xFFF, f44, 0, 0) and return; otherwise (fA7 == -1) f09 += 1, func_8005D6E8(rec) and
  * f35E = 0x78. */
-void func_80107178(StgRec *r) {
+void St19_step_move_reverse_heading(StgRec *r) {
     if (r->fA7 != -1) {
         if ((u8) r->fA6 & 2) {
             r->f44 = 0x6C;
@@ -3653,7 +3653,7 @@ void func_80107178(StgRec *r) {
         func_8002FFC4((s16 *)((u8 *)r + 0x14), (s32 *)((u8 *)r + 0x1C), (r->f56 + 0x800) & 0xFFF, r->f44, 0, 0);
         return;
     }
-    r->f09 = (u8) (r->f09 + 1);
+    r->f09 = r->f09 + 1;
     func_8005D6E8((u8 *)r);
     r->f35E = 0x78;
 }

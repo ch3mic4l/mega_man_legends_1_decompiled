@@ -44,13 +44,13 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
-void func_80100578(void);
+void St08_setup_area_locks(void);
 extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void func_80100690(StgRec *arg0);
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -60,7 +60,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
-void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
+void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
 void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
@@ -69,7 +69,7 @@ void func_80100B48(StgRec *arg0);
 void func_80100C48(StgRec *arg0);
 void func_80100D48(StgRec *arg0);
 void func_80100E48(StgRec *arg0);
-s32 func_80101228(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *func_8001EB98(u8 *);
@@ -78,9 +78,9 @@ void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
-s32 func_80101360(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
-void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
     u8 pad1;
@@ -99,7 +99,7 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
-void func_801020C4(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
@@ -1961,7 +1961,7 @@ typedef struct {
 
 /* Copies the 8 bytes at +0x14, takes 0x1E from the halfword at offset 2 of the copy and calls func_800341BC on it with f01 and &hit->hits,
  * then clears hit->hits. */
-void func_80105B9C(StgRec *r, StgSubHit *hit) {
+void St08_add_actor_near_entry_raised(StgRec *r, StgSubHit *hit) {
     u8 pos8[8];
 
     /* PS1-layout: +0x14 */
@@ -2063,7 +2063,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
-    func_80105B9C(rec, hit);
+    St08_add_actor_near_entry_raised(rec, hit);
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
@@ -2099,7 +2099,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
         rec->f46 = -0x3C;
         rec->f09 += 1;
     } else {
-        func_80105B9C(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
+        St08_add_actor_near_entry_raised(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);
