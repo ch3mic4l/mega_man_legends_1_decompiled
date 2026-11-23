@@ -166,4 +166,3 @@ St0b_load_lake_stage_request_placed = 0x80101070; // type:func
 Stg_spawn_effect_pair_below = 0x8010D6AC; // type:func
 Stg_oscillating_actor_frame_update = 0x8010ADC4; // type:func
 Stg_object_step_then_fill_packet = 0x80114E5C; // type:func
-Stg_entry_setup_with_ten_spawns = 0x80118C34; // type:func

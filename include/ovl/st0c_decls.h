@@ -251,7 +251,7 @@ void func_8010148C(StgRec *arg0);
 void func_801014BC(u8 *);
 void func_801015E0(StgHdlRec *h);
 void func_801016DC(StgHdlRec *h);
-void Stg_entry_setup_with_ten_spawns(StgHdlRec *);
+void func_8010189C(StgHdlRec *);
 void func_80101968(StgHdlRec *arg0);
 void func_80101CB8(ObjHdr *arg0);
 void func_80102114(u8 *arg0);

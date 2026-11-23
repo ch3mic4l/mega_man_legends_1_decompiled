@@ -800,7 +800,7 @@ extern u8 D_8010CE4C[];
 /* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when
  * *Game_stage == STAGE_LAKE_JYUN, else D_8010CC3C; fA4 = the address of D_8010CE4C; func_8001EAE8 on the ten
  * 0x14-byte entries from D_8010CC00; player kind = 3, f09 = 1, word at +0x0C = 0. */
-void Stg_entry_setup_with_ten_spawns(StgHdlRec *rec) {
+void func_8010189C(StgHdlRec *rec) {
     PL_WORK *pl;
     s32 i;
     u8 *p;
@@ -836,7 +836,7 @@ void func_80101968(StgHdlRec *rec) {
 
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and func_8001B314 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for func_8001D878 and loads the
- * word at +0xC with 0x17, 2 counts it down to 0, 3 runs Stg_entry_setup_with_ten_spawns on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
+ * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
  * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
@@ -869,7 +869,7 @@ void func_801019A8(StgHdlRec *hdl) {
         }
         return;
     case 3:
-        Stg_entry_setup_with_ten_spawns(hdl);
+        func_8010189C(hdl);
         ((StgRec *)hdl)->f04 += 1;
         /* fallthrough */
     case 4:
