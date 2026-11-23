@@ -81,7 +81,7 @@ static int fa_model_3A68(void) {
             fa_plan(FA_FLAG, g16(fa_want, 0x362));
             if (fa_flag == 0) return 0;
         } else if (g32(fa_want, 0x80) > 0x31FFFFu) {
-            if ((g32(fa_want, 0x33C) & 0xFFFFFF) == 0) return 0;
+            if ((g32(fa_want, 0x33C) & ((1u << 24) - 1)) == 0) return 0;
         }
         fa_site(3);
         return 1;
@@ -152,7 +152,7 @@ static void fa_check(void (*fn)(StgRec *), int (*model)(void), unsigned *sites) 
 void functest_st09_func_80103A68(void) {
     static const u8 f03s[] = {0, 0x80, 0x20, 0xA0, 0xFF, 0x7F, 0x5F};
     static const u32 f80s[] = {0, 0x31FFFF, 0x320000, 0xFFFFFFFF};
-    static const u32 f33Cs[] = {0, 0x1000000, 0x80001234, 1};
+    static const u32 f33Cs[] = {0, 0x1000000, (1u << 31) | 0x1234, 1};
     static const u16 timers[] = {0, 1, 0x8000, 0x7FFF};
     u8 saved[FA_WIN];
     FtFlagQuery *o1 = ft_hook_Sce_flag_test;

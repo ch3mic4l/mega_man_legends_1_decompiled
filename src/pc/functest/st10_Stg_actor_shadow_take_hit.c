@@ -71,7 +71,7 @@ static long long sh_pool(int kind, long long a, long long b, long long c) {
 
 /* returns whether a site ran */
 static int sh_model(u32 w35C, u8 limit) {
-    s32 amount = (s32)(w35C & 0xFFFFFF);
+    s32 amount = (s32)(w35C & ((1u << 24) - 1));
     int site = 0;
     unsigned i;
     if (amount == 0) return 0;

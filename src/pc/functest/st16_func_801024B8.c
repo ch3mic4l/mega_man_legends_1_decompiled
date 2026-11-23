@@ -72,9 +72,9 @@ static long long e_pool(int kind, long long a, long long b, long long c) {
 }
 
 void functest_st16_func_801024B8(void) {
-    static const u32 f34s[] = {0, 1, 0x8FFFFF, 0x900000, 0x8FFF00, 0x7FFFFFFF, 0x80000000u, 0xFFFFFFFFu, 0x123456};
+    static const u32 f34s[] = {0, 1, 0x8FFFFF, 0x900000, 0x8FFF00, 0x7FFFFFFF, 1u << 31, 0xFFFFFFFFu, 0x123456};
     static const u32 w38s[] = {0, 0x7FFF, 0x8000, 0xFFFF8000u, 0x12345678, 0xFFFFFFFFu};
-    static const u32 w3Cs[] = {0, 0x147A, 0x1479, 0x10000, 0x8000147A, 0xABCD0000u};
+    static const u32 w3Cs[] = {0, 0x147A, 0x1479, 0x10000, (1u << 31) | 0x147A, 0xABCD0000u};
     static const u8 f0Es[] = {0, 2, 3, 4, 0xFF, 0x83};
     u8 save_self[E_WIN], save_src[E_WIN], save_fx[E_WIN], save_t70[16], save_t71[16], fx_before[E_WIN], alt[E_WIN];
     FtGenHook *old_gen = ft_gen_hook, *old_pool = ft_hook_debris;
