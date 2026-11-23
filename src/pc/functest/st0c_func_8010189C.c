@@ -61,7 +61,7 @@ void functest_st0c_func_8010189C(void) {
     for (seed = 0; seed < 64; seed++) {
         static const s8 stages[] = {STAGE_LAKE_JYUN, 0, STAGE_LAKE_JYUN + 1, -1};
         for (i = 0; i < SC_WIN; i++) ps1ram[SC_REC + i] = (u8)(i * 37 + seed * 11 + 1);
-        for (i = 0; i < sizeof(PL_WORK); i++) D_800B51B0[i] = (u8)(i * 53 + seed * 7 + 3) | 1; /* non-zero */
+        for (i = 0; i < sizeof(PL_WORK); i++) D_800B51B0[i] = (u8)(i * 53 + seed * 7 + 3) | 1; /* PS1-layout: the whole player image, non-zero */
         Game_stage[0] = stages[seed % 4];
         D_800BC7F0 = 0xDEAD0000u + seed;
         memcpy(sc_pl_before, D_800B51B0, sizeof sc_pl_before);
@@ -76,7 +76,7 @@ void functest_st0c_func_8010189C(void) {
         FT_CHECK(sc_calls == 12);
         FT_CHECK(memcmp(ps1ram + SC_REC, want, SC_WIN) == 0);
         FT_CHECK(D_800BC7F0 == want7F0);
-        for (i = 0; i < 0x20; i++) FT_CHECK(D_800B51B0[i] == plwant[i]);
+        for (i = 0; i < 0x20; i++) FT_CHECK(D_800B51B0[i] == plwant[i]); /* PS1-layout: bytes +0..+0x1F one by one */
         FT_CHECK(memcmp(D_800B51B0, plwant, sizeof plwant) == 0);
         memcpy(alt, plwant, sizeof alt); alt[0xE] = sc_pl_before[0xE]; alt[0xF] = sc_pl_before[0xF]; /* f0C/f0D only */
         FT_CHECK(memcmp(D_800B51B0, alt, sizeof alt) != 0); narrow++;
