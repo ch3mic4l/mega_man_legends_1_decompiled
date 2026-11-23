@@ -9457,3 +9457,5 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st10 0x801011B8` | `St10_step_yass_scene_controller` | func | m7-stgsingle26 r1 (docs/naming.md:7264) |
 | `st10 0x801010C8` | `Stg_init_yass_scene_controller` | func | m7-stgsingle3 r1 (docs/naming.md:4835) |
 | `st10 0x80100ADC` | `St10_flag_1FF_set_with_flag_21B_spawn` | func | m7-stgsingle26 r1 (docs/naming.md:7263) |
+| `st13 0x801009C8` | `St13_step_flag_23A_23B_phase_and_spawn_records` | func | m7-stgsingle24 r1 (docs/naming.md:7170) |
+| `st13 0x80114F98` | `St13_finish_boss_when_trio_is_defeated` | func | m7-stgsingle3 r1 (docs/naming.md:4819) |
