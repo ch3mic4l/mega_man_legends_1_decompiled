@@ -214,7 +214,7 @@ void func_80103F60(StgRec *r) {
 
 /* Same switch as func_80103F60 with differences: case 2 passes 1 as the last argument of func_80063BC8; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
  * case 4 also sets f03 = 0 and calls func_8001DA8C(0x204). */
-void func_801040E0(StgRec *r) {
+void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 

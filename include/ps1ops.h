@@ -173,7 +173,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * PS1_SET_WORD_SCALAR(word, v): the word store the original makes through a scalar view of a declared 32-bit field (`*(s32 *)((u8 *)sub
  * + 0xA4) = v`, the "cast-read" form's store, R1): cc1 2.x schedules a non-struct memory reference differently from a field one, so the
- * field store `sub->fA4 = v` moves the store sequence (st0b func_801045F8). PC: word = v. A real u32/s32 field only.
+ * field store `sub->fA4 = v` moves the store sequence (st0b Stg_init_lake_multipart_actor). PC: word = v. A real u32/s32 field only.
  *
  * PS1_GET_S8_SCALAR(field): the signed byte the original loads (one `lb`) through a scalar view of a declared s8 field (`*(s8 *)(base
  * + 0x53C)`, the "cast-read" form, R1): cc1 2.x treats a non-struct memory reference differently from a field one (shl_09

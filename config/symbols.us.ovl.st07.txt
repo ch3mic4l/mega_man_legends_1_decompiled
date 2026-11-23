@@ -61,3 +61,7 @@ Stg_area_row_handler_run = 0x8010021C; // type:func
 Stg_step_scaled_transform = 0x8010453C; // type:func
 Stg_step_scene_disc_cue_08 = 0x80101430; // type:func
 Title_handoff_game_task = 0x801006D8; // type:func
+Title_step_intro_load = 0x8010036C; // type:func
+Title_step_scene_6_effects = 0x80100F8C; // type:func
+Title_step_actor_mode_7_group = 0x80101C30; // type:func
+Stg_init_scene_actor = 0x8010212C; // type:func

@@ -275,7 +275,7 @@ void Stg_track_actor_step(StgRec *arg0);
 void func_80109B1C(StgRec *arg0);
 void func_80109B3C(StgRec *arg0);
 extern u8 D_80113FEC[];
-void func_8010A7E4(StgRec *arg0, u32 arg1);
+void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
@@ -497,7 +497,7 @@ extern u8 D_800C356F;
  * D_80098A58 bit 0x08000000 clear) requests stage 8 entry 2 at (-0xBE, -0x41, 0x296), angle 0x800, through the Stg_req
  * record; once that request reaches state 2 it advances it, stops the player, sets D_800AD146 to 0x7F and frees the object.
  */
-void func_80110A54(StgRec *obj) {
+void St08_step_trial_exit_request(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         func_80053A08(0, 0x15);
@@ -1031,7 +1031,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the
    next (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame (frame * 0x30 added to the base corners). */
-void func_80111B08(StgRec *r) {
+void Stg_step_uptown_texture_frames(StgRec *r) {
     u8 buf[8];
     s32 vec[4];
     s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B); asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */

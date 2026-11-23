@@ -157,7 +157,7 @@ void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
-void func_80100EFC(TitleCtl *c);
+void St00_init_title_scene_records(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
@@ -193,7 +193,7 @@ void func_801010C4(TitleCtl *ctl) {
         }
         return;
     case 5:
-        func_80100EFC(ctl);
+        St00_init_title_scene_records(ctl);
         ctl->state++;
         return;
     case 6:
@@ -571,7 +571,7 @@ void func_8010190C(TitleCtl *c) {
  * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
-void func_8010194C(TitleCtl *ctl) {
+void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (D_80098A72 == 0) {
@@ -839,7 +839,7 @@ void Player_refill_life(void);
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
-void func_80102058(TitleCtl *ctl) {
+void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         func_8005D7C0();

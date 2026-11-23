@@ -153,11 +153,11 @@ extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
 extern FtFx47228 *ft_hook_func_80047228;
 
-/* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
+/* Camera_build_orbit_matrix (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
  * its own recording hook; NULL (every other test) calls the production function. */
 extern void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
-extern FtCamAim *ft_hook_func_80037FB4;
+extern FtCamAim *ft_hook_Camera_build_orbit_matrix;
 
 /* The map walk Map_draw_tiles's and Map_window_draw's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as Map_window_draw's and Map_draw_tiles's tests replace them
  * (src/pc/functest/Map_window_draw.c, Map_draw_tiles.c): recording hooks with the production types; NULL (every other test) calls the production function. */
@@ -301,7 +301,7 @@ enum {
     FTG_B5B4,
     /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
     FTG_5D6E8,
-    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
+    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
     /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
@@ -313,7 +313,7 @@ enum {
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
     /* st19_Stg_route_turn_advance.c (a record's turn step): the overlay's two routines (C, FTG_D) */
     FTG_ST19_B7F4, FTG_ST19_BD20,
-    /* st0a_func_80104030.c (a stage record's set-up): the overlay's per-frame wrapper it ends on (C, FTG_D) */
+    /* st0a_St0a_servbot_init.c (a stage record's set-up): the overlay's per-frame wrapper it ends on (C, FTG_D) */
     FTG_ST0A_4154,
     /* st0a_func_8010F774.c (a stage record's step): the overlay's two timer routines it calls (C, FTG_D) */
     /* st0a_func_8010F1F0.c (a stage record's scripted step): the same timer routine FA0C (C, FTG_D) and FTG_F9C4 */
@@ -333,7 +333,7 @@ enum {
     FTG_1F5E4, FTG_425FC,
     /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's func_80047148 (--wrap) */
     FTG_47148,
-    /* st0a_func_80111680.c (a projectile step): main's func_80051BAC (--wrap) */
+    /* st0a_St0a_step_homing_object_fall.c (a projectile step): main's func_80051BAC (--wrap) */
     FTG_51BAC,
     /* st13_func_80100CA0.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
@@ -655,7 +655,7 @@ extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
 extern int ft_skip_Actor_anim_request; /* nonzero: Actor_anim_request runs only the observers (Actor_turn_heading's and func_8003D6DC's tests) */
 extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
-/* Actor_turn_accel (src/main/game_8003BE40.c): when set, func_80042094's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
+/* Actor_turn_accel (src/main/game_8003BE40.c): when set, Actor_aim_turn_step's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
 
@@ -758,7 +758,7 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
 extern FtGenHook *ft_hook_st06_func_8010C408;
-extern FtGenHook *ft_hook_st00_func_80112E80;
+extern FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
 extern FtGenHook *ft_hook_st00_Stg_breakable_tip_over;
 
 enum { FTG_ST0B_3BC8 = 45304 };
@@ -906,7 +906,7 @@ extern int ft_st1a_motion_wrap;
 typedef void FtHudTake(u8 *, s32, s32, s32, s32);
 extern FtHudTake *ft_hook_Hud_row_take;
 
-/* func_8001E550.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
+/* Camera_build_eye.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
 typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
 typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
 extern FtCamOrbit *ft_hook_Camera_set_orbit_view;

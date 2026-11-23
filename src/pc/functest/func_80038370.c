@@ -26,7 +26,7 @@ void functest_func_80038370(void){
     static const s32 coords[]={-1000,-1,0,1,1000};
     static const s32 roots[]={0,1,3,31,1000};
     u8 saved[48];s32 before_eye[4],before_target[4];unsigned x,z,r,i;
-    memcpy(saved,ps1ram+CAMERA-16,sizeof saved);ft_hook_solsw105=library;ft_hook_func_80037FB4=aim;
+    memcpy(saved,ps1ram+CAMERA-16,sizeof saved);ft_hook_solsw105=library;ft_hook_Camera_build_orbit_matrix=aim;
     for(x=0;x<5;x++)for(z=0;z<5;z++)for(r=0;r<5;r++){
         s32 dx,dz;
         for(i=0;i<sizeof expected;i++)expected[i]=(u8)(i*37+x+z+r);
@@ -39,5 +39,5 @@ void functest_func_80038370(void){
         func_80038370(eye,target);FT_CHECK(calls==4);observe();
         FT_CHECK(memcmp(eye,before_eye,sizeof eye)==0 && memcmp(target,before_target,sizeof target)==0);
     }
-    ft_hook_solsw105=NULL;ft_hook_func_80037FB4=NULL;memcpy(ps1ram+CAMERA-16,saved,sizeof saved);
+    ft_hook_solsw105=NULL;ft_hook_Camera_build_orbit_matrix=NULL;memcpy(ps1ram+CAMERA-16,saved,sizeof saved);
 }

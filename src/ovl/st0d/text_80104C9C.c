@@ -48,7 +48,7 @@ extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void func_8001DCD0(u32 arg0);
 void func_8001DF10(void *);
-void func_80100BA4(s32);
+void Stg_configure_boat_shop_tile(s32);
 void St0d_set_stage_entry_request(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
@@ -168,7 +168,7 @@ extern u32 D_8010D5A8[];
 void func_801036E0(StgRec *, StgInitA *);
 extern u32 D_8010D5D8[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
-void func_801029D4(ObjHdr *h);
+void St0d_run_boat_shop_script_actor(ObjHdr *h);
 extern u32 D_8010D5E0[];
 void func_80102AD4(StgRec *arg0, s32 *arg1, StgInitA *arg2);
 extern u32 D_8010D714[];
@@ -545,7 +545,7 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
@@ -1853,7 +1853,7 @@ void Stg_camera_scene_step(void *, void *);
  * rec + 0x348) when f08 == 0, else Stg_camera_scene_step; then func_80051B68(rec, 1, -1, 0). When mask
  * 0x02 of f00 is set: func_8002C8CC(rec, 0x30, 0x200, 0). Then when fAC != fAD:
  * func_800322A8(rec, fAC, 0) and return, else func_80032488(rec). */
-void func_80107DDC(ObjHdr *h) {
+void St0d_run_camera_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
     u8 anim; /* NEEDED: s32 and u32 each differ by one instruction line. */
@@ -2658,9 +2658,9 @@ void func_80109498(StgPos *rec, s32 color) {
     }
 }
 
-void func_8010964C(StgRec *arg0, s16 *arg1);
+void St0d_init_bobbing_mover_params(StgRec *arg0, s16 *arg1);
 void func_80109714(StgRec *r, StgTabRec *h);
-/* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: func_8010964C(rec, rec +
+/* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
  * 0x348), func_800322A8(rec, 0, 0), f08++ and return. Otherwise func_80109714(rec, rec +
  * 0x348) and func_80032488(rec). */
 void func_8010957C(ObjHdr *hdr) {
@@ -2668,7 +2668,7 @@ void func_8010957C(ObjHdr *hdr) {
     ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
     ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
     if (((StgRec *)hdr)->f08 == 0) {
-        func_8010964C((StgRec *)hdr, (s16 *)((u8 *)hdr + 0x348)); /* PS1-layout */
+        St0d_init_bobbing_mover_params((StgRec *)hdr, (s16 *)((u8 *)hdr + 0x348)); /* PS1-layout */
         func_800322A8((u8 *)hdr, 0, 0);
         ((StgRec *)hdr)->f08 += 1;
         return;
@@ -2680,7 +2680,7 @@ void func_8010957C(ObjHdr *hdr) {
 /* Sets mask 0x02 of f00, func_8002F9EC(rec, NULL), f158 = 0x2000200, f15C = 0x200 (with the
  * colour f15E as one word), f15E = 0x4210, f78 = 0. Then a1[0] = f0C * 10, a1[1] = f0D * 10,
  * a1[2] = (s8)f0E * 10, a1[3] = (s8)f0F, a1[4] = 0 and a1[5] = pos.y. */
-void func_8010964C(StgRec *rec, s16 *out) {
+void St0d_init_bobbing_mover_params(StgRec *rec, s16 *out) {
     rec->f00 |= 2;
     func_8002F9EC((u8 *)rec, NULL);
     rec->f158 = 0x2000200;
@@ -2721,7 +2721,7 @@ void func_80109714(StgRec *r, StgTabRec *h) {
  * 0x02 of f00, func_8002F9C4(h, 0), f158 = 0x02000200, f15C = 0x200 and f15E = 0x4210 (one word),
  * f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then when fAC != fAD: func_800322A8(h, fAC, 0) and return,
  * else func_80032488(h). */
-void func_80109834(ObjHdr *h) {
+void St0d_step_actor_anim_by_index(ObjHdr *h) {
     u32 animation;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -3657,7 +3657,7 @@ void func_8010B08C(StgRec *rec) {
     } while (i < 6U);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B27C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80042094` (src/main/game_8003BE40.c, 192 bytes): the R2 turn step of an actor record. The asm is func_80042094.s of the matching build's split;
+/* Equivalence test of the FUNCTIONAL `Actor_aim_turn_step` (src/main/game_8003BE40.c, 192 bytes): the R2 turn step of an actor record. The asm is Actor_aim_turn_step.s of the matching build's split;
  * a0 = rec, a1, a2 = the step and its limit, a3 = force:
  *
  *   - held = the halfword +0x11C, right = the halfword +0x12A | the halfword +0x12E, left = the halfword +0x128 | the halfword +0x12C (all zero-extended; the OR is a 32-bit word);
@@ -152,7 +152,7 @@ static void run_both(Stat *st, s32 a1, s32 a2, s32 force) {
     fm_save(&im_m);
     fm_load(&im_entry);
     memset(&lg, 0, sizeof(lg));
-    res = func_80042094(ps1ram + REC, a1, a2, force);
+    res = Actor_aim_turn_step(ps1ram + REC, a1, a2, force);
     lg.result = res;
     log_c = lg;
     fm_save(&im_c);
@@ -260,7 +260,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && memcmp(&log_c, &log_m, sizeof(Log)) == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80042094: row %u (%s) failed (calls C %d model %d, results %lld %lld, first call C %d %lld %lld %lld %lld)\n", idx + 1, r->name, log_c.n, log_m.n, log_c.result, log_m.result,
+        fprintf(stderr, "Actor_aim_turn_step: row %u (%s) failed (calls C %d model %d, results %lld %lld, first call C %d %lld %lld %lld %lld)\n", idx + 1, r->name, log_c.n, log_m.n, log_c.result, log_m.result,
                 log_c.kind[0], log_c.a[0][0], log_c.a[0][1], log_c.a[0][2], log_c.a[0][3]);
     }
     FT_CHECK(ok);
@@ -299,7 +299,7 @@ static void run_case(void) {
     run_both(&st, a1, a2, force);
     ok = fm_equal(&im_c, &im_m) && memcmp(&log_c, &log_m, sizeof(Log)) == 0;
     if (!ok) {
-        fprintf(stderr, "func_80042094: random case %u (a1 %d a2 %d force %d): the C and the model differ\n", n_cases, a1, a2, force);
+        fprintf(stderr, "Actor_aim_turn_step: random case %u (a1 %d a2 %d force %d): the C and the model differ\n", n_cases, a1, a2, force);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -321,7 +321,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80042094(void) {
+void functest_Actor_aim_turn_step(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -348,10 +348,10 @@ void functest_func_80042094(void) {
     FT_CHECK(n_far > 700 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80042094: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Actor_aim_turn_step: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80042094: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("Actor_aim_turn_step: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

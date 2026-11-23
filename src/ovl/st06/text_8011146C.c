@@ -458,7 +458,7 @@ void func_8011201C(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801121A8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
@@ -702,7 +702,7 @@ s32 func_80112A60(StgRec *);
  * and func_8003A13C() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
  * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00
  * |= 2, f08 = 1. */
-void func_8011283C(StgRec *r, s32 param2) {
+void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
 

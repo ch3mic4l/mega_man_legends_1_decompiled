@@ -1363,7 +1363,7 @@ extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* Draws the scene from a camera focus point, distance, yaw and pitch: aims the camera (func_80037FB4),
+/* Draws the scene from a camera focus point, distance, yaw and pitch: aims the camera (Camera_build_orbit_matrix),
  * loads the GTE rotation/translation from scratchpad, copies the view blocks and runs the model block.
  * Does nothing while D_80098824 is set. The SUPPORT screen runs it every frame (func_801D8524). The first
  * part is Scene_draw_step's, without its timing. */
@@ -1375,7 +1375,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
         return;
     }
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = D_800C0DE6[0];
-    func_80037FB4(focus, dist, yaw, pitch);
+    Camera_build_orbit_matrix(focus, dist, yaw, pitch);
     /* the camera's rotation and translation, eight words */
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));

@@ -6,7 +6,7 @@
 #include "fullmem.h"
 #include "ps1ptr.h"
 #include "wraps.h"
-void func_80038648(void);
+void Camera_scene_reset(void);
 static FmImg saved,want,got,control;
 static unsigned calls;
 static void w32(u8 *p,u32 a,u32 v) {memcpy(p+a,&v,4);}
@@ -30,18 +30,18 @@ static void aim(s32 *p,s32 a,s32 b,s32 c) {
     /* Callee effect is preserved through the subsequent ring/reset calls. */
     w32(ps1ram,0xA39A0,0x87654321);w32(want.ram,0xA39A0,0x87654321);
 }
-void functest_func_80038648(void) {
+void functest_Camera_scene_reset(void) {
     static const s16 positions[][3]={{0,0,0},{-32768,32767,-1},{32767,-32768,1},{-513,511,-512}};
     unsigned k,j,killed=0;fm_save(&saved);fm_pattern();
     for(k=0;k<4;++k) {
         for(j=0;j<3;++j)w16(ps1ram,0xB51C4+j*2,(u16)positions[k][j]);
         w32(ps1ram,0x9A55C,0x12345678);fm_save(&want);init_model(positions[k]);
-        calls=0;ft_hook_func_80037FB4=aim;func_80038648();ft_hook_func_80037FB4=NULL;
+        calls=0;ft_hook_Camera_build_orbit_matrix=aim;Camera_scene_reset();ft_hook_Camera_build_orbit_matrix=NULL;
         w32(want.ram,0x97D6C,0);w32(want.ram,0x97D70,1);w32(want.ram,0x9869C,PS1_A(ps1ram+0x097D58));
         want.ram[0xB55FD]=0;fm_save(&got);FT_CHECK(calls==1 && fm_equal(&want,&got));
         fm_copy(&control,&want);w32(control.ram,0x9A55C,0x12345678);killed+=!fm_equal(&want,&control);
     }
     FT_CHECK(killed==4);fm_copy(&control,&got);
     {unsigned runs=0;FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);}
-    FT_CHECK(fm_cmp("func_80038648","C",&want,&got)==0);fm_load(&saved);
+    FT_CHECK(fm_cmp("Camera_scene_reset","C",&want,&got)==0);fm_load(&saved);
 }
