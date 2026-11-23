@@ -197,3 +197,4 @@ St17_init_timed_paired_script_actor = 0x801078F0; // type:func
 Stg_spark_groups_step_by_health = 0x80101D4C; // type:func
 Stg_spark_step_rise_drift_neg_x_z = 0x80102470; // type:func
 Stg_spark_step_rise_drift_x_z = 0x80102598; // type:func
+Stg_spark_step_slow_rise = 0x801027B0; // type:func

@@ -545,7 +545,7 @@ void func_80108FE0(StgRec *rec, StgSpark *spark) {
 /* Spark step with a three-phase life. Phase 0 starts the spark: life = 0x40 - (r & 3), f8 = 7 - a 1-bit part of r, step = 0, (fA, fC, fE) = the source
  * position minus 2-bit parts of r. Phase 1: step++, life--, fC--; at life 0 the phase becomes 2 when the word at 0x0C of the record is 0x12D or more,
  * else 0 (the spark restarts). Phase 2 does nothing. */
-void func_801090D0(StgRec *rec, StgSpark *spark) {
+void Stg_spark_step_slow_rise(StgRec *rec, StgSpark *spark) {
     s32 r;
     s32 t;
 

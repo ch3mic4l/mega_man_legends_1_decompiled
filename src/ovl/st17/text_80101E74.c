@@ -299,7 +299,7 @@ void func_801026C0(u8 *unused_0, u8 *spark_bytes) {
 
 /* Spark update (spark = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 3), f8 = 7 - 0..1, step = 0, fA, fC, fE = source pos x, y, z, each lowered by 0..3.
  * Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at obj + 0xC is >= 0x12D, else 0. */
-void func_801027B0(u8 *a, u8 *h) {
+void Stg_spark_step_slow_rise(u8 *a, u8 *h) {
     StgRec *obj = (StgRec *)a;
     StgSpark *spark = (StgSpark *)h;
     s32 r;

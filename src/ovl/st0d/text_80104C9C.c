@@ -2561,7 +2561,7 @@ void func_80109114(StgRec *rec, StgPos *spark) {
  * = src->x - ((t >> 20) & 3), fC = src->y - ((t >> 22) & 3), fE = src->z - ((t >> 24) & 3).
  * Phase 1: step++, life--, fC--; when life == 0, phase = 2 if the word at rec + 0xC is >=
  * 0x12D, else phase = 0. */
-void func_80109204(StgRec *rec, StgPos *spark) {
+void Stg_spark_step_slow_rise(StgRec *rec, StgPos *spark) {
     s32 r;
     s32 t;
 

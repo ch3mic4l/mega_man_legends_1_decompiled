@@ -571,7 +571,7 @@ void func_8010A95C(StgRec *unused, s32 spark_addr) {
  * 1), step = 0, and fA, fC, fE = the source position's x - ((r >> 4) & 3), y - ((r >> 6) & 3), z
  * - ((r >> 8) & 3). Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at
  * +0xC of rec is >= 0x12D, else 0. Other phases do nothing. */
-void func_8010AA4C(StgRec *rec, s32 spark_addr) {
+void Stg_spark_step_slow_rise(StgRec *rec, s32 spark_addr) {
     s32 r;
     s32 t;
 

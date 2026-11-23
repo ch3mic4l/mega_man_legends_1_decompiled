@@ -167,3 +167,4 @@ Stg_spawn_effect_pair_below = 0x8010D6AC; // type:func
 Stg_spark_groups_step_by_health = 0x80109FE8; // type:func
 Stg_spark_step_rise_drift_neg_x_z = 0x8010A70C; // type:func
 Stg_spark_step_rise_drift_x_z = 0x8010A834; // type:func
+Stg_spark_step_slow_rise = 0x8010AA4C; // type:func
