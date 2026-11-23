@@ -182,3 +182,4 @@ Stg_watch_player_fidget = 0x801051A0; // type:func
 Stg_homing_shot_draw_quads = 0x8010A584; // type:func
 Stg_step_tilt_and_vertical_speed = 0x80105EE0; // type:func
 Stg_event_object_wait_trigger = 0x8010BFA4; // type:func
+Stg_turning_actor_run = 0x801060EC; // type:func

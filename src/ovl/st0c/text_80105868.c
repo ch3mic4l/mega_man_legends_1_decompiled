@@ -418,7 +418,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; f15E = 0x4210; calls D_8010D674[f08](rec); then the word at 0x2F0 = 0. */
-void func_801063C8(ObjHdr *h) {
+void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
 

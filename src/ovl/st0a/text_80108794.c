@@ -644,7 +644,7 @@ extern u32 D_80116194[];
 
 /* Per-frame entry of a record: copies pos, fix and rot into pos2, fix2 and rot2, sets f15E to 0x4210, calls the handler D_80116194[f08] with the record
  * and clears the word at 0x2F0. */
-void func_80109448(ObjHdr *h) {
+void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;

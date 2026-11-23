@@ -570,7 +570,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 typedef void StgBytesFn(u8 *);
 extern u32 D_801146A4[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2; f15E = 0x4210; calls D_801146A4[f08](obj); the word at 0x2F0 = 0. */
-void func_801060EC(ObjHdr *h) {
+void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;

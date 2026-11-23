@@ -144,3 +144,4 @@ St0c_spawn_area_record_and_swap_tile_node = 0x80100ED4; // type:func
 Stg_route_actor_request_stage_change = 0x80109668; // type:func
 Stg_step_tilt_and_vertical_speed = 0x801061BC; // type:func
 Stg_route_actor_hit_on_contact = 0x8010A048; // type:func
+Stg_turning_actor_run = 0x801063C8; // type:func
