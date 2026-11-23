@@ -40,15 +40,15 @@ static s32 rand_ret;
 
 /* PS1-layout: a little-endian halfword at p[0..1] of the ps1ram image */
 static u32 rd16(const u8 *p) {
-    return (u32)p[0] | (u32)p[1] << 8;
+    return (u32)p[0] | (u32)p[1] << 8; /* PS1-layout */
 }
 
 /* PS1-layout: a little-endian word at p[0..3] of the ps1ram image */
 static void wr32(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
-    p[2] = (u8)(v >> 16);
-    p[3] = (u8)(v >> 24);
+    p[0] = (u8)v; /* PS1-layout */
+    p[1] = (u8)(v >> 8); /* PS1-layout */
+    p[2] = (u8)(v >> 16); /* PS1-layout */
+    p[3] = (u8)(v >> 24); /* PS1-layout */
 }
 
 static long long hook(int kind, long long a, long long b, long long c) {
@@ -74,26 +74,26 @@ static int model_emit(u8 *m, unsigned ctl) {
     u8 cd = (u8)(e[0x0D] - 1);
     int expire = ctl == 4 ? cd == 0xFF : cd == 0;
 
-    e[0x0D] = cd;
+    e[0x0D] = cd; /* PS1-layout */
     if (!expire)
         return 0;
     if (allocate) {
         u32 hi = rd16(e + (ctl == 2 ? 0x1C : 0x1E));
 
-        ch[0x00] = 1;
-        ch[0x02] = 0x0E;
-        ch[0x0C] = 1;
-        wr32(ch + 0x28, PS1_KSEG0_BASE | EMIT);
+        ch[0x00] = 1; /* PS1-layout */
+        ch[0x02] = 0x0E; /* PS1-layout */
+        ch[0x0C] = 1; /* PS1-layout */
+        wr32(ch + 0x28, PS1_KSEG0_BASE | EMIT); /* PS1-layout */
         if (ctl != 3)
-            ch[0x03] = e[0x03];
-        ch[0x06] |= 0x20;
-        ch[0x3E] = (u8)(rand_ret & 0xFF);
-        ch[0x3F] = (u8)((rand_ret >> 8) & 0x0F);
-        wr32(ch + 0x40, (u32)(s32)(s16)rd16(e + 0x28) << 16);
-        wr32(ch + 0x30, hi << 16);
+            ch[0x03] = e[0x03]; /* PS1-layout */
+        ch[0x06] |= 0x20; /* PS1-layout */
+        ch[0x3E] = (u8)(rand_ret & 0xFF); /* PS1-layout */
+        ch[0x3F] = (u8)((rand_ret >> 8) & 0x0F); /* PS1-layout */
+        wr32(ch + 0x40, (u32)(s32)(s16)rd16(e + 0x28) << 16); /* PS1-layout */
+        wr32(ch + 0x30, hi << 16); /* PS1-layout */
     }
     if (ctl != 1 || allocate)
-        e[0x0D] = 5;
+        e[0x0D] = 5; /* PS1-layout */
     return allocate ? 2 : 1;
 }
 
