@@ -511,7 +511,7 @@ void func_80100F84(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 5 and state = 0; the record at f28 gets f09 = 4. */
-void func_80100FA8(StgHdlRec *h) {
+void St0b_cue_set_two_actor_modes(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
