@@ -1394,7 +1394,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 extern u32 D_8011C8E4[];
 
 /* Calls the handler at index f08 of the word table that D_8011C8E4[f03] points to, with the record. */
-void func_8011379C(ObjHdr *h) {
+void Stg_variant_state_dispatch(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, PS1_P(u32, D_8011C8E4[rec->f03])[rec->f08])(rec);
 }

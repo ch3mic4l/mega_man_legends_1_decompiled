@@ -610,7 +610,7 @@ void func_8010B890(StgRec *unused) {}
 void func_8010B898(StgRec *unused) {}
 
 /* Calls (the table at the address in D_80113CD0[f03])[f08](rec). */
-void func_8010B8A0(ObjHdr *h) {
+void Stg_variant_state_dispatch(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u32 *handlers;
 

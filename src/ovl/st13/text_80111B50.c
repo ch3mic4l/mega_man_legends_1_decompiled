@@ -1497,7 +1497,7 @@ extern u32 D_80118ABC[];
 
 /* Calls the function whose address is word f08 of the table D_80118ABC[f03] (a PS1 address),
  * with the record. */
-void func_80114040(ObjHdr *o) {
+void Stg_variant_state_dispatch(ObjHdr *o) {
     StgRec *r = (StgRec *)o;
 
     PS1_FN(StgFn, PS1_P(u32, D_80118ABC[r->f03])[r->f08])(r);
