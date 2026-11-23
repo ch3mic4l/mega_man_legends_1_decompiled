@@ -52,7 +52,7 @@ s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void Camera_replace_queued_command(s32 arg0);
 s32 func_8002FE74(u32 arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 func_8004E304(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
@@ -451,16 +451,16 @@ static int quiet;
     } while (0)
 
 /* the R4 table: the seven box tests of D_8008AA24 (the production C), the game's own addresses */
-static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
+static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
                                   {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
                                   {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
                                   {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150}};
-static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
+static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "func_8004F150"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(Map_clip_box);
-    s->table[1] = PS1_FN_ADDR(Map_clip_box);
+    s->table[0] = PS1_FN_ADDR(func_8004E304);
+    s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_FN_ADDR(Map_clip_wall_right_bottom);
@@ -504,7 +504,7 @@ static void img_put(const u8 *img) {
  *     box's four halfwords with the probe's vector offsets; unwritten when no probe's test accepted;
  *   - 0xFE: the marker, 0 (the shape of type 0) when any probe ran a part (a box taken by the wall's range test or the box test, the part's flag not skipped by the class);
  *     the initial byte when none did.
- * All the other bytes are the initial ones. `sc_lit` is derived by hand from the asm of the four callees (Map_cells_around_point's corner walk, the box test Map_clip_box,
+ * All the other bytes are the initial ones. `sc_lit` is derived by hand from the asm of the four callees (Map_cells_around_point's corner walk, the box test func_8004E304,
  * Map_part_slope_height's marker, the two probes) for each row's scene; e.g. row 0: the last probe is b2 = (0, -11), cx0 = 64 - 62 = 2, cz0 = 63 - 62 = 1: cell 18, then cx1 = 1:
  * cell 17; cell 17 is tile 2 (records 2's boxes W1 W3: x [-40, -10] and [10, 40] hold no x = 0), cell 18 is tile 1 (W0: x [-20, 20] and z [-40, -10] hold (0, -11): the
  * trimmed box [-20, 20] x [-40, -10]), a part ran: marker 0. */

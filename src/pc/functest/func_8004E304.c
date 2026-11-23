@@ -1,6 +1,6 @@
-/* Equivalence test of `Map_clip_box` (MATCHING since m7-lane6gap1) (src/main/game_800485E4.c): the box clip of a collision box against a point, both in
+/* Equivalence test of `func_8004E304` (MATCHING since m7-lane6gap1) (src/main/game_800485E4.c): the box clip of a collision box against a point, both in
  * scratchpad coordinates. Stage rung of `build/pc/fncov/default.json` (reached through the box-test table D_8008AA24, which no `jal` names).
- * The expectation comes from the original asm, read instruction by instruction (Map_clip_box.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (func_8004E304.s of the matching build's split):
  *
  *   - the box is four halfwords at arg0: [0] and [1] the x range, [2] and [3] the y range, each loaded UNSIGNED; the scratchpad halfwords 0x126,
  *     0x124, 0x12A, 0x128 (unsigned) are subtracted from them in that order (box[0] - sp[0x126], box[1] - sp[0x124], box[2] - sp[0x12A],
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 func_8004E304(s16 *box, s32 arg1);
 
 #define BOX_OFF 0x000C4100u
 #define BOX_AREA (BOX_OFF - 0x20u)
@@ -226,13 +226,13 @@ static void run_case(const In *in) {
         put16(want_sp, SP_OUT_Y1 - SP_LO, w.out[3]);
     }
 
-    got = Map_clip_box((s16 *)(ps1ram + BOX_OFF), (s32)rng()); /* the second argument is not read */
+    got = func_8004E304((s16 *)(ps1ram + BOX_OFF), (s32)rng()); /* the second argument is not read */
     ncalls++;
 
     ok = got == w.ret && memcmp(ps1ram + BOX_AREA, want_box, BOX_AREA_LEN) == 0 && memcmp(g_scratch + SP_LO, want_sp, SP_LEN) == 0;
     if (!ok)
         fprintf(stderr,
-                "Map_clip_box: box %d..%d x %d..%d (raw 0x%X 0x%X 0x%X 0x%X, offsets 0x%X 0x%X 0x%X 0x%X) point (%d, %d): got %d want %d (box/scratch %s)\n",
+                "func_8004E304: box %d..%d x %d..%d (raw 0x%X 0x%X 0x%X 0x%X, offsets 0x%X 0x%X 0x%X 0x%X) point (%d, %d): got %d want %d (box/scratch %s)\n",
                 (int)sx16((u32)in->bx0 - in->sx0), (int)sx16((u32)in->bx1 - in->sx1), (int)sx16((u32)in->by0 - in->sy0),
                 (int)sx16((u32)in->by1 - in->sy1), in->bx0, in->bx1, in->by0, in->by1, in->sx0, in->sx1, in->sy0, in->sy1, in->px, in->py, got,
                 w.ret, memcmp(ps1ram + BOX_AREA, want_box, BOX_AREA_LEN) == 0 && memcmp(g_scratch + SP_LO, want_sp, SP_LEN) == 0 ? "same" : "differ");
@@ -256,7 +256,7 @@ static In mk(s32 x0, s32 x1, s32 y0, s32 y1, u16 sx0, u16 sx1, u16 sy0, u16 sy1,
     return i;
 }
 
-void functest_Map_clip_box(void) {
+void functest_func_8004E304(void) {
     static const u16 OFFS[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x1234};
     static const s32 XS[] = {-2, 0, 3};
     int a, b, c, d, e, f, g, h;

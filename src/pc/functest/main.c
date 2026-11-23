@@ -191,7 +191,7 @@ static const struct {
     {"Pool_flush_pending_frees", functest_Pool_flush_pending_frees},
     {"func_80031D5C", functest_func_80031D5C},
     {"Load_screen_quads_init", functest_Load_screen_quads_init},
-    {"Map_clip_box", functest_Map_clip_box},
+    {"func_8004E304", functest_func_8004E304},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
     {"Game_format_play_time", functest_Game_format_play_time},
     {"func_80022FD4", functest_func_80022FD4},

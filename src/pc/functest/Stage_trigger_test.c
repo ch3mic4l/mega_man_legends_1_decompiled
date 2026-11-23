@@ -83,7 +83,7 @@ typedef struct {
 
 extern s16 D_80092348[1025];
 u16 Stage_trigger_test(u8 *rec);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 func_8004E304(s16 *box, s32 arg1);
 
 extern u8 D_800C3558[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
 extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], D_800C1B78[], D_800C1B7A[], Game_stage[];
@@ -120,8 +120,8 @@ static const PoolRegion pool_reg[PR_N] = {
 #define SP_LO 0x30u
 #define SP_LEN 0x110u
 
-static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}};
-static const char *const r4_n[] = {"Map_clip_box"};
+static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}};
+static const char *const r4_n[] = {"func_8004E304"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 1, NULL, 0};
 
 static u32 rng_state = 0x50C2Cu;
@@ -847,7 +847,7 @@ static void run_case(void) {
         x->part[0].y1 = (u16)(in.hit.pos[1] - oy + 32);
         x->part[0].type = (u16)((type << 8) | (rng() % 8));
         x->part[0].param = par;
-        s.table[0] = PS1_FN_ADDR(Map_clip_box);
+        s.table[0] = PS1_FN_ADDR(func_8004E304);
     }
     ts_write(&s);
     /* the entries */
@@ -1254,7 +1254,7 @@ static void fx_run(const Fx *x) {
         b->part[0].y1 = (u16)(hy - oy + 32);
         b->part[0].type = (u16)((x->type << 8) | 3);
         b->part[0].param = x->par;
-        s.table[0] = PS1_FN_ADDR(Map_clip_box);
+        s.table[0] = PS1_FN_ADDR(func_8004E304);
     }
     ts_write(&s);
     memset(ent, 0, 0x200);

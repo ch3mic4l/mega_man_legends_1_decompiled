@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8004B414` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: func_8004B3C0, func_8002FE74, Map_collide_move
  * (C, its own test Map_collide_move.c) with Map_cells_around_point, Map_tile_by_index, Map_cell_index, Map_part_collide (C, its own test Map_part_collide.c, with its callees Map_edge_move,
- * F8BC, FBE8, FF14 and 501E8) and the box tests through the table D_8008AA24 as the game has it: indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top (all C),
+ * F8BC, FBE8, FF14 and 501E8) and the box tests through the table D_8008AA24 as the game has it: indices 0 and 1 func_8004E304, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top (all C),
  * 4..7 the FUNCTIONAL callees Map_clip_wall_right_bottom, ECD0, EF90, F150 (448 to 764 bytes, each with its own test; the scenes use only the first-part types 0x00..0x3F and >= 0x100, so
  * they do not exercise indices 4..7). Map_collide_move hands a sub-part with a nonzero box test and no skip to Map_part_collide, so the scenes reach it: its corrections
  * of the working position give the result bits 0x300 (x), 0xC00 (z) and 0x3000 (y) of func_8004B414's branches, alone and combined (rows below and the sweeps).
@@ -43,7 +43,7 @@
 s32 func_8004B414(u8 *rec);
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 s32 Map_cells_around_point(SVECTOR *, s32);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 func_8004E304(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 typedef struct {
@@ -60,28 +60,28 @@ s32 func_8002FE74(u32 arg0);
 #define ORG 62
 
 /* the control of the trap checks (trap_control): index 0 of the box tests raises SIGFPE, the asm's `break 7`, in the phase `ctl_raise` names (1 the callee chain that is the
- * model, 2 the C) and is Map_clip_box otherwise and always outside the control */
+ * model, 2 the C) and is func_8004E304 otherwise and always outside the control */
 static int ctl_raise, ctl_phase;
 static s32 bt_raise(s16 *box, s32 type) {
     if (ctl_raise != 0 && ctl_raise == ctl_phase) {
         raise(SIGFPE);
     }
-    return Map_clip_box(box, type);
+    return func_8004E304(box, type);
 }
 
 static const Ps1FnEntry r4_e[] = {
-    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box},
+    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top},
     {PS1_KSEG0_BASE + 0x4E800u, (void (*)(void))bt_raise},
 };
-static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "bt_raise"};
+static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "bt_raise"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
 
 /* D_8008AA24 as the game has it: the box tests of the indices 4..7 (Map_clip_wall_right_bottom/ECD0/EF90/F150, FUNCTIONAL callees with their own tests) are not in this test's private table, a scene that reached one would abort */
 static void set_table(TsScene *s) {
-    s->table[0] = ctl_raise != 0 ? PS1_FN_ADDR(bt_raise) : PS1_FN_ADDR(Map_clip_box);
-    s->table[1] = PS1_FN_ADDR(Map_clip_box);
+    s->table[0] = ctl_raise != 0 ? PS1_FN_ADDR(bt_raise) : PS1_FN_ADDR(func_8004E304);
+    s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;
@@ -253,16 +253,16 @@ static const Fx fixtures[] = {
      .tile = {(s16)0xC100}, .ret = 0x2006, .patch = {{0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}}, .c = {0, -0x37F, 0}, .f6 = 1},
     /* the three real box tests behind the table, a record cell (tile 2 = record 2) holding a box around the point: the point is inside, the test answers nonzero, every
      * sub-part is skipped (flag 0: R+1 >= 0x10, parameter bit 15), nothing moves: result 0, the record and the working position as they were */
-    {.name = "real Map_clip_box (type 0x05): inside, sub-part skipped: nothing moves", .b1 = 0x40, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
+    {.name = "real func_8004E304 (type 0x05): inside, sub-part skipped: nothing moves", .b1 = 0x40, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_AT(0x05, 0x8000)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
-    {.name = "real Map_clip_box by the table's index 1 (type 0x15)", .b1 = 0x40, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
+    {.name = "real func_8004E304 by the table's index 1 (type 0x15)", .b1 = 0x40, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_AT(0x15, 0x8000)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     {.name = "real Map_clip_wall_right_top (type 0x25): inside, sub-part skipped", .b1 = 0x40, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_AT(0x25, 0x8000)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     {.name = "real Map_clip_wall_left_top (type 0x35): inside, sub-part skipped", .b1 = 0x40, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_AT(0x35, 0x8000)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     /* the flag 0x8000 (R+1 = 5) skips nothing: only a box the test answers 0 for is safe (a nonzero answer would call Map_part_collide) */
-    {.name = "flag 0x8000, real Map_clip_box (type 0x05), the box 0x400 to the right: 0, nothing moves", .b1 = 5, .b74 = 1, .pos = {0, 0x40, 0, 0x1234},
+    {.name = "flag 0x8000, real func_8004E304 (type 0x05), the box 0x400 to the right: 0, nothing moves", .b1 = 5, .b74 = 1, .pos = {0, 0x40, 0, 0x1234},
      .sav = {0, 0x20, 0, 0x44}, .tile = {2}, .rec = {{0}, BOX_FAR(0x05)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     {.name = "flag 0x8000, real Map_clip_wall_right_top (type 0x25), the box to the right: 0", .b1 = 5, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_FAR(0x25)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},

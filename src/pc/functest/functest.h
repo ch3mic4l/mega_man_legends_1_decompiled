@@ -101,7 +101,7 @@ void functest_st00_Stg_spawn_effect_rows(void);
 void functest_Pool_flush_pending_frees(void);
 void functest_func_80031D5C(void);
 void functest_Load_screen_quads_init(void);
-void functest_Map_clip_box(void);
+void functest_func_8004E304(void);
 void functest_Camera_yaw_limit(void);
 void functest_Game_format_play_time(void);
 void functest_func_80022FD4(void);

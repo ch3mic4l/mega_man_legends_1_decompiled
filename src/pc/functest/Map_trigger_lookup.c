@@ -1,6 +1,6 @@
 /* Equivalence test of the FUNCTIONAL `Map_trigger_lookup` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
- * Map_part_slope_height, Map_clip_box (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
+ * Map_part_slope_height, func_8004E304 (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (Map_trigger_lookup.s of the matching build's split), record R:
  *
  *   - the 8 bytes at R+0x14 (x, y, z, pad halfwords) are the point `pos`; `mov` is a copy whose x and z halfwords get the x and z of ApplyMatrixSV(
@@ -30,7 +30,7 @@
  * Synthetic data: one scene per case from a seeded generator (random tiles incl. zero and negative, positions on both sides of the grid, boxes whose edges fall
  * on the probe, lists chosen by +6, part types below and above 0x100, sub-parts, bit 15 of the parameter, the four quadrant headings (the HLE's table
  * is the true sine table for them), `vec` zero or three words of small signed offsets); every scratchpad byte of 0x30..0x13F and every byte of the scene,
- * the record and the output must be as predicted. The box-test table has ONE live entry per scene, [0] or [1] (both are the box test Map_clip_box in the
+ * the record and the output must be as predicted. The box-test table has ONE live entry per scene, [0] or [1] (both are the box test func_8004E304 in the
  * game); any other index would call address 0, which aborts the program: a wrong table index is caught that way, not by a check.
  * Not reached: table indices 2..7 (Map_clip_wall_right_top/E750 are C with their own tests but not wired into this scene; Map_clip_wall_right_bottom/ECD0/EF90/F150 are still asm), and
  * type bytes of a part other than 0..7 and 0x14..0x17 (Map_part_slope_height's ramps and diagonals have no test of their own yet): whether the stage path reaches them is
@@ -58,7 +58,7 @@ typedef struct {
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY reads it, and it is zero in the test's RAM until filled */
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Hit *out);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 func_8004E304(s16 *box, s32 arg1);
 
 #define REC 0x00123000u /* the actor record: 0x80 bytes used */
 #define REC_WIN (REC - 0x40u)
@@ -67,8 +67,8 @@ s32 Map_clip_box(s16 *box, s32 arg1);
 #define SP_LEN 0x110u
 
 /* the box test is called through a code address in the scene's table: a table of one entry, the function at its own (made-up) address */
-static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}};
-static const char *const r4_n[] = {"Map_clip_box"};
+static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}};
+static const char *const r4_n[] = {"func_8004E304"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 1, NULL, 0};
 
 typedef struct {
@@ -523,7 +523,7 @@ static void gen_case(TsScene *s, Case *c, int mode) {
         gen_list(&q->l4, q, c, mov);
         gen_list(&q->l8, q, c, mov);
     }
-    s->table[c->nib] = PS1_FN_ADDR(Map_clip_box);
+    s->table[c->nib] = PS1_FN_ADDR(func_8004E304);
 }
 
 static unsigned n_cases, n_hit, n_miss, n_mov, n_pos, n_sub, n_sub0, n_cell0, n_cell1, n_edge, n_skip, n_neg, n_alt, n_floor, n_rej, n_vec;
