@@ -33,6 +33,7 @@ static void run_case(const char *what, u32 script_off, const u32 *script, u32 nw
     int ok;
 
     memset(obj, 0, OBJ_LEN);
+    /* PS1-layout: camera object bytes +3 and +8 and the script cursor word +0xC0. */
     obj[8] = 0x77;
     obj[3] = 0x66;
     for (k = 0; k < nwords; k++)
@@ -77,6 +78,7 @@ void functest_Camera_run_script(void) {
         u32 k;
 
         memset(obj, 0, OBJ_LEN);
+        /* PS1-layout: camera object bytes +3 and +8 and the script words +0xB4..+0xC4 (cursor at +0xC0). */
         obj[8] = 0x77;
         obj[3] = 0x66;
         put32(obj + 0xB4, 0x16000000u);
@@ -104,7 +106,7 @@ void functest_Camera_run_script(void) {
             u32 i;
             for (i = 0; i < OBJ_LEN; i++)
                 if (obj[i] != want[i]) {
-                    fprintf(stderr, "Camera_run_script(script at obj+0xB4): obj byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)i, obj[i], want[i]);
+                    fprintf(stderr, "Camera_run_script(script at obj+0xB4): obj byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)i, obj[i], want[i]); /* PS1-layout */
                     break;
                 }
         }
