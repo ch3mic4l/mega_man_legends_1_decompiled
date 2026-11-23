@@ -195,7 +195,7 @@ void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
@@ -877,8 +877,8 @@ s32 St05_append_attack_near_objects(StgRec *arg0);
 /* The per-frame step of a stage object of the D_80131988 mode table (the twin of St05_actor_shadow_step for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
  * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
  * new animation), the effect St05_append_attack_near_objects with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
- * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
-/* ObjCall handler (objhdr.h): the slot loop of func_80017094 calls it with the record as an ObjHdr. */
+ * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
+/* ObjCall handler (objhdr.h): the slot loop of Actor_step_pool_40 calls it with the record as an ObjHdr. */
 void func_8011A9EC(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -7262,13 +7262,13 @@ void Stg_update_aimed_shot(StgRec *r) {
     Stg_near_obj_register(r);
 }
 
-/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with func_8003430C. The first position is the record's own (+0x14) doubled
+/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 void Stg_near_obj_register(StgRec *obj) {
-    s16 rel_pos[4]; /* func_8003430C copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
+    s16 rel_pos[4]; /* Nearobj_append_pair copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
@@ -7280,11 +7280,11 @@ void Stg_near_obj_register(StgRec *obj) {
         player_val = 0x1000;
     }
     if (obj->f03 & 0x40) {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4, 0x08000005, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
     } else if (obj->f0C != 0) {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     }
 }
 

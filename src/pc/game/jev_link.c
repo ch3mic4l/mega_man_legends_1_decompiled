@@ -160,10 +160,10 @@ static void append_route_facts(char *buf, size_t size) {
     if (pl->f170 > 0 && pl->f170 < 16) {
         sp_energy = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
     }
-    /* m7-segroute113: wrcut, how many records of the stage index the next func_8003B140 (the save) would clear in the stage's group of
+    /* m7-segroute113: wrcut, how many records of the stage index the next Stage_idx_save_choices (the save) would clear in the stage's group of
      * window records (D_800BD3B8, saved at image +0x480): jev_wrec.h's jev_wrcut_count, a record whose object's flag word has a bit in its
      * top nibble and whose halfword d (+6) has none in 0xFFF (a piece worn down), counted only in the 16-record words the walk stores
-     * (m7-segroute113fix: not the last, partial one before the terminator). The states are cleared only when func_8003B140 runs (at the
+     * (m7-segroute113fix: not the last, partial one before the terminator). The states are cleared only when Stage_idx_save_choices runs (at the
      * save, not during the fight), so a route that keeps every piece keeps wrcut at 0. -1 with no group; -2 when an address is outside
      * RAM (an index not loaded); -3 while the stage is not running (Game_work +0, the state line's gmode, other than 3): during the stage
      * load the index is in place before the objects it points at are set up, so their flag words are not yet the game's (the intact route

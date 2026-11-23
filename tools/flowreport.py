@@ -319,8 +319,108 @@ def idle_panes():
             and type(a.get("state_change_seq")) is int]
 
 
-def unhandled_reviews(tasks, tips, now, limit, max_age_hours):
-    """Recent latest verdicts per target, minus explicitly linked follow-ups."""
+def bare_task(tid):
+    """The bare task name of a Servbot id: `mml-m7-foo-r2` -> (`foo`, 2); no attempt -> (`foo`, None)."""
+    s = re.sub(r"^(?:mml-)?(?:m7-)?", "", (tid or "").strip())
+    m = re.fullmatch(r"(.+?)-r(\d+)", s)
+    return (m.group(1), int(m.group(2))) if m else (s, None)
+
+
+# The carry note's task (1), an attempt written apart (2: `foo r1's review`) and the rest of its parenthesis (3), where a linked
+# review report (`m7-foo-r2-review.md`) names the one review carried (m7-harden4 row 3, harden3 review P2 #5).
+CARRIED_ITEM = re.compile(r"Also first \(carried P3s? from (?:the )?`?([\w.-]+?)(?: r(\d+))?`?(?:'s)? review([^)\n]*)", re.I)
+REVIEW_LINK = re.compile(r"(?<![\w.-])((?:mml-)?[\w.-]+-review\d*)\.md\b")
+
+
+def carried_by_note(revs, created, name, att, rest):
+    """The one CHANGES review a brief's carry note carries (m7-harden4 row 3, harden3 review P2 #5), as a set: NAME's review whose
+    report REST links (by its id, `mml-` aside; of attempt ATT when the note names one; two candidates = none), else the latest of NAME's reviews (of attempt ATT, or of the one NAME's own
+    `-rN` gives) finished before the brief was CREATED. Only that review: another attempt's CHANGES review stays an alert."""
+    bare, own = bare_task(name)
+    ok = [r for r in revs if r["finished"] < created]
+    att = int(att) if att else own
+    links = REVIEW_LINK.findall(rest or "")
+    if links:                   # the linked review, when it is NAME's (a link to another task's review carries nothing)
+        ids = {re.sub(r"^mml-", "", x) for x in links}
+        hits = [r for r in ok if re.sub(r"^mml-", "", r["id"]) in ids and bare_task(r["of"])[0] == bare]
+        # m7-harden4fix (harden4 review P2 #2): an explicit attempt picks the link that agrees with it (a link to another attempt
+        # is a comparison, never a second carry); at most one review per note, so two candidates left are ambiguous: none
+        if att is not None:
+            hits = [r for r in hits if (bare_task(r["of"])[1] or 1) == att]
+        return {hits[0]["id"]} if len(hits) == 1 else set()
+    mine = [r for r in ok if bare_task(r["of"])[0] == bare and (att is None or (bare_task(r["of"])[1] or 1) == att)]
+    if not mine:
+        return set()
+    return {max(mine, key=lambda r: (r["finished"], r.get("seq") or 0))["id"]}
+
+
+def carried_reviews(tasks, table_text, briefs):
+    """The ids of CHANGES reviews whose findings were all carried (m7-harden3, carried row 2, orchestrator 2026-11-22): either
+    TABLE_TEXT (`.team/orch/carried-findings.md`) has a row with status `carried` that names the reviewed task's bare name as a
+    whole token (with the attempt, when the row names one: `fnname8 r1`), written (its local `YYYY-MM-DD HH:MM`) no earlier
+    than the review finished, and the review is the latest CHANGES review of that task finished by then; or a code task created
+    after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item that
+    names this review (carried_by_note: its linked report, else X's attempt's or X's latest CHANGES review before the brief). Anything else, a missing table included, is not carried."""
+    revs = [t for t in tasks if t.get("role") == "review" and t.get("state") == "done" and t.get("of")
+            and isinstance(t.get("finished"), (int, float)) and parse_verdict(t.get("note")) == "changes"]
+    out = set()
+    rows = []
+    for line in (table_text or "").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.lstrip().startswith("|") else []
+        if len(cells) < 3 or cells[-1].lower() != "carried":
+            continue
+        try:
+            ts = time.mktime(time.strptime(cells[0], "%Y-%m-%d %H:%M"))
+        except (ValueError, OverflowError):
+            continue
+        rows.append((ts, cells[1]))
+    for ts, subject in rows:
+        if not re.search(r"\breviews?\b", subject, re.I):
+            continue
+        by_bare = {}
+        for r in revs:
+            bare, att = bare_task(r["of"])
+            m = re.search(rf"(?<![\w-])(?:mml-)?(?:m7-)?{re.escape(bare)}(?:-r(\d+)| r(\d+))?(?![\w-])", subject)
+            if not m or r["finished"] > ts + 60:       # the row's time has minutes only
+                continue
+            named = m.group(1) or m.group(2)
+            if named is not None and int(named) != (att or 1):
+                continue
+            if bare not in by_bare or (r["finished"], r.get("seq") or 0) > (by_bare[bare]["finished"], by_bare[bare].get("seq") or 0):
+                by_bare[bare] = r
+        out |= {r["id"] for r in by_bare.values()}
+    for t in tasks:
+        text = briefs.get(t.get("brief")) if t.get("role") == "code" and t.get("brief") else None
+        if not text:
+            continue
+        for name, att, rest in CARRIED_ITEM.findall(text):
+            out |= carried_by_note(revs, t.get("created") or 0, name, att, rest)
+    return out
+
+
+def read_carried(orch, tasks):
+    """carried_reviews() over `ORCH/carried-findings.md` and the briefs of the code tasks created after some CHANGES review."""
+    try:
+        table = (Path(orch) / "carried-findings.md").read_text(errors="replace")
+    except OSError:
+        table = None
+    ends = [t["finished"] for t in tasks if t.get("role") == "review" and isinstance(t.get("finished"), (int, float))
+            and parse_verdict(t.get("note")) == "changes"]
+    briefs = {}
+    if ends:
+        first = min(ends)
+        for t in tasks:
+            b = t.get("brief")
+            if t.get("role") == "code" and b and (t.get("created") or 0) > first and b not in briefs:
+                try:
+                    briefs[b] = _read_text(Path(b)) if Path(b).is_file() else None
+                except OSError:
+                    briefs[b] = None
+    return carried_reviews(tasks, table, briefs)
+
+
+def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset()):
+    """Recent latest verdicts per target, minus explicitly linked follow-ups and carried reviews (CARRIED, m7-harden3)."""
     latest = {}
     for t in tasks:
         if t.get("role") != "review" or t.get("state") != "done" or not t.get("of") or t.get("finished") is None:
@@ -333,7 +433,8 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours):
     overdue = {target: r for target, r in latest.items()
                if r["note"].strip() == "VERDICT: CHANGES REQUESTED"
                and (now - r["finished"]) / 60 > limit
-               and (now - r["finished"]) / 3600 <= max_age_hours}
+               and (now - r["finished"]) / 3600 <= max_age_hours
+               and r["id"] not in carried}
     for tip in tips:
         if tip.get("state") not in ("open", "merged"):
             continue
@@ -470,12 +571,14 @@ def collect(a, now, th_cfg):
             except OSError:
                 reviews_text[t["id"]] = None
     panes = idle_panes()
+    carried = read_carried(orch, tasks)
     changes = unhandled_reviews(tasks, tips, now,
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
-                                th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]))
+                                th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
-            "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes}
+            "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
+            "carried_reviews": carried}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -509,6 +612,9 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 of = by_id.get(t.get("of"))
                 revs.append({"id": t["id"], "t": t["finished"], "v": v, "lane": of.get("lane") if of else None, "report": t.get("report")})
     revs.sort(key=lambda r: r["t"])
+    carried = set(d.get("carried_reviews") or ())
+    # m7-harden3 (carried row 2): the CHANGES alerts skip a review whose findings were all carried
+    alert_revs = [r for r in revs if r["id"] not in carried]
 
     # ---- 1. lanes -----------------------------------------------------------------------------------------------------------
     lanes = {}
@@ -516,7 +622,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         names = {lane, branch} - {None}
         ms = [m["ts"] for m in d["merges"] if m["name"] in names]
         last_merge = max(ms) if ms else None
-        lr = [r for r in revs if r["lane"] == lane]
+        lr = [r for r in alert_revs if r["lane"] == lane]
         streak = 0
         for r in reversed(lr):
             if r["v"] != "changes":
@@ -542,7 +648,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         c = len(rs) - a
         return {"approve": a, "changes": c, "rate": (c / len(rs)) if rs else None}
 
-    last10 = revs[-10:]
+    last10 = alert_revs[-10:]
     in_win = [r for r in revs if r["t"] >= win0]
     days = []
     for k in range(3):
@@ -559,7 +665,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             sev[s] += 1
             cls[c] += 1
     reviews = {"last10": counts(last10), "last10_n": len(last10), "window": counts(in_win), "window_n": len(in_win), "days": days,
-               "findings_by_severity": sev, "findings_by_class": cls, "files_missing": missing}
+               "findings_by_severity": sev, "findings_by_class": cls, "files_missing": missing,
+               "carried_skipped": len(revs) - len(alert_revs)}
     r10 = reviews["last10"]["rate"]
     if len(last10) >= 10 and r10 is not None and r10 > th["changes_rate_last10"]:
         alert("changes_rate_last10", "all", f"{reviews['last10']['changes']} of the last 10 reviews asked for changes "

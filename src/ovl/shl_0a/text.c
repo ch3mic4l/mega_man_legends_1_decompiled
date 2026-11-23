@@ -215,7 +215,7 @@ void Shl_spawn_shell_burst(StgRec *shell) {
     }
 }
 
-/* width = the halfword at +0x98; damage = func_800375D4(D_800B51B0, 1); calls func_8003430C with the
+/* width = the halfword at +0x98; damage = func_800375D4(D_800B51B0, 1); calls Nearobj_append_pair with the
  * position at +0x14, width, the position at +0x2C, width, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
  * f01, the area at +0xC4, damage | 0x88000000, 0 and 0x80. */
 /* Registers contact between the current and saved shell positions, using its
@@ -225,9 +225,9 @@ void Shl_update_shell_contact(StgRec *shell) {
     s32 width = *(u16 *)&shell->f98;
     s32 damage = func_800375D4(D_800B51B0, 1);
 
-    if (shell->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
-        func_8003430C((u8 *)shell + 0x14 /* PS1-layout */, width, (u8 *)shell + 0x2C /* PS1-layout */, width, 0x200, 0x6000, shell->f01, (u8 *)shell + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
+    if (shell->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
+        Nearobj_append_pair((u8 *)shell + 0x14 /* PS1-layout */, width, (u8 *)shell + 0x2C /* PS1-layout */, width, 0x200, 0x6000, shell->f01, (u8 *)shell + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)shell + 0x14 /* PS1-layout */, width, (u8 *)shell + 0x2C /* PS1-layout */, width, 0x200, 0x4000, shell->f01, (u8 *)shell + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)shell + 0x14 /* PS1-layout */, width, (u8 *)shell + 0x2C /* PS1-layout */, width, 0x200, 0x4000, shell->f01, (u8 *)shell + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
     }
 }

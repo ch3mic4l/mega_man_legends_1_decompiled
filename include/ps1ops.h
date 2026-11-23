@@ -50,16 +50,16 @@
  * real byte fields on the same base (or two adjacent byte objects, Game_stage and D_800C1B61), adjacent, the pair
  * aligned, a base without side effects (the PC form reads each field once). Stage code also names it STG_GET_BYTE_PAIR_HALF.
  *
- * PS1_SP_BELOW(limit): nonzero when the stack pointer is below `limit` (an unsigned compare of $sp, func_80017820). On
+ * PS1_SP_BELOW(limit): nonzero when the stack pointer is below `limit` (an unsigned compare of $sp, Stack_test_below_limit). On
  * the PS1 it is one `sltu` in a volatile asm statement, which cc1 keeps before the return (a register-variable $sp lets
  * cc1 move the compare into the return's delay slot: docs/hard.md). On the PC the game runs on the host's stack, which
  * no PS1 address limits: 0, "not below".
  *
- * PS1_BREAK(hi, lo): the R3000 `break` trap, its code field as the disassembler's two parts (func_80017860: `break 1,
+ * PS1_BREAK(hi, lo): the R3000 `break` trap, its code field as the disassembler's two parts (Cpu_break_1_6: `break 1,
  * 6`). On the PS1 it is the instruction word itself (maspsx rejects the two-field `break a, b` spelling). On the PC the
  * trap stops the program through ps1_fatal, by PC_HOOK(break_trap) (src/pc/runtime/hooks.c): never silent.
  *
- * The two asm forms are allowed for func_80017820 and func_80017860 only (user ruling 2026-11-07). Under M2CTX and
+ * The two asm forms are allowed for Stack_test_below_limit and Cpu_break_1_6 only (user ruling 2026-11-07). Under M2CTX and
  * PERMUTER (no asm in their parsers) each is a call of a declared, never defined function, as in include/gte.h. */
 /*
  * PS1_DIV(n, d): a signed 32-bit division whose divisor the original does not test. cc1 follows every signed `div`

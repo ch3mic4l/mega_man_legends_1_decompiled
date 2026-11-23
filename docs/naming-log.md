@@ -9705,6 +9705,210 @@ The pool after the family guard (relocation-masked hash of each full ELF extent 
 - `Stg_spark_emitter_release_when_idle` (48 B x 2; m7-stgpair10 r1): st13 `func_80101F30`, st1a `func_8011FC74`
 - `Stg_actor_move_forward_fast` (40 B x 2; m7-stgpair10 r1): st15 `func_80101B64`, st1e `func_80101B84`
 - `Stg_actor_enter_idle` (24 B x 3; m7-stgpair10 r1): st09 `func_8010E3B8`, st14 `func_8010C50C`, st1a `func_8010E5E0`
+Review m7-stgsingle21 r1 (P2 #1 to #3, P3 #6, #7). Under ruling 21 (user 2026-11-22: until swfix m7-claimevid1 merges, a
+naming pass renames only in files no other lane has ever claimed), every one of the 21 names m7-stgsingle21 r1 kept goes back
+to its address name: each defining unit (st03 `text.c`, st04 `text.c`, st06 `text.c` and `text_80106618.c`, st08 `text.c`,
+`text_8010B248.c` and `text_801105AC.c`, st0f `text.c`) carries claim rows of lanes 3, 4, 6, match or swfix. The reverts are
+rename-only, one commit per original rename commit, newest first; the comments, local names and form of the pass stay. The 21
+names are `(proposed)` rows in the [Names table](naming.md#names) and can be reapplied by hand from those rows once the ruling
+is lifted, with `tools/namepreflight.py` rerun. st0a `func_801004E4` keeps its address name (proposal `St0a_setup_area_locks`,
+lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `func_8010031C` is one of 22 linked copies (st00
+to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
+what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
+round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
+
+## m7-stgpair9 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `7cd94d88e4`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. Twenty-four families (54 functions, 7,824 B one copy each, 17,688 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair9 r1". Clusters:
+
+- st0b/st0d `D_8011BB84` class: variant 0 (the bob that accelerates away) with its init and step, variant 4 (the bob without a
+  hit test), variants 1/2 (the aim object's frame and its two near records). With stgpair8's dispatcher and variant 3, the class is
+  fully proposed.
+- st03/st04/st06: the waypoint actor's run and init around stgpair8's route phase.
+- st0b/st0c: the Z-turn class-21 update and two cue entries that request a stage entry; st0e/st14: the title controller's phase 5
+  and the cue entry that drives the linked actor's phases 1 to 3.
+- st09/st13/st14/st1a: the dash until blocked, the ground object's shot, the walk toward the player; st0e/st13/st14 the flag
+  tally that spawns rows; st0e/st14/st1a the spark init; st13/st1a the spark wander step; st0e/st14 the spinning object's init.
+- st00/st09 the kind actor's per-frame step; st03/st1b the talk object's step; st04/st10 the watcher's turn to its home facing;
+  st05/st06 the init beside the shadow-and-hit actor step.
+
+Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
+the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
+
+## m7-fnname8fix r1
+
+Fix round of m7-fnname8 r2 (review `m7-fnname8-r2`, ruling 23 as clarified 2026-11-22 21:35: a claim row that lists function
+addresses claims those functions, not the whole file).
+
+- The two `func_8004F150` comment hunks that the `Map_clip_diamond` rename had changed (`src/main/game_800485E4.c`, the octagon's
+  behaviour comment, and `src/pc/functest/func_8004F150.c`) are back to their earlier text: decomp's m7-mainretry7 r1 claim covers
+  `8004F150` and its fix round m7-mainretry7fix r1 is running. `Map_clip_diamond` stays (`make check` green without them).
+- `func_80031AA4` -> `Pool_flush_pending_frees` (`src/main/game_80031618.c`): every rename hunk was mapped to its enclosing
+  function; none lies in a function that a live claim row lists (farmhits m7-stgapply1 r1, lane4 m7-stgapply2 r1, lane3
+  m7-stgapply3 r1, lane6 m7-stgapply4 r1, decomp m7-mainretry7 r1 / m7-mainretry7fix r1). The overlay hunks are the behaviour
+  comments of the release helpers that follow a claimed function, and extern declarations. Branchclash OK on every open branch,
+  devicelint 0, formlint clean, extentlint 0.
+- Still proposals: `Stage_spawn_entry_list` (`func_8002EA50`: branchclash conflicts with lane6 m7-stgapply4 r1, which renames
+  the `Stg_entry_setup` neighbour family on the same and adjacent lines in st0c/st0d/st0f/st19/st1b `text.c` and
+  `src/pc/functest/st11_Stg_entry_setup.c`), `Memory_copy_blocks32` (`func_800176DC`: its caller lines in `Scene_draw_step`,
+  `0x800238B4`, are in decomp's live m7-mainretry7 r1 row; and with the rename applied formlint finds a PLAIN MATCHES form in
+  its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
+  line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
+  `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-fnname9 r1
+
+Applies main renames that m7-fnname8 r2 and m7-fnname8fix r1 left as proposals over claims then live, now that those claims are
+historical under ruling 23 (live claims only; decomp's m7-mainretry7 r1 and its two fix rounds are done and merged, e4527ee227).
+Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/rename.py` with its declarations, callers, functest,
+`tools/pc/configure_pc.py` and symbol row; historical claim rows and hard logs are left as written. No codegen change.
+
+- `src/main/game_80017618.c`: `func_800177CC` -> `Memory_range_zero` (proposal pass m7-fnname5 r1).
+- `src/main/game_800485E4.c`: `func_8004F150` -> `Map_clip_octagon` (proposal pass m7-fnname5 r1), with the two octagon comment hunks
+  (its behaviour comment and its functest's header now name `Map_clip_diamond`, which m7-fnname8fix r1 had kept at `func_8004EF90`).
+
+Kept as proposals by m7-fnname9 r1 (each tried alone with `tools/rename.py` on a scratch branch from 148e7da515; blocker measured there):
+- Live claim or branchclash: `func_80067E6C` `Score_records_init` (`src/main/game_800155A4.c` conflicts with decomp, whose m7-mainname13 r1
+  is running), `func_8002EA50` `Stage_spawn_entry_list` (lane6, m7-stgapply4fix r1 running: st0c/st0d/st0f/st19/st1b `text.c` and
+  `st11_Stg_entry_setup.c`), `func_8001B33C` `Sound_stop_used_slots` (decomp: `src/pc/functest/func_80016798.c`; callers in
+  m7-stgapply1 r1 functions, whose fix round runs), `func_80063F28` `Screen_fx_stop` and `func_80063EF0` `Screen_fx_clear_slots`
+  (decomp), `func_800398E0` `Camera_set_shake_offset` (decomp: st00 `text_8010A9C8.c`, st09 `text_80115014.c`).
+- Inherited lint the rename brings into its range: `func_800176DC` `Memory_copy_blocks32` (formlint PLAIN MATCHES in st05
+  `func_80102944`, `src/ovl/st05/text.c:1336`), `func_80031EF0` `Bearing_in_opposed_windows_svec` (formlint PLAIN MATCHES in st0b
+  `func_80105404` and `func_8010552C`, `src/ovl/st0b/text_80101270.c:2338/2340/2382`; applied, then reverted), the ten rows of
+  m7-fnname8 r1 (`Actor_try_ledge_step`, `Map_probe_floor`, `Map_probe_trigger_part`, `Moji_start_slot_message`,
+  `Map_probe_move_blocked`, `Actor_action_aim_target`, `Pool_apply_flags`, `Shadow_queue_actor`, `Contact_reflect_speed`,
+  `Contact_move_actor`: their devicelint/extentlint findings are still there), and `Nearobj_append_single`, `Bearing_turn_quadrant`,
+  `Stage_pickup_drop_row`, `Stage_pickup_drop_first`, `Bearing_step_yaw`, `Bearing_step_toward_angle`, `Bearing_in_opposed_windows_vec`,
+  `Actor_work_clear`, the `Pool_take_*` / `Pool_defer_*` / `Pool_release_small_effect` / `Pool_take_small_effect` rows (devicelint D16/D7/D12
+  or extentlint findings in callers or moved fixtures; several also clash with decomp, farmhits, lane4 or lane6).
+- Not tried, held for a reason other than claims (a table view, a layout ruling or a typed dispatch review): the `StgFx_*` sprite
+  phases, the `Stage_set_*_sound_ids` setters, `Stage_refresh_entry_tables`, `Stage_count_tagged_records`, `Stage_reset_tagged_counter`,
+  `Bearing_step_pitch`, `Thread_clear_slot_tail`, `Camera_set_shake_from_distance`, `StgFx_dispatch_effect`; and decomp's live
+  m7-mainname13 r1 addresses.
+## m7-mainname13 r1
+
+Main naming pass under ruling 23 (user 2026-11-22: only a live claim of another lane blocks a rename). Each name applies an
+earlier pass's proposal whose evidence was rechecked against the linked ELF at this pass's BASE.
+
+### `game_80043F34.c`: the shot effect's sprite states and two empty effect states
+
+- `func_8004559C` -> `StgFx_begin_shot_sprite`, `func_80045608` -> `StgFx_advance_shot_sprite`, `func_80045650` ->
+  `StgFx_finish_shot_sprite` (m7-mainname11 r1 proposals). `StgFx_shot_effect_handlers` (0x8008A290) holds them at words
+  0x8008A2A4, 0x8008A2A8 and 0x8008A2AC, states 5, 6 and 7. Each loads the texture origin of row (state - 5) into +0x22/+0x23;
+  state 5 plays sound 0x121 at +0x1C, state 7 selects state 4 (`StgFx_free_shot_effect`).
+- `func_8004492C` -> `StgFx_idle_effect_substate_1`, `func_80044934` -> `StgFx_idle_effect_substate_2` (m7-mainname4 r1
+  proposals). Words 0x8008A218 and 0x8008A21C of `D_8008A214`, the per-state table the stage effect step calls by byte +9,
+  hold them; both bodies are empty. Comments now say so.
+
+### `game_80064060.c`, `game.c`, `game_8001F23C.c`: the screen effect step, the thread exit and an empty stage routine
+
+- `func_80064060` -> `Screen_fx_step` (m7-mainname11 r1 proposal). The main loop `func_80011C90` calls it at 0x80011E98 before
+  DrawSync; it steps the four `Screen_fx_slot` records through `Screen_fx_handlers`. The call in the FAKEMATCH loop body is an
+  identifier rename only.
+- `func_80012ECC` -> `Thread_exit` (m7-mainname4 r1 proposal). Clears the running slot's state, `CloseTh` on its handle in a
+  critical section, `ChangeTh` to thread 0. The rename also reaches the thread test, the libkernel HLE comment and the
+  `Load_screen_end_step` fixture.
+- `func_8001F820` -> `Stage_idle_entry_setup` (m7-mainname4 r1 proposal). Linked words: stages 0-2 of `D_8008980C` and kinds 4,
+  9 and 13 of `D_80089820` (0x80089830, 0x80089844, 0x80089854); the body is empty. (Fix round m7-mainname13fix r1: kinds 9 and 13 added.)
+- Skipped: `func_8001DD88` has two conflicting proposals (`Load_read_stream_halfword`, m7-mainname4 r1, and
+  `Scene_stream_read_s16`), and an earlier pass left it unnamed because the stream's owner is unknown. It stays `func_`.
+
+### `game_800155A4.c`: three pool steppers
+
+- `func_80016FD4` -> `Actor_step_pool_20`, `func_80017094` -> `Actor_step_pool_40`, `func_800172F4` -> `Effect_step_stage_pool`
+  (m7-mainname11 r1 proposals). They sit beside `Actor_step_pool_10`, `Actor_step_pool_60` and `Effect_step_main_pool` and
+  share their loop: a cursor over a fixed pool, a slot runs when its flag and mask both have bit 0, and a table picks the handler
+  (scratchpad +0x58 by kind and subkind, +0x5C by kind and subkind, +0x64 by kind below 0x80). The rename reaches only comments
+  in the stage overlays, the PC stubs of the `Game_step_frame` and `Title_update_scene_frame` fixtures and `jev_foe.h`.
+
+### `game_8001DDE4.c`: scene actor release, script start and slot allocation
+
+- `func_8001E068` -> `Scene_release_spawned_actors` (m7-mainname11 r1), `func_8001E20C` -> `Scene_release_spawned_actor`,
+  `func_8001F20C` -> `Scene_start_script`, `func_8001E968` -> `Scene_alloc_actor_for_slot` (m7-mainname4 r1). The bodies were
+  rechecked: the two release functions share the class dispatch over `Scene_spawned_actor_mask` (all slots, one slot);
+  `Scene_start_script` stores the first record and the stop-word address that `func_8001EC0C` tests; the allocator fills and
+  publishes a pool actor in `D_800C4C6C[a]`. Its fixture moved with it (`src/pc/functest/Scene_alloc_actor_for_slot.c`). No
+  caller sits in a section a live claim covers; the other scene-script functions of this file (`func_8001EC0C`,
+  `func_8001F070`, `func_8001EAE8`, `func_8001DF10`, `func_8001DDE4`, ...) stay proposals: their callers include sections
+  the running stgapply tasks claim.
+
+### `game_80017618.c`: the stack-limit test and the break trap
+
+- `func_80017820` -> `Stack_test_below_limit`, `func_80017860` -> `Cpu_break_1_6` (m7-mainname12 r1 proposals). The bodies are
+  the two architectural macros of the 2026-11-07 ruling (`sltu v0, sp, a0`; `break 1,6`). Their address-named fixtures moved
+  with them. The text of that ruling in `docs/lane-rules-functions.md` keeps the old names (a ruling's record).
+
+### `game_80047318.c`: two empty scale-effect states
+
+- `func_80047BC8` -> `Effect_scale_noop_substate_1`, `func_80047BD0` -> `Effect_scale_noop_substate_2` (m7-mainname12 r1
+  proposals). Linked words 0x8008A71C and 0x8008A720 of `D_8008A718` (read at this BASE: `0x80047BC8`, `0x80047BD0`);
+  both bodies are empty. The `u8 *effect` signature trial of m7-mainname12 is not applied (identifiers and comments only).
+
+### `game_80063BA8.c`: the request record's clear
+
+- `func_80063BA8` -> `Player_clear_request`. Its body clears all 12 bytes of `D_800987B0` through the named field macros. The
+  record is the one `func_80063BC8` posts while Game_work's state byte is 3 and `Player_step_request` steps, so the name follows
+  that named sibling. Two earlier proposals differ (`Scene_clear_player_request`, m7-mainname4 r1; `Req_clear`, m7-ubfree2 r1);
+  the second would rename `Player_step_request` too, which is outside this pass. The rename reaches 15 stage callers in st03,
+  st05, st06 and st09 (none in a live claim's section), `include/ovl/st06_decls.h` and the fixture
+  `src/pc/functest/main_Player_clear_request.c`.
+
+### `game_8002D004.c`: the joint record's initializer
+
+- `func_80031324` -> `Model_init_joint_record` (the earlier proposal). The body was reread at this BASE: it copies the joint matrix
+  and position and moves the owner's joint byte into the record. Its only references are in its own file; no live claim covers it.
+
+### `game_80031618.c`: the two-window bearing test on word positions
+
+- `func_80031E60` -> `Bearing_in_windows_vec` (m7-mainname2 r1 proposal). Body reread at this BASE: `func_800310CC`'s bearing,
+  two windows, no half-turn offset on the second center (the difference from `func_80031DCC`). The rename reaches ten stage files
+  (st00, st03, st05, st09, st1d); none of those call sites sits in a live claim's function.
+- Left a proposal: `func_800355F0` (`Player_build_view_matrix`). Its proposal row asks for a ruling on the `Words32` copy over a
+  `MATRIX` before the rename, and there is no such ruling yet.
+
+### `nearobj_table.c`: the near-object pair append
+
+- `func_8003430C` -> `Nearobj_append_pair` (m7-mainname2 r1 proposal). The rename reaches main, eight shell overlays, eleven
+  stage files, the fixture (moved to `src/pc/functest/Nearobj_append_pair.c`), `config/compilers.yaml`, the split comment and the
+  `tools/extentlint.py` extent table. No call site sits in a live claim's function. Its one-entry sibling `func_800341BC` stays a
+  `func_` (callers inside live claims).
+
+### `game_80037534.c`: the stage choices' save walk
+
+- `func_8003B140` -> `Stage_idx_save_choices`. The earlier proposal (`Stage_idx_choices_set`, the address table of
+  `docs/naming.md`) describes the same body; the new name pairs it with `Stage_idx_apply_choices`, the walk that reads the same
+  words back into the records. The fixture moved to `src/pc/functest/Stage_idx_save_choices.c`; the Jev and card comments follow.
+
+### `game_800203A8.c`: the player's part-mesh draw
+
+- `func_8002786C` -> `Player_draw_mesh_parts` (FAKEMATCH, identifier rename only; the `frame-pad` device is unchanged). Its two
+  linked calls are in `Actor_draw_all`, one per player record, and its callees are the two named mesh drawers. The fixture moved
+  to `src/pc/functest/Player_draw_mesh_parts.c`.
+
+### `game_800155A4.c`: main states 9 and 10, the game-over screen
+
+- `func_80016798` -> `Game_over_state`, `func_800169AC` -> `Game_over_alt_state` (earlier proposals). Linked words 9 and 10 of
+  `D_80082114`; both load and show the screen that `Game_over_draw` draws and both end in `Thread_request_reopen(Title_run_task)`.
+  The proposal's caveat (the sound call that leaves two queued words undefined) is about the call, not the state, and is already
+  commented at both sites. "alt" keeps the second name neutral: what reaches state 10 rather than 9 is not read in this pass.
+  The fixture moved to `src/pc/functest/Game_over_state.c`.
+
+### `game.c`: the game's `main`
+
+- `func_80011C90` -> `Game_run_frame_loop` (m7-mainname6 r1 proposal; FAKEMATCH, identifier rename only). The name is an ELF
+  symbol for the Redux probes and tools (`tools/smoke.py`, `tools/pc/redux_*.py`, `tools/pc/closure.py`, the two Lua probes) and
+  their tests; the rename rewrote all of them together, so each still resolves the same address. The fixture moved to
+  `src/pc/functest/Game_run_frame_loop.c`.
+
+### `game_80063058.c`: the debug menu's SMALL / BIG row
+
+- `func_800638D8` -> `Dbg_menu_step_size_choice` (m7-mainname4 r1 proposal). The proposal's caveat was a callback-type mismatch
+  between the dispatcher and the definition; at this BASE the declaration in `include/dbgmenu.h` and the three named siblings
+  all take `DbgMenuRec *`. The rename reaches the -G0 block's comments in `config/compilers.yaml`, the split comment,
+  `config/xdecl_exceptions.yaml` and the shared fixture `src/pc/functest/Dbg_menu_step.c`.
 ## m7-stgapply2 r1
 
 Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
@@ -9893,6 +10097,109 @@ defining files and reapplied (rows below). The 159 renames that stay are marked 
 |---|---|---|---|
 | `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_80113460.c` |
 | `st1a 0x8011E9E8` | `St1a_pos_in_octagon_inner` | func | m7-stgsingle24 r1 (docs/naming.md:7419 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_8011C870.c` |
+
+## m7-stgapply5 r1
+
+Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
+lane4. Each row in `docs/naming.md` now says `(applied in m7-stgapply5 r1)` in place of `(proposed)`; this table lists the
+94 renames with the proposal's pass, its row, the old name, the linked ELF extent, the file and the commit.
+
+| Symbol | Name | Kind | Proposal (pass, row); old name, size, file, commit |
+|---|---|---|---|
+| `st10 0x8010AD74` | `Stg_step_yass_scaled_actor_and_effect` | func | m7-stgsingle3 r1 (docs/naming.md:5034); `func_8010AD74`, 292 B, `st10/text_80108C68.c`, e8ae055407 |
+| `st12 0x80100910` | `Stg_step_request_2_linked_group` | func | m7-stgsingle3 r1 (docs/naming.md:5025); `func_80100910`, 356 B, `st12/text.c`, 67ef03c454 |
+| `st12 0x80100CC4` | `St12_init_entry_scene_records` | func | m7-stgsingle26 r1 (docs/naming.md:8023); `func_80100CC4`, 132 B, `st12/text.c`, 67ef03c454 |
+| `st12 0x80100828` | `St12_set_stage0C_entry_request` | func | m7-stgsingle26 r1 (docs/naming.md:8022); `func_80100828`, 80 B, `st12/text.c`, 67ef03c454 |
+| `st14 0x8010CB98` | `St14_step_wander` | func | m7-stgsingle17 r1 (docs/naming.md:7077); `func_8010CB98`, 536 B, `st14/text_8010CB98.c`, c0fa4d2f92 |
+| `st14 0x80111FF4` | `St14_init_expanding_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4996); `func_80111FF4`, 476 B, `st14/text_8010CB98.c`, c0fa4d2f92 |
+| `st14 0x80112ECC` | `St14_step_cell_message` | func | m7-stgsingle3 r1 (docs/naming.md:5002); `func_80112ECC`, 440 B, `st14/text_8010CB98.c`, c0fa4d2f92 |
+| `st14 0x8010F110` | `St14_boss_step_close_turn` | func | m7-stgsingle3 r1 (docs/naming.md:4987); `func_8010F110`, 344 B, `st14/text_8010CB98.c`, c0fa4d2f92 |
+| `st14 0x80112C3C` | `St14_init_zone_mask_from_flags` | func | m7-stgsingle24 r1 (docs/naming.md:7392); `func_80112C3C`, 308 B, `st14/text_8010CB98.c`, c0fa4d2f92 |
+| `st14 0x8010DDD0` | `St14_queue_near_object_joint` | func | m7-stgsingle24 r1 (docs/naming.md:7393); `func_8010DDD0`, 296 B, `st14/text_8010CB98.c`, 7d1625424c |
+| `st14 0x80112DCC` | `Stg_select_lake_area_message` | func | m7-stgsingle3 r1 (docs/naming.md:5001); `func_80112DCC`, 256 B, `st14/text_8010CB98.c`, 7d1625424c |
+| `st14 0x8010DA30` | `St14_probe_player_and_turn_heading` | func | m7-stgsingle26 r1 (docs/naming.md:8028); `func_8010DA30`, 248 B, `st14/text_8010CB98.c`, 7d1625424c |
+| `st14 0x80111C7C` | `St14_actor_23_run` | func | m7-stgsingle26 r1 (docs/naming.md:8039); `func_80111C7C`, 204 B, `st14/text_8010CB98.c`, 7d1625424c |
+| `st14 0x80111D48` | `St14_actor_23_init_scaled_matrix` | func | m7-stgsingle26 r1 (docs/naming.md:8040); `func_80111D48`, 200 B, `st14/text_8010CB98.c`, 7d1625424c |
+| `st14 0x8010D8FC` | `St14_spawn_effect_5_and_play_sound_193` | func | m7-stgsingle26 r1 (docs/naming.md:8027); `func_8010D8FC`, 136 B, `st14/text_8010CB98.c`, 12e8437cdf |
+| `st14 0x8010F934` | `St14_boss_test_hit_and_enter_state_4_or_5` | func | m7-stgsingle26 r1 (docs/naming.md:8038); `func_8010F934`, 120 B, `st14/text_8010CB98.c`, 12e8437cdf |
+| `st14 0x80111E10` | `St14_actor_23_wait_select_then_set_flag_635` | func | m7-stgsingle26 r1 (docs/naming.md:8041); `func_80111E10`, 108 B, `st14/text_8010CB98.c`, 12e8437cdf |
+| `st14 0x8010D7D8` | `St14_step_clip_03_then_flag` | func | m7-stgsingle17 r1 (docs/naming.md:7079); `func_8010D7D8`, 92 B, `st14/text_8010CB98.c`, 12e8437cdf |
+| `st14 0x8010D834` | `St14_step_clip_04_then_flag` | func | m7-stgsingle17 r1 (docs/naming.md:7080); `func_8010D834`, 92 B, `st14/text_8010CB98.c`, 12e8437cdf |
+| `st14 0x8011323C` | `St14_test_message_cell_flag_521_clear` | func | m7-stgsingle26 r1 (docs/naming.md:8043); `func_8011323C`, 84 B, `st14/text_8010CB98.c`, 8a1703409c |
+| `st14 0x8010F9AC` | `St14_boss_turn_to_target_pos` | func | m7-stgsingle24 r1 (docs/naming.md:7445); `func_8010F9AC`, 76 B, `st14/text_8010CB98.c`, 8a1703409c |
+| `st14 0x8010F900` | `St14_boss_enter_state_6` | func | m7-stgsingle26 r1 (docs/naming.md:8037); `func_8010F900`, 52 B, `st14/text_8010CB98.c`, 8a1703409c |
+| `st14 0x8010F4C4` | `St14_boss_state_4_return_on_fA7` | func | m7-stgsingle26 r1 (docs/naming.md:8033); `func_8010F4C4`, 48 B, `st14/text_8010CB98.c`, 8a1703409c |
+| `st14 0x8010F888` | `St14_boss_enter_state_1` | func | m7-stgsingle26 r1 (docs/naming.md:8034); `func_8010F888`, 48 B, `st14/text_8010CB98.c`, 8a1703409c |
+| `st14 0x8010F8B8` | `St14_boss_enter_charge_state` | func | m7-stgsingle26 r1 (docs/naming.md:8035); `func_8010F8B8`, 44 B, `st14/text_8010CB98.c`, 1377685003 |
+| `st14 0x8010E934` | `St14_move_down_3_while_f0E_zero` | func | m7-stgsingle24 r1 (docs/naming.md:7454); `func_8010E934`, 40 B, `st14/text_8010CB98.c`, 1377685003 |
+| `st14 0x8010E8A0` | `St14_move_up_6_while_f0E_zero` | func | m7-stgsingle26 r1 (docs/naming.md:8030); `func_8010E8A0`, 40 B, `st14/text_8010CB98.c`, 1377685003 |
+| `st14 0x8010F8E4` | `St14_boss_enter_turn_cue_state` | func | m7-stgsingle26 r1 (docs/naming.md:8036); `func_8010F8E4`, 28 B, `st14/text_8010CB98.c`, 1377685003 |
+| `st17 0x80116B04` | `St17_start_cd_scene` | func | m7-stgsingle17 r1 (docs/naming.md:7071); `func_80116B04`, 656 B, `st17/text_8011552C.c`, 5fa061344d |
+| `st17 0x801170D4` | `St17_cue_01_place_player_and_select_scripts` | func | m7-stgsingle24 r1 (docs/naming.md:7379); `func_801170D4`, 400 B, `st17/text_8011552C.c`, 5fa061344d |
+| `st17 0x8011748C` | `St17_cue_06_request_entry_1_with_jitter` | func | m7-stgsingle24 r1 (docs/naming.md:7383); `func_8011748C`, 296 B, `st17/text_8011552C.c`, 5fa061344d |
+| `st17 0x801192C4` | `St17_cue_timeline_06_spawn_records_and_set_mode_1` | func | m7-stgsingle24 r1 (docs/naming.md:7385); `func_801192C4`, 212 B, `st17/text_8011552C.c`, 5fa061344d |
+| `st17 0x80117740` | `St17_cue_0A_00_copy_titles_and_spawn_record` | func | m7-stgsingle26 r1 (docs/naming.md:8061); `func_80117740`, 176 B, `st17/text_8011552C.c`, 5fa061344d |
+| `st17 0x80119398` | `St17_cue_timeline_06_release_links_and_set_mode_3` | func | m7-stgsingle26 r1 (docs/naming.md:8065); `func_80119398`, 172 B, `st17/text_8011552C.c`, f49cc74dce |
+| `st17 0x80118818` | `St17_cue_timeline_03_spawn_record_and_set_mode_2` | func | m7-stgsingle24 r1 (docs/naming.md:7396); `func_80118818`, 152 B, `st17/text_8011552C.c`, f49cc74dce |
+| `st17 0x801176A8` | `St17_cue_09_copy_titles_release_link_request_entry_3` | func | m7-stgsingle24 r1 (docs/naming.md:7397); `func_801176A8`, 152 B, `st17/text_8011552C.c`, f49cc74dce |
+| `st17 0x801175B4` | `St17_cue_07_copy_titles_release_links_request_entry_3` | func | m7-stgsingle24 r1 (docs/naming.md:7398); `func_801175B4`, 148 B, `st17/text_8011552C.c`, f49cc74dce |
+| `st17 0x801179C0` | `St17_cue_0B_01_release_links_and_step_linked_actor` | func | m7-stgsingle24 r1 (docs/naming.md:7402); `func_801179C0`, 128 B, `st17/text_8011552C.c`, f49cc74dce |
+| `st17 0x801172F4` | `St17_cue_03_copy_title_release_link_request_entry_3` | func | m7-stgsingle24 r1 (docs/naming.md:7403); `func_801172F4`, 124 B, `st17/text_8011552C.c`, 33ef3c5dda |
+| `st17 0x80117058` | `St17_cue_00_set_link_f0C_modes_on_ticks` | func | m7-stgsingle24 r1 (docs/naming.md:7404); `func_80117058`, 124 B, `st17/text_8011552C.c`, 33ef3c5dda |
+| `st17 0x80117948` | `St17_cue_0B_00_spawn_five_and_request_entry_2` | func | m7-stgsingle24 r1 (docs/naming.md:7405); `func_80117948`, 120 B, `st17/text_8011552C.c`, 33ef3c5dda |
+| `st17 0x80116A64` | `St17_undo_record_scroll_and_free` | func | m7-stgsingle24 r1 (docs/naming.md:7438); `func_80116A64`, 100 B, `st17/text_8011552C.c`, 33ef3c5dda |
+| `st17 0x80117648` | `St17_cue_08_release_link_spawn_and_request_entry_2` | func | m7-stgsingle24 r1 (docs/naming.md:7440); `func_80117648`, 96 B, `st17/text_8011552C.c`, 33ef3c5dda |
+| `st17 0x801178EC` | `St17_cue_0A_03_set_link_state_4_and_release` | func | m7-stgsingle26 r1 (docs/naming.md:8062); `func_801178EC`, 92 B, `st17/text_8011552C.c`, 522779c8e2 |
+| `st17 0x8011892C` | `St17_cue_timeline_03_mask_80_and_request_0A` | func | m7-stgsingle24 r1 (docs/naming.md:7447); `func_8011892C`, 64 B, `st17/text_8011552C.c`, 522779c8e2 |
+| `st17 0x801177F0` | `St17_cue_0A_01_clear_titles_set_link_mode_5` | func | m7-stgsingle24 r1 (docs/naming.md:7448); `func_801177F0`, 64 B, `st17/text_8011552C.c`, 522779c8e2 |
+| `st17 0x801188F8` | `St17_cue_timeline_03_release_link_f38` | func | m7-stgsingle24 r1 (docs/naming.md:7452); `func_801188F8`, 52 B, `st17/text_8011552C.c`, 522779c8e2 |
+| `st17 0x80119444` | `St17_cue_timeline_06_advance_link_f08` | func | m7-stgsingle24 r1 (docs/naming.md:7453); `func_80119444`, 48 B, `st17/text_8011552C.c`, 522779c8e2 |
+| `st19 0x80106CF4` | `St19_apply_body_and_part_damage` | func | m7-stgsingle3 r1 (docs/naming.md:4873); `func_80106CF4`, 844 B, `st19/text.c`, 7679ac31d1 |
+| `st19 0x80104954` | `St19_step_linked_actor_turn` | func | m7-stgsingle3 r1 (docs/naming.md:4875); `func_80104954`, 556 B, `st19/text.c`, 7679ac31d1 |
+| `st19 0x801064A0` | `St19_spawn_breakaway_pieces` | func | m7-stgsingle3 r1 (docs/naming.md:4877); `func_801064A0`, 544 B, `st19/text.c`, 7679ac31d1 |
+| `st19 0x80108750` | `St19_chase_offset_player_position` | func | m7-stgsingle3 r1 (docs/naming.md:4878); `func_80108750`, 540 B, `st19/text_80107898.c`, 7679ac31d1 |
+| `st19 0x80106ADC` | `St19_respawn_breakaway_pieces` | func | m7-stgsingle3 r1 (docs/naming.md:4879); `func_80106ADC`, 536 B, `st19/text.c`, 7679ac31d1 |
+| `st19 0x80105E30` | `St19_aim_muzzle_at_player` | func | m7-stgsingle3 r1 (docs/naming.md:4880); `func_80105E30`, 492 B, `st19/text.c`, 8ca8bbb947 |
+| `st19 0x80108DB4` | `St19_restore_blocked_actor_axes` | func | m7-stgsingle3 r1 (docs/naming.md:4883); `func_80108DB4`, 364 B, `st19/text_80107898.c`, 8ca8bbb947 |
+| `st19 0x80104FE8` | `St19_emit_point_fx_until_flag_52` | func | m7-stgsingle24 r1 (docs/naming.md:7370); `func_80104FE8`, 356 B, `st19/text.c`, 8ca8bbb947 |
+| `st19 0x80104D38` | `St19_step_paired_actor_parts` | func | m7-stgsingle3 r1 (docs/naming.md:4884); `func_80104D38`, 348 B, `st19/text.c`, 8ca8bbb947 |
+| `st19 0x80103884` | `St19_step_actor_with_attachment_flash` | func | m7-stgsingle3 r1 (docs/naming.md:4885); `func_80103884`, 308 B, `st19/text.c`, 8ca8bbb947 |
+| `st19 0x80105474` | `St19_step_actor_with_eight_brightness_updates` | func | m7-stgsingle3 r1 (docs/naming.md:4890); `func_80105474`, 248 B, `st19/text.c`, f03b585528 |
+| `st19 0x801067D0` | `St19_start_clip_05_or_04_on_fA6_bits` | func | m7-stgsingle24 r1 (docs/naming.md:7375); `func_801067D0`, 144 B, `st19/text.c`, f03b585528 |
+| `st19 0x80107090` | `St19_step_eight_point_actor_state_and_pose` | func | m7-stgsingle26 r1 (docs/naming.md:8072); `func_80107090`, 108 B, `st19/text.c`, f03b585528 |
+| `st19 0x80100C6C` | `St19_set_flag_34_transition_41` | func | m7-stgsingle24 r1 (docs/naming.md:7421); `func_80100C6C`, 100 B, `st19/text.c`, f03b585528 |
+| `st19 0x801008F0` | `St19_step_flag_34_transition_41` | func | m7-stgsingle26 r1 (docs/naming.md:8068); `func_801008F0`, 92 B, `st19/text.c`, f03b585528 |
+| `st19 0x8010806C` | `St19_step_sound_script_after_first_tick` | func | m7-stgsingle24 r1 (docs/naming.md:7425); `func_8010806C`, 84 B, `st19/text_80107898.c`, 1d3034c6f6 |
+| `st19 0x80107560` | `St19_pose_kind_41_actor_at_y_minus_50` | func | m7-stgsingle26 r1 (docs/naming.md:8074); `func_80107560`, 84 B, `st19/text.c`, 1d3034c6f6 |
+| `st19 0x801075B4` | `St19_pose_kind_41_actor_at_y_0` | func | m7-stgsingle26 r1 (docs/naming.md:8075); `func_801075B4`, 84 B, `st19/text.c`, 1d3034c6f6 |
+| `st19 0x80107040` | `St19_damage_probed_hit_8000` | func | m7-stgsingle24 r1 (docs/naming.md:7428); `func_80107040`, 80 B, `st19/text.c`, 1d3034c6f6 |
+| `st19 0x801053B8` | `St19_place_kind_40_actor_and_clear_f0D_at_count_2D` | func | m7-stgsingle26 r1 (docs/naming.md:8071); `func_801053B8`, 80 B, `st19/text.c`, 1d3034c6f6 |
+| `st19 0x80107630` | `St19_place_actor_clear_f0D_on_scene_word_2D` | func | m7-stgsingle24 r1 (docs/naming.md:7429); `func_80107630`, 76 B, `st19/text.c`, d2ae2c2064 |
+| `st19 0x80106A8C` | `St19_wrap_state_6_to_1_when_fA7_minus_1` | func | m7-stgsingle24 r1 (docs/naming.md:7432); `func_80106A8C`, 52 B, `st19/text.c`, d2ae2c2064 |
+| `st19 0x80104F04` | `St19_reset_speed_y_on_fA6_mask_01` | func | m7-stgsingle24 r1 (docs/naming.md:7433); `func_80104F04`, 48 B, `st19/text.c`, d2ae2c2064 |
+| `st19 0x80108044` | `St19_count_down_f35E_then_step_1` | func | m7-stgsingle26 r1 (docs/naming.md:8076); `func_80108044`, 40 B, `st19/text_80107898.c`, d2ae2c2064 |
+| `st19 0x80106AC0` | `St19_back_to_choose_direction_when_fA7_minus_1` | func | m7-stgsingle24 r1 (docs/naming.md:7437); `func_80106AC0`, 28 B, `st19/text.c`, d2ae2c2064 |
+| `st1a 0x80121418` | `St1a_register_motion_segments` | func | m7-swfixst1a r1 (docs/naming.md:4691); `func_80121418`, 760 B, `st1a/text_8011C870.c`, ba195cb735 |
+| `st1a 0x8011CB80` | `Stg_boss_step_select_attack` | func | m7-stgsingle17 r1 (docs/naming.md:7065); `func_8011CB80`, 716 B, `st1a/text_8011C870.c`, ba195cb735 |
+| `st1a 0x80121164` | `MainGate_place_along_owner_matrix` | func | m7-stgsingle26 r1 (docs/naming.md:8117); `func_80121164`, 692 B, `st1a/text_8011C870.c`, ba195cb735 |
+| `st1a 0x8011EAFC` | `MainGate_queue_kind_16_joint_near_objects` | func | m7-stgsingle26 r1 (docs/naming.md:8111); `func_8011EAFC`, 624 B, `st1a/text_8011C870.c`, ba195cb735 |
+| `st1a 0x80122448` | `St1a_step_carried_shot` | func | m7-stgsingle17 r1 (docs/naming.md:7073); `func_80122448`, 608 B, `st1a/text_8011C870.c`, ba195cb735 |
+| `st1a 0x80100DFC` | `MainGate_setup_area_1_intro` | func | m7-stgsingle2 r1 (docs/naming.md:1396); `func_80100DFC`, 456 B, `st1a/text.c`, 1a0aa6810d |
+| `st1a 0x8011DCD8` | `Stg_boss_step_release_linked_object` | func | m7-stgsingle17 r1 (docs/naming.md:7067); `func_8011DCD8`, 452 B, `st1a/text_8011C870.c`, 1a0aa6810d |
+| `st1a 0x80123A64` | `MainGate_step_foe_part_drop_and_return` | func | m7-stgsingle17 r1 (docs/naming.md:7082); `func_80123A64`, 412 B, `st1a/text_8011C870.c`, 1a0aa6810d |
+| `st1a 0x8011F27C` | `MainGate_spawn_kind_16_hud_actor` | func | m7-stgsingle26 r1 (docs/naming.md:8115); `func_8011F27C`, 356 B, `st1a/text_8011C870.c`, 1a0aa6810d |
+| `st1a 0x801231A0` | `Stg_init_owner_driven_part` | func | m7-stgsingle26 r1 (docs/naming.md:8123); `func_801231A0`, 192 B, `st1a/text_8011C870.c`, 1a0aa6810d |
+| `st1a 0x80122BC8` | `MainGate_queue_homing_trail_near_object` | func | m7-stgsingle26 r1 (docs/naming.md:8121); `func_80122BC8`, 148 B, `st1a/text_8011C870.c`, 0704298ae2 |
+| `st1a 0x80121028` | `MainGate_init_owner_aimed_mover` | func | m7-stgsingle26 r1 (docs/naming.md:8116); `func_80121028`, 144 B, `st1a/text_8011C870.c`, 0704298ae2 |
+| `st1a 0x80122CC8` | `MainGate_set_matrix_from_velocity` | func | m7-stgsingle26 r1 (docs/naming.md:8122); `func_80122CC8`, 124 B, `st1a/text_8011C870.c`, 0704298ae2 |
+| `st1a 0x8011EA54` | `St1a_pos_in_octagon_outer` | func | m7-stgsingle24 r1 (docs/naming.md:7420); `func_8011EA54`, 108 B, `st1a/text_8011C870.c`, 0704298ae2 |
+| `st1a 0x80122000` | `MainGate_queue_scaled_motion_near_object` | func | m7-stgsingle26 r1 (docs/naming.md:8119); `func_80122000`, 100 B, `st1a/text_8011C870.c`, 0704298ae2 |
+| `st1a 0x8011F1AC` | `MainGate_add_height_clamp_at_minus_1` | func | m7-stgsingle26 r1 (docs/naming.md:8113); `func_8011F1AC`, 92 B, `st1a/text_8011C870.c`, 0ca4b075ce |
+| `st1a 0x801218D0` | `MainGate_any_cc_slot_tag_length_set` | func | m7-stgsingle26 r1 (docs/naming.md:8118); `func_801218D0`, 92 B, `st1a/text_8011C870.c`, 0ca4b075ce |
+| `st1a 0x8011318C` | `MainGate_dispatch_script_actor_variant` | func | m7-stgsingle3 r1 (docs/naming.md:1227); `func_8011318C`, 80 B, `st1a/text_8010C530.c`, 0ca4b075ce |
+| `st1a 0x8011EAC0` | `MainGate_pos_in_circle_900_at_z_400` | func | m7-stgsingle26 r1 (docs/naming.md:8110); `func_8011EAC0`, 60 B, `st1a/text_8011C870.c`, 0ca4b075ce |
+| `st1a 0x8011E9D0` | `Stg_boss_step_enter_defeat` | func | m7-stgsingle17 r1 (docs/naming.md:7068); `func_8011E9D0`, 24 B, `st1a/text_8011C870.c`, 0ca4b075ce |
+| `st1d 0x8010D424` | `Stg_actor_variant_step_alt` | func | m7-stgsingle26 r1 (docs/naming.md:8156); `func_8010D424`, 2324 B, `st1d/text_8010A570.c`, 2411ce5786 |
 ## m7-stgapply1 r1: five per-task sections moved here from docs/naming.md (2026-11-22)
 
 docs/naming.md had reached 2,104,178 bytes at this task's BASE, past the 2 MiB limit of `tools/check_hygiene.py`, so no commit could change a row there. These five per-task prose sections (no table rows) belong here by the split rule (docs/naming.md holds the rules and the `## Names` table); they are moved verbatim, with their headings one level down.
@@ -9980,3 +10287,29 @@ Reviewed proposals of stage families with 4 or more copies applied as renames un
 - **Family incomplete in the row (m7-stgapply4 r1's skip list):** the full-extent masked-hash guard found the missing copies; each was checked for the same calls (masked `jal` targets resolve to the same main function or the same family) and the same table slot in its own overlay, then renamed with the listed ones: eight puff families (`Stg_puff_*`, the st05, st06, st08, st0b, st19 copies with st10), `Stg_walker_wake_when_near` (6), eight foe steps (`Stg_actor_approach_give_up`, `_approach_aim`, `_patrol_turn_back`, `_patrol_resume_walk`, `_hop_start`, `_hop_end`, `_reaction_turn_back`, `_reaction_run_start`; 5 each) and `Stg_watch_spawn_list` (st09, st14: the last two of seven).
 - **Inherited lint and branchclash retries:** five rows are now clean and renamed (`Stg_take_top_classE0_slot_and_free` 7, `Stg_fx_spawn_kind5_at_pos` 5, `Stg_actor_variant_wait_player_near` 5, `Stg_homing_shot_add_near_entry` 5, `Stg_step_and_queue_near_entry` 4).
 - Left proposals, with the blocker: `Stg_roaming_npc_step` (inherited formlint in its own body, st08/st0a/st10/st12: 2 PLAIN MATCHES, 7 NEEDED without a comment); `Stg_interactive_object_available` / `_facing_test` (the rename brings in D16 cast-wide-stores of st0e `func_8010148C`, st13 `func_8010BB8C`, st14 `func_80108290`); families with two copies in one unit (one name cannot cover both); rows whose extra copies already carry another name or another proposal; the remaining inherited-lint rows (details in the task report).
+## m7-fnname10 r1
+
+Main FUNCTIONAL naming under ruling 23 (live claims only): the rows m7-fnname9 r1 left, then every address-named main FUNCTIONAL
+function with a proposal, largest first. **No rename applied**; every row stays `(proposed)`. Each rename was tried alone on a scratch
+branch from BASE b67174e377 (`tools/rename.py func OLD NEW --unit main --allow-asm`), then checked with `tools/branchclash.py`,
+`devicelint`/`extentlint --range`, and a section test: each changed hunk was mapped to its enclosing function and checked against the claim
+rows of master, every open lane branch and their working copies. Servbot was read at 2026-11-23 ~03:30.
+- Live claim of another lane on a changed caller (skip):
+  - `Hud_row_remove_object` (main 0x8005D6E8, 216 B): st19 `func_80107178` (`text.c`), lane4's m7-stgapply9 r1 (running). Otherwise clean
+    (branchclash OK, 0 devicelint, 0 extentlint).
+  - `Map_probe_move_blocked` (0x80049C54, 1,036 B): main `func_800364B0`, decomp's m7-mainname14 r1 (running); also 21 extentlint.
+  - `Map_probe_floor` (0x80048EA4, 872 B): st1a `func_801220D0`, lane4's m7-stgapply9 r1 (running) and m7-stgapply5 r1 (CHANGES, not merged).
+  - `Pool_apply_flags` (0x8002EE90, 1,304 B), `Contact_move_actor` (0x8004B414, 440 B), `Shadow_queue_actor` (0x8002C8CC, 324 B),
+    `Bearing_turn_quadrant` (0x80031F84, 308 B): live rows of m7-stgapply4fix/5/7/8/9 r1 and m7-stageasm27 r3, plus branchclash
+    conflicts and inherited devicelint findings (D16 cast-wide-store, D7 early-address).
+- Inherited lint only (no live claim, branchclash OK): **extentlint** `PS1-layout` byte-view findings that already exist at BASE come into
+  the range with the rename (the moved functest file, or a caller line):
+  `Actor_try_ledge_step` (0x80040818, 724 B, 35 in `func_80040818.c`), `Actor_action_aim_target` (0x8003EEC0, 712 B, 15 in
+  `func_8003EEC0.c`), `Map_probe_trigger_part` (0x8004AF28, 696 B, 8 in `func_8004AF28.c`), `Moji_start_slot_message` (0x8005382C,
+  476 B, 2 at its callers `game_800485E4.c:5980`, `:5985`, `d[4]`).
+- Branchclash conflict: `Contact_reflect_speed` (0x8004AC8C, 508 B; farmhits, `st08_Stg_step_trial_thrown_object.c`; also 3 extentlint);
+  `Bearing_step_toward_angle` (0x80031D5C, 112 B: OK, but devicelint D7 in st0f `Stg_step_player_turn_sequence` and a duplicate
+  declaration in st1c `text.c`).
+- m7-fnname9 r1's rows: `Score_records_init` (decomp's m7-mainname13 r1 claims `game_800155A4.c`; its fix round was parked when
+  this pass started), `Stage_spawn_entry_list` (conflicts with lane3 st13/st14 and lane6), `Sound_stop_used_slots` (conflict
+  `src/pc/functest/wraps.c` with decomp), `Memory_copy_blocks32` (formlint PLAIN MATCHES at st05 `text.c:1336`, still there).

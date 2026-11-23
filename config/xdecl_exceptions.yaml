@@ -104,7 +104,7 @@ exceptions:
     reason: >-
       bytes of the gp window, declared as unsized arrays in the -G32 units (absolute lui addressing); the -G0 block game_80063058.c (the debug-menu
       cursor steps, D1 amendment 2026-10-28) needs the plain scalar, whose every access is its own lui/lb|sb: at -G0 the [] form keeps one address
-      register across the compare and the store (Dbg_menu_step_normal_weapon 18 lines differ, Dbg_menu_step_headgear 45, Dbg_menu_step_pad_layout 29, func_800638D8 35)
+      register across the compare and the store (Dbg_menu_step_normal_weapon 18 lines differ, Dbg_menu_step_headgear 45, Dbg_menu_step_pad_layout 29, Dbg_menu_step_size_choice 35)
   - globals: [D_800C1B10]
     files:
       - src/main/game_80063BA8.c

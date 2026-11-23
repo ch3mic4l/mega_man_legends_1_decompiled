@@ -298,7 +298,7 @@ extern u16 D_801396F8;
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
  * calls func_8001EAE8(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
  * func_8001EC0C() and func_8001F070(). */
-void func_80100DFC(StgRec *rec) {
+void MainGate_setup_area_1_intro(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 tile;
 
@@ -537,7 +537,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
     }
 }
 
-/* Opening controller prefix. func_8001E968 publishes scene actors in
+/* Opening controller prefix. Scene_alloc_actor_for_slot publishes scene actors in
  * the word slots starting at D_800C4C48 + 0x24. */
 typedef struct {
     u8 pad00[0x10];

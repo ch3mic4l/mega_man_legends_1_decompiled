@@ -7,18 +7,18 @@
 /* the entry of Cd_request_finish (src/main/game_80017618.c): the boot-rung RAM comparison's checkpoint */
 void pc_hook_checkpoint(void);
 
-/* the frame loop's wait for the VSync callback (func_80011C90, src/main/game.c): the loop spins on a counter only the callback changes, so
+/* the frame loop's wait for the VSync callback (Game_run_frame_loop, src/main/game.c): the loop spins on a counter only the callback changes, so
  * each pass of the spin spends one vertical blank of model time through the clock (src/pc/runtime/hooks.c), but only while the wait is
  * open: `waiting` is the loop's own condition (nonzero: the counter is still below the limit), and a wait that is already satisfied (or a
  * limit of 0) spends no time and runs no callback, as the PS1's empty loop exits at once */
 void pc_hook_idle(int waiting);
 
-/* the top of the frame loop (func_80011C90): counts the passes that completed, for `pc_game --frames N` */
+/* the top of the frame loop (Game_run_frame_loop): counts the passes that completed, for `pc_game --frames N` */
 void pc_hook_frame(void);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with func_800176DC, one
- * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of func_800177CC's clear (the same file), and the game
+ * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game
  * threads' base work of one pass, right after the frame loop's Thread_slots_run (src/main/game.c). Each charges its measured cost to the virtual clock. */
 void pc_hook_cpu_copy_byte(void);
 void pc_hook_cpu_sector_copy(void);
@@ -31,7 +31,7 @@ void pc_hook_cpu_threads(void);
  * three translation words are set to 0 so the copy is defined. The rotation part is not touched. `m` is a `MATRIX *`. */
 void pc_hook_matrix_trans_zero(void *m);
 
-/* The sound request with the command alone (func_80016798, step 2, command 0x41): the original calls func_8001A008 with a0 only, so the queued words +4 and +8 are whatever a1 and
+/* The sound request with the command alone (Game_over_state, step 2, command 0x41): the original calls func_8001A008 with a0 only, so the queued words +4 and +8 are whatever a1 and
  * a2 held after Cd_wait_idle (a frame's worth of code ran since their last write: no value to reproduce) and a prototyped C call cannot be written. The PC side makes the typed
  * call (cmd, 0, 0): see src/pc/runtime/hooks.c for why 0 and 0. */
 void pc_hook_sound_request(int cmd);
@@ -42,7 +42,7 @@ void pc_hook_sound_request(int cmd);
 void pc_hook_support_init(void);
 int pc_hook_support_frame(void);
 
-/* The marker object of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/text.c, func_80106CF4 and its second caller): the original passes five of the function's six
+/* The marker object of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/text.c, St19_apply_body_and_part_damage and its second caller): the original passes five of the function's six
  * arguments, and the sixth (`flag`: bit 0x20 of the object's byte +6 is set or cleared by it) is whatever the caller's stack held at sp+0x14, a value that cannot be recovered.
  * The PC side makes the typed six-argument call with flag 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `pos` is a `u16 *` (three
  * halfwords); the result is the host pointer of the object (0 when the pool is full), which the caller stores with PS1_A. */
@@ -64,7 +64,7 @@ void pc_hook_stage_entry_register(void *rec);
  * alone), through an unprototyped declaration so the PS1 build keeps the original call; the PC build makes the typed one-argument call here. `rec` is the stage record (`StgRec *`). */
 int pc_hook_st06_ray_hit(void *rec);
 
-/* The R3000 `break` trap (PS1_BREAK in include/ps1ops.h; func_80017860's `break 1, 6`, PS1_DIV's `break 7` / `break 6`): on the PS1 the exception stops the game in the
+/* The R3000 `break` trap (PS1_BREAK in include/ps1ops.h; Cpu_break_1_6's `break 1, 6`, PS1_DIV's `break 7` / `break 6`): on the PS1 the exception stops the game in the
  * BIOS handler. The PC side stops the program through ps1_fatal with the code's two parts in the message, never silently. */
 void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
 

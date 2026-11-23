@@ -31,8 +31,8 @@ extern s16 Support_model_b_anim_request;
  * table Support_screen_handlers). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
  * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
 void Support_init(void) {
-    func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
-    func_800177CC(Support_state_block, Support_state_block + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
+    Memory_range_zero(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
+    Memory_range_zero(Support_state_block, Support_state_block + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
 }
 
 /* Calls the handler the table Support_screen_handlers gives for the index byte Support_state_block (no arguments), then returns the halfword Support_screen_result. */
@@ -1849,12 +1849,12 @@ s32 Support_develop_items(void) {
     return got;
 }
 
-void func_8003B140(void);
+void Stage_idx_save_choices(void);
 
 /* The "Support Car" choice of Roll's menu (step 7 of Support_roll_talk_step): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte Support_sub_step. Sub-step 0 sets the scene flags
  * 0x318..0x31A (func_8001DA8C), clears the one of the current stage (the signed byte of the table D_801DC138 at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
  * text at SUPPORT_TEXT (slot 0, entry 0x19: the list of destinations; its text command Moji_cmd_CA_flag_count_jump builds the list from the set flags 0x318..0x31F); sub-step 1 waits for the text state D_80098A58 (not negative),
- * sets the current stage's flag again, keeps the answer (its low byte) in Support_menu_selection and goes to sub-step 3 when it is 8 ("Never Mind"), else runs func_8003B140 and goes on; sub-step 2 maps the answer 0..7 to a
+ * sets the current stage's flag again, keeps the answer (its low byte) in Support_menu_selection and goes to sub-step 3 when it is 8 ("Never Mind"), else runs Stage_idx_save_choices and goes on; sub-step 2 maps the answer 0..7 to a
  * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
  * 6: stage 0x19 entry 2; 7: stage 0x12; entry 0 where not given), copies both into the bytes D_800C1B89 / D_800C1B8A and runs Support_roll_car_leave; sub-step 3 puts the word 0x203 into the state block's first word
  * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at Moji_cmd_C9_call_by_answer after the destination list is built). No arguments, no result.
@@ -1880,7 +1880,7 @@ void Support_roll_car_menu(void) {
             if (Support_menu_selection == 8) {
                 *sub_step = 3;
             } else {
-                func_8003B140();
+                Stage_idx_save_choices();
                 *sub_step += 1;
             }
         }

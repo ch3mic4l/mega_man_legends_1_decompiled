@@ -1,0 +1,87 @@
+/* DATA-OK: synthetic clear counts, play times and modes. */
+/* Behaviour test of st1b `Flutter_begin_ending_departure` (src/ovl/st1b/text.c), the ending's start (review m7-mainname13 r1, P2 #2):
+ * the clear count D_800C1B28[0] (u16) goes up by one below 0xFFFF and stays at 0xFFFF; D_800C1B24 takes the play time D_800C1B1C; the
+ * ending flag D_800C1B2A is set to 1 when the time is at most 0x4F19F or the mode D_800C1B6B is 2, else left as it was. The calls:
+ * func_8001E6C0(0, 0, 0) once, then func_8001EAE8 on the six 0x14-byte entries from D_8010DEB0 in order (both through the generic hook);
+ * Scene_release_spawned_actors runs for real with no spawned actor, and Scene_start_script installs D_8010DF28 and D_8010DDC8. */
+#include "functest.h"
+#include "wraps.h"
+#include "runtime.h"
+#include "memmap.h"
+#include "ovl/stgrec.h"
+#include <stdint.h>
+#include <string.h>
+
+void st1b__Flutter_begin_ending_departure(StgRec *);
+extern u16 D_800C1B28[];
+extern u32 D_800C1B1C, D_800C1B24;
+extern s16 D_800C1B2A;
+extern s8 D_800C1B6B;
+extern u32 Scene_spawned_actor_mask;
+extern u32 D_800BC7F0[];
+extern u32 Scene_script_record_address;
+extern u8 D_800C4C50, D_800C4C51;
+extern u8 D_8010DF28[], D_8010DDC8[], D_8010DEB0[];
+
+static int kinds[16], ncall;
+static long long args[16][3];
+
+static long long generic(int kind, long long a, long long b, long long c) {
+    if (ncall < 16) {
+        kinds[ncall] = kind;
+        args[ncall][0] = a;
+        args[ncall][1] = b;
+        args[ncall][2] = c;
+    }
+    ncall++;
+    return 0;
+}
+
+void functest_st1b_Flutter_begin_ending_departure(void) {
+    static const u16 counts[] = {0, 1, 0x1234, 0xFFFD, 0xFFFE, 0xFFFF};
+    static const u32 times[] = {0, 0x4F19F, 0x4F1A0, 0xFFFFFFFFu};
+    static const s8 modes[] = {0, 1, 2, 3};
+    static u8 saved[PS1_RAM_SIZE];
+    FtGenHook *old_gen = ft_gen_hook;
+    int old_st1a = ft_st1a_wrap;
+    unsigned ci, ti, mi, i;
+
+    memcpy(saved, ps1ram, PS1_RAM_SIZE);
+    ft_gen_hook = generic;
+    ft_st1a_wrap = 1;
+    for (ci = 0; ci < sizeof counts / sizeof counts[0]; ci++) {
+        for (ti = 0; ti < sizeof times / sizeof times[0]; ti++) {
+            for (mi = 0; mi < sizeof modes / sizeof modes[0]; mi++) {
+                int flag_set = times[ti] <= 0x4F19Fu || modes[mi] == 2;
+
+                Scene_spawned_actor_mask = 0;
+                D_800C1B28[0] = counts[ci];
+                D_800C1B1C = times[ti];
+                D_800C1B24 = 0x13579BDFu;
+                D_800C1B2A = 0x7777;
+                D_800C1B6B = modes[mi];
+                D_800BC7F0[0] = 0;
+                Scene_script_record_address = 0;
+                ncall = 0;
+                st1b__Flutter_begin_ending_departure(NULL);
+
+                FT_CHECK(D_800C1B28[0] == (counts[ci] == 0xFFFF ? 0xFFFF : counts[ci] + 1));
+                FT_CHECK(D_800C1B24 == times[ti]);
+                FT_CHECK(D_800C1B1C == times[ti]);
+                FT_CHECK(D_800C1B2A == (flag_set ? 1 : 0x7777));
+                FT_CHECK((D_800BC7F0[0] & 0x1FFFFFu) == (u32)(D_8010DDC8 - ps1ram));
+                FT_CHECK((Scene_script_record_address & 0x1FFFFFu) == (u32)(D_8010DF28 - ps1ram));
+                FT_CHECK(D_800C4C50 == D_8010DF28[0] && D_800C4C51 == D_8010DF28[1]);
+                FT_CHECK(ncall == 7);
+                FT_CHECK(kinds[0] == FTG_E6C0 && args[0][0] == 0 && args[0][1] == 0 && args[0][2] == 0);
+                for (i = 0; i < 6; i++) {
+                    FT_CHECK(kinds[1 + i] == FTG_EAE8);
+                    FT_CHECK(args[1 + i][0] == (long long)(intptr_t)(D_8010DEB0 + i * 0x14));
+                }
+            }
+        }
+    }
+    ft_gen_hook = old_gen;
+    ft_st1a_wrap = old_st1a;
+    memcpy(ps1ram, saved, PS1_RAM_SIZE);
+}

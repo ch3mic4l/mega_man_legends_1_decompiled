@@ -4,18 +4,18 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* Two main helpers that func_80016798 (src/main/game_800155A4.c), func_80011C90's neighbours (src/main/game.c) and the pc_functest wrappers (src/pc/functest/wraps.c)
+/* Two main helpers that Game_over_state (src/main/game_800155A4.c), Game_run_frame_loop's neighbours (src/main/game.c) and the pc_functest wrappers (src/pc/functest/wraps.c)
  * call: one declaration each, included by the definition, the callers and the wrapping unit. */
 
 /* Starts a fade (src/main/game_80017618.c): the request number is unsigned (the definition's type; the overlay units include this header or declare it `u32` themselves) */
 void func_80017C30(u32 arg0);
 
 /* Zeroes the words from `first` up to and including `last` (src/main/game_80017618.c; docs/hard.md) */
-void func_800177CC(void *first, void *last);
+void Memory_range_zero(void *first, void *last);
 
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 /* The START item list checks the gauge inhibit before offering shield repair.
  * The repair releases the gauge. The timed items install the HUD countdowns. */
 s32 Hud_get_life_gauge_close_inhibit(void);
@@ -28,7 +28,7 @@ void func_80063F28(s32 idx); /* stops the screen effect slot idx, or all four wi
 void func_8001B2F0(s16 voice);
 
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
-void func_80012ECC(void);
+void Thread_exit(void);
 
 /* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
 void Light_bake_item_faces(u8 *item);
@@ -57,7 +57,7 @@ void Buster_sort_parts_by_stat3(u8 *unused);
 void Buster_sort_parts_by_stat4(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
 void Buster_levels_rebuild(void); /* called by the message-window answer command Moji_cmd_E4_answer_swap after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 
-/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler Screen_fx_handlers[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
+/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that Screen_fx_step steps by the handler Screen_fx_handlers[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {
     s8 active;
     s8 started;
@@ -70,7 +70,7 @@ typedef struct {
 } EffectRec;
 PS1_LAYOUT(EffectRec, 12);
 
-/* The type of the screen-effect handlers (the table Screen_fx_handlers, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
+/* The type of the screen-effect handlers (the table Screen_fx_handlers, indexed by an EffectRec's kind; Screen_fx_step calls them through PS1_FN) */
 typedef void KindFn(EffectRec *r);
 
 /* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table; the original reads the two as
@@ -96,7 +96,7 @@ typedef struct {
 } FxItemEntry;
 PS1_LAYOUT(FxItemEntry, 16);
 
-/* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through Screen_fx_handlers[kind]; draws the sprite table `rec->word` points at. */
+/* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): Screen_fx_step calls it through Screen_fx_handlers[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of Screen_fx_handlers; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
 void Fx_grid_draw(EffectRec *rec);

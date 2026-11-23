@@ -61,7 +61,7 @@ void functest_shl_0d_Shl_append_beam_segments(void) {
     u8 saved[SIZE];
     unsigned level, n, j, k;
     memcpy(saved, ps1ram + REC, SIZE);
-    ft_hook_func_8003430C = capture;
+    ft_hook_Nearobj_append_pair = capture;
     for (level = 0; level < 256; level++) {
         for (k = 0; k < SIZE; k++) model[k] = (u8)(k * 37u + level * 13u);
         model[0xBD] = (u8)level;
@@ -78,6 +78,6 @@ void functest_shl_0d_Shl_append_beam_segments(void) {
         FT_CHECK(memcmp(want, got, n * sizeof(Call)) == 0);
         FT_CHECK(memcmp(model, ps1ram + REC, SIZE) == 0);
     }
-    ft_hook_func_8003430C = NULL;
+    ft_hook_Nearobj_append_pair = NULL;
     memcpy(ps1ram + REC, saved, SIZE);
 }

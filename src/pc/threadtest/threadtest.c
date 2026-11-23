@@ -392,7 +392,7 @@ static void test_three_contexts(void) {
 
 static size_t mapped_bytes(void);
 
-/* ---- 3b. a thread that closes itself (the game's func_80012ECC: CloseTh on its own handle in a critical section, then
+/* ---- 3b. a thread that closes itself (the game's Thread_exit: CloseTh on its own handle in a critical section, then
  * ChangeTh to the main thread). Measured in PCSX-Redux on that call: CloseTh returns 1, the TCB is free (0x1000) at once, the PCB's
  * current pointer stays on the closed TCB until the ChangeTh. ---- */
 
@@ -401,14 +401,14 @@ static u32 sc_status_in, sc_pcb_in, sc_cur_in, sc_depth_in, sc_after, sc_runs, s
 static int sc_via_game;
 
 /* the game's own function; the slot it reads is the one THREAD_CURRENT names */
-extern void func_80012ECC(void);
+extern void Thread_exit(void);
 #define SLOT_HANDLE 0x08u
 
 static void self_closer(void) {
     for (;;) {
         sc_runs++;
         if (sc_via_game) {
-            func_80012ECC();
+            Thread_exit();
         } else {
             EnterCriticalSection();
             sc_ret = CloseTh(pc_kernel_current_thread());

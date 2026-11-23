@@ -26,7 +26,7 @@ extern s16 D_800B55EA;
  * of the pool at D_800C3580 (func_8003187C releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0
- * (D_800C4C6C[0], set nonzero only by func_8001E968 for a spawned slot-0 actor, and
+ * (D_800C4C6C[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
  * zeroed by func_8001DDE4's 16-word scene clear, +0x60 down through +0x24); a zero
  * f24 when this runs is not ruled out, and PS1_P rejects the low-RAM point it would read. */
 #ifdef NON_MATCHING
@@ -611,7 +611,7 @@ extern u8 D_800B526D;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 s32 Map_tile_in_stage_rect(s32, s16 *);
-StgRec *func_8011F27C(void);
+StgRec *MainGate_spawn_kind_16_hud_actor(void);
 
 /* Resets the player pose and waits for the CD when the scene requests it.
  * Sets up the paired effects, stage 0x1A area 0x0F request bytes and the
@@ -688,7 +688,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 0xFF;
-        scene->fA0 = PS1_A(func_8011F27C());
+        scene->fA0 = PS1_A(MainGate_spawn_kind_16_hud_actor());
         func_8001A008(0x2F, 1, 0);
         func_80042314((u8 *)player);
         scene->f00 = 0;

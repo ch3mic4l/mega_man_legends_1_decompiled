@@ -237,7 +237,7 @@ enum {
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
     /* st03_St03_step_area_2_scene_select.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
-    /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
+    /* Game_over_state.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
     /* Load_screen_end_step.c (a stage-load step that ends its thread): the thread's end */
     FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918,
@@ -325,7 +325,7 @@ enum {
     FTG_ST11_0284,
     FTG_ST1A_7AB4, FTG_ST1A_8138, FTG_ST1A_7910, FTG_ST1A_7930, FTG_ST1A_2CC8, FTG_ST1A_282C, FTG_ST1A_25F4,
     FTG_ST1A_3B34, FTG_ST1A_3A14, FTG_ST1A_39DC, FTG_ST1A_3A4C, FTG_ST1A_6FBC, FTG_ST1A_6FF4, FTG_ST1A_6F38, FTG_ST1A_2000,
-    /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
+    /* st1a_MainGate_setup_area_1_intro.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
     /* func_80062118's callees */
     FTG_6227C, FTG_37604,
@@ -347,7 +347,7 @@ enum {
     FTG_ST0C_9B1C, FTG_ST0C_A048, FTG_FAMPORT2_DAMAGE,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
-    /* st1d_Stg_actor_variant_init_alt.c (a stage record's set-up): main's joint-scale reset Actor_reset_13_joint_scales (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
+    /* st1d_Stg_actor_variant_init_alt.c (a stage record's set-up): main's joint-scale reset Actor_reset_13_joint_scales (--wrap) and the overlay's per-frame step Stg_actor_variant_step_alt (C, FTG_D) */
     FTG_3354C, FTG_ST1D_D424,
     FTG_ST08_B248, FTG_ST08_B774,
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,
@@ -715,7 +715,7 @@ void Cd_request_finish(void);
 
 /* The near-object pair appender, recorded by shl_0d_Shl_append_beam_segments. */
 typedef s32 FtEffect430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-extern FtEffect430C *ft_hook_func_8003430C;
+extern FtEffect430C *ft_hook_Nearobj_append_pair;
 
 extern s32 (*ft_hook_terrain_probe)(s16 *);
 

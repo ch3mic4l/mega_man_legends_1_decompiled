@@ -58,7 +58,7 @@ extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, the
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F740(void);
 void Sound_select_reverb_preset(s32 arg0);
-void func_800177CC(void *first, void *last);
+void Memory_range_zero(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
 void Stage_idx_hed_init(void);
 void Stage_idx_apply_choices(void);
@@ -86,7 +86,7 @@ s32 Stage_main_step(void) {
     id = PS1_P(s16, D_800893BC[stage])[0];
     if (last != id) {
         D_800C1B10.sound_bank = id;
-        func_800177CC(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
+        Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
         Cd_enqueue_6(id);
         snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
         D_800C1B10.sound_entry = snd;
@@ -276,8 +276,10 @@ void Stage_copy_halfwords(s32 stage) {
     }
 }
 
-/* ObjCall handlers (D_80089820 / D_80089858 entries); the argument is unused. */
-void func_8001F820(ObjHdr *h) {
+/* Empty. The per-stage routine of stages 0-2 (D_8008980C words 0-2) and an ObjCall handler (D_80089820[4], [9] and [13], the words at
+ * 0x80089830, 0x80089844 and 0x80089854); the argument is unused. D_80089858's own low words hold it too, but its dispatcher indexes it only
+ * by kinds 0x80 and up, which never reach them. */
+void Stage_idle_entry_setup(ObjHdr *h) {
 }
 
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */

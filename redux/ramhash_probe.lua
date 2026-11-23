@@ -4,7 +4,7 @@
 -- first stage -> N live frames) and loads this file at its end when MML_SMOKE_PROBE names it. It writes nothing to RAM.
 --
 -- Checkpoints (both sides use the same logical events, numbered from the program's start):
---   0   kind=main        the first entry of `main` (func_80011C90, the first game function; MML_RAMHASH_SYMS Main_entry) while
+--   0   kind=main        the first entry of `main` (Game_run_frame_loop, the first game function; MML_RAMHASH_SYMS Main_entry) while
 --                        gp is ROCK_NEO.EXE's (LOGO.EXE, which runs first, has its own gp and code at the same addresses)
 --   1.. kind=cd_finish   every entry of Cd_request_finish (the CD request's completion) while gp is ROCK_NEO's
 -- At each: the frame (SMOKE.frame), the smoke state, the word at 0x80100000 (the overlay window: 0x14 = the title overlay chunk is

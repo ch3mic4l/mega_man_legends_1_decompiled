@@ -2377,7 +2377,7 @@ void MainGate_step_kind_16_actor(ObjHdr *h) {
     func_8002C8CC((u8 *)record, 0x100, 0x200, 0);
 }
 
-void func_800177CC(void *, void *);
+void Memory_range_zero(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
 void func_80033500(ActAnimColor *);
 
@@ -2391,7 +2391,7 @@ typedef struct {
 } St1aRecTail;
 PS1_LAYOUT(St1aRecTail, 0x524);
 
-/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (func_800177CC); then scale/colour,
+/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
 void func_8011C620(StgRec *record) {
@@ -2400,7 +2400,7 @@ void func_8011C620(StgRec *record) {
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
     func_80033500((ActAnimColor *)record);
-    func_800177CC(sub, &((St1aRecTail *)record)->row);
+    Memory_range_zero(sub, &((St1aRecTail *)record)->row);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     ((St1aRecTail *)record)->flags = 0;
@@ -2438,14 +2438,14 @@ void func_8011C620(StgRec *record) {
     }
 }
 
-void func_8011EAFC(StgRec *, s32);
+void MainGate_queue_kind_16_joint_near_objects(StgRec *, s32);
 void Stg_boss_apply_hit_damage(StgRec *);
 extern u32 D_80132EF0[];
 
 /* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
  * mode handler D_80132EF0[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
  * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls func_80032488, a negative one does nothing.
- * Last the halfword at +0x9C of the sub-record goes to func_8011EAFC. What the record is was not read. */
+ * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. What the record is was not read. */
 void func_8011C790(StgRec *rec) {
     StgSub440 *sub; /* the 0x440 sub-record, taken after the handler call */
 
@@ -2460,5 +2460,5 @@ void func_8011C790(StgRec *rec) {
     } else if (sub->f98 == 0) {
         func_80032488(rec);
     }
-    func_8011EAFC(rec, sub->f9C);
+    MainGate_queue_kind_16_joint_near_objects(rec, sub->f9C);
 }

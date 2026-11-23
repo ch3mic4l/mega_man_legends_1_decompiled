@@ -41,7 +41,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 | # | function | file | class(es) | bytes | body | how | promoted in | task |
 |---:|---|---|---|---:|---|---|---|---|
 | 1 | `func_8001A6DC` | main/game_80017618.c | reload-block | 104 | changed | `do { } while (0)` added round the second lookup and the difference (the m7-farmperm3 form) | ab95814e4 | m7-retry33a |
-| 2 | `func_8002786C` | main/game_800203A8.c | frame-pad | 884 | changed | `s32 pad[4]` added | c150dee7c | m7-retry33b |
+| 2 | `Player_draw_mesh_parts` | main/game_800203A8.c | frame-pad | 884 | changed | `s32 pad[4]` added | c150dee7c | m7-retry33b |
 | 3 | `func_80035C90` | main/game_800358F0.c | frame-pad | 988 | changed | `s32 pad[10]` and `SVECTOR pad2` added; the winner's position read through a new `won_pos` pointer, `best` formed again from the index (both arms) | 4015dabc8 | m7-retry33b |
 | 4 | `func_800433FC` | main/game_800426F8.c | frame-pad | 244 | changed | `s32 frame_gap[6]` added | 99fcba484 | m7-retry33a |
 | 5 | `func_8004E750` | main/game_800485E4.c | D7 | 704 | changed | one-use pointer `point_x` to scratchpad 0xC0 added before the left-edge clamp; `xl`/`yt` renamed `edge_x`/`edge_y` and reused for the second test | 6cae71d50 | m7-retry33b |
@@ -62,7 +62,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 | 20 | `func_8010E470` | ovl/st1a/text_8010C530.c | reload-block | 128 | changed | `do { } while (0)` added round the if/else and the f4E store (functest added) | d5b87519a | m7-retry33a |
 | 21 | `func_80120950` | ovl/st1a/text_8011C870.c | frame-pad | 772 | changed | the flight family's form (st03 `func_801125F8`'s): `s16 limit`, `PL_WORK *pl`, an `SVECTOR here` for the dead fix-high-half stores and `s32 pad[4]` added; the step sign and the ±0xA0 ternary as if statements; the f14 clamp through `limit` (functest added) | 963b248ba | m7-retry33b |
 | 22 | `func_80101DFC` | ovl/st1d/text.c | D7 | 268 | changed | typed pointer `St1dFx3E0 *fx = &rec->st1dFx` added; three raw `((u8 *)rec)[0x43A]` stores as `fx->f5A` | b537cec18 | m7-retry33a |
-| 23 | `func_80011C90` | main/game.c | volatile | 628 | unchanged | wrapper removed only | 1798ccb63 | m7-retry33a |
+| 23 | `Game_run_frame_loop` | main/game.c | volatile | 628 | unchanged | wrapper removed only | 1798ccb63 | m7-retry33a |
 | 24 | `func_80038370` | main/game_80037534.c | frame-pad | 308 | unchanged | wrapper removed only | 314b2541b | m7-retry33a |
 | 25 | `func_80067D10` | main/game_80064060.c | frame-pad | 264 | unchanged | wrapper removed only | 072b180cb | m7-retry33a |
 | 26 | `func_8010885C` | ovl/st03/text_801048E0.c | countdown-row | 364 | unchanged | wrapper removed only | e43515519 | m7-fakematch1 |
@@ -152,7 +152,7 @@ The wider list of forms a ruling could admit (identical arms, the in-loop temp, 
 22 functions (11,364 B) go back to FUNCTIONAL: revert their promotion commit, keep every functest. One revert commit per promotion
 commit (`d5b87519a` holds two functions), then `make check`, `make pc-check` and `build/pc/pc_functest --only NAME` per function.
 
-- **Reverse-apply cleanly at BASE (13 commits, 13 functions):** `ab95814e4` (`func_8001A6DC`), `c150dee7c` (`func_8002786C`),
+- **Reverse-apply cleanly at BASE (13 commits, 13 functions):** `ab95814e4` (`func_8001A6DC`), `c150dee7c` (`Player_draw_mesh_parts`),
   `4015dabc8` (`func_80035C90`), `99fcba484` (`func_800433FC`), `6cae71d50` (`func_8004E750`), `4ed8f95d8` (`func_8004ECD0`),
   `1bb1a4744` (`func_80062CF0`; keep HEAD's `src/pc/functest/main.c`: the commit renamed the registry key), `318daacc1`
   (`func_800D8AE4`), `6944dd5a3` (`func_8010469C`), `8ba7b8bae` (`func_801019EC`), `b537cec18` (`func_80101DFC`), `d9cd66a0d`

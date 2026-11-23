@@ -8,7 +8,7 @@ docs/PLAN.md).
                                                [--mask FILE | --no-mask]
 
 Runs the boot smoke (redux/boot_smoke.lua; headless, interpreter) with redux/ramhash_probe.lua loaded through MML_SMOKE_PROBE, `--runs`
-times (default 2). The probe hashes the 2 MiB of RAM at checkpoint 0 (the first entry of `main`, func_80011C90, with ROCK_NEO's gp)
+times (default 2). The probe hashes the 2 MiB of RAM at checkpoint 0 (the first entry of `main`, Game_run_frame_loop, with ROCK_NEO's gp)
 and at every entry of Cd_request_finish (checkpoints 1..N): 512 FNV-1a hashes of 4 KiB pages over the 32-bit little-endian words
 (redux/ramhash_fnv.lua; `fnv1a_words` below is the Python reference). By default it stops at the first cd_finish whose window word
 (0x80100000) is 0x14 ("title loaded") plus `--margin` (default 1) more: the margin is the request that follows, so the comparison also
@@ -84,11 +84,11 @@ LINES_DEFINITION = (f"fnv1a32-words: h = 0x{FNV_OFFSET:08X}; per 32-bit little-e
                     f"mod 2^32; {PAGES} pages of {PAGE_SIZE} bytes from 0x{RAM_BASE:08X}, {LINES_PER_PAGE} lines of {LINE_SIZE} bytes per page, "
                     f"{LINE_SIZE // 4} words per line")
 
-# The probe's names -> ELF symbols (default splat names). func_80011C90 is `main`: the first game function, the one that runs the
+# The probe's names -> ELF symbols (splat names or symbols-file names). Game_run_frame_loop is `main`: the first game function, the one that runs the
 # main loop (smoke.SMOKE_RANGES calls it Main_loop); the ELF has no symbol named main.
 PROBE_SYMBOLS = {
     "Game_stage": "Game_stage",
-    "Main_entry": "func_80011C90",
+    "Main_entry": "Game_run_frame_loop",
     "Cd_request_finish": "Cd_request_finish",
 }
 

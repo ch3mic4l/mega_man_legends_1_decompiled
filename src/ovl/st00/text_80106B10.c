@@ -1183,7 +1183,7 @@ void Stg_walk_in_arena(StgRec *rec) {
     }
 }
 
-s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
+s32 Bearing_in_windows_vec(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011C14C[3];
 
 /* Entry 2 of the two-child actor's f09 table: with animation 2 it runs forward (0x200 a frame) on the ground until its
@@ -1235,7 +1235,7 @@ void Stg_charge_forward(StgRec *obj) {
             t->f6 = t->cnt;
             return;
         }
-        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
             obj->f09 = 3;
             obj->f0D = 1;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -1643,7 +1643,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
         actor->f20 = (u32)(*(u16 *)&actor->pos.y = actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
         if (func_8004B414((u8 *)actor) & 0x1000) {
             actor->f00 &= 0xFD;
-            i = func_80031E60((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400);
+            i = Bearing_in_windows_vec((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400);
             linked = PS1_P(StgRec, seq->f34);
             if (!(linked->f0E & 1)) { /* linked->f0E is read four times, not cached: a local changes 6 lines, 1208 -> 1196 B */
                 linked->f09 = ((linked->f0E & 0x10) || i != 0) ? 2 : 1;

@@ -142,7 +142,7 @@ void Scene_spawn_list_entry(u32 *list, s32 index) {
  * runs when flag 0x34 starts the transition to mode 0x42.
  * Walk Scene_spawned_actor_mask from slot 0 and clear each bit after dispatch.
  * Class 0x20 kind 0x10 goes directly to the pool release helper. */
-void func_8001E068(void) {
+void Scene_release_spawned_actors(void) {
     s32 slot_index = 0;
 
     if (Scene_spawned_actor_mask != 0) {
@@ -181,9 +181,9 @@ void func_8001E068(void) {
     }
 }
 
-/* Releases one tracked actor using the class dispatch from func_8001E068.
+/* Releases one tracked actor using the class dispatch from Scene_release_spawned_actors.
  * If the narrowed slot index is marked in Scene_spawned_actor_mask, clear its bit after dispatch. */
-void func_8001E20C(s32 slot_index) {
+void Scene_release_spawned_actor(s32 slot_index) {
     s8 slot = slot_index; /* the asm narrows the argument to a byte (sll/sra 24) */
     if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
         ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
@@ -431,7 +431,7 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
     return catan(scaled_dz / dx) + Math_heading_quadrant_bases[quadrant];
 }
 
-/* Equivalence test: src/pc/functest/func_8001E968.c (kept). */
+/* Equivalence test: src/pc/functest/Scene_alloc_actor_for_slot.c (kept). */
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
@@ -441,7 +441,7 @@ u8 *Pool_take_classE0_object(void);
  * live flags, kind byte (b) and class-specific fields from the spawn data (d),
  * then publishes and returns the actor in the requested scene slot (a). */
 /* FAKEMATCH(F1, D12, edited body): case 0x20 calls func_80031418 in two identical arms of an `if (d)` (F2), and the class 0x20/0x40/0x60 fill sits in a one-statement do { } while (0) (refused 2026-11-02 / 11-03; F1 and F2 classes 2026-11-18) */
-u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
+u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act = 0;
     u8 *p;
 
@@ -498,7 +498,7 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     return act;
 }
 
-u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
+u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d);
 
 /* Spawns an actor from the record's slot, kind, class and extra data.
  * For classes 0x20, 0x40, 0x60 and 0xE0 also fills actor bytes +3/+4 and word +0xC.
@@ -508,7 +508,7 @@ u8 *func_8001EAE8(u8 *spawn_record) {
     s32 actor_class;
 
     /* PS1-layout */
-    actor = func_8001E968(spawn_record[0], spawn_record[1], spawn_record[3], spawn_record + 0xC); /* PS1-layout */
+    actor = Scene_alloc_actor_for_slot(spawn_record[0], spawn_record[1], spawn_record[3], spawn_record + 0xC); /* PS1-layout */
     if (actor == 0) {
         return 0;
     }
@@ -731,7 +731,7 @@ extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the
  * script word that reads -1 when stopped. Copies bytes +0 and +1 of the
  * record into the selectors read by stage triggers. Flutter calls this
  * after releasing the previous scene's actors. */
-void func_8001F20C(u8 *first_record, u8 *stop_word) {
+void Scene_start_script(u8 *first_record, u8 *stop_word) {
     D_800BC7F0[0] = PS1_A(stop_word);
     Scene_script_record_address = PS1_A(first_record);
     /* PS1-layout: the bytes +0x00 and +0x01 of the first record */

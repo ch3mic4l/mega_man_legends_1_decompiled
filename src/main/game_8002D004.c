@@ -822,37 +822,37 @@ void Pool_reset_actor_pools(s32 with_players) {
     u32 i;
     if (with_players != 0) {
         PL_WORK *players = (PL_WORK *)D_800B51B0;
-        func_800177CC(D_800B51B0, D_800B51B0 + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
+        Memory_range_zero(D_800B51B0, D_800B51B0 + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
         for (i = 0; i < 0x2; i++) {
             /* Byte +1 is the player slot index, within PL_WORK.pad01. */
             players[i].pad01[0] = i;
         }
     }
-    func_800177CC(D_800BFB20, D_800BFB20 + 0x10BC);
+    Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
     D_800989F0[0] = 0;
     D_80098A60 = 0;
     for (i = 0; i < 0x10; i++) {
         ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
     }
-    func_800177CC(D_8009F108, D_8009F108 + 0x3BFC);
+    Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
     D_800987E8[0] = 0;
     D_8009880C = 0;
     for (i = 0; i < 0x10; i++) {
         ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
     }
-    func_800177CC(D_800C3580, D_800C3580 + 0x168C);
+    Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
     D_80098B20[0] = 0;
     D_80098B64 = 0;
     for (i = 0; i < 0x4; i++) {
         ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
     }
-    func_800177CC(D_8009CF88, D_8009CF88 + 0x217C);
+    Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
     D_800987CC[0] = 0;
     D_80098808 = 0;
     for (i = 0; i < 0x20; i++) {
         ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
     }
-    func_800177CC(D_800A3B40, D_800A3B40 + 0x11FC);
+    Memory_range_zero(D_800A3B40, D_800A3B40 + 0x11FC);
     D_80098838[0] = 0;
     D_8009883C = 0;
     D_800988C8[0] = 0;
@@ -860,20 +860,20 @@ void Pool_reset_actor_pools(s32 with_players) {
     for (i = 0; i < 0x40; i++) {
         ((PoolSlot48 *)D_800A3B40)[i].slot = 0x80 | i;
     }
-    func_800177CC(D_800A2D08, D_800A2D08 + 0x23C);
+    Memory_range_zero(D_800A2D08, D_800A2D08 + 0x23C);
     D_800987EC[0] = 0;
     D_80098818 = 0;
     for (i = 0; i < 0x10; i++) {
         ((PoolSlot24 *)D_800A2D08)[i].slot = 0xC0 | i;
     }
-    func_800177CC(D_800BF118, D_800BF118 + 0x9FC);
+    Memory_range_zero(D_800BF118, D_800BF118 + 0x9FC);
     D_800989CC[0] = 0;
     D_80098A4C = 0;
     for (i = 0; i < 0x20; i++) {
         ((PoolSlot50 *)D_800BF118)[i].slot = 0xE0 | i;
     }
-    func_800177CC(D_800BBA90, D_800BBA90 + 0x264);
-    func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
+    Memory_range_zero(D_800BBA90, D_800BBA90 + 0x264);
+    Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
 }
 
 #else
@@ -2096,7 +2096,7 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, copied at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+/* The part of the record Model_init_joint_record fills (`dst`): a position (x, y, z halfwords at +0x14, copied at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
  * +0x88 record, a colour word and the owner pointer. */
 typedef struct {
     u8 pad0[0xB];
@@ -2116,7 +2116,7 @@ typedef struct {
 PS1_LAYOUT(Dst31324, 0xBC);
 typedef struct { s16 x, y, z, pad; } Pos8;
 typedef struct { Row16x4 a, b; } Row32;
-/* The part of the owner record func_80031324 reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
+/* The part of the owner record Model_init_joint_record reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
 typedef struct {
     u8 pad0[0x88];
     u32 p88; /* a PS1 address */
@@ -2129,7 +2129,7 @@ PS1_LAYOUT(Obj31324, 0x1C0);
  * Copies the joint matrix and position, including a 16.16 position copy.
  * Points at model row joint + 1 and takes the owner's joint byte, leaving -1.
  * The consumer of the destination record is unknown. */
-void func_80031324(Obj31324 *owner, Dst31324 *destination, s16 joint) {
+void Model_init_joint_record(Obj31324 *owner, Dst31324 *destination, s16 joint) {
     destination->a = ((Row32 *)((u8 *)owner + joint * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
     destination->b = ((Row32 *)((u8 *)owner + joint * 32 + 0x240))->b;
     destination->f88 = *(u32 *)(PS1_P(u8, owner->p88) + 0x70) + (joint + 1) * 20;

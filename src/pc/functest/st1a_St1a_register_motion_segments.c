@@ -8,8 +8,8 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80121418(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80121418), StgFn), "handler signature");
+void st1a__St1a_register_motion_segments(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__St1a_register_motion_segments), StgFn), "handler signature");
 #define REC 0x1e0000u
 #define SIZE 0x600u
 static u8 initial[SIZE],expected[SIZE],alternative[SIZE];
@@ -60,7 +60,7 @@ static void model(unsigned mutant) {
     speed=(s8)image[15];
     if((image[15]&7) && index<8) submit(step,index,(u8)(index*8+speed%8),(u8)(index*8),mutant);
 }
-void functest_st1a_func_80121418(void) {
+void functest_st1a_St1a_register_motion_segments(void) {
     static const u32 fixes[]={0,0x7fffffffu,(u32)INT32_MIN,0xffffffffu,0xffff0000u,0x7fff8000u,(u32)INT32_MIN+0x8000u,0x5555aaaau};
     static const u16 velocities[]={0,1,0x7fff,0x8000,0xffff,0x100,0xff00,0x5555};
     u8 saved[SIZE]; unsigned axis,i,killed=0;
@@ -74,7 +74,7 @@ void functest_st1a_func_80121418(void) {
         }
         memset(&wanted,0,sizeof wanted); image=expected; memcpy(image,initial,SIZE); logp=&wanted; model(0);
         memset(&actual,0,sizeof actual); image=ps1ram+REC; memcpy(image,initial,SIZE); logp=&actual;
-        ft_hook_near_pair=hook; st1a__func_80121418((StgRec *)(ps1ram+REC)); ft_hook_near_pair=NULL;
+        ft_hook_near_pair=hook; st1a__St1a_register_motion_segments((StgRec *)(ps1ram+REC)); ft_hook_near_pair=NULL;
         FT_CHECK(memcmp(expected,ps1ram+REC,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
         memset(&actual,0,sizeof actual); image=alternative; memcpy(image,initial,SIZE); logp=&actual; model(1);
         if(memcmp(&wanted,&actual,sizeof wanted)) killed++;

@@ -67,10 +67,10 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 | `func_800627D8`, `Island_map_marker_draw` | 1 + 1 | `D_80098934` + `0x78` | small OT entry 2 |
 
 (Small-OT entry *i* is at display state + `0x70` + 4*i*.) Measured: the library `AddPrim` was met only in the MENU and STAGE phases
-(48 + 10 and 170 calls), none in LIVE: the stage code links with open-coded math. **`ClearOTagR`, all 7 sites:** `func_80011C90`
+(48 + 10 and 170 calls), none in LIVE: the stage code links with open-coded math. **`ClearOTagR`, all 7 sites:** `Game_run_frame_loop`
 (the frame loop) clears the small OT (`D_80098934` + `0x70`, n = 8), the big OT (`0x800A4D40` + (scratch byte << 14), n = 4096) and both
 512-entry tables (`0x8009BF88` and `0x8009AE48` + (scratch byte << 11), n = 512); `Debug_draw_crash_screen` (the alternate loop) the small and
-big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTag`:** `func_80011C90` and `Debug_draw_crash_screen`, both
+big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTag`:** `Game_run_frame_loop` and `Debug_draw_crash_screen`, both
 `D_80098934` + `0x8C`. Alternate loop `Debug_draw_crash_screen` has no direct `jal` caller and was never entered in the measured run.
 
 **The 44 overlays never call the library**: they link primitives into the display state's small OT by open-coded link math (mask
@@ -81,22 +81,22 @@ Library functions are linked objects, not game code; every game function named h
 
 | OT | Base | Entries | Order | Buffering | Cleared by | Drawn / linked by | Tag |
 |---|---|---|---|---|---|---|---|
-| **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `func_80011C90` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
-| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`Title_update_scene_frame`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
-| **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `Player_draw_prepare`, filled by `Mesh_draw_gouraud_tris`/`Mesh_draw_gouraud_quads` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
+| **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `Game_run_frame_loop` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
+| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `Game_run_frame_loop` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`Title_update_scene_frame`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
+| **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `Game_run_frame_loop` | spliced into the big OT by `Player_draw_prepare`, filled by `Mesh_draw_gouraud_tris`/`Mesh_draw_gouraud_quads` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
 | Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
 
 **Consumer flow of the 512-entry OTs ([S]).** `Actor_draw_all` (a per-frame routine that also reads `VSync` around five other
 routines, apparently a timing harness) does nothing if `D_80098824` (a four-byte word of main's data) is non-zero. Otherwise, for two work records (`Player_work`,
 `0x800B51B0`, and the record at `0x800B57A4`, `0x5F4` bytes after it), when `(byte +0) & (byte +6) & 2` it calls
 `Player_draw_prepare(record, table)` with table = `0x8009BF88` (record 1) or `0x8009AE48` (record 2) + (scratch byte << 11), and if that
-returns non-zero `func_8002786C(record, table)`.
+returns non-zero `Player_draw_mesh_parts(record, table)`.
 
 - `Player_draw_prepare` runs the record's position through the GTE with the scratchpad matrix (`0x1F800008`), derives a depth, and returns 0
   if it is beyond the limit in scratch `0x1F800006`. Otherwise it stores the depth base in the gp-relative word at gp + `0xCEC`
   (`3308(gp)`) and **splices the table into the big OT**: for a run of entries it re-points big-OT entry (`0x800A4D40` + (scratch byte
   << 14) + 4k) at the table's entry and gives the table entry the big-OT entry's old link (open-coded `0x00FFFFFF`/`0xFF000000` math).
-- `func_8002786C(record, table)` walks the record's model lists and, per list, calls `Mesh_draw_gouraud_tris` (tag length 7; a count byte at
+- `Player_draw_mesh_parts(record, table)` walks the record's model lists and, per list, calls `Mesh_draw_gouraud_tris` (tag length 7; a count byte at
   +0 and the block pointer at +4 of the list entry) and `Mesh_draw_gouraud_quads` (tag length 9; count at +1, pointer at +8) with `a1 = table`.
   Each polygon is one record of the block: `0x44` bytes (two `0x20`-byte primitive slots, one per double-buffer index, and a 4-byte
   vertex-index word) or `0x54` bytes (two `0x28` slots and the word). The function builds the primitive in the slot of the current
@@ -204,7 +204,7 @@ neither reading is decided.
 **Corrections.** `0x801F2000` is a *chunk load address* (SUPPORT's EBD, `SUB_KEY`/`SUB_WPN`'s MSG), passed as a data pointer
 (`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `Table_lookup_entry` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
-`0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `Memory_clear_mask_bits` clears bits in `0x8015BD00`), not OT or primitive
+`0x8015C000` (`Memory_range_zero` zero-fills `0x8015BC00`..`0x8015BFFC`; `Memory_clear_mask_bits` clears bits in `0x8015BD00`), not OT or primitive
 buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `Thread_open_slot` and
 `Thread_yield_with_value` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
 `0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
@@ -252,7 +252,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
   `Moji_run_windows`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `Hud_draw_sprite_coloured`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `Start_bar_draw`, `Start_buster_bar_draw`, `Start_status_strip_draw`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
-  `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `func_8002786C` and `Actor_draw_all` call
+  `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `Player_draw_mesh_parts` and `Actor_draw_all` call
   them (flow above).
 - **Main, static packets:** `func_80019210`, `Load_screen_step_grey_overlay` (consumers of `D_80098160`; `Load_screen_step_grey_overlay` also of `D_80098178`; with
   `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).

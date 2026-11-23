@@ -510,7 +510,7 @@ def test_a_missing_input_is_a_setup_error(world, capsys, missing):
 
 def test_a_symbol_missing_from_the_elf_is_a_setup_error(world, capsys, monkeypatch):
     monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [("Game_stage", 0x80070000, 4, "data"), ("Frame_vsync_count", 0x80070010, 4, "data"),
-                                                    ("func_80011C90", 0x80011C90, 0x274, "func"), ("_gp", 0x80097864, 0, "data")])
+                                                    ("Game_run_frame_loop", 0x80011C90, 0x274, "func"), ("_gp", 0x80097864, 0, "data")])
     rc, o, err = run_main(world, capsys, Fake())
     assert rc == 2 and "Cd_request_finish" in err
 

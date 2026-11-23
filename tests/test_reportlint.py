@@ -735,3 +735,39 @@ def test_harden2_row4_the_c1_message_names_the_line_to_write(tree):
     brief = "# m7-x r1\nChecks: `.venv/bin/python tools/routelint.py --range BASE HEAD`.\n"
     found = [x for r, _, x in rp.lint_text(report(tree, head, checks="- make check: OK\n").read_text(), brief, tree) if r == "C1"]
     assert len(found) == 1 and "write `- routelint: <its result>`" in found[0], found
+
+
+# --- m7-harden3: carried row 1 (2026-11-22 21:40, m7-harden2 review) ----------------------------------------------------------
+@pytest.mark.parametrize("field", ["Review range: HEAD", "Review range: `HEAD`", "Review range:", "**Review range:** none"])
+def test_harden3_row1_1_an_earlier_prose_range_hides_no_invalid_field(ntree, field):
+    """Carried row 1 #1 (m7-harden2 review P2 #1): `Earlier review range TIP..TIP was empty.` before `Review range: HEAD` gave zero
+    findings: the declaration scan stopped at the prose, and the invalid field fell back to the prose range. The field, wherever it
+    stands, is the declaration; prose is read only when there is no field."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    prose = f"Earlier review range {head}..{head} was empty.\n"
+    p = report(ntree, head, checks=f"- make check: OK\n\n{prose}{field}\n- start of review range: `{base}`\n")
+    found = [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"]
+    assert any("review range field holds" in x for x in found), found
+    assert not any(f"{head}..{head}" in x for x in found), found      # the prose range is never the one M1 checks
+
+
+def test_harden3_row1_1_prose_still_declares_when_there_is_no_field(ntree):
+    """Carried row 1 #1: with no `Review range:` field, the first prose declaration is still read (an invalid one is a finding)."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    p = report(ntree, head, checks=f"- make check: OK\n\nThe review range `..{head}` is this one.\n")
+    found = [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"]
+    assert any("is not `BASE..TIP` with two revisions" in x for x in found), found
+
+
+@pytest.mark.parametrize("line", ["- reportlint:", "- reportlint:   ", "- `reportlint`:", "- reportlint: \t", "- reportlint: ."])
+def test_harden3_row1_4_an_empty_script_label_is_no_result(tree, line):
+    """Carried row 1 #4 (m7-harden2 review P3): a bare `- reportlint:` (or whitespace or punctuation after it) satisfied C1. The
+    label needs a result, or a reason the script was skipped, after it."""
+    head = git(tree, "rev-parse", "HEAD")
+    p = report(tree, head, checks=f"- make check: OK\n{line}\n")
+    found = [x for r, _, x in rp.lint_text(p.read_text(), RL_BRIEF, tree) if r == "C1"]
+    assert len(found) == 1 and "reportlint" in found[0], found
+    ok = report(tree, head, checks="- make check: OK\n- reportlint: not run (tool missing in this tree)\n")
+    assert [x for r, _, x in rp.lint_text(ok.read_text(), RL_BRIEF, tree) if r == "C1"] == []

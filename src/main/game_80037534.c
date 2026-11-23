@@ -553,7 +553,7 @@ void Camera_scene_reset(void) {
     s32 z = D_800B51C8[0];
     s32 i;
 
-    func_800177CC(b, b + 0xE0);
+    Memory_range_zero(b, b + 0xE0);
     b[0] = 1;
     CAMW(0x3C) = 0x200;
     CAMW(0x24) = 0x200;
@@ -1965,7 +1965,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Stage_idx_apply_choices);
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the flag word is read through PS1_KUSEG_P (include/memmap.h), which is the plain 24-bit address on the PS1 and
  * the KSEG0 alias on the PC, so the PS1 code has no extra `or`; the IDX records are indexed by number at their literal address (IdxRecord from STAGE_IDX),
  * which gives the asm's `addu at,offset,at`. The old C (PS1_KSEG0_BASE ored in, byte offsets over the [] symbols D_8015C008/6) was 31 differing lines,
- * 320 vs 312 B (in place, a temporary edit, `tools/diff.py func_8003B140`). Native test src/pc/functest/func_8003B140.c.
+ * 320 vs 312 B (in place, a temporary edit, `tools/diff.py Stage_idx_save_choices`). Native test src/pc/functest/Stage_idx_save_choices.c.
  * The twin of Stage_idx_apply_choices's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
  * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
  * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
@@ -1976,7 +1976,7 @@ void Stage_prepare_downtown_city_hall(void);
 /* Saves the current stage group's two-bit object choices after city hall setup.
  * Commits 16 choices at a time. A zero node ends the scan before the current
  * word is saved and leaves the first node marked. */
-void func_8003B140(void) {
+void Stage_idx_save_choices(void) {
     s32 group_index, record_base, slot, record_index;
     u32 choices;
     u32 *group_choices;

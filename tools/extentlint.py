@@ -1492,7 +1492,7 @@ CALLEE_NEED = {
     "func_80031F84": {1: (8, "game_80031618: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
     "func_800341BC": {0: (8, "nearobj_table.c: copies the 8 bytes at a (NearSrc8) into the table (read of the source)"),
                       5: (8, "nearobj_table.c: reads and writes the word at f + 4 (m7-swarm13 r1b 1)")},
-    "func_8003430C": {0: (8, "nearobj_table.c: two-record variant, the 8 bytes at a"), 2: (8, "nearobj_table.c: the 8 bytes at a2"),
+    "Nearobj_append_pair": {0: (8, "nearobj_table.c: two-record variant, the 8 bytes at a"), 2: (8, "nearobj_table.c: the 8 bytes at a2"),
                       7: (8, "nearobj_table.c: reads and writes the word at f + 4 (as func_800341BC)")},
     "Offset_rotate_y": {0: (16, "game_8001F23C.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of func_8002FFC4)")},
     "func_800301A8": {1: (12, "game_8001F23C.c: reads and writes a->vx, vy, vz"), 2: (12, "game_8001F23C.c: reads b->vx, vy, vz")},

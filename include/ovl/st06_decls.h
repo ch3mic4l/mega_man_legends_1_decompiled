@@ -450,7 +450,7 @@ void func_80053AA4(s32);
 void func_8005D4D4(void);
 void func_8005D4E8(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801004B4(void);
 void Stg_area_handler_run(void);

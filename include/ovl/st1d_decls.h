@@ -357,7 +357,7 @@ void func_8010B8D0(ObjHdr *h);
 void func_8010BE74(StgRec *h);
 void Stg_gunner_defeat_bursts(StgRec *r);
 void func_8010D084(u8 *arg0);
-void func_8010D424(u8 *);
+void Stg_actor_variant_step_alt(u8 *);
 void func_8010DD38(u8 *arg0);
 void func_8010E068(StgRec *arg0);
 void func_8010E0F0(StgRec *arg0);

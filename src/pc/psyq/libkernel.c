@@ -159,7 +159,7 @@ s32 ChangeTh(u32 handle) {
  * self-close case below is also [M] on the BIOS Redux loaded (probably SCPH-7001, not recorded)]. The main thread cannot be closed. A CloseTh on a handle that is not open (already
  * closed, never opened) is an explicit HLE restriction: psx-spx has the real call return 1 there, the HLE stops loudly.
  *
- * The running thread can close itself (the game's func_80012ECC does: CloseTh on its own handle, ExitCriticalSection, ChangeTh to the
+ * The running thread can close itself (the game's Thread_exit does: CloseTh on its own handle, ExitCriticalSection, ChangeTh to the
  * main thread). Measured on the BIOS Redux loaded (probably SCPH-7001, not recorded) on that call: it returns 1, the TCB's status is free (0x1000) at once, and the PCB's current
  * pointer stays on the closed TCB until the ChangeTh. Here the slot is free at once the same way, while the coroutine runs on (its
  * stack cannot be freed under it): pc_coro_destroy marks it and the coroutine switched to by the next ChangeTh frees it. `current`
