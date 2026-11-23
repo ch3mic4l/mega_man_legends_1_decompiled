@@ -403,7 +403,7 @@ void St06_start_scene_actor_mode_D(StgHdlRec *h) {
 
 /* Timed script on f10 (+0x10): at 0x00, 0x168, 0x190 and 0x1E0 sets f09 of the record at f28 (+0x28) to 0xE, 0xF, 0x10
  * and 0x11 and clears its state and f0D. */
-void func_80103E20(StgHdlRec *h) {
+void St06_step_scene_actor_modes_E_to_11(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     s32 mode;
     StgRec *obj;
@@ -1134,7 +1134,7 @@ void St06_step_message_41_cue(StgRec *r) {
 
 /* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x42); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105730(StgRec *r) {
+void St06_cue_actor_text_wait_window(StgRec *r) {
     if (r->f10 == 0x10) {
         PS1_P(StgInitA, r->f28)->fE = 8; /* formlint: reread `r->f28` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
         PS1_P(StgInitA, r->f28)->fD = 1;
@@ -1147,7 +1147,7 @@ void func_80105730(StgRec *r) {
 
 /* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x43); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_801057B8(StgRec *r) {
+void St06_cue_message_43_then_advance_script(StgRec *r) {
     if (r->f10 == 0x10) {
         PS1_P(StgInitA, r->f2C)->fE = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
         PS1_P(StgInitA, r->f2C)->fD = 1;

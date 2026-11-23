@@ -24,7 +24,7 @@
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
- * 4, func_8002EE90(0x56, 0xA), func_80107E8C(r) and func_80039820() again. Case 5: when
+ * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
 void func_80107B94(StgRec *r) {
     PL_WORK *pl;
@@ -84,7 +84,7 @@ void func_80107B94(StgRec *r) {
             r->f04 += 1;
             func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + r->f06 * 4))); /* PS1-layout: the address table f24.. of the record, indexed by f06 */
             func_8002EE90(0x56, 0xA);
-            func_80107E8C(r);
+            St06_apply_scene_palette_fade_steps(r);
             func_80039820();
         }
         return;
@@ -128,7 +128,7 @@ void func_80107E08(StgRec *r) {
 
 /* For each of the masks 1, 2 and 4 set in the byte f05, calls func_8001E3F0 with D_8012462C,
  * D_8012462E and D_80124630 respectively. */
-void func_80107E8C(StgRec *r) {
+void St06_apply_scene_palette_fade_steps(StgRec *r) {
     if (r->f05 & 1) {
         func_8001E3F0(D_8012462C);
     }

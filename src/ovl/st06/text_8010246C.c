@@ -274,7 +274,7 @@ void St06_step_load_variant_scene_script(StgRec *r) {
 
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
  * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
-void func_80102C5C(StgRec *r) {
+void St06_step_skippable_cutscene(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }
