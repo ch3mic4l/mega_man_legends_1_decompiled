@@ -320,7 +320,7 @@ void func_801006C0(ObjHdr *h) {
     StgFn *fn;
 
     if (r->f0C == 0) {
-        fn = PS1_FN(StgFn, D_80102178[r->f08]);
+        fn = PS1_FN(StgFn, D_80102178[r->f08]); /* kept as written (formlint: reread `r->f08` x2 cached in a new local of the field's own type gives 12 differing lines, size 108 -> 84 B) */
     } else {
         fn = PS1_FN(StgFn, D_80102184[r->f08]);
     }
