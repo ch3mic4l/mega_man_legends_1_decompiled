@@ -2894,7 +2894,7 @@ FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, 
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_3690, st0d__func_80103690, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_36B8, st0d__func_801036B8, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST09_7E54, st09__func_80107E54, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST09_7E54, st09__St09_three_mode_actor_run, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0F_NEARSTEP, st0f__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0D_288C, st0d__func_8010288C, (u8 *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_390C, st0d__Stg_step_scene_animation, (StgRec *a, s32 b, StgInitA *c), (a, b, c), a, b, c)

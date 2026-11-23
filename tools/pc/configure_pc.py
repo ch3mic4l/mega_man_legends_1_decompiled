@@ -465,7 +465,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_ground_check_flags",
                                   "func_8010DAFC",
                                   "Stg_enemy_hit_step",
-                                  "func_80107E54",
+                                  "St09_three_mode_actor_run",
                                   "Stg_integrate_clamped_velocity",
                                   "Stg_throwable_hit_bounce",
                                   "func_8011396C", "Stg_take_hit_mark_children"]),

@@ -168,3 +168,4 @@ Stg_ground_obj_mode2_after_shot = 0x8010ED68; // type:func
 Stg_two_child_actor_update = 0x8010FBB8; // type:func
 Stg_step_husband_scene_approach = 0x80108430; // type:func
 St09_chase_player_then_spawn_fx = 0x80106550; // type:func
+St09_three_mode_actor_run = 0x80107E54; // type:func

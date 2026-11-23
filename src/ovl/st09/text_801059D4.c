@@ -1119,7 +1119,7 @@ void func_80107CDC(ObjHdr *h) {
     STG_SET_HALF_PAIR(arg0->f35C, arg0->f35E, 0, 0);
 }
 
-void func_80107E54(StgRec *);
+void St09_three_mode_actor_run(StgRec *);
 extern u8 D_8011DF4C[];
 extern u8 D_8011DF58[];
 
@@ -1159,14 +1159,14 @@ void St09_init_group_actor(StgRec *actor) {
     actor->f09 = 0;
     ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
     func_800322A8((u8 *)actor, 0x14, 0);
-    func_80107E54(actor);
+    St09_three_mode_actor_run(actor);
 }
 
 extern u32 D_8011DF40[];
 void func_8001DA8C(u32 n);
 
 /* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls D_8011DF40[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
-void func_80107E54(StgRec *r) {
+void St09_three_mode_actor_run(StgRec *r) {
     Stg09Tail *s;
 
     r->fAD = r->fAC;
