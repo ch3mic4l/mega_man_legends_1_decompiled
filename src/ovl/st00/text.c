@@ -302,7 +302,7 @@ void St00_step_title_cue_01_reset_actors(TitleCtl *c) {
 }
 
 /* Title controller: at its counter f10 == 0x1E the object takes f09 = 2, state 0. */
-void func_8010086C(TitleCtl *c) {
+void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c) {
     if (c->f10 == 0x1E) {
         PS1_P(StgRec, c->obj)->f09 = 2; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
         PS1_P(StgRec, c->obj)->state = 0;
@@ -403,7 +403,7 @@ void St00_step_title_cue_08_lower_actor(TitleCtl *c) {
 }
 
 /* Title controller: at its counter f10 == 0x3C the record at f2C takes f09 = 2, state 0. */
-void func_80100A70(TitleCtl *c) {
+void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->f2C);
 
     if (c->f10 == 0x3C) {
@@ -555,7 +555,7 @@ void func_80100E9C(TitleCtl *c) {
 }
 
 /* Title controller: at its counter f10 == 0 the object takes f09 = 0xB, state 0. */
-void func_80100ECC(TitleCtl *c) {
+void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 0xB; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
         PS1_P(StgRec, c->obj)->state = 0;

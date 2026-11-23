@@ -140,7 +140,7 @@ void St00_start_transition_from_event(void);
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void St00_step_title_cue_01_reset_actors(TitleCtl *c);
-void func_8010086C(TitleCtl *c);
+void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
@@ -148,14 +148,14 @@ void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
-void func_80100A70(TitleCtl *c);
+void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void St00_cue_main_object_mode_A(TitleCtl *c);
 void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
-void func_80100ECC(TitleCtl *c);
+void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
@@ -990,7 +990,7 @@ void func_80104524(StgRec *rec) { /* a D_8011BF24 handler (called through StgFn)
 }
 
 /* Sets the halfword at offset 0xC (over f0C/f0D) to 0x1F4 and increments state. */
-void func_8010452C(StgRec *rec) {
+void St00_set_paired_effect_timer(StgRec *rec) {
     STG_SET_BYTE_PAIR(rec->f0C, rec->f0D, 0xf4, 0x1);
     rec->state++;
 }
