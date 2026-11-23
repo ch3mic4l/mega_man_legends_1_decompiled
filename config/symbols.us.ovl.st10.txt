@@ -189,3 +189,6 @@ Stg_retarget_angle_toward = 0x801084A8; // type:func
 Stg_retarget_angle_away = 0x80108464; // type:func
 Stg_homing_shot_launch_sound_141 = 0x8010A2F4; // type:func
 Stg_play_sound_144_at_pos = 0x8010A2D0; // type:func
+St10_spawn_list_005C_once = 0x80100840; // type:func
+St10_spawn_list_0084_once = 0x80100894; // type:func
+St10_spawn_list_0054_once = 0x801008E8; // type:func

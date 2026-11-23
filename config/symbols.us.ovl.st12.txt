@@ -126,3 +126,5 @@ Stg_walker_appear_at_player = 0x801061B4; // type:func
 Stg_route_actor_request_stage_change = 0x80106C1C; // type:func
 Stg_walker_check_player_behind = 0x80106628; // type:func
 Stg_step_tilt_and_vertical_speed = 0x8010500C; // type:func
+St12_spawn_list_8798_once = 0x80100468; // type:func
+St12_spawn_list_87A0_once = 0x801004BC; // type:func

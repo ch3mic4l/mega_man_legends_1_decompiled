@@ -339,7 +339,7 @@ void func_80100A6C(void) {
 }
 
 /* If f04 == 0: func_8001DF10(D_8010D938), f04++. */
-void func_80100B30(StgRec *obj) {
+void St1b_spawn_list_D938_once(StgRec *obj) {
     if (obj->f04 == 0) {
         func_8001DF10(D_8010D938);
         obj->f04++;

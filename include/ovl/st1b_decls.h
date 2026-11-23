@@ -273,7 +273,7 @@ void func_80063BC8(s32, s32, s32, s32);
 void func_801007A8(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void func_80100A6C(void);
-void func_80100B30(StgRec *arg0);
+void St1b_spawn_list_D938_once(StgRec *arg0);
 void Flutter_step_area_1_story(StgRec *arg0);
 void Flutter_setup_story_area_2(StgRec *arg0);
 void func_80100CE4(StgRec *arg0);

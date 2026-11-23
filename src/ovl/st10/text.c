@@ -191,7 +191,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
 void func_80100838(TitleCtl *h) {}
 
 /* While f04 == 0: func_8001DF10(D_8011005C), f04 += 1. */
-void func_80100840(TitleCtl *h) {
+void St10_spawn_list_005C_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         func_8001DF10(D_8011005C);
@@ -200,7 +200,7 @@ void func_80100840(TitleCtl *h) {
 }
 
 /* While f04 == 0: func_8001DF10(D_80110084), f04 += 1. */
-void func_80100894(TitleCtl *h) {
+void St10_spawn_list_0084_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         func_8001DF10(D_80110084);
@@ -209,7 +209,7 @@ void func_80100894(TitleCtl *h) {
 }
 
 /* While f04 == 0: func_8001DF10(D_80110054), f04 += 1. */
-void func_801008E8(TitleCtl *h) {
+void St10_spawn_list_0054_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         func_8001DF10(D_80110054);
