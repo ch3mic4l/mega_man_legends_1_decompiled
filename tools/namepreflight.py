@@ -48,7 +48,9 @@ commit, the row as `docs/claims.md:N at MASTER` (or at the rename's parent when 
 the verdict and its citations. Servbot is read with `servbot ls --all --json` (servbot_tasks(), which the tests fake; the
 orchestrator accepted it in place of `servbot show`): the task's latest attempt (ids `[mml-][m7-]NAME[-rN]`), its last review's
 verdict, the open fix rounds (`NAME[-]fix*`, every state but done, cancelled included; `--task` itself excepted only for this
-lane's own row and only when Servbot records it in `--lane`; m7-claimevid1fix2). The task name
+lane's own row and only when Servbot records it in `--lane`; m7-claimevid1fix2; since fix3 never: an open fix round blocks
+its parent's row even when it is `--task`, only its own claim row is exempt). `--task` is matched against Servbot ids
+exactly (fix3: no spelling fallback; an unknown id, or one two records hold, matches nothing). The task name
 is a whole token in subjects: `-` belongs to names, so `m7-foo` is not `m7-foo-bar`, `foo-2` is not `foo`, `foo` is not
 `foo50` or `foofix`; around it only `mml-`, `m7-` and `-rN`. The landing: the task's commits are the non-merge commits on master
 or a branch whose subject names it, leaving out claim announcements (`[docs] Claim ...`, `[docs] claims: ...`), reverts and the
@@ -56,18 +58,21 @@ lane's own first-parent commits in the range (commits a merge brought in stay th
 first-parent line is its own landing); all must be on master, and the landing is the earliest first-parent
 master commit holding them all; with none, the earliest first-parent master merge whose title names it. A landing or task commit
 master reverts is none. Verdicts: `own-lane` (the row's lane is `--lane`: this task's own row, the row's task and attempt
-(none = r1) exactly `--task` and Servbot's lane for it `--lane`; or clause (i), the row's attempt and every other attempt but
-`--task` done with no open fix round), `pre-log` (clause ii: no Servbot record or one created before 2026-10-23, no date in the
+(none = r1) exactly `--task` and Servbot's lane for it `--lane`; or clause (i), the row's own attempt (one record, never a
+later or the latest attempt) and every other attempt but `--task` done with no open fix round), `pre-log` (clause ii: no
+Servbot record or one with a valid creation time before 2026-10-23 (a missing, empty, zero or malformed time is unknown and
+never pre-log, fix3), no date in the
 row on or after 2026-10-23, positive proof of age (that record, a row date, or the first master subject naming the task, before
 2026-10-23), a landing, no open fix round, and the row's state starts with done, merged or released and holds no negation,
 waiting or open word anywhere in the cell),
 `released` (base rule: done, a landing, no open fix round, and the landing is an ancestor of the rename commit),
-`late-release` (clause iii, only with `--late STEP0 --task ID`: the base rule holds now, the landing is an ancestor of TIP,
-and STEP0 is this fix round's own master merge: `--task` a Servbot task of `--lane`, STEP0 the first master merge on the
-lane's first-parent line in the range committed at or after the task's Servbot start (a later master merge never qualifies),
+`late-release` (clause iii, only with `--late STEP0 --base BASE --task ID`, `--late` without `--base` exits 2: the base rule
+holds now, the landing is an ancestor of TIP, and STEP0 is this fix round's own master merge: exactly BASE (fix3), `--task` a
+Servbot task of `--lane` with a valid start time, STEP0 the first master merge on the lane's whole first-parent line (never
+cut at the range) committed at or after the task's Servbot start (a later master merge never qualifies),
 its second parent a first-parent master commit holding the landing, its first parent holding the rename and not
 the landing, its re-merge clean in every path the claim covers) and `LIVE` (any other row, an own-lane row whose clause (i) does
-not hold included: counted, exit 1). A preflight sha is never cited. Last line `namepreflight: OK evidence (...)` or
+not hold included: counted, exit 1; missing or ambiguous input always gives LIVE). A preflight sha is never cited. Last line `namepreflight: OK evidence (...)` or
 `namepreflight: LIVE N claim row(s) ...`; a Servbot error exits 2. Tests: tests/test_namepreflight_evidence.py.
 
 Output: a Markdown table to paste into a naming report (file | rename | claim row | lane/task | disposition), then the
@@ -76,6 +81,7 @@ exit 2 on a usage or git error. Standard library only; claim rows are parsed wit
 tools/branchclash.py's helper. Tests: tests/test_namepreflight.py.
 """
 import argparse
+import math
 import datetime
 import json
 import os
@@ -480,15 +486,22 @@ def name_rx(bare):
     return re.compile(rf"(?<![\w-])(?:mml-)?(?:m7-)?{re.escape(bare)}(?:-r\d+)?(?![\w-])")
 
 
+def valid_ts(ts):
+    """A usable Servbot or git time: a positive finite number (never a bool, a string, None or 0). Anything else is unknown,
+    and an unknown time proves nothing (fix3 P2 #4)."""
+    return isinstance(ts, (int, float)) and not isinstance(ts, bool) and math.isfinite(ts) and ts > 0
+
+
 def when(ts):
-    return datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if ts else "?"
+    return datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if valid_ts(ts) else "?"
 
 
 class Evidence:
     """The stale-claim rule (docs/lane-rules.md, "Stale claims", orchestrator 2026-11-22) for one claim row."""
 
-    def __init__(self, repo, master, tasks, late, base, tip, current=None, lane=None):
+    def __init__(self, repo, master, tasks, late, base, tip, current=None, lane=None, step0_base=None):
         self.repo, self.master, self.late, self.base, self.tip = repo, master, late, base, tip
+        self.step0_base = step0_base  # `--base`: the fix round's BASE, its Step 0 master merge (clause iii, fix3 P2 #1)
         self.lane = lane  # `--lane` (default the current branch): the lane a current-task exemption must belong to
         self.tasks = [t for t in tasks if isinstance(t, dict) and isinstance(t.get("id"), str)]
         self.reviews = {}
@@ -589,11 +602,12 @@ class Evidence:
         return re.compile(rf"^(?:mml-)?(?:m7-)?{mid}(?:-r(\d+))?$")
 
     def current_task(self):
+        """`--task`'s Servbot record: the one task whose id is exactly `--task` (fix3 P2 #2: no spelling fallback, no
+        attempt stripped). An id unknown to Servbot, or one held by two records, is None."""
         if not self.current:
             return None
         hits = [t for t in self.tasks if not t.get("of") and t["id"] == self.current]
-        hits = hits or [t for t in self.tasks if not t.get("of") and bare_id(t["id"]) == bare_id(self.current)]
-        return max(hits, key=lambda t: t.get("created") or 0) if hits else None
+        return hits[0] if len(hits) == 1 else None
 
     def attempts(self, bare, numbered=False):
         """The task's attempts, oldest first (an id without `-rN` is attempt 1); with NUMBERED, (attempt, task) pairs."""
@@ -620,14 +634,12 @@ class Evidence:
         m = self.task_rx(bare).match(cur["id"])
         return m is not None and int(m.group(1) or 1) == (att or 1)
 
-    def open_fixes(self, bare, own=False):
-        """Every fix round of NAME (`NAME[-]fix*`, any spelling of the id) not `done` (P2 #5). The fix round running now
-        (`--task`) is left out only for this lane's own row and only when it is a verified task of this lane; for another
-        lane's row an open fix round blocks whatever `--task` says (fix2 P2 #3)."""
+    def open_fixes(self, bare):
+        """Every fix round of NAME (`NAME[-]fix*`, any spelling of the id) not `done` (P2 #5). An open fix round blocks
+        release of its parent's row whatever `--task` says, also when that fix round is `--task` itself (fix3 P2 #3): only
+        the fix round's own claim row is exempt, through is_current()."""
         rx = self.task_rx(bare, fix=True)
-        cur = self.current_same_lane() if own else None
-        return [t for t in self.tasks if not t.get("of") and rx.match(t["id"]) and t.get("state") != DONE_TASK
-                and not (cur is not None and t is cur)]
+        return [t for t in self.tasks if not t.get("of") and rx.match(t["id"]) and t.get("state") != DONE_TASK]
 
     def first_subject(self, bare):
         """The earliest commit on master (by committer time) whose subject names NAME, announcements included: dated
@@ -646,25 +658,32 @@ class Evidence:
         late = [d for d in dates if d >= QUEUE_LOG_DAY]
         if late:
             return False, f"the row is dated {late[0]}, on or after the queue log start {QUEUE_LOG_DAY}"
-        if t is not None and (t.get("created") or 0) < QUEUE_LOG_START:
+        if t is not None and valid_ts(t.get("created")) and t["created"] < QUEUE_LOG_START:
             return True, f"servbot created `{t['id']}` {when(t.get('created'))}, before {QUEUE_LOG_DAY}"
         if dates:
             return True, f"the row is dated {dates[0]}, before {QUEUE_LOG_DAY}"
         first = self.first_subject(bare)
-        if first and first[1] < QUEUE_LOG_START:
+        if first and valid_ts(first[1]) and first[1] < QUEUE_LOG_START:
             return True, (f"the first {self.master} subject naming it, {first[0][:10]} {when(first[1])[:10]}, is before"
                           f" {QUEUE_LOG_DAY}")
         return False, (f"no proof the task predates {QUEUE_LOG_DAY} (no Servbot record, no row date"
                        + (f", first {self.master} subject {first[0][:10]} on {when(first[1])[:10]})" if first else
                           f", no {self.master} subject names it)"))
 
+    def lane_line(self):
+        """The lane's whole first-parent line from TIP, oldest first: [(sha, committer time, parents)]. Never cut at the
+        rename range's BASE, so a merge at or before it still counts (fix3 P2 #1)."""
+        out = []
+        for line in git(self.repo, "log", "--first-parent", "--reverse", "--format=%H %ct %P", self.tip).splitlines():
+            sha, ct, *par = line.split()
+            out.append((sha, int(ct), par))
+        return out
+
     def step0_of(self, start):
-        """The fix round's own Step 0 merge (fix2 P2 #1): its first master merge (second parent a first-parent master
-        commit) on the lane's first-parent line in BASE..TIP committed at or after its Servbot start, else None."""
+        """The fix round's own Step 0 merge (fix2 P2 #1, fix3 P2 #1): its first master merge (second parent a first-parent
+        master commit) on the lane's whole first-parent line committed at or after its Servbot start, else None."""
         _info, _fp, fpset, *_r = self.log()
-        for c in git(self.repo, "rev-list", "--first-parent", "--reverse", f"{self.base}..{self.tip}").split():
-            par = git(self.repo, "rev-list", "--parents", "-n1", c).split()[1:]
-            ct = int(git(self.repo, "log", "-1", "--format=%ct", c).strip() or 0)
+        for c, ct, par in self.lane_line():
             if ct >= start and len(par) == 2 and par[1] in fpset:
                 return c
         return None
@@ -679,8 +698,15 @@ class Evidence:
         s = git(self.repo, "rev-parse", "--verify", "--quiet", f"{self.late}^{{commit}}", check=False).strip()
         if not s:
             return None, f"`--late {self.late}` is not a commit"
-        if s not in git(self.repo, "rev-list", "--first-parent", f"{self.base}..{self.tip}").split():
-            return None, f"{s[:10]} is not on the lane's first-parent line in the range"
+        b = git(self.repo, "rev-parse", "--verify", "--quiet", f"{self.step0_base}^{{commit}}", check=False).strip() \
+            if self.step0_base else ""
+        if not b:
+            return None, f"`--base {self.step0_base}` is not a commit: clause (iii) needs the fix round's BASE"
+        if s != b:
+            return None, (f"`--late` {s[:10]} is not `--base` {b[:10]}: the Step 0 merge is exactly the fix round's BASE,"
+                          " never a later merge")
+        if s not in {c for c, _ct, _p in self.lane_line()}:
+            return None, f"{s[:10]} is not on the lane's first-parent line"
         parents = git(self.repo, "rev-list", "--parents", "-n1", s).split()[1:]
         if len(parents) != 2 or parents[1] not in fpset:
             return None, f"{s[:10]} is not a master merge (its second parent is no first-parent {self.master} commit)"
@@ -690,7 +716,9 @@ class Evidence:
         if self.current_same_lane() is None:
             return None, f"`{cur['id']}` is not a task of lane `{self.lane}` in Servbot: its Step 0 merge is not this lane's"
         ct = int(git(self.repo, "log", "-1", "--format=%ct", s).strip() or 0)
-        start = cur.get("started") or cur.get("created") or 0
+        start = next((x for x in (cur.get("started"), cur.get("created")) if valid_ts(x)), None)
+        if start is None:
+            return None, f"`{cur['id']}` has no valid start or creation time in Servbot: its Step 0 merge is unknown"
         if ct < start:
             return None, f"{s[:10]} was committed before `{cur['id']}` started ({when(start)}): not its Step 0 merge"
         first = self.step0_of(start)
@@ -721,15 +749,14 @@ class Evidence:
             return "own-lane", [f"this task's own claim (`--task {self.current}`, lane `{self.lane}`)"]
         tries = self.attempts(bare, numbered=True)
         t = tries[-1][1] if tries else None
-        if own and self.current_same_lane() is not None and bare_id(self.current_same_lane()["id"]) == bare:
-            # a later (or earlier) attempt of the row's own task runs now: clause (i) judges the row's own attempt and
-            # every other attempt but the current one (fix2 P2 #4)
+        mine = rest = []
+        if own:
+            # clause (i) judges the row's own attempt (none = r1), whatever `--task` is, and every other attempt but the
+            # exact `--task` must be done too (fix3 P2 #2); two records of the row's attempt are ambiguous: LIVE
             cur = self.current_same_lane()
             mine = [x for n, x in tries if n == (att or 1)]
-            t = mine[-1] if mine else None
             rest = [x for n, x in tries if n != (att or 1) and x is not cur and x.get("state") != DONE_TASK]
-            if t is not None and rest:
-                t = rest[-1]
+            t = mine[-1] if mine else None
         if t:
             cites.append(f"servbot `{t['id']}`: {t.get('state')} (created {when(t.get('created'))}, finished"
                          f" {when(t.get('finished'))})")
@@ -738,7 +765,7 @@ class Evidence:
                          else "review: none")
         else:
             cites.append(f"servbot: no task `{bare}` (with or without `m7-`, any `-rN`)")
-        fixes = self.open_fixes(bare, own)
+        fixes = self.open_fixes(bare)
         cites.append("open fix rounds: " + (", ".join(f"`{f['id']}` ({f.get('state')})" for f in fixes) if fixes
                                            else "none"))
         lnd, why = self.landing(bare)
@@ -751,12 +778,21 @@ class Evidence:
             cites.append(why)
         done = t is not None and t.get("state") == DONE_TASK and not fixes
         if own:
+            if len(mine) > 1:
+                cites.append(f"clause (i) not met: {len(mine)} Servbot records for the row's attempt r{att or 1}"
+                             " (ambiguous)")
+                return "LIVE", cites
+            if rest:
+                cites.append(f"clause (i) not met: another attempt `{rest[-1]['id']}` is {rest[-1].get('state')}")
+                return "LIVE", cites
             if done:
                 cites.append("clause (i): done, no open fix round")
                 return "own-lane", cites
-            cites.append("clause (i) not met: this lane's earlier task is not done or has an open fix round")
+            cites.append("clause (i) not met: the row's attempt of this lane's task is not done (or has no Servbot"
+                         " record) or has an open fix round")
             return "LIVE", cites
-        if t is None or (t.get("created") or 0) < QUEUE_LOG_START:
+        created = t.get("created") if t is not None else None
+        if t is None or (valid_ts(created) and created < QUEUE_LOG_START):
             says = (bool(ROW_SAYS_DONE.search(state)) and not ROW_NEGATED.search(state) and is_closed(state)
                     and not ROW_OPEN_ANY.search(state))
             old, why = self.pre_log_age(bare, t, scope, state)
@@ -785,6 +821,8 @@ def run(a):
         raise Error("the range must be BASE..TIP")
     if getattr(a, "late", False) and not getattr(a, "evidence", False):
         raise Error("--late needs --evidence")
+    if getattr(a, "late", False) and not getattr(a, "base", None):
+        raise Error("--late needs --base BASE (the fix round's BASE, its Step 0 master merge)")
     base, tip = a.range.split("..", 1)
     tip = tip or "HEAD"
     for rev in (base, tip, a.master):
@@ -929,7 +967,8 @@ def run(a):
 def print_evidence(a, r, base, tip, own, reach, table):
     """The `--evidence` table: one row per (file, claim row) a rename reached, at the file's earliest rename commit.
     Returns (LIVE count, {verdict: count})."""
-    ev = Evidence(a.repo, a.master, servbot_tasks(), a.late, base, tip, current=a.task, lane=own)
+    ev = Evidence(a.repo, a.master, servbot_tasks(), a.late, base, tip, current=a.task, lane=own,
+                  step0_base=getattr(a, "base", None))
     at_master = {}
     for n, _la, _sc, _st, raw, _p in r.claims_at(a.master):
         at_master.setdefault(raw.strip(), n)
@@ -985,6 +1024,9 @@ def main(argv=None, skipped_text=None):
     ap.add_argument("--late", metavar="STEP0",
                     help="with --evidence and --task: allow clause (iii), late release, through this fix round's own Step 0 "
                          "master merge STEP0")
+    ap.add_argument("--base", metavar="BASE",
+                    help="with --late (required there): the fix round's BASE as its report names it, its Step 0 master "
+                         "merge; --late must be exactly this commit")
     ap.add_argument("--task", default=os.environ.get("SERVBOT_TASK") or None,
                     help="with --evidence: this task's Servbot id (default $SERVBOT_TASK): its own claim rows are not "
                          "counted, it is no open fix round of its parent, and clause (iii) binds STEP0 to its start")
