@@ -439,35 +439,33 @@ void func_8010E628(StgRec *rec) {
     }
 }
 
-/* Type 2 emitter of the puff effect, a continuous one: it runs only while f0F is 1 and never frees itself. When (f09 & 7) == 0 it starts a
- * type-2 particle (life 0x31..0x40, position spread back by 0..0x7F on X and Z, size 0xDC..0x11B, f0F copied); f09 advances by 0..3 a frame.
- * Same asm as st05's func_8012D11C. */
-void Stg_puff_emit_continuous(StgRec *rec) {
-    StgFx *emitter = (StgFx *)rec;
-    StgFx *child;
+/* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = func_80031618(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from obj; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = obj's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
+void func_8010E768(StgRec *r) {
+    StgFx *obj = (StgFx *)r;
+    StgFx *fx;
 
-    if (emitter->f0F == 1) {
-        if (!(emitter->f09 & 7)) {
-            child = (StgFx *)func_80031618();
-            if (child != NULL) {
-                child->kind = 3;
-                child->f2 = emitter->f2;
-                child->f3 = emitter->f3;
-                child->f0C = emitter->f0C; /* f0C copied before the f0D store: store order kept for the match */
-                child->f0D = 1;
-                child->f0E = 0x40 - (rand() & 0xF);
-                child->f0F = emitter->f0F;
-                child->f1C = emitter->f1C - (rand() & 0x7F);
-                child->f20 = emitter->f20 - (rand() & 0x7F);
-                child->f1E = emitter->f1E; /* f1E before f14/f18: store order kept for the match */
-                child->f14 = 0x3D48004E;
-                child->f18 = 0x2E404040;
-                child->f22 = 0x20;
-                child->f23 = 0;
-                child->f24 = (rand() & 0x3F) + 0xDC;
+    if (obj->f0F == 1) {
+        if (!(obj->f09 & 7)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = obj->f2;
+                fx->f3 = obj->f3;
+                fx->f0C = obj->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = 0x40 - (rand() & 0xF);
+                fx->f0F = obj->f0F;
+                fx->f1C = obj->f1C - (rand() & 0x7F);
+                fx->f20 = obj->f20 - (rand() & 0x7F);
+                fx->f1E = obj->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        emitter->f09 += rand() & 3;
+        obj->f09 += rand() & 3;
     }
 }
 
