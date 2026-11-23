@@ -385,7 +385,7 @@ void func_80108958(StgRec *r, s32 *tbl) { /* the table's type; the bytes are rea
 
 /* For i 0..5: calls func_80108BDC(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is
  * below 0x40. Then tbl[3] += 1. r is unused. */
-void func_80108B14(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;

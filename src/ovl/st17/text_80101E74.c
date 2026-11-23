@@ -41,7 +41,7 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *record_bytes = (u8 *)rec;
     u8 *group_bytes = (u8 *)tab;
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 5 lines of the listing and shrinks the function from 452 to 448 bytes */
@@ -94,7 +94,7 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
  * Advance active groups through func_801022BC; clear eight entries when a group turns off.
  * The group count is sub-record byte +3; the group purpose is unknown. */
 void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 31 lines of the listing and shrinks the function from 444 to 440 bytes */
@@ -144,7 +144,7 @@ void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes
 
 /* Advance all six sub-record groups through func_801022BC, saturating their
  * counters at 0x40, then increment table word 3. The group purpose is unknown. */
-void func_801021F4(StgRec *unused_0, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *unused_0, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;

@@ -2403,7 +2403,7 @@ void func_80108A8C(StgRec *rec, s32 *sub) {
 /* The D_8010E490 handler steps all six rows in the block supplied by the dispatcher.
  * Calls func_80108D10 for the entries enabled by each row counter, advances the
  * counters up to 0x40, and increments the word at offset 0x0C. */
-void func_80108C48(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
     u8 row; /* matching: byte-sized row, col and entry_count (widening row/col changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 col; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 entry_count;

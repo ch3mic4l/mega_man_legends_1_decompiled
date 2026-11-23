@@ -404,7 +404,7 @@ void func_8010A2D4(StgRec *rec, s32 *state_data) {
 /* For each of six table counters, calls func_8010A558 for its active
  * entries, then advances the counter up to 0x40. Increments table word 3;
  * the record argument is unused and the owning object is unknown. */
-void func_8010A490(StgRec *unused, s32 *table) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *unused, s32 *table) { /* the table's type; the bytes are read through byte views */
     u8 row_index; /* matching: byte-sized row_index, entry_index and entry_count (widening row_index/entry_index changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 entry_index; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 entry_count;
