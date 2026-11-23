@@ -113,7 +113,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F268 (1080 x5) | st09 func_8010A13C | text_8010A13C | FUNCTIONAL | 0 (device form) | devsweep2, swfix7, sweep70/98, farmhits23, stageasm42/49/52/53 | early read/address + store order | st00:func_80106B10, st1d:func_80113238 MATCHING; 11-01, 11-02 | n | IN(a): sibling C; store order/read reorder now allowed |
 | F268 (1080 x5) | st1a func_8010CBD4 | text_8010C530 | FUNCTIONAL | 0 (device form) | devsweep2, swfix7, sweep70/98, farmhits23, stageasm42-53 | early read/address + store order | st00/st1d MATCHING; 11-01, 11-02 | n | IN(a): sibling C |
 | F228 (180 x6) | st14 Stg_actor_reaction_begin | text_80108290 | FUNCTIONAL | 1 | as st09 | D7 | - | y | OUT: D7 single-use pointer |
-| F855 (192 x2) | st0b func_80114E5C | text_8010A110 | FUNCTIONAL | 1 | devsweep2, repromote1/2, farmhits25, stageasm44/55, stagesingle2 | packet[4]/[3] store order only | st0e:func_8010D7EC MATCHING; 2026-11-01 store-order ruling | y | IN(a): port st0e C; check reads-at-use, PS1-layout casts |
+| F855 (192 x2) | st0b Stg_object_step_then_fill_packet | text_8010A110 | FUNCTIONAL | 1 | devsweep2, repromote1/2, farmhits25, stageasm44/55, stagesingle2 | packet[4]/[3] store order only | st0e:Stg_object_step_then_fill_packet MATCHING; 2026-11-01 store-order ruling | y | IN(a): port st0e C; check reads-at-use, PS1-layout casts |
 | F509 (224 x3) | st0e Stg_setup_record_at_fixed_spawn | text_80109094 | FUNCTIONAL | 1 | devsweep2, repromote1/2, farmhits23/25, stageasm39/45/47/51/55, stagefam4 | store order only | 11-01 independent store order | y | IN(b): store order allowed if no read/call between stores |
 | F509 (224 x3) | st13 Stg_setup_record_at_fixed_spawn | text_80104F90 | FUNCTIONAL | 1 | devsweep2, repromote1/2, farmhits23/25, stageasm39/45/47/51/55, stagefam4 | store order only | 11-01 independent store order | n | IN(b): store order allowed if no read/call between stores |
 | F509 (224 x3) | st14 Stg_setup_record_at_fixed_spawn | text_801011D4 | FUNCTIONAL | 1 | devsweep2, repromote1/2, farmhits23/25, stageasm39/45/47/51/55, stagefam4 | store order only | 11-01 independent store order | y | IN(b): store order allowed if no read/call between stores |
@@ -330,7 +330,7 @@ The r2 dispositions supersede the F18/F354/F499 tier claims and settle F274. Oth
 
 | family | copies now MATCHING | commit | how | functest |
 |---|---|---|---|---|
-| F855 | st0b func_80114E5C | 73242a742 | st0e func_8010D7EC copy (record-order packet fill) | none existed |
+| F855 | st0b Stg_object_step_then_fill_packet | 73242a742 | st0e Stg_object_step_then_fill_packet copy (record-order packet fill) | none existed |
 | F509 | st0e Stg_setup_record_at_fixed_spawn, st13 Stg_setup_record_at_fixed_spawn, st14 Stg_setup_record_at_fixed_spawn | 9e05e465f | 11-01 store order | none existed |
 | F696 | st00 func_8010C35C | 60b8a079c | st13 func_801134E4 body | kept, PASS |
 | F465 | st09/st13/st1a `Stg_ground_obj_init` | b779ed844 | f35C stored right after f354.z, no temp (11-01); census "6 lines" was relocation-only | none existed |

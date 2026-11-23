@@ -5634,8 +5634,8 @@ typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byt
 
 /* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24), copied in the
- * record's field order (the same copy as st0e func_8010D7EC). */
-void func_80114E5C(ObjHdr *h) {
+ * record's field order (the same copy as st0e Stg_object_step_then_fill_packet). */
+void Stg_object_step_then_fill_packet(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     u32 *packet;
     u32 w;
@@ -5684,7 +5684,7 @@ void func_80114F54(u8 *b) {
  * writes the record's packet colour word at +0x18 as code 0x2E with the remaining lifetime as a grey level (eight times it in each of the three
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
- * (func_80114E5C). */
+ * (Stg_object_step_then_fill_packet). */
 void Stg_effect_fade_step(u8 *fx) {
     u32 ticks;
     u32 level;

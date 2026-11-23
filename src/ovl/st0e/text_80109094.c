@@ -2296,7 +2296,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_spawn_pass);
 /* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: out = func_8002D464() and stores into it +4 = the word at
  * rec+0x18, +8 = f1C, +0x10 = f20, +0xC = f34, +0x14 = fix2.y, +0x1C = the low 16 bits and +0x24 = the high 16
  * bits of fix2.z, +0x18 = the u16 at rec+0x24. */
-void func_8010D7EC(ObjHdr *h) {
+void Stg_object_step_then_fill_packet(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 zw;
     u8 *out;
@@ -2345,7 +2345,7 @@ void func_8010D8E4(StgRec *r) {
  * writes the record's packet colour word at +0x18 as code 0x2E with the remaining lifetime as a grey level (eight times it in each of the three
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
- * (st0b's func_80114E5C).
+ * (st0b's Stg_object_step_then_fill_packet).
  * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py).
  * State 2 of st0e's effect record table D_80110BF0: the copy of st0b's Stg_effect_fade_step. */
 void Stg_effect_fade_step(StgRec *h) {

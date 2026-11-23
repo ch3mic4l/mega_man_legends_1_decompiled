@@ -48,7 +48,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st0b `func_80113324` | 32 → 32 | FUNCTIONAL | 248 / 236 | smallasm1; sweep90,91; stageasm44,48,50 | Excluded (searched): Prior farm best 480; typed quad and shared UV improved to 32. One-based/cursor and independent texture index regressed. No fresh angle; no repeat search. |
 | st0b `func_80114A14` | 12 → 12 | FUNCTIONAL | 272 / 272 | smallasm1:32; stageasm44 | Excluded (device): Best historical permuter duplicates the colour store. Plain packing already tried; no new angle and no repeat search. |
 | st0b `func_80114DAC` | 21 → 21 | FUNCTIONAL | 144 / 144 | sweep86,92; stageasm44,48,50 | Excluded (searched): Prior ~60,000-iteration search had no zero; grouped OR improved to 21. RGB multiplication, decrement/early return and accumulated bits did not improve it. No fresh angle. |
-| st0b `func_80114E5C` | 2 → 2 | FUNCTIONAL | 192 / 192 | stageasm44 | Foreign exact family: st0e:func_8010D7EC. |
+| st0b `func_80114E5C` | 2 → 2 | FUNCTIONAL | 192 / 192 | stageasm44 | Foreign exact family: st0e:Stg_object_step_then_fill_packet. |
 | st0b `func_80115068` | 72 → 72 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010D9F8. |
 | st0b `func_80115270` | 74 → 74 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010DC00. |
 | st0b `func_80115780` | 145 → 145 | FUNCTIONAL | 408 / 620 | stageasm44 | Foreign exact family: st0d:func_8010B29C. |
