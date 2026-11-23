@@ -9121,3 +9121,27 @@ lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `fun
 to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
 what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
 round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
+
+## m7-stgsingle26 r1
+
+No renames: 147 proposal rows only (25,936 linked bytes of single-overlay functions: st1a 52 (9,492 B), st1d 23 (5,788 B),
+st17 19 (4,248 B), st14 20 (2,368 B), st19 22 (2,056 B), st13 1 (656 B), st10 2 (476 B), st16 2 (224 B), st18 2 (216 B),
+st12 2 (212 B), st15 1 (124 B), st1b 1 (76 B)), in `docs/naming.md` `### m7-stgsingle26 r1`. Ruling 21 (user 2026-11-22):
+at BASE cd24918339 all 83 C files of `src/ovl/st10`..`st1f` still have another lane's claim row by namepreflight's matcher.
+Candidates: earlier passes (stgsingle24 and before) skipped every function any `docs/naming*.md` line mentioned, so functions
+named there only in local-rename or comment rows never got a name row. This pass keys on `docs/naming.md` rows by address
+instead: 178 such functions above 16 B; 14 whose source comment already says the identity is unknown were left; the rest
+were read (body, table slot or callers, callees). Cross-overlay check: opcodes compared over every overlay ELF with
+`jal`/`lui` targets and `%lo` offsets masked (a copy differing only in constants stays a single).
+Families found (left to lane6 / lane3): st14 `func_801001E8` (the 104 B table install of st00-st15 without the
+`D_800B5320` clear), st19 `func_8010055C` (the `Stg_install_object_tables` body), st17 `func_80107AEC` (also st0b
+`func_80102DD8`/`func_80103410`, st19 `func_80113A2C`), st1b `func_8010157C` (st03 `func_80101B70`), st15 `func_80100A84`
+(st1b `func_80101C00`), st1a `func_801177CC` (st13 `func_80101BF8`), st1d `func_801094D4` (st09/st0e/st13/st14: the 5-copy
+base of the proposed `_alt` row st1d `func_8010E0F0`). Already proposed earlier, not repeated: st16 `func_80100970`,
+`func_80100328`, `func_801002D4`, st18 `func_80101C08`, `func_80101D94`. Kept: st17 `func_801069BC` (glow-packet filler;
+the effect is not proved). The 16 B-and-under stubs left by stgsingle24 are all cross-overlay copies (`D_800989FC = 0` in
+8 overlays, `f08 = 1; f09 = 0` in 3, `(v & 0xFF) == 0x11` in 3, `f08 = 1` in 2) or `return 1`: none is a single.
+Y words cite their sign in each row (negative Y is up): st14 `func_8010E8A0` (up, pos.y -= 6), `func_8010E95C` (pos.y += 5
+down, -= 1 up), st1a `func_8011F208` (above the player, pos.y -= 0x3E8), `func_8011F150`/`func_8011F1AC` (height clamps),
+st1d `func_8010F02C` (f46 = -0x300, upward launch), st17 `func_8010FAA0` (y = -0xBB8, above the origin), st19
+`func_80107560`/`func_801052E8` (above zero) and `func_8010533C` (below zero); st18 `func_801019CC` claims no direction.
