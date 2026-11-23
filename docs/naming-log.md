@@ -8947,3 +8947,17 @@ stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C
 `St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
 `801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
 has a focused functest, `st14_func_80100784`.
+
+## m7-stgsingle20fix2 r1
+
+Review m7-stgsingle20fix r1 (P2 #1, P3 #2), under ruling 21 (user 2026-11-22): every st05 file of the m7-stgsingle20 r1
+pass has other lanes' claim rows, so no rename there stays. The 28 names fix r1 kept (late-release clause (iii) fails: the
+stgsingle16 merge was already in decomp before fix r1's Step 0) go back to their address names, with declarations, callers,
+symbols, the functest double, wraps asserts and `configure_pc.py` entries, and become `proposed` rows in `docs/naming.md`
+("kept by m7-stgsingle20fix2 r1"): the families of 78ef0de347, 0dcba1af57 (+ the func_80116B70 half of abb33c3080),
+77836502a1, c1cb023622, 517a9dc955, 5d2419f1a2, cdf203aa3d and 9b4f8d0a20 (the last also reverted: same files, same rule).
+The pass's comments and local names in the st05 files go too, including the fix r1 effect-spawner comment edits and the
+comments fix r1 had kept on `func_8010BFA4`, `func_8010FF58` and `func_801100FC`; the corrected wording stays in their
+naming rows. The st05 C files, `st05obj.h`, the symbols file, the functests and `configure_pc.py` now equal master's text,
+except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac3b600ee5) and the dropped duplicate
+`func_80120348` declarations (1b82ca39fa).
