@@ -256,7 +256,7 @@ extern u32 D_8011714C[];
 void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
-void func_8010DC74(StgRec *rec);
+void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
@@ -1005,7 +1005,7 @@ extern u32 D_80117210[];
 /* State 0: state++, f44 = D_8011720A[f0D * 8] and the halfwords at +0xCA, +0xCC, +0xCE = D_80117204/06/08[f0C * 8] (a target point), then falls into state 1.
  * State 1: f56 = (f56 + func_80031BEC(pos, target, f56, D_80117210[f0C * 4])) & 0xFFF, func_8002FEA4(rec, f44, 0, 0); when the squared x/z distance from pos
  * to the target is below D_8011720C[f0C * 4], state++. States 2 and up do nothing. */
-void func_80110284(StgRec *rec) {
+void Stg_step_forest_script_waypoint(StgRec *rec) {
     s32 dx;
     s32 dz;
     s32 st = rec->state;
