@@ -83,7 +83,7 @@ void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
-s32 func_80101360(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
@@ -104,7 +104,7 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
-void func_801020C4(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
@@ -851,7 +851,7 @@ void St08_build_thrown_object_matrix(StgRec *r) {
 const u16 D_801001DE = 0x673A;
 
 /* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x78 - f0D * 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x04880000, 0x800000, 0x80), then clears the word at +0xBC. */
-void func_8010C4AC(StgRec *r) {
+void St08_add_thrown_object_near_entry(StgRec *r) {
     u8 buf[8];
 
     /* PS1-layout: +0x14, +0xBC */
@@ -917,7 +917,7 @@ void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_a
     St08_build_thrown_object_matrix(thrown);
     thrown->f03 = thrown->f0C * 4;
     func_8002F9C4((u8 *)thrown, &thrown->f03);
-    func_8010C4AC(thrown);
+    St08_add_thrown_object_near_entry(thrown);
     thrown->f08 += 1;
 }
 
@@ -993,7 +993,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         func_8004AC8C((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
     }
     St08_build_thrown_object_matrix(thrown);
-    func_8010C4AC(thrown);
+    St08_add_thrown_object_near_entry(thrown);
     func_8002C8CC((u8 *)thrown, 0x64 - thrown->f0D * 20, 0x200, 0);
 }
 
@@ -1804,7 +1804,7 @@ void Stg_award_a_run(ObjHdr *hdr) {
 extern u8 D_80114184[];
 /* Init: ORs mask 6 into f00; when f03 is 0, f44 = f3E and f3E = 0. func_8002F9C4(rec, rec + 3); the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY(f0F << 6) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114184, f48 = f4C = 0, f08++. */
 void Stg_award_a_init(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_award_b_init, func_80110C28 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_b_init, St08_init_y_turned_model_object (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -2192,7 +2192,7 @@ extern u8 D_801141B0[];
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *r) {
     s32 saved;
-    /* unused frame slot shared with the sibling functions Stg_award_a_init, func_80110C28 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_a_init, St08_init_y_turned_model_object (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     r->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */

@@ -256,7 +256,7 @@ extern u8 D_8011297C[];
 /* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of D_8011297C (flag halfword, transition byte; 0xFFFF
  * ends) and starts the transition of the first row whose scene flag is set (func_8001DDE4). With none set it starts transition 0x51
  * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
-void func_801008D8(StgRec *r) {
+void St08_step_entry_requests_or_transition_51(StgRec *r) {
     u8 *p = (u8 *)r;
     u8 *e;
     u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
@@ -287,7 +287,7 @@ u8 *Pool_take_classE0_object(void);
 void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
     u8 *entry_bytes = (u8 *)entry;
     u8 *row;
-    u16 flag_id; /* narrow, as in func_801008D8 */
+    u16 flag_id; /* narrow, as in St08_step_entry_requests_or_transition_51 */
     u8 *actor;
 
     row = D_8011297C;
@@ -625,7 +625,7 @@ extern u8 D_801131E0[];
 /* Area 5 of the flag table D_80113110, a Stg_flag_1FF_set variant: on its first step with scene flag 0x233 set it spawns
  * D_801131B8 and calls func_8001E3F0(0xB) (flag 0x234 clear) or spawns D_801131CC (0x234 set), then the two records at
  * D_801131E0 (func_8001EB98). It always sets 0x1FF and returns 0. */
-s32 func_80101360(StgRec *r) {
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x233U) != 0)) {
         if (Sce_flag_test(0x234U) == 0) {
             func_8001EB98(D_801131B8);
@@ -1053,7 +1053,7 @@ void func_8001F070(void);
 void func_80017C30(u32);
 
 /* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with func_8001EC0C() and func_8001F070(). */
-void func_801020C4(StgRec *r) {
+void St08_step_scene_script_skippable(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
         if (func_8001DE84() != 0) {

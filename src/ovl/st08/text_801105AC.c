@@ -80,7 +80,7 @@ void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
-s32 func_80101360(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
@@ -101,7 +101,7 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
-void func_801020C4(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
@@ -287,7 +287,7 @@ void func_8010BC9C(StgRec *arg0);
 void func_8010BD3C(StgRec *arg0);
 extern u32 D_801140C0[];
 void func_8010C37C(ObjHdr *h);
-void func_8010C4AC(StgRec *arg0);
+void St08_add_thrown_object_near_entry(StgRec *arg0);
 extern u32 D_801140F4[];
 typedef void StgObjFn(StgRec *, u8 *);
 void func_8010CB24(ObjHdr *h);
@@ -548,7 +548,7 @@ void func_80110BDC(ObjHdr *h) {
 
 extern u8 D_801143A8[];
 
-/* The record func_80110C28 sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words (identity scale and a
+/* The record St08_init_y_turned_model_object sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words (identity scale and a
  * Y rotation), +0x30/+0x34 the translation words, +0x10 the address of a table. */
 typedef struct {
     u8 f00;
@@ -572,7 +572,7 @@ typedef struct {
 PS1_LAYOUT(St08Rec, 0x50);
 
 /* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
-void func_80110C28(StgRec *r) {
+void St08_init_y_turned_model_object(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
     /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
