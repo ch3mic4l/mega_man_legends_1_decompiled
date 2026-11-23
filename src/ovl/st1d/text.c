@@ -433,7 +433,7 @@ void Stg_path_step_population_gate(StgRec *record) {
 }
 
 /* Calls D_80114A80[f0B](rec). */
-void func_80100FE0(StgRec *rec) {
+void Stg_dispatch_f0B_handler(StgRec *rec) {
     PS1_FN(StgFn, D_80114A80[rec->f0B])(rec);
 }
 

@@ -196,3 +196,4 @@ Stg_play_sound_144_at_pos = 0x8010A2D0; // type:func
 St10_spawn_list_005C_once = 0x80100840; // type:func
 St10_spawn_list_0084_once = 0x80100894; // type:func
 St10_spawn_list_0054_once = 0x801008E8; // type:func
+Stg_hold_marker_init = 0x8010DC1C; // type:func

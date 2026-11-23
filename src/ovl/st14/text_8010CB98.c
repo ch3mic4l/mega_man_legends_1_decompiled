@@ -102,7 +102,7 @@ void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
 void func_8010C02C(StgRec *arg0);
 void func_8010C39C(StgRec *);
-void func_8010C41C(StgRec *);
+void Stg_actor_hit_hop_land(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);
@@ -928,7 +928,7 @@ void func_8010E28C(StgRec *rec) {
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
  * Case 0xBF: func_8010E594(rec, sub, 2). Case 0xC9: func_8010E594(rec, sub, 3). Case 0xCD:
  * func_8010E594(rec, sub, 4), then the bytes at +0x14B and +0x14F = 0. Other values do nothing. */
-void func_8010E304(StgRec *r) {
+void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     StgRec *sub;
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */

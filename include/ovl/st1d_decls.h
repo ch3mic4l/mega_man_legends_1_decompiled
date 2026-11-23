@@ -307,7 +307,7 @@ void func_8010067C(StgRec *arg0);
 void func_80100684(StgRec *arg0);
 void St1d_actor_and_child_run(ObjHdr *h);
 void func_80100E38(StgRec *h);
-void func_80100FE0(StgRec *arg0);
+void Stg_dispatch_f0B_handler(StgRec *arg0);
 void Stg_link_wait_step(StgRec *rec);
 void St1d_path_start_anim_by_link_byte(StgRec *h);
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at

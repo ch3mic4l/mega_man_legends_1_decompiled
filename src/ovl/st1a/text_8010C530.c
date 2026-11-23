@@ -894,7 +894,7 @@ void Stg_ground_check_flags(StgRec *r) {
 }
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
-void func_8010DEA4(StgRec *obj) {
+void Stg_actor_try_start_chase(StgRec *obj) {
     if (*(u32 *)((u8 *)obj + 0x358) /* PS1-layout */ != 0) {
         obj->fAC = 1;
         obj->f44 = 0x20;
@@ -905,8 +905,8 @@ void func_8010DEA4(StgRec *obj) {
     }
 }
 
-/* Decrements the halfword f37C; at 0 it calls func_8010E5F8(rec), else func_8010DEA4(rec). */
-void func_8010DEDC(StgRec *obj) {
+/* Decrements the halfword f37C; at 0 it calls func_8010E5F8(rec), else Stg_actor_try_start_chase(rec). */
+void Stg_actor_idle_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f37C - 1;
@@ -915,15 +915,15 @@ void func_8010DEDC(StgRec *obj) {
         func_8010E5F8(obj);
         return;
     }
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
-void func_8010E5E0(StgRec *arg0);
+void Stg_actor_enter_idle(StgRec *arg0);
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise it
- * decrements f37E; at 0 it calls func_8010E5E0(rec) and returns; else func_8002FEA4(rec, f44,
- * f46, f48) and func_8010DEA4(rec). */
-void func_8010DF28(StgRec *obj) {
+ * decrements f37E; at 0 it calls Stg_actor_enter_idle(rec) and returns; else func_8002FEA4(rec, f44,
+ * f46, f48) and Stg_actor_try_start_chase(rec). */
+void Stg_actor_walk_step(StgRec *obj) {
     u16 countdown;
 
     if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 5) {
@@ -933,17 +933,17 @@ void func_8010DF28(StgRec *obj) {
     countdown = (u16) obj->f37E - 1;
     obj->f37E = countdown;
     if (countdown == 0) {
-        func_8010E5E0(obj);
+        Stg_actor_enter_idle(obj);
         return;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, (s32) obj->f48);
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 /* Compares f56 with the halfword at +0x384: when equal it calls func_8010E5F8(rec); otherwise
  * f56 moves by +0x10 when that halfword is >= f56, else by -0x10, then f56 &= 0xFFF and
- * func_8010DEA4(rec) is called. */
-void func_8010DFB8(StgRec *obj) {
+ * Stg_actor_try_start_chase(rec) is called. */
+void Stg_actor_turn_to_heading(StgRec *obj) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
@@ -960,14 +960,14 @@ void func_8010DFB8(StgRec *obj) {
         obj->f56 = cur - 0x10;
     }
     obj->f56 = (u16)obj->f56 & 0xFFF;
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise
  * f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x40)) & 0xFFF and func_8002FEA4(rec, f44,
  * f46, f48); then when func_80031DCC(rec + 0x1C, f56, 0x400, &player fix, D_800B5206[0], 0x800)
  * is nonzero and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
-void func_8010E01C(StgRec *obj) {
+void Stg_actor_chase_until_dash_range(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 5) {
@@ -992,7 +992,7 @@ void func_8010E100(StgRec *obj) {
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF; calls func_8001A050(0x196,
  * &pos) when fA4 is 0 or 4. Decrements f380; at 0 it sets f380 = 0x3C, f44 = 0x200, f46 = 0, f4E
  * = 0, the word at +0x378 = byte 0xA of the type record | 0x01000000, and steps the state byte. */
-void func_8010E13C(StgRec *rec) {
+void Stg_actor_dash_windup(StgRec *rec) {
     s32 play_sound;
     /* Widening the countdown gives 1 differing line (224 B either way). */
     u16 remaining;
@@ -1042,7 +1042,7 @@ STATIC_ASSERT(STG_OFF(StgHitTail, f380) == 0x38, st1a_hit_tail_f380);
  * f380 decremented reaches 0; func_8001A050(0x196, &pos) is called when fA4 is 0 or 4. With the
  * flag set: fAC = 0, f380 = 0x30, the word at +0x378 = byte 0xB of the type record | 0x01000000,
  * state byte stepped and return; otherwise func_8002FEA4(rec, f44, f46, f48). */
-void func_8010E21C(StgRec *rec) {
+void Stg_actor_dash_until_blocked(StgRec *rec) {
     s32 play_sound;
     s32 advance_state;
     /* Widening the countdown gives 1 differing line (312 B either way). */
@@ -1088,14 +1088,14 @@ void func_8010E21C(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* Decrements the halfword f380; at 0 it calls func_8010E658(rec). */
-void func_8010E354(StgRec *obj) {
+/* Decrements the halfword f380; at 0 it calls Stg_actor_start_back_off(rec). */
+void Stg_actor_dash_recover_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f380 - 1;
     obj->f380 = countdown;
     if (!(countdown & 0xFFFF)) {
-        func_8010E658((StgRec *)obj);
+        Stg_actor_start_back_off((StgRec *)obj);
     }
 }
 
@@ -1120,12 +1120,12 @@ void func_8010E390(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* Calls func_8010E470(rec) when the state byte is 0, else func_8010E4F0(rec). */
+/* Calls func_8010E470(rec) when the state byte is 0, else Stg_actor_hit_hop_land(rec). */
 void func_8010E430(StgRec *obj) {
     if (obj->state == 0) {
         func_8010E470(obj);
     } else {
-        func_8010E4F0(obj);
+        Stg_actor_hit_hop_land(obj);
     }
 }
 
@@ -1152,7 +1152,7 @@ void func_8010E470(StgRec *obj) {
 /* Calls func_8010E564(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls func_8010E624(rec). When f74 is nonzero it calls
  * func_8010E588(rec). */
-void func_8010E4F0(StgRec *obj) {
+void Stg_actor_hit_hop_land(StgRec *obj) {
     func_8010E564(obj);
     if ((s8) obj->f74 == 0) {
         if (obj->f09 == 6) {
@@ -1187,7 +1187,7 @@ void func_8010E588(StgRec *obj) {
 void func_8010E5D8(StgRec *unused) {}
 
 /* Sets f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
-void func_8010E5E0(StgRec *obj) {
+void Stg_actor_enter_idle(StgRec *obj) {
     obj->f37C = 0x100;
     obj->fAC = 0;
     obj->f09 = 0;
@@ -1217,7 +1217,7 @@ void func_8010E624(StgRec *rec) {
 }
 
 /* Sets fAC = 2, f44 = -0x80, f382 = 0xC, f46 = 0, f4E = 0, f09 = 5, state = 0. */
-void func_8010E658(StgRec *obj) {
+void Stg_actor_start_back_off(StgRec *obj) {
     obj->fAC = 2;
     obj->f44 = -0x80;
     obj->f382 = 0xC;
@@ -1425,7 +1425,7 @@ void Stg_ground_obj_mode2_run(StgRec *rec) {
 
 /* When fA7 is negative: sets fAC = 1, f350 = 0, sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E,
  * and increments f09. */
-void func_8010ECF0(StgRec *obj) {
+void Stg_ground_obj_mode2_start(StgRec *obj) {
     if (obj->fA7 < 0) {
         s32 n = obj->f09; /* read first and stored last, to match the load/store order */
         obj->fAC = 1;
@@ -1438,7 +1438,7 @@ void func_8010ECF0(StgRec *obj) {
 
 /* When fA7 is negative: takes func_80031BEC(pos, D_800B51C4, f56, 0x400) as an s16 and, when its
  * absolute value is 0x69 or more, sets fAC = 0x10; then increments f09 either way. */
-void func_8010ED2C(StgRec *rec) {
+void Stg_ground_obj_mode2_pick_turn_anim(StgRec *rec) {
     s32 turn_step;
 
     if (rec->fA7 < 0) {
@@ -1459,7 +1459,7 @@ block_5:
 /* Adds func_80031BEC(pos, D_800B51C4, f56, 0x34) to f56 (mod 0x1000). When fA4 is 5 or 0x14,
  * calls func_8001A050(0x1B6, &pos). When the s16 result has an absolute value below 0x34, sets
  * fAC = 3 and increments f09. */
-void func_8010EDBC(StgRec *rec) {
+void Stg_ground_obj_mode2_aim_at_player(StgRec *rec) {
     s32 turn_step;
     s32 signed_step;
     u32 anim_frame;
@@ -1487,7 +1487,7 @@ block_7:
  * NULL, sets its flag = 1, kind = 9, byte 3 = 3, copies f180[1] to its pos, sets its fix to pos
  * << 16, calls func_8002FFC4 with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
  * at +0x64. Then, null or not, sets f350 = 0xF, fAC = 4 and increments f09. */
-void func_8010EE8C(StgRec *rec) {
+void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     u8 *spawned;
     StgMove *m;
 

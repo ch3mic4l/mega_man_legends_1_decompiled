@@ -31,7 +31,7 @@ Naming passes: `4fa13aab`, `9ccb5c09`, `4aacb317`, `504b430c` (comments, names k
 - **`st09:func_80105870`** (356 B, stage 9, 3 seeds) and **`st09:func_801088B0`** (476 B, stage 9, 2 seeds): lane3 holds a FUNCTIONAL of each (`docs/hard-m7-stops9.md`: 9-11 / 4 differing
   lines), not on master. Left to lane3.
 - **`st1a:func_8011FFAC`** (604 B, stage 26, 2 seeds): over the 600 B limit, listed only.
-- **`st1a:func_801289F4`** (308 B, stage 9, 4 seeds): a beam-effect set-up (a 0x44-byte record with a local `StgFxBeam` view). Best C **13 differing lines (score 540)** with the stores in the order
+- **`st1a:Stg_fx_spark_init`** (308 B, stage 9, 4 seeds): a beam-effect set-up (a 0x44-byte record with a local `StgFxBeam` view). Best C **13 differing lines (score 540)** with the stores in the order
   `f30, f34, f14` and the copy `f3A, f38, f3C` (the first form was 23 lines). Left: the target loads `0x1C, 0x1E, 0x20, 0x40` into `v1, a0, a2, a1` in address order and stores `0x3A` before `0x38`;
   the colour word `(c << 16) | (c << 8) | 0x2E000000 | c` is built in a different register order (`sll,sll,lui,or,or,or`). Farm permuter 15 min x 8 cores: 131,000 iterations, best 560.
   Family: none. The body is in the lane's scratchpad only.

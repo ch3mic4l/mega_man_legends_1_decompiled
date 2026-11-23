@@ -48,7 +48,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st0b `func_80113324` | 32 → 32 | FUNCTIONAL | 248 / 236 | smallasm1; sweep90,91; stageasm44,48,50 | Excluded (searched): Prior farm best 480; typed quad and shared UV improved to 32. One-based/cursor and independent texture index regressed. No fresh angle; no repeat search. |
 | st0b `func_80114A14` | 12 → 12 | FUNCTIONAL | 272 / 272 | smallasm1:32; stageasm44 | Excluded (device): Best historical permuter duplicates the colour store. Plain packing already tried; no new angle and no repeat search. |
 | st0b `func_80114DAC` | 21 → 21 | FUNCTIONAL | 144 / 144 | sweep86,92; stageasm44,48,50 | Excluded (searched): Prior ~60,000-iteration search had no zero; grouped OR improved to 21. RGB multiplication, decrement/early return and accumulated bits did not improve it. No fresh angle. |
-| st0b `func_80114E5C` | 2 → 2 | FUNCTIONAL | 192 / 192 | stageasm44 | Foreign exact family: st0e:func_8010D7EC. |
+| st0b `func_80114E5C` | 2 → 2 | FUNCTIONAL | 192 / 192 | stageasm44 | Foreign exact family: st0e:Stg_object_step_then_fill_packet. |
 | st0b `func_80115068` | 72 → 72 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010D9F8. |
 | st0b `func_80115270` | 74 → 74 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010DC00. |
 | st0b `func_80115780` | 145 → 145 | FUNCTIONAL | 408 / 620 | stageasm44 | Foreign exact family: st0d:func_8010B29C. |
@@ -59,7 +59,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st0b `func_80117F30` | 120 → 120 | FUNCTIONAL | 1180 / 1228 | swarm31:16; sweep99:12; stageasm44 | Excluded (device): Split packet read and early single-use link pointer are recorded devices; together-read plain form regressed. No new angle. |
 | st14 `func_801012CC` | 129 → 129 | FUNCTIONAL | 1228 / 1216 | stageasm45,51 | Foreign exact family: st00:func_80111810, st09:func_801179AC, st0e:func_8010918C, st13:func_80105088. |
 | st14 `func_801023E4` | 17 → 17 | FUNCTIONAL | 820 / 820 | stageasm45,51 | Foreign exact family: st0e:func_8010A2A4, st13:func_80105F14. |
-| st14 `func_8010335C` | 1 → 1 | FUNCTIONAL | 224 / 224 | stageasm45,51 | Foreign exact family: st0e:func_8010B21C, st13:func_80106E8C. |
+| st14 `func_8010335C` | 1 → 1 | FUNCTIONAL | 224 / 224 | stageasm45,51 | Foreign exact family: st0e:Stg_init_and_set_tile_node, st13:Stg_init_and_set_tile_node. |
 | st14 `func_80103810` | 2 → 2 | FUNCTIONAL | 208 / 208 | stageasm45,51 | Foreign exact family: st0e:func_8010B6D0, st13:func_80107340. |
 | st14 `Stg_obj_init_child` | 7 → 7 | FUNCTIONAL | 308 / 308 | stageasm45,51 | Foreign exact family: st0e:Stg_obj_init_child, st13:Stg_obj_init_child. |
 | st14 `func_80103B10` | 15 → 15 | FUNCTIONAL | 628 / 628 | stageasm45,51 | Foreign exact family: st0e:func_8010B9D0, st13:func_80107640. |

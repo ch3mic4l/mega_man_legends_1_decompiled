@@ -41,3 +41,5 @@ St16_start_animation_1_then_unpack_pose = 0x801011B4; // type:func
 Stg_begin_transition_31 = 0x801002D4; // type:func
 Stg_begin_transition_32 = 0x80100328; // type:func
 Stg_request_0A = 0x80100970; // type:func
+Stg_fx6_dispatch = 0x80102C98; // type:func
+Stg_fx_parent_sprite_update = 0x801028C8; // type:func
