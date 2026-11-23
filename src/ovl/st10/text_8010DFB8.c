@@ -442,7 +442,7 @@ void Stg_puff_particle_long(StgRec *rec) {
 }
 
 /* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = func_80031618(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from obj; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = obj's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
-void func_8010E768(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *obj = (StgFx *)r;
     StgFx *fx;
 

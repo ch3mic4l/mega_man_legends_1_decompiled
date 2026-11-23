@@ -200,3 +200,4 @@ St0b_step_animation_C_script_cues = 0x8010395C; // type:func
 Stg_puff_particle_long = 0x80113E24; // type:func
 Stg_puff_particle_short = 0x80113BC4; // type:func
 Stg_puff_emit_burst = 0x8011413C; // type:func
+Stg_puff_emit_continuous = 0x80113F64; // type:func

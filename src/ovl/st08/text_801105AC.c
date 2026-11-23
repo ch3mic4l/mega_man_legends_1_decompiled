@@ -757,7 +757,7 @@ void Stg_puff_particle_long(StgRec *rec) {
 }
 
 /* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and, when it gets one, fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Whether or not it got a record, f09 += rand() & 3 (every frame f0F is 1). */
-void func_80111248(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *self = (StgFx *)r;
     StgFx *fx;
 

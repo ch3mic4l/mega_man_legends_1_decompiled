@@ -2351,7 +2351,7 @@ void Stg_puff_particle_long(StgRec *rec) {
  * fx f0D = 1, fx f0E = 0x40 - (rand() & 0xF), fx f0F = f0F, fx f1C = f1C - (rand() & 0x7F), fx f20 = f20 -
  * (rand() & 0x7F), fx f1E = f1E, fx f14 = 0x3D48004E, fx f18 = 0x2E404040, fx f22 = 0x20, fx f23 = 0, fx f24 =
  * (rand() & 0x3F) + 0xDC. Then, whether or not that ran, f09 += rand() & 3. */
-void func_8010F22C(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *src = (StgFx *)r;
     StgFx *fx;
 

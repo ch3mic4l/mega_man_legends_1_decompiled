@@ -1459,11 +1459,11 @@ void Stg_puff_particle_long(StgRec *rec) {
 }
 #undef FX
 
-/* The same function as st08's func_80111248 (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_emit_continuous (identical asm: tools/families.py). */
 /* When f0F enables the source update, advances f09 and uses mask 0x07 of that
  * counter to gate kind 3 allocation through func_80031618. Copies source fields
  * into the new effect and varies its position, lifetime and size. */
-void func_8012D11C(StgRec *rec) {
+void Stg_puff_emit_continuous(StgRec *rec) {
     StgFx *source = (StgFx *)rec;
     StgFx *child;
 

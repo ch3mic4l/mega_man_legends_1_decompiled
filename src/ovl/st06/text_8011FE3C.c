@@ -637,10 +637,10 @@ void Stg_puff_particle_long(StgRec *rec) {
     }
 }
 
-/* The same function as st08's func_80111248 (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_emit_continuous (identical asm: tools/families.py). */
 /* While f0F is 1, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 7 is 0, and
  * adds rand() & 3 to f09. */
-void func_801211A0(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *src_fx = (StgFx *)r;
     StgFx *fx;
 

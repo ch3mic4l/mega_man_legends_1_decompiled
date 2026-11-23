@@ -205,3 +205,4 @@ St08_build_thrown_object_matrix = 0x8010C3D8; // type:func
 Stg_puff_particle_long = 0x80111108; // type:func
 Stg_puff_particle_short = 0x80110EA8; // type:func
 Stg_puff_emit_burst = 0x80111420; // type:func
+Stg_puff_emit_continuous = 0x80111248; // type:func

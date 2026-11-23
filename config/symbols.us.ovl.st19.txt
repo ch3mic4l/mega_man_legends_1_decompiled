@@ -262,3 +262,4 @@ St19_actor_cue_0E_set_linked_actor_state_09 = 0x80112A60; // type:func
 Stg_puff_particle_long = 0x8010F0EC; // type:func
 Stg_puff_particle_short = 0x8010EE8C; // type:func
 Stg_puff_emit_burst = 0x8010F404; // type:func
+Stg_puff_emit_continuous = 0x8010F22C; // type:func

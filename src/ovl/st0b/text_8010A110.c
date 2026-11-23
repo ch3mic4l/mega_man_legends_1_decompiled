@@ -5073,7 +5073,7 @@ void Stg_puff_particle_long(StgRec *rec) {
  * f2, f3, f0C copied, f0D = 1, f0E = 0x40 - (rand() & 0xF), f0F copied, f1C and f20 = the
  * record's minus (rand() & 0x7F), f1E copied, f14 = 0x3D48004E, f18 = 0x2E404040, f22 = 0x20,
  * f23 = 0, f24 = (rand() & 0x3F) + 0xDC. Then f09 += rand() & 3 (whenever f0F == 1). */
-void func_80113F64(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *effect = (StgFx *)r;
     StgFx *fx;
 
