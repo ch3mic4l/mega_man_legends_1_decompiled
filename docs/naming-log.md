@@ -9629,3 +9629,10 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1a 0x80129AE0` | `MainGate_follow_owner_camera_offset_sprite` | func | m7-stgsingle24 r1 (docs/naming.md:7192) |
 | `st1a 0x80129DCC` | `MainGate_step_owner_orbit_sprite` | func | m7-stgsingle26 r1 (docs/naming.md:7384) |
 | `st1a 0x801273A0` | `MainGate_set_companion_scale_and_yaw` | func | m7-stgsingle2 r1 (docs/naming.md:1278) |
+
+Skipped (each stays a `docs/naming.md` proposal): 123 rows in 8 files under decomp m7-ovlretry2 r1 (CHANGES review, not in
+master at BASE); 52 multi-copy rows (lane3/lane6), 16 rows of 8 addresses with two proposals, 8 family members by full-extent hash,
+st19 `func_80114BDC` (stgsingle19 review: family deferral); range lint findings at BASE: 37 with devicelint D16 or formlint in
+the function itself, plus st17 `func_80104D78` `St17_run_part_velocity_script_1`, st17 `func_80104BBC` `St17_run_part_velocity_script_0` (formlint in their caller `func_80104498`) and st19 `func_80113548` `St19_step_actor_clip_07_script_cues` (FAKEMATCH, formlint);
+st19 `func_80113930` `St19_step_actor_clip_01_slide_z` (an existing fakematch finding); branchclash: st1a `func_80100DFC` `MainGate_setup_area_1_intro` (wraps.c with farmhits),
+st1d `func_8010D424` `Stg_actor_variant_step_alt` (wraps.c with lane3), st1a `func_8012748C` `MainGate_spawn_companion_kind_36` (st1a text_80124060.c with lane6).
