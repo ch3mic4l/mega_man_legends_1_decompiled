@@ -955,7 +955,7 @@ void func_80115FA8(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), f10C = 0x14, state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_80116048(StgRec *r) {
+void St06_start_anim_1_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -969,7 +969,7 @@ void func_80116048(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 1), state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_801160B4(StgRec *r) {
+void St06_start_anim_1_select_table_1(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
@@ -1024,7 +1024,7 @@ void St06_step_anim_3_table_cues(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 4, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 8), f0D += 1, state += 1. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_80116294(StgRec *r) {
+void St06_start_anim_4_select_table_8_stop_tick(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */

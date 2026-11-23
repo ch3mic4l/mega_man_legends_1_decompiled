@@ -442,7 +442,7 @@ void func_80103164(StgRec *r) {
 
 /* When f10 (+0x10) is 0, sets mask 0x02 of Player_work f00 and puts the record at f24 (+0x24) at position (0x200, -0x708,
  * 0x800) with rot.y = 0 and the 16.16 copies of the position. */
-void func_801031C4(StgRec *r) {
+void St06_place_city_hall_linked_actor(StgRec *r) {
     StgMove *c;
 
     if (r->f10 == 0) {
