@@ -217,7 +217,7 @@ void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
+void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */

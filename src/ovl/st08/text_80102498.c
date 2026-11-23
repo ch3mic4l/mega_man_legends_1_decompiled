@@ -1961,7 +1961,7 @@ typedef struct {
 
 /* Copies the 8 bytes at +0x14, takes 0x1E from the halfword at offset 2 of the copy and calls func_800341BC on it with f01 and &hit->hits,
  * then clears hit->hits. */
-void func_80105B9C(StgRec *r, StgSubHit *hit) {
+void St08_add_actor_near_entry_raised(StgRec *r, StgSubHit *hit) {
     u8 pos8[8];
 
     /* PS1-layout: +0x14 */
@@ -2063,7 +2063,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
-    func_80105B9C(rec, hit);
+    St08_add_actor_near_entry_raised(rec, hit);
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
@@ -2099,7 +2099,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
         rec->f46 = -0x3C;
         rec->f09 += 1;
     } else {
-        func_80105B9C(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
+        St08_add_actor_near_entry_raised(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);

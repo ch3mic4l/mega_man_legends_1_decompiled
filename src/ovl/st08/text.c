@@ -693,7 +693,7 @@ void func_80101478(s32 x, s32 y, s32 z, s32 heading) {
 /* Inserts a score into the three-row ranking at ranks (D_800C1C24: 0x10-byte rows, a u32 score and four u16). The first row whose
  * score is <= score and the rows after it move down one (the last drops), the score goes into that row and its rank 0..2 is
  * returned; 3 when the score is below all three. Stg_update_score_scene state 7 calls it at the end of a round. */
-s32 func_80101508(u8 *ranks, u32 score) {
+s32 St08_insert_score_rank(u8 *ranks, u32 score) {
     s32 i;
     u8 *row;
     u8 *dst;
@@ -943,7 +943,7 @@ void Stg_update_score_scene(void *record) {
             if (D_800C4C52[0] < D_8011320C[D_800C1C30 * 8]) {
                 func_8001A008(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
-                D_80118510 = func_80101508(D_800C1C24, D_800C4C52[0]);
+                D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
                 func_8001E3F0(7);
                 flag = Sce_flag_test(0x314);
                 if (D_80118510 == 0) {

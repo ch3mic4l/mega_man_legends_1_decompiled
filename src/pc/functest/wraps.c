@@ -1005,7 +1005,7 @@ FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
+FTG_D(FTG_ST08_5B9C, st08__St08_add_actor_near_entry_raised, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
 
 /* Support_draw_weapon_list's callees (support_Support_draw_weapon_list.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__Support_draw_weapon_gauge, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
@@ -2107,7 +2107,7 @@ FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0
 FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
-FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
+FTG_DR(FTG_ST08_1508, st08__St08_insert_score_rank, (u8 *a, u32 b), (a,b), a, b, 0)
 FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
 FTG_D(FTG_ST08_1604, st08__Stg_step_score_round, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST08_1798, st08__Stg_spawn_score_scene_objects, (void), (), 0, 0, 0)
