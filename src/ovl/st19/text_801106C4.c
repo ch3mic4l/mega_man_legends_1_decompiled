@@ -1580,7 +1580,7 @@ void St19_actor_cue_06_advance_linked_actor_state(StgHdlRec *header) {
 
 /* When f10 is 0: the record at f2C gets f09 = 2, state = 0 and mask 0x02 set in f00; the record at
  * f28 gets f09 = 0xA and state = 0. When f10 is 5: the records at f28 and f2C get state = 2. */
-void func_801126CC(StgHdlRec *h) {
+void St19_actor_cue_07_set_linked_actor_states(StgHdlRec *h) {
     StgRec *dst;
 
     if (((StgRec *)h)->f10 == 0) {

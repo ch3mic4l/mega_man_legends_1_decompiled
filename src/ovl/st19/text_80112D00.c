@@ -378,7 +378,7 @@ void func_80111EC0(s32 arg0);
 void St19_actor_cue_02_select_scripts(StgHdlRec *h);
 void func_8011251C(StgHdlRec *arg0);
 void St19_actor_cue_05_select_scripts(StgHdlRec *h);
-void func_801126CC(StgHdlRec *h);
+void St19_actor_cue_07_set_linked_actor_states(StgHdlRec *h);
 void St19_actor_cue_08_set_linked_actor_state(StgHdlRec *arg0);
 void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *h);
 void func_80111E84(s32 a);
