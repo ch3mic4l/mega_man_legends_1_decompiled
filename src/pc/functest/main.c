@@ -922,7 +922,7 @@ static const struct {
     {"st06_St06_step_scene_effect_model", functest_st06_St06_step_scene_effect_model},
     {"st06_func_80116D28", functest_st06_func_80116D28},
     {"st06_func_801144DC", functest_st06_func_801144DC},
-    {"st0f_func_801043CC", functest_st0f_func_801043CC},
+    {"st0f_St0f_init_talk_npc", functest_st0f_St0f_init_talk_npc},
     {"support_Support_model_b_init", functest_support_Support_model_b_init},
     {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},
 

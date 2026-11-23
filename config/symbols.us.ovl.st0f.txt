@@ -77,3 +77,4 @@ St0f_step_finish_scene_phase = 0x801004AC; // type:func
 Stg_entry_finish_tracking_and_flags = 0x80100210; // type:func
 St0f_step_npc_face_player_set_flag_204 = 0x801040E0; // type:func
 St0f_flag_1FF_set_with_flags_27_207_spawn = 0x80100DD0; // type:func
+St0f_init_talk_npc = 0x801043CC; // type:func
