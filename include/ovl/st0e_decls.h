@@ -246,7 +246,7 @@ void func_80103E30(StgRec *arg0);
 void func_80103F14(StgRec *arg0);
 void func_80103F30(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
-void func_801044D0(StgRec *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
 void func_80104B34(StgRec *);
 void func_80104DBC(ObjHdr *arg0);
 void func_801050A0(StgRec *);

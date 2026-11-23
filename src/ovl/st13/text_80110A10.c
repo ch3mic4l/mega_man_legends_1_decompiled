@@ -209,7 +209,7 @@ void func_8010E048(StgRec *arg0);
 void func_8010E12C(StgRec *arg0);
 void func_8010E148(StgRec *arg0);
 void func_8010E170(StgRec *arg0);
-void func_8010E6E8(StgRec *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
 void func_8010ED4C(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);

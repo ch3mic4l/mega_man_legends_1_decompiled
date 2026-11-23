@@ -1610,7 +1610,7 @@ void Stg_actor_hop_step(StgRec *rec) {
 }
 
 /* When fA6 is 1: f46 = -0x200, state = 1, f74 = 1, func_8001A050(0x15F, &pos). */
-void func_801044D0(StgRec *rec) {
+void Stg_actor_hop_start(StgRec *rec) {
     if (rec->fA6 == 1) {
         rec->f46 = -0x200;
         rec->state = 1;

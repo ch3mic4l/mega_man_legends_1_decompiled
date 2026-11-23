@@ -1513,7 +1513,7 @@ void Stg_actor_hop_step(StgRec *r) {
 }
 
 /* fA6 == 1: f46 = -0x200, state = 1, f74 = 1, sound 0x15F at pos. */
-void func_8010CC98(StgRec *r) {
+void Stg_actor_hop_start(StgRec *r) {
     if (r->fA6 == 1) {
         r->f46 = -0x200;
         r->state = 1;

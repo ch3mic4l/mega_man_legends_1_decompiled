@@ -215,3 +215,4 @@ Stg_actor_hop_end = 0x8010E7CC; // type:func
 Stg_actor_patrol_resume_walk = 0x8010D7A0; // type:func
 Stg_actor_reaction_turn_back = 0x8010EEAC; // type:func
 Stg_actor_reaction_run_start = 0x8010ED8C; // type:func
+Stg_actor_hop_start = 0x8010E6E8; // type:func
