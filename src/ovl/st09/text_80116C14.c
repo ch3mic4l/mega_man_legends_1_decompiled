@@ -133,7 +133,7 @@ extern u32 D_8011E310[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
-void func_80115A0C(StgRec *arg0);
+void St09_update_pacing_object(StgRec *arg0);
 void func_80115BD0(StgRec *h);
 extern u32 D_8011E314[];
 void func_80115D78(ObjHdr *h);

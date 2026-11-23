@@ -366,7 +366,7 @@ void func_80115898(ObjHdr *h) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80115A0C(StgRec *arg0);
+void St09_update_pacing_object(StgRec *arg0);
 /* Sets up the pacing object's timers, speed and starting yaw from
  * its map fields. Builds the scaled matrix and runs the first update. */
 void St09_init_pacing_object(StgRec *obj) {
@@ -405,14 +405,14 @@ void St09_init_pacing_object(StgRec *obj) {
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(matrix, &scale);
-    func_80115A0C(obj);
+    St09_update_pacing_object(obj);
 }
 
 extern u32 D_8011E310[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;
 extern s32 D_8011E9C0;
-/* This object kind's record as func_80115A0C sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
+/* This object kind's record as St09_update_pacing_object sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
  * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
 typedef struct {
     u8 pad00[0x8C];  /* the common StgRec fields */
@@ -429,7 +429,7 @@ PS1_LAYOUT(St09Tail8C, 0xD0);
 /* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
  * sound 0xA3 on flag bits 0x39000000, runs the handler D_8011E310[f09], then copies pos for drawing, builds the scaled matrix
  * and, by f00 mask 2 / mask 1, calls func_8002C8CC and adds a near-object record (func_800341BC). */
-void func_80115A0C(StgRec *rec) {
+void St09_update_pacing_object(StgRec *rec) {
     StgMove *move = (StgMove *)rec;
     St09Tail8C *kind = (St09Tail8C *)rec; /* PS1-layout */
 
