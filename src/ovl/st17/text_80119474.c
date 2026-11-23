@@ -765,7 +765,6 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
 }
 
 s32 func_8001DE84(void);
-void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;

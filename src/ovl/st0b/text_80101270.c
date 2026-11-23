@@ -782,7 +782,6 @@ void func_80102430(StgRec *r) {
     func_8001F070();
 }
 
-void Camera_run_script(void);
 void func_8001F070(void);
 
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds. When
