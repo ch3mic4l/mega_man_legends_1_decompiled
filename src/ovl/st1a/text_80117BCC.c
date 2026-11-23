@@ -293,8 +293,8 @@ PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0); the object kind is unknown. */
-void func_80118440(ObjHdr *header) {
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). D_8012D600[1]: class-0x40 kind 0x13, sub 1. */
+void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
 
     /* NEEDED: u32 and s32 anim_id each differ by 1 line (288 -> 288 B). */
@@ -754,11 +754,11 @@ typedef struct {
 PS1_LAYOUT(StgFoeFlags, 0x1C);
 
 
-/* Per-frame handler of a foe-type stage object: runs the state handler D_80132DA0[f08], then, while the
+/* Per-frame handler of class-0x40 kind 0x13 sub 2 (D_8012D600[2]): runs the state handler D_80132DA0[f08], then, while the
  * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if D_800B521E <= 0 (also arming +0x4BA/+0x4B8 and
  * sound 0x1E9 when mask 0x10200 of the packed word is clear: flag 0x200 and the low bit of the random halfword), else clears
  * it. Always clears sub word +0x18. */
-void func_8011925C(ObjHdr *h) {
+void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
     StgFoeFlags *sub; /* the 0x440 sub-record, taken after the state handler */
 
     PS1_FN(StgFn, D_80132DA0[((StgRec *)h)->f08])((StgRec *)h);
@@ -943,7 +943,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
 }
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
- * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
+ * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls St1a_foe_apply_hit_damage when bit 2 of the block's f00 is set and
  * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
  * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
@@ -969,7 +969,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     foe->f0E &= 0xF8;
     foe->f0F &= 0x11;
     if (combat->f00 & 4) {
-        func_8011C260(foe);
+        St1a_foe_apply_hit_damage(foe);
     }
     PS1_FN(StgFn, D_80132DAC[foe->f09])(foe);
     entry = D_80132DE4[combat->f53];
@@ -2011,7 +2011,7 @@ typedef struct {
 } StgHalSub;
 PS1_LAYOUT(StgHalSub, 0x70);
 
-/* The effect record func_80031518 returns, as func_8011BA74 fills it (PS1-layout: offsets in the comments). */
+/* The effect record func_80031518 returns, as St1a_bob_one_cycle_then_set_flag_58 fills it (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 kind;         /* 0x00 */
     u8 pad1;
@@ -2030,11 +2030,12 @@ typedef struct {
 } StgHalFx;
 PS1_LAYOUT(StgHalFx, 0x34);
 
-/* Initializes the actor's halo effect and steps its vertical motion.
- * Reads the ground height and indexed sine offset before moving the actor.
- * At the last angle, marks optional children, releases all four effects,
- * and plays the completion sound; the angle wraps through 64 entries. */
-void func_8011BA74(StgRec *record) {
+/* State 0 sets up the sub-record at +0x440 (offset f50 = -0x60, step f04 = 0, mask 0x20, f08 from byte +0xA of the record's
+ * D_8009884C entry), spawns one effect (func_80031518) and queues fade direction 0x10 (func_8001D854: queued only when no fade
+ * is pending; 0x10 lowers sequence volume). Every frame it moves to the ground height plus f50 and sine entry f04 of 64
+ * (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
+ * 0x80 / 0x100), releases itself (func_8003187C) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
+void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
     s16 height; /* s16 (asm): the sum is built by addu/subu at 0x8011BB84/88, stored with sh 0x4E at 0x8011BB8C, then narrowed by the pair
@@ -2280,10 +2281,11 @@ s32 St1a_choose_next_state(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", St1a_choose_next_state);
 #endif
 
-/* Handles damage at +0x458, updates life and hit counters, and plays reaction sounds.
- * Life thresholds can trigger one-shot sounds; a hit fills the pad halfwords.
- * The foe kind and the descriptor table's identity remain unknown. Returns 1. */
-s32 func_8011C260(StgRec *rec) {
+/* Applies the hit word at +0x458 (low 24 bits: damage) to life f6E when a hit class bit is set, with one-shot sounds when life
+ * drops below 7/10, 5/10 and 2/10 of fB0, counts the damage in fA up to the D_8009884C entry's byte +9, sets the 16 vector pad
+ * halfwords from 0x180 to 0x7FFF (the per-tick update resets them to 0x4210) and mask 0x02 of f0F. Called by the foe's
+ * per-tick update when mask 0x04 of the +0x440 block is set. Returns 1. */
+s32 St1a_foe_apply_hit_damage(StgRec *rec) {
     StgHitSub *hit;
     u32 hit_word;
     u32 damage;
@@ -2393,8 +2395,8 @@ PS1_LAYOUT(St1aRecTail, 0x524);
 
 /* Init of a stage record: f00 mask 0x42, func_8002F9C4, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
- * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
-void func_8011C620(StgRec *record) {
+ * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of D_80132EE4 (MainGate_step_kind_16_actor). */
+void MainGate_kind_16_mode_0_init(StgRec *record) {
     StgSub440 *sub = &((St1aRecTail *)record)->sub;
 
     record->f00 |= 0x42;
@@ -2445,8 +2447,8 @@ extern u32 D_80132EF0[];
 /* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
  * mode handler D_80132EF0[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
  * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls func_80032488, a negative one does nothing.
- * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. What the record is was not read. */
-void func_8011C790(StgRec *rec) {
+ * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. Mode 1 of D_80132EE4 (MainGate_step_kind_16_actor). */
+void MainGate_kind_16_mode_1_step(StgRec *rec) {
     StgSub440 *sub; /* the 0x440 sub-record, taken after the handler call */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;

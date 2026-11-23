@@ -547,7 +547,7 @@ u8 *__wrap_func_80031518(void) {
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
-/* st05_St05_step_tossed_bounce opts into collision IDs; st1a_func_8011BA74 opts
+/* st05_St05_step_tossed_bounce opts into collision IDs; st1a_St1a_bob_one_cycle_then_set_flag_58 opts
  * into FTG_D854. st08_func_801018CC opts into FTG_D854 / FTG_E3F0;
  * st05_func_80125880 and st06_St06_step_intro / 8011EEBC opt into
  * FTG_E3F0 only. Other generic-hook fixtures keep the real functions

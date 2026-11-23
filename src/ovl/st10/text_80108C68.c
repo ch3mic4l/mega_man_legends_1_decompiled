@@ -485,7 +485,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: a word store over f0C, f0D and the padding */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->f09++;
         }
         break;
@@ -743,7 +743,7 @@ void Stg_homing_shot_init(StgRec *obj) {
 
 void func_800318D8(u8 *arg0);
 void Stg_homing_shot_draw_quads(u8 *);
-void func_8010A468(StgRec *);
+void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_8011474E[];
 extern u8 D_80114750[];
 extern u8 D_80114754[];
@@ -809,7 +809,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         } else {
             proj->f6E = speed;
         }
-        func_8010A468(proj);
+        Stg_homing_shot_face_velocity(proj);
         proj->f1C += (u32)(s32)proj->f44 << 8;
         proj->f20 += (u32)(s32)proj->f46 << 8;
         proj->f24 += (u32)(s32)proj->f48 << 8;
@@ -851,9 +851,11 @@ void Stg_homing_shot_launch_sound_141(StgRec *obj) {
 void func_8010A324(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if f0C is 1; then f0C--. */
-void func_8010A32C(StgRec *obj) {
-    if (obj->f0C != 0) {
-        if (obj->f0C == 1) {
+void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
+    s32 delay = obj->f0C;
+
+    if (delay != 0) {
+        if (delay == 1) {
             func_8001A050(0x142, &obj->pos);
         }
         obj->f0C--;
@@ -880,12 +882,12 @@ void Stg_homing_shot_add_near_entry(StgRec *obj) {
 }
 
 /* Builds an SVECTOR: vx = ratan2(f46, SquareRoot0(f44 * f44 + f48 * f48)), vy = ratan2(f44, f48) + 0x800, vz = 0; RotMatrixYXZ of it into the matrix at 0x8C, then ScaleMatrix(matrix, {0x200, 0x200, 0x200}). */
-void func_8010A468(StgRec *obj) {
+void Stg_homing_shot_face_velocity(StgRec *obj) {
     SVECTOR rotation;
     VECTOR scale;
     MATRIX *matrix;
-    s16 velocity_z;
-    s16 velocity_x;
+    s32 velocity_z;
+    s32 velocity_x;
 
     velocity_x = obj->f44;
     velocity_z = obj->f48;

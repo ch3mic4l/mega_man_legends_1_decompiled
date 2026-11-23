@@ -10916,3 +10916,38 @@ Fix round of [m7-fnname11 r1](#m7-fnname11-r1) (swfix; BASE 6722df0bdb, the Step
 - `Actor_try_ledge_step`: its comment and naming row now say the floor is 0x68..0x98 **above** the actor (negative Y is up; bounds
   `height - 0x98 < floor < height - 0x68`, new actor Y = floor + 0x98) (86f85eb9e8).
 - fnname11's claim summary (stgapply8 r1 recorded apart from the live set) and caller count (17 overlay files) corrected above.
+
+## m7-stgapply13 r1
+
+Stage families of 4 or more copies (ruling 23), continuing m7-stgapply6 r1's inherited-lint rows. Each family was measured whole
+on a trial branch at BASE 73e2f56609 (renamed, then formlint, devicelint and extentlint over the range), its inherited findings fixed in
+their own `[stage]` commits, then renamed with every copy in one `[sym] [stage]` commit. Each family's copies match the full-ELF-extent
+masked hash (`dupes.mask_function` over every function symbol above 16 B): no extra copy anywhere.
+- **Applied (8 families, 39 functions):** `Stg_particle_fade_step` (7), `Stg_colour_pulse_emit_step` (5), `Stg_colour_pulse_step` (5),
+  `Stg_unit_dir_to_player` (4), `Stg_homing_shot_delayed_sound_142` (5), `Stg_homing_shot_face_velocity` (5),
+  `Stg_spark_entry_step_and_draw` (4), `Stg_launch_from_second_point` (4); all m7-stgname13 r1 proposals. The lint fixes: formlint
+  NEEDED comments with their figures, the PLAIN forms (one `f0C` read into a local, `s32` velocity locals, a `u32` countdown local, no
+  `(u8)` cast), the `(u32)` row shift (extentlint) and the two D16 word clears of `Stg_launch_from_second_point` through
+  `STG_SET_BYTE_QUAD`, with a functest per copy that drives them (`src/pc/functest/st0a/st0c/st10/st11_Stg_launch_from_second_point.c`).
+- **Reverted to proposals:** `Stg_actor_wander_walk`, `Stg_actor_wait_or_wake` (m7-stgname10 r1). Their st00/st09 D16 clears went
+  through `STG_SET_BYTE_PAIR` and both were renamed, then reverted in this range: a converted D16 site needs a functest that drives it
+  (orchestrator 2026-11-23 07:52), and these state machines have none. Class: D16 (functest needed).
+- **Still proposals:** `Stg_run_queued_obj_handlers` (branchclash CONFLICT with lane3 in st03 `text.c`, st05 `text.c`, the st03
+  functest and `wraps.c`; formlint NEEDED in st05); `Stg_walker_pick_turn_rate` and `Stg_route_actor_hit_on_contact` (their callers
+  `Stg_walker_step` and `Stg_route_walk_to_point` carry 18 and 34 formlint findings, not reached this pass); the m7-stgapply6 r1
+  rows not retried here (`Stg_roaming_npc_step`, `Stg_interactive_object_available` / `_facing_test`, `Stg_set_slot01_flags` /
+  `Stg_set_slot2_flag`, row 8028, row 8040) keep their recorded blockers.
+## m7-stgapply14fix r1
+
+Fix round of m7-stgapply14 r1 (lane4; review `m7-stgapply14-r1-review.md`, CHANGES).
+- st17 `func_80107AEC`: the rename to `St17_step_actor_script_pair` and the formlint body cleanup 21045146db are reverted
+  (the function was not lint-clean at BASE and the changed body had no test); BASE body, address name, functest hook and PC
+  entries are back, and the name stays a proposal in `docs/naming.md` with its inherited formlint findings (47b7c783a6).
+- st1a `St1a_bob_one_cycle_then_set_flag_58`: the comment and naming row now call `func_8001D854`'s 0x10 a fade direction that
+  lowers sequence volume (queued only when no fade is pending), not a music request.
+- st17 `0x80100828` and st19 `0x8011251C` rows: the ruling-21 text is marked as the original proposal's history and the current
+  applied status (ruling 23) follows it; the st1a mover probe row names its caller `MainGate_step_owner_aimed_mover`.
+- Count correction: m7-stgapply14 r1 applied its 17 renames in **nine** `[sym]` commits, not seven (the two of the third batch,
+  f7acd5ac9c and 68ce1151e0, were missed). The seven appears in that task's report (line 4) and in its released claim row in
+  `docs/claims.md`; the historical row text is left as it is and this entry corrects it. With the st17 revert, 16 renames
+  of that task remain applied.

@@ -322,3 +322,5 @@ Stg_puff_particle_burst = 0x801214A4; // type:func
 Stg_puff_particle_fast = 0x801212C8; // type:func
 Stg_fx_spawn_kind5_at_pos = 0x8011C060; // type:func
 Stg_homing_shot_add_near_entry = 0x8011BF08; // type:func
+Stg_homing_shot_delayed_sound_142 = 0x8011BE74; // type:func
+Stg_homing_shot_face_velocity = 0x8011BFB0; // type:func

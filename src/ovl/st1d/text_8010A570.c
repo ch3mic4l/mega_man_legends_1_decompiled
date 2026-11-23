@@ -297,10 +297,10 @@ void Stg_linked_part_run(ObjHdr *h) {
     rec->f338 = 0;
 }
 
-/* The set-up step of an st1d stage object (its kind is not known, so the func_ name stays): the bank (func_8002F9C4), the draw scale,
+/* D_80114D50[0], the set-up step of the part Stg_linked_part_run steps (step 1 is Stg_step_linked_part_damage): the bank (func_8002F9C4), the draw scale,
  * animation 0 (func_80032304), its matrix f160 copied from row f03 of the record func_80036294(f0D) returns (also passed to
  * Actor_joint_pose_build), the hit points f6E / fB0 / fB2 and byte +0x73 from its D_80098844 descriptor, mode f08 = 1, mask 0x02 of f0E. */
-void func_8010ADCC(u8 *h) {
+void Stg_linked_part_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *joint_src;
     u8 *row;

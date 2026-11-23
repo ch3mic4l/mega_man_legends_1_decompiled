@@ -23,7 +23,7 @@ void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
-void func_8010526C(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
@@ -160,7 +160,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 /* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
  * initialises the record (func_8002F9C4) and advances f08. Then calls func_800322A8 when the byte fAC
  * differs from fAD, else func_80032488. */
-void func_80100828(ObjHdr *obj) {
+void St17_init_and_step_model_clip(ObjHdr *obj) {
     u32 cur;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -235,8 +235,8 @@ typedef void St17Hdl(StgRec *, u8 *);
  * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler D_8011AEE8[f08] on the
  * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
  * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
- * original does. What the object is on screen was not seen. */
-void func_80100ACC(ObjHdr *hdr) {
+ * original does. D_8011A778[1]: sub 1 of the type-0x0A table (entry 0x0A of D_8011A82C). */
+void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;

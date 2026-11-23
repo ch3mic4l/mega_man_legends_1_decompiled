@@ -575,7 +575,7 @@ void functest_st1a_Stg_cutscene_player_track_step(void);
 void functest_st1a_Stg_init_scaled_motion(void);
 void functest_st1a_Stg_step_scaled_motion(void);
 void functest_st1a_Stg_boss_step_select_attack(void);
-void functest_st1a_func_8011BA74(void);
+void functest_st1a_St1a_bob_one_cycle_then_set_flag_58(void);
 void functest_st1a_Stg_transition_step(void);
 void functest_st1a_MainGate_step_camera_entry(void);
 void functest_st1a_Stg_place_owner_orbit_sprite(void);
@@ -598,6 +598,10 @@ void functest_famport1_angles_toward(void);
 void functest_st11_Stg_launch_from_third_point(void);
 void functest_st10_Stg_launch_from_third_point(void);
 void functest_st0c_Stg_launch_from_third_point(void);
+void functest_st0a_Stg_launch_from_second_point(void);
+void functest_st0c_Stg_launch_from_second_point(void);
+void functest_st10_Stg_launch_from_second_point(void);
+void functest_st11_Stg_launch_from_second_point(void);
 
 
 
@@ -926,7 +930,7 @@ void functest_st17_St17_group_09_step_timed_text(void);
 void functest_st17_St17_group_09_step_scene_scripts(void);
 void functest_st17_St17_group_06_step_clips_and_cued_scripts(void);
 
-void functest_st1a_func_80118440(void);
+void functest_st1a_MainGate_step_kind_13_sub_1_actor(void);
 void functest_shl_0a_Shl_update_ballistic_shell(void);
 void functest_st19_Stg_near_actor_init(void);
 
@@ -1030,6 +1034,25 @@ void functest_st0a_Stg_near_actor_init(void);
 void functest_st0c_Stg_near_actor_init(void);
 
 void functest_st1b_func_80106A54(void);
+void functest_st03_Stg_walker_appear_at_player(void);
+void functest_st03_func_801138D8(void);
+void functest_st04_func_8010A044(void);
+void functest_st04_func_8010A32C(void);
+void functest_st05_func_8012AB24(void);
+void functest_st05_func_8012B314(void);
+void functest_st0c_func_8010BBD4(void);
+void functest_st10_Stg_walker_appear_at_player(void);
+void functest_st10_func_8010DFB8(void);
+void functest_st11_func_80108DA4(void);
+void functest_st12_Stg_walker_appear_at_player(void);
+void functest_st13_Stg_walker_appear_at_player(void);
+void functest_st13_func_8011417C(void);
+void functest_st1b_Stg_walker_appear_at_player(void);
+void functest_st1b_func_8010B9DC(void);
+void functest_st09_func_80117248(void);
+void functest_st0c_func_80107530(void);
+void functest_st10_func_80107254(void);
+void functest_st11_func_80105E6C(void);
 void functest_st08_func_80107620(void);
 void functest_st13_Stg_actor4e0_wait_for_flag(void);
 
@@ -1103,3 +1126,4 @@ void functest_st0b_func_80105790(void);
 void functest_st0b_func_801170A8(void);
 void functest_st1d_Stg_gunner_fire_shot(void);
 void functest_func_80031CA4(void);
+void functest_d16grab_restore(void);

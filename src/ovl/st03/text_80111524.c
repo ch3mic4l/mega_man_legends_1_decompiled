@@ -23,7 +23,7 @@ void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010FA58(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -1449,7 +1449,7 @@ void func_801138D8(StgRec *rec) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             rec->f09 = rec->f09 + 1;
         }
         break;

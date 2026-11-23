@@ -28,7 +28,7 @@ extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010E6D8(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -230,7 +230,7 @@ void func_8010977C(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
-void func_801097E0(StgRec *arg0);
+void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void func_80109834(StgRec *arg0);
 void func_80109854(StgRec *arg0);
 extern u8 D_80117F17[];
@@ -276,7 +276,7 @@ extern u32 D_801182F8[];
 extern u32 D_80118300[];
 void func_8010EAA4(ObjHdr *h);
 extern s32 D_80118308[];
-void func_8010EC34(StgRec *arg0);
+void Stg_colour_pulse_step(StgRec *arg0);
 void func_8010ED08(StgRec *h);
 extern u32 D_80118328[];
 extern u32 D_80118338[];
@@ -1506,7 +1506,7 @@ void St19_actor_cue_03_slide_player_and_select_script(StgHdlRec *header) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 4 and state = 0. */
-void func_8011251C(StgHdlRec *h) {
+void St19_actor_cue_04_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
