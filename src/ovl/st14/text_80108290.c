@@ -1010,7 +1010,7 @@ masked:
 
 /* f385 -= 1 (byte); when the byte is 0 afterwards: f44 = 0x50, f385 = 0x78, state = 0, fAC =
  * 1, fCA &= 0xFE, func_800322A8(rec, 1, 0). */
-void func_80109EA4(StgRec *rec) {
+void Stg_actor_patrol_resume_walk(StgRec *rec) {
     s32 timer;
 
     timer = *(u8 *)&rec->f385 - 1;

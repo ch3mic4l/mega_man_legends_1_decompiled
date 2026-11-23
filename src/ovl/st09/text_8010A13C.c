@@ -984,7 +984,7 @@ masked:
 }
 
 /* f385 counts down (byte); at 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). */
-void func_8010BD50(StgRec *r) {
+void Stg_actor_patrol_resume_walk(StgRec *r) {
     s32 timer;
 
     timer = *(u8 *)&r->f385 - 1;

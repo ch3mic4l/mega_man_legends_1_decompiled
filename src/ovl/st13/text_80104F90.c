@@ -4712,7 +4712,7 @@ masked:
 
 /* Decrements the byte f385; when the result's low byte is 0: f44 = 0x50, f385 = 0x78, state = 0,
  * fAC = 1, mask 0x01 cleared in fCA, func_800322A8(r, 1, 0). */
-void func_8010D7A0(StgRec *rec) {
+void Stg_actor_patrol_resume_walk(StgRec *rec) {
     s32 timer;
 
     timer = *(u8 *)&rec->f385 - 1;
