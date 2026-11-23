@@ -354,7 +354,8 @@ not finish by the runner's deadline; the runner's forced SIGKILL then also takes
 /proc snapshot read before the kill; m7-harden6 r1: a game left running forever under contention, the cause of a merge-time flake of the test below). Chosen over a shorter caller-supplied grace (a signal during the 2 s cleanup would still
 wait it out) and over the runner supervising the game's group directly (it would have to know the game's pid and `game_run.py`'s argument rules).
 `tests/test_san_test.py` runs the real `run()` around the real `game_run.run()` around a game and a child that ignore SIGTERM, SIGINT and SIGHUP, the signal at the
-start, in the middle and during a timeout cleanup: the runner ends by itself (143) and the game's processes then die with no help from the test (each wait on its condition, at most 60 s; m7-harden6 r1, before it a fixed 1.5 s and one instant look, which a loaded host broke); it fails with the old `game_run.py`. `test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own` covers the descendant kill.
+start, in the middle and 1.5 s after start with a 1 s timeout (aimed at the 1.0-3.0 s cleanup window, which the test does not observe being entered,
+so under load that case may land before the cleanup begins; m7-d16sweep4 r1, harden6 review P3): the runner ends by itself (143) and the game's processes then die with no help from the test (each wait on its condition, at most 60 s; m7-harden6 r1, before it a fixed 1.5 s and one instant look, which a loaded host broke); it fails with the old `game_run.py`. `test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own` covers the descendant kill.
 
 **Result (M6 task 12): no finding in any program.** The one thing the sanitizer tree changed was the compiler's `-Wclobbered` analysis of
 `src/pc/cdcheck/cdcheck.c` (setjmp/longjmp): the setjmp part now lives in a helper with `volatile` locals. `-Wextra` already contains `-Wclobbered`

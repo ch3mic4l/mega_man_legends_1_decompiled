@@ -3728,22 +3728,23 @@ typedef struct {
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
-/* t = func_80036294(f0C). When mask 0x01 of t's first byte is clear, f08++ and return.
- * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x,
+/* State 1 of the slot emitter (D_801124D8[1]), the st0b copy's code: owner = func_80036294(f0C); when
+ * mask 0x01 of the owner's first byte is clear (owner gone), f08++ and return.
+ * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take the owner's pos.x,
  * pos.y, pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x1F4 >> 12 and +0x1E
  * loses 0x60. For each of six 2-byte entries at +0x28, when mask 0x01 of its flags is set it
  * calls Stg_draw_slot_pair_spread(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 0xD), else
  * sets that mask when i < (f0F >> 1). */
-void func_8010B544(StgRec *rec) {
-    StgMove *t;
+void Stg_slot_emitter_spread_step(StgRec *rec) {
+    StgMove *owner;
     Stg115570Slot *base;
     u32 i;
     /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
-    t = (StgMove *)func_80036294(rec->f0C);
-    if (!(*(u8 *)t & 1)) {
+    owner = (StgMove *)func_80036294(rec->f0C);
+    if (!(*(u8 *)owner & 1)) {
         rec->f08++;
         return;
     }
@@ -3751,16 +3752,16 @@ void func_8010B544(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)t->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&owner->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&owner->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&owner->pos.z; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)t->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            Stg_draw_slot_pair_spread(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_pair_spread(rec, (u16)owner->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 0xD) {
                 base[i].step = 0;

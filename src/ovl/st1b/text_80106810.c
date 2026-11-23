@@ -95,8 +95,9 @@ void func_80106A34(u8 *rec) {
     func_80031824(rec);
 }
 
-/* The same function as st1b's func_80106228 (identical asm: tools/families.py). */
-void func_80106A54(StgRec *obj) {
+/* State-0 init, run by the object-loop handler func_80106DBC while f08 is 0: the same code as
+ * Flutter_init_actor_model_a (f00 |= 2, model set-up, scale 0x200, colour 0x4210, f08++). */
+void Flutter_init_actor_model_b(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -185,10 +186,10 @@ void func_80106D54(StgRec *obj) {
     }
 }
 
-/* If f08 == 0: func_80106A54(rec). Then func_80106D54(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_actor_model_b(rec). Then func_80106D54(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80106DBC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80106A54((StgRec *)h);
+        Flutter_init_actor_model_b((StgRec *)h);
     }
     func_80106D54((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);

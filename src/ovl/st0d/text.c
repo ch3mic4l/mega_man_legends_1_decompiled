@@ -2576,12 +2576,12 @@ void func_8010494C(StgRec *rec, s32 *sub_words) {
 
 extern u32 D_8010DBF0[];
 
-/* Per-frame step of a hovering stage object (kind not shown): saves the previous position, fixed-point position and rotation,
- * runs the state handler D_8010DBF0[f08] with the block swing, then sets the y position to swing's second halfword plus a swing
- * taken from D_800BBCF8 indexed by the 6-bit counter in swing's first halfword (times 5, shifted right 12), counts that counter
+/* Per-frame step of a hovering stage object (slot 3 of the variant table D_8010DBCC; the st0b copy's code): saves the previous position, fixed-point position and rotation,
+ * runs the state handler D_8010DBF0[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
+ * taken from D_800BBCF8 indexed by the 6-bit counter in bob's first halfword (times 5, shifted right 12), counts that counter
  * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
  * from +0x14 to +0xAC and draws with func_80051B68 (1, -1, 0). */
-void func_80104A48(StgRec *obj, s32 *swing) {
+void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     StgMove *m = (StgMove *)obj;
     VECTOR scale;
     MATRIX *mat;
@@ -2590,9 +2590,9 @@ void func_80104A48(StgRec *obj, s32 *swing) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFn2, D_8010DBF0[obj->f08])(obj, swing);
-    m->pos.y = ((u16 *)swing)[1] + ((D_800BBCF8[((u16 *)swing)[0] & 0x3F] * 5) >> 12);
-    ((u16 *)swing)[0] = ((u16 *)swing)[0] + 1;
+    PS1_FN(StgFn2, D_8010DBF0[obj->f08])(obj, bob);
+    m->pos.y = ((u16 *)bob)[1] + ((D_800BBCF8[((u16 *)bob)[0] & 0x3F] * 5) >> 12);
+    ((u16 *)bob)[0] = ((u16 *)bob)[0] + 1;
     mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     m->fix.x = (u32)m->pos.x << 16;
     m->fix.y = (u32)m->pos.y << 16;

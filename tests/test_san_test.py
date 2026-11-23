@@ -225,14 +225,17 @@ STUBBORN_GAME = textwrap.dedent("""\
 def test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own(tmp_path):
     """m7-harden6 r1: a program that ignores SIGINT and has started a child in a session of its own (game_run.py and its game,
     when a loaded host has not let game_run finish its cleanup by the deadline): the forced SIGKILL at the signal deadline takes
-    the descendant too, so nothing outlives the runner. Before the fix the child slept on in its own session."""
+    the descendant too, so nothing outlives the runner. Before the fix the child slept on in its own session.
+    m7-d16sweep4 r1 (harden6 review P3): the child writes its pid itself, after setsid() and before exec'ing the sleep (written whole,
+    by rename), so a pid read here is the readiness the test means: the child already leads its own session."""
     pidfile = tmp_path / "pid"
     script = textwrap.dedent(f"""
         import sys
         sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
         import san_test, smoke
         try:
-            san_test.run(["sh", "-c", "trap '' INT; setsid sleep 300 & echo $! > {pidfile}; wait"], san_test.environment(), 120)
+            san_test.run(["sh", "-c", "trap '' INT; setsid sh -c 'echo $$ > {pidfile}.new && mv {pidfile}.new {pidfile} && exec sleep 300' & wait"],
+                         san_test.environment(), 120)
         except smoke.Terminated as e:
             sys.exit(128 + e.signum)
         """)
@@ -260,7 +263,8 @@ SIGNAL_WAIT = 60.0   # m7-harden6 r1: the generous upper bound of each wait belo
 def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, when):
     """The real run() around the real game_run.run() around a game (and a child of its own) that ignores SIGTERM, SIGINT and SIGHUP,
     in the production timing: ci_local.sh's TERM to the runner's group. The signal comes as soon as the game is up, in the middle of
-    the run, and while game_run is already cleaning up after its own timeout (SIGTERM sent, 2 s grace running). The runner must end by
+    the run, and 1.5 s after the game is up with a 1 s timeout, aimed at game_run's cleanup window (SIGTERM sent, 2 s grace running,
+    1.0 to 3.0 s); the test does not observe that the cleanup has begun, so on a loaded host that case can land before it. The runner must end by
     itself (143), and the game and its child must then end with no help from this test: nothing else would ever stop them (they
     ignore every signal but SIGKILL, sleep 300 s and sit in sessions of their own), so their death proves game_run killed them.
     m7-harden6 r1 (a flake under merge load, t284 04:44: the runner had ended at 1.1 s, both game processes still listed): both waits

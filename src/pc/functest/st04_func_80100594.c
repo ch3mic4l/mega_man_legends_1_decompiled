@@ -192,6 +192,7 @@ void functest_st04_func_80100594(void) {
     u32 k, s = 0x9E3779B9u;
 
     FT_CHECK(old_ram != NULL);
+    if (old_ram == NULL) return; /* FT_CHECK only records the failure: never memcpy into NULL */
     memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 151u + 7u) >> 2);
