@@ -2952,7 +2952,7 @@ FtGenHook *ft_hook_solsw118;
         else                                                             \
             __real_##NAME(a);                                             \
     }
-FTG_SOLSW118_D(FTG_ST04_4CB8, st04__func_80104CB8, StgRec)
+FTG_SOLSW118_D(FTG_ST04_4CB8, st04__St04_step_scene_mark_walker, StgRec)
 FTG_SOLSW118_D(FTG_ST04_55F0, st04__func_801055F0, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
 FTG_SOLSW118_D(FTG_ST04_NEAR_STEP, st04__Stg_near_actor_step, StgRec)

@@ -208,7 +208,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
-void func_80104CB8(StgRec *arg0);
+void St04_step_scene_mark_walker(StgRec *arg0);
 void func_80104E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
 void func_80105474(ObjHdr *h);
