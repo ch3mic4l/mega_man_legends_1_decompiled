@@ -976,7 +976,7 @@ void func_801272A4(StgFx *h);
 void func_80127380(StgRec *h);
 void func_801273A0(StgRec *);
 void func_8012742C(StgRec *arg0);
-void MainGate_spawn_companion_kind_36(StgRec *);
+void func_8012748C(StgRec *);
 void MainGate_shade_tile_companion(StgRec *);
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void func_80127814(StgRec *h);
