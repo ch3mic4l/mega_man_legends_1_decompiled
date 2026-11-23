@@ -1907,7 +1907,7 @@ void func_80104DBC(ObjHdr *hdr) {
 
 /* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); func_80036478(the block at 0x348, 9, -0x60);
  * f78 = the address of D_801103A4; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
- * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; func_801056B8(rec). */
+ * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; St0e_reset_move_state(rec). */
 void St0e_init_spawned_child_actor(StgRec *rec) {
     s32 m;
 
@@ -1941,7 +1941,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     rec->f6E = m;
     func_800322A8((u8 *)rec, 3, 0);
     rec->f08 = 1;
-    func_801056B8(rec);
+    St0e_reset_move_state(rec);
 }
 
 /* The per-frame step of a stage 0e object (the twin of st05 func_8010C37C): saves the motion block,
@@ -2069,7 +2069,7 @@ void func_80105228(StgRec *object) {
 }
 
 /* func_8002FEA4(rec, f44, f46, f48) and func_8010576C(rec); func_8010571C(rec) when fA7 is nonzero. */
-void func_801052EC(StgRec *rec) {
+void St0e_step_child_rise_to_ceiling(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     func_8010576C(rec);
     if (rec->fA7 != 0) {
@@ -2078,7 +2078,7 @@ void func_801052EC(StgRec *rec) {
 }
 
 /* f376 decrements; at 0: func_80105738(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
-void func_80105344(StgRec *rec) {
+void St0e_step_child_turn_countdown(StgRec *rec) {
     u32 remaining;
 
     remaining = rec->f376 - 1;
@@ -2093,7 +2093,7 @@ void func_80105344(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else func_80105490(rec). */
+/* func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_step_timed_substate(rec). */
 void St0e_step_velocity_actor(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     func_80105798(rec);
@@ -2101,7 +2101,7 @@ void St0e_step_velocity_actor(StgRec *rec) {
         St0e_step_child_until_contact((u8 *)rec);
         return;
     }
-    func_80105490(rec);
+    St0e_step_timed_substate(rec);
 }
 
 /* Handles local state zero during the actor's movement update. It checks fA7 to
@@ -2122,18 +2122,18 @@ void St0e_step_child_until_contact(u8 *record_bytes) { /* declared u8 * in st0e_
     }
 }
 
-/* When the word at 0x35C has mask 1: func_801056B8(rec). Otherwise f378 decrements; at 0: func_801056B8(rec), else func_80105228(rec). */
-void func_80105490(StgRec *rec) {
+/* When the word at 0x35C has mask 1: St0e_reset_move_state(rec). Otherwise f378 decrements; at 0: St0e_reset_move_state(rec), else func_80105228(rec). */
+void St0e_step_timed_substate(StgRec *rec) {
     u16 n;
 
     if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: f35C as u32 */
-        func_801056B8(rec);
+        St0e_reset_move_state(rec);
         return;
     }
     n = rec->f378 - 1;
     rec->f378 = n;
     if (n == 0) {
-        func_801056B8(rec);
+        St0e_reset_move_state(rec);
         return;
     }
     func_80105228(rec);
@@ -2152,7 +2152,7 @@ void St0e_step_turn_to_player_and_move(StgRec *rec) {
 }
 
 /* Sets a done flag when the word at 0x35C has mask 1, when the word at 0x368 has any of mask 0x06000000, or when f378 (decremented here) reaches 0.
- * When the flag is set: the word at 0x370 = 0 and func_801056B8(rec). */
+ * When the flag is set: the word at 0x370 = 0 and St0e_reset_move_state(rec). */
 void St0e_test_child_move_end(StgRec *rec) {
     s32 word;
     s32 done;
@@ -2173,7 +2173,7 @@ void St0e_test_child_move_end(StgRec *rec) {
     }
     if (done != 0) {
         rec->f370 = 0;
-        func_801056B8(rec);
+        St0e_reset_move_state(rec);
     }
 }
 
@@ -2201,7 +2201,7 @@ void St0e_step_child_death_fall(StgRec *rec) {
 }
 
 /* fAC = 3; f44 = 0x100; f46 = -0xF0; f4E = 0; f374 = D_801103C4[rand() & 3]; f09 = 0; state = 0. */
-void func_801056B8(StgRec *rec) {
+void St0e_reset_move_state(StgRec *rec) {
     u32 temp;
 
     rec->fAC = 3;
@@ -3631,7 +3631,7 @@ void St0e_init_tilting_object(StgRec *rec) {
 }
 
 /* rot2 = rot; calls D_801104F8[f09](rec). */
-void func_801083EC(StgRec *rec) {
+void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFn, D_801104F8[rec->f09])(rec);
 }
