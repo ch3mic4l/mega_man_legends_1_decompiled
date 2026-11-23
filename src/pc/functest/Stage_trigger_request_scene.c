@@ -1,11 +1,11 @@
 /* Equivalence test of `Stage_trigger_request_scene` (MATCHING since m7-swfix21; src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
- * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, func_8001DA8C and Scene_start_transition (their .s files in the matching build's split), read
+ * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, func_8001DA8C and func_8001DDE4 (their .s files in the matching build's split), read
  * instruction by instruction; E is the entry, its kind the signed halfword E+2:
  *
- *   - kind 1: when the byte D_800C1B62 is 0 and scene flag 0x2C is set (byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7)): Scene_start_transition(0x1B), result 1; else 0;
- *   - kind 2: when flag 0x28 is clear: set it, Scene_start_transition(0x18), result 1; else 0. Kind 3 the same with flag 0x29 and the scene 0x27;
+ *   - kind 1: when the byte D_800C1B62 is 0 and scene flag 0x2C is set (byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7)): func_8001DDE4(0x1B), result 1; else 0;
+ *   - kind 2: when flag 0x28 is clear: set it, func_8001DDE4(0x18), result 1; else 0. Kind 3 the same with flag 0x29 and the scene 0x27;
  *   - any other kind (incl. 0, 4, -1 and 0x101, which a byte compare would take for 1): result 0, nothing written;
- *   - Scene_start_transition(s), when the halfword D_800B521E is not negative, writes the record D_800C4C48: byte +0 = 1, byte +1 = s, bytes +8..+0xB = 0, the words +4, +0xC,
+ *   - func_8001DDE4(s), when the halfword D_800B521E is not negative, writes the record D_800C4C48: byte +0 = 1, byte +1 = s, bytes +8..+0xB = 0, the words +4, +0xC,
  *     +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0; a negative halfword writes nothing.
  * Data is synthetic, in `ps1ram`: random flag bytes, random record bytes, the entry with any kind in {-1, 0, 1, 2, 3, 4, 0x101} and random other fields. Compared:
  * the result, the 0x100 flag bytes, the 0x100 bytes of D_800C4C48, and the entry's 0x18 bytes (only read). Every named case is counted and asserted to have

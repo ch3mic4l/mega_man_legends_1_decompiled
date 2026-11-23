@@ -61,7 +61,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];

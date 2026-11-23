@@ -29,7 +29,7 @@ extern u8 D_80123F4C[];
 
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through func_80105CE0 (the common tail of those states runs
- * Camera_run_script and Scene_step_script_record), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
+ * func_8001EC0C and func_8001F070), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void St06_cutscene_stage_step(StgRec *rec) {
@@ -44,10 +44,10 @@ void St06_cutscene_stage_step(StgRec *rec) {
         St06_select_scene_script_by_flag_629(rec);
         rec->f04 += 1;
         pl->f00 |= 3;
-        /* Matching form: the tail (Camera_run_script, Scene_step_script_record, return) is written in each arm; cc1 cross-jumps it, which keeps every arm's own
+        /* Matching form: the tail (func_8001EC0C, func_8001F070, return) is written in each arm; cc1 cross-jumps it, which keeps every arm's own
          * `f04 += 1` unmerged as in the original */
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
@@ -66,35 +66,35 @@ void St06_cutscene_stage_step(StgRec *rec) {
             pl->fBD |= 0x10;
             rec->f04 += 1;
         }
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
     case 2:
         if (D_80098A72 == 0) {
             rec->f04 += 1;
         }
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
     case 3:
         D_800C0F96[0] = 0;
         pl->fBD |= 0x20;
         rec->state = 1;
-        Scene_advance_script_record();
+        func_8001F158();
         rec->f04 += 1;
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
     case 4:
         if (rec->f0B == 0) {
-            if (Scene_check_skip_request() != 0 && rec->state == 1) {
+            if (func_8001DE84() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0xC;
             }
             func_80105CE0((StgHdlRec *)rec);
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
         }
         rec->f04 += 1;
@@ -107,44 +107,44 @@ void St06_cutscene_stage_step(StgRec *rec) {
             (*mode)++;
         }
         func_80105CE0((StgHdlRec *)rec);
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
     case 6:
         if (D_800C356C == 0) {
             func_80017C30(2);
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             rec->f04 += 1;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         func_80105CE0((StgHdlRec *)rec);
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
     case 7:
         rec->f04 += 1;
-        Scene_advance_script_record();
+        func_8001F158();
         return;
     case 8:
         if (D_80098A72 == 0) {
             rec->state = 1;
             rec->f04 += 1;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         func_80105CE0((StgHdlRec *)rec);
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         return;
     case 9:
         if (rec->f08 != 0xFF) {
-            if (Scene_check_skip_request() != 0 && rec->state == 1) {
+            if (func_8001DE84() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0x10;
             }
             func_80105CE0((StgHdlRec *)rec);
-            Camera_run_script();
-            Scene_step_script_record();
+            func_8001EC0C();
+            func_8001F070();
             return;
         }
         rec->f04 += 1;

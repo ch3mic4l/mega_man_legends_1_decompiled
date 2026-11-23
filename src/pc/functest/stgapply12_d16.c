@@ -5,12 +5,12 @@
  * fields, the narrower store the cast once spelled) must disagree with the result.
  *   - st00 St00_set_paired_effect_timer: f0C = 0xF4, f0D = 1 (STG_SET_BYTE_PAIR, the halfword 0x01F4), state + 1.
  *   - st00 St00_init_rise_set_scene_obj_mode_1: f0C..f0F = 0 (STG_SET_BYTE_QUAD), state + 1; the record at D_800C4C94 gets f09 = 1, state = 0.
- *   - st06 St06_setup_intro_scene_cues: f0B = state = 0, f0C..f0F = 0, fA4 written; Camera_init_scene_motion(0, 0, 0) then func_8002EE90(0x56, 0x80).
+ *   - st06 St06_setup_intro_scene_cues: f0B = state = 0, f0C..f0F = 0, fA4 written; func_8001E6C0(0, 0, 0) then func_8002EE90(0x56, 0x80).
  *   - st06 St06_init_scene_selection_cues: fA4 written, f0B = state = f07 = 0, f0C..f0F = 0, f06 = the flag search's index, then
  *     St06_collect_flags_243_to_245_mask ORs f05 with the mask of flags 0x243..0x245; func_8002EE90(0x56, 5). Each pass sets its
  *     own flag state through ft_hook_Sce_flag_test (none, each single flag, two, all three), restored afterwards.
  * The intro case writes the script global D_800BC7F0[0] (checked nonzero from a zero start); both st06 cases save and restore it.
- * The callees Camera_init_scene_motion and func_8002EE90 are the generic doubles (ft_gen_hook), which log their kind and arguments. */
+ * The callees func_8001E6C0 and func_8002EE90 are the generic doubles (ft_gen_hook), which log their kind and arguments. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"

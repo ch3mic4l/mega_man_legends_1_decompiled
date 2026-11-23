@@ -18,14 +18,14 @@
 #include "stgreq_ids.h"
 #include "ovl/titlectl.h"
 
-extern u8 D_800C4C48[]; /* the record Scene_start_transition sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
+extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64, Scene_script_record_address;
 
 /* Starts the requested transition while Player_work.life is nonnegative.
  * Sets the active byte and mode in D_800C4C48, clears its state and counters,
  * and clears 16 words starting at +0x24, including the saved actor slots. */
-void Scene_start_transition(s32 mode) {
+void func_8001DDE4(s32 mode) {
     u8 *transition;
     s32 *clear_word;
     s32 word_index;
@@ -60,7 +60,7 @@ extern u16 D_800C0C2A;
 
 /* Checks for a scene skip on pad press mask 0x08.
  * The press is accepted if the override byte is set or the current scene's event flag is set. */
-s32 Scene_check_skip_request(void) {
+s32 func_8001DE84(void) {
     if (D_800C1B6A != 0 || Sce_flag_test(D_800C4C49 + 0x380) != 0) {
         if (D_800C0C2A & 8) {
             return 1;
@@ -102,7 +102,7 @@ extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
  * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
-void Scene_spawn_list(void *data) {
+void func_8001DF10(void *data) {
     u32 *list = data;
     s16 i; /* s16: an s32 gives 41 differing lines (see above); asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     u8 *rec;
@@ -218,7 +218,7 @@ void Scene_release_spawned_actor(s32 slot_index) {
 /* Sets the selected flag in the 0x2E0..0x2EB scene group and clears its peers.
  * An argument outside the group clears all twelve flags.
  * Flutter takeoff selects 0x2EB. The first-time st0d setup selects 0x2EA. */
-void Sce_flag_select_in_group(u32 selected_flag) {
+void func_8001E390(u32 selected_flag) {
     u32 group_flag;
 
     for (group_flag = 0x2E0; group_flag < 0x2EC; group_flag++) {
@@ -236,7 +236,7 @@ void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
-void Scene_add_fade_step(s32 step_index) {
+void func_8001E3F0(s32 step_index) {
     s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
 
     D_800C1B70[0] = level;
@@ -252,7 +252,7 @@ void Scene_add_fade_step(s32 step_index) {
  * follows enable_primary. The secondary flag at slot + 0x7C0 is set
  * only when both enables are set. The table reader passes bits 0 and 1
  * of the second byte as those enables. */
-void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary) {
+void func_8001E460(s32 slot, s32 enable_primary, s32 enable_secondary) {
     if (enable_primary != 0) {
         func_8001DA8C(slot + 0x7E0);
         if (enable_secondary != 0) {
@@ -267,7 +267,7 @@ void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_sec
 
 /* Applies up to eight area lock entries from parallel ID and flag rows.
  * A zero ID ends the row and flag byte 0xFF skips that entry. Otherwise
- * Scene_update_paired_slot_flags applies flag bits 0 and 1 to the two slot families.
+ * func_8001E460 applies flag bits 0 and 1 to the two slot families.
  * Equivalence test: src/pc/functest/func_8001E4C4.c. */
 /* FAKEMATCH(F1, edited body): the counter and first-table steps each in a one-statement do { } while (0) (refused 2026-11-03; F1 class 2026-11-18) */
 void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
@@ -275,14 +275,14 @@ void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
 
     do {
         u32 a = *tab_a;
-        u8 b; /* u8: the original masks the byte for Scene_update_paired_slot_flags's arguments as a byte (u32 or s32 differ) */
+        u8 b; /* u8: the original masks the byte for func_8001E460's arguments as a byte (u32 or s32 differ) */
 
         if (a == 0) {
             return;
         }
         b = *tab_b;
         if (b != 0xFF) {
-            Scene_update_paired_slot_flags(a, b & 1, (b >> 1) & 1);
+            func_8001E460(a, b & 1, (b >> 1) & 1);
         }
         do {
             i++;
@@ -358,7 +358,7 @@ void func_800398E0(s32 arg0);
  * the low 12 bits of each angle as 16.16 values and clears the three rate
  * vectors and the motion flag. The free camera worker adds the supplied
  * 16.16 offsets to the eye. Stage handlers usually pass zero offsets. */
-void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
+void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC7D0 = (u32)offset_x << 16;
     D_800A395C[0] = 3;
     D_800BC7D4 = (u32)offset_y << 16;
@@ -529,7 +529,7 @@ u8 *func_8001EAE8(u8 *spawn_record) {
 /* Spawns the supplied record and clears bit 5 of the new actor's byte 6.
  * Restores the previous saved actor address for the slot in the record's
  * first byte and returns the new actor. */
-u8 *Scene_spawn_preserving_slot(u8 *spawn_record) {
+u8 *func_8001EB98(u8 *spawn_record) {
     u32 saved_actor_addr = D_800C4C6C[*spawn_record];
     u8 *actor = func_8001EAE8(spawn_record);
 
@@ -559,8 +559,8 @@ void Fog_third_setup(void);
  * Commands update camera controls, motion vectors and fog. The three motion
  * vectors advance by their rates on every call, even while dispatch is stopped. */
 /* MATCHING (m7-lane6big2): keep the scene record local, reread the script cursor
- * after stores and put case 0 first. Fixture: src/pc/functest/Camera_run_script.c. */
-void Camera_run_script(void) {
+ * after stores and put case 0 first. Fixture: src/pc/functest/func_8001EC0C.c. */
+void func_8001EC0C(void) {
     u8 *scene_state = D_800C4C48;
     u8 *camera = D_800BC730;
     s32 command_blocked;
@@ -671,7 +671,7 @@ void Camera_run_script(void) {
  * (signed halfword at +2), takes both selector bytes from the next record,
  * resets the current frame count and clears counters for changed selectors.
  * A duration of -1 keeps the current record. */
-void Scene_step_script_record(void) {
+void func_8001F070(void) {
     u8 *record = PS1_P(u8, Scene_script_record_address);
     s32 record_frame;
 
@@ -697,7 +697,7 @@ void Scene_step_script_record(void) {
 /* Forces the next eight-byte scene script record and clears its frame count.
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only D_800C4C64 resets. */
-void Scene_advance_script_record(void) {
+void func_8001F158(void) {
     u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
     Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */

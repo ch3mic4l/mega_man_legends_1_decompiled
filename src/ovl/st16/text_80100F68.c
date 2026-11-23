@@ -24,7 +24,7 @@ extern s8 D_800C1B61[];
 extern u32 D_801036BC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Scene_start_transition(s32 arg0);
+void func_8001DDE4(s32 arg0);
 void Stg_begin_transition_31(StgRec *arg0);
 void func_80100320(StgRec *arg0);
 void Stg_begin_transition_32(StgRec *arg0);

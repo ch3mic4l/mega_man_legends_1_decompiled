@@ -586,12 +586,12 @@ extern u8 Scene_takeoff_spawn_records[]; /* four 0x14-byte spawn records; incomp
 extern u8 Scene_takeoff_camera_commands[];
 extern u8 Scene_takeoff_handler_rows[];
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array preserves absolute addressing */
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 
 /* Initializes the camera and its command cursor for the takeoff. Places the first handler row in the scene record,
  * spawns its four objects and clears the color overlay enable word at +0x64. */
 void Scene_start_takeoff_script(StateRec *rec) {
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0[0] = PS1_A(Scene_takeoff_camera_commands);
     rec->wordA4 = PS1_A(Scene_takeoff_handler_rows);
     func_8001EAE8(Scene_takeoff_spawn_records);
@@ -621,16 +621,16 @@ extern s16 D_80098A72[]; /* the fade-in countdown; extent unknown, an incomplete
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
-void Sce_flag_select_in_group(u32 which);
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+s32 func_8001DE84(void);
+void func_8001E390(u32 which);
+void func_8001EC0C(void);
+void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
 /* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for func_80042238 on the player's record D_800B51B0 and queues the read of the
  * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for func_8001D878 and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
- * (Scene_start_takeoff_script) and falls into step 4, which waits for the fade D_80098A72 and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or Scene_check_skip_request); step 5 runs the
+ * (Scene_start_takeoff_script) and falls into step 4, which waits for the fade D_80098A72 and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or func_8001DE84); step 5 runs the
  * script record's handler (Scene_run_takeoff_handler), the fade colour of the bytes +0x68, +0x6C, +0x70 and the word +0x74 (when the word at +0x64 is set), the two per-frame helpers and, at the word +0x14 =
  * 0x4680, the empty handler; when the step is 5 and the fade is over, it prepares the next scene's request block (D_800C3560..D_800C3571), clears the byte +0, queues the read with Cd_enqueue_2,
  * sets bit 0 of the player's flags, and ends with scene flag 0x2EB and the flag 0x55 set. */
@@ -662,7 +662,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         rec[4]++; /* PS1-layout */
         /* fall through */
     case 4:
-        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || Scene_check_skip_request() != 0)) { /* PS1-layout */
+        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || func_8001DE84() != 0)) { /* PS1-layout */
             func_80017C30(0xA);
             rec[4]++; /* PS1-layout */
         }
@@ -673,8 +673,8 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             /* PS1-layout: the fade colour bytes +0x68, +0x6C, +0x70 and the halfword +0x74 */
             Scene_draw_color_overlay(rec[0x68], rec[0x6C], rec[0x70], *(u16 *)(rec + 0x74));
         }
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         if (*(s32 *)(rec + 0x14) == 0x4680) { /* PS1-layout */
             Scene_idle_takeoff_hook();
         }
@@ -693,7 +693,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
-            Sce_flag_select_in_group(0x2EB);
+            func_8001E390(0x2EB);
             func_8001DA8C(0x55);
             Game_advance_pending_chapter();
         }

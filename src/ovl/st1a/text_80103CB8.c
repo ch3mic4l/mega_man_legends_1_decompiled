@@ -27,7 +27,7 @@ extern s16 D_800B55EA;
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0
  * (D_800C4C6C[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
- * zeroed by Scene_start_transition's 16-word scene clear, +0x60 down through +0x24); a zero
+ * zeroed by func_8001DDE4's 16-word scene clear, +0x60 down through +0x24); a zero
  * f24 when this runs is not ruled out, and PS1_P rejects the low-RAM point it would read. */
 #ifdef NON_MATCHING
 void Stg_transition_step(StgRec *record) {
@@ -91,7 +91,7 @@ void Stg_transition_step(StgRec *record) {
     case 6:
         if (func_8001D878() != 0) {
             func_80017C30(7);
-            Scene_advance_script_record();
+            func_8001F158();
             record->f06 = 0;
         }
         return;
@@ -525,7 +525,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         D_800B5320 = 0;
         player->f00 &= 0xFD;
         func_8002EE90(0x7E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(D_8012FFB4);
         controller->cb = PS1_A(D_80130000);
@@ -547,8 +547,8 @@ void MainGate_begin_title_sequence(StgRec *record) {
         controller->state++;
         break;
     }
-    Camera_run_script();
-    Scene_step_script_record();
+    func_8001EC0C();
+    func_8001F070();
 }
 
 extern u8 D_80130010[];
@@ -561,7 +561,7 @@ void MainGate_step_title_input(StgRec *record) {
 
     switch (ctl->sub) {
     case 0:
-        Camera_run_script();
+        func_8001EC0C();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80130010);
@@ -579,11 +579,11 @@ void MainGate_step_title_input(StgRec *record) {
             ctl->sub = 0;
             ctl->state++;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     case 2:
         PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
-        Camera_run_script();
+        func_8001EC0C();
         break;
     case 3:
         if (ctl->f08 != 0xFF) {
@@ -598,13 +598,13 @@ void MainGate_step_title_input(StgRec *record) {
             ctl->sub = 0;
             ctl->state++;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         D_80139710 |= 1;
     }
-    Scene_step_script_record();
+    func_8001F070();
 }
 
 extern u8 D_800B526D;

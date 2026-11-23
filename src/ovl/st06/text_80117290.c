@@ -3594,7 +3594,7 @@ typedef struct {
 PS1_LAYOUT(StgHitSub, 0x14);
 
 /* When low24 = hit & 0x00FFFFFF is not 0 and hit has mask 0x38000000: with flags mask 1, prev = hp, hp -= low24 (at 0 or below: clears mask 1,
- * f0C = 0, state = 1, Scene_add_fade_step(0x1B)), func_8001A050(0xA0, &pos), fB4 = 0x00FFFFFF; without it func_8001A050(0x9B, &pos). State 1: when
+ * f0C = 0, state = 1, func_8001E3F0(0x1B)), func_8001A050(0xA0, &pos), fB4 = 0x00FFFFFF; without it func_8001A050(0x9B, &pos). State 1: when
  * f0C % 5 is 0, an fx from func_80031618 (kind 5, f2 0x80, f3 0x41, f0D 1) at pos + the Offset_rotate_y(f56, -0x2000) offset + rand() bits;
  * f0C += 1, state += 1 at 0x15. State 2: an fx (kind 1, f2 0xB, f3 3, f0E 0x28, f0C 0, f0D 0, f0F 0xC, f09 = rand() & 0xF) at that offset. */
 void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
@@ -3615,7 +3615,7 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
                 sub->flags &= 0xFFFE;
                 rec->f0C = 0;
                 rec->state = 1;
-                Scene_add_fade_step(0x1B);
+                func_8001E3F0(0x1B);
             }
             func_8001A050(0xA0, &rec->pos);
             rec->fB4 = 0x00FFFFFF;

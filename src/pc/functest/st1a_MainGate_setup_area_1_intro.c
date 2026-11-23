@@ -4,17 +4,17 @@
  *   state 0: func_80042238(s1) == 0 returns; func_8002EE90(0x15E, 0x80); byte +0xA = 0x80 (stored before Map_cell_tile runs: the delay slot of its jal); v = Map_cell_tile(D_8012F708);
  *     halfword D_801396F4 = v; i = (s16)v; halfword D_801396F8 = the halfword at D_8015C002 + 12 * i; byte D_800B51B8 (= s1 + 8) = 3; byte D_800B51B9 (= s1 + 9) = 0; byte +5 += 1; return.
  *   state 1: Stage_queue_sound_entry(0xBC, 1, 1); byte +5 += 1; falls into state 2.   state 2: continues.   states 3.. (any other value): return.
- *   state 2 (common): Camera_init_scene_motion(0, 0, 0); word D_800BC7F0 = &D_8012EB4C; word +0xA4 = &D_8012F580; word +0xC = 0; s1[8] = 3; halfword s1+0x43A = -1; word s1+0x42C = 0xFFFF0000;
+ *   state 2 (common): func_8001E6C0(0, 0, 0); word D_800BC7F0 = &D_8012EB4C; word +0xA4 = &D_8012F580; word +0xC = 0; s1[8] = 3; halfword s1+0x43A = -1; word s1+0x42C = 0xFFFF0000;
  *     halfword s1+0x442 = 0x800; v0 = s1[0xBD]; s1[9] = 1; halfwords s1+0x438, 0x43C, 0x440, 0x444 = 0; words s1+0x428, 0x430 = 0; s1[0x448] = 0x30; s1[0xBD] = v0 | 0x10 (stored before
- *     func_8001EAE8 runs: the delay slot of its jal); func_8001EAE8(D_8012E958); bytes +4 = 1, +5 = 0, +6 = 0; byte +7 = 0 (before Camera_run_script runs: the delay slot of its jal);
- *     Camera_run_script(); Scene_step_script_record().
+ *     func_8001EAE8 runs: the delay slot of its jal); func_8001EAE8(D_8012E958); bytes +4 = 1, +5 = 0, +6 = 0; byte +7 = 0 (before func_8001EC0C runs: the delay slot of its jal);
+ *     func_8001EC0C(); func_8001F070().
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and, for Map_cell_tile,
  * `ft_hook_Map_cell_tile`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call) and
  * the scripted results (func_80042238: 0, 1, 0x100 or a word with only the top bit; Map_cell_tile: a word whose low halfword is the tile index, negative or not, the upper one noise). The C's call log, and the
  * whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model): the fields of a finished state 2, of a finished state 0 and the
  * untouched image for the other states. Model-only controls (each must differ from the asm model on at least three cases): fBD |= 0x20, state 1 not falling into state 2, state 0 adding 2,
- * the byte +0xA stored after Map_cell_tile, the tile index not sign-extended, D_801396F4 narrowed to a byte, byte +7 stored after Camera_run_script, fBD stored after func_8001EAE8, Stage_queue_sound_entry's
+ * the byte +0xA stored after Map_cell_tile, the tile index not sign-extended, D_801396F4 narrowed to a byte, byte +7 stored after func_8001EC0C, fBD stored after func_8001EAE8, Stage_queue_sound_entry's
  * last argument 0, func_8002EE90's arguments swapped, the func_80042238 test narrowed to a byte, func_8001EAE8's argument moved by 4, the final state byte +5 = 1, the index stride 8, the state
  * 3 and above run as state 2. */
 #include "functest.h"

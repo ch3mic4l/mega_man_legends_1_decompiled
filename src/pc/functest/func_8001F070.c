@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the globals and of synthetic records, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Scene_step_script_record` (src/main/game_8001DDE4.c), called as __real_ (wraps.c doubles it for the st1a tests). The model
- * follows the asm (Scene_step_script_record.s, 232 bytes): the words Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64 are incremented (cur := Scene_script_record_address read once, after the
+/* Equivalence test of the FUNCTIONAL `func_8001F070` (src/main/game_8001DDE4.c), called as __real_ (wraps.c doubles it for the st1a tests). The model
+ * follows the asm (func_8001F070.s, 232 bytes): the words Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64 are incremented (cur := Scene_script_record_address read once, after the
  * Scene_script_total_frames store), n := ++D_800C4C58; then h := the signed halfword at cur+2 (read after all four stores). Only when h != -1 and h == n: D_800C4C50 is
  * read, Scene_script_record_address := cur + 8, then cur[8] is read (after that store); when they differ Scene_script_first_selector_frames and D_800C4C64 := 0; cur[8] is read again, D_800C4C51
  * is read, D_800C4C50 := that cur[8]; cur[9] is read; when it differs from the D_800C4C51 read, D_800C4C64 := 0; cur[9] is read again, D_800C4C58 := 0
@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void __real_Scene_step_script_record(void);
+void __real_func_8001F070(void);
 
 #define G50 0x000C4C50u  /* D_800C4C50 (byte), D_800C4C51 at +1 */
 #define G58 0x000C4C58u  /* D_800C4C58: the frame count against the record's halfword */
@@ -130,24 +130,24 @@ static int run_case(u32 seed, u32 cur, unsigned mode, int eq50, int eq51, int *m
     memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
     *matched = model(exp_ram);
 
-    __real_Scene_step_script_record();
+    __real_func_8001F070();
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
             if (ps1ram[j] != exp_ram[j]) {
-                fprintf(stderr, "Scene_step_script_record (seed %u, cur 0x%X, mode %u): ram 0x%X: got 0x%02X, want 0x%02X\n", seed, cur, mode, j, ps1ram[j], exp_ram[j]);
+                fprintf(stderr, "func_8001F070 (seed %u, cur 0x%X, mode %u): ram 0x%X: got 0x%02X, want 0x%02X\n", seed, cur, mode, j, ps1ram[j], exp_ram[j]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "Scene_step_script_record (seed %u): a scratchpad difference\n", seed);
+        fprintf(stderr, "func_8001F070 (seed %u): a scratchpad difference\n", seed);
         ok = 0;
     }
     return ok;
 }
 
-void functest_Scene_step_script_record(void) {
+void functest_func_8001F070(void) {
     /* OUTSIDE; cur+2 on D_800C4C58's low half; cur[8], cur[9] = D_800C4C50/51; cur+2 on D_800C4C58's high half, cur[8] = Scene_script_first_selector_frames; cur+2 on
      * Scene_script_total_frames's high half, cur[8] = D_800C4C64; cur[8], cur[9] = Scene_script_record_address's low bytes; cur[8] = D_800C4C58; cur+2 on Scene_script_total_frames's low half;
      * cur+2 on D_800C4C4C; cur+2 on D_800C4C50/51 */
@@ -189,7 +189,7 @@ void functest_Scene_step_script_record(void) {
 #undef NEXT
     FT_CHECK(n == 10 * 4 * 4 + 600);
     for (c = 0; c < sizeof curs / sizeof curs[0]; c++) {
-        if (per_cur[c] == 0) fprintf(stderr, "Scene_step_script_record: cur 0x%X never matched\n", curs[c]);
+        if (per_cur[c] == 0) fprintf(stderr, "func_8001F070: cur 0x%X never matched\n", curs[c]);
         FT_CHECK(per_cur[c] > 0);
     }
     FT_CHECK(n_match > 0 && n_neg1 > 0 && n_d50 > 0 && n_e50 > 0 && n_d51 > 0 && n_e51 > 0);

@@ -30,8 +30,8 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_8010BCC8(StgRec *arg0);
 
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 
 
 void func_80031988(u8 *arg0);
@@ -150,12 +150,12 @@ void Stg_area_row_handler_run(void) {
 
 void St09_load_entry_actor_slots(s8 arg0);
 
-/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: Scene_start_transition(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, Scene_start_transition(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
+/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: func_8001DDE4(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, func_8001DDE4(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
 void St09_step_flag_transition(StgRec *r) {
     s32 s;
 
     if (Sce_flag_test(0x7B0U) != 0) {
-        Scene_start_transition(0);
+        func_8001DDE4(0);
         return;
     }
     s = r->f04;
@@ -173,16 +173,16 @@ void St09_step_flag_transition(StgRec *r) {
             r->f04 = 0xFF;
         }
     } else if (Sce_flag_test(0x60CU) != 0) {
-        Scene_start_transition(0x17);
+        func_8001DDE4(0x17);
         SCENE_STATE_BYTE = 0;
         r->f04 = 0xFF;
     }
 }
 
-/* If Sce_flag_test(0x7B0) is set, calls Scene_start_transition(0). */
+/* If Sce_flag_test(0x7B0) is set, calls func_8001DDE4(0). */
 void func_8010071C(StgRec *r) {
     if (Sce_flag_test(0x7B0) != 0) {
-        Scene_start_transition(0);
+        func_8001DDE4(0);
     }
 }
 
@@ -195,8 +195,8 @@ void func_8010074C(StgRec *r) {
 
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 void func_8001B314(void);
-s32 Scene_check_skip_request(void);
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 void func_8001F1DC(void);
 void func_80100BF0(void);
 void Player_clear_request(void);
@@ -232,8 +232,8 @@ typedef struct {
 } Stg09HdlEnt;
 PS1_LAYOUT(Stg09HdlEnt, 8);
 
-/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
-/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
 void func_80100788(StgRec *h) {
     Stg09Cut *cut = (Stg09Cut *)h; /* PS1-layout */
     StgRec *scene = PS1_P(StgRec, D_8011EA60[0]);
@@ -243,7 +243,7 @@ void func_80100788(StgRec *h) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011DD8C);
             cut->fA4 = PS1_A(D_8011DD7C);
             pl->kind = 3;
@@ -305,7 +305,7 @@ void func_80100788(StgRec *h) {
                 PS1_FN(StgHdlFn, ent->fn)((StgHdlRec *)cut);
             }
         }
-        if (cut->f06 != 0 && cut->f06 < 3 && Scene_check_skip_request() != 0) {
+        if (cut->f06 != 0 && cut->f06 < 3 && func_8001DE84() != 0) {
             func_80100BF0();
             Moji_work_stop_all();
             Player_clear_request();
@@ -325,10 +325,10 @@ void func_80100788(StgRec *h) {
     }
 }
 
-/* Calls Camera_run_script() then Scene_step_script_record(). */
+/* Calls func_8001EC0C() then func_8001F070(). */
 void func_80100AF8(void) {
-    Camera_run_script();
-    Scene_step_script_record();
+    func_8001EC0C();
+    func_8001F070();
 }
 
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */

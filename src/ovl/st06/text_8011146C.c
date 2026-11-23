@@ -630,7 +630,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -666,7 +666,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             if (!(D_80098A58 & 0xFF)) {
-                Scene_advance_script_record();
+                func_8001F158();
                 actor->f08 = 0xA;
                 break;
             }

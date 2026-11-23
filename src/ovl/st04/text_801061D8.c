@@ -17,8 +17,8 @@
 #include "gamehelpers.h"
 #include "mojislot.h"
 void Stg_spawn_list_by_index(s32);
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -221,8 +221,8 @@ void func_80105474(ObjHdr *h);
 void func_80105794(StgRec *arg0);
 void func_80106568(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-s32 Scene_check_skip_request(void);
-void Camera_init_scene_motion(s32, s32, s32);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32, s32, s32);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
@@ -243,7 +243,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
      * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
-    if (actor->f08 >= 0x15U && Scene_check_skip_request() != 0) {
+    if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
         func_80053AA4(0);
@@ -264,7 +264,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 20:
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         *(s32 *)(camera + 0x10) = 0xF2180000; /* PS1-layout */
         *(s32 *)(camera + 0x14) = 0xFF380000; /* PS1-layout */
         *(s32 *)(camera + 0x18) = 0x0BDB0000; /* PS1-layout */

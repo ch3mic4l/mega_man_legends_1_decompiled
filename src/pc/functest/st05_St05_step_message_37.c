@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic record images, synthetic count rows and globals, scripted callee effects, derived by hand from the asm; no game data. */
 /* Equivalence tests of st05's St05_step_message_37 and St05_step_message_35 (text_8012BD2C.c, both FUNCTIONAL): the two sequence steps, which differ
  * only in case 0's message (0x37, 0x35) and in St05_step_message_35's case 1 test of D_80138018 (3 or more: sb 3 at +0xB, no calls). Modelled
- * from the asm, switch on lbu +0xB: case 0: jal func_80042238(&D_800B51B0); if nonzero, jal St05_set_message_value_by_count(rec), Scene_add_fade_step(7),
+ * from the asm, switch on lbu +0xB: case 0: jal func_80042238(&D_800B51B0); if nonzero, jal St05_set_message_value_by_count(rec), func_8001E3F0(7),
  * func_80053A08(0, msg); then lb +0xF, lw D_800C1BA0[f0F].count (rows of 0x30), sw count + 1 when below 3 (unsigned), and the common
  * tail lbu +0xB / +1 / sb (all read after the last call). Case 1: when bit 0x08000000 of D_80098A58 is clear, jal func_8005C24C(
  * (s8)f0F * 3 + D_80138018), func_80053A08(0, 2), then the tail. Case 2: same test, jal func_80053A08(0, (s8)f0F + 3), the tail. Case 3:

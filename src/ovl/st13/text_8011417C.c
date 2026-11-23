@@ -37,7 +37,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
@@ -578,7 +578,7 @@ extern HPair D_80118C54[3];
 extern u32 D_80118D50[3];
 extern u32 D_80118D54;
 extern u32 D_80118D58;
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
 /* Spawns and places three kind-0x11 boss actors while flag 0x53 is clear.
  * Keeps their addresses in D_80118D50 through D_80118D58 for the battle controller. */
@@ -613,7 +613,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
             D_80118D50[slot] = PS1_A(actor);
         }
     }
-    Scene_update_paired_slot_flags(0xC, 1, 3);
+    func_8001E460(0xC, 1, 3);
     stage->f08 = 1;
     stage->f09 = 0;
 }
@@ -687,7 +687,7 @@ void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
- * func_8005D4E8(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
+ * func_8005D4E8(), func_80053A08(0, 0x15), func_8001E460(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
     u32 acc;
@@ -711,7 +711,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
         func_8001DA8C(0x53);
         func_8005D4E8();
         func_80053A08(0, 0x15);
-        Scene_update_paired_slot_flags(0xC, 0, 3);
+        func_8001E460(0xC, 0, 3);
         Hud_rows_clear();
         rec->f09++;
     }

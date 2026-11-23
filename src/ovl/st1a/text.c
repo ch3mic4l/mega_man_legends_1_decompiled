@@ -111,7 +111,7 @@ void func_8010098C(void) {
  * the pending chapter. Flag 0x7B0 takes the scene path first. */
 void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        Scene_start_transition(0);
+        func_8001DDE4(0);
         return;
     }
     switch (area->f04) {
@@ -139,7 +139,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     tile_point.point = D_80100004;
 
     if (Sce_flag_test(0x7B0U) != 0) {
-        Scene_start_transition(0);
+        func_8001DDE4(0);
         return;
     }
     switch (area->f04) {
@@ -154,7 +154,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
             func_8001DA8C(0x35U);
-            Scene_start_transition(0x43);
+            func_8001DDE4(0x43);
             area->f04 = 0xFF;
         }
         break;
@@ -165,13 +165,13 @@ void MainGate_step_area_01_scene(StgRec *area) {
  * the wall and flag 0x57 is set, starts scene 0x44. */
 void MainGate_step_area_02_intro(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        Scene_start_transition(0);
+        func_8001DDE4(0);
         return;
     }
     switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
-            Scene_spawn_list(&D_8012E944);
+            func_8001DF10(&D_8012E944);
             area->f04 = 1;
         } else {
             area->f04 = 0xFF;
@@ -180,17 +180,17 @@ void MainGate_step_area_02_intro(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
             func_8001DA8C(0x57U);
-            Scene_start_transition(0x44);
+            func_8001DDE4(0x44);
             area->f04 = 0xFF;
         }
         break;
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
 void func_80100C24(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        Scene_start_transition(0);
+        func_8001DDE4(0);
     }
 }
 
@@ -198,10 +198,10 @@ void func_80100C24(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80100C54(StgRec *unused) {}
 
-/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
 void func_80100C5C(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        Scene_start_transition(0);
+        func_8001DDE4(0);
     }
 }
 
@@ -259,7 +259,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
             func_8001DA8C(0x58U);
-            Scene_start_transition(0x45);
+            func_8001DDE4(0x45);
             area->f04 = 0xFF;
         }
         break;
@@ -268,7 +268,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
             func_8001DA8C(0x6CU);
             func_8001D854(0x10);
             func_80017C30(0xEU);
-            Scene_start_transition(0x46);
+            func_8001DDE4(0x46);
             area->f04 = 0xFF;
         }
         break;
@@ -294,10 +294,10 @@ extern u16 D_801396F8;
  * 0x80), sets state = 0x80, D_801396F4 = Map_cell_tile(D_8012F708), D_801396F8 = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
- * Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
+ * func_8001E6C0(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
  * calls func_8001EAE8(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
- * Camera_run_script() and Scene_step_script_record(). */
+ * func_8001EC0C() and func_8001F070(). */
 void MainGate_setup_area_1_intro(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 tile;
@@ -323,7 +323,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 2:
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8012EB4C);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012F580);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -345,8 +345,8 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
         rec->f05 = 0;
         rec->f06 = 0;
         rec->f07 = 0;
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         break;
     }
 }
@@ -358,7 +358,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
     case 0:
     case 2:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
-        Camera_run_script();
+        func_8001EC0C();
         break;
     case 1:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
@@ -367,7 +367,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
             scene->f04 = 2;
             scene->f05 = 0;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     case 3:
         /* case 1's body written out again: cc1 cross-jumps this copy into case 1's code (the asm branches back to it); with the
@@ -383,13 +383,13 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
             scene->f05 = 0;
             scene->f04++;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         scene->state |= 1;
     }
-    Scene_step_script_record();
+    func_8001F070();
 }
 
 /* Initializes the player after the load flag clears, then
@@ -466,7 +466,7 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
             scene->f05 = 1;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -884,7 +884,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
             scene->f05 = 3;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -1373,7 +1373,7 @@ void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
             D_801396FC &= ~0x80;
             scene->f06 = 0;
             scene->f05 = scene->f05 + 1;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -1743,7 +1743,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         func_8001A008(0x2E, 1, 0);
         player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         MainGate_set_stage1A_entry_request(2);
         func_8001F1DC();
         D_800BC7F0 = PS1_A(D_8012F894);
@@ -1766,15 +1766,15 @@ void MainGate_setup_arena_intro(StgRec *record) {
         controller->state++;
         break;
     }
-    Camera_run_script();
-    Scene_step_script_record();
+    func_8001EC0C();
+    func_8001F070();
 }
 
 /* The step of an object driven by its handler table (the address at +0xA4, handler 1), like MainGate_step_area_1_intro_input but using the word at D_801396FC.
  * State 0 runs the handler; when mask 0x80 of that word is clear and mask 0x01 is set, it sets mask 0x02, calls func_80017C30(8) and goes to
- * state 0 of the next mode (f04 + 1); Camera_run_script runs either way. State 1 only runs the handler, then Camera_run_script. State 2: while f08 is
+ * state 0 of the next mode (f04 + 1); func_8001EC0C runs either way. State 1 only runs the handler, then func_8001EC0C. State 2: while f08 is
  * not 0xFF it runs the handler and makes the same test and mode change (without setting mask 0x02); once f08 is 0xFF it goes to the next mode
- * at once; Camera_run_script runs either way. After the switch a nonzero Scene_check_skip_request() sets mask 0x01 of the word, then Scene_step_script_record runs. */
+ * at once; func_8001EC0C runs either way. After the switch a nonzero func_8001DE84() sets mask 0x01 of the word, then func_8001F070 runs. */
 void MainGate_step_arena_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
@@ -1785,11 +1785,11 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
             scene->f05 = 0;
             scene->f04++;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     case 1:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
-        Camera_run_script();
+        func_8001EC0C();
         break;
     case 2:
         /* the fade and mode step written out in each arm: cc1 cross-jumps the copies into one tail (the asm branches into it) */
@@ -1804,13 +1804,13 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
             scene->f05 = 0;
             scene->f04++;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         D_801396FC |= 1;
     }
-    Scene_step_script_record();
+    func_8001F070();
 }
 
 /* Resets the player's saved pose, starts the CD operation and waits

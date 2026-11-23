@@ -91,7 +91,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x66U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -99,7 +99,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x616U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -111,7 +111,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x67U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -119,7 +119,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x617U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -131,7 +131,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x68U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -139,7 +139,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x618U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;

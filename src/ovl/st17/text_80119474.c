@@ -150,7 +150,7 @@ s32 Cd_is_busy(void);
 s32 func_8001D878(void);
 void func_80017C30(u32);
 void func_8002EE90(s32 a, s32 b);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 extern s16 D_80098A72;
 
 /* Positions and hides linked actors on timed steps of the scene.
@@ -212,7 +212,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         if (func_8001D878() != 0) {
             controller->f06 = 0;
             func_80017C30(7);
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -601,7 +601,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         func_8001EAE8(D_80122740 + 0x14);
         func_80017C30(7);
         record->f06 = 0;
-        Scene_advance_script_record();
+        func_8001F158();
         break;
     }
 }
@@ -718,9 +718,9 @@ extern u8 D_801226DC[];
 extern u8 D_80122768[];
 extern u8 D_801227C4[];
 s32 func_80042238(u8 *);
-void Camera_init_scene_motion(s32, s32, s32);
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+void func_8001E6C0(s32, s32, s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
 
 /* Step 0 of D_80122A7C. Save the player mode, install the initial tables and
  * spawn the scene actors. After the player check and D_80098A72 wait, queue
@@ -736,7 +736,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         D_800B5320 = 0;
         D_80122B9C = saved_mode;
         func_8002EE90(0x7E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122768);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_801227C4); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
         STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
@@ -760,11 +760,13 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         }
         break;
     }
-    Camera_run_script();
-    Scene_step_script_record();
+    func_8001EC0C();
+    func_8001F070();
 }
 
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_801227D4[];
@@ -776,7 +778,7 @@ extern u32 D_80122A34[];
 void St17_step_scene_2A_script(StgRec *obj) {
     switch (obj->f05) {
     case 0:
-        Camera_run_script();
+        func_8001EC0C();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801227D4);
@@ -786,7 +788,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
         break;
     case 1:
         if (obj->f08 != 0xFF) {
-            if (Scene_check_skip_request() != 0 && !(D_80122B98 & 0x80)) {
+            if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
                 D_80122B98 = 1;
                 obj->f05 = 0;
                 obj->f04 = obj->f04 + 1;
@@ -796,10 +798,10 @@ void St17_step_scene_2A_script(StgRec *obj) {
             obj->f05 = 0;
             obj->f04 = obj->f04 + 1;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     }
-    Scene_step_script_record();
+    func_8001F070();
 }
 
 void Cd_enqueue_2(s32, s32, s32);

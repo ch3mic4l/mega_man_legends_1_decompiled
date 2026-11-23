@@ -36,7 +36,7 @@ void func_80100CC4(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void func_8001D854(u8);
 s32 func_8001D878(void);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
 void func_8001F1DC(void);
 s32 func_80042238(u8 *);
@@ -49,9 +49,9 @@ extern u8 D_801152B4[];
 extern u8 D_801153E4[];
 extern u8 D_801153F4[];
 
-s32 Scene_check_skip_request(void);
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 void func_8002EE90(s32 a, s32 b);
 
 /* Phase 0 (D_80115244) waits for the player and selects the first scene
@@ -73,13 +73,13 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             func_8002EE90(0x10, 0x80);
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_80115264);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153E4);
             func_8001EAE8(D_80115250);
-            Camera_run_script();
-            Scene_step_script_record();
+            func_8001EC0C();
+            func_8001F070();
             controller->f05 = controller->f05 + 1;
         }
         break;
@@ -88,15 +88,15 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             Cd_enqueue_4_id(0x2000001B);
             controller->f05 = controller->f05 + 1;
         }
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         break;
     case 3:
         if (func_8001D878() != 0) {
             controller->f05 = controller->f05 + 1;
         }
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         break;
     case 4:
         if (D_80098A72[0] == 0) {
@@ -107,31 +107,31 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             controller->state = controller->state & 1;
             controller->f04++;
         }
-        Camera_run_script();
-        Scene_step_script_record();
+        func_8001EC0C();
+        func_8001F070();
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         controller->state = controller->state | 1;
     }
 }
 
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
- * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when Scene_check_skip_request reports an input
- * or state is 1. Ends with Camera_run_script and Scene_step_script_record. */
+ * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
+ * or state is 1. Ends with func_8001EC0C and func_8001F070. */
 void St14_step_scene_callback_until_input(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         ctl->f05 = 0;
         ctl->f04 += 1;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
-        if (Scene_check_skip_request() != 0 || ctl->state == 1) {
+        if (func_8001DE84() != 0 || ctl->state == 1) {
             ctl->f05 = 0;
             ctl->f04 += 1;
         }
     }
-    Camera_run_script();
-    Scene_step_script_record();
+    func_8001EC0C();
+    func_8001F070();
 }
 
 void Cd_enqueue_2(s32, s32, s32);

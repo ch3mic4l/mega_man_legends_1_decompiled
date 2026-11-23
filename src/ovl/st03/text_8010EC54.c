@@ -25,8 +25,8 @@ s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -91,7 +91,7 @@ void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void func_80104A74(StgRec *rec);
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -266,7 +266,7 @@ void func_8010F6B8(StgRec *rec, u32 bits);
 void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
 
@@ -287,7 +287,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        Scene_add_fade_step(2);
+        func_8001E3F0(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;

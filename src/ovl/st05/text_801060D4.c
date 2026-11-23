@@ -25,8 +25,8 @@ extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -75,7 +75,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
@@ -181,8 +181,8 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void Scene_advance_script_record(void);
-s32 Scene_check_skip_request(void);
+void func_8001F158(void);
+s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
@@ -242,7 +242,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
             ((PL_WORK *)D_800B51B0)->f448 = 0;
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
             *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
             camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
@@ -367,8 +367,9 @@ void Title_intro_camera_request(TitleCtl *h) {
     }
 }
 
+void func_8001F158(void);
 
-/* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state = 0, Scene_advance_script_record(). */
+/* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state = 0, func_8001F158(). */
 void func_80106670(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80053A08(0, 0x78);
@@ -376,7 +377,7 @@ void func_80106670(TitleCtl *h) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80017C30(9);
         ((StgRec *)h)->state = 0;
-        Scene_advance_script_record();
+        func_8001F158();
     }
 }
 
@@ -397,23 +398,23 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
         ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
         ((StgRec *)scene)->f07 = 1;
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130788);
         func_80017C30(1);
-        Scene_advance_script_record();
+        func_8001F158();
     }
 }
 
 
-/* When D_80098A72 == 0: state = 1, Scene_advance_script_record(). */
+/* When D_80098A72 == 0: state = 1, func_8001F158(). */
 void func_801067A0(TitleCtl *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
-        Scene_advance_script_record();
+        func_8001F158();
     }
 }
 
-/* When f10 == 1: func_80053A08(0, 0x79) and the record at f24 gets f0E = 8, f0D = 1. When f10 == 0x3D: Scene_advance_script_record(). */
+/* When f10 == 1: func_80053A08(0, 0x79) and the record at f24 gets f0E = 8, f0D = 1. When f10 == 0x3D: func_8001F158(). */
 void func_801067D0(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x79);
@@ -421,21 +422,22 @@ void func_801067D0(TitleCtl *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
     }
     if (((StgRec *)h)->f10 == 0x3D) {
-        Scene_advance_script_record();
+        func_8001F158();
     }
 }
 
 
 void func_80017C30(u32);
+void func_8001F158(void);
 extern u32 D_80098A58;
 
-/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, Scene_advance_script_record(). */
+/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, func_8001F158(). */
 void func_80106840(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (obj->f10 >= 0xB6)) {
         func_80017C30(9);
         obj->state = 0;
-        Scene_advance_script_record();
+        func_8001F158();
     }
 }
 
@@ -472,11 +474,11 @@ void func_801068F4(StgHdlRec *handler) {
 
 void func_80053AA4(s32);
 extern u8 D_800B51B9;
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), Camera_run_script() when f07 != 0, Scene_step_script_record(). 4: when
- * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
+ * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), func_8001EC0C() when f07 != 0, func_8001F070(). 4: when
+ * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), func_8001E3F0(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -505,7 +507,7 @@ void func_80106934(StgRec *h) {
             h->f04++;
             break;
         }
-        if (Scene_check_skip_request() != 0 && h->state == 1 && D_80098A72 == 0) {
+        if (func_8001DE84() != 0 && h->state == 1 && D_80098A72 == 0) {
             func_80053AA4(0);
             func_80017C30(9);
             h->f04++;
@@ -513,9 +515,9 @@ void func_80106934(StgRec *h) {
         }
         func_801068F4((StgHdlRec *)h);
         if (h->f07 != 0) {
-            Camera_run_script();
+            func_8001EC0C();
         }
-        Scene_step_script_record();
+        func_8001F070();
         break;
     case 4:
         if (D_80098A72 == 0) {
@@ -525,7 +527,7 @@ void func_80106934(StgRec *h) {
             h->f04++;
             func_80031824((u8 *)PS1_P(u8, h->f24));
             func_8002EE90(0x56, 0xA);
-            Scene_add_fade_step(0xF);
+            func_8001E3F0(0xF);
             func_80039820();
         }
         break;
@@ -601,7 +603,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
         }
         if (!(func_80107D68() & 0xFF)) { /* the mask is kept: removing it changes 7 lines and shrinks the function from 364 to 360 bytes */
             if (Sce_flag_test(0x208) != 0) {
-                Scene_start_transition(0x50);
+                func_8001DDE4(0x50);
             } else if (Sce_flag_test(2) != 0) {
                 Stg_spawn_list_by_index(2);
                 if (Sce_flag_test(1) != 0) {
@@ -621,13 +623,13 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
         ctl->state = 0xFF;
         return;
     no_button:
-        Scene_start_transition(0xC);
+        func_8001DDE4(0xC);
         SCENE_STATE_BYTE = 0;
         ctl->state = 0xFF;
         return;
     }
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
-        Scene_start_transition(5);
+        func_8001DDE4(5);
         func_8001DA8C(1);
         func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
         ctl->state = 0xFF;
@@ -674,7 +676,7 @@ s0:
     } else if (Sce_flag_test(9) != 0) {
         ctl->state = 3;
     } else {
-        Scene_start_transition(0xE);
+        func_8001DDE4(0xE);
         func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
         St05_spawn_uptown_kind_32_pair();
@@ -683,7 +685,7 @@ s0:
     return;
 s1:
     if (Sce_flag_test(0x611) != 0) {
-        Scene_start_transition(0xE);
+        func_8001DDE4(0xE);
         SCENE_STATE_BYTE = 2;
         ctl->state++;
     }
@@ -691,7 +693,7 @@ s1:
 s2:
     if (Sce_flag_test(0x620) != 0) {
         func_8001DA8C(0x621);
-        Scene_start_transition(6);
+        func_8001DDE4(6);
         ctl->state++;
     }
     return;
@@ -702,7 +704,7 @@ s3:
 s4:
     if (Sce_flag_test(0x660) != 0) {
         func_8001DA8C(0x59);
-        Scene_start_transition(7);
+        func_8001DDE4(7);
         ctl->state++;
     }
     return;
@@ -1039,9 +1041,9 @@ void func_80107950(TitleCtl *h) {
     }
 }
 
-u8 *Scene_spawn_preserving_slot(u8 *);
-void Scene_start_transition(s32);
-void Sce_flag_select_in_group(u32);
+u8 *func_8001EB98(u8 *);
+void func_8001DDE4(s32);
+void func_8001E390(u32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
@@ -1057,17 +1059,17 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             break;
         }
         if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
-            Scene_spawn_preserving_slot(D_8013776C);
-            Scene_spawn_preserving_slot(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
-            Scene_spawn_preserving_slot(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
+            func_8001EB98(D_8013776C);
+            func_8001EB98(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
+            func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             Stg_spawn_list_by_index(0x16);
             func_8001DA8C(0x7E0);
             title->state = 0xFE;
             return 1;
         }
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-            scene_record = Scene_spawn_preserving_slot(D_8013232C);
-            *(u32 *)(scene_record + 0xB8) = PS1_A(Scene_spawn_preserving_slot(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
+            scene_record = func_8001EB98(D_8013232C);
+            *(u32 *)(scene_record + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             Stg_spawn_list_by_index(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
@@ -1075,15 +1077,15 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             return 1;
         }
         if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0) {
-            Scene_spawn_preserving_slot(D_8013098C);
+            func_8001EB98(D_8013098C);
             if (Sce_flag_test(0x20D) != 0) {
-                Scene_spawn_preserving_slot(D_8013098C + 0x14);
+                func_8001EB98(D_8013098C + 0x14);
             }
             title->state = 0xFF;
             break;
         }
         if (Sce_flag_test(0x246) != 0 && Sce_flag_test(0x200) == 0 && D_800C1B62[0] < 0xB) {
-            Scene_start_transition(0x58);
+            func_8001DDE4(0x58);
             return 1;
         }
         break;
@@ -1101,8 +1103,8 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 func_8001DA8C(0x24A);
                 func_8001DA8C(0x213);
                 func_8001DA8C(0x214);
-                Sce_flag_select_in_group(0x2E4);
-                Scene_add_fade_step(6);
+                func_8001E390(0x2E4);
+                func_8001E3F0(6);
                 D_800C1B88 = 1;
                 title->state = 0xFE;
                 goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */
@@ -1111,7 +1113,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             return 1;
         }
         if (Sce_flag_test(0x213) != 0) {
-            Scene_start_transition(0x52);
+            func_8001DDE4(0x52);
             title->state = 0xFE;
         }
         return 1;

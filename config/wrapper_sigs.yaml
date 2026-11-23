@@ -12,8 +12,8 @@ callees:
   # main functions, still asm: a0..a3 read before written by the callee's own asm, v0 not
   # deliberately left at any exit (the last write before `jr ra` is a store or a callee's unused result), so void.
   func_80032488: {ret: void, args: ["void *"], source: "asm of actor_anim: reads a0 only (an object pointer: fields at +0x94/+0x98/+0xA4/+0xA5), no deliberate v0"}
-  Camera_run_script: {ret: void, args: [], source: "asm of game_80017618: reads no argument register (works on D_ globals), no deliberate v0"}
-  Scene_advance_script_record: {ret: void, args: [], source: "asm of game_80017618: reads no argument register (works on D_ globals), no deliberate v0"}
+  func_8001EC0C: {ret: void, args: [], source: "asm of game_80017618: reads no argument register (works on D_ globals), no deliberate v0"}
+  func_8001F158: {ret: void, args: [], source: "asm of game_80017618: reads no argument register (works on D_ globals), no deliberate v0"}
   # overlay-local callees (asm of the same overlay): reads a0 only, a1..a3 never, no deliberate v0
   "st08/text:Stg_update_score_scene": {ret: void, args: ["void *"], source: "asm of st08/text: reads a0 only (record pointer, jump table on its byte at +4), ends in a call, no deliberate v0"}
   "st0b/text:St0b_free_multi_part_actor_and_child": {ret: void, args: ["void *"], source: "asm of st0b/text: reads a0 only (passes it to func_8003187C and its +0x450 field to func_80031824)"}

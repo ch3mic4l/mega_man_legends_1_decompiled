@@ -124,9 +124,9 @@ void func_80100530(void) {
 /* Empty: the body does nothing. */
 void func_80100584(StgRec *r) {}
 
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 
@@ -139,7 +139,7 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
     switch (ctl->f04) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
-            Scene_spawn_list(D_80114EB8);
+            func_8001DF10(D_80114EB8);
             entry = Pool_take_classC0_object();
             if (entry != NULL) {
                 /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
@@ -155,15 +155,15 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
         break;
     case 1:
         if (Sce_flag_test(0x26) != 0) {
-            Scene_start_transition(0x14);
-            Scene_update_paired_slot_flags(1, 1, 1);
+            func_8001DDE4(0x14);
+            func_8001E460(1, 1, 1);
             ctl->f04 = 2;
         }
         break;
     case 2:
         if (Sce_flag_test(0x10) != 0) {
-            Scene_start_transition(0x15);
-            Scene_update_paired_slot_flags(1, 0, 0);
+            func_8001DDE4(0x15);
+            func_8001E460(1, 0, 0);
             ctl->f04 = 3;
         }
         break;
@@ -193,42 +193,43 @@ void func_801006E4(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_801006EC(StgRec *r) {}
 
+void func_8001DF10(void *);
 extern u8 D_80114EC8[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_801006F4(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80114EC8);
+        func_8001DF10(D_80114EC8);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114ED0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100740(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80114ED0);
+        func_8001DF10(D_80114ED0);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114ED8[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_8010078C(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80114ED8);
+        func_8001DF10(D_80114ED8);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114EE0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EE0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EE0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_801007D8(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80114EE0);
+        func_8001DF10(D_80114EE0);
         obj->f04 = 0xFF;
     }
 }
@@ -240,12 +241,12 @@ void func_80100824(StgRec *obj) {
     PS1_FN(StgFn, D_80114F50[obj->f04])(obj);
 }
 
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 void func_8002EE90(s32 a, s32 b);
 u8 *func_8001EAE8(u8 *arg0);
 void Cd_enqueue_4_id(u32);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
 extern u8 D_800B526D;
@@ -254,20 +255,20 @@ extern u8 D_80114F5C[];
 extern u8 D_80114FE8[];
 extern u8 D_80115034[];
 
-/* Switch on the byte f05. State 0: Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80114FE8 and
+/* Switch on the byte f05. State 0: func_8001E6C0(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80114FE8 and
  * D_80115034, clears the word at +0xC, func_8002EE90(0xA, 0x80), func_8001EAE8 on D_80114F5C and D_80114F5C + 0x14, f05 += 1, and
  * falls into state 1. State 1: when func_80042238(player) is nonzero, sets the player's kind to 3, f09 to 1, the saved position
  * to (-0xD00, -0x601, 0x2600), the saved rotation to 0, f448 to 0, mask 0x10 into fBD, the saved fixed-point position to the
  * position << 16, and f05 += 1. State 2: func_8001EAE8(D_80114F5C + i * 0x14) for i = 2..6, player f09 += 1, f05 += 1. State 3:
  * D_800C0F96[0] = 0, mask 0x20 into the player's fBD, state = 0x80, f0B = 0, f06 = 0, Cd_enqueue_4_id(0x2000000A), f05 = 0,
- * f04 += 1. Afterwards (all states) Camera_run_script() and Scene_step_script_record(). */
+ * f04 += 1. Afterwards (all states) func_8001EC0C() and func_8001F070(). */
 void func_80100860(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 i; /* narrow loop index: the original sign-extends it (sll/sra 24); an s32 index changes 59 lines and shrinks the function from 540 to 508 bytes */
 
     switch (r->f05) {
     case 0:
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80114FE8);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_80115034);
         *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
@@ -312,30 +313,30 @@ void func_80100860(StgRec *r) {
         r->f04++;
         break;
     }
-    Camera_run_script();
-    Scene_step_script_record();
+    func_8001EC0C();
+    func_8001F070();
 }
 
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001F1DC(void);
 extern u8 D_80115044[];
 extern u8 D_80115470[];
 
-/* First sets mask 0x01 of state when Scene_check_skip_request() is nonzero. Then, on f05: state 0 calls Camera_run_script() and, when
+/* First sets mask 0x01 of state when func_8001DE84() is nonzero. Then, on f05: state 0 calls func_8001EC0C() and, when
  * func_8001D878() is nonzero, func_8001F1DC(), D_800BC7F0 = the address of D_80115044, fA4 = the address of D_80115470, clears
  * mask 0x80 of state and f05 += 1. State 1: when f08 is 0xFF, f05 = 0 and f04 += 1; otherwise it calls the function at index 1
- * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then Camera_run_script().
- * Scene_step_script_record() runs after the switch. */
+ * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then func_8001EC0C().
+ * func_8001F070() runs after the switch. */
 void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
     u8 flags;
 
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         r->state |= 1;
     }
     switch (r->f05) {
     case 0:
-        Camera_run_script();
+        func_8001EC0C();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80115044);
@@ -356,10 +357,10 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
                 r->f04++;
             }
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     }
-    Scene_step_script_record();
+    func_8001F070();
 }
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -592,18 +593,18 @@ extern u8 D_801155A4[];
 extern s16 D_8011B5FC;
 extern s16 D_8011B600;
 
-/* Steps on f05. Case 0 calls func_8002EE90(0x5E, 0x80) and Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80115558 and
+/* Steps on f05. Case 0 calls func_8002EE90(0x5E, 0x80) and func_8001E6C0(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of D_80115558 and
  * D_801155A4, clears the word at +0xC, sets D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8, state = 0x80 and f0B = 0, and falls into case 1.
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads D_801154CC
- * (func_8001EAE8), calls func_80017C30(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with Camera_run_script and Scene_step_script_record. */
+ * (func_8001EAE8), calls func_80017C30(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with func_8001EC0C and func_8001F070. */
 void func_801011B4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (r->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80115558);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_801155A4);
         *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
@@ -646,22 +647,22 @@ void func_801011B4(StgRec *r) {
         }
         break;
     }
-    Camera_run_script();
-    Scene_step_script_record();
+    func_8001EC0C();
+    func_8001F070();
 }
 
 void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 
-/* Steps on f05. Case 0 calls Camera_run_script and, once func_8001D878() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
+/* Steps on f05. Case 0 calls func_8001EC0C and, once func_8001D878() is non-zero, Hud_rows_clear and func_8001F1DC, sets D_800BC7F0 and fA4 to the
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
- * and when Scene_check_skip_request() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
- * adds 1 to f04 at once; it then calls Camera_run_script. Every call ends with Scene_step_script_record. */
+ * and when func_8001DE84() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
+ * adds 1 to f04 at once; it then calls func_8001EC0C. Every call ends with func_8001F070. */
 void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     switch (r->f05) {
     case 0:
-        Camera_run_script();
+        func_8001EC0C();
         if (func_8001D878() != 0) {
             Hud_rows_clear();
             func_8001F1DC();
@@ -673,7 +674,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     case 1:
         if (r->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-            if (Scene_check_skip_request() != 0) {
+            if (func_8001DE84() != 0) {
                 if ((r->state & 0x80) == 0) {
                     r->state |= 1;
                     r->f05 = 0;
@@ -684,10 +685,10 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
             r->f05 = 0;
             r->f04++;
         }
-        Camera_run_script();
+        func_8001EC0C();
         break;
     }
-    Scene_step_script_record();
+    func_8001F070();
 }
 
 void Screen_fx_stop(s32 arg0);

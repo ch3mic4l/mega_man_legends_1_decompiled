@@ -19,8 +19,8 @@ s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Camera_run_script(void);
-void Scene_step_script_record(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -85,7 +85,7 @@ void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void func_80104A74(StgRec *rec);
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -214,7 +214,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
@@ -272,7 +272,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        Scene_advance_script_record();
+        func_8001F158();
         obj->f08 += 1;
         break;
     case 8:
@@ -356,7 +356,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * drawing and interaction work each frame. */
 void St03_trigger_north_forest_scene(StgRec *actor) {
     if (D_800B51C8[0] < -0x5153) {
-        Scene_start_transition(0x1F);
+        func_8001DDE4(0x1F);
         actor->f08 = actor->f08 + 1;
     }
     func_80032488(actor);
