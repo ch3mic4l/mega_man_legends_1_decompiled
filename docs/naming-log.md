@@ -9637,3 +9637,24 @@ lane's claim row, so the pass changes no code. Twenty-four families (54 function
 
 Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
 the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
+
+## m7-fnname8fix r1
+
+Fix round of m7-fnname8 r2 (review `m7-fnname8-r2`, ruling 23 as clarified 2026-11-22 21:35: a claim row that lists function
+addresses claims those functions, not the whole file).
+
+- The two `func_8004F150` comment hunks that the `Map_clip_diamond` rename had changed (`src/main/game_800485E4.c`, the octagon's
+  behaviour comment, and `src/pc/functest/func_8004F150.c`) are back to their earlier text: decomp's m7-mainretry7 r1 claim covers
+  `8004F150` and its fix round m7-mainretry7fix r1 is running. `Map_clip_diamond` stays (`make check` green without them).
+- `func_80031AA4` -> `Pool_flush_pending_frees` (`src/main/game_80031618.c`): every rename hunk was mapped to its enclosing
+  function; none lies in a function that a live claim row lists (farmhits m7-stgapply1 r1, lane4 m7-stgapply2 r1, lane3
+  m7-stgapply3 r1, lane6 m7-stgapply4 r1, decomp m7-mainretry7 r1 / m7-mainretry7fix r1). The overlay hunks are the behaviour
+  comments of the release helpers that follow a claimed function, and extern declarations. Branchclash OK on every open branch,
+  devicelint 0, formlint clean, extentlint 0.
+- Still proposals: `Stage_spawn_entry_list` (`func_8002EA50`: branchclash conflicts with lane6 m7-stgapply4 r1, which renames
+  the `Stg_entry_setup` neighbour family on the same and adjacent lines in st0c/st0d/st0f/st19/st1b `text.c` and
+  `src/pc/functest/st11_Stg_entry_setup.c`), `Memory_copy_blocks32` (`func_800176DC`: its caller lines in `Scene_draw_step`,
+  `0x800238B4`, are in decomp's live m7-mainretry7 r1 row; and with the rename applied formlint finds a PLAIN MATCHES form in
+  its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
+  line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
+  `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
