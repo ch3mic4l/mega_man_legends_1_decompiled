@@ -194,7 +194,7 @@ function starts at +0x0 in the package and at +0x130 in the tree object (+0x138 
 scorer's literal-address rule (`tools/reloc_resolve.py` `rewrite_dump`, the HI16/LO16 branch for an `abs` place). An expected-side
 `%hi`/`%lo` relocation is shown as a literal immediate when the built object has no relocation at the *same section offset*. With the
 function at +0x0, more of the expected object's `D_800ACE0x`/`D_800987D8` relocations miss, so they read as `lui at,0x800b` against our
-`%hi(...)` (5 such rows here). `Shadow_queue_actor_unclamped` is at +0x0 in all three objects, so its scores agree. The earlier by-name
+`%hi(...)` (6 expected-side rows here). `Shadow_queue_actor_unclamped` is at +0x0 in all three objects, so its scores agree. The earlier by-name
 gap (1803 vs 1808) is the same kind of artifact: the in-section `j` (R_MIPS_26 against `.text`) is shown by its section offset, so
 `j 98` (package, function at +0x0) differs from `j 1c8` (tree, +0x130). The package base does not differ in code, so the farm runs
 `sxf15ab0` (best 835) and `sxf1173h` (best 510) stand, and neither needs a rerun.
