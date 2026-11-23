@@ -516,3 +516,5 @@ MainGate_kind_16_mode_1_step = 0x8011C790; // type:func
 St1a_foe_apply_hit_damage = 0x8011C260; // type:func
 MainGate_init_kind_09_actor = 0x80114DD8; // type:func
 MainGate_init_kind_0B_actor = 0x80115A90; // type:func
+MainGate_init_kind_36_common = 0x8012742C; // type:func
+MainGate_init_kind_37_common = 0x8012800C; // type:func

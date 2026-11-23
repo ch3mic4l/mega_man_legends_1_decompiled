@@ -248,9 +248,10 @@ void MainGate_set_effect_variant_matrix(void *record) {
     }
 }
 
-/* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; f0E = 0x20; f08 = 1; f09 = 0; state = 0; f0B
- * = 0. */
-void func_8012800C(StgRec *record) {
+/* The common part of the kind-0x37 inits 0, 1, 4 and 5 (D_80133678; 2 and 3 set up inline): f00 |= 6, registers
+ * the record in the stage bank (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and
+ * f0B cleared. Same family as MainGate_init_kind_36_common. */
+void MainGate_init_kind_37_common(StgRec *record) {
     record->f00 |= 6;
     func_8002F9C4((u8 *)record, NULL);
     record->f40 = 0x808080;
