@@ -214,10 +214,10 @@ extern u32 D_8010C9AC[];
 void func_80105474(ObjHdr *h);
 void func_80105794(StgRec *arg0);
 extern u32 D_8010CA4C[];
-s32 func_80107850(StgRec *arg0);
-void func_80106B28(StgRec *arg0);
+s32 St04_start_face_player_message_when_bound(StgRec *arg0);
+void St04_step_actor_action_dispatch_reset(StgRec *arg0);
 void func_80106BCC(StgRec *arg0);
-void func_80106BEC(StgRec *arg0);
+void St04_step_countdown_flag(StgRec *arg0);
 void func_80106E84(StgRec *arg0);
 extern u32 D_8010CAAC[];
 void func_80107CB8(ObjHdr *obj);
@@ -367,7 +367,7 @@ void func_8010A284(StgRec *obj) {
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
 
 /* With t = the record that f1C points to: when t's state is 0 and St04_actor_in_scene_bounds(t) returns non-zero in its low byte, f08 = 2, f09 = 0. */
-void func_8010A2D4(StgRec *obj) {
+void St04_wait_child_in_scene_bounds(StgRec *obj) {
     StgRec *child;
 
     child = PS1_P(StgRec, obj->f1C);
