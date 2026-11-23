@@ -596,7 +596,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_80103858(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
-    u8 count;
+    u32 count;
     s32 cell_base;
 
     func_8002DC84(hdr, r->f1C, 0, 4);

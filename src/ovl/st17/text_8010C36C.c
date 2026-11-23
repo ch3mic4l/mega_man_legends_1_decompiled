@@ -4399,7 +4399,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_80114854(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
-    u8 timer;
+    u32 timer;
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
@@ -4424,7 +4424,7 @@ extern u8 D_8011C5B9[];
 void func_801148E0(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
-    u8 timer;
+    u32 timer;
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 4);
@@ -4455,7 +4455,7 @@ extern u8 D_8011C5D5[];
 void func_801149C0(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
-    u8 timer;
+    u32 timer;
     s32 u_offset;
 
     func_8002DC84(packet_info, obj->f1C, 0, 5);
@@ -4486,7 +4486,7 @@ extern u8 D_8011C5E1[];
 void func_80114AA0(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
-    u8 timer;
+    u32 timer;
     /* NEEDED (formlint plain variants): local u_offset: u8 -> u32: 6 differing lines, size 224 ->
      * 220 B. local u_offset: u8 -> s32: 6 differing lines, size 224 -> 220 B.
      */
@@ -4518,7 +4518,7 @@ extern u8 D_8011C5F5[23];  /* PS1-layout: the same table from its first duration
 void func_80114B80(StgRec *obj) {
     s32 packet_info[4];
     u8 uvs[8];
-    u8 timer;
+    u32 timer;
     /* NEEDED (formlint plain variants): local cell: u8 -> u32: 12 differing lines, size 432 -> 424
      * B. local cell: u8 -> s32: 16 differing lines, size 432 -> 424 B.
      */
