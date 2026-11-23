@@ -288,7 +288,7 @@ void func_8010CBB0(StgRec *rec);
 void St00_start_anim_12_on_pose_3D(StgRec *rec);
 void func_8010CC58(StgRec *rec);
 void St00_countdown_reset_slot3_actor(StgRec *rec);
-void func_8010CD04(StgRec *rec);
+void St00_start_anim_14_after_frame_2D(StgRec *rec);
 void func_8010CD60(StgRec *rec);
 void func_8010CDA0(StgRec *rec);
 extern u32 D_8011C440[];

@@ -1355,7 +1355,7 @@ void St00_countdown_reset_slot3_actor(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x2D: fAC = 0x14, func_800322A8(rec, 0x14, 0), state++. */
-void func_8010CD04(StgRec *rec) {
+void St00_start_anim_14_after_frame_2D(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x2D) {
         rec->fAC = 0x14;
         func_800322A8((u8 *)rec, 0x14, 0);
@@ -1858,7 +1858,7 @@ void St00_step_states_with_cue_sound(StgRec *obj) {
 }
 
 /* State step: sets the animation fAC to 0x12 and starts it, runs func_80030150 on obj, advances state. */
-void func_8010DDA4(StgRec *obj) {
+void St00_start_anim_12(StgRec *obj) {
     obj->fAC = 0x12;
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
@@ -2435,7 +2435,7 @@ void func_8010F0B4(StgRec *obj) {
 
 void func_800334C4(u8 *);
 /* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
-void func_8010F140(StgRec *obj) {
+void St00_step_anim_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x0, 0);
         obj->state++;
@@ -2446,7 +2446,7 @@ void func_8010F140(StgRec *obj) {
 }
 
 /* State step: on state 0 starts animation 0x15 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
-void func_8010F1A0(StgRec *obj) {
+void St00_start_anim_15_then_step_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x15, 0);
         obj->state++;
@@ -2457,7 +2457,7 @@ void func_8010F1A0(StgRec *obj) {
 }
 
 /* State step: on state 0 starts animation 0x16 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
-void func_8010F200(StgRec *obj) {
+void St00_play_anim_16(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x16, 0);
         obj->state++;
