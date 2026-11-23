@@ -2249,13 +2249,13 @@ void func_8010E168(StgRec *r) {
     func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
 }
 
-void Stg_actor_hit_hop_launch(StgRec *);
+void func_8010E248(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *arg0);
 
-/* state == 0: Stg_actor_hit_hop_launch; otherwise Stg_actor_hit_hop_land. */
+/* state == 0: func_8010E248; otherwise Stg_actor_hit_hop_land. */
 void func_8010E208(StgRec *r) {
     if (r->state == 0) {
-        Stg_actor_hit_hop_launch(r);
+        func_8010E248(r);
     } else {
         Stg_actor_hit_hop_land(r);
     }
@@ -2264,9 +2264,9 @@ void func_8010E208(StgRec *r) {
 void func_8010E33C(StgRec *arg0);
 
 /* After func_8010E33C, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
- * Functest: src/pc/functest/st09_Stg_actor_hit_hop_launch.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
+ * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 /* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
-void Stg_actor_hit_hop_launch(StgRec *r) {
+void func_8010E248(StgRec *r) {
     s32 y;
 
     func_8010E33C(r);

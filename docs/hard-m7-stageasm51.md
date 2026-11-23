@@ -85,7 +85,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st14 `func_8010B714` | active-lane exact family: st09:Stg_actor_init, st1a:Stg_actor_init |
 | st14 `func_8010B98C` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st14 `func_8010BCD8` | active-lane exact family: st09:func_8010DB84, st1a:func_8010DDAC |
-| st14 `func_8010C39C` | active-lane exact family: st09:Stg_actor_hit_hop_launch, st1a:Stg_actor_hit_hop_launch |
+| st14 `func_8010C39C` | active-lane exact family: st09:func_8010E248, st1a:func_8010E470 |
 | st14 `func_8010C490` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st14 `func_801107AC` | active-lane exact family: st05:func_80122764, st09:func_80113878, st13:func_80102C7C |
 | st14 `func_801115E0` | active-lane exact family: st05:func_8012478C, st1a:func_80120950 |

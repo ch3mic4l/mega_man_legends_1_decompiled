@@ -80,7 +80,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_8010B714` | 24 → 24 | FUNCTIONAL | 292 / 300 | stageasm45,51 | Foreign exact family: st09:Stg_actor_init. |
 | st14 `func_8010B840` | 6 → 6 | FUNCTIONAL | 332 / 332 | stageasm45,51 | Foreign exact family: st09:func_8010D6EC. |
 | st14 `func_8010BCD8` | 1 → 1 | FUNCTIONAL | 248 / 248 | stageasm45,51 | Foreign exact family: st09:func_8010DB84. |
-| st14 `func_8010C39C` | 8 → 8 | FUNCTIONAL | 124 / 128 | stageasm45,51 | Foreign exact family: st09:Stg_actor_hit_hop_launch. |
+| st14 `func_8010C39C` | 8 → 8 | FUNCTIONAL | 124 / 128 | stageasm45,51 | Foreign exact family: st09:func_8010E248. |
 | st14 `func_8010CDB0` | 4 → 4 | FUNCTIONAL | 1076 / 1076 | stageasm45,51 | Excluded (searched): Protected 30m j420/wjjumcnp (62027 iterations) did not improve four lines. Unsigned interpolation sum ties; mflo register choice remains at two sites. No repeat search. |
 | st14 `func_8010E03C` | 0 → 0 | FUNCTIONAL | 116 / 116 | stageasm45,51 | Foreign exact family: st0e:Stg_title_controller_run. |
 | st14 `func_8010E0B0` | 0 → 0 | FUNCTIONAL | 252 / 252 | stageasm45,51 | Foreign exact family: st0e:func_80100BAC. |

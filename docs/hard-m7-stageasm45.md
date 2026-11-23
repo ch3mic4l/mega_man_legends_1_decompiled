@@ -58,7 +58,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_8010B714` | 24 | 292 / 300 | FUNCTIONAL | excluded: active family `st09:Stg_actor_init` |
 | st14 `func_8010B840` | 6 | 332 / 332 | FUNCTIONAL | excluded: active family `st09:func_8010D6EC` |
 | st14 `func_8010BCD8` | 1 | 248 / 248 | FUNCTIONAL | excluded: active family `st09:func_8010DB84` |
-| st14 `func_8010C39C` | 8 | 124 / 128 | FUNCTIONAL | excluded: active family `st09:Stg_actor_hit_hop_launch` |
+| st14 `func_8010C39C` | 8 | 124 / 128 | FUNCTIONAL | excluded: active family `st09:func_8010E248` |
 | st14 `func_8010C5D4` | 4 | 312 / 312 | FUNCTIONAL | excluded: single-use held pointer D7 (`hard-m7-farmhits23.md:59`) |
 | st14 `func_8010CDB0` | 4 | 1076 / 1076 | FUNCTIONAL | eligible; existing independent functest |
 | st14 `func_8010D984` | — | — / 112 | ASM | excluded: never touch (task ruling; shared tail) |

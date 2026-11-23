@@ -341,9 +341,9 @@ void functest_st1a_Stg_actor_init(void);
 void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);
 void functest_st09_Stg_timed_turn_to_player(void);
-void functest_st09_Stg_actor_hit_hop_launch(void);
+void functest_st09_func_8010E248(void);
 void functest_st09_Stg_actor_face_player_fadeout(void);
-void functest_st1a_Stg_actor_hit_hop_launch(void);
+void functest_st1a_func_8010E470(void);
 void functest_st13_Stg_actor_fade_step(void);
 void functest_st13_Stg_actor_face_player_fade(void);
 void functest_st13_Stg_actor_update_fade(void);
@@ -661,7 +661,7 @@ void functest_st0a_Stg_ring_rows_emit_fade(void);
 void functest_st0a_Stg_actor_shadow_step(void);
 
 
-void functest_st14_Stg_actor_hit_hop_launch(void);
+void functest_st14_func_8010C39C(void);
 void functest_st14_St14_spawn_crossing_fx(void);
 void functest_st13_func_8010D9F8(void);
 void functest_st14_func_8010D9F8(void);

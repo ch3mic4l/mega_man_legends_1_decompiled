@@ -6,8 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st14__Stg_actor_hit_hop_launch(StgRec *);
-void st1a__Stg_actor_hit_hop_launch(StgRec *);
+void st14__func_8010C39C(StgRec *);
+void st1a__func_8010E470(StgRec *);
 #define REC 0x1d0000u
 static int called;
 static s32 want_x, want_y, want_z;
@@ -17,7 +17,7 @@ static void move(u8 *p, s32 x, s32 y, s32 z) {
     /* The final velocity update must read the velocity and acceleration after this call. */
     r->f46=123; r->f4E=-17; called++;
 }
-void functest_st14_Stg_actor_hit_hop_launch(void) {
+void functest_st14_func_8010C39C(void) {
     StgRec *r=(StgRec *)(ps1ram+REC);
     unsigned member,flag,active,mode,state; u8 saved[sizeof *r];
     memcpy(saved,r,sizeof saved);
@@ -29,8 +29,8 @@ void functest_st14_Stg_actor_hit_hop_launch(void) {
         want_x=flag?0:-31; want_y=29; want_z=flag?0:-23;
         if(!active) { want_x=64; want_y=mode==0?-224:-160; }
         called=0; ft_hook_func_8002FEA4=move;
-        if (member == 0) st14__Stg_actor_hit_hop_launch(r);
-        else st1a__Stg_actor_hit_hop_launch(r);
+        if (member == 0) st14__func_8010C39C(r);
+        else st1a__func_8010E470(r);
         ft_hook_func_8002FEA4=NULL;
         FT_CHECK(called==1 && r->f74==1 && r->f44==want_x && r->f48==want_z);
         FT_CHECK(r->f46==106 && r->f4E==-17);

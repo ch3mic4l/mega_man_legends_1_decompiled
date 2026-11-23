@@ -70,7 +70,7 @@ The retained +0x350 pointer has distinct field accesses, but that does not cure 
 
 Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
 
-## st14: Stg_actor_hit_hop_launch
+## st14: func_8010C39C
 
 Result: unchanged FUNCTIONAL. Baseline: 8 differing lines, score 185 (124/128 B).
 
@@ -84,7 +84,7 @@ The existing history (`hard-m7-families3.md`, `hard-m7-families18.md`, `hard-m7-
 
 The arm-duplication form tests the 2026-11-02 plain-C complete-arm ruling. It still hoists the state byte load before the f4E store; the other forms worsen allocation/control flow. All miss. No refused empty-loop boundary, parked constant, volatile, or per-function compiler change was used. The production function and its fixture remain unchanged.
 
-Family copies outside this function's pool slot, unchanged: `st09:Stg_actor_hit_hop_launch` (FUNCTIONAL); `st1a:Stg_actor_hit_hop_launch` (FUNCTIONAL).
+Family copies outside this function's pool slot, unchanged: `st09:func_8010E248` (FUNCTIONAL); `st1a:func_8010E470` (FUNCTIONAL).
 
 ## st14: Stg_actor_init
 
