@@ -68,3 +68,5 @@ Stg_actor_patrol_walk = 0x80103398; // type:func
 Stg_hoverer_run = 0x8010766C; // type:func
 Stg_hoverer_step = 0x8010753C; // type:func
 Stg_hoverer_idle = 0x80106F9C; // type:func
+Stg_floater_rise_and_bob = 0x80105B60; // type:func
+Stg_row_spawn_walk_all = 0x8010CC24; // type:func

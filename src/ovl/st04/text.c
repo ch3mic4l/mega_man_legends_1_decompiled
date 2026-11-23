@@ -2970,43 +2970,45 @@ void func_801057B4(StgRec *obj) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-/* Turns obj toward the player through func_80031BEC and alternates animations using a sub-record countdown.
- * Updates the sub-record flags according to the scene record. */
-void func_801058CC(StgRec *obj) {
-    StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Mode 1 of an object that watches the player (slot 1 of D_8010C9B8): state 0 sets the turn step f64 to |angle to the player| / 8
+ * and the sub-record timer +0x34C to 8 + (its halfword +0x34A & 0x3F); state 1 turns toward the player (func_80031BEC) on animation 0 until the
+ * timer runs out, then state 2 keeps turning on animation 8 until it ends (fA7 < 0) and goes back with a new timer.
+ * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */
+void Stg_watch_player_fidget(StgRec *rec) {
+    StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     s32 angle;
 
-    switch (obj->state) {
+    switch (rec->state) {
     case 0:
-        pos = (SVECTOR *)&obj->pos;
-        obj->state++;
-        obj->fAC = 0;
+        pos = (SVECTOR *)&rec->pos;
+        rec->state++;
+        rec->fAC = 0;
         /* |angle|: the call is repeated in each arm and the test, as the original does (a shared call compiles differently) */
-        if (func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0) {
-            angle = -func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+        if (func_80031BEC(pos, (SVECTOR *)&player->pos, rec->f56, 0x800) < 0) {
+            angle = -func_80031BEC(pos, (SVECTOR *)&player->pos, rec->f56, 0x800);
         } else {
-            angle = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+            angle = func_80031BEC(pos, (SVECTOR *)&player->pos, rec->f56, 0x800);
         }
-        obj->f64 = (u32)angle >> 3;
+        rec->f64 = (u32)angle >> 3;
         sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
         return;
     case 1:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64)) & 0xFFF;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
         if (--sub->f4 < 0) {
-            obj->fAC = 8;
-            obj->state++;
+            rec->fAC = 8;
+            rec->state++;
         }
         if (D_800C4C48[0] == 0) {
             sub->flags |= 1;
         }
         return;
     case 2:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64)) & 0xFFF;
-        if (obj->fA7 < 0) {
-            obj->fAC = 0;
-            obj->state--;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
+        if (rec->fA7 < 0) {
+            rec->fAC = 0;
+            rec->state--;
             sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
         }
         if (D_800C4C48[0] == 0) {

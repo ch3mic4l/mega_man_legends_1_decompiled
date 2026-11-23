@@ -8928,3 +8928,40 @@ stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C
 `St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
 `801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
 has a focused functest, `st14_func_80100784`.
+## m7-stgsingle15 r1
+
+Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
+st14 has 5 (584 B), st17 has 8 (1,084 B), st1a has 5 (904 B), and st1b has 3 (344 B).
+Clarified comments and locals in the Lake Ruins pickup callback and Flutter facing
+dialogue. Separate overlay commits verified the typed forms against the original
+linked bytes. The [Names table](naming.md#names) records the callers and dispatch
+entries. The lane report records the proposal and claim holds and the shared families.
+
+## m7-stgpair5 r1
+
+- Named 13 more stage families of 2 or 3 identical copies, all MATCHING: 33 functions and 13,860 linked bytes (5,616 B
+  counting one copy per family), each family in one commit across its units. The rows are in `docs/naming.md`, section
+  "m7-stgpair5 r1".
+- The st03/st13/st1b tile-script object: `Stg_tile_script_step`, `_event_run`, `Stg_five_tile_anim_init` / `_step` and the
+  life refill pair `Stg_life_refill_wait_flag` / `_run`.
+- Stage helpers: `Stg_spawn_effect_pair_below`, `Stg_actor_chase_player`, `Stg_floater_rise_and_bob` (its old comment
+  had the vertical sign swapped: the object rises), `Stg_row_spawn_walk_all`, `Stg_two_child_actor_update`,
+  `Stg_take_hit_knock_back` and `Stg_watch_player_fidget`.
+- Left for a later round: the 512 B st00/st09 FAKEMATCH pair (dying state of a big actor), the 496 B st0b/st0d pair (its
+  st0d copy waits for a repair), the families other lanes hold
+  (504/488/440 B, lane6; 532/520 B, open claim rows) and the st03/st13/st1b player-request helpers (no honest name yet).
+
+## m7-stgpair5fix r1
+
+- Review fixes for m7-stgpair5 r1 (from the master merge d69331e5de). 12 families (30 functions) keep their names.
+- `Stg_tile_script_event_run` (st03 func_801138D8, st13 func_8011417C, st1b func_8010B9DC) is back to its address
+  names and is a proposal in `docs/naming.md`. All three copies keep the inherited D16 word store at PL_WORK +0xC, and
+  that store waits for a form repair.
+- st09 `Stg_two_child_actor_update` has its original cast halfword store at +0x15E again. A typed access is form work
+  for a task of its own.
+- Comment fixes: the chase pair's `tail->f36 == 0` attack cooldown gate, and the spawn walkers' selective spawning
+  (kinds 0x20 / 0xE0 only when the pool hands out a record). The st0e floater's s16 evidence was measured on the st0e
+  copy itself.
+- Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
+  master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
+  rename was reverted.

@@ -420,19 +420,19 @@ void func_80100BAC(StgRec *rec) {
     rec->f0B = 0;
 }
 
-void func_80100DDC(StgRec *arg0);
+void Stg_take_hit_knock_back(StgRec *arg0);
 void func_8010103C(StgRec *r);
 void func_80100FA4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
-/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
+/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
  * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
  * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a func_80116874 (identical asm, F789). */
-/* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after func_80100DDC it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
-/* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across func_80100DDC for the call and the f10 stores (D7 R1, refused 2026-11-09) */
+/* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
+/* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across Stg_take_hit_knock_back for the call and the f10 stores (D7 R1, refused 2026-11-09) */
 void func_80100CA0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
@@ -443,7 +443,7 @@ void func_80100CA0(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
     *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
-    func_80100DDC(rec);
+    Stg_take_hit_knock_back(rec);
     if (rec->f0C == 0) {
         tab->f10 = 1;
     } else {
@@ -478,10 +478,11 @@ typedef struct {
 } StgActorTail4E0;
 PS1_LAYOUT(StgActorTail4E0, 0x3C);
 
-/* Hit response of a stage actor. When f0D is nonzero, fB2 cools down; the damage in the low 24 bits of tail f20 lowers f6E, plays
- * a sound and whitens f15E. At zero health or a full meter it starts recoil: animation 0xB, a heading from func_80031F84,
- * knock-back and f09 = 6. No other caller is read, so the name stays func_. */
-void func_80100DDC(StgRec *rec) {
+/* Hit response of a stage actor, called each frame by its update; with f0D set, fB2 cools down while the scratchpad halfword +2 has no mask 3; the
+ * damage in the low 24 bits of tail +0x500 lowers f6E and raises fB2 (sound 0xA0, f15E = 0x7FFF; in f09 6 only sound 0xA3).
+ * At zero health or fB2 >= 16 * byte 9 of the kind's record: animation 0xB, a heading away from tail's point (func_80031F84),
+ * a knock-back (f44 = -0x400, f46 = -0x100, up since negative Y is up; f4E = 0x40 falls), f09 = 6, state 0. */
+void Stg_take_hit_knock_back(StgRec *rec) {
     s16 hit_meter;
     s32 bearing;
     s32 damage;
@@ -624,14 +625,14 @@ void func_801011FC(StgRec *rec) {
 }
 
 void func_8010127C(StgRec *);
-void func_801012E8(StgRec *);
+void Stg_actor_chase_player(StgRec *);
 
-/* Calls func_8010127C(rec) when state is 0, otherwise func_801012E8(rec). */
+/* Calls func_8010127C(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
 void func_8010123C(StgRec *rec) {
     if (rec->state == 0) {
         func_8010127C(rec);
     } else {
-        func_801012E8(rec);
+        Stg_actor_chase_player(rec);
     }
 }
 
@@ -653,10 +654,12 @@ void func_80101B28(StgRec *arg0, s32 arg1);
 void func_80101BF8(StgRec *arg0);
 void func_80101C94(StgRec *r);
 
-/* Pursuit step of a stage actor: turns toward the player and tests the player against a window (func_80031DCC). Counters in the
- * +0x4E0 tail time the attack: when ready and in range it runs func_80101C4C or func_80101C94 at random and returns. Otherwise
- * picks turn animation 2, 7 or 8 from f56 against f5E and moves. Same code as st1a func_80116EBC; the name stays func_. */
-void func_801012E8(StgRec *rec) {
+/* State 1 of a stage actor (state 0 func_8010127C waits for fA7): turns toward the player and tests it against
+ * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or func_80101C94);
+ * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
+ * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
+void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgActorTail4E0 *tail = (StgActorTail4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor; f10, f34, f36 and f38 are distinct fields */
     s32 new_heading;
