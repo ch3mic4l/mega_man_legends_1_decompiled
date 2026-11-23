@@ -3603,11 +3603,12 @@ void func_801130A0(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
 
 /* Clears cursor state and f08, stores -1 in its byte f09 and stores the word D_8013231C[index] at
  * +4. */
+/* FAKEMATCH(ps1-split, edited body): the script word D_8013231C[index] stored over the byte fields f04..f07 through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); functest st1a_func_801130A8 */
 void func_801130A8(void *unused, StgRec *cursor, s32 index) {
     cursor->state = 0;
     cursor->f08 = 0;
     *(s8 *)&cursor->f09 = -1;
-    *(u32 *)((u8 *)cursor + 0x4) = D_8013231C[index]; /* PS1-layout: a word over f04..f07 */
+    PS1_SET_BYTE_QUAD_WORD(cursor->f04, cursor->f05, cursor->f06, cursor->f07, D_8013231C[index]);
 }
 
 /* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
