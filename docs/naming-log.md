@@ -11116,3 +11116,13 @@ Ruling 23 (live claims only). BASE a062c18964 (Step 0 merge of master). The bloc
   (`Stg_step_flight_actor_spawn_and_countdown`): swfix `mml-m7-d16sweep5-r1` is running and its claim row covers st10 `text.c` and
   st16 `text_80100F68.c` (live).
 - **Family guard:** the five addresses' full ELF extents, masked by `dupes.mask_function`, match no other function symbol above 16 B.
+
+## m7-stgapply23fix r1
+
+Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-review.md`). BASE 6bae95d4c6 (Step 0 merge of master).
+- **Reverted to a proposal:** st14 `0x8010D374` `St14_step_interpolated_leap_and_turn` is `func_8010D374` again (definition and
+  `config/symbols.us.ovl.st14.txt`; no declaration, caller or functest used the name; the three `docs/naming.md` rows back to their
+  BASE state of m7-stgapply23 r1, the proposal row noting the revert). The rename (`1e12c304f6`) landed before the function's range was
+  lint-clean: formlint's inherited `s16 v` PLAIN MATCHES finding (widening to s32 matches, recorded in the row at BASE) was fixed only
+  after it, in `29154acfcd`. The m7-stgapply23 r1 section above and its report said the range was lint-clean at BASE: that was wrong
+  for formlint. `29154acfcd`'s byte-identical form fix and comments stay; the name is reapplied in m7-stmatch1, whose base has them.
