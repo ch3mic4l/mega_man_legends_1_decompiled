@@ -1215,7 +1215,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void Stg_emit_yass_timed_effect(StgRec *);
 
 /* Stg_emit_yass_timed_effect(obj); the position at 0xAC = pos; RotMatrixYXZ(rot, matrix at 0x8C); ScaleMatrix(matrix, {0x200, 0x200, 0x200}); func_80051B68(obj, 1, -1, 0); p = pos with y - 0x50; rsin(rot.y) and rcos(rot.y) are called and their results unused; func_800341BC(&p, 0x80, 0, 0x8000, f01, obj + 0xBC, 0x08880000, 0, 0x80); then the word at 0xBC = 0. */
-void func_8010AD74(StgRec *obj, u32 unused_z, u32 unused_f28) {
+void Stg_step_yass_scaled_actor_and_effect(StgRec *obj, u32 unused_z, u32 unused_f28) {
     s16 effect_pos[4];
     VECTOR sc;
     /* NEEDED (formlint plain variants): local ang: s16 -> s32: 4 differing lines, size 292 -> 284
