@@ -147,3 +147,4 @@ Stg_route_actor_hit_on_contact = 0x8010A048; // type:func
 Stg_turning_actor_run = 0x801063C8; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x80109174; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x801091B4; // type:func
+Stg_entry_finish_tracking_and_flags = 0x80100DE8; // type:func

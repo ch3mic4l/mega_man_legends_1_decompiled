@@ -218,3 +218,4 @@ Stg_event_object_wait_trigger = 0x8010CAAC; // type:func
 Stg_particle_emitter_run = 0x8010E93C; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x8010A04C; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x8010A08C; // type:func
+Stg_entry_finish_tracking_and_flags = 0x80100780; // type:func
