@@ -671,9 +671,10 @@ void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
     }
 }
 
+/* Cue 3 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_37_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80104654(StgHdlRec *h) {
+void St06_step_message_37_actor_cue_a(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0x1F) {
@@ -836,9 +837,10 @@ void St06_step_message_3F_actor_cue_a(StgHdlRec *h) {
     }
 }
 
+/* Cue 12 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_40_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80104C98(StgHdlRec *h) {
+void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
@@ -1083,9 +1085,10 @@ void St06_step_linked_actors_state_2_cue_b(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_37_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105548(StgHdlRec *h) {
+void St06_step_message_37_actor_cue_b(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0x1F) {
@@ -1249,9 +1252,10 @@ void St06_step_message_3F_actor_cue_b(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_40_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105B8C(StgHdlRec *h) {
+void St06_step_message_40_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
