@@ -1114,7 +1114,7 @@ void Stg_build_object_matrix(ObjHdr *obj) {
     rotation[6] = 0;
     rotation[7] = 0;
     RotMatrix((SVECTOR *)angles, (MATRIX *)rotation);
-    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)rotation);
+    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)rotation); /* PS1-layout: the matrix at 0x18 */
 }
 
 
