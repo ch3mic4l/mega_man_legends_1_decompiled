@@ -2347,7 +2347,7 @@ extern s16 D_80117A50[];
  * first byte of sub (and reloads the halfword at +0x33C from D_80117A44) when f334 equals
  * D_80117A50[index] and the index is not 4, repeats the copy and turn (step = the halfword at
  * +0x33C), and when the object's f56 equals the new f56 clears f0D and state. */
-void func_80104954(StgRec *r) {
+void St19_step_linked_actor_turn(StgRec *r) {
     u8 *s = (u8 *)r + 0x2C8; /* PS1-layout */
     u8 *obj;
 
@@ -2809,7 +2809,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_init_eight_point_actor);
 extern u8 D_800A395F;
 extern u32 D_80117B48[];
 extern u32 D_80117B50[];
-void func_80106CF4(StgRec *arg0);
+void St19_apply_body_and_part_damage(StgRec *arg0);
 void func_80107040(StgMove *arg0);
 
 /* st19's sub-record at 0x2E8 of the stage record (PS1-layout: offsets from 0x2E8 in the comments) */
@@ -2832,7 +2832,7 @@ typedef struct {
 
 s32 func_8001A050(s32, StgPos *);
 
-/* Per frame: calls func_80106CF4; when f08 is not 3: func_80107040 when mask 0x04 of the byte at
+/* Per frame: calls St19_apply_body_and_part_damage; when f08 is not 3: func_80107040 when mask 0x04 of the byte at
  * +0x363, func_8003648C(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
  * != -1 and mask 0x04 of the byte at +0x363, func_80032538, scratchpad 0x14A/0x162 from the sub
  * halfwords, func_8003346C, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
@@ -2847,7 +2847,7 @@ void St19_update_eight_point_actor(u8 *record) {
     St19Sub2E8 *contact = (St19Sub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 flags;
 
-    func_80106CF4(actor);
+    St19_apply_body_and_part_damage(actor);
     if (actor->f08 != 3) {
         if (*((u8 *)actor + 0x363) & 4) { /* PS1-layout: 0x363 */
             func_80107040((StgMove *)actor);
@@ -3216,13 +3216,13 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_choose_direction);
 
 extern u8 D_800B5558[];
 
-/* A state handler of this overlay's object table (the sibling of func_80106ADC): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
+/* A state handler of this overlay's object table (the sibling of St19_respawn_breakaway_pieces): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
  * to 0xFF, moves byte +9 on by one and plays sound 0x1B2 at the record's position. Then for each of two of its f180 vectors (the third vector of each group of three, y lowered by 0x50) it
  * allocates a record from the 0x10C-byte pool (func_80031518): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by func_8002FFC4
  * using heading obj->f56 and movement arguments (0xA30, 0, +-0xB0), and given a random rotation (x 0..-0x3FF, y 0..0xFFF) in its matrix at +0x8C, scaled to 0x200 on every axis. A short effect record from the
  * other pool (func_80031618, kind 3) is placed at the same spot. `scratch` is the group at +0x2E8 used as working storage for the SVECTOR at +0x30C and the VECTOR at +0x2F4. The object is not known, so the
  * function keeps its address name. */
-void func_801064A0(StgRec *obj) {
+void St19_spawn_breakaway_pieces(StgRec *obj) {
     StgRec *piece;
     StgFx *effect;
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
@@ -3423,7 +3423,7 @@ void func_80106AC0(StgRec *r) {
  * RotMatrixYXZ, ScaleMatrix by 0x200) and a record from func_80031618() when non-NULL (kind 3, f2
  * = 0xF, f3 = 3, f0C = 1, f1C, f1E, f20 from the first record's pos, read even when it is NULL),
  * then the halfword at +0x35C = 0xB4 and return; otherwise f35C -= 1. */
-void func_80106ADC(StgRec *r) {
+void St19_respawn_breakaway_pieces(StgRec *r) {
     StgRec *e;
     StgFx *fx;
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
@@ -3482,7 +3482,7 @@ extern u8 D_80117B30;
 extern u8 D_80117B31;
 extern s16 D_80117B32;
 extern u32 D_80117B34;
-/* Stg_particle_emitter_spawn_warmed has six parameters (text_8010B7F4.c), but func_80106CF4 passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
+/* Stg_particle_emitter_spawn_warmed has six parameters (text_8010B7F4.c), but St19_apply_body_and_part_damage passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
  * with no constant value. The PS1 build calls it through a five-parameter type to get that code; the PC build makes the typed six-argument call with flag 0 (PC_HOOK(marker_make),
  * the native residue policy: not a proven PS1 value). */
 typedef u8 *MakeMarkerFn5(u16 *, u8, u8, s16, u32);
@@ -3506,7 +3506,7 @@ PS1_LAYOUT(StgSub2E8, 0x74);
  * f6E is negative the object goes to state 3 (animation 6, the owner told too) and makes (Stg_particle_emitter_spawn_warmed) or moves a marker object at the first vector f180[0]. Each row does the
  * same with its own timer and halfword: while the halfword is non-negative the timer lowers it; once negative the row makes a marker object at its vector f180[3 * row + 4] and
  * a kind-5 pool object (func_80031618) 0x20 above it, or moves the marker there. Stg_particle_emitter_spawn_warmed is called with five arguments although it takes six (see its declaration; the PC build passes flag 0 through a hook). */
-void func_80106CF4(StgRec *r) {
+void St19_apply_body_and_part_damage(StgRec *r) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)r + 0x2E8); /* PS1-layout */
     u8 *owner;
     u8 *fx;
@@ -3610,12 +3610,12 @@ void func_80107040(StgMove *rec) {
 
 extern u32 D_80117B70[];
 
-/* Calls func_80106CF4, D_80117B70[f09], func_80032538 and func_8003346C, then clears f314 and the
+/* Calls St19_apply_body_and_part_damage, D_80117B70[f09], func_80032538 and func_8003346C, then clears f314 and the
  * words at +0x31C, +0x324 and +0x32C. */
 void func_80107090(u8 *h) {
     StgRec *r = (StgRec *)h;
 
-    func_80106CF4(r);
+    St19_apply_body_and_part_damage(r);
     PS1_FN(StgFn, D_80117B70[r->f09])(r);
     func_80032538(r);
     func_8003346C(h);

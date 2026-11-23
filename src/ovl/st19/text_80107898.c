@@ -681,7 +681,7 @@ extern u8 D_80117CC6[];
  * pos into f1C/f20/f24, moves by f44 and steps the sound script. Sets f08 to 1 when the squared distance to the target is below f364 squared.
  * Otherwise, when pos is outside the func_80108CAC box around the StgPos at +0x348 (half-widths from the D_80117CC4 and D_80117CC6 rows at
  * f03 * 0x38), the words at +0x358 and +0x354 are pointed at tables D_80117C64 and D_80117C94 and f08 is set to 1. */
-void func_80108750(StgRec *r) {
+void St19_chase_offset_player_position(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos target = pl->pos;
     s32 turn_rate = 0x20;

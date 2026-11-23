@@ -42,7 +42,7 @@ void pc_hook_sound_request(int cmd);
 void pc_hook_support_init(void);
 int pc_hook_support_frame(void);
 
-/* The marker object of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/text.c, func_80106CF4 and its second caller): the original passes five of the function's six
+/* The marker object of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/text.c, St19_apply_body_and_part_damage and its second caller): the original passes five of the function's six
  * arguments, and the sixth (`flag`: bit 0x20 of the object's byte +6 is set or cleared by it) is whatever the caller's stack held at sp+0x14, a value that cannot be recovered.
  * The PC side makes the typed six-argument call with flag 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `pos` is a `u16 *` (three
  * halfwords); the result is the host pointer of the object (0 when the pool is full), which the caller stores with PS1_A. */
