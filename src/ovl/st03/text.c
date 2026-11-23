@@ -472,7 +472,7 @@ void func_801010C8(TitleCtl *ctl) {
 }
 
 /* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
-void func_80101114(TitleCtl *h) {
+void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x15);
@@ -493,7 +493,7 @@ void func_80101160(TitleCtl *ctl) {
 }
 
 /* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
-void func_801011AC(TitleCtl *h) {
+void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x15);
@@ -541,7 +541,7 @@ void func_801012C4(TitleCtl *h) {
 }
 
 /* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
-void func_80101308(TitleCtl *h) {
+void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x15);

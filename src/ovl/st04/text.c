@@ -555,7 +555,7 @@ void func_801011B8(StgRec *obj) {
 }
 
 /* when f04 == 0: calls func_80101E68(0x15), then sets f04 to 0xFF. */
-void func_801011FC(StgRec *obj) {
+void St04_spawn_actor_list_15_AE44_0(StgRec *obj) {
     if (obj->f04 == 0) {
         func_80101E68(0x15);
         obj->f04 = 0xFF;
@@ -603,7 +603,7 @@ void func_80101350(StgRec *obj) {
 }
 
 /* when f04 == 0: calls func_80101E68(0x15), then sets f04 to 0xFF. */
-void func_80101394(StgRec *obj) {
+void St04_spawn_actor_list_15_AE5C_0(StgRec *obj) {
     if (obj->f04 == 0) {
         func_80101E68(0x15);
         obj->f04 = 0xFF;
