@@ -305,3 +305,5 @@ St19_countdown_then_wait_player_not_below = 0x8010464C; // type:func
 St19_pose_kind_40_actor_at_y_minus_82 = 0x801052E8; // type:func
 St19_pose_kind_40_actor_at_y_46 = 0x8010533C; // type:func
 St19_actor_cue_07_set_linked_actor_states = 0x801126CC; // type:func
+St19_spawn_scene_actors_release_0A_0B = 0x80100AD0; // type:func
+St19_spawn_scene_actors_by_flag_52 = 0x80100CD0; // type:func
