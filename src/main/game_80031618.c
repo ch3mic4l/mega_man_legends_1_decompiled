@@ -348,7 +348,7 @@ s32 func_80031DCC(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *
 /* Test the bearing from the first point to the second against both
  * supplied windows. Wrap each difference to one 0x1000-unit turn.
  * Stage enemies use this check to choose their next contact action. */
-s32 func_80031E60(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
+s32 Bearing_in_windows_vec(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
     u32 bearing = func_800310CC(from, to);
     u32 second_delta = ((u32)second_half_width + (bearing - (u32)second_center)) & 0xFFF;
     u32 first_delta = ((u32)first_half_width + (bearing - (u32)first_center)) & 0xFFF;

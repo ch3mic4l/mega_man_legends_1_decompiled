@@ -55,6 +55,6 @@ s32 func_80062CF0(ModeMenuRec *rec);
 s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec);
 s32 Dbg_menu_step_headgear(DbgMenuRec *rec);
 s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec);
-s32 func_800638D8(DbgMenuRec *rec);
+s32 Dbg_menu_step_size_choice(DbgMenuRec *rec);
 
 #endif

@@ -2096,7 +2096,7 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, copied at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+/* The part of the record Model_init_joint_record fills (`dst`): a position (x, y, z halfwords at +0x14, copied at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
  * +0x88 record, a colour word and the owner pointer. */
 typedef struct {
     u8 pad0[0xB];
@@ -2116,7 +2116,7 @@ typedef struct {
 PS1_LAYOUT(Dst31324, 0xBC);
 typedef struct { s16 x, y, z, pad; } Pos8;
 typedef struct { Row16x4 a, b; } Row32;
-/* The part of the owner record func_80031324 reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
+/* The part of the owner record Model_init_joint_record reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
 typedef struct {
     u8 pad0[0x88];
     u32 p88; /* a PS1 address */
@@ -2129,7 +2129,7 @@ PS1_LAYOUT(Obj31324, 0x1C0);
  * Copies the joint matrix and position, including a 16.16 position copy.
  * Points at model row joint + 1 and takes the owner's joint byte, leaving -1.
  * The consumer of the destination record is unknown. */
-void func_80031324(Obj31324 *owner, Dst31324 *destination, s16 joint) {
+void Model_init_joint_record(Obj31324 *owner, Dst31324 *destination, s16 joint) {
     destination->a = ((Row32 *)((u8 *)owner + joint * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
     destination->b = ((Row32 *)((u8 *)owner + joint * 32 + 0x240))->b;
     destination->f88 = *(u32 *)(PS1_P(u8, owner->p88) + 0x70) + (joint + 1) * 20;

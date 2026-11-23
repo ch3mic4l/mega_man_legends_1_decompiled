@@ -678,7 +678,7 @@ moments, 18 match. `town` / `town-scene2` stay `off` (`config/pc_play_town.press
 recording; card `8fd37dd0...` unchanged): they move when that route is re-recorded after the freeze.
 
 **The play-phase gap (measurement only).** Per pass: `Frame_vsync_count` at the
-wait's exit (`func_80011C90` + 0x74 on Redux, `game.c` line 160 on the PC), which is
+wait's exit (`Game_run_frame_loop` + 0x74 on Redux, `game.c` line 160 on the PC), which is
 the pass's vblank count, and the work span from the wake to the next loop top.
 Scratch probes only (a copy of `redux/jev_probe.lua` with two Exec breakpoints;
 gdb on `pc_game`); same card and presses on both sides, `cpu`.

@@ -103,7 +103,7 @@ loop-top position, signed life and game state. Its `run1.log` records the
 applied press edges. Each `diagnostic.json` records a successful replay with
 every original loop-top phase row and input edge reproduced through the
 diagnostic bound. Main state 9 runs the game-over handler
-(`func_80016798` in `src/main/game_800155A4.c`).
+(`Game_over_state` in `src/main/game_800155A4.c`).
 
 The table pairs positions once both runs enter active play. It gives the
 held inputs leading into each sampled loop top, before edges logged at

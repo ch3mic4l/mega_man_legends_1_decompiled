@@ -17,9 +17,9 @@ void __real_Actor_step_pool_C0(void);
 void __real_Player_step_input(void);
 void __real_Actor_pools_update_distances(void);
 void __real_Hud_step(void);
-void __real_func_80017094(void);
+void __real_Actor_step_pool_40(void);
 void __real_Actor_step_pool_60(void);
-void __real_func_800172F4(void);
+void __real_Effect_step_stage_pool(void);
 void __real_Actor_step_pool_E0(void);
 void __real_Contact_run_queue(void);
 void __real_Player_records_update(void);
@@ -80,14 +80,14 @@ void __wrap_Actor_pools_update_distances(void) {
 void __wrap_Hud_step(void) {
     if (!ft_game_frame_call(5)) __real_Hud_step();
 }
-void func_80017094(void) {
-    if (!ft_game_frame_call(6)) __real_func_80017094();
+void Actor_step_pool_40(void) {
+    if (!ft_game_frame_call(6)) __real_Actor_step_pool_40();
 }
 void Actor_step_pool_60(void) {
     if (!ft_game_frame_call(8)) __real_Actor_step_pool_60();
 }
-void func_800172F4(void) {
-    if (!ft_game_frame_call(9)) __real_func_800172F4();
+void Effect_step_stage_pool(void) {
+    if (!ft_game_frame_call(9)) __real_Effect_step_stage_pool();
 }
 void Actor_step_pool_E0(void) {
     if (!ft_game_frame_call(10)) __real_Actor_step_pool_E0();

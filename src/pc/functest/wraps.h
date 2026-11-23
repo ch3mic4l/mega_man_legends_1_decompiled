@@ -237,7 +237,7 @@ enum {
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
     /* st03_St03_step_area_2_scene_select.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
-    /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
+    /* Game_over_state.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
     /* Load_screen_end_step.c (a stage-load step that ends its thread): the thread's end */
     FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918,
@@ -715,7 +715,7 @@ void Cd_request_finish(void);
 
 /* The near-object pair appender, recorded by shl_0d_Shl_append_beam_segments. */
 typedef s32 FtEffect430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-extern FtEffect430C *ft_hook_func_8003430C;
+extern FtEffect430C *ft_hook_Nearobj_append_pair;
 
 extern s32 (*ft_hook_terrain_probe)(s16 *);
 

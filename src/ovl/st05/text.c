@@ -1938,7 +1938,7 @@ extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
 void func_8001E6C0(s32, s32, s32);
 void func_8001F158(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void func_8001B314(void);
 /* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
  * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
@@ -2049,7 +2049,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         if (func_8001DE84() != 0) {
             func_8001DCD0(0x60F);
             Moji_work_stop_all();
-            func_80063BA8();
+            Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
             controller->f06 = 5;
@@ -2875,7 +2875,7 @@ extern u8 D_80130194[];
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
  * D_80098788 to be 0 and the count to go below 0, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
  * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: func_80105BF0) runs through TitleFn; from step 3 on (step 10 too) a
- * nonzero func_8001DE84() stops the Moji work, calls func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314 and func_80106098 and jumps to step 10 with a zero count. */
+ * nonzero func_8001DE84() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314 and func_80106098 and jumps to step 10 with a zero count. */
 /* Set up the player, dialogue and four scene slots for the title controller.
  * Advance the callback and return the player and slots on completion or skip. */
 void Stg_step_title_controller_scene(TitleCtl *controller) {
@@ -3006,7 +3006,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
     if (controller->f06 >= 3) {
         if (func_8001DE84() != 0) {
             Moji_work_stop_all();
-            func_80063BA8();
+            Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
             controller->f06 = 10;

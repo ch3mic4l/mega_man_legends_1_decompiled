@@ -5,7 +5,7 @@
 --
 -- A moment is named by game events, never by a vblank number (the PC's and Redux's vblank time bases differ):
 --   pass:P    the P-th arrival at the top of the game's frame loop (main's loop, the instruction `PC_HOOK(frame)` marks on the PC), counted
---             from 1 since the first entry of `main` (func_80011C90) with ROCK_NEO's gp
+--             from 1 since the first entry of `main` (Game_run_frame_loop) with ROCK_NEO's gp
 --   cd:N+K    the K-th arrival at that loop top after the N-th entry of Cd_request_finish (N, K >= 1)
 -- At the moment the probe takes the display area as Redux's software GPU shows it (PCSX.GPU.takeScreenShot(): the area GP1(05h) and the
 -- display range/mode give, straight from VRAM) and writes it raw to <MML_FRAME_OUT>/<k>.raw (k = the moment's index in MML_FRAME_MOMENTS,

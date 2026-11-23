@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, screen words, depths and masks of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Mesh_draw_gouraud_quads` (src/main/game_800203A8.c): queues the Gouraud quads of one mesh into an ordering table; the sibling of
  * Mesh_draw_gouraud_tris (same header, vertex table and scratchpad words; see src/pc/functest/Mesh_draw_gouraud_tris.c and meshtest.h). Stage rung of `build/pc/fncov/default.json`,
- * the callee of `func_8002786C`.
+ * the callee of `Player_draw_mesh_parts`.
  *
  * From the original asm, read instruction by instruction (Mesh_draw_gouraud_quads.s of the matching build's split), the differences to the triangle function:
  *   - the count is the header's byte +1, the list the word +8; a record is two primitives of 0x28 bytes (one per buffer) then the index word (+0x50): bytes 0..2 index

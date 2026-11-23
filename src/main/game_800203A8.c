@@ -3388,7 +3388,7 @@ void Actor_draw_pool_50(void);
 
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
  * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
- * D_8009AE48) and, when it returns nonzero, func_8002786C with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
+ * D_8009AE48) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, func_8002CB18 and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void Actor_draw_all(void) {
@@ -3403,13 +3403,13 @@ void Actor_draw_all(void) {
     pl = (PL_WORK *)D_800B51B0;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
         if (Player_draw_prepare((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
-            func_8002786C((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
+            Player_draw_mesh_parts((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     pl = (PL_WORK *)D_800B57A4;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
         if (Player_draw_prepare((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
-            func_8002786C((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
+            Player_draw_mesh_parts((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     D_800D9BE4[0] = VSync(1);
@@ -3434,12 +3434,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Actor_draw_all);
 
 extern s32 D_80098550; /* the ordering-table index bias (Player_draw_prepare sets it) */
 #ifdef NON_MATCHING
-/* Shared by the mesh drawing functions Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads and their caller func_8002786C (below). */
+/* Shared by the mesh drawing functions Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads and their caller Player_draw_mesh_parts (below). */
 PS1_LAYOUT(SVECTOR, 8);
 
 #endif
 
-/* Equivalence test: src/pc/functest/func_8002786C.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the product one
+/* Equivalence test: src/pc/functest/Player_draw_mesh_parts.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the product one
  * column at a time by gte_mtc2_ircol / gte_mfc2_ircol, the translation by gte_ctc2_tr). The original's frame is 0x10 bytes larger, with 16 bytes below
  * v that nothing reads or writes: the unused `pad[4]` declared before v gives them (docs/hard-m7-lane6.md, docs/hard-m7-frc4.md). */
 extern u32 D_800898EC[][5]; /* three rows of five primitive-buffer addresses */
@@ -3455,7 +3455,7 @@ PS1_LAYOUT(MATRIX, 32);
 #define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
 #define CUR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE8)))   /* the primitive-buffer address */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x10..0x1F; its sibling Contact_carry_position is in another file (refused 2026-11-07) */
-void func_8002786C(u8 *pl, u32 *ot) {
+void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
     s32 row, k, i, n, j;
     s32 pad[4]; /* never read or written: the frame bytes sp+0x10..0x1F */
     s32 v[3];

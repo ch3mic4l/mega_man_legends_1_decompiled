@@ -1483,7 +1483,7 @@ pieces, which changes the card and its children. Scratch: ignored `build/pc/sr11
   drops them and compares every other field, rand_calls included: `attack-unforged-win-continue` matches on all 5,201 lines, the
   other six first diverge in yaw at pass 10187 (`route-cityhall_raid` ends in stage 0 at (2822, -4833), not stage 6). Not committed.
 - **The state line's `wrcut`** (`3a092a0cf`; contract narrowed by m7-segroute113fix, `7de432aad`) counts the pieces the save's walk
-  would clear and store: only whole 16-record words before the index's terminator (func_8003B140 never stores the last, partial
+  would clear and store: only whole 16-record words before the index's terminator (Stage_idx_save_choices never stores the last, partial
   word), and only in gmode 3. `-1` when the stage has no valid group (checked first: stage 0 in gmode 0 reads `-1`, e.g. pass 4 of
   both fix probes); `-3` for a stage with a valid group outside gmode 3 (during the stage load the index is in place before its
   objects are, which read 31 on the intact route from 4973 to 5112); `-2` an index outside RAM: 0 on P-S112's route, 2 on the 80 win,

@@ -120,7 +120,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "func_8010602C arguments swapped",
                                                "D_800A395C store skipped", "f0C store skipped when nonzero", "range test < 6", "range test <= 3", "callback test on f08",
                                                "callback word at +8", "stray RAM store", "func_80030150 arguments swapped", "callback pointer stored after the call",
-                                               "0x448 stored as a halfword", "f0C = 0x1F", "func_8001F158 skipped", "Moji_work_stop_all and func_80063BA8 swapped",
+                                               "0x448 stored as a halfword", "f0C = 0x1F", "func_8001F158 skipped", "Moji_work_stop_all and Player_clear_request swapped",
                                                "state 7: f00 cleared after func_80042314", "state 1: func_8001DA8C before the increment", "D_800C1B11 >= 2",
                                                "func_80042238 result tested as a byte", "func_8001DE84 result tested as a byte", "flag query result tested as a byte"};
 

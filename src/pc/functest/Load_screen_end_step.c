@@ -6,7 +6,7 @@
  *     zero (and only then) the following stores happen, in this order: halfwords D_800C0C66 = 0, D_800C0C5E = 0, D_800C0C4A = 0x100; bytes D_800C0C74 = 1, D_800C0C72 = 0,
  *     D_800C0C73 = 1; halfwords D_800C0CF6 = 0x100, D_800C0CEE = 0x100, D_800C0CDA = 0; bytes D_800C0D04 = 1, D_800C0D02 = 0, D_800C0D03 = 1; words D_80098810 = 0, D_80098824 = 0;
  *     last the byte D_80098A6B = (the sub-state read at the start, 0) + 1 = 1. A non-zero D_80098824 with b != 0 returns with nothing written;
- *   - sub-state 1: the word D_80098810 = 0, the halfword D_80098A72 = 0, then a call of func_80012ECC (the thread's end; here a recording double of this test: it must be called
+ *   - sub-state 1: the word D_80098810 = 0, the halfword D_80098A72 = 0, then a call of Thread_exit (the thread's end; here a recording double of this test: it must be called
  *     exactly once, with the stores before it done: the double copies the memory at the call and the test compares that copy, because the real call ends the thread and
  *     nothing after it runs), then return.
  *
@@ -52,7 +52,7 @@ static void wr16(u8 *img, u32 off, u16 v) {
     memcpy(img + off, &v, 2);
 }
 
-/* The thread's end double returns (the production func_80012ECC switches away and the code after it never runs on that thread), so what the test can observe is the memory at the
+/* The thread's end double returns (the production Thread_exit switches away and the code after it never runs on that thread), so what the test can observe is the memory at the
  * moment of the call: the hook copies both windows when it is called and the test compares that copy, not the memory after the function has returned. A store moved after the call
  * is therefore seen. */
 static int ends;
@@ -72,7 +72,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* the asm on a shadow image; returns the number of calls of func_80012ECC */
+/* the asm on a shadow image; returns the number of calls of Thread_exit */
 static int asm_model(u8 *img, u8 buf) {
     s32 sub = (s8)img[OFF_SUB];
 

@@ -12,7 +12,7 @@ smoke's own; the optional `press:` list of the moments file is the only input, p
 reads the display area as Redux's software GPU shows it (PCSX.GPU.takeScreenShot()). A moment is named by game events both sides see,
 never by a vblank number: `pass:P` is the P-th arrival at the top of the game's frame loop (counted from 1 since the first entry of
 `main`), `cd:N+K` the K-th arrival after the N-th entry of Cd_request_finish (the list is `config/pc_frame_moments.yaml`: name, spec,
-what it is). The loop top is func_80011C90 + 0x58, checked here against the built EXE (`lbu $v1, 0($s2)` after the `addiu $s1` that ends
+what it is). The loop top is Game_run_frame_loop + 0x58, checked here against the built EXE (`lbu $v1, 0($s2)` after the `addiu $s1` that ends
 the set-up): the address of the instruction `PC_HOOK(frame)` marks in the C.
 
 Card moments (m7-cardframe1): a moment with `card: NAME` is taken in runs of its own, with the card the `cards:` entry NAME describes in
@@ -74,11 +74,11 @@ MOMENTS_FILE = ROOT / "config" / "pc_frame_moments.yaml"
 SCHEMA = 1
 MIN_RUNS = 2                     # boots that must agree before a reference is written (and `frame_run.py` consumes one)
 
-# The probe's names -> ELF symbols (default splat names). func_80011C90 is `main`; D_80098934 the word that holds the current display
+# The probe's names -> ELF symbols (splat names or symbols-file names). Game_run_frame_loop is `main`; D_80098934 the word that holds the current display
 # buffer (GameDB address), which both sides print at a moment.
 PROBE_SYMBOLS = {
     "Game_stage": "Game_stage",
-    "Main_entry": "func_80011C90",
+    "Main_entry": "Game_run_frame_loop",
     "Cd_request_finish": "Cd_request_finish",
     "Frame_buf": "D_80098934",
 }
@@ -87,7 +87,7 @@ TRACE_SYMBOLS = ("VSync", "DrawSync", "PutDispEnv", "DrawOTag", "CdControl", "Cd
                  "Cd_state", "D_80098828", "D_80098A98", "D_80098AB8")    # the calls and the loader's words the pass trace counts (redux/frame_probe.lua, TRACE_CALLS)
 LIVE_FRAMES = 1_000_000           # the smoke's own end of a run (450 live frames by default) is out of the way: the probe ends the run, a moment as late as the
                                   # door scene (about 2,200 vsyncs after the stage's chunk is in) would otherwise never come
-LOOP_TOP_OFFSET = 0x58            # .L80011CE8 - func_80011C90: the frame loop's first instruction, where PC_HOOK(frame) stands
+LOOP_TOP_OFFSET = 0x58            # .L80011CE8 - Game_run_frame_loop: the frame loop's first instruction, where PC_HOOK(frame) stands
 LBU_V1_0_S2 = 0x92430000          # lbu $v1, 0($s2): the loop top's instruction
 ADDIU_S1_S1 = 0x26310000          # addiu $s1, $s1, imm: the instruction before it (upper 16 bits)
 
@@ -702,7 +702,7 @@ def probe_syms(symbols, exe):
 
     top = out["Loop_top"]
     if word(top) != LBU_V1_0_S2 or (word(top - 4) & 0xFFFF0000) != ADDIU_S1_S1:
-        raise SetupError(f"{exe}: 0x{top:08x} (func_80011C90 + 0x{LOOP_TOP_OFFSET:x}) is not the frame loop's first instruction "
+        raise SetupError(f"{exe}: 0x{top:08x} (Game_run_frame_loop + 0x{LOOP_TOP_OFFSET:x}) is not the frame loop's first instruction "
                          f"(lbu $v1, 0($s2) after addiu $s1, $s1, ...)")
     return out
 
