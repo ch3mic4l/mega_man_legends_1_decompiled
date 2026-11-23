@@ -1620,7 +1620,7 @@ void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 #ifdef NON_MATCHING
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
-void func_80108464(StgRec *, s16, s16);
+void Stg_retarget_angle_away(StgRec *, s16, s16);
 void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
@@ -1658,14 +1658,14 @@ void Stg_track_player_pitch(StgRec *r) {
         r->f328 = second;
         if (first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
-                func_80108464(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
                 Stg_retarget_angle_toward(r, first, second);
             }
         }
         if (first >= 0x800 && first < 0xfff) {
             if (second < 0x800) {
-                func_80108464(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
                 Stg_retarget_angle_toward(r, first, second);
             }
@@ -1713,7 +1713,7 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
 }
 
 /* When |value - reference| is 0x21 or more: f328 = value + 0x20 if reference is below value, otherwise value - 0x20. */
-void func_80108464(StgRec *obj, s16 value, s16 reference) {
+void Stg_retarget_angle_away(StgRec *obj, s16 value, s16 reference) {
     s32 d = value - reference;
 
     if (d < 0) {

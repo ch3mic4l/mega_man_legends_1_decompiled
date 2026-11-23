@@ -194,3 +194,4 @@ Stg_sprite_drop_set_end_fx_kind7 = 0x801101EC; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x8011022C; // type:func
 Stg_particle_start = 0x80113A14; // type:func
 Stg_retarget_angle_toward = 0x8010B804; // type:func
+Stg_retarget_angle_away = 0x8010B7C0; // type:func

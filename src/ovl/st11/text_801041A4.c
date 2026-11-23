@@ -1584,7 +1584,7 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
-void func_8010707C(StgRec *, s16, s16);
+void Stg_retarget_angle_away(StgRec *, s16, s16);
 void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
@@ -1621,14 +1621,14 @@ void Stg_track_player_pitch(StgRec *r) {
         r->f328 = target;
         if (current < 0x800) {
             if (target >= 0x800 && target < 0xfff) {
-                func_8010707C(r, current, target);
+                Stg_retarget_angle_away(r, current, target);
             } else {
                 Stg_retarget_angle_toward(r, current, target);
             }
         }
         if (current >= 0x800 && current < 0xfff) {
             if (target < 0x800) {
-                func_8010707C(r, current, target);
+                Stg_retarget_angle_away(r, current, target);
             } else {
                 Stg_retarget_angle_toward(r, current, target);
             }
@@ -1675,7 +1675,7 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
 }
 
 /* d = |value - reference|; when d >= 0x21: f328 = value + 0x20 when reference < value, else value - 0x20. */
-void func_8010707C(StgRec *obj, s16 value, s16 reference) {
+void Stg_retarget_angle_away(StgRec *obj, s16 value, s16 reference) {
     s32 d = value - reference;
 
     if (d < 0) {
