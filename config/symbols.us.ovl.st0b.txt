@@ -179,3 +179,4 @@ Stg_sprite_drop_set_end_fx_kind7 = 0x8010F9CC; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x8010FA0C; // type:func
 Stg_particle_start = 0x8011349C; // type:func
 Stg_homing_shot_launch_sound_141 = 0x8010F128; // type:func
+Stg_play_sound_144_at_pos = 0x8010F104; // type:func

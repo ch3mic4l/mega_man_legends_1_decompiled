@@ -2185,7 +2185,7 @@ done:
 void func_8011BE10(StgRec *r) {}
 
 /* func_8001A050(0x144, pos). */
-void func_8011BE18(StgRec *r) {
+void Stg_play_sound_144_at_pos(StgRec *r) {
     func_8001A050(0x144, &r->pos);
 }
 

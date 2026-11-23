@@ -80,7 +80,7 @@ void func_8010F5D0(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
 void func_8010FAE0(ObjHdr *arg0);
 void func_8011033C(StgRec *arg0);
-void func_80110344(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_80110398(StgRec *arg0);
 void func_801103A0(StgRec *arg0);

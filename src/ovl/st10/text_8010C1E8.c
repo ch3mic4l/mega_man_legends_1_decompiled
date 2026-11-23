@@ -166,7 +166,7 @@ void func_8010924C(StgRec *arg0);
 extern u32 D_8011489C[];
 void func_80109A6C(ObjHdr *arg0);
 void func_8010A2C8(StgRec *arg0);
-void func_8010A2D0(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_8010A324(StgRec *arg0);
 void func_8010A32C(StgRec *arg0);

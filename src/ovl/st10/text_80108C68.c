@@ -837,7 +837,7 @@ done:
 void func_8010A2C8(StgRec *unused) {}
 
 /* Calls func_8001A050(0x144, &pos). */
-void func_8010A2D0(StgRec *obj) {
+void Stg_play_sound_144_at_pos(StgRec *obj) {
     func_8001A050(0x144, &obj->pos);
 }
 

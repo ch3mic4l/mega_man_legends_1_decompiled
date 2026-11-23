@@ -2280,7 +2280,7 @@ done:
 void func_8011033C(StgRec *unused_0) {}
 
 /* Calls func_8001A050(0x144, &pos). */
-void func_80110344(StgRec *obj) {
+void Stg_play_sound_144_at_pos(StgRec *obj) {
     func_8001A050(0x144, &obj->pos);
 }
 

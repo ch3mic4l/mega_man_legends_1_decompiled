@@ -1023,7 +1023,7 @@ done:
 void func_8010977C(StgRec *r) {}
 
 /* Plays sound 0x144 at the record's position (func_8001A050). */
-void func_80109784(StgRec *r) {
+void Stg_play_sound_144_at_pos(StgRec *r) {
     func_8001A050(0x144, &r->pos);
 }
 
