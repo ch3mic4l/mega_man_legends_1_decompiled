@@ -1364,7 +1364,7 @@ void St00_start_anim_14_after_frame_2D(StgRec *rec) {
 }
 
 /* fix.z += 0x30000; when *f98 (the byte at the address in f98) == 0x3B: state++. */
-void func_8010CD60(StgRec *rec) {
+void St00_step_move_z_until_frame_3B(StgRec *rec) {
     ((StgMove *)rec)->fix.z += 0x30000;
     if (*PS1_P(u8, rec->f98) == 0x3B) {
         rec->state++;
@@ -1548,7 +1548,7 @@ void func_8010D334(StgRec *rec) {
 }
 
 /* fix.x goes down by 0x28000 each call; when the object at f98 has f00 == 0x20 the step is taken back and state++. */
-void func_8010D364(StgRec *rec) {
+void St00_step_move_x_until_pose_20(StgRec *rec) {
     s32 x = ((StgMove *)rec)->fix.x;
     ((StgMove *)rec)->fix.x = x - 0x28000;
     if (PS1_P(StgRec, rec->f98)->f00 == 0x20) {
@@ -1583,7 +1583,7 @@ void func_8010D430(StgRec *rec) {
 }
 
 /* fix.z -= 0x90000; when the record at f98 has f00 == 0xD: state++. */
-void func_8010D460(StgRec *rec) {
+void St00_step_actor_z_minus_until_frame_0D(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x90000;
     if (PS1_P(StgRec, rec->f98)->f00 == 0xD) {
         rec->state++;
@@ -2364,7 +2364,7 @@ void func_8010EEA4(StgRec *obj) {
 }
 
 /* State step: starts animation 0x12 and advances state. */
-void func_8010EEE0(StgRec *obj) {
+void St00_start_anim_18(StgRec *obj) {
     func_800322A8((u8 *)obj, 0x12, 0);
     obj->state++;
 }

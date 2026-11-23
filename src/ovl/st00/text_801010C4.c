@@ -382,7 +382,7 @@ void func_80101618(TitleCtl *ctl) {}
 
 /* When the word f10 is 0: sets f09 to 8, the state byte to 0 and the word at +0x24 to 0xFC200000
  * on the object at obj, and f09 and the state byte to 0 on the object at f28. */
-void func_80101620(TitleCtl *c) {
+void St00_cue_set_actor_modes_8_and_0(TitleCtl *c) {
     StgRec *obj;
 
     if (c->f10 == 0) {
