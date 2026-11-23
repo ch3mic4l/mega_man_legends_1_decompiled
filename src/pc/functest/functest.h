@@ -1045,6 +1045,7 @@ void functest_st05_St05_step_timed_trial_setup(void);
 void functest_st1d_Stg_init_actor_with_children(void);
 
 
+void functest_st04_func_80100594(void);
 void functest_st04_func_80106568(void);
 
 void functest_st04_func_80107C24(void);

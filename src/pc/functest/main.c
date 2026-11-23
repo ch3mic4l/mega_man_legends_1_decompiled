@@ -1007,6 +1007,7 @@ static const struct {
     {"st1d_Stg_init_actor_with_children", functest_st1d_Stg_init_actor_with_children},
     {"st09_Stg_init_actor_with_children", functest_st09_Stg_init_actor_with_children},
 
+    {"st04_func_80100594", functest_st04_func_80100594},
     {"st04_func_80106568", functest_st04_func_80106568},
     {"st04_func_80107C24", functest_st04_func_80107C24},
     {"st08_Stg_award_a_part_spawn", functest_st08_Stg_award_a_part_spawn},
