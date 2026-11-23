@@ -292,7 +292,7 @@ void func_80105F90(StgRec *unused_0, s32 *sub_words) {
 /* As func_80105EC8 but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
  * i, j) for j in 0..n-1; adds 1 to that byte if it is below 0x40; after the loop adds 1 to the
  * halfword at rec + 0x12. */
-void func_80106058(StgRec *unused_0, s32 *sub_words) {
+void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
     s32 i;
     s32 j;
@@ -423,7 +423,7 @@ void St17_step_glow_spark_rise_neg_x(StgRec *unused, s32 *spark_bytes) {
  * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA += 0xC + (r & 7), fC -= 0xC +
  * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0
  * (like St17_step_glow_spark_rise_neg_x, but fA moves up instead of down). */
-void func_801063D8(StgRec *unused, s32 *spark_bytes) {
+void St17_step_glow_spark_rise_pos_x(StgRec *unused, s32 *spark_bytes) {
     u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 

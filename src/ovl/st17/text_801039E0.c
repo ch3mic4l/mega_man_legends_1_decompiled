@@ -712,7 +712,7 @@ void func_80104498(StgRec *obj, s32 *sub_words) {
  * of hit in its top bits (0x18000000: struck by the player's attack). The damage comes off the hit points f6E (the old value
  * goes to fB2); at zero or below the block's flags get the bits 0x11; plays the sound 0xA0 and flashes (f15E = 0x7FFF); other
  * hits play 0xA3. Bit 4 of the block's flag halfword at +4 is set when there was damage and cleared when there was none. */
-void func_8010483C(StgRec *obj, u8 *blk) {
+void St17_apply_hit_damage_and_flash(StgRec *obj, u8 *blk) {
     u32 hit_word;
     u32 damage;
     u16 hp; /* a u16 local: as a u32 or an s32, 1 differing line (formlint) */

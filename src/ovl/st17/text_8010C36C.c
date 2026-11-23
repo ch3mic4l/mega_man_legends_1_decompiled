@@ -1883,7 +1883,7 @@ void St17_transform_18_model_points(StgRec *arg0, u8 *arg1);
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8011BED8[f08] (with the block at
  * +0x400), then calls St17_transform_18_model_points for the object and that block. */
-void func_8010F35C(ObjHdr *h) {
+void St17_step_state_and_transform_points(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *blk;
 

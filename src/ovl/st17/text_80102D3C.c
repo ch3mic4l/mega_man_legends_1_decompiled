@@ -316,7 +316,7 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     actor->fB2 = scaled_value;
 }
 
-void func_8010483C(StgRec *, u8 *);
+void St17_apply_hit_damage_and_flash(StgRec *, u8 *);
 extern u32 D_8011B03C[];
 
 /* Selects the actor's clip from the work flags, then runs its current
@@ -327,7 +327,7 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
     u32 idle_flags; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
 
     if (work->f04 & 2) {
-        func_8010483C(actor, (u8 *)work);
+        St17_apply_hit_damage_and_flash(actor, (u8 *)work);
     }
     switch ((u8)actor->fAC) {
     case 0:
