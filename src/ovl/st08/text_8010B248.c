@@ -108,7 +108,7 @@ void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
-void func_80102328(StgRec *arg0);
+void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
@@ -242,7 +242,7 @@ extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
-void func_80107AE4(StgRec *arg0);
+void St08_init_introduction_actor(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
 void Stg_leash_obj_release(StgRec *h, u32 arg1);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
@@ -259,7 +259,7 @@ extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_801084C0(StgRec *arg0);
+void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 D_80113B30[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
 void func_8010857C(StgRec *h);
@@ -662,7 +662,7 @@ void Stg_fx_matrix_build(StgFx *fx, s16 factor) {
 
 
 /* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x0C800000, 0x800000, 0x80), then clears the word at +0xBC. */
-void func_8010BD3C(StgRec *r) {
+void St08_add_struck_object_near_entry(StgRec *r) {
     Bytes8 buf;
 
     /* PS1-layout: +0x14, +0xBC */
@@ -751,7 +751,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
     ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
     Stg_fx_matrix_build((StgFx *)rec, 0x200);
-    func_8010BD3C(rec);
+    St08_add_struck_object_near_entry(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 
@@ -759,7 +759,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
  * 0x100; f1C, f20, f24 = pos x, y, z << 16. When pos.z >= 0x400 or the word at +0xBC has mask
  * 0x04000000 set, calls func_8001A050(0x162 if that mask is set, else 0x161, &pos), sets f44 to
  * -0x50 (if it was negative) or 0x50, f48 = 0, f46 = -0x3C and f08++; otherwise calls
- * func_8010BD3C(rec). Always ends with Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28,
+ * St08_add_struck_object_near_entry(rec). Always ends with Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28,
  * 0x200, 0). */
 void St08_step_struck_object_flight(StgRec *r) {
     StgMove *m = (StgMove *)r;
@@ -790,7 +790,7 @@ void St08_step_struck_object_flight(StgRec *r) {
         r->f46 = -0x3C;
         r->f08 += 1;
     } else {
-        func_8010BD3C(r);
+        St08_add_struck_object_near_entry(r);
     }
     Stg_fx_matrix_build((StgFx *)r, 0x200);
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);

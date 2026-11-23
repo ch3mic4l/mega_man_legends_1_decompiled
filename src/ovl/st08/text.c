@@ -1128,7 +1128,7 @@ void func_80102320(StgRec *r) {}
 void func_80017C30(u32);
 
 /* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
-void func_80102328(StgRec *r) {
+void St08_fade_and_advance_scene_script(StgRec *r) {
     u32 state;
 
     state = r->f06;

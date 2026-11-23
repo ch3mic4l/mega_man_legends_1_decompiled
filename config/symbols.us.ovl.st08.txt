@@ -226,3 +226,7 @@ St08_step_struck_object_flight = 0x8010C0E4; // type:func
 St08_init_static_model_once = 0x8010FFB0; // type:func
 St08_step_actor_motion_with_fade_message = 0x80107560; // type:func
 St08_init_fade_message_actor = 0x80107620; // type:func
+St08_init_introduction_actor = 0x80107AE4; // type:func
+St08_add_struck_object_near_entry = 0x8010BD3C; // type:func
+St08_step_painter_move_and_anim = 0x801084C0; // type:func
+St08_fade_and_advance_scene_script = 0x80102328; // type:func

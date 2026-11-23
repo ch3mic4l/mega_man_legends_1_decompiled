@@ -103,7 +103,7 @@ void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
-void func_80102328(StgRec *arg0);
+void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];

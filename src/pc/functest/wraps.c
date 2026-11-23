@@ -2311,13 +2311,13 @@ void st08__Stg_fx_matrix_build(StgFx *rec, s16 scale) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BCBC, FTG_ARG(rec), scale, 0);
     else __real_st08__Stg_fx_matrix_build(rec, scale);
 }
-void __real_st08__func_8010BD3C(StgRec *);
-void st08__func_8010BD3C(StgRec *rec) {
+void __real_st08__St08_add_struck_object_near_entry(StgRec *);
+void st08__St08_add_struck_object_near_entry(StgRec *rec) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BD3C, FTG_ARG(rec), 0, 0);
-    else __real_st08__func_8010BD3C(rec);
+    else __real_st08__St08_add_struck_object_near_entry(rec);
 }
 _Static_assert(FT_SAME_TYPE(__real_st08__Stg_fx_matrix_build, st08__Stg_fx_matrix_build), "hit matrix signature");
-_Static_assert(FT_SAME_TYPE(__real_st08__func_8010BD3C, st08__func_8010BD3C), "hit collision signature");
+_Static_assert(FT_SAME_TYPE(__real_st08__St08_add_struck_object_near_entry, st08__St08_add_struck_object_near_entry), "hit collision signature");
 
 /* st13 hit handler: fixture-private hooks; inactive calls retain production behavior. */
 FtGenHook *ft_hook_st13_hit;
