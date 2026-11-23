@@ -139,3 +139,4 @@ Stg_actor_frame_update = 0x80105580; // type:func
 Stg_actor_mode_update = 0x80105914; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x8010FE4C; // type:func
 Stg_sprite_drop_set_end_fx_kind3 = 0x8010FE8C; // type:func
+Stg_actor_approach_return_after_wait = 0x80109BF4; // type:func

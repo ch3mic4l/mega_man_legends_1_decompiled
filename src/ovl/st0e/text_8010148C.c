@@ -1324,7 +1324,7 @@ void func_80103BB4(StgRec *rec) {
 }
 
 /* While f385 is non-zero it decrements. At 0: f09 = 0; f44 = 0x50. */
-void func_80103CA8(StgRec *rec) {
+void Stg_actor_approach_return_after_wait(StgRec *rec) {
     if (rec->f385 != 0) {
         rec->f385--;
         return;

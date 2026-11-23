@@ -89,7 +89,7 @@ void func_80106418(u8 *arg0);
 void func_80108B04(StgRec *arg0);
 void func_80109AEC(u8 *arg0);
 void func_80109F60(StgRec *arg0);
-void func_8010A5C4(StgRec *arg0);
+void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_80115B98[];
 void func_8010A74C(StgRec *arg0);
 void func_8010A830(StgRec *arg0);

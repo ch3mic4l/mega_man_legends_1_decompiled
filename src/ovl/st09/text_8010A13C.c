@@ -1226,7 +1226,7 @@ void func_8010C37C(StgRec *r) {
 }
 
 /* While f385 is nonzero it counts down; then f09 = 0 and f44 = 0x50. */
-void func_8010C470(StgRec *r) {
+void Stg_actor_approach_return_after_wait(StgRec *r) {
     if (r->f385 != 0) {
         r->f385--;
         return;

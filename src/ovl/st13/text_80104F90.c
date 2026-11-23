@@ -4978,7 +4978,7 @@ void func_8010DDCC(StgRec *rec) {
 }
 
 /* Decrements f385 when it is nonzero; otherwise sets f09 = 0 and f44 = 0x50. */
-void func_8010DEC0(StgRec *rec) {
+void Stg_actor_approach_return_after_wait(StgRec *rec) {
     if (rec->f385 != 0) {
         rec->f385--;
         return;
