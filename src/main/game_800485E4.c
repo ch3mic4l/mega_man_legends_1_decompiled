@@ -9052,7 +9052,7 @@ void Weapon_refill_normal_row_one(u8 *gauge_record) {
     s32 interval;
     s32 weapon_row;
 
-    max_charge = func_80037604((u8 *)pl, 1);
+    max_charge = Weapon_get_slot_max_charge((u8 *)pl, 1);
     weapon_row = D_800B5321[0];
     interval = -(*((s8 *)pl + weapon_row * 8 + 0x4F5) != 7) & 0x11; /* PS1-layout: per-player bytes 8 apart */
     if (weapon_row == 1) {
@@ -9713,7 +9713,7 @@ extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp 
  * With charge nonzero, adds 16 units up to the table limit before returning.
  * The unlimited-charge entry is always treated as full. */
 s32 Weapon_charge_selected_special(s32 charge) {
-    s32 max_charge = func_80037604(D_800B51B0, D_800B5322[0]);
+    s32 max_charge = Weapon_get_slot_max_charge(D_800B51B0, D_800B5322[0]);
     u8 *row;
     s16 current_charge;
     u32 charge_offset = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */

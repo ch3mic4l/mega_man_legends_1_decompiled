@@ -455,7 +455,7 @@ Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the
 | 1 | `support:func_801D8DC0` | 196 B | MATCHING (first try; the step byte through a pointer) | none needed (an overlay double of `func_801D8824`'s test: `FUNCTEST_OVL_DOUBLES`) | `Support_step_fn` | `Support_roll_menu_talk` |
 | 2 | `main:func_80056280` | 296 B | MATCHING (first try) | none needed | `MojiCmdFn` | `Moji_cmd_B5_jump_2cond` |
 | 3 | `main:func_8005DA1C` | 92 B | MATCHING (first try) | none needed | helper | keeps its name |
-| 4 | `main:Weapon_charge_selected_special` | 200 B | MATCHING (permuter 30 min found the form: the stride as an `inline` of a header, the offset +0x4FA kept in a variable; `func_80037604`'s return type is `s32` like its siblings so that no sign extension follows the call) | none needed | helper | keeps its name |
+| 4 | `main:Weapon_charge_selected_special` | 200 B | MATCHING (permuter 30 min found the form: the stride as an `inline` of a header, the offset +0x4FA kept in a variable; `Weapon_get_slot_max_charge`'s return type is `s32` like its siblings so that no sign extension follows the call) | none needed | helper | keeps its name |
 | 5 | `main:func_8005619C` | 76 B | MATCHING (the then-branch is the one that returns 1) | none needed | `MojiCmdFn` | `Moji_cmd_B2_wait_life_charge` |
 | 6 | `main:func_8005DA78` | 116 B | MATCHING (`D_800B5260` is the `u16[]` of the NON_MATCHING block above, read through `(s16)`) | none needed | helper | `Player_life_charge` |
 

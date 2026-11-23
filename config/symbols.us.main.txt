@@ -1150,3 +1150,5 @@ Stage_image_upload = 0x800178FC; // type:func
 Stage_image_set_stp_bits = 0x80017944; // type:func
 Music_request_area_sequence = 0x80019FB4; // type:func
 Scene_transition_reset = 0x8001D928; // type:func
+Weapon_get_slot_max_charge = 0x80037604; // type:func
+Camera_set_move_destination = 0x80039CEC; // type:func

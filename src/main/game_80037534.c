@@ -69,7 +69,7 @@ s32 func_800375D4(u8 *player, s32 slot_index) {
 
 /* Read the maximum charge from halfword 1, indexed by the slot's charge level.
  * The equip menu compares it against the current charge at slot +6. */
-s32 func_80037604(u8 *player, s32 slot_index) {
+s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_index) {
     return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
 }
 
@@ -1300,7 +1300,7 @@ extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute 
 /* Copy the destination vector and set the distance, yaw and pitch used
  * by Camera_scene_step's move interpolation. The vector copy starts at
  * CamPos.tx and spans the whole 16-byte destination. */
-void func_80039CEC(s32 *target, s32 distance, s32 yaw, s32 pitch) {
+void Camera_set_move_destination(s32 *target, s32 distance, s32 yaw, s32 pitch) {
     memcpy(&D_800A39C0[0].tx, target, 16);
     D_800A3994[0] = distance;
     D_800A3998[0] = yaw;
