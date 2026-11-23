@@ -1879,7 +1879,7 @@ void func_8010A6F0(ObjHdr *obj) {
 extern u8 D_80113FEC[];
 
 /* Init: copies 8 bytes from +0x14 to +0xAC, clears the words at +0x44, +0x48, +0x54, +0x58, +0x64, +0x74 and f70, ORs mask 6 into f00, f56 = (f0C << 9) & 0xE00, calls func_8002F9C4(rec, &f03), sets f02 = 0x2F, builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C and scales it by 0x200 on each axis. Then f6E = 0x400, f78 = address of D_80113FEC, f10 = 0, fB4 = 0x808080 and f08++. */
-void func_8010A7E4(StgRec *r, u32 unused) {
+void St08_init_eighth_scale_actor(StgRec *r, u32 unused) {
     VECTOR scale;
     MATRIX *mat;
     u32 cur00;

@@ -278,7 +278,7 @@ void Stg_track_actor_step(StgRec *arg0);
 void func_80109B1C(StgRec *arg0);
 void func_80109B3C(StgRec *arg0);
 extern u8 D_80113FEC[];
-void func_8010A7E4(StgRec *arg0, u32 arg1);
+void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
@@ -673,7 +673,7 @@ void func_8010BD3C(StgRec *r) {
 }
 
 /* Init: pos = (0x1F4, -0x10, -0xA0), f03 = 0, clears the words at +0x64 and +0x74 and the rot.x/rot.z words, ang.x, ang.y and f70; ORs mask 6 into f00; fix and fix2 = pos << 16 per axis; pos2 = pos, rot2 = rot; fB4 = 0x808080; Stg_fx_matrix_build(rec, 0x200), func_8002F9C4(rec, NULL), clears the word at +0xBC and f08++. */
-void func_8010BDC0(StgRec *r) {
+void St08_init_struck_object(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     m->pos.x = 0x1F4;
