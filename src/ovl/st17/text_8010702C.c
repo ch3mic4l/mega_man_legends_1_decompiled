@@ -436,7 +436,7 @@ void func_80107AA4(StgRec *unused, StgTabRec *t, s32 script_index) {
 /* Steps the two halfword scripts of t (first: pointer f0C, index f04; second: pointer f10, index f0A): next halfword 0x3FFF holds, 0x7FFF wraps to 0, else advances. The halfword read (f00, then f06) is compared with the previous one (f02, then f08); when it differs, calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(value, 0x33, 0x37, 5)). The previous value is then updated. */
 void func_80107AEC(void *owner_bytes, void *cursor_bytes) {
     StgTabRec *t = (StgTabRec *)cursor_bytes;
-    u16 val;
+    u32 val;
 
     /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
      * type: 5 differing lines.
@@ -453,7 +453,7 @@ void func_80107AEC(void *owner_bytes, void *cursor_bytes) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)owner_bytes)->f88, 0x110010, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
     /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
      * type: 10 differing lines.
@@ -470,7 +470,7 @@ void func_80107AEC(void *owner_bytes, void *cursor_bytes) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)owner_bytes)->f88, 0x130012, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
