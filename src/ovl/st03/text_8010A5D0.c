@@ -99,7 +99,7 @@ u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];
-void func_80104F1C(StgHdlRec *scene);
+void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -554,7 +554,7 @@ void func_8010AEEC(ObjHdr *obj) {
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", D_80100294);
 
 extern SVECTOR D_80100294;
-void func_8010B2CC(StgRec *);
+void St03_init_dialog_actor_on_floor(StgRec *);
 void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
@@ -574,7 +574,7 @@ void Stg_player_dialog_step(StgRec *actor) {
     player = (PL_WORK *)D_800B51B0;
     switch (actor->f08) {
     case 0:
-        func_8010B2CC(actor);
+        St03_init_dialog_actor_on_floor(actor);
         actor->f08 = actor->f08 + 1;
         break;
     case 1:
@@ -683,7 +683,7 @@ s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of D_801170AC; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
-void func_8010B2CC(StgRec *rec) {
+void St03_init_dialog_actor_on_floor(StgRec *rec) {
     s32 new_y;
 
     rec->f64 = 0x80;

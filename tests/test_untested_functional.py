@@ -53,7 +53,7 @@ def test_registry_prefers_the_longest_unit():
 
 def test_tested_by_fixture_reference_and_real():
     units = [unit("st03", [rec("st03", "func_8010B2CC")]), unit("main", [rec("main", "func_800175FC")])]
-    fixtures = {"src/pc/functest/a.c": {"st03__func_8010B2CC"}, "src/pc/functest/b.c": {"__real_func_800175FC"}}
+    fixtures = {"src/pc/functest/a.c": {"st03__St03_init_dialog_actor_on_floor"}, "src/pc/functest/b.c": {"__real_func_800175FC"}}
     got = classes(uf.classify(units, set(), fixtures, replaced={"func_800175FC"}))
     assert got[("st03", "func_8010B2CC")] == ("tested", "src/pc/functest/a.c")
     assert got[("main", "func_800175FC")] == ("tested", "src/pc/functest/b.c (__real_)")
@@ -112,7 +112,7 @@ def test_family_member_through_an_exercised_family_table():
 
 def test_a_table_entry_of_a_non_family_function_is_a_dispatch_call():
     units = [unit("st03", [rec("st03", "func_8010B2CC")])]
-    got = classes(uf.classify(units, set(), {"src/pc/functest/a.c": {"st03__func_8010B2CC": "states"}}))
+    got = classes(uf.classify(units, set(), {"src/pc/functest/a.c": {"st03__St03_init_dialog_actor_on_floor": "states"}}))
     assert got[("st03", "func_8010B2CC")] == ("tested", "src/pc/functest/a.c (table states)")
 
 
