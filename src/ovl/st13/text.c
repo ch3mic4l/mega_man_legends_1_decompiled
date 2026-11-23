@@ -422,14 +422,14 @@ void func_80100BAC(StgRec *rec) {
 
 void Stg_take_hit_knock_back(StgRec *arg0);
 void func_8010103C(StgRec *r);
-void func_80100FA4(StgRec *arg0);
+void Stg_actor_queue_hit_test(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
  * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
- * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * unless f08 == 2 it also calls func_8010103C and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * The same function as st1a func_80116874 (identical asm, F789). */
 /* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
 /* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across Stg_take_hit_knock_back for the call and the f10 stores (D7 R1, refused 2026-11-09) */
@@ -452,7 +452,7 @@ void func_80100CA0(StgRec *rec) {
     PS1_FN(StgFn, D_80117518[rec->f09])(rec);
     if (rec->f08 != 2) {
         func_8010103C(rec);
-        func_80100FA4(rec);
+        Stg_actor_queue_hit_test(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
         }
@@ -539,7 +539,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
 
 /* When f0D is nonzero: word at +0x500 = 0; copies pos to the StgPos at +0x4F8 and subtracts 0x80 from its y; calls
  * func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) | 0x04080000, 0x800000, 0). */
-void func_80100FA4(StgRec *rec) {
+void Stg_actor_queue_hit_test(StgRec *rec) {
     if (rec->f0D != 0) {
         *(u32 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
         *(StgPos *)((u8 *)rec + 0x4F8) = rec->pos; /* PS1-layout */
@@ -580,16 +580,16 @@ void func_8010103C(StgRec *r) {
     }
 }
 
-void func_80101174(StgRec *);
+void Stg_actor_idle_until_hit(StgRec *);
 void func_801011FC(StgRec *);
 void func_80032488(void *rec);
 void func_80101BD8(u8 *arg0);
 void func_80101C4C(StgRec *arg0);
 
-/* Calls func_80101174(rec) when state is 0, otherwise func_801011FC(rec). */
+/* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise func_801011FC(rec). */
 void func_80101134(StgRec *rec) {
     if (rec->state == 0) {
-        func_80101174(rec);
+        Stg_actor_idle_until_hit(rec);
     } else {
         func_801011FC(rec);
     }
@@ -597,7 +597,7 @@ void func_80101134(StgRec *rec) {
 
 /* flag = 0; when f0D is nonzero, flag = (word at +0x4F0 != 0). When f6E != fB0, flag = 1. When flag is set:
  * func_800322A8(r, 4, 0) and state += 1; otherwise func_80032488(r). */
-void func_80101174(StgRec *r) {
+void Stg_actor_idle_until_hit(StgRec *r) {
     s32 flag;
 
     flag = 0;
@@ -765,7 +765,7 @@ void func_801017DC(StgRec *);
 /* Switch on state. Case 0: func_80101704. Case 1: o = func_80031518(); when non-NULL, its bytes 0, 2, 3 and 0xF =
  * 1, 5, 0 and f01, its pos = the StgPos at rec + 0x188 and its fix x, y, z = pos x, y, z << 16; then (regardless
  * of o) func_8001A050(0x1BA, &pos) and state += 1. Case 2 and default: func_801017DC. */
-void func_80101614(StgRec *rec) {
+void Stg_actor_spark_attack_run(StgRec *rec) {
     u8 *p;
     StgMove *m;
 
@@ -829,13 +829,13 @@ void func_801017DC(StgRec *rec) {
     func_80032488(rec);
 }
 
-void func_8010185C(StgRec *);
+void Stg_actor_charge_until_anim_end(StgRec *);
 void func_801018E4(StgRec *);
 
-/* Calls func_8010185C(rec) when state is 0, otherwise func_801018E4(rec). */
+/* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise func_801018E4(rec). */
 void func_8010181C(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010185C(rec);
+        Stg_actor_charge_until_anim_end(rec);
     } else {
         func_801018E4(rec);
     }
@@ -843,7 +843,7 @@ void func_8010181C(StgRec *rec) {
 
 /* When fA7 is nonzero: func_800322A8(rec, 0xA, 0), the word at +0x510 = 0, the halfword at +0x51A = 0x20 if
  * rand() & 1 else -0x20, state += 1 and return. Otherwise func_80032488 and func_8002FEA4(rec, f44, f46, f48). */
-void func_8010185C(StgRec *rec) {
+void Stg_actor_charge_until_anim_end(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xA, 0);
         *(u32 *)((u8 *)rec + 0x510) = 0; /* PS1-layout */
@@ -882,7 +882,7 @@ void func_80101938(StgRec *obj) {
  * = 0x80, f3 = 0, f38 = pos; then func_80047148(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
  * func_800322A8(r, 0xC, 0), state += 1 and return. When f74 is nonzero: f74 = 1, func_8002FEA4(r, f44, f46, f48),
  * f46 += f4E, func_80032488(r). */
-void func_80101974(StgRec *r) {
+void Stg_fall_arc_then_check_life(StgRec *r) {
     StgFx *fx;
 
     if ((s8)r->f74 == 0) {
