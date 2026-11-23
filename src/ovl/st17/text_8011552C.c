@@ -873,7 +873,7 @@ void func_8011696C(StgFx *st) {
 
 /* Walks the 12-byte records from STAGE_IDX + 0x10 while the word at +4 is nonzero: the halfword at
  * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and func_800319F4(rec). */
-void func_80116A64(StgFx *fx) {
+void St17_undo_record_scroll_and_free(StgFx *fx) {
     u16 *dec = D_800C1C86; /* matching form: the pointer keeps the address of D_800C1C86 in a register across the loop */
     u32 rec; /* PS1 address of a 12-byte record: a halfword at +0, an address word at +4 (0 ends the walk) */
 
@@ -1114,7 +1114,7 @@ extern s8 D_800BBABF;
 
 /* Switch on f10. Case 0x186 sets f0C = 1 on the record at f28 and D_800BBABF = 2; case 0x1E0 sets
  * f0C = 1 on the record at f24; case 0x212 sets f0C = 2 on the record at f28. */
-void func_80117058(StgRec *obj) {
+void St17_cue_00_set_link_f0C_modes_on_ticks(StgRec *obj) {
     switch (obj->f10) {
     case 0x186:
         /* NEEDED (formlint plain variants): reread obj->f28 x2 cached in a new local of the field's
@@ -1219,7 +1219,7 @@ extern u8 D_801212DC[];
 
 /* When f10 == 0: St17_copy_title_record_entry(1, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the
  * object at f24, func_8001EAE8(D_801212DC), St17_request_entry_2arg(0, 3). */
-void func_801172F4(StgRec *obj) {
+void St17_cue_03_copy_title_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(1, 1);
         D_800BBAC8[0] = 3;
@@ -1281,7 +1281,7 @@ void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
         St17_copy_title_record_entry(3, 0);
         D_800BBA90 = 3;
         D_800BBABF = 6;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_801212F0);
         func_8001EAE8(D_801212F0 + 0x14);
@@ -1320,11 +1320,11 @@ void St17_cue_07_copy_titles_release_links_request_entry_3(StgRec *obj) {
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, func_80031824 on the object at f24,
  * func_8001EAE8(D_80121278), St17_request_entry_2arg(0, 2). */
-void func_80117648(StgRec *obj) {
+void St17_cue_08_release_link_spawn_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_80121278);
         St17_request_entry_2arg(0, 2);
@@ -1360,7 +1360,7 @@ void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
         St17_copy_title_record_entry(9, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
-        /* the raw word read keeps the load after the stores (obj->f28 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f28 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x28) /* PS1-layout */));
         func_8001EAE8(D_8012123C);
     }
@@ -1375,7 +1375,7 @@ void func_801177F0(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */)->f09 = 5;
         PS1_P(StgRec, obj->f24)->state = 0;
     }
@@ -1418,7 +1418,7 @@ void func_801178EC(StgRec *obj) {
 
 /* When f10 == 0: func_8003187C on the object at f28, func_8001EAE8 on D_80121278 plus 0, 0x14,
  * 0x28, 0x3C and 0x50, then St17_request_entry_2arg(0, 2). */
-void func_80117948(StgRec *obj) {
+void St17_cue_0B_00_spawn_five_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8003187C(PS1_P(u8, obj->f28));
         func_8001EAE8(D_80121278);
