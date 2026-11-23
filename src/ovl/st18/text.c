@@ -26,7 +26,7 @@ extern u32 D_801078CC;
 extern s16 D_801078D0;
 
 void St18_init_object_and_set_y_neg_190(StgRec *);
-void func_80101B60(StgRec *);
+void St18_step_phase_and_transform(StgRec *);
 
 void func_80101644(StgRec *);
 void Stg_step_scheduled_animation(StgRec *);
@@ -1060,10 +1060,9 @@ void Stg_step_sine_height(StgRec *r) {
 
 void func_800334C4(StgRec *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
-/* Runs the f09 phase, rounds fixed-point position and updates the object
- * transform through func_80032538/func_800334C4. The object kind is unknown,
- * so its address name remains. */
-void func_80101B60(StgRec *rec) {
+/* Runs the f09 phase handler from D_801027E8, rounds the fixed-point position to pos
+ * (func_80030150) and updates the object transform through func_80032538/func_800334C4. */
+void St18_step_phase_and_transform(StgRec *rec) {
     PS1_FN(StgFn, D_801027E8[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032538(rec);
@@ -1075,7 +1074,7 @@ void func_80101BC4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St18_init_object_and_set_y_neg_190((StgRec *)h);
     }
-    func_80101B60((StgRec *)h);
+    St18_step_phase_and_transform((StgRec *)h);
 }
 
 /* When f08 is 0, sets mask 0x04 in f00, calls func_8002F9C4(obj, NULL), clears the halfword at
