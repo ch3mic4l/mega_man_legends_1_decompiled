@@ -938,7 +938,7 @@ extern u8 D_801218E0[];
  * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
  * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for func_8001D878, switches to the tables
  * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. func_8001DE84 sets bit 0 of the state byte. */
-void func_80116B04(StgRec *rec) {
+void St17_start_cd_scene(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f05) {
@@ -1144,7 +1144,7 @@ void func_80031824(u8 *arg0);
  * fix and rotation words, f00 |= 2) and calls Stg_select_script_pair(0). Cases 0xF and 0x1E call
  * Stg_select_script_pair(1), case 0x32 Stg_select_script_pair(2), case 0x46 Stg_select_script_pair(0). After the switch,
  * always func_80117B08(player). */
-void func_801170D4(StgRec *obj) {
+void St17_cue_01_place_player_and_select_scripts(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f10) {
@@ -1156,7 +1156,7 @@ void func_801170D4(StgRec *obj) {
         St17_copy_title_record_entry(5, 0);
         D_800BBA90 = 3;
         D_800BBABF = 6;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_8011748C */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_06_request_entry_1_with_jitter */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8003187C(PS1_P(u8, obj->f28));
         pl->f448 = 0x80;
@@ -1274,7 +1274,7 @@ extern s16 D_80121978[4];
  * D_801212F0 + 0x14, and St17_request_entry_2arg(0, 1). Case 0x1E does f06 += 1; case 0x50 sets f06 = 0 and
  * D_800BC7D4 = 0. After the switch, whenever f06 != 0, D_800BC7D4 = the s16 D_80121978[(scratchpad
  * halfword at +0x2) & 3] shifted left 16. */
-void func_8011748C(StgRec *obj) {
+void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
     switch (obj->f10) {
     case 0x0:
         D_800BBAC8[0] = 0;
@@ -1352,7 +1352,7 @@ void func_801176A8(StgRec *obj) {
 /* When f10 == 0: St17_copy_title_record_entry(8, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(9, 1),
  * D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the object at f28,
  * func_8001EAE8(D_8012123C). Separately, when f10 == 0x7C, D_800BBABF = 6. */
-void func_80117740(StgRec *obj) {
+void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(8, 0);
         D_800BBA90 = 3;
@@ -2357,7 +2357,7 @@ void func_80119838(u8 *arg0, s32 arg1);
  * the f24 and f28 objects, func_8001EAE8 on D_80122010 and D_80122010 + 0x14,
  * func_80119838(D_800C3558, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
  * nonnull, its byte 0 = 1, byte 2 = 6 and byte 0xF = 0. */
-void func_801192C4(StgRec *record) {
+void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
     u8 *obj;
     s32 mask;
     PL_WORK *pl;
