@@ -18,16 +18,12 @@
 #include "stgqueue.h"
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
-/* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then switches
- * on f09 (0 to 16). Cases test byte +9 and the word at +0x10 of scene, restart message scripts
- * (func_80114478 / func_801144A0), sometimes set fAC and cursor's f02 = 0, and advance f09.
- * Afterwards, always: func_801144C8, then func_800322A8(rec, fAC, f02) if fAC != fAD, else
- * func_80032488, then func_8002C8CC(rec, 0x32, 0x200, 0) when byte +0x12 of cursor is nonzero. */
-/* First script branch of the kind selected by MainGate_dispatch_script_actor_variant.
- * Snapshot the transform, synchronize animation and cursor cues with the scene's
- * phase and tick, and apply the requested effect after updating the model.
- * Keep the address name until the actor's identity is established. */
-void func_80113460(StgRec *record, void *scene, void *cursor_data) {
+/* Step 1 of script variant 0 (D_80132360, run by MainGate_dispatch_script_actor_variant after
+ * MainGate_step_actor_intro_cues): snapshots pos, fix and rot, then steps f09 (0 to 16) on the scene's
+ * f09/f10 cues, restarting the cursor scripts (func_80114478 / func_801144A0). Afterwards func_801144C8,
+ * the animation call (func_800322A8 when fAC changed, else func_80032488) and func_8002C8CC
+ * when cursor f12 is set. */
+void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void *cursor_data) {
     StgInitA *cursor = (StgInitA *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8); widening it to u32 or s32 changes 1 line */
 
@@ -332,15 +328,10 @@ void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cur
     func_800322A8((u8 *)record, (u8)record->fAC /* NEEDED: lbu of the s8 fAC; without the cast 1 line differs */, cursor->f02);
 }
 
-/* Per-tick handler like func_80113460 (same motion copy, switch on f09 for 0 to 17, same message
- * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
- * always func_801144C8, the animation call as in func_80113460, and func_8002C8CC(rec, 0x32,
- * 0x200, 0) when cursor's f12 is nonzero. */
-/* Second script branch of the kind selected by MainGate_dispatch_script_actor_variant.
- * Snapshot the transform and step its animations and cursor cues off the scene
- * phase, then update the model and apply the requested effect.
- * Keep the address name until the actor's identity is established. */
-void func_80113EE8(StgRec *record, void *scene, void *cursor_data) {
+/* Step 1 of script variant 1 (D_80132368, after MainGate_begin_actor_anim_1A_tracks): the same transform
+ * snapshot and f09 steps (0 to 17) on the scene's cues as MainGate_step_actor_variant_0_scene_cues; cases
+ * 14 to 16 also call func_8002FEA4(rec, 0x200, 0, 0) each tick. Then the same model and effect calls. */
+void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8) */
 
@@ -886,16 +877,10 @@ typedef struct {
 } StgMsgIn;
 PS1_LAYOUT(StgMsgIn, 0x14);
 
-/* Message-driven state handler: switches on f09 (0 to 21) and does nothing after the switch. Most
- * cases test byte +9 and the word at +0x10 of scene and, on a match, restart the cursor scripts of
- * cursor (func_801157D8 / func_80115800), set fAC and cursor's f02 = 0 and advance f09; some set fAD =
- * 0xFF first. Cases 7 to 9 add 0xA to pos.x (f1C = pos.x << 16); case 13 calls func_8002FEA4(rec,
- * 0xA4, 0, 0) when its test fails. */
-/* Scene update for the actor set up by MainGate_step_kind_09_actor.
- * Advance animation and cursor cues on the scene tick, then slide the actor
- * along x in the later phases.
- * Keep the address name until the actor's identity is established. */
-void func_80114E90(StgRec *record, void *scene_data, void *cursor_data) {
+/* Step 1 of the kind 09 actor (D_801326D8, run by MainGate_step_kind_09_actor): steps f09 (0 to 21) on the
+ * scene's f09/f10 cues, restarting the cursor scripts (func_801157D8 / func_80115800) and setting fAC; cases
+ * 7 to 9 slide pos.x by 0xA, case 13 calls func_8002FEA4(rec, 0xA4, 0, 0) when its test fails. */
+void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, void *cursor_data) {
     StgMsgIn *scene = (StgMsgIn *)scene_data;
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
@@ -1286,16 +1271,10 @@ void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
     record->f08 = record->f08 + 1;
 }
 
-/* Message-driven state handler: switches on f09 (0 to 22), nothing runs after the switch. Most
- * cases test byte +9 and the word at +0x10 of scene (or fA4 / fA7) and then restart the cursors of
- * cursor (func_801165AC / func_801165D4), set fAC and cursor's f02 = 0, and advance f09. Case 10 (fA4
- * >= 0x25) moves pos.x/z and f1C/f24 by an Offset_rotate_y(0xC00, 0xA4, 0, 0) offset. Cases 11 and
- * 12 add 0xA to pos.x; func_8002FEA4 runs in cases 13, 14, 15 and 18. */
-/* Scene update for the actor set up by MainGate_step_kind_0B_actor.
- * Advance animation and cursor cues on the scene tick. Reposition the actor
- * with a rotated offset before its last scripted movement.
- * Keep the address name until the actor's identity is established. */
-void func_80115B48(StgRec *record, void *scene_data, void *cursor_data) {
+/* Step 1 of the kind 0B actor (D_80132870, run by MainGate_step_kind_0B_actor): steps f09 (0 to 22) on the
+ * scene's cues (or fA4 / fA7), restarting the cursor scripts (func_801165AC / func_801165D4) and setting fAC;
+ * case 10 moves pos.x/z by an Offset_rotate_y offset, cases 11 and 12 slide pos.x by 0xA. */
+void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, void *cursor_data) {
     StgMsgIn *scene = (StgMsgIn *)scene_data;
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
     StgPos32Arr fix;
@@ -2380,9 +2359,9 @@ void MainGate_step_kind_13_script_pair(StgRec *record, s32 cur) {
     }
 }
 
-/* Shared set-up of a stage record: f00 mask 0x02, func_8002F9C4(record, 0), scale 0x200 on all three axes,
- * colour 0x4210, f78 = 0. Called by St1a_actor_init_with_owner. */
-void func_80117AB4(StgRec *record) {
+/* Shared set-up of a stage record: f00 mask 0x02, func_8002F9C4(record, 0), scale 0x200 (an eighth of
+ * 0x1000) on all three axes, colour 0x4210, f78 = 0. Called by St1a_actor_init_with_owner. */
+void St1a_init_record_eighth_scale(StgRec *record) {
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
     record->f158 = 0x02000200;
@@ -2391,14 +2370,14 @@ void func_80117AB4(StgRec *record) {
     record->f78 = 0;
 }
 
-/* Initializes a record through func_80117AB4, advances its phase byte f08,
+/* Initializes a record through St1a_init_record_eighth_scale, advances its phase byte f08,
  * then passes the record and owner to MainGate_step_kind_13_scene_indexed_mode. Used as a two-argument
  * stage handler; the initializer may change f08 before the increment. */
 #ifdef NON_MATCHING
 void St1a_actor_init_with_owner(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
-    func_80117AB4(rec);
+    St1a_init_record_eighth_scale(rec);
     rec->f08++;
     MainGate_step_kind_13_scene_indexed_mode(rec, owner);
 }

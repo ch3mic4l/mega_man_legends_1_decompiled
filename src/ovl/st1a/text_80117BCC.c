@@ -232,7 +232,7 @@ void MainGate_step_kind_13_variant_0(void *record, void *unused) {
 void St1a_init_actor_owner_states(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
-    func_80117AB4(rec);
+    St1a_init_record_eighth_scale(rec);
     do {
         func_80117910(owner, 4);
     } while (0);
