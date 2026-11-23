@@ -1241,34 +1241,35 @@ void St05_step_actor_at_fixed_pose(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Sub-state handler D_80131868[6] of the actor St05_step_downtown_contact_actor runs (index f08; state f09): starts
- * animation 0x14, turns the halfword f56 by -0x80 a frame until it reaches 0, then sets f48 = -0x719 and each frame adds
- * f48 << 8 to the fixed-point f24 (its z), rounding the position with func_80030150. Animation steps via func_80032488. */
-void St05_step_actor_turn_and_advance_z(StgRec *actor) {
-    s32 heading;
-    s32 step;
+/* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
+ * 1: func_80032488(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
+ * an s16: f56 = 0, f48 = -0x719, f09++. Case 2: func_80032488(rec); f24 += f48 << 8;
+ * func_80030150(&f1C, &pos). */
+void func_801187DC(StgRec *rec) {
+    s32 yaw_sum;
+    s32 phase;
 
-    step = actor->f09;
-    switch (step) {
+    phase = rec->f09;
+    switch (phase) {
     case 0:
-        func_800322A8((u8 *)actor, 0x14, 0);
-        *(s16 *)&actor->fB4 = -0x80; /* PS1-layout */
-        actor->f09 = actor->f09 + 1;
+        func_800322A8((u8 *)rec, 0x14, 0);
+        *(s16 *)&rec->fB4 = -0x80; /* PS1-layout */
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        func_80032488(actor);
-        heading = *(u16 *)&actor->f56 + *(u16 *)&actor->fB4; /* PS1-layout */
-        *(s16 *)&actor->f56 = heading;
-        if ((s32)((u32)heading << 16) <= 0) {
-            *(s16 *)&actor->f56 = 0;
-            actor->f48 = -0x719;
-            actor->f09 = actor->f09 + 1;
+        func_80032488(rec);
+        yaw_sum = *(u16 *)&rec->f56 + *(u16 *)&rec->fB4; /* PS1-layout */
+        *(s16 *)&rec->f56 = yaw_sum;
+        if ((s32)((u32)yaw_sum << 16) <= 0) {
+            *(s16 *)&rec->f56 = 0;
+            rec->f48 = -0x719;
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 2:
-        func_80032488(actor);
-        actor->f24 = actor->f24 + ((u32)(s32)actor->f48 << 8);
-        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        func_80032488(rec);
+        rec->f24 = rec->f24 + ((u32)(s32)rec->f48 << 8);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         break;
     }
 }

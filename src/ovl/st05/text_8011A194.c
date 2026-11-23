@@ -460,7 +460,7 @@ extern s32 D_80131894[];
 void func_80118684(StgRec *arg0);
 extern u32 D_801318D8[];
 void St05_run_paprika_scene(StgRec *arg0);
-void St05_step_actor_turn_and_advance_z(StgRec *arg0);
+void func_801187DC(StgRec *arg0);
 void St05_step_paprika_turning_trail(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
@@ -6335,22 +6335,20 @@ void func_80124F9C(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
 }
 
-/* Step D_801322A0[0], before St05_step_slot_actor_tumble: sets the actor's velocity (f44, f46, f48) from the player's heading
- * (-0x600 times its sine and cosine as 4.12 values) with f46 = -0x640 (negative Y is up), f4E = 0x80, doubles the two
- * horizontal parts when mask 0x20000000 of the word +0xBC is set or the player's +0x44 halfword is 0x259 or more, and
- * advances f09. */
-void St05_step_slot_actor_launch(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+/* State step: sets the object's offset (f44, f46, f48) from the player's heading (rot.y): 0x600 times its sine and cosine as 4.12 values, negated, and f46 = -0x640; f4E = 0x80.
+ * The two horizontal offsets are doubled when flag 0x20000000 of the word at +0xBC is set or the halfword at the player's +0x44 is 0x259 or more. Advances f09. */
+void func_80125124(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    actor->f48 = -(rcos(player->rot.y) * 0x600) >> 12;
-    actor->f44 = -(rsin(player->rot.y) * 0x600) >> 12;
-    actor->f46 = -0x640;
-    actor->f4E = 0x80;
-    if ((*(u32 *)((u8 *)actor + 0xBC) /* PS1-layout */ & 0x20000000) || *(s16 *)&player->ang.x /* PS1-layout: the low halfword */ >= 0x259) {
-        actor->f44 = (u16)actor->f44 << 1;
-        actor->f48 = (u16)actor->f48 << 1;
+    obj->f48 = -(rcos(pl->rot.y) * 0x600) >> 12;
+    obj->f44 = -(rsin(pl->rot.y) * 0x600) >> 12;
+    obj->f46 = -0x640;
+    obj->f4E = 0x80;
+    if ((*(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ & 0x20000000) || *(s16 *)&pl->ang.x /* PS1-layout: the low halfword */ >= 0x259) {
+        obj->f44 = (u16)obj->f44 << 1;
+        obj->f48 = (u16)obj->f48 << 1;
     }
-    actor->f09++;
+    obj->f09++;
 }
 
 /* Spins and moves the launched actor with vertical acceleration.
@@ -6439,21 +6437,20 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     actor->f08 += 1;
 }
 
-/* Step D_801322B8[2], after St05_init_actor_at_player_position: each frame copies the player's rotation and position to the
- * actor, rebuilds its scaled matrix (func_80124E28, scale 0x100), sets both fixed-point positions from pos, copies pos to
- * +0xAC and queues func_8002C8CC(0x30, 0x200). */
-void St05_step_actor_follow_player_pose(StgRec *actor) {
-    u8 *record_bytes = (u8 *)actor;
-    StgMove *movement = (StgMove *)actor;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+/* Copies the player's rotation and position to the record, calls func_80124E28(rec, 0x100), sets both fixed-point positions from pos shifted
+ * left by 16, copies pos to +0xAC and calls func_8002C8CC(rec, 0x30, 0x200, 0). */
+void func_8012551C(StgRec *rec) {
+    u8 *record_bytes = (u8 *)rec;
+    StgMove *m = (StgMove *)rec;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    movement->rot = player->rot;
-    movement->pos = player->pos;
+    m->rot = pl->rot;
+    m->pos = pl->pos;
     func_80124E28(record_bytes, 0x100);
-    movement->fix.x = movement->fix2.x = (u32)(s32)movement->pos.x << 16;
-    movement->fix.y = movement->fix2.y = (u32)(s32)movement->pos.y << 16;
-    movement->fix.z = movement->fix2.z = (u32)(s32)movement->pos.z << 16;
-    *(StgPos *)(record_bytes + 0xAC) = movement->pos; /* PS1-layout */
+    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 16;
+    m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 16;
+    m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 16;
+    *(StgPos *)(record_bytes + 0xAC) = m->pos; /* PS1-layout */
     func_8002C8CC(record_bytes, 0x30, 0x200, 0);
 }
 
@@ -7649,33 +7646,32 @@ extern u16 D_80137FB0;
 extern s32 D_80137FA4;
 extern s32 D_80137FA8;
 
-/* Step D_8013764C[0] (index f08), before func_80127AD0 (D_8013764C[1]): waits for f0F to turn nonzero (the start
- * signal), then sets the matrix at +0x18 to identity scaled by 0x400 on each axis (the VECTOR D_80137FA0), sets mask 6 of
- * f00, looks its entry up (func_8002F9C4), clears D_80137FB0, sets colour f40 = 0x808080 and f0E = 0x10, and goes to f08 + 1. */
-void St05_init_scaled_model_on_signal(StgRec *rec) {
+/* Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in D_80137FA0, D_80137FA4 and D_80137FA8
+ * and scales the matrix by them, calls func_8002F9C4(rec, NULL), clears D_80137FB0, sets the colour word f40 to 0x808080, f0E to 0x10, f0F and f09 to 0, and adds 1 to f08. */
+void func_80127A0C(StgRec *obj) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    if ((s8)rec->f0F != 0) {
-        *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-        rec->f20 = 0x1000;
-        rec->f28 = 0x1000;
-        rec->f1C = 0;
-        rec->f24 = 0;
-        rec->f2C = 0;
-        rec->f30 = 0;
-        rec->f34 = 0;
-        rec->f00 |= 6;
+    if ((s8)obj->f0F != 0) {
+        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+        obj->f20 = 0x1000;
+        obj->f28 = 0x1000;
+        obj->f1C = 0;
+        obj->f24 = 0;
+        obj->f2C = 0;
+        obj->f30 = 0;
+        obj->f34 = 0;
+        obj->f00 |= 6;
         /* matching form: the scale is stored z, y, x (forward order changes four lines) */
         D_80137FA8 = 0x400;
         D_80137FA4 = 0x400;
         *(s32 *)D_80137FA0 = 0x400;
-        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), (VECTOR *)D_80137FA0); /* PS1-layout */
-        func_8002F9C4((u8 *)rec, NULL);
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), (VECTOR *)D_80137FA0); /* PS1-layout */
+        func_8002F9C4((u8 *)obj, NULL);
         D_80137FB0 = 0;
-        rec->f40 = 0x808080;
-        rec->f0E = 0x10;
-        rec->f0F = 0;
-        rec->f09 = 0;
-        rec->f08++;
+        obj->f40 = 0x808080;
+        obj->f0E = 0x10;
+        obj->f0F = 0;
+        obj->f09 = 0;
+        obj->f08++;
     }
 }
 
