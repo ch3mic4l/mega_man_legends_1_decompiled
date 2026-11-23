@@ -10909,3 +10909,18 @@ Fix round of m7-stgapply14 r1 (lane4; review `m7-stgapply14-r1-review.md`, CHANG
   f7acd5ac9c and 68ce1151e0, were missed). The seven appears in that task's report (line 4) and in its released claim row in
   `docs/claims.md`; the historical row text is left as it is and this entry corrects it. With the st17 revert, 16 renames
   of that task remain applied.
+
+## m7-stgapply20 r1
+
+Lane4, st10-st1f single-copy renames under ruling 23 (live claims only); BASE ce1a9ba891 (Step 0 master merge).
+- **Applied (8 renames, 9,636 B):** st17 `func_8011696C` -> `St17_step_record_scroll` (248 B; the m7-stgapply11 r1 proposal),
+  `func_80118578` -> `St17_step_timeline_unlock_and_spawn_records` (212 B; new); st1a `func_80113460` ->
+  `MainGate_step_actor_variant_0_scene_cues` (2,468 B), `func_80113EE8` -> `MainGate_step_actor_variant_1_scene_cues` (1,424 B),
+  `func_80114E90` -> `MainGate_step_kind_09_actor_scene_cues` (2,376 B), `func_80115B48` -> `MainGate_step_kind_0B_actor_scene_cues`
+  (2,660 B), `func_80117AB4` -> `St1a_init_record_eighth_scale` (88 B); st14 `func_8010E800` -> `St14_init_phase_actor_play_clip_0`
+  (160 B). The four st1a step slots get one short comment each in place of their two blocks.
+- **Item 3:** st1a `func_801130A8`'s cursor is typed (`StgTextCur` view), its D16 word store is gone; the name stays a proposal.
+- **Not applied:** st17 `func_80118BB4` (`St17_step_player_byte_script_pair`: inherited extentlint at BASE, the scalar
+  `extern u32 D_80122B78` used by address and an untagged byte view at its line 2140); st14 `func_8010D374` (three proposal rows
+  name it differently); st10 `func_80100C10`, st16 `func_80101804` (swfix m7-d16sweep5 r1 running, claims their files); st1d
+  `func_8010F738` (the same function as st0e `func_80104BDC`, a family).
