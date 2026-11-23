@@ -163,7 +163,7 @@ void func_80100ECC(TitleCtl *c);
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void func_80100EFC(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
-void func_801010C4(TitleCtl *c);
+void St00_step_cd_scene_3_then_request_stage00_entry1(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
@@ -2826,7 +2826,7 @@ extern StgCell D_80122620[];
  * set, and when f03 & 0x4F the words at 0x44, 0x0C, 0x2C get the tile index, its STAGE_IDX
  * node and func_8003AC24(D_8011CD0C[f03 & 0xF]). With f03 < 0x80, f08 = 1 and state = 0x64.
  * Ends with the word at 0x48 = (rand() & 7) * 3. */
-void func_80115EAC(StgRec *obj) {
+void Stg_init_flagged_ruin_object(StgRec *obj) {
     /* PS1-layout: the words at 0x0C, 0x14 (the model's address), 0x18..0x28, 0x2C, 0x44 and 0x48 of the record */
     u32 key;
     u32 event;
@@ -3057,7 +3057,7 @@ static inline int or_word(u32 a, int b) {
     return a | b;
 }
 
-/* A per-pass handler of the actor slot of func_80115EAC (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
+/* A per-pass handler of the actor slot of Stg_init_flagged_ruin_object (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
  * tables D_8012256C.. are brightened by it into Model_table_entry_set and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
  * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
 #define W(n) (((s32 *)obj)[n])
@@ -3070,7 +3070,7 @@ static inline int or_word(u32 a, int b) {
  * & 0x1F) + 0x10, and when the word at 0x48 >= 0x1F and f03 & 0x40: func_8001A050(0x11B, &f38)
  * and the word = 0. With neither set, shade = (rand() & 0x3F) + 0x40, threshold 0x19,
  * func_8001A050(0x11A, &f38). */
-void func_80116750(StgRec *obj) {
+void Stg_step_ruin_model_pulse(StgRec *obj) {
     /* PS1-layout: the words at +0x14 (the model's address), +0x2C, +0x44 and +0x48 of the record */
     Eight entry;
     u32 key;
