@@ -285,3 +285,5 @@ St19_group_09_step_clip_03 = 0x80113CEC; // type:func
 St19_step_actor_negative_z_until_script_1_cue = 0x801131F0; // type:func
 St19_group_09_place_and_step_clip_05 = 0x80113E04; // type:func
 St19_group_09_step_clip_07 = 0x80113FA0; // type:func
+St19_start_clip_06_with_sound_1B4 = 0x801070FC; // type:func
+St19_eight_point_state_01_wait_fA6_bit_0 = 0x8010714C; // type:func

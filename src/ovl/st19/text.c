@@ -3626,7 +3626,7 @@ void St19_step_eight_point_actor_state_and_pose(u8 *h) {
 }
 
 /* fAC = 6, func_80032304(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
-void func_801070FC(StgRec *r) {
+void St19_start_clip_06_with_sound_1B4(StgRec *r) {
     r->fAC = 6;
     func_80032304((u8 *)r, 6, 0);
     r->f09 = r->f09 + 1;
@@ -3634,7 +3634,7 @@ void func_801070FC(StgRec *r) {
 }
 
 /* When mask 0x01 of fA6 is set: f44 = 0x4C and f09 += 1. */
-void func_8010714C(StgRec *r) {
+void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *r) {
     if (r->fA6 & 1) {
         r->f44 = 0x4C;
         r->f09 = r->f09 + 1;
