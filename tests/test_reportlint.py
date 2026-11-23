@@ -671,3 +671,41 @@ def test_m1_the_result_line_has_no_whitespace_slack(ntree, pad):
     found = [x for _, x in m1(ntree, head, bad)]
     assert any("byte for byte" in x for x in found), found
     assert not any("byte for byte" in x for x in [x for _, x in m1(ntree, head, real)])
+
+
+# --- m7-harden2: carried row 3 (2026-11-22 09:50, m7-orchtool2 review) --------------------------------------------------------
+@pytest.mark.parametrize("field", ["Review range: HEAD", "Review range: `HEAD`", "Review range:", "**Review range:** none"])
+def test_harden2_row3_1_a_review_range_field_without_two_revisions(ntree, field):
+    """Carried row 3 #1 (m7-orchtool2 review P2 #1): `Review range: HEAD`, a one-revision span or a blank field gave zero findings
+    (no later range in the report), so a [sym] range skipped its rename evidence. A field is a declaration whatever its value."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    p = report(ntree, head, checks=f"- make check: OK\n\n{field}\n- start of review range: `{base}`\n")
+    found = [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"]
+    assert any("review range field holds" in x for x in found), found
+
+
+def test_harden2_row3_1_the_field_gives_the_m1_endpoints(ntree):
+    """Carried row 3 #1: M1 uses the field's endpoints and line, not an earlier prose `review range a..b` mention."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    real = real_preflight(ntree, base, head)
+    prose = f"The previous review range {base}..{base} was empty.\n"
+    p = report(ntree, head, checks=f"- make check: OK\n\n{prose}Review range: `{base}..{head}`.\n{real}")
+    assert [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"] == []
+    q = report(ntree, head, checks=f"- make check: OK\n\n{prose}Review range: `{base}..{head}`.\n")
+    found = [(n, x) for r, n, x in rp.lint(q, None, ntree) if r == "M1"]
+    line = next(i for i, x in enumerate(q.read_text().splitlines(), 1) if x.startswith("Review range:"))
+    assert found and found[0][0] == line and "1 `[sym]` commit(s)" in found[0][1], found
+
+
+@pytest.mark.parametrize("sep", ["\v", "\f", "\x1c", " "])
+def test_harden2_row3_4_an_embedded_line_separator_reaches_the_byte_comparison(ntree, sep):
+    """Carried row 3 #4 (m7-orchtool2 review P3 #4): a vertical tab or form feed before the result's LF gave zero findings
+    (str.splitlines() split there and dropped it)."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    real = real_preflight(ntree, base, head)
+    end = real.strip().splitlines()[-1]
+    found = [x for _, x in m1(ntree, head, real.replace(end, end + sep))]
+    assert any("byte for byte" in x for x in found), found
