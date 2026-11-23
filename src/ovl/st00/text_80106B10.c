@@ -177,9 +177,9 @@ void Stg_actor_frame_update(ObjHdr *h);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout; the twin of func_8010648C with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
- * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, Chase_init on +0x34C with the descriptor byte +0xF of the table
+ * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, func_80036478 on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
@@ -258,7 +258,7 @@ void func_801062EC(ObjHdr *h);
 extern u8 D_8011C014[];
 /* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
  * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
- * flags 0x2C, Chase_init on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
+ * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec);
 extern u32 D_8011C00C[];
 void func_80106584(StgRec *rec);
@@ -840,7 +840,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
-    Chase_init((u8 *)grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    func_80036478((u8 *)grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(D_8011C0A4);
     obj->f10 = 0;
@@ -2311,7 +2311,7 @@ typedef struct {
     u32 f14;        /* 0x14, the hit word */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x8];
-    u8 f24[0x10];   /* 0x24, set up by Chase_init */
+    u8 f24[0x10];   /* 0x24, set up by func_80036478 */
     s16 f34;        /* 0x34, a countdown */
     s16 f36;        /* 0x36, a countdown */
     s16 f38;        /* 0x38 */
@@ -2342,7 +2342,7 @@ void Stg_actor4e0_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
+    func_80036478(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
     STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
     STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
     grp->f3C = obj->pos.w;

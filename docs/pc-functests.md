@@ -327,7 +327,7 @@ one did not build. `func_80031518` (main, FUNCTIONAL, the allocator of the 32 re
 of C against 128 of asm): complete literal images, the collateral-store control, a model in the asm's order, flawed-model controls, a seeded sweep with path
 counters; 7,011 checks, 13 of 13 mutants rejected. `func_801062EC`, `func_8010648C`, `func_80104864` matched (no test). Both paths now stop at
 `st00:func_80104A08` (476 bytes of asm, four lines from a match: `docs/hard-ptrorder.md`).
-m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`func_8002F9C4`, `Chase_init`,
+m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`func_8002F9C4`, `func_80036478`,
 `func_80048E6C`, `func_800322A8`, `Sce_flag_test`) run for real on a synthetic record, descriptor, animation and frame chain with a sine table; 16 literal rows with
 the complete image of every window the fixture writes plus every other byte of `ps1ram` (2 MiB) and the scratchpad compared with the starting state (15
 outside-window stray-store controls, the restoration checked), the twelve translation bytes +0x174..+0x17F masked (the caller leaves the matrix translation

@@ -290,7 +290,7 @@ void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
@@ -1228,7 +1228,7 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 6;
-    Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200);
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200);
     if (!(sub->flags & 0x200)) {
         sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
         sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;

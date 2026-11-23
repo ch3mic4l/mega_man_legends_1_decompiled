@@ -286,7 +286,7 @@ void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
@@ -957,7 +957,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     near_entry = func_80036294(obj->f0D);
     sub->f34 = PS1_A(near_entry);
     /* PS1-layout: chase record at sub+0x24 occupies 0x10 bytes through +0x33. */
-    Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);
     sub->f3C = PS1_A(&sub->f40[0]);
     sub->f40[0] = 0;
     sub->f40[1] = 0;

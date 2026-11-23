@@ -2061,7 +2061,7 @@ s32 func_8012067C(u8 *record_bytes) {
 
 /* Initializes the record: sets mask 0x06 of f00, calls func_8002F9C4(r, 0), sets f78 to the
  * address of D_801330AC, f74 to 1, f0C and f44 to 0, f56 to rand() & 0xFFF, fB4, fE4, calls
- * Chase_init on the sub-record at offset 0xCC with (1, -0x60), clears fEC and fE8, sets fDC
+ * func_80036478 on the sub-record at offset 0xCC with (1, -0x60), clears fEC and fE8, sets fDC
  * to rand() & 0xFFF, and stores func_80048E6C(r) in fDE. When pos.y is above that height minus
  * 0x82 it sets pos.y to the height minus 0x82 and fE0 to 0x82, else fE0 is pos.y minus the
  * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
@@ -2081,7 +2081,7 @@ void func_801206A0(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    Chase_init((u8 *)sub, 1, -0x60);
+    func_80036478((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

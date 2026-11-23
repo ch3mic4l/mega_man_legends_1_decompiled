@@ -609,7 +609,7 @@ typedef struct {
 PS1_LAYOUT(StgTalkSub, 0x58);
 void func_8002F9EC(u8 *, u8 *);
 void func_8002F9C4(u8 *, u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
@@ -656,7 +656,7 @@ void Stg_turning_actor_init(u8 *h) {
         }
     }
     sub->f42 = 0;
-    Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
     obj->fAC = 0;
     obj->f08 = 1;
@@ -1403,7 +1403,7 @@ void Stg_shooter_init(u8 *record) {
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
-    Chase_init((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
     r->f09 = 0;

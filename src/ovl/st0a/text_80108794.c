@@ -682,7 +682,7 @@ typedef struct {
 } StgTalkSub;
 PS1_LAYOUT(StgTalkSub, 0x58);
 extern s8 Game_stage[];
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80116188[];
 void func_80032304(u8 *, s32, s32);
@@ -726,7 +726,7 @@ void func_801094F8(u8 *h) {
         }
     }
     sub->f42 = 0;
-    Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
     rec->fAC = 0;
     rec->f08 = 1;
@@ -1463,7 +1463,7 @@ void func_8010AC9C(StgRec *r) {
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
-    Chase_init((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
     r->f09 = 0;
@@ -2078,7 +2078,7 @@ void St0a_woods_boss_init(StgRec *rec) {
         *(u32 *)(slot + 0x90) = 0; /* PS1-layout */
         *(u32 *)(slot + 0x94) = 0; /* PS1-layout */
     }
-    Chase_init(blk + 0x24, 0, -0x320); /* PS1-layout */
+    func_80036478(blk + 0x24, 0, -0x320); /* PS1-layout */
     *(u16 *)(blk + 0x42) = 0xC00; /* PS1-layout */
     *(u16 *)(blk + 0x44) = (rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
     /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 12 differing lines, 468 -> 452 B) */

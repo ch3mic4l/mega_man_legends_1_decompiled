@@ -863,7 +863,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
     combat->f08 = 0;
     combat->f18 = 0;
     combat->f1C = 0;
-    Chase_init((u8 *)combat + 0x28 /* PS1-layout */, 0, -0x60);
+    func_80036478((u8 *)combat + 0x28 /* PS1-layout */, 0, -0x60);
     combat->fC = 0;
     combat->f52 = 0;
     combat->f53 = 0;

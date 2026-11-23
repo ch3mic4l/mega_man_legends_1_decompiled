@@ -10114,6 +10114,8 @@ are swfix's (m7-fnname10). Each name rests on the body, its callers and callees 
   renamed: the rename reaches st13 `Stg_actor_variant_step` (0x8010CAD4), whose inherited devicelint D7 finding (pointer `g64` =
   `rec + 0x64` read after calls; listed in `docs/hard-m7-devr2.md`) has no named-macro form. The first commit renamed it; the
   next commit puts `func_8003648C` back everywhere.
-- `func_80036478` -> `Chase_init`: writes the kind (+6) and height offset >> 4 (+0xF) and clears the state (+7); the stage
+- `func_80036478`: proposal `Chase_init`, not renamed (a commit renamed it, a later one puts `func_80036478` back: the rename
+  reaches st05 `func_80118FF8`, whose inherited devicelint D15 carry temp `z` has no named-macro fix, and st0e `text_8010148C.c`,
+  where branchclash found a conflict with lane6's m7-stgapply4 commits). It writes the kind (+6) and height offset >> 4 (+0xF) and clears the state (+7); the stage
   actors' init routines call it (about 85 call sites in `src/ovl`) before their first step.
 - `func_80036470` -> `Chase_reset`: clears the state byte (+7) only; stage sub-states call it to restart the chase.

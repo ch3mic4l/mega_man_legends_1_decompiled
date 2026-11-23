@@ -753,7 +753,7 @@ void func_80111814(ObjHdr *h) {
 
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8009884C;
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u8 D_8011860C[];
 s32 func_80049448(u8 *);
 /* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout). The halfwords are those the slot's handlers use
@@ -769,7 +769,7 @@ typedef struct {
     u32 f14;        /* 0x14, the hit word */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x8];
-    u8 f24[0x10];   /* 0x24, set up by Chase_init */
+    u8 f24[0x10];   /* 0x24, set up by func_80036478 */
     s16 f34;        /* 0x34, a countdown */
     s16 f36;        /* 0x36, a countdown */
     s16 f38;        /* 0x38 */
@@ -800,7 +800,7 @@ void Stg_actor4e0_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
+    func_80036478(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
     STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
     STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
     grp->f3C = obj->pos.w;

@@ -755,7 +755,7 @@ FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
 /* func_8004B414 and func_80048E6C: hand-written wrappers above (they also have their own hooks) */
 
 /* the callees of func_80118FF8 (st05_func_80118FF8.c) */
-FTG_V(FTG_6478, Chase_init, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
+FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
 /* st00 Stg_take_hit_stagger_or_defeat (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe, the generic hook again (the others are above) */

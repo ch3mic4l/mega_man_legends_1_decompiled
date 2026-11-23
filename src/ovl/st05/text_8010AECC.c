@@ -917,10 +917,10 @@ void func_8010C1A8(ObjHdr *h) {
 
 extern u8 D_80130B60[];
 
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
- * halfword at +0x37C = 0; Chase_init(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
+ * halfword at +0x37C = 0; func_80036478(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
  * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then func_8010C37C(rec). */
 void func_8010C1F4(StgRec *obj) {
     s32 descriptor_value;
@@ -941,7 +941,7 @@ void func_8010C1F4(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    Chase_init((u8 *)obj + 0x36C, 0, -0x60U);
+    func_80036478((u8 *)obj + 0x36C, 0, -0x60U);
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
     obj->f78 = PS1_A(D_80130B60);
     obj->f6E = descriptor_value;

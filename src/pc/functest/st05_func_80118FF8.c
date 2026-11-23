@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of `func_80118FF8` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__func_80118FF8): the kind-0 handler of the stage object's
- * step driver, the set-up run. It sets the sub-block (record +0x328) counters, calls Chase_init on the sub-block's +0x28, sets bit 1 of the record's first byte (read after that call),
+ * step driver, the set-up run. It sets the sub-block (record +0x328) counters, calls func_80036478 on the sub-block's +0x28, sets bit 1 of the record's first byte (read after that call),
  * calls the bank wrapper func_8002F9C4 on the record, fills the record's position (+0x14.. from the 8-byte start entry D_80131910 + (s8)(+0xC) * 8) and the 16.16 copies, and sets the
  * height-derived +0x6E/+0xB0/+0xB2 (byte +8 of the object type record, looked up a second time through D_80098844 and the record's byte +2, times 16).
  *

@@ -501,7 +501,7 @@ void Stg_obj_links_update(ObjHdr *h) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_8011DE20[]; /* the overlay table whose address f78 holds */
 
@@ -515,7 +515,7 @@ PS1_LAYOUT(St09Links, 8);
 
 /* Stg_obj_init_links: first-mode handler of a stage record (obj). Clears the halfwords f54 and f58 and the words +0x64, +0x44 and +0x48, ORs 2 into the flags byte f00, calls
  * func_8002F9C4(obj, 0), sets the constants 0x02000200 (+0x158), 0x200 (+0x15C), 0x26 (+0x328) and 4 (+0x360), clears the words +0x32C, +0x330, +0x33C, +0x340 and
- * the halfwords +0x35C, +0x35E, +0x364, hands +0x34C to Chase_init with the byte +0xF of the record's table row (D_80098844[f02]) and -0x60, and looks
+ * the halfwords +0x35C, +0x35E, +0x364, hands +0x34C to func_80036478 with the byte +0xF of the record's table row (D_80098844[f02]) and -0x60, and looks
  * up three other records with func_80036294: the one named by the signed byte f0D (address stored at +0x368), the one named by its byte +0xD (+0x36C) and the
  * one named by the byte +0xE of the first (+0x370). It also sets f78 to the address of an overlay table, f10 = 0, mode 1, state 0, the three halfwords f6E, fB0 and fB2
  * to the table row's byte +8 times 0x10, calls func_800322A8(obj, 0, 0) and sets f15E = 0x4210. What the looked-up records are is not known. */
@@ -538,7 +538,7 @@ void Stg_obj_init_links(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f330, obj->f332, 0, 0);
     obj->f33C = 0;
     obj->f340 = 0;
-    Chase_init((u8 *)obj + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x60); /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
+    func_80036478((u8 *)obj + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x60); /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
     obj->f35C = 0;
     obj->f35E = 0;
     obj->f364 = 0;
@@ -636,7 +636,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             }
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         g->flags &= 0xFFFE;
     }
     if (g->f34 != 0) {
@@ -1778,7 +1778,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
 
 extern u8 D_8011DE74[];
 /* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
- * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (Chase_init,
+ * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st09 D_8011DE74 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
  * negative Y is up) and animation 0xC; else mode 0 (func_80103A68) on the ground (func_80048E6C) with animation 0. */
@@ -1811,7 +1811,7 @@ void Stg_actor_setup(u8 *h) {
     group->f14 = 0;
     group->f18 = 0;
     /* NEEDED (formlint): rec->f02 is read again at each use; caching it gives 74 differing lines. */
-    Chase_init((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    func_80036478((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;

@@ -286,7 +286,7 @@ void func_80032488(void *rec);
 void func_8003346C(u8 *);
 void Actor_reset_13_joint_scales(u8 *);
 void Actor_joint_pose_build(u8 *rec, MATRIX *m);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
 void func_80037738(s32 a, s32 b);
 void func_80042314(u8 *arg0);

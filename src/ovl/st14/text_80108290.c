@@ -598,7 +598,7 @@ void Stg_actor_variant_init(u8 *obj) {
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
     ((StgVariantRec *)actor)->descriptor_flags = type_flags;
-    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;
@@ -1903,7 +1903,7 @@ void Stg_actor_init(StgRec *actor) {
     actor->f4C = 0;
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
-    Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
+    func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(D_80115BE0);
     actor->f74 = 0;
     actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
@@ -2504,7 +2504,7 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u8 D_80115C4C[];
 
 /* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen): StgRec f350, f352, a word at +4 (StgRec f354.x/.y, which
@@ -2536,7 +2536,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
     STG_SET_HALF_PAIR(actor->f330, actor->f332, 0, 0);
     STG_SET_HALF_PAIR(actor->f334, actor->f336, 0, 0);
     /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 22 differing lines) */
-    Chase_init((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
+    func_80036478((u8 *)group, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF] /* PS1-layout: descriptor byte +0xF */, -0x60);
     actor->f340 = 0;
     actor->f344 = 0;
     group->f04 = 0;

@@ -29,7 +29,7 @@ void func_80031988(u8 *arg0);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 void func_8002F9C4(u8 *, u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 void func_80047148(void *, void *);
 void func_800322A8(u8 *, s32, s32);
 extern u32 D_8009884C;
@@ -380,7 +380,7 @@ void func_80100B70(ObjHdr *hdr) {
 }
 
 /* Init: halfwords at +0x158 and +0x15A = 0x200, f15C = 0x200, f15E = 0x4210; zeroes f54, f58, f48, f46, f44, f50,
- * f4E, f4C; f00 |= 2; func_8002F9C4(rec, rec + 3); Chase_init(f4E0, 7, -0x60); f78 = address of D_8011750C. t =
+ * f4E, f4C; f00 |= 2; func_8002F9C4(rec, rec + 3); func_80036478(f4E0, 7, -0x60); f78 = address of D_8011750C. t =
  * (byte +8 of the record that entry f02 of the word table D_8009884C points to) * 0x10 (halfword). fB2 = 0, f74 =
  * 0, words at +0x4F0, +0x4F4, +0x500, +0x504 and +0x510 = 0, fB0 = f6E = t; func_800322A8(rec, 3, 0); f08 = 1, f09
  * = 0, state = 0, f0B = 0. */
@@ -401,7 +401,7 @@ void func_80100BAC(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3 /* PS1-layout */);
-    Chase_init(rec->f4E0, 7, -0x60);
+    func_80036478(rec->f4E0, 7, -0x60);
     rec->f78 = (s32)PS1_A(&D_8011750C);
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
@@ -1854,7 +1854,7 @@ void func_801037B8(ObjHdr *hdr) {
 extern u8 D_801175B8[];
 void func_80103A4C(StgRec *);
 /* Zeroes f54, f58, f48, f46, f44, f50, f4E, f4C and sets f00 |= 6; calls func_8002F9C4(rec, NULL) and
- * Chase_init(rec+0xD8, 9, -0x60). Sets f78 = PS1_A(&D_801175B8), f74 = 0, clears the byte at +0xCC, fE8, the
+ * func_80036478(rec+0xD8, 9, -0x60). Sets f78 = PS1_A(&D_801175B8), f74 = 0, clears the byte at +0xCC, fE8, the
  * words at +0xEC, fF8 and +0xFC and the halfword at +0x108; f08 = 1, f09 = 0, state = 0, f0B = 0; then calls
  * func_80103A4C(rec). */
 void func_801037F4(StgRec *rec) {
@@ -1868,7 +1868,7 @@ void func_801037F4(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    Chase_init((u8 *)rec + 0xD8 /* PS1-layout */, 9, -0x60);
+    func_80036478((u8 *)rec + 0xD8 /* PS1-layout */, 9, -0x60);
     rec->f78 = (s32)PS1_A(&D_801175B8);
     rec->f74 = 0;
     *(u8 *)((u8 *)rec + 0xCC) = 0; /* PS1-layout */

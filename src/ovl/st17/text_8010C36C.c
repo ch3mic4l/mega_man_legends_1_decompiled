@@ -327,7 +327,7 @@ typedef struct {
 } StgPointsExt;
 PS1_LAYOUT(StgPointsExt, 0x158);
 
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 u8 *Stg_row_table_alloc(StgRec *, s8, u8 *);
 extern u32 D_8009884C;
 /* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
@@ -420,7 +420,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
     work->pts.f140 = 0;
     work->pts.f142 = 0;
     work->f144 = 0;
-    Chase_init(work->sub, 0, 0);
+    func_80036478(work->sub, 0, 0);
     actor->fAD = 0xFF;
     actor->f0C = 0;
     actor->f48 = 0;

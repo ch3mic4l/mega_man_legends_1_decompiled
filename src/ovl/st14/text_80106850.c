@@ -855,10 +855,10 @@ void Stg_actor_slot_run(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80115B1C[];
 extern u8 D_80115B10[];
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
- * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
 void Stg_interactive_object_setup(StgRec *rec) {
@@ -893,7 +893,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
-    Chase_init((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
+    func_80036478((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
     Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;

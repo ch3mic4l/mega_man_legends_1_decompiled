@@ -448,7 +448,7 @@ void func_80105178(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 /* Mode slot 0 (init) of the roaming actor (st03 D_80116864): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
  * 0x50), group flags 0xE, the life f6E/fB0/fB2 from descriptor byte 8 and the ground height; the kind picks the first f09 state
@@ -474,7 +474,7 @@ void Stg_roamer_init(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
-    Chase_init((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     sub->f34 = 0x7FFFFFFF;
     {
         s32 entry8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];

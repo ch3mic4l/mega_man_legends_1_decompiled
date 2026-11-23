@@ -2578,7 +2578,7 @@ s32 func_8011130C(u8 *record_bytes) {
 }
 
 extern u8 D_80115E90[];
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08.
  * The same function as st03 func_80112348 (identical asm, F303). */
@@ -2596,7 +2596,7 @@ void func_80111330(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    Chase_init((u8 *)sub, 1, -0x60);
+    func_80036478((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

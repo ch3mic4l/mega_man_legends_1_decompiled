@@ -518,10 +518,10 @@ void func_80115D78(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E314[obj->f08])(obj);
 }
 
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u8 D_8011E320[];
 void func_8011600C(StgRec *);
-/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; Chase_init(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with func_8011600C. */
+/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; func_80036478(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with func_8011600C. */
 void func_80115DB4(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
@@ -534,7 +534,7 @@ void func_80115DB4(StgRec *r) {
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
     /* PS1-layout: +0xD8 */
-    Chase_init((u8 *)r + 0xD8, 9, -0x60);
+    func_80036478((u8 *)r + 0xD8, 9, -0x60);
     r->f78 = (s32)PS1_A(&D_8011E320);
     r->f74 = 0;
     *(u8 *)((u8 *)r + 0xCC) = 0; /* PS1-layout */

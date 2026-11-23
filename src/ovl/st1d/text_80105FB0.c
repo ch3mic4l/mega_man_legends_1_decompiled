@@ -1209,7 +1209,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
     ((StgVariantRec *)actor)->descriptor_flags = type_flags;
-    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;

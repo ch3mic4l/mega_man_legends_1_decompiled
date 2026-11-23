@@ -928,11 +928,11 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
     *(u32 *)(blk + 0x34) = 0; /* PS1-layout: f33C */
 }
 
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
- * sub-record at h+0x3C (Chase_init), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
+ * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
 /* Address name retained: group initializer; owning actor identity unproven. */
 void func_8010B6D8(StgRec *rec, s32 *group_words) {
@@ -969,7 +969,7 @@ void func_8010B6D8(StgRec *rec, s32 *group_words) {
     *(s32 *)(group + 0x34) = 0; /* PS1-layout */
     *(s32 *)(group + 0x38) = 0; /* PS1-layout */
     *(u16 *)(group + 0x14) |= 8; /* PS1-layout */
-    Chase_init(group + 0x3C, 0xA, 0); /* PS1-layout */
+    func_80036478(group + 0x3C, 0xA, 0); /* PS1-layout */
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
@@ -1853,7 +1853,7 @@ void func_8010CEE0(ObjHdr *h) {
 
 extern u8 D_8011B454[];
 
-/* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls Chase_init(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
+/* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
  * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
 /* Address name retained: group initializer; owning actor identity unproven. */
 void func_8010D118(StgRec *rec, s32 *group_words) {
@@ -1879,7 +1879,7 @@ void func_8010D118(StgRec *rec, s32 *group_words) {
     *(s16 *)(group + 0x2A) = -1; /* PS1-layout */
     *(s32 *)(group + 0x38) = 0; /* PS1-layout */
     *(s32 *)(group + 0x3C) = 0; /* PS1-layout */
-    Chase_init(group + 0x40, 0xB, 0); /* PS1-layout */
+    func_80036478(group + 0x40, 0xB, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;

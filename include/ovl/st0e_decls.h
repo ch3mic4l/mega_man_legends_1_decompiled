@@ -193,7 +193,7 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
 void func_8003697C(void);
 void func_80039820(void);

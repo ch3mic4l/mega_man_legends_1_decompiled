@@ -1831,7 +1831,7 @@ void func_80103884(ObjHdr *h) {
     r->f0E = 0;
 }
 
-void Chase_init(u8 *, u8, u32);
+void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_801179CC[];
 
@@ -1841,7 +1841,7 @@ typedef struct {
 } StgSubTab; /* PS1-layout: the sub-record at 0x2C8 as 8-byte entries from +0x20 */
 
 /* The init state of an st19 stage record (rec): sets flag bits 0x42, runs func_8002F9C4, sets the colour words at +0x158/+0x15C, clears the words at
- * +0x64, +0x70 and +0x74 and the sub-record bytes and halfwords around +0x2C8/+0x330/+0x34B, runs Chase_init on +0x300, stores the address
+ * +0x64, +0x70 and +0x74 and the sub-record bytes and halfwords around +0x2C8/+0x330/+0x34B, runs func_80036478 on +0x300, stores the address
  * D_801179CC at +0x78, takes the bytes +0xA / +0xC of the descriptor that D_80098844 -> +0x104 points at (into +0x73 and, shifted up by 4, into
  * +0x32C and +0x32E), fills the halfword at +6 of the first five eight-byte entries from +0x180 with 0x4210 and the words at +0x20 of the three entries
  * of the sub-record at +0x2C8 with 0, and starts animation 0 (func_800322A8). */
@@ -1862,7 +1862,7 @@ void St19_init_part_record(u8 *obj) {
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    Chase_init((u8 *)rec + 0x300, 0, -0x60); /* PS1-layout */
+    func_80036478((u8 *)rec + 0x300, 0, -0x60); /* PS1-layout */
     rec->f330 = 0;
     rec->f332 = 0;
     rec->f78 = PS1_A(D_801179CC);
@@ -2708,7 +2708,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
 
 /* Clears f54 and f58, f00 |= 2 and 0x40, func_8002F9C4(rec, NULL), sets f158, f15C,
- * f64, f70, f74 and f78 (= D_80117ACC), calls Chase_init(rec + 0x334, 0, -0x60), copies bytes
+ * f64, f70, f74 and f78 (= D_80117ACC), calls func_80036478(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
  * calls func_80032304 and func_8003346C, fills a record from func_80031418() when non-NULL
@@ -2733,7 +2733,7 @@ void St19_init_eight_point_actor(u8 *h) {
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f78 = PS1_A(D_80117ACC);
-    Chase_init((u8 *)r + 0x334, 0, -0x60); /* PS1-layout */
+    func_80036478((u8 *)r + 0x334, 0, -0x60); /* PS1-layout */
     sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record */
     /* r->f02 read again for each descriptor byte, not kept: cached in a local, 29 differing lines (684 -> 672 B) */
     *((u8 *)r + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA]; /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
