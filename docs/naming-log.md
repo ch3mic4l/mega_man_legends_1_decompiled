@@ -9112,6 +9112,9 @@ naming pass renames only functions in files no other lane has ever claimed; a fa
   `src/ovl/st19/text_801106C4.c` and declared in **both** `src/ovl/st19/text_80112D00.c` (lines 347-362) and
   `src/ovl/st19/text_801141F4.c` (lines 346-361): a later rename covers all three files. Owners: `text_80112D00.c` farmhits (lane1)
   m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
+- **Skipped-file owners** (addendum, m7-stgsingle24 r1; claims lines at its BASE d19aff71c2): `text_801106C4.c` lane3 m7-retry8b
+  (`docs/claims.md:536`) and lane6 m7-padb3 (:690); `text_80112D00.c` farmhits (lane1) m7-stgsingle1 (:1068, :1172, released) and swfix
+  m7-retry9c (:518); `text_801141F4.c` lane4 only (:1081, :1086, :1177, :1810-1811); `src/pc/functest/wraps.c` not touched, not deferred.
 - **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
 - **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
 
@@ -9310,3 +9313,38 @@ except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac
   - st0b 0x80106228 (80 B): meaning unread: sets f15E 0x4210, steps the byte +0x43C and f0D, clears f440/+0x442/+0x45E, clears f380 mask 0x4000 and sets mask 0x02 on the byte at the +0x450 pointer; the unnamed +0x43C..+0x45E block is not read
   - st0b 0x80105DC8 (44 B): meaning unread: clears two halfwords and steps the first byte of the 8-byte entry f38E of an unnamed array at +0x424; what the array holds is not read
   - st0b 0x801060E0 (24 B): meaning unread: clears the halfwords +0x438/+0x43A and steps the byte +0x434 of an unnamed block; no caller in C
+- Review fixes for m7-stgpair5 r1 (from the master merge d69331e5de). 12 families (30 functions) keep their names.
+- `Stg_tile_script_event_run` (st03 func_801138D8, st13 func_8011417C, st1b func_8010B9DC) is back to its address
+  names and is a proposal in `docs/naming.md`. All three copies keep the inherited D16 word store at PL_WORK +0xC, and
+  that store waits for a form repair.
+- st09 `Stg_two_child_actor_update` has its original cast halfword store at +0x15E again. A typed access is form work
+  for a task of its own.
+- Comment fixes: the chase pair's `tail->f36 == 0` attack cooldown gate, and the spawn walkers' selective spawning
+  (kinds 0x20 / 0xE0 only when the pool hands out a record). The st0e floater's s16 evidence was measured on the st0e
+  copy itself.
+- Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
+  master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
+  rename was reverted.
+## m7-stgsingle24 r1
+
+No renames: 87 proposal rows only (12,664 linked bytes of MATCHING single-overlay functions: st17 30 (4,836 B), st19 35
+(3,696 B), st1a 8 (1,412 B), st14 4 (720 B), st1d 4 (652 B), st10 1 (552 B), st13 2 (508 B), st1b 2 (188 B), st15 1 (100 B)),
+covering every unexamined single above 16 B; the stubs of 16 B or less are left. In `docs/naming.md`
+`### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
+d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
+scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
+match m7-headers1/2; swfix m7-swfix/m7-swfix2). Without those broad rows, 18 files would be free, and their 31 address-named
+singles had nearly all been proposed or kept by earlier passes already.
+Candidates: the 113 C-defined `func_` functions of st10-st1f that `tools/dupes.py --list` puts in no group (cross-unit,
+within-unit, loose or uncertain) and that no `docs/naming*.md` row names, largest first. Left out: st1a `func_80119114`
+(328 B; the same asm as st1a `func_80111C40`: a within-unit pair, for lane3) and st1d `func_8010E838` (340 B; no honest name
+yet: "attack" or "close" would be a guess, and fA7 == -1 as the animation end is unproved). Y words: only st17 `func_8010F520`
+says "descend", which rests on `pos.y += 8` (positive Y is down). st19 `func_80113930` says `slide_z` (Z only), and the
+st1a quad rows name a yaw and a Y scale, which carry no direction. Devicelint: only st10 `func_80100C10` has findings (2
+inherited D16 cast-wide-store), which would also hold a later rename.
+Families found on reading (dupes.py had not grouped them; not proposed here, left for lane6 / lane3): st1a `func_801006F8` and
+st1b `func_801007A8` are the `Stg_install_object_tables` body of st16, st18, st1c and st1e (st1d `func_80100288` too); st10
+`func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4` and st13 `func_801002E8` are one 104 B body (that table install
+without the `D_800B5320` clear), identical apart from the six addresses. Held: st1d `func_8010E0F0` (100 B; probably the
+`_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
+07/08/09, st17 cues 03/07/09, st1d areas 0/1).
