@@ -314,7 +314,7 @@ killed (survivors: the pattern's terminator byte on either slot, zero in the rea
 end-to-end check of Group A and `Card_init`; 8,408 checks): ready, present?, free blocks, save/load of 0x1F00 bytes under DASH00-04 on both cards, list ×5,
 format, the NEW branch, a full card, size edges with the left-open descriptors' fields checked absolutely, the save header frame, and 374 controls of the
 observation itself (`cf_obs_selftest`); C == model in every scenario. `card_pack` (6,934 checks): the save-data packer `Save_image_build` and its callees
-`func_80067D10`, `func_8003B420`, `func_8003BD0C`, `func_8003BDC0` (all MATCHING, tested because the card layer's save path runs through them) against models of
+`func_80067D10`, `func_8003B420`, `Stage_reset_tagged_counter`, `Stage_count_tagged_records` (all MATCHING, tested because the card layer's save path runs through them) against models of
 the asm's load/store order and a by-construction image, on 480 seeded worlds over the whole `ps1ram`, hand rows for stages 5 and 6, 11 flawed-model controls,
 37 selected mutants killed; and the packer's 0x1F00 bytes saved through the C card layer into the HLE image and loaded back in four scenarios, C against model,
 with absolute sizes, block counts and checksums.

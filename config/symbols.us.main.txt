@@ -1129,3 +1129,5 @@ StgFx_step_scaled_sprite = 0x80045170; // type:func
 Stage_refresh_entry_tables = 0x8001F740; // type:func
 StgFx_dispatch_effect = 0x80043F34; // type:func
 Screen_fx_clear_slots = 0x80063EF0; // type:func
+Stage_reset_tagged_counter = 0x8003BD0C; // type:func
+Stage_count_tagged_records = 0x8003BDC0; // type:func

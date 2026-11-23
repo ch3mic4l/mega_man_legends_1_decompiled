@@ -10226,3 +10226,10 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   `StgFx_effect_handlers` by the state byte, as `StgFx_dispatch_sprite` does for kind 0x83.
 - `func_80063EF0` -> `Screen_fx_clear_slots`: clears the four `Screen_fx_slot` records; called from `game.c`,
   `game_800155A4.c` and `game_8005ECE0.c`, all in main and none under a live claim of another lane.
+
+### `game_8003B8B0.c`: the tagged IDX record walks
+
+- `func_8003BD0C` -> `Stage_reset_tagged_counter` and `func_8003BDC0` -> `Stage_count_tagged_records`, the m7-mainname2 r1
+  proposals (already in their comments as "Proposed name:", which this pass removes). The hold was the cursor that walks
+  between `IdxRecord` members; it is tagged `/* PS1-layout */` at both declarations and the probe rename left extentlint
+  and devicelint clean. `src/pc/functest/card_pack.c` tests both and follows the rename.
