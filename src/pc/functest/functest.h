@@ -327,7 +327,7 @@ void functest_st0e_func_80104F10(void);
 void functest_st0e_func_8010714C(void);
 void functest_st0b_func_80115270(void);
 void functest_st0b_func_80114DAC(void);
-void functest_st0b_func_80114A14(void);
+void functest_st0b_St0b_step_fading_matrix_effect(void);
 void functest_st0b_Stg_aim_state_start(void);
 void functest_st0b_Stg_fx_spawn_radial_burst(void);
 void functest_st0b_Stg_lake_trigger_row_reached(void);

@@ -279,7 +279,7 @@ void func_8010B0B8(ObjHdr *h);
 void func_8010B288(StgRec *arg0);
 void St0b_start_anim_3_once(StgRec *arg0);
 extern u32 D_800C4C6C[];
-void func_8010B320(StgRec *arg0);
+void St0b_place_below_first_spawned_actor(StgRec *arg0);
 extern u32 D_8011B3FC[];
 void func_8010B394(ObjHdr *h);
 void St0b_init_actor_anim_1_mode_1(StgRec *arg0);

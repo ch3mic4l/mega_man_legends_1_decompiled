@@ -821,7 +821,7 @@ extern u32 D_800C4C6C[];
 
 /* f0D = 0; copies pos and fix from the object whose address is D_800C4C6C[0], then adds 0x39A to
  * the halfword at +0x16 (pos.y) and to fix.y. */
-void func_8010B320(StgRec *rec) {
+void St0b_place_below_first_spawned_actor(StgRec *rec) {
     StgMove *src;
 
     rec->f0D = 0;
@@ -1900,7 +1900,7 @@ void func_8010D118(StgRec *rec, s32 *group_words) {
     rec->fB2 = kind_x16;
 }
 
-void func_8010D494(StgRec *, StgRec *);
+void St0b_apply_pending_damage(StgRec *, StgRec *);
 void St0b_step_turn_lean_sway(StgRec *, u8 *);
 void St0b_step_vertical_toward_limit(StgRec *, u8 *);
 void func_8010D558(StgRec *, StgRec *);
@@ -1914,7 +1914,7 @@ void func_8010D288(StgRec *rec, s32 *h) {
     u32 flags;
 
     if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
-        func_8010D494(rec, (StgRec *)h);
+        St0b_apply_pending_damage(rec, (StgRec *)h);
     }
     if (!(*(u16 *)((u8 *)h + 0x14) & 0x80)) { /* PS1-layout */
         func_8010D558(rec, (StgRec *)h);
@@ -1987,7 +1987,7 @@ clear_mode:
  * func_8001A050(0xA0, rec pos); f15E = 0x7FFF; with the mask clear, func_8001A050(0xA3, rec
  * pos) instead. Either way the halfword at grp+0x14 then gets mask 0x04 set; with dmg == 0 it
  * has mask 0x04 cleared. */
-void func_8010D494(StgRec *rec, StgRec *grp) {
+void St0b_apply_pending_damage(StgRec *rec, StgRec *grp) {
     u32 w;
     s32 dmg;
     u32 flags;
@@ -4518,14 +4518,14 @@ void func_80112C18(StgRec *rec, s32 *state_data) {
     ((StgMove *)rec)->fix.z = (u32) ((StgMove *)rec)->pos.z << 0x10;
 }
 
-void func_80113120(StgRec *arg0);
+void St0b_check_homing_trail_release(StgRec *arg0);
 void func_801131F0(StgRec *);
 extern u32 D_8011BC58[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St0b_homing_trail_obj_call(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80113120((StgRec *)h);
+        St0b_check_homing_trail_release((StgRec *)h);
     }
     PS1_FN(StgFn, D_8011BC58[((StgRec *)h)->f08])((StgRec *)h);
     func_801131F0((StgRec *)h);
@@ -4539,7 +4539,7 @@ extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as
 /* Initializes the trail texture and head pose, fills all five saved positions from the spawn
  * position, and starts the initial motion and 180-tick lifetime. */
 void St0b_init_homing_trail(StgRec *rec) {
-    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under St0b_homing_trail_obj_call, this one
+    /* unused frame slot shared with the sibling function St0b_check_homing_trail_release (in this unit; both run under St0b_homing_trail_obj_call, this one
      * through D_8011BC58): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     StgPosUV *trail_head = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
@@ -4626,7 +4626,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
 /* When any of: fC4 has any of mask 0x1A000000, func_80048EA4(&pos, 0, 0, 0xFFFF) < -0x10, f7C !=
  * 0, (u32)f80 <= 0xFFFF: St0b_spawn_trail_burst(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
-void func_80113120(StgRec *rec) {
+void St0b_check_homing_trail_release(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -5450,7 +5450,7 @@ void St0b_init_matrix_effect(StgRec *rec) {
  * also +0x32/+0x34/+0x36. Any other kind fades: f0B counts down to 0 and the colour word f40 becomes code 0x02 with a grey RGB of
  * f0B << 2 (the value before the count). A record whose +0x36 or +0x2C went negative is freed (func_80031988); the others get a scale
  * matrix at +0x18 (+0x18 and +0x28 = +0x30, +0x20 = +0x36), f09++ and RotMatrixY(f09 << 7). */
-void func_80114A14(StgRec *rec) {
+void St0b_step_fading_matrix_effect(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
     u16 *mv = (u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
     u32 frame;
@@ -5557,7 +5557,7 @@ extern u8 D_8011BD30[];
  * state * 0x10; 2 gives 0x300 at +0x28 and +0x18; 3 calls func_80031988(rec) and returns when
  * f09 >= 0x20, else 0x300 at +0x28 and +0x18 and +0x20 = D_8011BD30[f09] * 0x10. Then
  * RotMatrixY(f09 << 7, matrix at +0x18). */
-void func_80114C94(StgRec *rec) {
+void St0b_step_spinning_matrix_effect(StgRec *rec) {
     /* PS1-layout: scale matrix at +0x18 */
     u32 cnt;
     s32 k;
