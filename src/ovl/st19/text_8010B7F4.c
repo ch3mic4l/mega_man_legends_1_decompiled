@@ -963,7 +963,7 @@ s32 Stg_selected_react(StgRec *arg0);
 /* If Stg_player_in_reach(rec, player) != 0: if Stg_selected_react(rec) != 0, f08++; if the word at f48 has mask
  * 0x20000000, f09 = 3, state = 0, f08++. Then if the word at f48 is negative: f09 = 3, state = 0x1E,
  * f0C |= 8, f08++. */
-void func_8010CAAC(StgRec *r) {
+void Stg_event_object_wait_trigger(StgRec *r) {
     if (Stg_player_in_reach(r, (StgRec *)D_800B51B0) != 0) {
         if (Stg_selected_react(r) != 0) {
             r->f08 = r->f08 + 1;
