@@ -2829,12 +2829,14 @@ s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* A sideways step of the actor record rec onto a ledge (Actor_action_first_handlers entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
- * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not below the height +0x16.
+ * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not less than the height +0x16
+ * (negative Y is up in this game, so that point is not above the actor).
  * Map_wall_probe_actor gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
  * point (scratchpad 0xC0 or 0xC4) must be at most 0x40. Two probe points are built from the position (the halfwords x, y, z at +0x14): both moved
  * onto the wall by that distance (plus or minus one, by the direction's bit 1, and the block's offsets halfwords 0..3 at +0x78), the other axis by the
- * block's halfwords 2 / 3 (x) or 0 / 1 (z), both 0x98 below the height; func_80048EA4 must find the same floor for both, between 0x98 and 0x68 below the height.
- * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the height +0x16 is that floor + 0x98 (+0x20 its 16.16 form),
+ * block's halfwords 2 / 3 (x) or 0 / 1 (z), both at the height less 0x98, i.e. 0x98 above the actor; func_80048EA4 must find the same floor for both, more than
+ * 0x68 and less than 0x98 above the actor (height - 0x98 < floor < height - 0x68: a ledge up, not down).
+ * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the new actor Y +0x16 is floor + 0x98 (+0x20 its 16.16 form),
  * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, Camera_replace_queued_command is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
  * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
  * FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_try_ledge_step.c (pc_functest: the truth table of every test and boundary, a model of the asm
