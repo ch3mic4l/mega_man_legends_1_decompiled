@@ -9136,6 +9136,18 @@ entries. The lane report records the proposal and claim holds and the shared fam
 - Candidates: plain C (MATCHING or FAKEMATCH, outside `#ifdef NON_MATCHING`), still `func_`, whose address appears nowhere in
   `docs/naming.md` or `docs/naming-log.md` (so no earlier proposal, keep decision or deferral is re-picked), and in no multi-member
   `tools/families.py` family: 194 functions, 18,528 B. All 194 were examined: 173 proposals (17,248 B), 21 deferred.
+  - **Census correction (m7-stgsingle27 r1, stgsingle25 review P3 #3):** the bare-address filter above also dropped functions
+    whose address is named only for another overlay (st00 `func_80100D34` and `func_801016B0` share their addresses with
+    st19 and st16 rows) or only inside another row's text, so "every remaining single has been looked at" was wrong. Keyed by
+    overlay and address instead (a decision is a table row whose first cell names that overlay's address, directly or under a
+    table or line scoped to that overlay, or a `- stXX 0xADDR (N B): ...` not-proposed or deferral line), and with a family
+    being a multi-member `tools/families.py` family or a body (jal targets, `lui` and `lui`/`$gp`-based offsets masked) that
+    also occurs in another built unit, the BASE `dfabb1ae1f` census of st00-st04 and st06-st0f is: 2,298 plain-C `func_`
+    functions (347,332 B); 1,537 family members (200,476 B); 761 singles (146,856 B), of which 559 (123,552 B) carry a
+    decision (418 proposal rows, 35 kept rows, 89 not-proposed or deferral lines, 17 other keep or local dispositions) and
+    **202 (23,304 B) none** (135 never mentioned in a decision, 67 with only a locals-rename row). Those 202 are the
+    candidates of [m7-stgsingle27 r1](#m7-stgsingle27-r1). The stgsingle23 and stgsingle25 passes together hold 266 proposals
+    (93 + 173), not about 360.
 - Hex numbers in names (animation, pose, frame, kind) are upper-case digits without `0x`, as in earlier `_pose_1A` names; stage ids
   are lower-case (`stage0b`). Negative Y is up throughout.
 
@@ -9239,3 +9251,11 @@ lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `fun
 to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
 what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
 round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
+
+## m7-stgsingle27 r1
+
+- Naming pass on the one-copy (single) stage-overlay functions still called `func_` in st00-st04 and st06-st0f (st05 is decomp's)
+  that no earlier pass decided under an overlay-scoped key, from BASE `dfabb1ae1f` (the census is in the correction under
+  [m7-stgsingle25 r1](#m7-stgsingle25-r1): 202 functions, 23,304 B). **Proposals only, no code change:** ruling 21 (user
+  2026-11-22, narrow scope) is still in force (swfix m7-claimevid1 is not on master) and every C file in `src/ovl/st00`..`st0f`
+  carries other lanes' claim rows, so each name waits as a row in `docs/naming.md`.
