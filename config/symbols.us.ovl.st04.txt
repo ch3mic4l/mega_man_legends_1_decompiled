@@ -140,3 +140,4 @@ St04_step_scene_script_table = 0x80101B80; // type:func
 St04_step_countdown_flag = 0x80106BEC; // type:func
 St04_wait_child_in_scene_bounds = 0x8010A2D4; // type:func
 St04_start_face_player_message_when_bound = 0x80107850; // type:func
+St04_spawn_scene_child_actor = 0x8010A284; // type:func
