@@ -2112,7 +2112,7 @@ void Stg_ground_check_flags(StgRec *r) {
 }
 
 /* When the word at +0x358 != 0: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
-void func_8010BDD0(StgRec *rec) {
+void Stg_actor_try_start_chase(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x358) /* PS1-layout */ != 0) {
         rec->fAC = 1;
         rec->f44 = 0x20;
@@ -2126,8 +2126,8 @@ void func_8010BDD0(StgRec *rec) {
 void func_8010C524(StgRec *arg0);
 
 /* f37C -= 1 (halfword); when it is then 0, func_8010C524(rec) and return; otherwise
- * func_8010BDD0(rec). */
-void func_8010BE08(StgRec *rec) {
+ * Stg_actor_try_start_chase(rec). */
+void Stg_actor_idle_wait(StgRec *rec) {
     u16 remaining;
 
     remaining = rec->f37C - 1;
@@ -2136,14 +2136,14 @@ void func_8010BE08(StgRec *rec) {
         func_8010C524(rec);
         return;
     }
-    func_8010BDD0(rec);
+    Stg_actor_try_start_chase(rec);
 }
 
 void func_8010C550(StgRec *arg0);
 void func_8010C50C(StgRec *arg0);
 /* When mask 0x05 (either bit) of the word at +0x35C is set: func_8010C550(rec) and return.
  * Otherwise f37E -= 1 (halfword); when it is then 0, func_8010C50C(rec) and return; else
- * func_8002FEA4(rec, f44, f46, f48), then func_8010BDD0(rec). */
+ * func_8002FEA4(rec, f44, f46, f48), then Stg_actor_try_start_chase(rec). */
 void Stg_actor_walk_step(StgRec *rec) {
     u16 remaining;
 
@@ -2158,13 +2158,13 @@ void Stg_actor_walk_step(StgRec *rec) {
         return;
     }
     func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
-    func_8010BDD0(rec);
+    Stg_actor_try_start_chase(rec);
 }
 
 /* cur = f56, goal = the halfword at +0x384. When they are equal: func_8010C524(rec) and
  * return. Otherwise f56 = cur + 0x10 when goal >= cur, else cur - 0x10; f56 &= 0xFFF;
- * func_8010BDD0(rec). */
-void func_8010BEE4(StgRec *rec) {
+ * Stg_actor_try_start_chase(rec). */
+void Stg_actor_turn_to_heading(StgRec *rec) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
@@ -2181,7 +2181,7 @@ void func_8010BEE4(StgRec *rec) {
         rec->f56 = cur - 0x10;
     }
     rec->f56 = (u16)rec->f56 & 0xFFF;
-    func_8010BDD0(rec);
+    Stg_actor_try_start_chase(rec);
 }
 
 /* pl = Player_work (D_800B51B0). When mask 0x05 of the word at +0x35C is set:
@@ -2304,7 +2304,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
 void func_8010C584(StgRec *arg0);
 
 /* f380 -= 1 (halfword); when it reaches 0, func_8010C584(rec). */
-void func_8010C280(StgRec *rec) {
+void Stg_actor_dash_recover_wait(StgRec *rec) {
     u16 temp;
 
     temp = rec->f380 - 1;

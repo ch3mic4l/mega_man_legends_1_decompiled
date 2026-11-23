@@ -894,7 +894,7 @@ void Stg_ground_check_flags(StgRec *r) {
 }
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
-void func_8010DEA4(StgRec *obj) {
+void Stg_actor_try_start_chase(StgRec *obj) {
     if (*(u32 *)((u8 *)obj + 0x358) /* PS1-layout */ != 0) {
         obj->fAC = 1;
         obj->f44 = 0x20;
@@ -905,8 +905,8 @@ void func_8010DEA4(StgRec *obj) {
     }
 }
 
-/* Decrements the halfword f37C; at 0 it calls func_8010E5F8(rec), else func_8010DEA4(rec). */
-void func_8010DEDC(StgRec *obj) {
+/* Decrements the halfword f37C; at 0 it calls func_8010E5F8(rec), else Stg_actor_try_start_chase(rec). */
+void Stg_actor_idle_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f37C - 1;
@@ -915,14 +915,14 @@ void func_8010DEDC(StgRec *obj) {
         func_8010E5F8(obj);
         return;
     }
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 void func_8010E5E0(StgRec *arg0);
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise it
  * decrements f37E; at 0 it calls func_8010E5E0(rec) and returns; else func_8002FEA4(rec, f44,
- * f46, f48) and func_8010DEA4(rec). */
+ * f46, f48) and Stg_actor_try_start_chase(rec). */
 void Stg_actor_walk_step(StgRec *obj) {
     u16 countdown;
 
@@ -937,13 +937,13 @@ void Stg_actor_walk_step(StgRec *obj) {
         return;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, (s32) obj->f48);
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 /* Compares f56 with the halfword at +0x384: when equal it calls func_8010E5F8(rec); otherwise
  * f56 moves by +0x10 when that halfword is >= f56, else by -0x10, then f56 &= 0xFFF and
- * func_8010DEA4(rec) is called. */
-void func_8010DFB8(StgRec *obj) {
+ * Stg_actor_try_start_chase(rec) is called. */
+void Stg_actor_turn_to_heading(StgRec *obj) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
@@ -960,7 +960,7 @@ void func_8010DFB8(StgRec *obj) {
         obj->f56 = cur - 0x10;
     }
     obj->f56 = (u16)obj->f56 & 0xFFF;
-    func_8010DEA4(obj);
+    Stg_actor_try_start_chase(obj);
 }
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise
@@ -1089,7 +1089,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
 }
 
 /* Decrements the halfword f380; at 0 it calls func_8010E658(rec). */
-void func_8010E354(StgRec *obj) {
+void Stg_actor_dash_recover_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f380 - 1;

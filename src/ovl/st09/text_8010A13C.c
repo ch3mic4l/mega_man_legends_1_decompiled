@@ -2042,7 +2042,7 @@ void Stg_ground_check_flags(StgRec *r) {
 }
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
-void func_8010DC7C(StgRec *r) {
+void Stg_actor_try_start_chase(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x358) /* PS1-layout */ != 0) {
         r->fAC = 1;
         r->f44 = 0x20;
@@ -2054,8 +2054,8 @@ void func_8010DC7C(StgRec *r) {
 }
 
 void func_8010E3D0(StgRec *arg0);
-/* f37C counts down; at 0 func_8010E3D0, otherwise func_8010DC7C. */
-void func_8010DCB4(StgRec *r) {
+/* f37C counts down; at 0 func_8010E3D0, otherwise Stg_actor_try_start_chase. */
+void Stg_actor_idle_wait(StgRec *r) {
     u16 timer;
 
     timer = r->f37C - 1;
@@ -2064,12 +2064,12 @@ void func_8010DCB4(StgRec *r) {
         func_8010E3D0(r);
         return;
     }
-    func_8010DC7C(r);
+    Stg_actor_try_start_chase(r);
 }
 
 void func_8010E3FC(StgRec *);
 void func_8010E3B8(StgRec *arg0);
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f37E counts down; at 0 func_8010E3B8, return; else func_8002FEA4 (record, f44, f46, f48) and func_8010DC7C. */
+/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f37E counts down; at 0 func_8010E3B8, return; else func_8002FEA4 (record, f44, f46, f48) and Stg_actor_try_start_chase. */
 void Stg_actor_walk_step(StgRec *r) {
     u16 timer;
 
@@ -2084,11 +2084,11 @@ void Stg_actor_walk_step(StgRec *r) {
         return;
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, (s32) r->f46, (s32) r->f48);
-    func_8010DC7C(r);
+    Stg_actor_try_start_chase(r);
 }
 
-/* goal = the halfword at +0x384. When f56 == goal: func_8010E3D0, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then func_8010DC7C. */
-void func_8010DD90(StgRec *r) {
+/* goal = the halfword at +0x384. When f56 == goal: func_8010E3D0, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then Stg_actor_try_start_chase. */
+void Stg_actor_turn_to_heading(StgRec *r) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
@@ -2105,7 +2105,7 @@ void func_8010DD90(StgRec *r) {
         r->f56 = cur - 0x10;
     }
     r->f56 = (u16)r->f56 & 0xFFF;
-    func_8010DC7C(r);
+    Stg_actor_try_start_chase(r);
 }
 
 
@@ -2221,7 +2221,7 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
 
 void func_8010E430(StgRec *arg0);
 /* f380 counts down; at 0 func_8010E430. */
-void func_8010E12C(StgRec *r) {
+void Stg_actor_dash_recover_wait(StgRec *r) {
     u16 temp;
 
     temp = r->f380 - 1;

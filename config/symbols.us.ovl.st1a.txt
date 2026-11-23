@@ -439,3 +439,7 @@ Stg_actor_chase_until_dash_range = 0x8010E01C; // type:func
 Stg_actor_dash_windup = 0x8010E13C; // type:func
 Stg_actor_walk_step = 0x8010DF28; // type:func
 Stg_actor_hit_hop_land = 0x8010E4F0; // type:func
+Stg_actor_turn_to_heading = 0x8010DFB8; // type:func
+Stg_actor_idle_wait = 0x8010DEDC; // type:func
+Stg_actor_dash_recover_wait = 0x8010E354; // type:func
+Stg_actor_try_start_chase = 0x8010DEA4; // type:func
