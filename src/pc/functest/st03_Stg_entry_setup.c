@@ -18,7 +18,7 @@
  * record, spawn lists of supported kinds ended by a -1 flag within the block, block indices 0..35, record extents), and fixture_ok() asserts that after all setup stores for the start
  * values and for every value a scripted store can give the two bytes; domain_ok_now() asserts it again after every store of the run, and args_ok() the pointer arguments of the
  * logged calls. D_801152E0 is 0 or 1 in every case (Case.sel; both in the literal rows, the grid, which runs each place value with 0 and with 1, and the random cases); when it is 1
- * the four words at D_8011CA70, which func_80101B2C writes through (StgRec destinations), are seeded as valid addresses (KSEG0/KSEG1, aligned, a whole 0x574-byte record inside the RAM)
+ * the four words at D_8011CA70, which St03_set_forest_landing_effects_state_2 writes through (StgRec destinations), are seeded as valid addresses (KSEG0/KSEG1, aligned, a whole 0x574-byte record inside the RAM)
  * and sel_ok() asserts that in the same places as the rest (a domain case with D_801152E0 1 and an invalid word is a failed fixture). The table D_801152E4 gets 0..8 nonzero flag
  * numbers (seed_flagtab) and the Sce_flag array is random through the byte of the largest flag (0x8DF >> 3). A `stress` case (an entry byte outside 0..4, D_800C1B62 above 11: raw bytes, outside the game's data) keeps random words for the entries that have no structure and is
  * counted apart; it exercises the function's branches on any byte, not the game's data.
@@ -75,7 +75,7 @@ void st03__Stg_entry_setup(void);
 #define O_7E0 0x001152E0u   /* st03 D_801152E0 (Stg_setup_area_locks compares it with 1) */
 #define O_7E4 0x001152E4u   /* st03 D_801152E4: the 8-byte table Stg_setup_area_locks hands to func_8001E4C4 */
 #define O_7EC 0x001152ECu   /* st03 D_801152EC: the 8-byte entries, indexed by D_800C1B62 (and 12..14) */
-#define O_CA70 0x0011CA70u  /* st03 D_8011CA70: four destination addresses (StgRec) func_80101B2C writes through when D_801152E0 is 1 */
+#define O_CA70 0x0011CA70u  /* st03 D_8011CA70: four destination addresses (StgRec) St03_set_forest_landing_effects_state_2 writes through when D_801152E0 is 1 */
 #define STGREC_SIZE 0x574u  /* sizeof(StgRec) */
 #define DEST(i) (0x001B0000u + (i)*0x600u) /* the four destination records */
 #define CHILD(e, i) (0x001A4000u + ((e)*11u + (i)) * 0x40u) /* the 22-byte records the eleven table words point at */
@@ -116,7 +116,7 @@ typedef struct {
     Mut mut[3];
     u32 nmut;
     int stress; /* 1: raw-byte stress, outside the game's data domain (entry byte not 0..4, D_800C1B62 not 0..11): the fixture rules are not applied */
-    u32 sel;    /* D_801152E0: 0 or 1 (1: Stg_setup_area_locks calls func_80101B2C, which reads the four words at D_8011CA70) */
+    u32 sel;    /* D_801152E0: 0 or 1 (1: Stg_setup_area_locks calls St03_set_forest_landing_effects_state_2, which reads the four words at D_8011CA70) */
 } Case;
 
 enum {
@@ -192,7 +192,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> func_8001E460 read and write for
  *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
  *                         superset: the second table's byte 0xFF skips an entry, which this does not look at), and, when D_801152E0 is 1, the four words at D_8011CA70
- *                         (func_80101B2C writes one byte through each; nothing else of those records is read).
+ *                         (St03_set_forest_landing_effects_state_2 writes one byte through each; nothing else of those records is read).
  * No callee reads the scratchpad before writing it (func_80022FD4 stores 0x54 and reads it back; func_800371A0 stores 0x78), so no scratchpad byte is an input.
  * The expected side (model()) logs through the same function, so a difference of any of these between the C run and the model at a call is a rejected call log. */
 static u32 capture(u8 *d, u32 kind, u32 a, u32 b) {
@@ -549,7 +549,7 @@ static int b62_ok(u32 b) {
     }
     return 1;
 }
-/* D_801152E0 is 0 or 1; when it is 1 func_80101B2C runs and writes through the four words at D_8011CA70: each a KSEG0/KSEG1 address of a whole StgRec, aligned, in the RAM */
+/* D_801152E0 is 0 or 1; when it is 1 St03_set_forest_landing_effects_state_2 runs and writes through the four words at D_8011CA70: each a KSEG0/KSEG1 address of a whole StgRec, aligned, in the RAM */
 static int sel_ok(void) {
     u32 sel = rd32(O_7E0), i;
 
@@ -615,7 +615,7 @@ static void seed_flagtab(void) {
     }
 }
 
-/* the four destination records and the words D_8011CA70 holds for them (func_80101B2C's active branch; seeded whatever D_801152E0 is) */
+/* the four destination records and the words D_8011CA70 holds for them (St03_set_forest_landing_effects_state_2's active branch; seeded whatever D_801152E0 is) */
 static void seed_dest(void) {
     u32 i;
 
@@ -823,7 +823,7 @@ static void run_controls(const Case *k, const Log *base, const u8 *base_ram, con
     nctl_flag += (int)(ntgt - n0);
     nact[act]++;
     n0 = ntgt;
-    if (rdi(O_7E0) == 1) { /* func_80101B2C's four destination words */
+    if (rdi(O_7E0) == 1) { /* St03_set_forest_landing_effects_state_2's four destination words */
         for (i = 0; i < 4; i++) {
             add_tgt(K_7B, 0, O_CA70 + 4 * i, 1);
             add_tgt(K_7B, 0, O_CA70 + 4 * i + 3, 0x80);

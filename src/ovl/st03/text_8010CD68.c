@@ -72,7 +72,7 @@ void func_8010167C(TitleCtl *h);
 void func_801016C0(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
-void func_80101B2C(void);
+void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void func_80101D18(StgRec *obj);
 void func_80103A88(StgHdlRec *scene);
@@ -90,7 +90,7 @@ extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
 extern u8 D_80116768[];
-void func_80104AD4(StgHdlRec *scene);
+void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void func_80104B40(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
@@ -239,7 +239,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8001F158(void);
 void func_8010D020(StgRec *rec);
-void func_8010D0B4(StgRec *rec);
+void St03_play_lead_walk_sound(StgRec *rec);
 extern u8 D_800C4C51;
 
 /* Start the forest exchange with lines 0xB1 and 0xB2, then
@@ -260,7 +260,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         break;
     case 1:
         func_8002FEA4(rec, 0x50, 0, 0);
-        func_8010D0B4((StgRec *)rec);
+        St03_play_lead_walk_sound((StgRec *)rec);
         ((StgRec *)rec)->state--;
         if (((StgRec *)rec)->state == 0) {
             func_800322A8(rec, 8, 0);
@@ -322,7 +322,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         /* fallthrough */
     case 9:
         func_8002FEA4(rec, 0x50, 0, 0);
-        func_8010D0B4((StgRec *)rec);
+        St03_play_lead_walk_sound((StgRec *)rec);
         ((StgRec *)rec)->state--;
         if (((StgRec *)rec)->state == 0) {
             func_8001F158();
@@ -367,7 +367,7 @@ void func_8010D020(StgRec *rec) {
 s32 func_8001A050(s32, StgPos *);
 
 /* When fA4 is 7 or 0x17: func_8001A050(0x10C, &pos). */
-void func_8010D0B4(StgRec *rec) {
+void St03_play_lead_walk_sound(StgRec *rec) {
     u32 fa4 = rec->fA4;
     if (fa4 == 7 || fa4 == 0x17) {
         func_8001A050(0x10C, &rec->pos);
