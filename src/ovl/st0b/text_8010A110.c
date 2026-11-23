@@ -2593,7 +2593,7 @@ extern u8 D_8011B4CC[];
 extern u8 D_8011B4D8[];
 extern u8 D_8011B4DC[];
 extern u32 D_8011B5F0[];
-void func_8010F1F4(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
 /* Init from row f03 of the 0x2C-byte table at D_8011B4BC: zeroes +0xBC, fC0, fC4, +0xC8, f00 |=
  * 6, f78 = D_8011B4CC + f03 * 0x2C. Rotates (0, 0, -0x1000) by the matrix at +0x8C, normalises
@@ -2601,7 +2601,7 @@ void func_8010F1F4(StgRec *arg0);
  * f4C, f4E, f50 = vector * the D_8011B4C0 entry >> 4. Calls func_8002F9C4, copies pos into the
  * halfwords at +0xAC..+0xB0, f1C, f20, f24 = pos << 16, copies pos to the StgPos at +0x2C,
  * +0xD4, +0xDC, +0xE4, +0xEC and fix to fix2, sets fB4 = 0x808080, f08++, f0B = the D_8011B4DC
- * entry, then calls func_8010F1F4(rec) and D_8011B5F0[D_8011B4D8 entry](rec).
+ * entry, then calls Stg_homing_shot_add_near_entry(rec) and D_8011B5F0[D_8011B4D8 entry](rec).
  * Slot 0 of the homing projectile's state table (by f08) D_8011B610. */
 void Stg_homing_shot_init(StgRec *rec) {
     SVECTOR direction;
@@ -2658,7 +2658,7 @@ void Stg_homing_shot_init(StgRec *rec) {
     rec->fB4 = 0x808080;
     rec->f08++;
     rec->f0B = D_8011B4DC[rec->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
-    func_8010F1F4(rec);
+    Stg_homing_shot_add_near_entry(rec);
     PS1_FN(StgFn, D_8011B5F0[D_8011B4D8[rec->f03 * 0x2C]])(rec); /* PS1-layout: row of the 0x2C-byte spawn table */
 }
 
@@ -2748,7 +2748,7 @@ done:
         func_800318D8((u8 *)proj);
         return;
     }
-    func_8010F1F4(proj);
+    Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_8011B5F8[D_8011B4D8[proj->f03 * 0x2C]])(proj);
 }
@@ -2797,7 +2797,7 @@ extern u8 D_8011B4DD[];
 
 /* func_800341BC(rec + 0x14, D_8011B4DB[f03 * 0x2C], 0, 0x8000, f01, rec + 0xC4, D_8011B4DD[f03 *
  * 0x2C] | 0x040A0000, 0, 0x80); then fC4 = 0. */
-void func_8010F1F4(StgRec *rec) {
+void Stg_homing_shot_add_near_entry(StgRec *rec) {
     func_800341BC((u8 *)rec + 0x14, D_8011B4DB[rec->f03 * 0x2C], 0, 0x8000, rec->f01, (u8 *)rec + 0xC4,
                   D_8011B4DD[rec->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     rec->fC4 = 0;

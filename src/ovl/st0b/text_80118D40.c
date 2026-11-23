@@ -327,7 +327,7 @@ void func_8010F1B4(StgRec *arg0);
 void func_8010F1D4(StgRec *arg0);
 extern u8 D_8011B4DB[];
 extern u8 D_8011B4DD[];
-void func_8010F1F4(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u32 D_8011B634[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);

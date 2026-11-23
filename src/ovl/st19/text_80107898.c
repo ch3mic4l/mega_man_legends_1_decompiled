@@ -853,7 +853,7 @@ extern u8 D_80117F14[];
 extern u8 D_80117F18[];
 extern u32 D_8011802C[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80109874(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
 /* Sets up a record from per-type tables of 0x2C-byte rows indexed by f03 (D_80117EF8 and the
  * arrays after it). Clears the words at +0xBC and +0xC8 and fC0 and fC4, ORs 6 into f00 and sets
@@ -862,7 +862,7 @@ void func_80109874(StgRec *arg0);
  * stored in f6E) scale that vector >> 4 into f44/f46/f48 and f4C/f4E/f50. Then calls
  * func_8002F9C4, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
  * and pos2, fills the trail slots at +0xD4..+0xEC (each from the one before), sets fB4 to
- * 0x808080, adds 1 to f08, loads f0B from a row byte, calls func_80109874 and then the handler
+ * 0x808080, adds 1 to f08, loads f0B from a row byte, calls Stg_homing_shot_add_near_entry and then the handler
  * D_8011802C[D_80117F14 row byte](rec).
  * Slot 0 of the homing projectile's state table (by f08) D_8011804C. */
 void Stg_homing_shot_init(StgRec *r) {
@@ -918,7 +918,7 @@ void Stg_homing_shot_init(StgRec *r) {
     r->fB4 = 0x808080;
     r->f08 = r->f08 + 1;
     r->f0B = D_80117F18[r->f03 * 0x2C];
-    func_80109874(r);
+    Stg_homing_shot_add_near_entry(r);
     PS1_FN(StgFn, D_8011802C[D_80117F14[r->f03 * 0x2C]])(r);
 }
 
@@ -1014,7 +1014,7 @@ done:
         func_800318D8((u8 *)proj);
         return;
     }
-    func_80109874(proj);
+    Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_80118034[D_80117F14[proj->f03 * 0x2C]])(proj);
 }
@@ -1061,7 +1061,7 @@ extern u8 D_80117F19[];
 
 /* Registers the record through func_800341BC(pos, D_80117F17 row byte, 0, 0x8000, f01, the word
  * at +0xC4, D_80117F19 row byte ORed with 0x040A0000, 0, 0x80), then clears fC4. */
-void func_80109874(StgRec *r) {
+void Stg_homing_shot_add_near_entry(StgRec *r) {
     func_800341BC((u8 *)&r->pos, D_80117F17[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4, /* PS1-layout */ D_80117F19[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     r->fC4 = 0;
 }

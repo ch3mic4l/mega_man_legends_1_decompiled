@@ -675,12 +675,12 @@ extern u8 D_8011474C[];
 extern u8 D_80114748[];
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80114768[];
-void func_8010A3C0(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u8 D_80114764[];
 extern u32 D_8011487C[];
 /* Init: initializes the record's motion from its descriptor row (D_80114748) and the transformed direction
  * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
- * func_8010A3C0 and the row's handler (D_8011487C).
+ * Stg_homing_shot_add_near_entry and the row's handler (D_8011487C).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
 void Stg_homing_shot_init(StgRec *obj) {
@@ -737,7 +737,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->fB4 = 0x808080;
     obj->f08 = obj->f08 + 1;
     obj->f0B = D_80114768[obj->f03 * 0x2C];
-    func_8010A3C0(obj);
+    Stg_homing_shot_add_near_entry(obj);
     PS1_FN(StgFn, D_8011487C[D_80114764[obj->f03 * 0x2C]])(obj);
 }
 
@@ -828,7 +828,7 @@ done:
         func_800318D8((u8 *)proj);
         return;
     }
-    func_8010A3C0(proj);
+    Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_80114884[D_80114764[proj->f03 * 0x2C]])(proj);
 }
@@ -874,7 +874,7 @@ extern u8 D_80114767[];
 extern u8 D_80114769[];
 
 /* func_800341BC(obj + 0x14, D_80114767[f03 * 0x2C], 0, 0x8000, f01, obj + 0xC4, D_80114769[f03 * 0x2C] | 0x040A0000, 0, 0x80); then the word at 0xC4 = 0. */
-void func_8010A3C0(StgRec *obj) {
+void Stg_homing_shot_add_near_entry(StgRec *obj) {
     func_800341BC((u8 *)obj + 0x14 /* PS1-layout: position */, D_80114767[obj->f03 * 0x2C], 0, 0x8000, obj->f01, (u8 *)obj + 0xC4, D_80114769[obj->f03 * 0x2C] | 0x040A0000, 0, 0x80); /* PS1-layout */
     obj->fC4 = 0;
 }
