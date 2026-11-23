@@ -35,7 +35,7 @@ void func_8010BBD4(StgRec *obj) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->f09 = obj->f09 + 1;
         }
         break;
@@ -48,7 +48,7 @@ void func_8010BBD4(StgRec *obj) {
         if (obj->state >= 0x11U) {
             /* f09 and f00 are read into locals first so the loads come in the original's order (f09, then f00) */
             u8 n = obj->f09 + 1;
-            u8 fl = obj->f00;
+            u32 fl = obj->f00;
             obj->state = 0;
             obj->f00 = fl & 0xFD;
             obj->f09 = n;

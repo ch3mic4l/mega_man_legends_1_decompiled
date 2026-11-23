@@ -10895,3 +10895,17 @@ masked hash (`dupes.mask_function` over every function symbol above 16 B): no ex
   `Stg_walker_step` and `Stg_route_walk_to_point` carry 18 and 34 formlint findings, not reached this pass); the m7-stgapply6 r1
   rows not retried here (`Stg_roaming_npc_step`, `Stg_interactive_object_available` / `_facing_test`, `Stg_set_slot01_flags` /
   `Stg_set_slot2_flag`, row 8028, row 8040) keep their recorded blockers.
+## m7-stgapply14fix r1
+
+Fix round of m7-stgapply14 r1 (lane4; review `m7-stgapply14-r1-review.md`, CHANGES).
+- st17 `func_80107AEC`: the rename to `St17_step_actor_script_pair` and the formlint body cleanup 21045146db are reverted
+  (the function was not lint-clean at BASE and the changed body had no test); BASE body, address name, functest hook and PC
+  entries are back, and the name stays a proposal in `docs/naming.md` with its inherited formlint findings (47b7c783a6).
+- st1a `St1a_bob_one_cycle_then_set_flag_58`: the comment and naming row now call `func_8001D854`'s 0x10 a fade direction that
+  lowers sequence volume (queued only when no fade is pending), not a music request.
+- st17 `0x80100828` and st19 `0x8011251C` rows: the ruling-21 text is marked as the original proposal's history and the current
+  applied status (ruling 23) follows it; the st1a mover probe row names its caller `MainGate_step_owner_aimed_mover`.
+- Count correction: m7-stgapply14 r1 applied its 17 renames in **nine** `[sym]` commits, not seven (the two of the third batch,
+  f7acd5ac9c and 68ce1151e0, were missed). The seven appears in that task's report (line 4) and in its released claim row in
+  `docs/claims.md`; the historical row text is left as it is and this entry corrects it. With the st17 revert, 16 renames
+  of that task remain applied.
