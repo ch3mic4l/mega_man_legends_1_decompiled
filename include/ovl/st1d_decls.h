@@ -360,7 +360,7 @@ void func_8010D084(u8 *arg0);
 void func_8010D424(u8 *);
 void func_8010DD38(u8 *arg0);
 void func_8010E068(StgRec *arg0);
-void Stg_actor_countdown_reset_speed_alt(StgRec *arg0);
+void func_8010E0F0(StgRec *arg0);
 void func_8010E1AC(StgRec *arg0);
 void func_8010E1DC(StgRec *arg0);
 void St1d_actor_move_on_or_turn_at_wall(StgRec *arg0);

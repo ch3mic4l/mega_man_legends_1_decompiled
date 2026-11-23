@@ -9809,7 +9809,6 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1d 0x8010F110` | `St1d_actor_hop_end_then_patrol` | func | m7-stgsingle26 r1 (docs/naming.md:7408) |
 | `st1d 0x80102EC0` | `Stg_path_load_row_position` | func | m7-stgsingle26 r1 (docs/naming.md:7393) |
 | `st1d 0x8010B6F8` | `Subcity_start_actor_clip_5_unless_f0E_bit_2` | func | m7-stgsingle26 r1 (docs/naming.md:7395) |
-| `st1d 0x8010E0F0` | `Stg_actor_countdown_reset_speed_alt` | func | m7-stgsingle26 r1 (docs/naming.md:7400) |
 | `st1d 0x80102B08` | `St1d_path_wait_fa7_then_anim_2` | func | m7-stgsingle26 r1 (docs/naming.md:7391) |
 | `st1d 0x8010F02C` | `St1d_actor_hop_launch_on_fa6` | func | m7-stgsingle26 r1 (docs/naming.md:7407) |
 | `st1d 0x8010E804` | `St1d_actor_count_f385_then_patrol` | func | m7-stgsingle26 r1 (docs/naming.md:7405) |

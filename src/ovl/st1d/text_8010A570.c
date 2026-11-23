@@ -1896,7 +1896,7 @@ masked:
 
 /* Decrements f385 (byte); when it reaches 0 sets f44 = 0x80, f385 = 0x78, state = 0, fAC = 1, fCA
  * &= 0xFE and calls func_800322A8(rec, 1, 0). */
-void Stg_actor_countdown_reset_speed_alt(StgRec *rec) {
+void func_8010E0F0(StgRec *rec) {
     u8 remaining;
 
     remaining = rec->f385 - 1;
