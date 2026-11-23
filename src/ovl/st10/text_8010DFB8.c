@@ -531,20 +531,18 @@ void func_8010E940(StgRec *obj) {
     func_80031988((u8 *)obj);
 }
 
-/* Type 3 particle of the puff effect: while its life f0E is above 0, f1C and f20 drift back by 0..3 and f1E falls by the rise speed f0F plus
- * 0..3 (it rises: negative Y is up); the size f24 grows by 2, f18 steps by 0xFFFEFEFF and the life counts down. At 0 it frees itself
- * (func_80031988). Same asm as st05's func_8012D420. */
-void Stg_puff_particle_burst(StgRec *rec) {
-    if (*(s8 *)&((StgFx *)rec)->f0E > 0) {
-        ((StgFx *)rec)->f1C = ((StgFx *)rec)->f1C - (rand() & 3);
-        ((StgFx *)rec)->f20 = ((StgFx *)rec)->f20 - (rand() & 3);
-        ((StgFx *)rec)->f1E = ((StgFx *)rec)->f1E - (((StgFx *)rec)->f0F + (rand() & 3));
-        ((StgFx *)rec)->f0E--;
-        ((StgFx *)rec)->f24 += 2;
-        ((StgFx *)rec)->f18 += 0xFFFEFEFF;
+/* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(obj). */
+void func_8010EA6C(StgRec *obj) {
+    if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
+        ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
+        ((StgFx *)obj)->f20 = ((StgFx *)obj)->f20 - (rand() & 3);
+        ((StgFx *)obj)->f1E = ((StgFx *)obj)->f1E - (((StgFx *)obj)->f0F + (rand() & 3));
+        ((StgFx *)obj)->f0E--;
+        ((StgFx *)obj)->f24 += 2;
+        ((StgFx *)obj)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)rec);
+    func_80031988((u8 *)obj);
 }
 
 extern u32 D_80114A80[];
