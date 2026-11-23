@@ -84,9 +84,9 @@ static void run_case(u32 dsrc, const char *what) {
     put16(r + 0x58, 0);
     put16(r + 0x18, w4);
     put16(r + 0x56, w6);
-    put32(r + 0x1C, (u32)((s32)(s16)w0 << 16));
-    put32(r + 0x20, (u32)((s32)(s16)w2 << 16));
-    put32(r + 0x24, (u32)((s32)(s16)w4 << 16));
+    put32(r + 0x1C, (u32)(s16)w0 << 16);
+    put32(r + 0x20, (u32)(s16)w2 << 16);
+    put32(r + 0x24, (u32)(s16)w4 << 16);
     if (dsrc >= POOL && dsrc < POOL + SLOT) {
         /* inside the slot the later reads see what the stores before them left: d+6 is read after the zeros and the +0x18 store, d+0..d+4 after the word store at +0x14;
          * the asm's reads are modelled on a shadow image instead (below) */
@@ -111,11 +111,11 @@ static void run_case(u32 dsrc, const char *what) {
         memcpy(&h, sh + off + 6, 2);
         put16(sh + 0x56, h);
         memcpy(&h, sh + off, 2);
-        put32(sh + 0x1C, (u32)(s32)(s16)h << 16);
+        put32(sh + 0x1C, (u32)(s16)h << 16);
         memcpy(&h, sh + off + 2, 2);
-        put32(sh + 0x20, (u32)(s32)(s16)h << 16);
+        put32(sh + 0x20, (u32)(s16)h << 16);
         memcpy(&h, sh + off + 4, 2);
-        put32(sh + 0x24, (u32)(s32)(s16)h << 16);
+        put32(sh + 0x24, (u32)(s16)h << 16);
         memcpy(want, sh, SLOT);
     }
 
