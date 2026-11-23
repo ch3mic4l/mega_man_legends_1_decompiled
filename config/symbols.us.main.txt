@@ -1158,3 +1158,4 @@ Map_record_move_y = 0x80050BF4; // type:func
 Moji_cmd_CC_copy_name_glyphs = 0x80057DF4; // type:func
 Hud_row_update = 0x8005C978; // type:func
 Shadow_draw_queue = 0x8002CB18; // type:func
+Card_screen_step = 0x800665FC; // type:func

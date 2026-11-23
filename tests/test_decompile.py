@@ -163,7 +163,7 @@ def test_replace_line_does_not_touch_a_neighbour_with_the_same_text():
     ("? Thread_request_reopen();                                  /* extern */", "void Thread_request_reopen();"),
     ("? Thread_request_reopen(? *);                               /* extern */", "void Thread_request_reopen();"),
     ("? func_80013F60(void *);                            /* extern */", "void func_80013F60(void *);"),
-    ("s32 func_800665FC(?);                               /* extern */", "s32 func_800665FC();"),
+    ("s32 Card_screen_step(?);                               /* extern */", "s32 Card_screen_step();"),
     ("void DrawOTag(void *, s32);                         /* extern */", "void DrawOTag(void *, s32);"),
     ("? * f(s32);                                         /* extern */", "void * f(s32);"),
     ("extern s16 D_80098A72;", "extern s16 D_80098A72;"),
