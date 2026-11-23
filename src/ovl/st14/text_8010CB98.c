@@ -102,7 +102,7 @@ void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
 void func_8010C02C(StgRec *arg0);
 void func_8010C39C(StgRec *);
-void func_8010C41C(StgRec *);
+void Stg_actor_hit_hop_land(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);

@@ -828,7 +828,7 @@ void Stg_ground_check_flags(StgRec *);
 void func_8010E100(StgRec *arg0);
 void func_8010E430(StgRec *arg0);
 void func_8010E470(StgRec *);
-void func_8010E4F0(StgRec *arg0);
+void Stg_actor_hit_hop_land(StgRec *arg0);
 void func_8010E564(StgRec *arg0);
 void func_8010E588(StgRec *arg0);
 void func_8010E5D8(StgRec *);
