@@ -161,7 +161,7 @@ void St0f_spawn_list_early_set_FF_4D24_3(s32 *h) {
 
 extern u8 D_80105888[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105888 and sets f04 to 0xE1. */
-void func_80100400(s32 *h) {
+void St0f_spawn_list_early_set_E1_4D34_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -202,7 +202,7 @@ void St0f_step_finish_scene_phase(s32 *header) {
 
 extern u8 D_801058A0[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
-void func_801004D4(s32 *h) {
+void St0f_spawn_list_early_set_E1_4D44_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -241,7 +241,7 @@ void St0f_spawn_list_early_set_FF_4D44_3(s32 *h) {
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
-void func_801005D8(s32 *h) {
+void St0f_spawn_list_early_set_E1_4D54_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -277,7 +277,7 @@ void St0f_spawn_list_early_set_FF_4D54_3(s32 *h) {
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
-void func_801006DC(s32 *h) {
+void St0f_spawn_list_early_set_E1_4D64_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -316,7 +316,7 @@ void St0f_spawn_list_early_set_FF_4D64_3(s32 *h) {
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
-void func_801007E0(s32 *h) {
+void St0f_spawn_list_early_set_E1_4D74_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -353,7 +353,7 @@ void St0f_spawn_list_early_set_FF_4D74_3(s32 *h) {
 
 extern u8 D_801058A8[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A8 and sets f04 to 0xE1. */
-void func_801008E4(s32 *h) {
+void St0f_spawn_list_early_set_E1_4D84_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -389,7 +389,7 @@ void St0f_spawn_list_early_set_FF_4D84_3(s32 *h) {
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A8 and sets f04 to 0xE1. */
-void func_801009E0(s32 *h) {
+void St0f_spawn_list_early_set_E1_4D94_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -423,7 +423,7 @@ void St0f_spawn_list_early_set_FF_4D94_3(s32 *h) {
 
 extern u8 D_801058B0[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058B0 and sets f04 to 0xE1. */
-void func_80100ADC(s32 *h) {
+void St0f_spawn_list_early_set_E1_4DA4_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -460,7 +460,7 @@ void St0f_spawn_list_early_set_FF_4DA4_3(s32 *h) {
 
 extern u8 D_801058B8[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058B8 and sets f04 to 0xE1. */
-void func_80100BD8(s32 *h) {
+void St0f_spawn_list_early_set_E1_4DB4_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
@@ -498,7 +498,7 @@ void St0f_spawn_list_early_set_FF_4DB4_3(s32 *h) {
 extern u8 D_801058C0[];
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058C0 and sets f04 to 0xE1. */
-void func_80100CD4(s32 *h) {
+void St0f_spawn_list_early_set_E1_4DC4_0(s32 *h) {
     StgRec *rec = (StgRec *)h;
     s32 st = rec->f04;
     if (st < 2) {
