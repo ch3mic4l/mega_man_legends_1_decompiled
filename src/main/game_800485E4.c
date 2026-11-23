@@ -2372,12 +2372,12 @@ int func_8004E488(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004E490.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_wall_right_top.c (pc_functest: the left-leaning wall clip on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
 /* The same box clip as func_8004E304 for a slanted wall, the left-leaning kind (type == 0x25 flips the sign of the offsets): moves the box
  * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
-s32 func_8004E490(s16 *box, s32 type) {
+s32 Map_clip_wall_right_top(s16 *box, s32 type) {
     s32 x0, x1, y0, y1, px, py, qx, qy;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
     s32 dx, dy, xr, yt, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
@@ -2422,11 +2422,11 @@ s32 func_8004E490(s16 *box, s32 type) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_wall_right_top);
 #endif
 
-/* Equivalence test: src/pc/functest/Map_clip_wall_left_top.c (pc_functest: the right-leaning wall clip, mirror of func_8004E490, same sweeps). */
-/* The mirror image of func_8004E490 (the right-leaning wall; type == 0x35 flips the sign of the offsets): the left and top edges are trimmed
+/* Equivalence test: src/pc/functest/Map_clip_wall_left_top.c (pc_functest: the right-leaning wall clip, mirror of Map_clip_wall_right_top, same sweeps). */
+/* The mirror image of Map_clip_wall_right_top (the right-leaning wall; type == 0x35 flips the sign of the offsets): the left and top edges are trimmed
  * instead, and the result is 0 outside, 1 beyond the slanted edge and 2 otherwise. */
 /* FAKEMATCH(D7): the point's x is read through a one-use pointer to scratchpad 0xC0 set before the left-edge clamp (a one-use pointer not at the top, refused 2026-11-02 / 11-11 R1) */
 s32 Map_clip_wall_left_top(s16 *box, s32 type) {
@@ -2479,13 +2479,13 @@ s32 Map_clip_wall_left_top(s16 *box, s32 type) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EA10.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad offsets and the 32-bit products, the zero extents); the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_wall_right_bottom.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad offsets and the 32-bit products, the zero extents); the title-rung RAM compare (M7) is pending.
  * The divisions are PS1_DIV (include/ps1ops.h): a zero extent stops the PC build with the asm's break 7, after the box stores. */
 /* The box test of the types 0x40..0x4F of Map_collide_move's table D_8008AA24 (type == 0x45 flips the sign of the offsets): a right-leaning slanted wall like
  * Map_clip_wall_left_top but with the right edge and the bottom edge trimmed. Moves the box box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124,
  * 0x12A, 0x128), trims its right edge to the line through the point (halfwords 0xC0, 0xC4) and its bottom edge likewise, stores the trimmed box in 0xF0,
  * 0xF8, 0xF4 and 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis, else 2. */
-s32 func_8004EA10(s16 *box, s32 type) {
+s32 Map_clip_wall_right_bottom(s16 *box, s32 type) {
     s32 x0, x1, y0, y1, px, py, qx, qy;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
     s32 dx, dy, xr, yb, qa, qb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
@@ -2530,11 +2530,11 @@ s32 func_8004EA10(s16 *box, s32 type) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EA10);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_wall_right_bottom);
 #endif
 
 /* Equivalence test: src/pc/functest/Map_clip_wall_left_bottom.c (pc_functest: the box test of type nibble 5 on every box position, both signs, the scratchpad offsets and the 32-bit products). */
-/* The box test of the types 0x50..0x5F (type == 0x55 flips the sign of the offsets): the mirror of func_8004EA10, a left-leaning wall with the left edge and
+/* The box test of the types 0x50..0x5F (type == 0x55 flips the sign of the offsets): the mirror of Map_clip_wall_right_bottom, a left-leaning wall with the left edge and
  * the bottom edge trimmed: moves the box by the scratchpad offsets, trims left edge and bottom edge to the line through the point (0xC0, 0xC4), stores the
  * trimmed box in 0xF0, 0xF8, 0xF4, 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in
  * either axis, else 2. */
@@ -2589,12 +2589,12 @@ s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EF90.c (pc_functest: the diamond box test of type nibble 6 on every box position, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_diamond.c (pc_functest: the diamond box test of type nibble 6 on every box position, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
 /* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
 /* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard-m7-mainretry4.md. */
-s32 func_8004EF90(s16 *box) {
+s32 Map_clip_diamond(s16 *box) {
     typedef struct {
         s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
         s16 xl; u16 reserved32; s16 yt; u16 reserved36;
@@ -2651,12 +2651,12 @@ s32 func_8004EF90(s16 *box) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EF90);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_diamond);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004F150.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
-/* The box test of the types 0x70..0x7F (no second argument): an octagon. Moves the box as func_8004EF90 does, tests the point (halfwords 0xC0, 0xC4) against
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_clip_octagon.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
+/* The box test of the types 0x70..0x7F (no second argument): an octagon. Moves the box as Map_clip_diamond does, tests the point (halfwords 0xC0, 0xC4) against
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
  * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
@@ -2670,7 +2670,7 @@ typedef struct {
 PS1_LAYOUT(OctagonWork, 0x6C);
 typedef struct { u16 x0, x1, y0, y1; } OctagonBox;
 PS1_LAYOUT(OctagonBox, 8);
-s32 func_8004F150(s16 *box) {
+s32 Map_clip_octagon(s16 *box) {
     OctagonWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
     const OctagonBox *bounds = (const OctagonBox *)box;
     s32 x0, x1, y0, y1;
@@ -2746,7 +2746,7 @@ s32 func_8004F150(s16 *box) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_clip_octagon);
 #endif
 
 #ifdef NON_MATCHING
@@ -8814,7 +8814,7 @@ extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
  * two records. Sets the HUD step to 5 and clears the other counters and the
  * first byte of Scene_work. */
 void Hud_reset_work(void) {
-    func_800177CC((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
+    Memory_range_zero((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     D_800BBD78[0].rec[0].flags = 3;
     D_800BBD9C[0] = 3;
     D_80098AF0 = 0;
@@ -9573,7 +9573,7 @@ extern s16 D_800BBE46[];
 
 /* Set up HUD row 5 in mode 3 with the supplied position halfwords and stage
  * value. Set the byte at +0xD to 1. Both stage callers load the value with
- * lbu (st0b func_80116728 and st17 Stg_spawn_linked_records). */
+ * lbu (st0b Stg_setup_lake_boat_encounter and st17 Stg_spawn_linked_records). */
 void func_8005D844(s16 x, s16 y, u8 row_value) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;

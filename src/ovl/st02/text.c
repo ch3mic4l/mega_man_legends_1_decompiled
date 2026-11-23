@@ -603,7 +603,7 @@ void St02_step_flight_effect_handoff(StgHdlRec *scene) {
  * f1C = 0xF6500000, f20 = 0xFF9F0000, f24 = 0xFF700000 and mask 0x02 of f00 set; the record at f28 gets f09 = 6, state = 0, f0C = 1 and mask 0x02 of f00 set;
  * mask 0x02 of the first byte of the record at f30 is cleared and of the one at f34 set; then calls func_8002EE90(0x40, 0x80).
  * When f10 == 0xC8: f0C of the record at f28 = 0. */
-void func_80100D78(StgHdlRec *scene) {
+void St02_flight_scene_7_place_actors(StgHdlRec *scene) {
     u8 *link30_flags;
     u8 *link34_flags;
     StgRec *linked_actor;
@@ -1632,7 +1632,7 @@ void func_80102914(StgRec *rec) {
     rec->f0D = (s8)(u8)rec->f0C;
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed: Stg_release_scene_actor. */
 void func_80102970(StgRec *rec) {
     func_80031824((u8 *)rec);

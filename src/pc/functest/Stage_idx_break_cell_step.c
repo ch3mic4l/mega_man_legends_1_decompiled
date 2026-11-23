@@ -6,7 +6,7 @@
 #include "fullmem.h"
 #include "ps1ptr.h"
 #include "wraps.h"
-void func_80037CD8(u16);
+void Stage_idx_break_cell_step(u16);
 static FmImg saved,want,got,control;
 static unsigned calls,coverage[8];
 static const s8 dx[8]={-1,0,1,-1,1,-1,0,1},dz[8]={-1,-1,-1,0,0,1,1,1};
@@ -41,7 +41,7 @@ static long long consume(int kind,long long a,long long b,long long c) {
     FT_CHECK(kind==FTG_37818 && a==1 && b==0 && c==0 && calls++==0);
     fm_save(&got);FT_CHECK(fm_equal(&want,&got));return 0;
 }
-void functest_func_80037CD8(void) {
+void functest_Stage_idx_break_cell_step(void) {
     static const s16 codes[]={0,-1,2047,2048,1,2,3,1};
     static const unsigned ids[]={1,2,3,2047};
     unsigned phase,x,z,k,live,killed=0;fm_save(&saved);fm_pattern();
@@ -56,11 +56,11 @@ void functest_func_80037CD8(void) {
         }
         live=r16(ps1ram,0x15C012)&4095;fm_save(&want);fm_copy(&control,&want);
         model(&want,x,z,0,1);model(&control,x,z,1,0);killed+=!fm_equal(&want,&control);
-        calls=0;ft_gen_hook=consume;func_80037CD8((u16)(x+z*256));ft_gen_hook=NULL;
+        calls=0;ft_gen_hook=consume;Stage_idx_break_cell_step((u16)(x+z*256));ft_gen_hook=NULL;
         fm_save(&got);FT_CHECK(calls==(live!=0) && fm_equal(&want,&got));
     }
     for(k=0;k<8;++k) {FT_CHECK(coverage[k]>0);}
     FT_CHECK(killed>0);fm_copy(&control,&got);
     {unsigned runs=0;FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);}
-    FT_CHECK(fm_cmp("func_80037CD8","C",&want,&got)==0);fm_load(&saved);
+    FT_CHECK(fm_cmp("Stage_idx_break_cell_step","C",&want,&got)==0);fm_load(&saved);
 }

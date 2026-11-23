@@ -46,7 +46,7 @@ extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
 void func_80100330(void);
 extern s32 D_800989FC;
-void func_801005F4(void);
+void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
@@ -64,7 +64,7 @@ void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void func_80105D20(StgRec *arg0);
-void func_801063A4(StgRec *arg0);
+void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
@@ -843,7 +843,7 @@ void Stg_actor_variant_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B998(u8 *rec) {
     func_80031824(rec);
 }
@@ -2361,7 +2361,7 @@ void Stg_actor_start_back_off(StgRec *r) {
     r->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010E460(StgRec *rec) {
     func_80031824((u8 *)rec);
 }

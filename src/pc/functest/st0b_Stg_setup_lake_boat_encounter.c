@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdint.h>
 
-void st0b__func_80116728(StgRec *);
+void st0b__Stg_setup_lake_boat_encounter(StgRec *);
 static u8 saved_ram[PS1_RAM_SIZE];
 static u32 flags;
 static int setflag, start, sound16, sound256, spawn1, spawn2;
@@ -26,7 +26,7 @@ static void wr16(u32 off, u16 v) { memcpy(ps1ram + off, &v, 2); }
 static void wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 static u16 rd16(u32 off) { u16 v; memcpy(&v, ps1ram + off, 2); return v; }
 static u32 rd32(u32 off) { u32 v; memcpy(&v, ps1ram + off, 4); return v; }
-void functest_st0b_func_80116728(void) {
+void functest_st0b_Stg_setup_lake_boat_encounter(void) {
     const u32 r = 0x150000, tab = 0x151000, obj = 0x152000, pl = 0x0B51B0;
     u32 f; int gate;
     memcpy(saved_ram, ps1ram, PS1_RAM_SIZE);
@@ -40,7 +40,7 @@ void functest_st0b_func_80116728(void) {
         ps1ram[obj + 8] = 0x13; ps1ram[obj + 0xA] = 0x77;
         wr16(0x0C1B6C, 0x1234); wr16(0x0C1B6E, 0x5678); wr16(0x0C1C84, 0x9876);
         wr32(0x120364, 0x12345678); flags = f; setflag = start = sound16 = sound256 = spawn1 = spawn2 = 0;
-        st0b__func_80116728((StgRec *)(ps1ram + r));
+        st0b__Stg_setup_lake_boat_encounter((StgRec *)(ps1ram + r));
         if ((f & 4) || gate == 1) {
             FT_CHECK(ps1ram[r + 8] == 2); FT_CHECK(spawn1 == 0 && sound256 == 0);
         } else if (gate == 2) {

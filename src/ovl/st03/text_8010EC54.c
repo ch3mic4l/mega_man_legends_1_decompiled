@@ -256,7 +256,7 @@ extern u32 D_8011714C[];
 void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
-void func_8010DC74(StgRec *rec);
+void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void Stg_leash_obj_wander(StgRec *rec);
 void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
@@ -764,7 +764,7 @@ void func_8010FAE4(StgRec *rec) {
     func_8010FA58(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010FB18(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
@@ -945,7 +945,7 @@ void func_8011006C(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80110128(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -1005,7 +1005,7 @@ extern u32 D_80117210[];
 /* State 0: state++, f44 = D_8011720A[f0D * 8] and the halfwords at +0xCA, +0xCC, +0xCE = D_80117204/06/08[f0C * 8] (a target point), then falls into state 1.
  * State 1: f56 = (f56 + func_80031BEC(pos, target, f56, D_80117210[f0C * 4])) & 0xFFF, func_8002FEA4(rec, f44, 0, 0); when the squared x/z distance from pos
  * to the target is below D_8011720C[f0C * 4], state++. States 2 and up do nothing. */
-void func_80110284(StgRec *rec) {
+void Stg_step_forest_script_waypoint(StgRec *rec) {
     s32 dx;
     s32 dz;
     s32 st = rec->state;
@@ -1425,7 +1425,7 @@ void Stg_route_actor_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80111050(u8 *rec) {
     func_800318D8(rec);
 }

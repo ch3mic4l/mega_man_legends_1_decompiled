@@ -2549,14 +2549,14 @@ pages at all six checkpoints, and the same frames. `redux_ramhash.py` runs the b
 and run 2 differ at checkpoint N ...)`, naming the pages) if they do not: the comparison's premise. Cost ~1 min per run.
 
 **A known word-level difference: `D_80098678[3]`** (4 bytes at `0x80098684`). The scene camera step `Camera_scene_step` (`src/main/game_80037534.c`)
-aims the camera through `func_80037FB4`, which copies four words of its vector argument into `D_80098678[0..3]`. On the fade path the caller
+aims the camera through `Camera_build_orbit_matrix`, which copies four words of its vector argument into `D_80098678[0..3]`. On the fade path the caller
 builds the vector on its stack and writes three words; the PS1 leaves the fourth unwritten, so `D_80098678[3]` receives whatever that stack word
 held, while the PC's C writes 0 there (`vec[3] = 0`, a four-word local: an out-of-bounds read is not an option). If the comparison shows this
 word differing, establish its last writer first (a write watchpoint on the word in Redux, or the PC's own trace): only a difference whose last
 write came from the fade path's call can be this stack padding; a difference from any other writer is not explained by it and is a bug to chase. The
 rule: no page is excluded for it; an exception, if one is ever needed, is one word defined by its last writer (a difference counts only when the
 last write to the word came from the fade path's call), and the non-fade call of
-`func_80037FB4` (its vector is the camera block's own words at +0x48, all written) keeps the word compared.
+`Camera_build_orbit_matrix` (its vector is the camera block's own words at +0x48, all written) keeps the word compared.
 
 **What RAM looks like** [M] (`redux_ramhash.py` default; "EXE image" = ROCK_NEO.EXE's payload at its load address, zero elsewhere):
 
@@ -2714,7 +2714,7 @@ Next (user's call, with the timing paragraph's options as possible experiments):
 (default `cpu` since 2026-11-11; `off`, the behaviour above, was the default until then and stays for comparisons; `jev_play.py --cd-timing`, `frame_run.py --cd-timing`, `ramhash_run.py --cd-timing` pass it on), the PC clock charges
 game CPU time as m7-cdlag1/cdlag2/cdlag4 measured it on Redux (`-interpreter`, one constant each in `src/pc/runtime/cpu_time.h`, in tenths of a cycle, carried to whole
 model ticks of 3,763.2 cycles): `PC_HOOK(cpu_threads)` after `func_80012C80` in the main loop, 0.7 ticks a pass (the quiet-pass thread time),
-`PC_HOOK(cpu_copy_byte)` in `Cd_state_read_chunks`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `func_800177CC`'s word
+`PC_HOOK(cpu_copy_byte)` in `Cd_state_read_chunks`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `Memory_range_zero`'s word
 clear, 7 cycles a word, and (m7-inphase2) at `PC_HOOK(cpu_threads)` 684 cycles for each GTE RTPT run since the previous pass (`pc_gte_rtpt_count`,
 below), and (m7-inphase4) in `Cd_state_read_chunks`'s ring loop `PC_HOOK(cpu_sector_copy)` after each whole sector `func_800176DC` copies (3,725
 cycles) and `PC_HOOK(cpu_vab_body)` after each sector of a sound bank's body sent to the SPU (6,638 cycles; "Main Gate's pass 5088, closed"
@@ -2741,7 +2741,7 @@ histogram of chosen passes and every call of the word clears). The thread time i
 116) in play, plus one 2,098-tick pass (4253, the stage's map set-up, `Stage_idx_hed_init` and `Light_bake_item_faces`). An **oracle replay** that charged
 Redux's own per-pass thread time (scratch, reverted) put finishes 1-24 on Redux's passes; charging it only in passes 4100-4130 did the same, and charging it
 everywhere but 4119/4120 (28.1 and 12.4 ticks) left 10-12 a pass early, while the play-phase time and the 2,098-tick pass moved no finish. Passes 4119/4120
-queue no primitive and draw no `rand()`: 77% and 92% of their instructions are `func_800177CC` clearing 11,626 and 6,144 words (the New Game start), and
+queue no primitive and draw no `rand()`: 77% and 92% of their instructions are `Memory_range_zero` clearing 11,626 and 6,144 words (the New Game start), and
 every one of the 72 calls in the 7,000 passes costs exactly 7 cycles a word (78,452 words, 549,164 cycles; all inside the thread pass; `Memory_range_clear`'s fill
 is never called). **Predictor:** words cleared, 7 cycles each, on top of the 0.7-tick base. Its error: 22.3 against 28.1 ticks in 4119, 12.1 against 12.4
 in 4120; over all passes the base-plus-clear model is as far off as the base alone outside the clears (median error 37 ticks, 116 in play), since play's

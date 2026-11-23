@@ -204,7 +204,7 @@ neither reading is decided.
 **Corrections.** `0x801F2000` is a *chunk load address* (SUPPORT's EBD, `SUB_KEY`/`SUB_WPN`'s MSG), passed as a data pointer
 (`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `Table_lookup_entry` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
-`0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `Memory_clear_mask_bits` clears bits in `0x8015BD00`), not OT or primitive
+`0x8015C000` (`Memory_range_zero` zero-fills `0x8015BC00`..`0x8015BFFC`; `Memory_clear_mask_bits` clears bits in `0x8015BD00`), not OT or primitive
 buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `Thread_open_slot` and
 `Thread_yield_with_value` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
 `0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
@@ -250,7 +250,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 - **Main, linking into the small OT through `D_80098934`:** `Title_update_scene_frame`, `func_80015DB4` (the big OT's head into entry 4),
   `Fade_draw_overlay`, `Load_screen_spin_step`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `Backdrop_draw_layers`, `Effect_draw_radial_mesh`,
   `Moji_run_windows`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `Hud_draw_sprite_coloured`, `Map_view_draw_cells`, `Map_backdrop_draw`,
-  `Start_bar_draw`, `func_80061C50`, `Start_status_strip_draw`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
+  `Start_bar_draw`, `Start_buster_bar_draw`, `Start_status_strip_draw`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
   `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `func_8002786C` and `Actor_draw_all` call
   them (flow above).

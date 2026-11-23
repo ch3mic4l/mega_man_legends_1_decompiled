@@ -14,11 +14,11 @@ bytes against the expected symbol size. No function matched; the 3 h budget ende
 | `func_8010CB1C` (st0a) | FUNCTIONAL, functest `st0a_func_8010CB1C` | 152 B = 152 B, 2 lines off | placement of `li a1,2` |
 | `func_801091F0` (st0a) | MATCHING since m7-copies1 (03deb3d60, 11-01 store-order ruling; functest `st0a_func_801091F0` retired); was FUNCTIONAL | 164 B against 164 B, 19 lines off | schedule of the packet stores |
 | `func_80109294` (st0a) | MATCHING since m7-copies1 (03deb3d60, 11-01 store-order ruling; functest `st0a_func_801091F0` retired); was FUNCTIONAL | 208 B against 208 B, 31 lines off | schedule of the packet stores |
-| `func_8010E8A0` (st0a) | FUNCTIONAL, functest `st0a_func_8010E164` | 172 B against 188 B, 22 lines off | shorter body, different register use |
+| `func_8010E8A0` (st0a) | FUNCTIONAL, functest `st0a_St0a_woods_boss_step_pick_side_anim` | 172 B against 188 B, 22 lines off | shorter body, different register use |
 | `func_8010A350` (st0a) | MATCHING (m7-stagerule1 F378, the famport3 typed `StgSub2E8` body), functest `st0a_Stg_timed_retreat_step` kept | 212 B, 0 lines | was: shorter body, reload schedule |
 | `func_80112638` (st0a) | FUNCTIONAL, functest `st0a_func_80112638` | 220 B against 244 B, 38 lines off | shorter body, different branch layout |
 | `func_8010B444` (st0a) | FUNCTIONAL, functest `st0a_func_8010B444` | 260 B = 260 B, 7 lines off | store order of the record reset |
-| `func_80111680` (st0a) | FUNCTIONAL, functest `st0a_func_80111680` | 264 B = 264 B, 24 lines off | the plain cap `> 0x3200` compiles to `slti 0x3201` and reschedules the loads and stores; the MATCH needs the limit parked in a local (D4); **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
+| `func_80111680` (st0a) | FUNCTIONAL, functest `st0a_St0a_step_homing_object_fall` | 264 B = 264 B, 24 lines off | the plain cap `> 0x3200` compiles to `slti 0x3201` and reschedules the loads and stores; the MATCH needs the limit parked in a local (D4); **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 
 `func_80111680` was MATCHING at 359cd9866 with that local; devicelint rejects it, so the device-free form is FUNCTIONAL. Cap variants tried
 (`>= 0x3201`, ternary, `(s32)f46 - 0x3200 > 0`): 24, 24, 48, 24 lines off.

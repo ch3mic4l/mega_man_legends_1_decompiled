@@ -248,7 +248,7 @@ extern u32 D_8011714C[];
 void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
-void func_8010DC74(StgRec *rec);
+void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 /* Turn toward the actor selected by f0C, then walk to the one
  * selected by f0D. Flag 0x606 signals each completed phase. */
 void Stg_turn_then_walk_to_actor(StgRec *rec) {

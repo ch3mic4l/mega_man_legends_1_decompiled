@@ -1050,7 +1050,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80119AF8(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
@@ -2377,7 +2377,7 @@ void MainGate_step_kind_16_actor(ObjHdr *h) {
     func_8002C8CC((u8 *)record, 0x100, 0x200, 0);
 }
 
-void func_800177CC(void *, void *);
+void Memory_range_zero(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
 void func_80033500(ActAnimColor *);
 
@@ -2391,7 +2391,7 @@ typedef struct {
 } St1aRecTail;
 PS1_LAYOUT(St1aRecTail, 0x524);
 
-/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (func_800177CC); then scale/colour,
+/* Init of a stage record: f00 mask 0x42, func_8002F9C4, func_80033500, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
  * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Kind not known. */
 void func_8011C620(StgRec *record) {
@@ -2400,7 +2400,7 @@ void func_8011C620(StgRec *record) {
     record->f00 |= 0x42;
     func_8002F9C4((u8 *)record, NULL);
     func_80033500((ActAnimColor *)record);
-    func_800177CC(sub, &((St1aRecTail *)record)->row);
+    Memory_range_zero(sub, &((St1aRecTail *)record)->row);
     record->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     ((St1aRecTail *)record)->flags = 0;

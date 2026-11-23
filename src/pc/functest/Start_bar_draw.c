@@ -10,7 +10,7 @@
  *     x = x + 0x18 when value == 0x46 else x + 0xA, y = y (halfwords), [+0xC] = 0x3E82F028, [+0x10] = 0x60018;
  *   - then the tail (cellquad.h).
  *
- * Expectations as for func_80061C50.c: literal rows with complete expected images and far-store controls, the model against the C on 4000 seeded cases, the flawed models each rejected at least three times. */
+ * Expectations as for Start_buster_bar_draw.c: literal rows with complete expected images and far-store controls, the model against the C on 4000 seeded cases, the flawed models each rejected at least three times. */
 #include "cellquad.h"
 
 _Static_assert(FT_SAME_TYPE(Start_bar_draw, void(s32, s32, s32, s32)), "Start_bar_draw vs the cell draw's signature");

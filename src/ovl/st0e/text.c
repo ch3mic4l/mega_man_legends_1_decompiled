@@ -252,7 +252,7 @@ void func_801005A0(StgRec *rec) {
  * func_80017C30 with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
  * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
-void func_801007A8(StgRec *ctl) {
+void St0e_step_skippable_cutscene(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         func_80017C30(0x14);
         ctl->f05 = 0;

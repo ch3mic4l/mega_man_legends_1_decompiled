@@ -24,7 +24,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st00 func_80111810` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st00 func_80112568` | 36 | 36 | FUNCTIONAL unchanged | 376 / 372 | Foreign family: st09 |
 | `st00 func_801129D4` | 8 | 8 | FUNCTIONAL unchanged | 224 / 224 | Eligible; Typed matrix stays 8; j428 best reorders the state increment before initialization, rejected; state-byte load/store placement and relocation spelling differ |
-| `st00 func_80112E80` | 2 | 2 | FUNCTIONAL unchanged | 240 / 240 | Recorded exclusion: unused frame locals (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st00 St00_set_matrix_at_slot0_actor_midpoint` | 2 | 2 | FUNCTIONAL unchanged | 240 / 240 | Recorded exclusion: unused frame locals (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80112F70` | 14 | 14 | FUNCTIONAL unchanged | 160 / 160 | Recorded exclusion: unused frame locals (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80114170` | 9 | 9 | FUNCTIONAL unchanged | 512 / 512 | Foreign family: st09; Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_801164A8` | 0 | 0 | FUNCTIONAL unchanged | 432 / 432 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
