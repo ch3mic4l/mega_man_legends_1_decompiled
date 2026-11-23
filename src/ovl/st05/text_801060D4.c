@@ -714,12 +714,13 @@ s5:
     ctl->state = 0xFF;
 }
 
-/* When f04 == 0: func_80105C18(7), f04 = 0xFF. */
-void func_80107010(TitleCtl *h) {
-    StgRec *obj = (StgRec *)h;
-    if (obj->f04 == 0) {
+/* Area 2 handler of the Downtown area table D_8013082C (D_80130930[0]): on its first step (f04 = 0) spawns list 0x7
+ * through func_80105C18, then marks the step 0xFF (done). */
+void St05_spawn_area_list_07(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_80105C18(7);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
@@ -741,13 +742,14 @@ void func_80107054(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: func_80105C18(7), func_80105C18(0x18), f04 = 0xFF. */
-void func_801070D0(TitleCtl *h) {
-    StgRec *obj = (StgRec *)h;
-    if (obj->f04 == 0) {
+/* Area 2 handler of the Downtown area table D_80130840 (D_80130930[1]): on its first step (f04 = 0) spawns lists 0x7 and 0x18
+ * through func_80105C18, then marks the step 0xFF (done). */
+void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
+    StgRec *area = (StgRec *)ctl;
+    if (area->f04 == 0) {
         func_80105C18(7);
         func_80105C18(0x18);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
@@ -845,12 +847,13 @@ void func_80107364(TitleCtl *h) {
     }
 }
 
-/* When state == 0: func_80105C18(0xC), func_80105C18(0x19), state = 0xFF. */
-void func_801073E0(TitleCtl *ctl) {
-    if (ctl->state == 0) {
+/* Area 2 handler of the Downtown area table D_80130890 (D_80130930[5]): on its first step (state 0) spawns lists 0xC and
+ * 0x19 through func_80105C18, then marks the step 0xFF (done). */
+void St05_spawn_area_lists_0C_19(TitleCtl *area) {
+    if (area->state == 0) {
         func_80105C18(0xC);
         func_80105C18(0x19);
-        ctl->state = 0xFF;
+        area->state = 0xFF;
     }
 }
 /* When f04 == 0: unless func_80107D68() & 0xFF, func_80105C18(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
@@ -868,12 +871,13 @@ void func_8010742C(TitleCtl *h) {
     }
 }
 
-/* When state == 0: func_80105C18(0xE), func_80105C18(0x19), state = 0xFF. */
-void func_801074A8(TitleCtl *ctl) {
-    if (ctl->state == 0) {
+/* Area 2 handler of the Downtown area table D_801308A4 (D_80130930[6]): on its first step (state 0) spawns lists 0xE and
+ * 0x19 through func_80105C18, then marks the step 0xFF (done). */
+void St05_spawn_area_lists_0E_19(TitleCtl *area) {
+    if (area->state == 0) {
         func_80105C18(0xE);
         func_80105C18(0x19);
-        ctl->state = 0xFF;
+        area->state = 0xFF;
     }
 }
 
@@ -1187,7 +1191,7 @@ void Stg_near_actor_run(ObjHdr *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-/* Per-frame wrapper of a stage object with the sub-record at +0x348 (the twin of st00's func_8010226C): in stage 5 only Stg_near_actor_run runs. Otherwise the previous position, fixed position and
+/* Per-frame wrapper of a stage object with the sub-record at +0x348 (the twin of st00's Stg_actor_frame_update): in stage 5 only Stg_near_actor_run runs. Otherwise the previous position, fixed position and
  * heading are saved to the +0x2C/+0x34/+0x5C copies, the colour halfword is set to 0x4210 and a random halfword is stored at +0x34A; the mode handler D_80130A44[f08] runs, then the animation is
  * advanced (func_80032488), or restarted with func_800322A8 if the animation number was changed by the handler. If bit 1 of f00 is set and bit 0x20 of the sub-record flags is clear a sound/effect
  * is started (func_8002C8CC), and if bit 0 of f00 and bit 2 of the flags are set a shadow primitive is queued with func_800341BC; the word at +0x14 of the sub-record is cleared in the end. */

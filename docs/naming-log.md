@@ -8862,6 +8862,19 @@ the sign: the st17 mode 1 and 2 sparks subtract from y each tick (negative Y is 
 dispatcher `0x80100748` (35 copies) and the st19 dispatchers `0x80114BA0` (49) and clip-1 row `0x801151B8` (3).
 The st14 cell-box test `0x801006DC` behaves like st1a `Stg_player_in_box` with different code, so it is left to the family lanes.
 
+## m7-stgsingle18 r1
+
+Named 52 single-overlay functions covering 5,272 linked bytes. st03 has 5 (356 B),
+st04 has 24 (1,740 B), st05 has 4 (296 B), st06 has 8 (1,296 B), st0b has 3 (344 B),
+st0c has 3 (548 B), and st0d has 5 (692 B). Most are area-table handlers that spawn
+an object list on their first step; their names spell the list numbers while the
+lists' contents are open. The rest are the City Hall license scene step and its
+spawned-actor state-2 pass, two Boat Shop flag transitions, a Lake Jyun flag
+transition, the Sub-Gate entry handoff, flag-table variants of Stg_flag_1FF_set and
+four stage-request helpers written in the Stg_req layout. Caller cleanup in st0b and
+st0d dropped duplicate declarations, dropped one cast formlint matched without and
+spelled Player_work f00 through PL_WORK. The [Names table](naming.md#names) records
+the table slots and callers.
 ## m7-stgname9fix r1
 
 Fix round of m7-stgname9 (lane6). Claims: the farmhits m7-stgsingle4 rows over the st02 callbacks (0x801012E8, 0x801019DC) and the

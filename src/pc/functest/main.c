@@ -949,7 +949,7 @@ static const struct {
     {"st14_St14_boss_step_charge", functest_st14_St14_boss_step_charge},
     {"st17_St17_step_timed_effect_bob", functest_st17_St17_step_timed_effect_bob},
     {"st06_Stg_path_mover_step", functest_st06_Stg_path_mover_step},
-    {"st14_func_80107440", functest_st14_func_80107440},
+    {"st14_Stg_actor_hops_forward", functest_st14_Stg_actor_hops_forward},
 
     {"st0d_func_80102168", functest_st0d_func_80102168},
     {"st0d_func_80102B14", functest_st0d_func_80102B14},
