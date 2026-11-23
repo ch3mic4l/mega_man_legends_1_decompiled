@@ -20,7 +20,7 @@
 #include <string.h>
 
 void st0c__func_8010189C(StgHdlRec *);
-extern u32 D_800BC7F0;
+extern u32 D_800BC7F0[]; /* declared as an array like the other functests: [0] is the word */
 extern u8 Game_stage[];
 extern u8 D_8010CC00[10 * 0x14];
 extern u8 D_8010CC3C[];
@@ -50,7 +50,7 @@ static long long sc_hook(int kind, long long a, long long b, long long c) {
 
 void functest_st0c_func_8010189C(void) {
     u8 saved[SC_WIN], savepl[sizeof(PL_WORK)], want[SC_WIN], plwant[sizeof(PL_WORK)], alt[sizeof(PL_WORK)];
-    u32 save7F0 = D_800BC7F0, want7F0, tab;
+    u32 save7F0 = D_800BC7F0[0], want7F0, tab;
     u8 savestage = Game_stage[0];
     FtGenHook *old = ft_gen_hook;
     int oldst1a = ft_st1a_wrap;
@@ -63,7 +63,7 @@ void functest_st0c_func_8010189C(void) {
         for (i = 0; i < SC_WIN; i++) ps1ram[SC_REC + i] = (u8)(i * 37 + seed * 11 + 1);
         for (i = 0; i < sizeof(PL_WORK); i++) D_800B51B0[i] = (u8)(i * 53 + seed * 7 + 3) | 1; /* PS1-layout: the whole player image, non-zero */
         Game_stage[0] = stages[seed % 4];
-        D_800BC7F0 = 0xDEAD0000u + seed;
+        D_800BC7F0[0] = 0xDEAD0000u + seed;
         memcpy(sc_pl_before, D_800B51B0, sizeof sc_pl_before);
         memcpy(want, ps1ram + SC_REC, SC_WIN);
         tab = PS1_A(D_8010CE4C);
@@ -75,7 +75,7 @@ void functest_st0c_func_8010189C(void) {
         st0c__func_8010189C((StgHdlRec *)(ps1ram + SC_REC));
         FT_CHECK(sc_calls == 12);
         FT_CHECK(memcmp(ps1ram + SC_REC, want, SC_WIN) == 0);
-        FT_CHECK(D_800BC7F0 == want7F0);
+        FT_CHECK(D_800BC7F0[0] == want7F0);
         for (i = 0; i < 0x20; i++) FT_CHECK(D_800B51B0[i] == plwant[i]); /* PS1-layout: bytes +0..+0x1F one by one */
         FT_CHECK(memcmp(D_800B51B0, plwant, sizeof plwant) == 0);
         memcpy(alt, plwant, sizeof alt); alt[0xE] = sc_pl_before[0xE]; alt[0xF] = sc_pl_before[0xF]; /* f0C/f0D only */
@@ -87,5 +87,5 @@ void functest_st0c_func_8010189C(void) {
     FT_CHECK(PS1_A(D_8010CD3C) != PS1_A(D_8010CC3C)); /* the two stage branches are told apart */
     ft_gen_hook = old; ft_st1a_wrap = oldst1a;
     memcpy(ps1ram + SC_REC, saved, SC_WIN); memcpy(D_800B51B0, savepl, sizeof savepl);
-    D_800BC7F0 = save7F0; Game_stage[0] = savestage;
+    D_800BC7F0[0] = save7F0; Game_stage[0] = savestage;
 }
