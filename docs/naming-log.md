@@ -10693,3 +10693,18 @@ before starting the animation; this one only starts animation 0x12 and steps the
 neighbouring `St00_start_anim_14_on_frame_77` (0x8010EF20) kept its name; its comment and naming row no longer say it leaves
 fAC untouched. Lint-clean at BASE, no live claim of another lane on `text_8010A9C8.c` (live test of ruling 23), branchclash
 clean; own claim row added before the edit and released in the last commit.
+
+## m7-mainname15fix r1
+
+The m7-mainname15 r1 review's fixes (decomp lane, from a9293bbe29).
+- `func_80031CA4` (proposed `Bearing_step_pitch`): reverted to its address name in every unit. The rename reached the
+  FAKEMATCH caller st06 `Stg_init_contact_approach` through a commit without a `[sym]` subject, so `tools/fakematch.py` refused
+  it. The name stays a proposal. Its u32 compares stay (re-applied without the rename) with a new functest of the real function.
+- `func_80031EF0` (proposed `Bearing_in_opposed_windows_svec`; m7-mainname15 r1 used `Bearing_in_opposed_windows`): reverted
+  to its address name, along with the st0b `func_80105404` / `func_8010552C` local types. The edits reached functions in lane1's
+  m7-stgapply12 r1 claim row while it was live. The name stays a proposal, to be reapplied once no claim on those files is live.
+- `Hud_life_gauge_force_close` -> `Hud_life_gauge_release_hold` (main 0x8005D9C4). It clears the close-inhibit byte and runs
+  `Hud_life_gauge_close`, which still needs an open or opening gauge, so the close is not forced. Lint-clean at BASE, no live
+  claim of another lane on `game_800485E4.c`, `game_8005ECE0.c`, st1b `text.c` or `include/gamehelpers.h` (ruling 23 live
+  test), branchclash clean.
+- `Stage_image_set_stp_bits` row: 0x2000 halfword pixels (0x4000 bytes), not 0x4000 pixels.
