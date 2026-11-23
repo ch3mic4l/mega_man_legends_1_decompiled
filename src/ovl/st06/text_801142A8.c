@@ -479,7 +479,7 @@ void St06_init_bouncing_actor(StgRec *actor) {
 }
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
-void func_801151D8(StgRec *r) {
+void St06_step_timed_actor_forward_motion(StgRec *r) {
     u32 prev;
 
     func_80032488(r);

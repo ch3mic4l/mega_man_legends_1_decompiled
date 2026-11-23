@@ -671,7 +671,7 @@ void func_80107908(StgHdlRec *h) {
 void func_80107AE8(void) {}
 
 /* Sets fA4 (+0xA4) = &D_801247E4, clears f0B, the state byte (+0x0A), the word at +0x0C and f07, calls func_8002EE90(0x56,
- * 5), f06 = func_80107DB0() and func_80107E08(record). */
+ * 5), f06 = func_80107DB0() and St06_collect_flags_243_to_245_mask(record). */
 void func_80107AF0(StgRec *r) {
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801247E4);
     r->f0B = 0;
@@ -681,7 +681,7 @@ void func_80107AF0(StgRec *r) {
     r->state = 0;
     func_8002EE90(0x56, 5);
     r->f06 = func_80107DB0();
-    func_80107E08(r);
+    St06_collect_flags_243_to_245_mask(r);
 }
 
 /* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */

@@ -815,7 +815,7 @@ void func_80118CE4(ObjHdr *hdr) {
 }
 
 /* The word over pos.z and pos.w = 0x1000, f1C = 0, f20 = 0x1000, f24 = 0, f28 = 0x1000, f2C/f30/f34 = 0, f00 |= 2, func_8002F9C4(r, 0), f40 = 0x02808080, f0C = f0D = 0, f08 += 1. */
-void func_80118D20(StgRec *r) {
+void St06_init_identity_bank_actor(StgRec *r) {
     *(u32 *)&r->pos.z = 0x1000; /* PS1-layout */
     r->f1C = 0;
     r->f20 = 0x1000;

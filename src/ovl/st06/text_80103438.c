@@ -26,7 +26,7 @@ void St06_step_intro(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (rec->f04) {
     case 0:
-        func_8010338C(rec);
+        St06_setup_intro_scene_cues(rec);
         rec->f04++;
         break;
     case 1:

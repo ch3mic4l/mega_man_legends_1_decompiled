@@ -509,7 +509,7 @@ void func_80103384(void) {}
 
 /* func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
  * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
-void func_8010338C(StgRec *r) {
+void St06_setup_intro_scene_cues(StgRec *r) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80123944);
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801239C0);

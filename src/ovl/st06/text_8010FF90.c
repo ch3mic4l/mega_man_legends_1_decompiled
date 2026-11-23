@@ -172,7 +172,7 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
 
 /* Copies pos, f1C, f20, f24, f56 and f44 from the record whose address is the word at +0x328 (read through PS1_P); then
  * f46 = 0, fAC = 0, clears mask 8 of f32C. */
-void func_80110498(StgRec *r) {
+void St06_copy_pose_from_linked_record(StgRec *r) {
     StgRec *src;
     s16 f44; /* formlint: local `f44`: s16 -> s32 would give 1 differing line */
 

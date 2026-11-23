@@ -114,7 +114,7 @@ s32 func_80107DB0(void) {
 
 /* ORs the byte f05 with 1, 2 and 4 when Sce_flag_test(0x243), Sce_flag_test(0x244) and
  * Sce_flag_test(0x245) respectively are nonzero. */
-void func_80107E08(StgRec *r) {
+void St06_collect_flags_243_to_245_mask(StgRec *r) {
     if (Sce_flag_test(0x243U) != 0) {
         r->f05 =  (r->f05 | 1);
     }
