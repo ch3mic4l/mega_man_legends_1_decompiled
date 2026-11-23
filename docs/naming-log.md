@@ -9034,4 +9034,3 @@ entries. The lane report records the proposal and claim holds and the shared fam
   already named. The naming pass gives it a short comment. `D_80117B04` gets the proposal `St19_direction_table` in
   `docs/naming.md` only: st19/text.c has claim rows of other lanes, so ruling 21 (2026-11-22) leaves every rename there a proposal.
 - The new kind view `St19DirKindRec` names its two members `probe` (+0xC4, the copy of pos, as `StgProbeRec`) and `dir` (+0x2E8).
-

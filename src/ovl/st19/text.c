@@ -3160,17 +3160,17 @@ void St19_choose_direction(StgRec *rec) {
     s32 direction = 0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 angle, yaw, hit;
-    /* NEEDED (formlint): `first` as u32 or s32: 27 differing lines, 612 B. */
+    /* NEEDED (formlint): `first` as u32 or s32: 28 differing lines, 612 B. */
     u8 first;
     /* NEEDED (formlint): `choice` holds a table byte (0..0xFF, 0xFF = none); as u8 the original's andi 0xff placement is lost
-     * (2 linked lines, score 400), as s32 38 differing lines, 608 B; s16 matches (farm permuter, m7-ovlretry2). */
+     * (2 linked lines, score 400), as s32 40 differing lines, 608 B; s16 matches (farm permuter, m7-ovlretry2). */
     s16 choice;
 
     if (!(work->flags & 4))
         return;
-    /* NEEDED (formlint): `rec->pos` or `pl->pos` cached in a local: 31 / 33 differing lines, 648 / 656 B. */
+    /* NEEDED (formlint): `rec->pos` or `pl->pos` cached in a local: 37 / 38 differing lines, 648 / 656 B. */
     angle = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos);
-    /* NEEDED (formlint): without the `(s16)` cast 12 differing lines, 612 B (the bearing's low halfword). */
+    /* NEEDED (formlint): without the `(s16)` cast 16 differing lines, 612 B (the bearing's low halfword). */
     yaw = (s16)angle;
     if (((yaw - 0x600) & 0xFFF) < 0x400)
         direction = ((yaw + 0x800) & 0xFFF) | 0x20000;
