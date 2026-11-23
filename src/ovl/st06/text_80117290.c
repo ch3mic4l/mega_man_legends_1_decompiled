@@ -832,7 +832,7 @@ void func_80118D20(StgRec *r) {
 }
 
 /* f0C += 1 and f0D += 4 (read as unsigned bytes). For i = 0..0x1F, p = Model_table_entry(the word at +0x14, i + 0x10000); once moved is set, or when i is 0 and p[0] >= 0xA0, moved = 1 and the bytes p[0], p[2], p[4], p[6] each drop by 0x1C; otherwise each rises by 4. */
-void func_80118D9C(StgRec *r) {
+void St06_step_model_byte_cycle(StgRec *r) {
     s32 i;
     s32 moved;
     u8 *p;
