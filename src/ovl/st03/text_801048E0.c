@@ -411,7 +411,7 @@ extern u16 Game_stage;
  * mask 0x02 is set and tail flags mask 0x20 is clear. When f00 mask 0x01 and tail flags mask
  * 0x02 are set, copies pos to the tail position at +0x354, lowers its y by 0x28 and calls
  * func_800341BC. Finally clears the word at +0x35C. */
-void Stg_near_obj_actor_frame_update(StgRec *rec) {
+void func_80105178(StgRec *rec) {
     StgTail348 *sub;
     StgPos *tp;
     u8 cur; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */

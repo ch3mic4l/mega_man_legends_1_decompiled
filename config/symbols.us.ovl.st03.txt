@@ -196,7 +196,6 @@ Stg_life_refill_wait_flag = 0x80114104; // type:func
 Stg_life_refill_run = 0x80114140; // type:func
 Stg_flag_1FF_set_with_flag_238_spawn = 0x80101838; // type:func
 Stg_variant_state_dispatch = 0x8011379C; // type:func
-Stg_near_obj_actor_frame_update = 0x80105178; // type:func
 Stg_area_spawn_list_18_once = 0x80101234; // type:func
 Stg_area_spawn_list_20_once = 0x801014E4; // type:func
 St03_walk_to_fixed_point_set_flag_606 = 0x8010DC74; // type:func
