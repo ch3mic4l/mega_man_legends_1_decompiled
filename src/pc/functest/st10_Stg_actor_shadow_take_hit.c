@@ -91,7 +91,7 @@ static int sh_model(u32 w35C, u8 limit) {
             sh_plan(SH_ALLOC, (s32)i, 0, 0);
             if (i >= sh_give) break;
             fx = sh_fxwant + i * SH_FXSZ;
-            fx[0] = 1; fx[2] = 0x83; fx[3] = 3;
+            fx[0] = 1; fx[2] = 0x83; fx[3] = 3; /* PS1-layout: the effect record's kind, f2, f3 */
             p16(fx, 0x1C, g16(sh_want, 0x180 + idx * 8));
             p16(fx, 0x1E, (u16)(g16(sh_want, 0x182 + idx * 8) - i * 0xC));
             p16(fx, 0x20, g16(sh_want, 0x184 + idx * 8));

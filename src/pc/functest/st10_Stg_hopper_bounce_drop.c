@@ -122,7 +122,7 @@ void functest_st10_Stg_hopper_bounce_drop(void) {
         }
         rec[0xA] = 4; /* PS1-layout: the state byte */
         w35C = 0x20000000u | (seed * 0x01010101u);
-        memcpy(rec + 0x35C, &w35C, 4);
+        memcpy(rec + 0x35C, &w35C, 4); /* PS1-layout: the word +0x35C */
         p16(rec, 0x348, flagset[f]);
         p16(rec, 0x37C, (u16)f34s[k]);
         hb_turn = turns[t]; hb_probe = probes[p];
