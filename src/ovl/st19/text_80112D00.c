@@ -595,7 +595,7 @@ void func_801131F0(StgRec *h) {
         break;
     }
     if (*(s8 *)(p + 0x0E) != 0) {
-        *(u16 *)(p + 0x18) = *(u16 *)(p + 0x18) - 3;
+        *(u16 *)(p + 0x18) = *(u16 *)(p + 0x18) - 3; /* PS1-layout */
     }
 }
 
@@ -947,7 +947,7 @@ void func_80113CEC(StgRec *h) {
         *(s16 *)(p + 0x18) = 0x122;
         *(s16 *)(p + 0x56) = -0x200;
         func_800322A8(p, 3, 0);
-        p[0x0A] = p[0x0A] + 1;
+        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
         func_80032488(p);
@@ -968,7 +968,7 @@ void func_80113D78(StgRec *h) {
         *(s16 *)(p + 0x18) = 0x122;
         *(s16 *)(p + 0x56) = -0x3C0;
         func_800322A8(p, 4, 0);
-        p[0x0A] = p[0x0A] + 1;
+        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
         func_80032488(p);
@@ -989,7 +989,7 @@ void func_80113E04(StgRec *h) {
         *(s16 *)(p + 0x18) = 0x122;
         *(s16 *)(p + 0x56) = 0x400;
         func_800322A8(p, 5, 0);
-        p[0x0A] = p[0x0A] + 1;
+        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
         func_80032488(p);

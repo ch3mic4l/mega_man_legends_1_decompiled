@@ -2165,17 +2165,17 @@ void func_801044B4(u8 *p) {
     h330 = *(s16 *)(p + 0x330);
     base = p + 0x2C8;
     if (h330 >= 0x801) {
-        *(s16 *)(p + 0x330) = (h330 + 0x20) & 0xFFF;
+        *(s16 *)(p + 0x330) = (h330 + 0x20) & 0xFFF; /* PS1-layout */
     } else {
         *(s16 *)(p + 0x330) = 0;
-        p[0x34A] = p[0x34A] | 1;
+        p[0x34A] = p[0x34A] | 1; /* PS1-layout */
     }
     h332 = *(s16 *)(base + 0x6A);
     if (h332 >= 0x801) {
-        *(s16 *)(base + 0x6A) = (h332 + 0x20) & 0xFFF;
+        *(s16 *)(base + 0x6A) = (h332 + 0x20) & 0xFFF; /* PS1-layout */
     } else {
         *(s16 *)(base + 0x6A) = 0;
-        base[0x82] = base[0x82] | 2;
+        base[0x82] = base[0x82] | 2; /* PS1-layout */
     }
     if (base[0x82] == 3) {
         base[0x82] = 0;
