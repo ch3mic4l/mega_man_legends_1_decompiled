@@ -727,3 +727,19 @@ def test_an_overlay_rename_reaches_the_unit_name_lists_of_configure_pc(tree):
     # the test file named after the function moves, and wraps.c's overlay-qualified declaration follows
     assert (tree / "src/pc/functest/st05_St05_first.c").exists()
     assert "st05__St05_first" in read(tree, "src/pc/functest/wraps.c") and "st06__func_80100010" in read(tree, "src/pc/functest/wraps.c")
+
+
+CLAIMS = ("# Claims\n\n| task | unit | functions |\n|---|---|---|\n"
+          "| m7-old r1 (done) | main | `src/main/game_80010400.c` func_80010400; `src/ovl/st05/text.c` st05:func_80100010 |\n")
+
+
+@pytest.mark.parametrize("argv", [("func", "func_80010400", "Zz_first", "--unit", "main"),
+                                  ("func", "func_80100010", "St05_x", "--unit", "st05"),
+                                  ("file", "game_80010400", "zz_loader", "--unit", "main")])
+def test_a_rename_leaves_every_claim_row_byte_for_byte(tree, argv):
+    # a claim row records what a task claimed when it ran: a rename must not rewrite the old names in it (stgapply2/5, fnname reviews)
+    (tree / "docs/claims.md").write_text(CLAIMS)
+    rc, out = go(tree, *argv)
+    assert rc in (0, 3), out
+    assert read(tree, "docs/claims.md") == CLAIMS
+    assert "docs/claims.md" not in out
