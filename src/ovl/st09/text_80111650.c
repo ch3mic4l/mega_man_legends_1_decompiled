@@ -110,7 +110,7 @@ void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
-void func_8010FBB8(ObjHdr *h);
+void Stg_two_child_actor_update(ObjHdr *h);
 void func_8005D6E8(u8 *);
 s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);

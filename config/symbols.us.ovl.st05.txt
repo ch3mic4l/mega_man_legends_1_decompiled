@@ -360,3 +360,5 @@ St05_spawn_area_lists_0C_19 = 0x801073E0; // type:func
 St05_spawn_area_lists_0E_19 = 0x801074A8; // type:func
 St05_spawn_area_list_07 = 0x80107010; // type:func
 St05_spawn_area_lists_07_18 = 0x801070D0; // type:func
+Stg_spawn_effect_pair_below = 0x8011986C; // type:func
+Stg_floater_rise_and_bob = 0x80122C54; // type:func
