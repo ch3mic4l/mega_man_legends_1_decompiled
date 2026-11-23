@@ -1538,7 +1538,7 @@ void func_8010CCE0(StgRec *r) {
 }
 
 /* When fA7 == -1: fAC = 1, func_800322A8 (record, 1, 0), f44 = 0x50, f09 = 0, state = 0, f0F = 0, f385 = 0x78, the byte at +0x384 = 0, fCA &= 0xFC. */
-void func_8010CD7C(StgRec *r) {
+void Stg_actor_hop_end(StgRec *r) {
     if (r->fA7 == -1) {
         r->fAC = 1;
         func_800322A8((u8 *)r, 1, 0);

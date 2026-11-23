@@ -182,3 +182,4 @@ St09_entry_setup_set_flag_16 = 0x801005F4; // type:func
 Stg_actor_approach_give_up = 0x8010C37C; // type:func
 Stg_actor_approach_aim = 0x8010C144; // type:func
 Stg_actor_patrol_turn_back = 0x8010BE3C; // type:func
+Stg_actor_hop_end = 0x8010CD7C; // type:func

@@ -5302,7 +5302,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 /* When fA7 == -1: fAC = 1, func_800322A8(r, 1, 0), f44 = 0x50, f09 = 0, state = 0, f0F = 0, f385 =
  * 0x78, byte +0x384 = 0, mask 0x03 cleared in fCA. */
-void func_8010E7CC(StgRec *rec) {
+void Stg_actor_hop_end(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->fAC = 1;
         func_800322A8((u8 *)rec, 1, 0);
