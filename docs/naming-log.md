@@ -10104,3 +10104,17 @@ m7-stgapply5 r1, decomp m7-mainname13 r1 / m7-mainname13fix r1; lane3 m7-stgappl
   `game_80064060.c`) and in 19 overlay files lie in functions no live row claims (the live main rows list 80012ECC, 80011C90,
   80053158, 8004E304, 80064060, 800629F0, 80062B04, 80062CF0, 80062118 in those files; the one address match, st10
   `text_8010C1E8.c`, is stgapply8's file name, its claimed function 8010DC1C). Branchclash OK on every open branch.
+- Caller form fixes in the range: `Moji_cmd_99_text_request` (`slot_no`, `entry` as `u32`: the formlint PLAIN MATCHES the
+  `Moji_start_slot_message` rename brought into the range, d6b644d27c) and st05 `func_80102944` (GetTPage's `& 0xFFFF`
+  dropped, fnname10's `Memory_copy_blocks32` blocker, 0fd5b63f9e); both MATCH, `make check` green.
+- Still proposals. Live claim: `Hud_row_remove_object` (lane4 m7-stgapply9 r1, running), `Map_probe_move_blocked` (decomp
+  m7-mainname14 r1, running), `Map_probe_floor` (m7-stgapply9 r1 running; m7-stgapply5 r1 CHANGES, not in master),
+  `Pool_apply_flags` (farmhits m7-stgapply7 r1 running; m7-stgapply5 r1), `Contact_move_actor` (m7-stgapply7 r1 running;
+  lane4 m7-stageasm27 r3 CHANGES), `Shadow_queue_actor` (m7-stgapply7 / m7-stgapply9 r1 running), `Bearing_turn_quadrant` (lane6
+  m7-stgapply4fix r1 and lane4 m7-stgapply5 r1, both CHANGES and not in master), `Score_records_init` (decomp m7-mainname13 r1 /
+  m7-mainname13fix r1, CHANGES, not in master). Branchclash: `Contact_reflect_speed` (farmhits
+  `src/pc/functest/st08_Stg_step_trial_thrown_object.c`), `Stage_spawn_entry_list` (farmhits st08/st0b, lane3 st13/st14, lane6
+  st0c/st0d/st0f/st19/st1b `text.c` and `src/pc/functest/st11_Stg_entry_setup.c`), `Sound_stop_used_slots` (decomp
+  `src/pc/functest/wraps.c`), `Memory_copy_blocks32` (decomp `include/actorhelpers.h`, `src/main/game_80064060.c`). Inherited
+  lint: `Bearing_step_toward_angle` (devicelint D7 in st0f `Stg_step_player_turn_sequence`, extentlint duplicate declaration).
+- No address-named main FUNCTIONAL function is left without a proposal (13 left, all above).
