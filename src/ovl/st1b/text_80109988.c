@@ -256,7 +256,7 @@ void Stg_route_aim_point(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
-/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, D_8010EA98 + byte(+0xEC) * 8).
+/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); func_8010AA54(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, D_8010EA98 + byte(+0xEC) * 8).
  If the old +0xE0 < d: i = ++byte(+0xEC). If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
  Otherwise f09 = 2; a = func_80031198(rec+0x14, D_8010EA98 + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2.
  * Slot 1 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -279,7 +279,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         obj->f44 = speed + (u16) obj->f4C;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *) obj);
+    func_8010AA54((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
     distance = func_800302E4(pos_bytes, D_8010EA98 + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
@@ -322,7 +322,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from func_80031198 against route point D_8010EA98[point]. */
+ * func_8002FEA4, func_8010AA54 and the new heading from func_80031198 against route point D_8010EA98[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
@@ -363,7 +363,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *)rec);
+    func_8010AA54((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010EA98 + route->point * 8)) & 0xFFF;
 }
 #else

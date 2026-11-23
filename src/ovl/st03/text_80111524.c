@@ -436,9 +436,9 @@ void Stg_route_point_event(StgRec *obj) {
     }
 }
 
-void Stg_route_actor_hit_on_contact(StgMove *mv);
+void func_80111A50(StgMove *mv);
 extern u8 D_80117390[];
-/* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. func_8002FFC4(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(rec).
+/* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. func_8002FFC4(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), func_80111A50(rec).
  * The word at +0xDC = func_800302E4(pos, D_80117390 + byte(+0xEC) * 8); when it is below 0x25D: the distance from pos to the previous 8-byte entry is stored at +0xDC and +0xE0,
  * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -457,7 +457,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    Stg_route_actor_hit_on_contact((StgMove *)r);
+    func_80111A50((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_80117390 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -473,7 +473,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 
 void func_80037738(s32 a, s32 b);
 /* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), func_80037738(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
-void Stg_route_actor_hit_on_contact(StgMove *mv) {
+void func_80111A50(StgMove *mv) {
     s32 ret;
 
     s32 func_8001A050(s32 id, StgPos *pos);
