@@ -9017,7 +9017,7 @@ entries. The lane report records the proposal and claim holds and the shared fam
   lane3 m7-card-t9*, m7-families1-5, lane4 m7-lane4a-d, lane6 m7-lane6big1, swfix m7-swfix*, match m7-headers1/2, plus per-file rows).
   Only the `config/symbols.us.stNN.txt` files are unclaimed, and a rename cannot touch only them.
 - Candidates: plain-C (MATCHING or FAKEMATCH) functions named `func_` with no `docs/naming.md` row, in no `tools/families.py`
-  family (835 functions, 112,760 B). Taken largest first per overlay; 94 proposals (30,820 B), the rows in `docs/naming.md` beside
+  family (835 functions, 112,760 B). Taken largest first per overlay; 93 proposals (30,356 B; the st08 `0x801082F0` duplicate was dropped in m7-stgsingle25 r1), the rows in `docs/naming.md` beside
   the m7-stgsingle21fix proposals. Every name comes from the body, its callers or table slot and its callees (behaviour rows).
 
 | Overlay | Proposals | Bytes |
@@ -9028,11 +9028,10 @@ entries. The lane report records the proposal and claim holds and the shared fam
 | st03 | 6 | 1,984 |
 | st04 | 5 | 2,616 |
 | st06 | 22 | 5,496 |
-| st08 | 1 | 464 |
 | st09 | 8 | 3,744 |
 | st0a | 16 | 4,296 |
 | st0b | 19 | 6,660 |
-| **Total** | **94** | **30,820** |
+| **Total** | **93** | **30,356** |
 
 - Looked at and not proposed (meaning unread, already proposed, a name clash, or a family):
   - st00 0x801053B8 (904 B): already proposed (naming-log, m7-userpath60: `Stg_slot_approach_state`)
@@ -9140,3 +9139,4 @@ entries. The lane report records the proposal and claim holds and the shared fam
   - st03 0x8010D268: dropped at review: the drafted name only spelled its table address (D_80117110)
   - st00 0x80117640: dropped at review: the drafted name only spelled its row-table address (D_8011CDCC)
   - st06 0x8010214C: left to lane6: the 0.975 spawn-list template with copies in st03, st04 and st05 (m7-stgsingle18 r1)
+  - st08 0x801082F0 (464 B): already proposed as `Stg_run_camera_hold_scene` (m7-stageasm49, this file's row); the duplicate `St08_step_scene_camera_on_target` row was dropped in m7-stgsingle25 r1 (stgsingle23 review P3 #1)
