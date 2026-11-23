@@ -9017,7 +9017,7 @@ entries. The lane report records the proposal and claim holds and the shared fam
 
 No renames: 87 proposal rows only (12,664 linked bytes of MATCHING single-overlay functions: st17 30 (4,836 B), st19 35
 (3,696 B), st1a 8 (1,412 B), st14 4 (720 B), st1d 4 (652 B), st10 1 (552 B), st13 2 (508 B), st1b 2 (188 B), st15 1 (100 B)),
-covering every unexamined single above 16 B except three (addendum, m7-stgsingle26 r1: st1a `func_80119114`, a within-unit pair; st1d `func_8010E838`, no honest name; st1d `func_8010E0F0`, held as a likely `_alt` twin; all three are named below); the stubs of 16 B or less are left. In `docs/naming.md`
+covering every unexamined single above 16 B except three (addendum, m7-stgsingle26 r1: st1a `func_80119114`, a within-unit pair; st1d `func_8010E838`, no honest name; st1d `func_8010E0F0`, held as a likely `_alt` twin; the two st1d functions gain proposals below, `Stg_actor_update_fade_alt` and `Stg_actor_countdown_reset_speed_alt`, and the st1a pair stays deferred to lane3 (corrected in m7-stgsingle26fix r1)); the stubs of 16 B or less are left. In `docs/naming.md`
 `### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
 d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
 scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
@@ -9102,8 +9102,8 @@ round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided
 
 ## m7-stgsingle26 r1
 
-No renames: 147 proposal rows only (25,936 linked bytes of single-overlay functions: st1a 52 (9,492 B), st1d 23 (5,788 B),
-st17 19 (4,248 B), st14 20 (2,368 B), st19 22 (2,056 B), st13 1 (656 B), st10 2 (476 B), st16 2 (224 B), st18 2 (216 B),
+No renames: 146 proposal rows only (25,280 linked bytes of single-overlay functions: st1a 52 (9,492 B), st1d 23 (5,788 B),
+st17 19 (4,248 B), st14 20 (2,368 B), st19 22 (2,056 B), st10 2 (476 B), st16 2 (224 B), st18 2 (216 B),
 st12 2 (212 B), st15 1 (124 B), st1b 1 (76 B)), in `docs/naming.md` `### m7-stgsingle26 r1`. Ruling 21 (user 2026-11-22):
 at BASE cd24918339 all 83 C files of `src/ovl/st10`..`st1f` still have another lane's claim row by namepreflight's matcher.
 Candidates: earlier passes (stgsingle24 and before) skipped every function any `docs/naming*.md` line mentioned, so functions
@@ -9123,6 +9123,19 @@ Y words cite their sign in each row (negative Y is up): st14 `func_8010E8A0` (up
 down, -= 1 up), st1a `func_8011F208` (above the player, pos.y -= 0x3E8), `func_8011F150`/`func_8011F1AC` (height clamps),
 st1d `func_8010F02C` (f46 = -0x300, upward launch), st17 `func_8010FAA0` (y = -0xBB8, above the origin), st19
 `func_80107560`/`func_801052E8` (above zero) and `func_8010533C` (below zero); st18 `func_801019CC` claims no direction.
+## m7-stgsingle26fix r1
+
+Review m7-stgsingle26 r1 (P2 #1, P3 #2, P3 #3); docs only. The st13 proposal `St13_sprite_fx_init` (`func_80104654`) is
+removed from `### m7-stgsingle26 r1`: its whole 656 B linked extent equals the 11 named `Stg_sprite_fx_init` copies (st00,
+st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d) once `tools/dupes.py`'s relocation mask is applied (they differ only in jump
+targets and the jump-table and lookup-table addresses), so it is a family member, deferred to lane6. The stgname5 family row's "st13's slot 0
+differs" does not hold under that mask; lane6 owns the row. Totals: 147 rows, 25,936 linked bytes before; 146 rows, 25,280
+bytes after (st13 1, 656 B, gone). Guard: `tools/dupes.py --list` (every group, cross-unit, within-unit and uncertain) and
+`tools/families.py` hold none of the 146 remaining proposals; a full-extent comparison of each over every linked overlay
+ELF and `main.elf` (symbol extents, the same mask) matched only st13 `func_80104654`, so nothing else is deferred. The
+m7-stgsingle24 r1 exceptions line now says that the two st1d functions gained proposals and st1a `func_80119114` stays a
+within-unit pair for lane3.
+
 ## m7-stgsingle22 r1
 
 Named 8 single-overlay functions (772 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
