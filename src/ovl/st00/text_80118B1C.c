@@ -1149,16 +1149,16 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-u8 *func_800317AC(s32 arg0);
+u8 *Pool_take_classE0_object_at(s32 arg0);
 
-/* Looks for a free slot from 0x1F down to 0 with func_800317AC (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then func_800319F4 on the argument. */
+/* Looks for a free slot from 0x1F down to 0 with Pool_take_classE0_object_at (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then func_800319F4 on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *h) {
     u8 *rec = (u8 *)h;
     s32 i = 0x1F;
     u8 *p;
 
     do {
-        p = func_800317AC(i);
+        p = Pool_take_classE0_object_at(i);
         if (p != NULL) {
             p[0] = 1;
             p[2] = 0;

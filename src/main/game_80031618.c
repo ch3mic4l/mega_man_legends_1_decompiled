@@ -114,8 +114,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classE0_object);
 #endif
 
 /* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.
- * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/func_800317AC.c. */
-u8 *func_800317AC(s32 slot_index) {
+ * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/Pool_take_classE0_object_at.c. */
+u8 *Pool_take_classE0_object_at(s32 slot_index) {
     extern u32 D_800989CC;
     u8 *rec;
 

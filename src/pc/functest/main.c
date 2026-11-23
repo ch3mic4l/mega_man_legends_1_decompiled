@@ -366,7 +366,7 @@ static const struct {
     {"Stage_idx_save_choices", functest_Stage_idx_save_choices},
     {"Stage_idx_apply_choices", functest_Stage_idx_apply_choices},
     {"Camera_scene_step", functest_Camera_scene_step},
-    {"func_800317AC", functest_func_800317AC},
+    {"Pool_take_classE0_object_at", functest_Pool_take_classE0_object_at},
     {"Hud_draw_weapon_gauge", functest_Hud_draw_weapon_gauge},
     {"func_8003AC24", functest_func_8003AC24},
     {"st00_Stg_tile_trigger_update", functest_st00_Stg_tile_trigger_update},

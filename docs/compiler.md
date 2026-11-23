@@ -382,7 +382,7 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-26 (thirteenth): `src/main/game_80031618.c` (0x80031618..0x800320B8, the rest of the original `game_8001F23C` unit after the pool allocators) is compiled at `-G0`
   (provisional with the main `-G`).* Approved by the user (2026-10-26, the proposal of m7-mainfn1, `docs/hard-m7-mainfn1.md`), adopted in m7-g0unit1. Evidence, measured on the binary and the C:
   - `func_80031824`, `func_8003187C`, `func_800319F4` and `func_80031A4C` reach their globals by `lui`/`lw` per access (scalars of the gp window at -G32 go through `$gp`); with the same FUNCTIONAL C
-    they MATCH at `-G0` and not at `-G32`. `func_800317AC`, `func_800318D8` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard-m7-swfix19.md`, "-G32 vs -G0").
+    they MATCH at `-G0` and not at `-G32`. `Pool_take_classE0_object_at`, `func_800318D8` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard-m7-swfix19.md`, "-G32 vs -G0").
   - No cut: the whole file moves to `-G0`; no extern of the unit changed its type (`make check` is green with the one config line).
   - Mechanism: `units.main.files: {src/main/game_80031618.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 

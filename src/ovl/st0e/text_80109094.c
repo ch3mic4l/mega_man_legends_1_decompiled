@@ -2926,14 +2926,14 @@ s32 func_8010ED60(StgRec *rec) {
     return 1;
 }
 
-/* For i from 0x1F down to 0: p = func_800317AC(i); at the first non-NULL p sets its flag = 1 and kind = 0 and
+/* For i from 0x1F down to 0: p = Pool_take_classE0_object_at(i); at the first non-NULL p sets its flag = 1 and kind = 0 and
  * stops. Then func_800319F4(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 
     do {
-        p = func_800317AC(i);
+        p = Pool_take_classE0_object_at(i);
         if (p != NULL) {
             ((ObjHdr *)p)->flag = 1;
             ((ObjHdr *)p)->kind = 0;

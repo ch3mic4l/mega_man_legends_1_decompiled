@@ -273,7 +273,7 @@ void functest_Actor_probe_reach_box(void);
 void functest_Stage_idx_save_choices(void);
 void functest_Stage_idx_apply_choices(void);
 void functest_Camera_scene_step(void);
-void functest_func_800317AC(void);
+void functest_Pool_take_classE0_object_at(void);
 void functest_Hud_draw_weapon_gauge(void);
 void functest_func_8003AC24(void);
 void functest_st00_Stg_tile_trigger_update(void);
