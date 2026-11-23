@@ -181,7 +181,7 @@ void func_80036478(u8 *, u8, u32);
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void Stage_pickup_drop_row(void *, void *, s32);
+void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4

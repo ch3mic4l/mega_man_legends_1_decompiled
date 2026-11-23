@@ -186,7 +186,7 @@ void func_80036478(u8 *, u8, u32);
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
-void Stage_pickup_drop_row(void *, void *, s32);
+void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
@@ -356,7 +356,7 @@ void Stg_actor4e0_step(StgRec *obj) {
                 fx->f38 = obj->pos;
             }
             func_8003187C((u8 *)obj);
-            Stage_pickup_drop_row(obj, &obj->pos, obj->f0D);
+            func_80047228(obj, &obj->pos, obj->f0D);
             func_8001A050(0xA1, &obj->pos);
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             goto done;
@@ -1081,7 +1081,7 @@ PS1_LAYOUT(StgSub4E0, 0x0C);
 
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
- * is released and drops a pickup row (func_8003187C, Stage_pickup_drop_row); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1134,7 +1134,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                                 fx->f38 = rec->pos;
                             }
                             func_8003187C((u8 *)rec);
-                            Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
+                            func_80047228(rec, &rec->pos, rec->f0D);
                             func_8001A050(0xA1, &rec->pos);
                         }
                         break;

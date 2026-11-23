@@ -43,7 +43,7 @@ typedef struct {
 } St1dRec328;
 PS1_LAYOUT(St1dRec328, 0x50);
 /* The group at 0x328 of the record as Stg_obj_links_step_head_track and Stg_actor_mode_update (was func_80105914) see it (PS1-layout, offsets from 0x328): the flags at the start, the halfword at +6
- * (a table index, Stage_pickup_drop_row's argument), the countdown halfwords at +0xA, +0x34, +0x36 and +0x38, the heading at +0x3C, the addresses of three objects at
+ * (a table index, func_80047228's argument), the countdown halfwords at +0xA, +0x34, +0x36 and +0x38, the heading at +0x3C, the addresses of three objects at
  * +0x40, +0x44 and +0x48 and of the made effect record at +0x50 (the latter two functions' StgFx pool slot). */
 typedef struct {
     u16 flags;      /* 0x00 */

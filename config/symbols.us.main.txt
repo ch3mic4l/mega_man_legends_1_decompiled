@@ -1198,4 +1198,3 @@ Cd_enqueue_7_id = 0x8001D648; // type:func
 Actor_anim_unpack_pose = 0x80033A28; // type:func
 Scene_apply_environment = 0x800371A0; // type:func
 Actor_probe_target_direction = 0x80030418; // type:func
-Stage_pickup_drop_row = 0x80047228; // type:func

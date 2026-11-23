@@ -272,7 +272,7 @@ extern u8 D_80130ADC[4][4]; /* four rows of four f180 indexes, by f0B */
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
+void func_80047228(void *rec, void *pos, s32 arg);
 
 /* Sub-state 2 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object Stg_hopper_init sets up, a hop: state 0 sets the animation 0x25, the offset pair +0x44 / +0x46 (-0xB, -0x18), +0x110 = 7, the
  * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
@@ -349,9 +349,9 @@ void func_8010AECC(StgRec *obj) {
  * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
  * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
- * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls Stage_pickup_drop_row(rec, pos, 1), then sets t flag 0x80;
+ * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls func_80047228(rec, pos, 1), then sets t flag 0x80;
  * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C.
- * Mode 3 of the hopping actor's mode table D_80130AB8: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
+ * Mode 3 of the hopping actor's mode table D_80130AB8: bounces high (f46 -0x300), dropping a pickup (func_80047228) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *obj) {
     StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -422,7 +422,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                     if (t->flags & 0x80) {
                         if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
                             *(s16 *)((u8 *)t + 0x34) /* PS1-layout */ += 1;
-                            Stage_pickup_drop_row(obj, &((StgMove *)obj)->pos, 1);
+                            func_80047228(obj, &((StgMove *)obj)->pos, 1);
                         }
                     }
                     t->flags |= 0x80;

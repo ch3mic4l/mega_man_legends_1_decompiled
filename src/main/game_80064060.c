@@ -269,7 +269,7 @@ extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing 
 
 /* Selects the four tables of stage row lists, one per record class.
  * The scene's mode byte selects the alternate tables for mode 2.
- * func_80047148 and Stage_pickup_drop_row use the lists to dispatch row words. */
+ * func_80047148 and func_80047228 use the lists to dispatch row words. */
 void Stage_select_kind_tables(void) {
     if (D_800C1B6B[0] == 2) {
         D_80098844 = PS1_A(D_8008F060);
