@@ -2371,7 +2371,7 @@ s32 func_8011C260(StgRec *rec) {
 
 /* Calls the function at D_80132EE4[f08] with the record, then func_8002C8CC(rec, 0x100, 0x200,
  * 0). */
-void func_8011C5C4(ObjHdr *h) {
+void MainGate_step_kind_16_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     PS1_FN(StgFn, D_80132EE4[record->f08])(record);
     func_8002C8CC((u8 *)record, 0x100, 0x200, 0);

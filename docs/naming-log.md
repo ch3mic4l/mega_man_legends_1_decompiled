@@ -9588,3 +9588,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1a 0x80103B34` | `MainGate_set_stage1A_entry_request_at` | func | m7-stgsingle26 r1 (docs/naming.md:7333) |
 | `st1a 0x80129D64` | `MainGate_init_owner_orbit_sprite` | func | m7-stgsingle26 r1 (docs/naming.md:7383) |
 | `st1a 0x801183A4` | `MainGate_step_kind_13_variant_1` | func | m7-stgsingle26 r1 (docs/naming.md:7348) |
+| `st1a 0x80126830` | `MainGate_init_kind_36_variant_5` | func | m7-stgsingle26 r1 (docs/naming.md:7372) |
+| `st1a 0x8011C5C4` | `MainGate_step_kind_16_actor` | func | m7-stgsingle26 r1 (docs/naming.md:7351) |
+| `st1a 0x801255CC` | `MainGate_spawn_kind_1C_effect` | func | m7-stgsingle26 r1 (docs/naming.md:7371) |
+| `st1a 0x8012673C` | `MainGate_init_kind_36_variant_3_and_companion` | func | m7-stgsingle24 r1 (docs/naming.md:7247) |
+| `st1a 0x8012838C` | `MainGate_run_kind_3B_vertical_phase` | func | m7-stgsingle26 r1 (docs/naming.md:7381) |

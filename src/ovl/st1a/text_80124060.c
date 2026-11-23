@@ -490,7 +490,7 @@ void MainGate_step_timed_red_quad_and_ramp(StgFx *obj, void *partner_h, void *su
     }
 }
 
-/* Same shape as MainGate_step_quad_actor_angle_y_cues on the sub-record's second halfword: partner f09 6 / f10 0xE spawns func_801255CC, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
+/* Same shape as MainGate_step_quad_actor_angle_y_cues on the sub-record's second halfword: partner f09 6 / f10 0xE spawns MainGate_spawn_kind_1C_effect, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
 void MainGate_shrink_quad_scale_y_on_cue_06_0E(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -498,7 +498,7 @@ void MainGate_shrink_quad_scale_y_on_cue_06_0E(StgFx *fx, void *partner_h, void 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 0xE)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -532,7 +532,7 @@ void MainGate_shrink_quad_scale_y_on_cue_06_0A(StgFx *fx, void *partner_h, void 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 0xA)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -566,7 +566,7 @@ void MainGate_shrink_quad_scale_y_on_cue_05_08(StgFx *fx, void *partner_h, void 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 5) && (partner->f10 == 8)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -600,7 +600,7 @@ void MainGate_step_quad_actor_6_scale_y_cues(StgFx *fx, void *partner_h, void *s
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 0xC)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -627,7 +627,7 @@ void MainGate_step_quad_actor_6_scale_y_cues(StgFx *fx, void *partner_h, void *s
 }
 
 /* Switch on fx f09 (sub is a s16 array). Case 0: when the partner's f09 == 6 and its f10 == 8:
- * func_801255CC(fx) and f09++. Case 1: sub[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
+ * MainGate_spawn_kind_1C_effect(fx) and f09++. Case 1: sub[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
  * partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: sub[1] -= 0x80; when it == 0: f09++.
  * Case 4: nothing. */
 void MainGate_step_quad_actor_7_scale_y_cues(StgFx *fx, void *h1, void *h2) {
@@ -637,7 +637,7 @@ void MainGate_step_quad_actor_7_scale_y_cues(StgFx *fx, void *h1, void *h2) {
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 8)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -674,7 +674,7 @@ void MainGate_step_quad_actor_8_scale_y_cues(StgFx *fx, void *h1, void *h2) {
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 4) && (partner->f10 == 8)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -759,7 +759,7 @@ void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
 
 /* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
-void func_801255CC(StgRec *record) {
+void MainGate_spawn_kind_1C_effect(StgRec *record) {
     StgFx *spawned;
 
     spawned = (StgFx *)func_80031618();
@@ -1337,7 +1337,7 @@ void Stg_init_tile_pair_flag_5C(StgFx *h) {
 }
 
 /* The word at +0x44 = 0; func_8012742C(rec); f0C = 0, f0D = 0, f0F = 1; func_8012748C(rec). */
-void func_8012673C(StgFx *h) {
+void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
     *(u32 *)((u8 *)h + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
     func_8012742C(((StgRec *)h));
     ((StgRec *)h)->f0C = 0;
@@ -1368,7 +1368,7 @@ void Stg_init_tile_pair_flag_56(StgFx *fx) {
 
 /* When f03 of the record whose address is the word at +0x44 is 4: f02 = 0x2F. Then, always:
  * func_8012742C(rec), f02 = 0x36, f0C = 1, f0D = 1, f0F = 0. */
-void func_80126830(StgFx *fx) {
+void MainGate_init_kind_36_variant_5(StgFx *fx) {
     if (PS1_P(StgRec, *(u32 *)((u8 *)((StgRec *)fx) + 0x44))->f03 == 4) { /* PS1-layout: the stored address is a word over f44 and f46 */
         ((StgRec *)fx)->f02 = 0x2F;
     }

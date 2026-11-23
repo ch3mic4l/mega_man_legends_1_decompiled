@@ -383,7 +383,7 @@ void MainGate_init_kind_3B_vertical_actor(StgRec *actor) {
 }
 
 /* Calls D_801336C0[f09](rec, D_800C4C48). */
-void func_8012838C(StgRec *record) {
+void MainGate_run_kind_3B_vertical_phase(StgRec *record) {
     PS1_FN(StgFn2, D_801336C0[record->f09])(record, (s32 *)D_800C4C48);
 }
 
