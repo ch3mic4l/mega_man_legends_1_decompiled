@@ -117,7 +117,7 @@ void func_80101178(StgRec *arg0);
 void func_8005D7C0(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
-void func_80101394(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
@@ -1322,9 +1322,9 @@ void func_80051BAC(u8 *rec);
 /* Projectile step: adds f44/f46/f48 shifted left 8 to f1C/f20/f24, stores the high halfwords of those into pos and the halfwords at
  * +0xAC/+0xAE/+0xB0, adds f4C/f4E/f50 to f44/f46/f48 and caps f46 at 0x3200. Counts
  * f0B down; at 0 it calls func_801118B4 and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC.
- * Functest st0a_func_80111680. */
+ * Functest st0a_St0a_step_homing_object_fall. */
 /* FAKEMATCH(ps1-split, parked-const, edited body): the high halves of f1C/f20/f24 through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the f46 cap parked in a local with no loop (D4, refused 2026-11-04) */
-void func_80111680(StgRec *rec) {
+void St0a_step_homing_object_fall(StgRec *rec) {
     /* device: const local without a loop (D4), refused 2026-11-04 */
     s32 cap = 0x3200; /* the most f46 (the Y velocity) may reach; not const: const breaks the match */
     s32 tx;

@@ -18,7 +18,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st15:func_801003A0` | 256 | not reached | 17 lines (defined mask trial) (triage4) | not reached in the time box; triage4: The historical zero retains a whole-field read over f38. The typed f38 layout remains open. |
 | `st0d:func_8010BB48` | 264 | FAKEMATCH(ps1-split) | MATCH; functest PASS 339 checks | PS1_GET_HALF_PAIR_WORD, PS1_RESIDUE; ps1-split, carry-temp |
 | `st0b:func_8011602C` | 264 | FAKEMATCH(ps1-split) | MATCH; functest PASS 602 checks | PS1_GET_HALF_PAIR_WORD, PS1_RESIDUE; ps1-split, carry-temp |
-| `st0a:func_80111680` | 264 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,755 checks | PS1_GET_WORD_HI_U16 (added), STG_SET_BYTE_PAIR_HALF; ps1-split, parked-const |
+| `st0a:St0a_step_homing_object_fall` | 264 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,755 checks | PS1_GET_WORD_HI_U16 (added), STG_SET_BYTE_PAIR_HALF; ps1-split, parked-const |
 | `st14:func_8010A02C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
 | `st1d:func_8010965C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
 | `st13:func_80103C20` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 33,600 checks (a `u32 *` to fEC first: 3 differing lines) | PS1_GET_WORD_HI_S16, STG_SET_HALF_PAIR_WORD, StgSubCC f20 (stored-lane [sym]; since m7-ps1split1fix r1: PS1_OR_WORD_VIA on the declared fEC, StgSubCC f20 back to pad, review finding 1); ps1-split, D7 |

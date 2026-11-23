@@ -116,7 +116,7 @@ void func_80101178(StgRec *arg0);
 void func_8005D7C0(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
-void func_80101394(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);

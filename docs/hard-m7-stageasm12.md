@@ -18,7 +18,7 @@ bytes against the expected symbol size. No function matched; the 3 h budget ende
 | `func_8010A350` (st0a) | MATCHING (m7-stagerule1 F378, the famport3 typed `StgSub2E8` body), functest `st0a_Stg_timed_retreat_step` kept | 212 B, 0 lines | was: shorter body, reload schedule |
 | `func_80112638` (st0a) | FUNCTIONAL, functest `st0a_func_80112638` | 220 B against 244 B, 38 lines off | shorter body, different branch layout |
 | `func_8010B444` (st0a) | FUNCTIONAL, functest `st0a_func_8010B444` | 260 B = 260 B, 7 lines off | store order of the record reset |
-| `func_80111680` (st0a) | FUNCTIONAL, functest `st0a_func_80111680` | 264 B = 264 B, 24 lines off | the plain cap `> 0x3200` compiles to `slti 0x3201` and reschedules the loads and stores; the MATCH needs the limit parked in a local (D4); **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
+| `func_80111680` (st0a) | FUNCTIONAL, functest `st0a_St0a_step_homing_object_fall` | 264 B = 264 B, 24 lines off | the plain cap `> 0x3200` compiles to `slti 0x3201` and reschedules the loads and stores; the MATCH needs the limit parked in a local (D4); **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 
 `func_80111680` was MATCHING at 359cd9866 with that local; devicelint rejects it, so the device-free form is FUNCTIONAL. Cap variants tried
 (`>= 0x3201`, ternary, `(s32)f46 - 0x3200 > 0`): 24, 24, 48, 24 lines off.

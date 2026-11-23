@@ -656,7 +656,7 @@ extern u8 D_801158BC[];
  * addresses of D_801155B4 and D_801158BC and advances f05. Case 1 with f08 not 0xFF calls the function at word 1 of the table at fA4 with the record,
  * and when func_8001DE84() is non-zero and state mask 0x80 is clear sets state mask 1, clears f05 and adds 1 to f04; with f08 0xFF it clears f05 and
  * adds 1 to f04 at once; it then calls func_8001EC0C. Every call ends with func_8001F070. */
-void func_80101394(StgRec *r) {
+void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8001EC0C();
