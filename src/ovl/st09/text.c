@@ -680,10 +680,10 @@ void Stg_obj_links_step_spin(StgRec *r) {
     if (g->flags & 2) {
         func_801031E8(r);
     }
-    r->f364 = (s16)(((u16)r->f364 - 0x80 - *(u8 *)&r->f32A) & 0xFFF);
+    r->f364 = ((u16)r->f364 - 0x80 - *(u8 *)&r->f32A) & 0xFFF;
     PS1_FN(StgFn, D_8011DDE8[r->f09])(r);
     if (g->flags & 1) {
-        switch (r->f09) {
+        switch (r->f09) { /* f09 read again after the handler call, which may change it (one cached local: 18 differing lines, formlint) */
         case 6:
             r->f09 = 8;
             break;
@@ -707,7 +707,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             g->f50 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, g->f50)->f2 = 0x80;
+                PS1_P(StgFx, g->f50)->f2 = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 448 -> 440 B (formlint) */
                 PS1_P(StgFx, g->f50)->f3 = 0x41;
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }
