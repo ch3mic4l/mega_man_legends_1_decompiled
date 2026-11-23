@@ -449,7 +449,7 @@ void func_8010A558(StgRec *rec, s32 row, s32 slot) {
  * 7), step = 0, and fA, fC, fE = the source position's x - ((r >> 4) & 0x1F), y, z - ((r >> 6) &
  * 0x1F); then returns. Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE += 0x10 +
  * ((r >> 2) & 7); phase = 0 when life reaches 0. */
-void func_8010A604(StgRec *unused, s32 spark_addr) {
+void Stg_spark_step_rise_drift_z(StgRec *unused, s32 spark_addr) {
     s32 r;
     s32 t;
 
@@ -505,7 +505,7 @@ void Stg_spark_step_rise_drift_neg_x_z(StgRec *unused_owner, s32 spark_address) 
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of st17's Stg_spark_step_rise_drift_z and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
  * The same function as st17's Stg_spark_step_rise_drift_x_z (identical asm: tools/families.py). */

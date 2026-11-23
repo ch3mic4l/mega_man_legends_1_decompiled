@@ -426,7 +426,7 @@ void func_80108BDC(void *table_state, s32 group_index, s32 slot_index) {
 /* Spark step (the rand() version that also drifts fE): phase 0 starts the spark: life = 0x40 - (r & 7), f8 = 0x40 - a 3-bit part of r, step = 0, and
  * (fA, fC, fE) = the source position (x, y, z), x and z minus 5-bit parts of r. Later calls: step += 2, life--, f8 += 2, fC falls by 8 + (r & 7), fE
  * grows by 0x10 + 3 bits of r; the phase goes back to 0 when life reaches 0. rec is not used. */
-void func_80108C88(StgRec *rec, StgSpark *p) {
+void Stg_spark_step_rise_drift_z(StgRec *rec, StgSpark *p) {
     s32 r;
     s32 t;
 
@@ -481,7 +481,7 @@ void Stg_spark_step_rise_drift_neg_x_z(StgRec *rec, StgSpark *spark) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of st17's Stg_spark_step_rise_drift_z and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
  * The same function as st17's Stg_spark_step_rise_drift_x_z (identical asm: tools/families.py). */
@@ -513,7 +513,7 @@ void Stg_spark_step_rise_drift_x_z(StgRec *rec, StgSpark *spark) {
     }
 }
 
-/* Spark step, the sibling of func_80108C88 without the fE drift: phase 0 starts it from the source position (x and z minus 5-bit parts of r, y as is),
+/* Spark step, the sibling of Stg_spark_step_rise_drift_z without the fE drift: phase 0 starts it from the source position (x and z minus 5-bit parts of r, y as is),
  * life = 0x40 - (r & 7), f8 = 0x40 - a 3-bit part of r; later calls do step += 2, life--, f8 += 2, fC -= 8 + (r & 7) and set the phase back to 0 when
  * life reaches 0. rec is not used. */
 void func_80108FE0(StgRec *rec, StgSpark *spark) {

@@ -124,3 +124,4 @@ Stg_spark_groups_step_by_health = 0x801087A0; // type:func
 Stg_spark_step_rise_drift_neg_x_z = 0x80108EC4; // type:func
 Stg_spark_step_rise_drift_x_z = 0x80108FEC; // type:func
 Stg_spark_step_slow_rise = 0x80109204; // type:func
+Stg_spark_step_rise_drift_z = 0x80108DBC; // type:func

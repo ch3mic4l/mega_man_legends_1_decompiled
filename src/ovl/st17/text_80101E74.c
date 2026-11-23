@@ -184,7 +184,7 @@ void func_801022BC(u8 *groups_bytes, s32 group_index, s32 entry_index) {
 
 /* Spark update (spark_bytes = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0x40 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x1F.
  * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE += 0x10 + 0..7; life 0 sets phase back to 0. */
-void func_80102368(u8 *unused_0, u8 *spark_bytes) {
+void Stg_spark_step_rise_drift_z(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
     s32 t;
 
@@ -238,7 +238,7 @@ void Stg_spark_step_rise_drift_neg_x_z(u8 *unused_0, u8 *spark_bytes) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of func_80102368 and St17_step_drifting_glow_spark; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of Stg_spark_step_rise_drift_z and St17_step_drifting_glow_spark; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0. */
 void Stg_spark_step_rise_drift_x_z(u8 *unused_0, u8 *spark_bytes) {
@@ -269,7 +269,7 @@ void Stg_spark_step_rise_drift_x_z(u8 *unused_0, u8 *spark_bytes) {
     }
 }
 
-/* Spark update (spark_bytes = spark entry, one rand() per call); the same phase 0 as func_80102368 (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
+/* Spark update (spark_bytes = spark entry, one rand() per call); the same phase 0 as Stg_spark_step_rise_drift_z (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
  * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE unchanged; life 0 sets phase back to 0. */
 void func_801026C0(u8 *unused_0, u8 *spark_bytes) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
