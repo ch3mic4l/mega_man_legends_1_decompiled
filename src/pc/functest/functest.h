@@ -306,7 +306,7 @@ void functest_st1d_St1d_step_countdown_point_fx(void);
 void functest_st1d_Stg_actor_fade_step_alt(void);
 void functest_st1d_Stg_actor_face_player_fade(void);
 void functest_st1d_Stg_actor_face_player_fade_alt(void);
-void functest_st1d_Stg_object_with_children_step(void);
+void functest_st1d_func_8010CF78(void);
 void functest_st1d_St1d_step_burst_then_fade(void);
 void functest_st1d_func_80102864(void);
 void functest_st1a_Stg_player_in_box(void);

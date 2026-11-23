@@ -3,7 +3,7 @@
 # the Continue file, roofs1 without its own 6 Continue presses, then this file); starts after roofs1's last press (pass 11976,
 # area 3 at (0, -1, -627), yaw 2048).
 # North up the steps to (0, -97, 141), facing yaw 2048, CIRCLE at the chest (0, -97, 256): flag 0x537 by pass 12042; its message
-# closed with CROSS; st1d Subcity_step_key_count's key-count message (one key) closes by itself by pass 12210, before the card's save (12240).
+# closed with CROSS; st1d func_80112D3C's key-count message (one key) closes by itself by pass 12210, before the card's save (12240).
 # Made live (a local walker, build/pc/segroute38/live4.py, not committed), each pass moment rewritten as its cd:N+K moment.
 # Provenance: the chest pickups are earned by inputs; the travel and start are forged (survey prerequisites). The chain
 # starts from seg_street1_card, a card forged by story_card.py (New Game saved at sub-city 1's street 1 arrival, chapter 9,

@@ -9,7 +9,7 @@
  *   5. v = byte 8 of E(R[2]) << 4: halfwords R[0x6E], R[0xB0], R[0xB2] = v; R[8] = 1;
  *   6. when R[3] == 0: halfword R[0x44] = 0x80, R[9] = R[0xA] = R[0xF] = 0, R[0xAC] = 1; otherwise R[8] = 3, R[0x44] = 0x2D0, R[0xAC] = 0; both: R[0x385] = 0x78, R[0x384] = 0;
  *   7. halfword R[0x15E] = 0x4210, halfword R[0x4E] = 0x60; func_800322A8(R, the unsigned byte R[0xAC], 0);
- *   8. the word R[0x350] = 0 (the delay slot of the next call, so before it); Stg_actor_variant_step_alt(R).
+ *   8. the word R[0x350] = 0 (the delay slot of the next call, so before it); func_8010D424(R).
  * Nothing else is written but the stack. The five callees are recorded by the generic hook (wraps.h FTG_3354C, FTG_F9C4, FTG_6478, FTG_22A8, FTG_ST1D_D424), each with a snapshot of the record at
  * the call. Expectations: `model()` is the asm above on a copy of the 2 MiB image, producing the final image and the five snapshots with their arguments; the C must match them all, over 400
  * seeded records with random bytes in every unspecified place, entry bytes that differ per slot (the slots of the old R[2], of 0x37 and of 0x67 are told apart) and every R[3] class. */

@@ -1382,7 +1382,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_object_with_c
  * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C.
  * The two point copies move all four halfwords of the SVECTOR (pad too) into the linked record's StgPos with memcpy (same 8-byte size;
  * the asm's lwl/lwr copy), not through a StgPos lvalue over the SVECTOR. */
-void Stg_object_with_children_step(u8 *rec_bytes) {
+void func_8010CF78(u8 *rec_bytes) {
     StgRec *owner = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0C);
     StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
                        * `sw v0,0x14(sp)`) and nothing reads them back, so the original kept the two links in a memory array (0x20 frame) */
@@ -1461,7 +1461,7 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
 
 /* Entry 0 of the mode table D_80114E44: the same set-up as st1d's Stg_actor_variant_init (bank 0x37, draw words 0x180, f78 =
  * D_80114E38, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
- * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step Stg_actor_variant_step_alt once. */
+ * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step func_8010D424 once. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_Stg_actor_variant_init_alt (an asm model, recorded callee calls). */
 void Stg_actor_variant_init_alt(u8 *actor_bytes) {
@@ -1517,7 +1517,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     rec->f4E = 0x60;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     *(u32 *)(tail + 8) = 0; /* PS1-layout: the word at +0x350 */
-    Stg_actor_variant_step_alt((u8 *)rec);
+    func_8010D424((u8 *)rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_actor_variant_init_alt);
@@ -1536,7 +1536,7 @@ void func_8010F890(StgRec *arg0);
  * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, func_8010F890 unless f09
  * is 5, 6 or 7, func_800341BC spawns at f180[0] (two more through ApplyMatrix when mask 0x02 of
  * fCA is set), and func_8002C8CC when f03 != 2 and mask 0x02 of f00 is set. */
-void Stg_actor_variant_step_alt(u8 *h) {
+void func_8010D424(u8 *h) {
     StgRec *rec = (StgRec *)h;
     SVECTOR sv;
     VECTOR out;
@@ -2075,14 +2075,14 @@ void func_8010E4E4(StgRec *rec) {
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
  * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
- * record in the halfword at +0xC8 and calls Stg_actor_update_fade_alt; otherwise calls Stg_chase_player_timed. */
+ * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls Stg_chase_player_timed. */
 /* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
  * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
  * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
- * record in the halfword at +0xC8 and calls Stg_actor_update_fade_alt; otherwise calls Stg_chase_player_timed. */
-void Stg_actor_approach_chase_alt(StgRec *rec) {
+ * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls Stg_chase_player_timed. */
+void func_8010E5AC(StgRec *rec) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
@@ -2107,7 +2107,7 @@ void Stg_actor_approach_chase_alt(StgRec *rec) {
         rec->fCA |= 2;
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         *(s16 *)((u8 *)rec + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC]; /* PS1-layout */
-        Stg_actor_update_fade_alt(rec);
+        func_8010E838(rec);
         return;
     }
     Stg_chase_player_timed(rec);
@@ -2168,7 +2168,7 @@ void func_8010E804(StgRec *rec) {
  * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
  * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
  * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
-void Stg_actor_update_fade_alt(StgRec *obj) {
+void func_8010E838(StgRec *obj) {
     u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: three colour channel bytes */
     u8 *tail = (u8 *)obj + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)obj + 0xC4; /* PS1-layout */

@@ -118,7 +118,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
 - st09 func_801161E0: isolated MATCH, 268 B, but only the +0xEC flags field is reached through +0xCC.
 - st09 func_8011661C: isolated MATCH, 168 B, but two reads of +0xD6 count as one distinct field.
   Prior: hard-m7-stagefam2, hard-m7-stagerule1, hard-m7-retry2a; prior solsw4/16/20.
-- st1d Stg_object_with_children_step: isolated 9 / 247, 260/268 B. The original has two write-only pointer spills at
+- st1d func_8010CF78: isolated 9 / 247, 260/268 B. The original has two write-only pointer spills at
   sp+0x10/+0x14, not merely a missing unused frame gap. No invented pointer array or union of sibling
   frames was tried. Prior: hard-m7-sweep91, hard-m7-stagesingle4, hard-m7-singlerule1, prior solsw16.
 - st1d func_8010B77C: isolated 44 / 3026, 288/340 B. The early one-field +0x308 pointer and duplicated
