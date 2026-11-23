@@ -438,7 +438,7 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
-void St05_update_support_choice_actor(StgRec *arg0);
+void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
@@ -1826,38 +1826,39 @@ void Stg_step_spinning_attack(StgRec *actor) {
     }
 }
 
-/* Entry 0xA of D_80131998, the reaction once the damage summed by Stg_actor_apply_hit_damage reaches the type's limit (it sets
- * f09 = 0xA). Starts animation 0x20 and a 0x1C-frame counter at +0x444 and clears flag 4 of f440 (no new sum meanwhile); each
- * frame it sets flags 1 and 4 when the counter runs out, moves by f44 * 8 (func_8002FEA4), snaps pos.y to func_80048E6C's
- * ground, and goes back to the saved position (+0x2C, words +0x34..+0x40) when that ground is more than 0x20 from the saved y. */
-void St05_step_damage_limit_reaction(StgRec *actor) {
+/* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (Stg_actor_apply_hit_damage sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
+ * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag Stg_actor_apply_hit_damage needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
+ * makes func_8011AFA0 call Stg_route_choose_move_state and pick the next state, St05_step_actor_response_transition), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
+ * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
+ * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
+void func_8011C5D8(StgRec *obj) {
     s32 y;
     s32 saved_y;
     s32 dy;
     s32 ground;
-    u16 *blk = (u16 *)((u8 *)actor + 0x440); /* PS1-layout: the block at +0x440, flags +0, counter +4 */
+    u16 *blk = (u16 *)((u8 *)obj + 0x440); /* PS1-layout: the block at +0x440, flags +0, counter +4 */
 
-    switch (actor->state) {
+    switch (obj->state) {
     case 0:
-        actor->state = 1;
-        actor->fAC = 0x20;
-        actor->f44 = 0;
-        *(u16 *)((u8 *)actor + 0x444) = 0x1C; /* PS1-layout */
-        *(u16 *)((u8 *)actor + 0x448) = 0; /* PS1-layout */
-        actor->f440 &= 0xFFFB;
+        obj->state = 1;
+        obj->fAC = 0x20;
+        obj->f44 = 0;
+        *(u16 *)((u8 *)obj + 0x444) = 0x1C; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x448) = 0; /* PS1-layout */
+        obj->f440 &= 0xFFFB;
         /* fall through */
     case 1:
         blk[2] -= 1;
         if ((s16)blk[2] <= 0) {
             blk[0] |= 5;
         }
-        func_8002FEA4((u8 *)actor, (s32)((u32)(s32)actor->f44 << 3), 0, 0);
-        func_8004B414((u8 *)actor);
-        ground = func_80048E6C((u8 *)actor);
-        actor->pos.y = ground;
-        actor->f20 = (u32)ground << 16;
-        y = actor->pos.y;
-        saved_y = *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+        func_8002FEA4((u8 *)obj, (s32)((u32)(s32)obj->f44 << 3), 0, 0);
+        func_8004B414((u8 *)obj);
+        ground = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground;
+        obj->f20 = (u32)ground << 16;
+        y = obj->pos.y;
+        saved_y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
         dy = y - saved_y;
         if (dy >= 0) {
             if (dy < 0x21) {
@@ -1867,11 +1868,11 @@ void St05_step_damage_limit_reaction(StgRec *actor) {
         }
         if (saved_y - y >= 0x21) {
 copy:
-            *(St05P8 *)&actor->pos = *(St05P8 *)((u8 *)actor + 0x2C); /* PS1-layout */
-            actor->f1C = *(s32 *)((u8 *)actor + 0x34); /* PS1-layout */
-            actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
-            actor->f24 = *(u32 *)((u8 *)actor + 0x3C); /* PS1-layout */
-            actor->f28 = *(u32 *)((u8 *)actor + 0x40); /* PS1-layout */
+            *(St05P8 *)&obj->pos = *(St05P8 *)((u8 *)obj + 0x2C); /* PS1-layout */
+            obj->f1C = *(s32 *)((u8 *)obj + 0x34); /* PS1-layout */
+            obj->f20 = *(u32 *)((u8 *)obj + 0x38); /* PS1-layout */
+            obj->f24 = *(u32 *)((u8 *)obj + 0x3C); /* PS1-layout */
+            obj->f28 = *(u32 *)((u8 *)obj + 0x40); /* PS1-layout */
         }
         break;
     }
@@ -3439,8 +3440,8 @@ extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 extern u8 D_80131BBC[];
 void func_801200DC(u8 *, s32);
-void St05_spawn_eight_effects(StgRec *);
-void St05_spawn_eight_effects_above(StgRec *);
+void func_80120268(StgRec *);
+void func_80120348(StgRec *);
 
 /* Initializes the actor and its scene cursor, plays the opening animations and emits their
  * effects. Advances to the next mode when the scene flags allow it. */
@@ -3465,11 +3466,11 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             sub[0x15] = 0; /* PS1-layout */
             func_801200DC(sub, 0);
             func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
-            St05_spawn_eight_effects(obj);
+            func_80120268(obj);
             obj->state = obj->state + 1;
         } else {
             if (!(obj->fA4 & 1)) {
-                St05_spawn_eight_effects(obj);
+                func_80120268(obj);
             }
             func_80032488(obj);
         }
@@ -3477,18 +3478,18 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
     case 1:
         if (obj->state == 0) {
             func_800322A8((u8 *)obj, 0x19, 0);
-            St05_spawn_eight_effects(obj);
+            func_80120268(obj);
             obj->state = obj->state + 1;
         } else { /* same body as case 0's else arm, kept apart: cc1 merges the tails */
             if (!(obj->fA4 & 1)) {
-                St05_spawn_eight_effects(obj);
+                func_80120268(obj);
             }
             func_80032488(obj);
         }
         break;
     case 2:
         if (sub[0x15] & 1) { /* PS1-layout */
-            St05_spawn_eight_effects(obj);
+            func_80120268(obj);
         }
         sub[0x15] = sub[0x15] + 1; /* PS1-layout */
         func_800322A8((u8 *)obj, 0x1A, 0);
@@ -3499,7 +3500,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             obj->state = obj->state + 1;
         } else {
             if (obj->fA4 == 9) {
-                St05_spawn_eight_effects_above(obj);
+                func_80120348(obj);
             }
             func_80032488(obj);
             if ((D_800C4C4D == 4) && (D_800C4C51 == 0)) {
@@ -3515,12 +3516,12 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-void St05_spawn_effect_at_fixed_y(StgRec *);
+void func_80120434(StgRec *);
 
 /* A handler of the table D_80131B9C with the block at +0x4E0 as the second argument. When f09 is 0 it clears the block's bytes +0x15 and
- * +0x14, calls func_801200DC(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
+ * +0x14, calls func_801200DC(sub, 0) and func_80120348(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
  * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
- * St05_spawn_effect_at_fixed_y(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * func_80120434(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8011F988(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
 
@@ -3530,7 +3531,7 @@ void func_8011F988(StgRec *obj, void *sub_record) {
         /* PS1-layout: record views use the explicit byte offsets below. */
         *((u8 *)sub_record + 0x14) = 0;
         func_801200DC(sub_record, 0);
-        St05_spawn_eight_effects_above(obj);
+        func_80120348(obj);
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
     } else {
@@ -3538,7 +3539,7 @@ void func_8011F988(StgRec *obj, void *sub_record) {
     }
     if ((scene[9] == 0) && ((*(s32 *)&scene[0x10] == 0xE) || (*(s32 *)&scene[0x10] == 0x18) || (*(s32 *)&scene[0x10] == 0x28))) {
         func_801200DC(sub_record, 1);
-        St05_spawn_effect_at_fixed_y(obj);
+        func_80120434(obj);
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
@@ -3801,10 +3802,10 @@ void func_80120120(StgRec *obj, StgTabRec *table_record) {
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
 
-/* Spawns eight effect records (func_80031618; kind 0xB, f03 1) around the caller: x and z offset by the signed bytes
- * D_80131C9C[i] and D_80131CA4[i], y jittered by rand() & 0x3F - 0x20, each with a random f09 (rand() & 0xF). Callers not
- * traced; St05_spawn_eight_effects_above is its twin. */
-void St05_spawn_eight_effects(StgRec *src) {
+/* Eight times, takes an effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 1, clears f0C and f0D,
+ * puts the halfwords +0x1C, +0x1E and +0x20 at the caller's pos.x + (s8)D_80131C9C[i], pos.y + (rand() & 0x3F) - 0x20 and
+ * pos.z + (s8)D_80131CA4[i], and sets f09 to rand() & 0xF. */
+void func_80120268(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
@@ -3818,10 +3819,10 @@ void St05_spawn_eight_effects(StgRec *src) {
             fx->f0C = 0;
             fx->f0D = 0;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 8 differing lines, size 224 -> 220 B. */
-            *(s16 *)&fx->f1C = *(u16 *)&src->pos.x + (s8)D_80131C9C[i]; /* PS1-layout */
-            ((s16 *)&fx->f1C)[1] = (*(u16 *)&src->pos.y + (rand() & 0x3F)) - 0x20; /* PS1-layout */
+            *(s16 *)&fx->f1C = *(u16 *)&obj->pos.x + (s8)D_80131C9C[i]; /* PS1-layout */
+            ((s16 *)&fx->f1C)[1] = (*(u16 *)&obj->pos.y + (rand() & 0x3F)) - 0x20; /* PS1-layout */
             /* NEEDED (formlint): cast `(s8)` removed (expression): 6 differing lines, size 224 -> 220 B. */
-            *(s16 *)&fx->f20 = *(u16 *)&src->pos.z + (s8)D_80131CA4[i]; /* PS1-layout */
+            *(s16 *)&fx->f20 = *(u16 *)&obj->pos.z + (s8)D_80131CA4[i]; /* PS1-layout */
             fx->f09 = rand() & 0xF;
         }
         i += 1;
@@ -3832,10 +3833,9 @@ extern u8 D_80131CAC[];
 extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
 
-/* St05_spawn_eight_effects with fixed offsets: eight effect records (kind 0xB, f03 1) at the caller's position plus the signed
- * bytes D_80131CAC[i], D_80131CB4[i] - 0x78 (negative Y is up, so above it) and D_80131CBC[i], each with a random f09
- * (rand() & 0xF). Called by func_8011F988 on its first frame. */
-void St05_spawn_eight_effects_above(StgRec *src) {
+/* Like func_80120268: eight effect records, each placed at the caller's pos.x + (s8)D_80131CAC[i], pos.y + (s8)D_80131CB4[i] - 0x78 and
+ * pos.z + (s8)D_80131CBC[i], with f09 set to rand() & 0xF. */
+void func_80120348(StgRec *obj) {
     s32 i;
     StgRec *fx;
 
@@ -3849,20 +3849,20 @@ void St05_spawn_eight_effects_above(StgRec *src) {
             fx->f0C = 0;
             fx->f0D = 0;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 10 differing lines, size 236 -> 232 B. */
-            *(s16 *)&fx->f1C = *(u16 *)&src->pos.x + (s8)D_80131CAC[i]; /* PS1-layout */
+            *(s16 *)&fx->f1C = *(u16 *)&obj->pos.x + (s8)D_80131CAC[i]; /* PS1-layout */
             /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 236 -> 232 B. */
-            ((s16 *)&fx->f1C)[1] = (*(u16 *)&src->pos.y + (s8)D_80131CB4[i]) - 0x78; /* PS1-layout */
+            ((s16 *)&fx->f1C)[1] = (*(u16 *)&obj->pos.y + (s8)D_80131CB4[i]) - 0x78; /* PS1-layout */
             /* NEEDED (formlint): cast `(s8)` removed (expression): 6 differing lines, size 236 -> 232 B. */
-            *(s16 *)&fx->f20 = *(u16 *)&src->pos.z + (s8)D_80131CBC[i]; /* PS1-layout */
+            *(s16 *)&fx->f20 = *(u16 *)&obj->pos.z + (s8)D_80131CBC[i]; /* PS1-layout */
             fx->f09 = rand() & 0xF;
         }
         i += 1;
     } while (i < 8);
 }
 
-/* Spawns one effect record (func_80031618; kind 0xB, f03 0, f09 0) at the caller's x - 8 and z - 0xF (each + rand() & 1)
- * and the fixed y -0x84. Called by func_8011F988 while the scene word D_800C4C48 +0x10 is 0xE, 0x18 or 0x28. */
-void St05_spawn_effect_at_fixed_y(StgRec *src) {
+/* Takes one effect record from func_80031618 and, when there is one, sets f00 to 1, f02 to 0xB, f03 to 0, clears f0C and f0D, puts the
+ * halfwords +0x1C, +0x1E and +0x20 at pos.x + (rand() & 1) - 8, -0x84 and pos.z + (rand() & 1) - 0xF, and clears f09. */
+void func_80120434(StgRec *obj) {
     StgRec *fx;
     s32 dx;
     s32 dz;
@@ -3875,10 +3875,10 @@ void St05_spawn_effect_at_fixed_y(StgRec *src) {
         fx->f0C = 0;
         fx->f0D = 0;
         dx = (rand() & 1) - 8;
-        *(s16 *)&fx->f1C = *(u16 *)&src->pos.x + dx; /* PS1-layout */
+        *(s16 *)&fx->f1C = *(u16 *)&obj->pos.x + dx; /* PS1-layout */
         ((s16 *)&fx->f1C)[1] = -0x84; /* PS1-layout */
         dz = (rand() & 1) - 0xF;
-        *(s16 *)&fx->f20 = *(u16 *)&src->pos.z + dz; /* PS1-layout */
+        *(s16 *)&fx->f20 = *(u16 *)&obj->pos.z + dz; /* PS1-layout */
         fx->f09 = 0; /* store order (this byte after the +0x20 halfword) kept for the match */
     }
 }

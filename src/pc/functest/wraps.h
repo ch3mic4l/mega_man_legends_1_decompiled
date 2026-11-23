@@ -259,7 +259,7 @@ enum {
     FTG_SUP_A7DC, FTG_2A160,
     /* Start_down_menu_step.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
-    /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step St05_update_support_choice_actor, C in its own overlay (FTG_D) */
+    /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
     /* st09_func_8010E248.c (a stage object's setup step): its two callees func_8010E33C and func_8010E360, C in its own overlay (FTG_D) */
     FTG_ST09_E33C, FTG_ST09_E360,

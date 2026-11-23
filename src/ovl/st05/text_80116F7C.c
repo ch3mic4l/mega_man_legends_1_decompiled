@@ -431,7 +431,7 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
-void St05_update_support_choice_actor(StgRec *arg0);
+void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];

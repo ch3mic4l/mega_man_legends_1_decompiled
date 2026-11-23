@@ -19,7 +19,7 @@ void func_801157E4(StgRec *obj);
 s32 St05_select_actor_exit_direction(StgRec *obj);
 s16 St05_select_adjacent_route_exit(StgRec *obj);
 void Stg_init_support_choice_actor(StgRec *obj);
-void St05_update_support_choice_actor(StgRec *obj);
+void func_80116B70(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
 s32 func_80116254(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 and a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by func_801144D4): it returns 1 and the caller ignores it. */
