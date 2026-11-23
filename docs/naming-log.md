@@ -10078,3 +10078,18 @@ addresses claims those functions, not the whole file).
   its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-stgapply8fix r1
+
+Fix round of m7-stgapply8 r1 (review m7-stgapply8-r1, CHANGES REQUESTED; ruling 23, live claims only).
+- st03 `func_80105178` / st05 `func_80107E08`: `Stg_near_obj_actor_frame_update` reverted (cc41cc18bf). The family already had the
+  m7-stgpair3 r1 proposal `Stg_roamer_frame`, which stays (the frame step runs the roaming actor's mode table st03 `D_80116864`; the
+  near-object entry is one conditional branch). The `docs/naming.md` register row says so.
+- st05 `0x80122A9C` / st0e `0x801059A8`: `Stg_half_scale_actor_init` -> `Stg_eighth_scale_actor_init` (260740a47f): ScaleMatrix by
+  0x200 per axis in 4.12 is 1/8. The frame-step proposal is now `Stg_eighth_scale_actor_frame_update`.
+- st0e `0x8010B21C` / st13 `0x80106E8C` / st14 `0x8010335C`: `Stg_setup_record_at_fixed_spawn` -> `Stg_init_and_set_tile_node`
+  (4393448f9b): the fixed coordinates only select the IDX slot (`Map_tile_in_stage_rect(2, pos)`) in which `func_8003AC9C` installs
+  the HED node of key 0x61302 / 0x61402; the record's position is not set from them. Local `spawn_pos` -> `tile_pos`.
+- Register: `docs/naming.md` rows for the nine applied census names (every copy), the two proposals above, four stale stgpair9
+  `(proposed)` rows reconciled, the obsolete "rename waits" text dropped from `Stg_fx_spark_init` (edd1aeee4f). The duplicate applied
+  `Stg_entry_setup_with_ten_spawns` row removed from this log; its proposal row keeps the devicelint reason (5a4b248b11).
