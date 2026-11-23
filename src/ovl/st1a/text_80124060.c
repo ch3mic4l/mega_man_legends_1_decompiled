@@ -1284,7 +1284,7 @@ void func_80126514(StgRec *h) {
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: func_8003AC9C(Map_cell_tile(D_8013361C),
  * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
- * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
+ * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5A(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5AU) != 0) {
@@ -1297,12 +1297,12 @@ void Stg_init_tile_pair_flag_5A(StgFx *h) {
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
-    func_8012748C((StgRec *)h);
+    MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: func_8003AC9C(Map_cell_tile(D_80133624),
  * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
- * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
+ * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5B(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5BU) != 0) {
@@ -1315,12 +1315,12 @@ void Stg_init_tile_pair_flag_5B(StgFx *h) {
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
-    func_8012748C((StgRec *)h);
+    MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: func_8003AC9C(Map_cell_tile(D_8013362C),
  * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
- * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
+ * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5C(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5CU) != 0) {
@@ -1333,22 +1333,22 @@ void Stg_init_tile_pair_flag_5C(StgFx *h) {
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
-    func_8012748C((StgRec *)h);
+    MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
-/* The word at +0x44 = 0; func_8012742C(rec); f0C = 0, f0D = 0, f0F = 1; func_8012748C(rec). */
+/* The word at +0x44 = 0; func_8012742C(rec); f0C = 0, f0D = 0, f0F = 1; MainGate_spawn_companion_kind_36(rec). */
 void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
     *(u32 *)((u8 *)h + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
     func_8012742C(((StgRec *)h));
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
-    func_8012748C(((StgRec *)h));
+    MainGate_spawn_companion_kind_36(((StgRec *)h));
 }
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: func_8003AC9C(Map_cell_tile(D_8013363C),
  * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
- * func_8012742C(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
+ * func_8012742C(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_56(StgFx *fx) {
     STG_SET_HALF_PAIR(((StgRec *)fx)->f44, ((StgRec *)fx)->f46, 0, 0);
     if (Sce_flag_test(0x56U) != 0) {
@@ -1363,7 +1363,7 @@ void Stg_init_tile_pair_flag_56(StgFx *fx) {
     ((StgRec *)fx)->f0C = 0;
     ((StgRec *)fx)->f0D = 0;
     ((StgRec *)fx)->f0F = 1;
-    func_8012748C((StgRec *)fx);
+    MainGate_spawn_companion_kind_36((StgRec *)fx);
 }
 
 /* When f03 of the record whose address is the word at +0x44 is 4: f02 = 0x2F. Then, always:
@@ -1747,7 +1747,7 @@ void func_8012742C(StgRec *record) {
 u8 *Pool_take_classE0_object(void);
 /* A companion object of kind 0x36 (state 5) whose position is the record's f38 with x moved by 0x300 (0x200 when the record's byte +3 is 4)
  * and y and z copied; the two point at each other through the word at +0x44 (PS1-layout). */
-void func_8012748C(StgRec *record) {
+void MainGate_spawn_companion_kind_36(StgRec *record) {
     StgRec *obj = (StgRec *)Pool_take_classE0_object();
 
     if (obj != NULL) {
@@ -1767,7 +1767,7 @@ void func_8012748C(StgRec *record) {
     }
 }
 
-/* The front/behind shading of the companion object (kind 0x36) set up by func_8012748C: the same projection test as Stg_obj_squash_run (three points through the GTE: the player's
+/* The front/behind shading of the companion object (kind 0x36) set up by MainGate_spawn_companion_kind_36: the same projection test as Stg_obj_squash_run (three points through the GTE: the player's
  * D_800B51C4, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
  * not 0 and moved by the position); the colour word +0x40 is 0x2404040 when the test says "behind", else 0x808080. */
 void MainGate_shade_tile_companion(StgRec *record) {
