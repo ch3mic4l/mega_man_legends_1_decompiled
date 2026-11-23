@@ -33,6 +33,8 @@ void st09__func_80103A68(StgRec *rec);
 #define REC_LEN 0x400u
 #define NFLAW 14
 #define MAXCALL 2
+#define LOW24 ((1u << 24) - 1u) /* the 24-bit mask of the word +0x33C */
+#define TOP_BIT (1u << 31)
 
 typedef struct {
     u32 n;
@@ -99,7 +101,7 @@ static void model(u8 *r, const Case *c, int flaw, Log *l) {
         } else if (rd32(r + 0x80) <= (flaw == 10 ? 0x320000u : 0x31FFFFu)) { /* PS1-layout */
             t = 1;
         } else {
-            t = (s32)(rd32(r + 0x33C) & (flaw == 11 ? 0xFFFFu : 0xFFFFFFu)); /* PS1-layout */
+            t = (s32)(rd32(r + 0x33C) & (flaw == 11 ? 0xFFFFu : LOW24)); /* PS1-layout */
         }
         if (flaw == 12 ? t == 0 : t != 0) {
             r[9] = flaw == 13 ? 1 : 3; /* PS1-layout */
@@ -132,7 +134,7 @@ static u32 rnd(u32 *s) {
 }
 
 static void make_case(Case *c, u32 *s) {
-    static const u32 f80s[] = {0, 1, 0x31FFFE, 0x31FFFF, 0x320000, 0x320001, 0x7FFFFFFF, 0x80000000u, 0xFFFFFFFFu};
+    static const u32 f80s[] = {0, 1, 0x31FFFE, 0x31FFFF, 0x320000, 0x320001, 0x7FFFFFFF, TOP_BIT, 0xFFFFFFFFu};
     static const u16 cnts[] = {0, 1, 2, 0x8000, 0x7FFF, 0xFFFF};
     u32 i, v;
 
