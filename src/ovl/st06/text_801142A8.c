@@ -938,7 +938,7 @@ void func_80115F34(ObjHdr *hdr) {
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
  * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
  * 0x02000200, the word at +0x15C = 0x42100200, f09 = 1, f0D += 1, state += 1. */
-void func_80115FA8(StgRec *r) {
+void St06_init_table_cue_actor(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
     r->pos.z = -0x32;
@@ -1112,7 +1112,7 @@ void St06_start_anim_8_once(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 9, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0xF), state += 1. Then when D_800C4C58 is 0x4B, f0D += 1; when it is 0x5C, func_80116A8C(r, tab, 0x11). */
-void func_80116570(StgRec *r) {
+void St06_step_anim_9_table_cues(StgRec *r) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)r->f4E0;

@@ -337,7 +337,7 @@ void St06_step_timed_actor_motion(StgRec *actor) {
 }
 
 /* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
-void func_8010F7E8(StgRec *r) {
+void St06_run_follow_fall_land_state(StgRec *r) {
     if (r->f32C & 2) {
         func_80110AF0(r);
     }

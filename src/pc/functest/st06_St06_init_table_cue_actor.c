@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_80115FA8(StgRec *);
+void st06__St06_init_table_cue_actor(StgRec *);
 static u8 *active;
 static u8 expected[sizeof(StgRec)];
 static struct Event { int kind; s32 b, c; u8 before[sizeof(StgRec)], after[sizeof(StgRec)]; } events[3];
@@ -44,7 +44,7 @@ static void model(void) {
     put32(0x15C, 0x42100200); expected[9] = 1; put32(0x158, 0x02000200);
     expected[0xD]++; expected[0xA]++;
 }
-void functest_st06_func_80115FA8(void) {
+void functest_st06_St06_init_table_cue_actor(void) {
     u8 saved[sizeof expected];
     FtGenHook *old_hook = ft_gen_hook;
     unsigned s, m, i;
@@ -53,7 +53,7 @@ void functest_st06_func_80115FA8(void) {
         for (i = 0; i < sizeof expected; i++) expected[i] = (u8)(i * 37 + s * 11 + m);
         expected[0] = expected[8] = expected[0xA] = expected[0xD] = expected[0xE] = s;
         memcpy(active, expected, sizeof expected); count = cursor = 0; mode = m; seed = s;
-        model(); st06__func_80115FA8((StgRec *)active);
+        model(); st06__St06_init_table_cue_actor((StgRec *)active);
         FT_CHECK(cursor == count && memcmp(active, expected, sizeof expected) == 0);
     }
     ft_gen_hook = old_hook; memcpy(active, saved, sizeof saved);

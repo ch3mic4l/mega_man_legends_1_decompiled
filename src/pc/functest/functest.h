@@ -922,7 +922,7 @@ void functest_st0a_func_8010F1F0(void);
 void functest_st06_St06_start_anim_10_select_table_0(void);
 void functest_st06_St06_start_anim_1_select_table_0(void);
 void functest_st06_func_80115524(void);
-void functest_st06_func_80115FA8(void);
+void functest_st06_St06_init_table_cue_actor(void);
 void functest_st06_func_80116760(void);
 void functest_st06_func_8011594C(void);
 void functest_st06_Stg_leash_obj_init(void);

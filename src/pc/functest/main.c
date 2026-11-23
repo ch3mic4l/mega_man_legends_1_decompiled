@@ -909,7 +909,7 @@ static const struct {
     {"st06_St06_start_anim_10_select_table_0", functest_st06_St06_start_anim_10_select_table_0},
     {"st06_St06_start_anim_1_select_table_0", functest_st06_St06_start_anim_1_select_table_0},
     {"st06_func_80115524", functest_st06_func_80115524},
-    {"st06_func_80115FA8", functest_st06_func_80115FA8},
+    {"st06_St06_init_table_cue_actor", functest_st06_St06_init_table_cue_actor},
     {"st06_func_80116760", functest_st06_func_80116760},
     {"st06_func_8011594C", functest_st06_func_8011594C},
     {"st06_Stg_leash_obj_init", functest_st06_Stg_leash_obj_init},
