@@ -77,7 +77,7 @@ extern u8 D_80117198[];
 void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
-extern u8 D_801171C0;
+extern u8 D_801171C0[];
 void func_80100CD0(StgRec *arg0);
 void func_8001E20C(s32);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
@@ -666,7 +666,7 @@ void func_801086F0(StgRec *r) {
     s32 turn;
 
     turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f64);
-    r->f56 = (s16) (((u16)r->f56 + turn) & 0xFFF);
+    r->f56 = ((u16)r->f56 + turn) & 0xFFF;
     if (((u32)turn << 0x10) == 0) {
         r->f08 = 1;
     }

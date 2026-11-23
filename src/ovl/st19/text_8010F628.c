@@ -74,7 +74,7 @@ extern u8 D_80117198[];
 void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
-extern u8 D_801171C0;
+extern u8 D_801171C0[];
 void func_80100CD0(StgRec *arg0);
 void func_8001E20C(s32);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
@@ -222,7 +222,7 @@ void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
 void func_80108038(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
-void func_80108D18();
+void func_80108D18(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
 void func_801086F0(StgRec *arg0);
 extern u32 D_8011804C[];
@@ -527,7 +527,7 @@ extern u8 D_8011835C[];
  * D_800C4C50. */
 void func_8010FBF4(StgRec *r) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-        r->f0E = (u8) (r->f0E + 1);
+        r->f0E = r->f0E + 1;
     }
     if (D_8011835C[r->f0C * 2] <= D_800C4C50) {
         r->f08 = 2;
