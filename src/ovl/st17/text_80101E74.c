@@ -271,7 +271,7 @@ void Stg_spark_step_rise_drift_x_z(u8 *unused_0, u8 *spark_bytes) {
 
 /* Spark update (spark_bytes = spark entry, one rand() per call); the same phase 0 as Stg_spark_step_rise_drift_z (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
  * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE unchanged; life 0 sets phase back to 0. */
-void func_801026C0(u8 *unused_0, u8 *spark_bytes) {
+void Stg_spark_step_rise(u8 *unused_0, u8 *spark_bytes) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;

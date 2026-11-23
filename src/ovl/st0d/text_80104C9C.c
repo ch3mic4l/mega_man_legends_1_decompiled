@@ -2531,7 +2531,7 @@ void Stg_spark_step_rise_drift_x_z(StgRec *h0, StgPos *h1) {
 
 /* Like Stg_spark_step_rise_drift_z for phase 0 (r << 16 shifted for the offsets). In the other path step +=
  * 2, life--, f8 += 2 and fC = fC - 8 - (r & 7) (fE is not changed); when life == 0, phase = 0. */
-void func_80109114(StgRec *rec, StgPos *spark) {
+void Stg_spark_step_rise(StgRec *rec, StgPos *spark) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;

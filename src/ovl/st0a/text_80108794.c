@@ -516,7 +516,7 @@ void Stg_spark_step_rise_drift_x_z(StgRec *rec, StgSpark *spark) {
 /* Spark step, the sibling of Stg_spark_step_rise_drift_z without the fE drift: phase 0 starts it from the source position (x and z minus 5-bit parts of r, y as is),
  * life = 0x40 - (r & 7), f8 = 0x40 - a 3-bit part of r; later calls do step += 2, life--, f8 += 2, fC -= 8 + (r & 7) and set the phase back to 0 when
  * life reaches 0. rec is not used. */
-void func_80108FE0(StgRec *rec, StgSpark *spark) {
+void Stg_spark_step_rise(StgRec *rec, StgSpark *spark) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;

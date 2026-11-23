@@ -541,7 +541,7 @@ void Stg_spark_step_rise_drift_x_z(StgRec *h0, s32 h1) {
  * 7), step = 0, and fA, fC, fE = the source position's x - ((r >> 4) & 0x1F), y, z - ((r >> 6) &
  * 0x1F); then returns. Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7); phase = 0 when
  * life reaches 0. */
-void func_8010A95C(StgRec *unused, s32 spark_addr) {
+void Stg_spark_step_rise(StgRec *unused, s32 spark_addr) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
