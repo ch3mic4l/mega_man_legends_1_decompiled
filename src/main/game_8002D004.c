@@ -1860,7 +1860,7 @@ s16 yaw;
  * Mask 0x10 marks a point behind the origin. For a point ahead, 0x02
  * marks the horizontal window used to admit the chase. The X halfword
  * of limits controls the X scaling before comparison with local Z. */
-s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
+s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     MATRIX m;
     SVECTOR d;
     VECTOR o;
@@ -1868,6 +1868,7 @@ s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     s32 r;
     s32 x;
     s32 sh;
+    s32 depth;
 
     ((s32 *)&m)[1] = 0;
     ((s32 *)&m)[2] = 0x1000;
@@ -1885,12 +1886,13 @@ s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     SetTransMatrix(&m);
     RotTrans(&d, &o, &flag);
     r = 0;
-    if (o.vz < 0) {
+    depth = o.vz;
+    if (depth < 0) {
         r = 0x10;
     } else {
         sh = 9 - c->vx;
         x = o.vx;
-        if (x >= 0 ? (x << sh) < o.vz : (-x << sh) < o.vz) {
+        if (x >= 0 ? (s32)((u32)x << sh) < depth : (s32)((u32)(-x) << sh) < depth) {
             r |= 2;
         }
     }
@@ -1986,7 +1988,7 @@ s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap,
  * Uses the capped horizontal separation and an 8.8 vertical delta in the angle
  * calculation. Zero speed returns 0. With zero horizontal separation the pitch
  * is a quarter turn, with its sign selected by the vertical comparison. */
-/* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling func_8003EEC0 in another file, game_8003BE40.c (refused 2026-11-07) */
+/* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling Actor_action_aim_target in another file, game_8003BE40.c (refused 2026-11-07) */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
     s32 frame_gap[2]; /* never used (the marker above names the device) */

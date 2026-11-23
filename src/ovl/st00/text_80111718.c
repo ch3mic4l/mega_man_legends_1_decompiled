@@ -149,12 +149,12 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -162,7 +162,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -276,25 +276,25 @@ void func_8010C644(StgRec *rec, s32 table_index);
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void func_8010C820(StgRec *a);
 void func_8010C930(StgRec *rec);
-void func_8010C9C8(StgRec *rec);
-void func_8010CA18(StgRec *rec);
+void St00_start_anim_0(StgRec *rec);
+void St00_start_anim_10(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
-void func_8010CA64(StgRec *rec);
-void func_8010CACC(StgRec *rec);
-void func_8010CAFC(StgRec *rec);
-void func_8010CB4C(StgRec *rec);
+void St00_cue_slot3_actor_on_frame(StgRec *rec);
+void St00_wait_anim_frame_3D(StgRec *rec);
+void St00_start_anim_11(StgRec *rec);
+void St00_wait_anim_frame_17_arm_timer_1E(StgRec *rec);
 void func_8010CB7C(StgRec *rec);
-void func_8010CBB0(StgRec *rec);
-void func_8010CBF4(StgRec *rec);
-void func_8010CC58(StgRec *rec);
-void func_8010CC88(StgRec *rec);
-void func_8010CD04(StgRec *rec);
-void func_8010CD60(StgRec *rec);
+void St00_step_move_z_until_frame_2C(StgRec *rec);
+void St00_start_anim_12_on_pose_3D(StgRec *rec);
+void St00_wait_anim_frame_20_arm_timer_1E(StgRec *rec);
+void St00_countdown_reset_slot3_actor(StgRec *rec);
+void St00_start_anim_14_after_frame_2D(StgRec *rec);
+void St00_step_move_z_until_frame_3B(StgRec *rec);
 void func_8010CDA0(StgRec *rec);
 extern u32 D_8011C440[];
 void func_8010CDA8(StgRec *obj);
-void func_8010CDE4(StgRec *rec);
-void func_8010CE2C(StgRec *rec);
+void St00_start_anim_15_before_move_z(StgRec *rec);
+void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void func_8010CE40(StgRec *rec);
@@ -307,44 +307,44 @@ void func_8010CF60(StgRec *rec);
 void func_8010CF0C(StgRec *);
 void func_8010CF60(StgRec *);
 void func_8010CFF8(StgRec *rec);
-void func_8010D038(StgRec *rec);
-void func_8010D09C(StgRec *rec);
-void func_8010D0E4(StgRec *rec);
-void func_8010D144(StgRec *rec);
+void St00_start_anim_19_and_set_other_mode(StgRec *rec);
+void St00_start_anim_30(StgRec *rec);
+void St00_wait_frame_26_start_anim_22(StgRec *rec);
+void St00_move_x_minus_timed(StgRec *rec);
 void func_8010D184(StgRec *rec);
 void func_8010D18C(StgRec *obj);
-void func_8010D1C8(StgRec *rec);
-void func_8010D210(StgRec *rec);
+void St00_start_anim_1A(StgRec *rec);
+void St00_move_z_minus_until_frame(StgRec *rec);
 void func_8010D254(StgRec *rec);
 void func_8010D25C(StgRec *obj);
-void func_8010D298(StgRec *rec);
-void func_8010D2EC(StgRec *rec);
-void func_8010D334(StgRec *rec);
-void func_8010D364(StgRec *rec);
+void St00_start_anim_1B_once(StgRec *rec);
+void St00_start_anim_1C(StgRec *rec);
+void St00_wait_anim_frame_9(StgRec *rec);
+void St00_step_move_x_until_pose_20(StgRec *rec);
 void func_8010D3A4(StgRec *rec);
 extern u32 D_8011C498[];
 void func_8010D3AC(StgRec *obj);
-void func_8010D3E8(StgRec *rec);
-void func_8010D430(StgRec *rec);
-void func_8010D460(StgRec *rec);
-void func_8010D4A0(StgRec *rec);
+void St00_start_anim_1D(StgRec *rec);
+void St00_wait_anim_frame_8(StgRec *rec);
+void St00_step_actor_z_minus_until_frame_0D(StgRec *rec);
+void St00_move_down_until_frame(StgRec *rec);
 void func_8010D4F4(StgRec *rec);
 extern u32 D_8011C4A8[];
 void func_8010D4FC(StgRec *obj);
-void func_8010D538(StgRec *rec);
-void func_8010D590(StgRec *rec);
+void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
+void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
 void func_8010D5A4(StgRec *rec);
-void func_8010D61C(StgRec *rec);
-void func_8010D664(StgRec *rec);
-void func_8010D6A8(StgRec *rec);
-void func_8010D6E8(StgRec *rec);
-void func_8010D718(StgRec *rec);
+void St00_start_anim_1F(StgRec *rec);
+void St00_step_move_z_until_pose_28(StgRec *rec);
+void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
+void St00_wait_pose_3F(StgRec *rec);
+void St00_start_anim_20(StgRec *rec);
 void func_8010D760(StgRec *rec);
 extern u32 D_8011C4C4[];
 void func_8010D768(StgRec *obj);
-void func_8010D7A4(StgRec *rec);
-void func_8010D824(ObjHdr *h);
+void St00_step_published_scene_actor_mode(StgRec *rec);
+void St00_step_scene_actor_and_publish_position(ObjHdr *h);
 void func_8010ED88(StgRec *rec);
 void Stg_start_animation_13(StgRec *rec);
 void func_8010F260(StgRec *rec);
@@ -1155,20 +1155,20 @@ void func_80112BDC(StgRec *rec) {
 }
 
 /* The word holding f44 and f46 = 0, state++. */
-void func_80112C70(StgRec *rec) {
+void St00_init_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 cleared as one word */
     *(s32 *)&rec->f44 = 0;
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x91A2B. */
-void func_80112C84(StgRec *rec) {
+void St00_step_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 as one word */
     *(s32 *)&rec->f44 += 0x91A2B;
 }
 
 /* Calls the handler D_8011CA08[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
-void func_80112C9C(StgRec *rec) {
+void St00_step_spin_matrix_about_y(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w;
     PS1_FN(StgFn, D_8011CA08[rec->state])(rec);
@@ -1213,7 +1213,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
      * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
-     * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (St00_set_matrix_at_slot0_actor_midpoint), and no
+     * handlers beside this one that build the same matrix write 0 there (St00_step_spin_matrix_about_y) or leave the old words (St00_set_matrix_at_slot0_actor_midpoint), and no
      * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
     PC_HOOK(matrix_trans_zero, &combined);
     PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&combined)[0]);
@@ -1322,18 +1322,18 @@ void func_80113054(StgRec *rec) {
 }
 
 /* The word holding f44 and f46 = f38.y << 16, state++. */
-void func_8011308C(StgRec *rec) {
+void St00_init_jitter_base_from_y(StgRec *rec) {
     *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: f44 = 0 and f46 = y as one word */
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x1999A. */
-void func_801130A8(StgRec *rec) {
+void St00_step_sink_jitter_base(StgRec *rec) {
     *(s32 *)&rec->f44 += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
 }
 
 /* Calls the handler D_8011CA20[state]; then f38.y = f46 + 2 when bit 0 of the halfword at SCRATCHPAD(2) is set, else f46 - 2. */
-void func_801130C0(StgRec *rec) {
+void St00_step_object_vertical_jitter(StgRec *rec) {
     s32 y;
 
     PS1_FN(StgFn, D_8011CA20[rec->state])(rec);
@@ -1352,7 +1352,7 @@ void func_80113130(StgRec *obj) {
 }
 
 /* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0. */
-void func_8011316C(StgRec *rec) {
+void St00_reset_identity_matrix(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
@@ -1366,7 +1366,7 @@ void func_8011316C(StgRec *rec) {
 }
 
 /* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f38.y = the halfword at +0x1BA of the record whose address is D_800C4C6C[0]; state++. */
-void func_80113194(StgRec *rec) {
+void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
@@ -1437,21 +1437,21 @@ void func_8011334C(StgRec *rec) {
 extern u32 D_8011CA3C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA3C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80113354(StgRec *rec) {
+void St00_dispatch_state(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_8011661C, st0a:Stg_step_woods_partner_turn_away, st0e:func_80106898 (in other stage overlays): the same 40 B frame, registers saved at sp+32, unused local area sp+16..31, sp+36..39 */
     u8 pad[16]; /* unused: the original reserves 16 bytes of frame */
     PS1_FN(StgFn, D_8011CA3C[rec->state])(rec);
 }
 
 /* f0C = 0x12, the word at 0x44 = f38.y << 16, state++. */
-void func_80113390(StgRec *rec) {
+void St00_init_descent_from_y(StgRec *rec) {
     rec->f0C = 0x12;
     *(s32 *)&rec->f44 = rec->f38.y << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
 /* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls func_80113E10(rec); once f38.y > 0: state++. */
-void func_801133B4(StgRec *rec) {
+void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44 + 0x14000; /* PS1-layout: the word at 0x44 */
     s32 r;
     *(s32 *)&rec->f44 = v;
@@ -1499,13 +1499,13 @@ void func_80113520(StgRec *rec) {
 }
 
 /* The word at 0x44 = f38.z << 16, state++. */
-void func_80113528(StgRec *rec) {
+void St00_init_z_motion_word(StgRec *rec) {
     *(s32 *)&rec->f44 = rec->f38.z << 16; /* PS1-layout: the word at 0x44 */
     rec->state++;
 }
 
 /* The word at 0x44 += -0x28000, f38.z = word >> 16. */
-void func_80113544(StgRec *rec) {
+void St00_step_decrease_z_motion_word(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
     v += -0x28000;
     *(s32 *)&rec->f44 = v;
@@ -1529,7 +1529,7 @@ void func_801135DC(StgRec *rec) {
 }
 
 /* f0C = 0x12, the word at 0x44 = 0, state++. */
-void func_801135E4(StgRec *rec) {
+void St00_init_fall_velocity(StgRec *rec) {
     rec->f0C = 0x12;
     *(s32 *)&rec->f44 = 0; /* PS1-layout: the word at 0x44 */
     rec->state++;
@@ -1540,7 +1540,7 @@ void St00_spawn_fx_at_random_side(StgRec *rec);
 
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
-void func_80113600(StgRec *rec) {
+void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
     v += 0x14E80;
     *(s32 *)&rec->f44 = v;
@@ -1594,7 +1594,7 @@ void func_80113768(StgRec *obj) {
 }
 
 /* When f0C != 0: the words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f40 = 0x808080, f0C = 0, f00 |= 6. */
-void func_801137A4(StgRec *rec) {
+void St00_reset_display_matrix(StgRec *rec) {
     if (rec->f0C != 0) {
         /* PS1-layout: the identity matrix words at 0x18..0x34 and the colour word at 0x40 of the record */
         s32 *w = (s32 *)rec;
@@ -1617,7 +1617,7 @@ void func_801137FC(StgRec *rec) {
 }
 
 /* f0E = 0, f0D = 0, state++. */
-void func_80113804(StgRec *rec) {
+void St00_step_reset_counters(StgRec *rec) {
     rec->f0E = 0;
     rec->f0D = 0;
     rec->state++;
@@ -1652,10 +1652,10 @@ void St00_step_model_texture_frames(StgRec *rec) {
     }
 }
 
-void func_80113D64(StgRec *rec);
+void St00_spawn_effect_beside_source(StgRec *rec);
 
 /* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
- * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs func_80113D64. */
+ * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
 void func_80113A6C(StgRec *rec) {
     rec->f0D++;
     if (rec->f0D == 7) {
@@ -1665,7 +1665,7 @@ void func_80113A6C(StgRec *rec) {
     }
     rec->f38.z -= 0x49;
     if ((rand() & 3) == 0) {
-        func_80113D64(rec);
+        St00_spawn_effect_beside_source(rec);
     }
 }
 
@@ -1676,7 +1676,7 @@ void func_80113B00(StgRec *rec) {
 }
 
 /* f0D++, and when it reaches 2: state++; f38.z += 0x20 on every call. */
-void func_80113B2C(StgRec *rec) {
+void St00_step_move_z_two_frames(StgRec *rec) {
     rec->f0D++;
     if (rec->f0D == 2) {
         rec->state++;
@@ -1761,7 +1761,7 @@ void St00_spawn_fx_at_random_side(StgRec *rec) {
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
-void func_80113D64(StgRec *rec) {
+void St00_spawn_effect_beside_source(StgRec *rec) {
     StgFx *e;
     s32 x;
     e = (StgFx *)func_80031618();
@@ -2680,7 +2680,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
  * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
  * with +0x2C). */
-void func_80115B64(StgRec *obj) {
+void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
     s32 *words;
     if (Sce_flag_test(0x607U) != 0) {
@@ -2694,7 +2694,7 @@ void func_80115B64(StgRec *obj) {
 
 void func_800398E0(s32 arg0);
 
-/* A step of an st00 actor with a countdown in the byte +0x0B (func_80115B64 sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
+/* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
  * byte +0x08, calls func_800398E0(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
  * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
 void func_80115BD8(StgRec *rec) {
@@ -2719,7 +2719,7 @@ void func_80115C4C(StgRec *rec) {
 }
 
 /* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
- * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (func_80115B64 stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
 void func_80115CA4(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words;
@@ -3144,7 +3144,7 @@ void Stg_step_ruin_model_pulse(StgRec *obj) {
  * 19 of the word f40 (the middle one with bit 25 set, 0x02000000), then decrements f0B and, when it reaches 0, sets the
  * state f08 to 9. Argument: obj, the stage object record. No return value. What f40 drives is not known (the fields look like
  * a colour fade), so the name stays func_. */
-void func_80116A08(StgRec *obj) {
+void St00_step_colour_fade_out(StgRec *obj) {
     u32 level = obj->f0B;
     u32 low_field = level << 3;
     u32 high_field = level << 0x13;
@@ -3501,7 +3501,7 @@ void func_80117558(ObjHdr *h) {
 void Stg_spawn_effect_rows(StgFx *a);
 
 /* Every fourth call (f09 counts them) runs Stg_spawn_effect_rows on the effect; from the fifth call on f08 and f0D are stepped too; f09 counts up. */
-void func_801175C4(StgFx *a) {
+void St00_spawn_effect_rows_twice_then_advance(StgFx *a) {
     if ((a->f09 & 3) == 0) {
         Stg_spawn_effect_rows(a);
     }
@@ -4102,7 +4102,7 @@ void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subty
 /* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
  * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper St00_step_drifting_effect_piece) are ang_x and ang_y.
  * Arguments: src position, two angles. No return value. */
-void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
+void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

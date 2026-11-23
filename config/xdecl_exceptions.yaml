@@ -38,7 +38,7 @@ exceptions:
       - src/main/game_8006259C.c
       - src/main/game.c
     reason: >-
-      a byte of the gp window: the -G32 units game_800485E4.c and game_8006259C.c (func_80062CF0: the scalar gives 13 differing lines, 868 vs 872 B) need the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
+      a byte of the gp window: the -G32 units game_800485E4.c and game_8006259C.c (Dbg_menu_step_special_weapon: the scalar gives 13 differing lines, 868 vs 872 B) need the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
       the -G0 blocks game_8002037C.c, game_8001FE38.c and game_80063058.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19, 2026-10-25 and 2026-10-28);
       the -G32 unit game.c declares it in the same unsized form for the memory viewer (m7-structural1)
   - globals: [D_800C0C2A]

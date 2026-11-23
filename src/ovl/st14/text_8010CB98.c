@@ -95,8 +95,8 @@ void func_8010A74C(StgRec *arg0);
 void func_8010A830(StgRec *arg0);
 void func_8010A84C(StgRec *arg0);
 void func_8010A874(StgRec *arg0);
-void func_8010ADEC(StgRec *arg0);
-void func_8010B450(StgRec *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80115BD4[];
 void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
@@ -380,7 +380,7 @@ void St14_step_forward_leap(StgRec *actor) {
     case 4:
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         if (actor->fA7 == -1) {
-            func_80036470((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
+            Chase_reset((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
             actor->fAC = 1;
             group->f4 = group->f4 | 1;
         }
@@ -3536,7 +3536,7 @@ s32 func_80113330(void) {
 u8 *func_800317AC(s32 arg0);
 /* For i = 0x1F down to 0: p = func_800317AC(i); at the first p != NULL, the byte p[0] = 1, p[2] =
  * 0 and the loop stops. Always, last: func_800319F4(hdr). */
-void func_80113338(ObjHdr *hdr) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 

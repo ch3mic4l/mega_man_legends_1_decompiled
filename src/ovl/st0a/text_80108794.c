@@ -106,8 +106,8 @@ void Stg_finish_woods_entry_scene(StgRec *arg0);
 void func_80100DD0(StgRec *arg0);
 void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
-void func_80100DE8(StgRec *arg0);
-void func_80100E34(StgRec *arg0);
+void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
+void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
 void func_80100E80(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
@@ -170,7 +170,7 @@ void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
 void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
-void func_80103FE4(ObjHdr *arg0);
+void St0a_servbot_obj_call(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
 void func_801043D8(StgRec *arg0);
 extern u32 D_80115EF0[];
@@ -1477,13 +1477,13 @@ void func_8010AC9C(StgRec *r) {
 
 extern u32 D_801161C8[];
 
-/* Hit check of a record: func_800364B0 on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
+/* Hit check of a record: Chase_step_toward_player_with_yaw on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
  * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
 void func_8010ADD8(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u32 dmg;
 
-    if (func_800364B0((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
+    if (Chase_step_toward_player_with_yaw((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
         r->f36A = r->f36A & 0xEF;
     } else {
         r->f36A = (r->f36A | 0x10) & 0xFB;
@@ -2006,7 +2006,7 @@ extern u32 D_80116208[];
 
 /* Per-frame entry of a record: calls the handler D_80116208[f08], then clears the words at 0x454, 0x490 and 0x4A0 and the six words at 0x4D0, 0x4E0, ...
  * 0x520 (16 bytes apart). */
-void func_8010BE60(ObjHdr *h) {
+void St0a_woods_boss_obj_call(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 i;
     u8 *p;

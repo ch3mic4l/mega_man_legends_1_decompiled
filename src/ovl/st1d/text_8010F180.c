@@ -192,7 +192,7 @@ void Stg_actor_reaction_begin_alt(StgRec *actor) {
 }
 
 /* Calls func_8010E068(rec), then stores bytes: 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
-void func_8010F690(StgRec *h) {
+void Stg_actor_reaction_turn_hold_tint_alt(StgRec *h) {
     u8 *rec = (u8 *)h;
     func_8010E068(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */

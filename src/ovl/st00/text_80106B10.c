@@ -150,12 +150,12 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -163,7 +163,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -2174,7 +2174,7 @@ extern u32 D_8011E09C[];
 void func_8010D584(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
-void func_8010E248(StgRec *);
+void St00_start_anim_1C_once(StgRec *);
 void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(void);

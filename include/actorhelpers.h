@@ -70,14 +70,14 @@ void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, Player_get_camouflage_timer, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
- * Pool_defer_child_effect_free game_80031618.c; func_8003081C game_8002D004.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
+ * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002D004.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
 s32 func_80039B80(void);
 void func_8005D97C(void);
 void Nearobj_mask_clear(s8);
 void Pool_defer_child_effect_free(u8 *slot);
 s32 Player_get_camouflage_timer(void);
 void func_8005D4C0(void);
-s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
+s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
 s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
@@ -88,7 +88,7 @@ void Camera_start_player(void); /* the camera's start on the player (game_800375
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
  * included by the definer, the tests and the wrapping unit. Actor_aim_turn_step is asm there; the others are C. */
-void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
+void Actor_action_aim_target(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 Actor_manual_aim_requested(u8 *actor, s32 unused);

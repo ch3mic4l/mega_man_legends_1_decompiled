@@ -28,7 +28,7 @@ void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
-void func_8011058C(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
@@ -2124,7 +2124,7 @@ extern u8 D_8011BF8E[];
 extern u8 D_8011BF90[];
 extern u8 D_8011BF8C[];
 extern u8 D_8011BFAC[];
-void func_80110434(StgRec *);
+void Stg_homing_shot_add_near_entry(StgRec *);
 extern u8 D_8011BFA8[];
 extern u32 D_8011C0C0[];
 /* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
@@ -2183,7 +2183,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->fB4 = 0x808080;
     obj->f08 = obj->f08 + 1;
     obj->f0B = D_8011BFAC[obj->f03 * 0x2C];
-    func_80110434(obj);
+    Stg_homing_shot_add_near_entry(obj);
     PS1_FN(StgFn, D_8011C0C0[D_8011BFA8[obj->f03 * 0x2C]])(obj);
 }
 void Stg_homing_shot_draw_quads(u8 *);
@@ -2272,7 +2272,7 @@ done:
         func_800318D8((u8 *)proj);
         return;
     }
-    func_80110434(proj);
+    Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_8011C0C8[D_8011BFA8[proj->f03 * 0x2C]])(proj);
 }
@@ -2304,14 +2304,14 @@ void func_801103A0(StgRec *obj) {
     }
 }
 
-/* Calls func_8011058C on the record. */
+/* Calls Stg_fx_spawn_kind5_at_pos on the record. */
 void func_801103F4(StgRec *obj) {
-    func_8011058C(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
-/* Calls func_8011058C on the record. */
+/* Calls Stg_fx_spawn_kind5_at_pos on the record. */
 void func_80110414(StgRec *obj) {
-    func_8011058C(obj);
+    Stg_fx_spawn_kind5_at_pos(obj);
 }
 
 extern u8 D_8011BFAB[];
@@ -2319,7 +2319,7 @@ extern u8 D_8011BFAD[];
 
 /* Calls func_800341BC on +0x14 with D_8011BFAB[f03 * 0x2C], 0, 0x8000, f01, +0xC4 and
  * D_8011BFAD[f03 * 0x2C] | 0x040A0000, 0, 0x80, then sets fC4 = 0. */
-void func_80110434(StgRec *r) {
+void Stg_homing_shot_add_near_entry(StgRec *r) {
     func_800341BC((u8 *)r + 0x14 /* PS1-layout */, D_8011BFAB[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, D_8011BFAD[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     r->fC4 = 0;
 }
@@ -2350,7 +2350,7 @@ void func_801104DC(StgRec *obj) {
 u8 *func_80031618(void);
 /* Allocates a record with func_80031618; when non-NULL sets its kind = 5, f2 = 0x80, f3 = 0x42 and
  * f38 x, y, z to motion_bytes's pos x, y, z. */
-void func_8011058C(void *motion_bytes) {
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

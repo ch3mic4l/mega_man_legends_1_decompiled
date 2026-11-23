@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_801082F0` of the st08 overlay (src/ovl/st08/text_801077AC.c; the C symbol of the PC build is st08__func_801082F0), 464 bytes. A per-frame state
  * machine on the byte at +0xA of its record (s0), with the player record s1 = D_800B51B0. The asm, in order:
- *   0: t = func_80107FF8() (the first of the 16 pool slots of 0x3C0 bytes at D_8009F108 whose byte +0 is not 0 and byte +2 is 0x50; the slot after the last when none); the words
+ *   0: t = St08_find_actor_kind_50() (the first of the 16 pool slots of 0x3C0 bytes at D_8009F108 whose byte +0 is not 0 and byte +2 is 0x50; the slot after the last when none); the words
  *      (s16 t+0x14) + 0x20, (s16 t+0x16) - 0x79, (s16 t+0x18) + 0x18 on the stack; Camera_move_start_scene_hold(words, 0x107, (s16 t+0x56) - 0x800, 0x12); byte s1[0] &= 0xFD;
  *      byte +0 &= 0xFD; byte +0xA += 1 (read again after the call).
  *   1: if func_8003A13C() == 0: func_80063BC8(rec + 0x14, 1, 0, 0x14); byte +0xA += 1.
@@ -12,7 +12,7 @@
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for func_800322A8 and
  * func_80063BC8, `ft_hook_camera_hold` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, the three
- * words of the camera target read through the pointer, a snapshot of the record and the player at the call). func_80107FF8 and func_8003A13C run for real (the pool in ps1ram; the byte
+ * words of the camera target read through the pointer, a snapshot of the record and the player at the call). St08_find_actor_kind_50 and func_8003A13C run for real (the pool in ps1ram; the byte
  * D_800A3962: func_8003A13C answers 0 when it is negative). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent
  * of the model): the fields each state leaves. Model-only controls (each must differ from the asm model on at least three cases): the offsets 0x21, -0x78, 0x19 of the camera target; its yaw
  * -0x801, distance 0x108, pitch 0x13; its y read unsigned; the pool search without the byte +2 test, taking the last match instead of the first; state 0 masking 0xFB of the player, not
@@ -111,7 +111,7 @@ static void hookhold(s32 *w, s32 dist, s32 yaw, s32 pitch) {
 }
 static void hookcam(void) { event(K_CAMEND, 0, 0, 0); }
 
-/* the pool slot func_80107FF8 answers, as an offset in ps1ram; flaw 20: the byte +2 not tested, 21: the last match */
+/* the pool slot St08_find_actor_kind_50 answers, as an offset in ps1ram; flaw 20: the byte +2 not tested, 21: the last match */
 static u32 find(const u8 *im, unsigned flaw) {
     u32 i, o = POOL, last = 0xFFFFFFFFu;
 

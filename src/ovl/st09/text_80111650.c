@@ -88,8 +88,8 @@ void func_8010C720(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
 extern u32 D_8011E07C[];
 void Stg_actor_hop_step(StgRec *arg0);
-void func_8010CC98(StgRec *arg0);
-void func_8010D2FC(u8 *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
 extern u32 D_8011E09C[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
@@ -1537,7 +1537,7 @@ void Stg_child_actor_run(ObjHdr *h) {
     *(u32 *)((u8 *)(StgRec *)h + 0xD0) = 0; /* PS1-layout */
 }
 
-void func_80036470(u8 *block);
+void Chase_reset(u8 *block);
 void Stg_child_actor_step(StgRec *arg0);
 extern u8 D_8011E2F8[];
 
@@ -1560,7 +1560,7 @@ void Stg_child_actor_init(StgRec *r) {
     r->fC0 = 0;
     r->fC4 = 0;
     r->fD0 = 0;
-    func_80036470((u8 *)r + 0xE0); /* PS1-layout */
+    Chase_reset((u8 *)r + 0xE0); /* PS1-layout */
     r->fF4 = 0x1000;
     r->fF8 = 0x1000;
     *(s32 *)((u8 *)r + 0xFC) = 0x1000; /* PS1-layout */

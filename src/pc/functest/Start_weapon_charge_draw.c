@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_80062118` (src/main/game_8005ECE0.c): the status strip's two-number draw. Expectation read from the original asm
- * (func_80062118.s of the matching build's split), instruction by instruction:
+/* Equivalence test of the FUNCTIONAL `Start_weapon_charge_draw` (src/main/game_8005ECE0.c): the status strip's two-number draw. Expectation read from the original asm
+ * (Start_weapon_charge_draw.s of the matching build's split), instruction by instruction:
  *
  *   - start = the word at scratchpad +0x70 (a PS1 address); cell = the signed halfword at D_800B56AA + n * 8; val = func_80037604(&D_800B51B0, n);
  *   - nothing else happens when val (signed) is not under 0x7FFF;
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_80062118(s32 n);
+void Start_weapon_charge_draw(s32 n);
 
 #define M 0x00FFFFFFu
 #define BUF 0x00140000u /* the primitive chain's start (RAM offset) */
@@ -184,7 +184,7 @@ static void run_case(u32 start_off, s32 n, s16 cell, s32 val, u32 st0, u32 st1, 
     hook_step[1] = st1;
     memset(&got_log, 0, sizeof(got_log));
     ft_gen_hook = hook;
-    func_80062118(n);
+    Start_weapon_charge_draw(n);
     ft_gen_hook = NULL;
     n_calls++;
     fm_save(&im_got);
@@ -196,7 +196,7 @@ static void run_case(u32 start_off, s32 n, s16 cell, s32 val, u32 st0, u32 st1, 
     fm_save(&im_want);
     n_taken += want_log.n_hook == 2;
     if (!log_eq(&want_log, &got_log)) {
-        fprintf(stderr, "func_80062118(%s n %d val %d): callee log differs (hooks %u want %u)\n", row, n, val, got_log.n_hook, want_log.n_hook);
+        fprintf(stderr, "Start_weapon_charge_draw(%s n %d val %d): callee log differs (hooks %u want %u)\n", row, n, val, got_log.n_hook, want_log.n_hook);
         ok = 0;
     }
     if (fm_cmp(row, "the C", &im_want, &im_got) != 0)
@@ -219,7 +219,7 @@ static void run_case(u32 start_off, s32 n, s16 cell, s32 val, u32 st0, u32 st1, 
     }
 }
 
-void functest_func_80062118(void) {
+void functest_Start_weapon_charge_draw(void) {
     static const s32 vals[] = {0, 1, 0x77, 0x7FFE, 0x7FFF, 0x8000, 0x10000, 0x7FFFFFFF, -1, -0x7FFF, (s32)0x80000000, (s32)0xFFFF8000, 5, 99};
     static const s16 cells[] = {0, 1, 0x1234, 0x7FFF, -1, -0x8000, 0x4000, -0x1234, 8, 100};
     unsigned i;
@@ -239,7 +239,7 @@ void functest_func_80062118(void) {
     hook_step[1] = 0x3C;
     memset(&got_log, 0, sizeof(got_log));
     ft_gen_hook = hook;
-    func_80062118(3);
+    Start_weapon_charge_draw(3);
     ft_gen_hook = NULL;
     w = (u32 *)(ps1ram + BUF);
     FT_CHECK(w[0] == 0x02140014u && w[1] == 0xE100000Cu && w[2] == 0);
@@ -282,7 +282,7 @@ void functest_func_80062118(void) {
 
     for (i = 1; i < F_NFLAW; i++) {
         if (rej[i] < 3) {
-            fprintf(stderr, "func_80062118: flawed model %u rejected only %u of %u times\n", i, rej[i], runs[i]);
+            fprintf(stderr, "Start_weapon_charge_draw: flawed model %u rejected only %u of %u times\n", i, rej[i], runs[i]);
             FT_CHECK(0);
         } else {
             FT_CHECK(1);
@@ -291,5 +291,5 @@ void functest_func_80062118(void) {
             fprintf(stderr, "  flaw %2u rejected %u/%u\n", i, rej[i], runs[i]);
     }
     if (getenv("FT_COUNTS"))
-        fprintf(stderr, "func_80062118: %u calls (%u draw), %u far-store controls\n", n_calls, n_taken, n_far);
+        fprintf(stderr, "Start_weapon_charge_draw: %u calls (%u draw), %u far-store controls\n", n_calls, n_taken, n_far);
 }

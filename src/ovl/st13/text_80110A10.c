@@ -209,8 +209,8 @@ void func_8010E048(StgRec *arg0);
 void func_8010E12C(StgRec *arg0);
 void func_8010E148(StgRec *arg0);
 void func_8010E170(StgRec *arg0);
-void func_8010E6E8(StgRec *arg0);
-void func_8010ED4C(StgRec *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
@@ -342,7 +342,7 @@ void Stg_walker_step(StgRec *obj) {
 /* Stores d = func_80030254(Player_work, record) in the word at +0x350. With f09 0: when d < 0x12C,
  * func_800322A8(record, 4, 0), f0B = 0, f09 += 1. With f09 1: when (s8)fA7 < 0,
  * func_800322A8(record, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_80110D6C(StgRec *rec) {
+void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 v;
 
