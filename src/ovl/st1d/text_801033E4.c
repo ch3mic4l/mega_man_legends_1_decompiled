@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
 
-/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (func_800364B0), the hit test on group flag 2, a head turn
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (Chase_step_toward_player_with_yaw), the hit test on group flag 2, a head turn
  * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
  * counts its timers down and on group flag 0x800 a timed effect. Also in st09. */
 void Stg_obj_links_step_head_track(StgRec *rec) {
@@ -24,11 +24,11 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 step;
     s32 base;
-    u16 v;
-    u16 n;
+    u32 v;
+    s32 n;
 
-    if (func_800364B0((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec, (rec->f56 + (u16)rec->f364) & 0xFFF) != 0) {
-        v = rec->f328 | 0x100;
+    if (Chase_step_toward_player_with_yaw((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec, (rec->f56 + (u16)rec->f364) & 0xFFF) != 0) {
+        v = rec->f328 | 0x100; /* f328 read twice: one cached local gives 41 differing lines, 716 -> 708 B (formlint) */
     } else {
         v = rec->f328 & 0xFEFF;
     }
@@ -44,7 +44,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     if (((n + (s16)step + 0x500) & 0xFFF) < 0xA00) {
         s->f3C = n + step;
     }
-    PS1_FN(StgFn, D_80114BB4[rec->f09])(rec);
+    PS1_FN(StgFn, D_80114BB4[rec->f09])(rec); /* reread, not cached in a local: a local is 44 differing lines, 716 -> 720 B (formlint) */
     if (s->flags & 1) {
         switch (rec->f09) {
         case 6:
@@ -90,13 +90,13 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
         s->f36 = s->f36 - 1;
     }
     if (s->flags & 0x800) {
-        u16 t = s->f38 - 1;
+        u32 t = s->f38 - 1;
         s->f38 = t;
         if ((s16)t < 0) {
             StgFx *fx = (StgFx *)func_80031618();
             s->f50 = PS1_A(fx);
             if (fx != NULL) {
-                PS1_P(StgFx, s->f50)->kind = 5;
+                PS1_P(StgFx, s->f50)->kind = 5; /* f50 read four times: one cached local gives 18 differing lines, 716 -> 704 B (formlint) */
                 PS1_P(StgFx, s->f50)->f2 = 0x80;
                 PS1_P(StgFx, s->f50)->f3 = 0x41;
                 PS1_P(StgFx, s->f50)->f38 = ((StgMove *)rec)->pos;

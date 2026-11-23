@@ -4,7 +4,7 @@
  * (Stg_turn_shoot_substate.s of the matching build's split and the jump table jtbl_8010045C):
  *
  *   - First, always: the word S+0x54 = 0x800B51B0 (the player's record). Then the step byte O+0xA (lbu) selects: 0..4 below, else nothing.
- *   - 0: O+0xA = 1; the halfword S+8 = 0; the halfword S+0 (lhu) | 4 stored (both BEFORE the call); func_80036470(S + 0x24); the halfword S+6 = 0x5A (after it); then, for each of the words
+ *   - 0: O+0xA = 1; the halfword S+8 = 0; the halfword S+0 (lhu) | 4 stored (both BEFORE the call); Chase_reset(S + 0x24); the halfword S+6 = 0x5A (after it); then, for each of the words
  *     D_801380A0, D_801380A4, D_801380A8 (each read just before its use), bit 0 of the byte at +0xF of the record it points at is set. Falls into 1.
  *   - 1: r = func_80031BEC(O + 0x14, [S+0x54] + 0x14, the halfword O+0x56, 0x800): r >= 0 (signed): the halfword S+0x3A = 5 and the word S+0x3C = S + 0x42, else 3 and S + 0x40; O+0xA = 2. Falls into 2.
  *   - 2: y = func_80031BEC(O + 8 * [S+0x3A] + 0x180, [S+0x54] + 0x3E8, O+0x56, 0x20); O+0x56 = (O+0x56 + y) & 0xFFF (lhu, read after the call); p = func_80031CA4(O + 8 * [S+0x3A] + 0x180
@@ -50,7 +50,7 @@ void st05__Stg_turn_shoot_substate(StgRec *obj);
 _Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, Stg_turn_shoot_substate), "st05__Stg_turn_shoot_substate vs Stg_turn_shoot_substate");
 _Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, StgFn), "st05__Stg_turn_shoot_substate vs StgFn");
 
-/* the new generic doubles of this test: the pitch turn and the model-block (func_80036470) routine */
+/* the new generic doubles of this test: the pitch turn and the model-block (Chase_reset) routine */
 #define O_OBJ 0x001F0000u
 #define O_SUB (O_OBJ + 0x328u)
 #define O_PLAYER 0x000B51B0u

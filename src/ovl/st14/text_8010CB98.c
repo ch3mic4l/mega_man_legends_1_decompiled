@@ -380,7 +380,7 @@ void St14_step_forward_leap(StgRec *actor) {
     case 4:
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         if (actor->fA7 == -1) {
-            func_80036470((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
+            Chase_reset((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
             actor->fAC = 1;
             group->f4 = group->f4 | 1;
         }

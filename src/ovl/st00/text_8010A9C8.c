@@ -2943,7 +2943,7 @@ void Stg_child_actor_run(ObjHdr *h) {
     ((StgRec *)h)->fD0 = 0;
 }
 
-void func_80036470(u8 *block);
+void Chase_reset(u8 *block);
 extern u8 D_8011C880[];
 void Stg_child_actor_step(StgRec *obj);
 /* The same function as st09's Stg_child_actor_init (identical asm: tools/families.py). */
@@ -2965,7 +2965,7 @@ void Stg_child_actor_init(StgRec *rec) {
     rec->fC0 = 0;
     rec->fC4 = 0;
     rec->fD0 = 0;
-    func_80036470((u8 *)rec + 0xE0); /* PS1-layout */
+    Chase_reset((u8 *)rec + 0xE0); /* PS1-layout */
     rec->fF4 = 0x1000;
     rec->fF8 = 0x1000;
     *(s32 *)((u8 *)rec + 0xFC) = 0x1000; /* PS1-layout */

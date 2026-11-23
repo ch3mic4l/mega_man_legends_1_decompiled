@@ -474,7 +474,7 @@ extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file *
 
 /* Runs the START menu (main state 4, D_80082114[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
- * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
+ * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
  * starts the fade 0 and steps on; 1 clears D_80098810, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets D_80098810 to 1,
  * clears D_80098864, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears D_80098810, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
@@ -487,7 +487,7 @@ void Start_menu_state(GameRec *rec) {
             D_80098810 = 1;
             D_80098864 = 1;
             Moji_work_stop_all();
-            func_80063EF0();
+            Screen_fx_clear_slots();
             func_8001B2F0(0x10);
             func_8001B2F0(0x16);
             func_8001B2F0(0x17);
@@ -563,7 +563,7 @@ void Support_screen_state(GameRec *rec) {
             func_8001B33C();
             func_8001B314();
             Moji_work_stop_all();
-            func_80063EF0();
+            Screen_fx_clear_slots();
             file = 0xCF;
             if (Game_stage != STAGE_AREA(STAGE_CARDON_FOREST, 6) && Game_stage != STAGE_AREA(STAGE_CLOZER_RUINS, 11)) {
                 file = 0xCE;
@@ -672,7 +672,7 @@ void Game_save_state(GameRec *rec) {
 
 /* Runs the local stage map (main state 7, D_80082114[7]), entered with SELECT when the stage map is enabled.
  * A two-step handler on the state record, step in the signed byte +1, the sibling of Start_menu_state.
- * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs Moji_work_stop_all and func_80063EF0, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0) and steps on; 1 runs Map_view_update and, when
+ * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs Moji_work_stop_all and Screen_fx_clear_slots, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0) and steps on; 1 runs Map_view_update and, when
  * the pad word D_800C0C2A has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3,
  * step 1. */
 void Map_view_state(GameRec *rec) {
@@ -683,7 +683,7 @@ void Map_view_state(GameRec *rec) {
         Map_view_reset();
         pl->fBD |= 0x40;
         Moji_work_stop_all();
-        func_80063EF0();
+        Screen_fx_clear_slots();
         func_80017C30(0);
         func_8001B2F0(0x10);
         func_8001B2F0(0x16);
@@ -715,7 +715,7 @@ void Island_map_screen_state(GameRec *rec) {
     case 0:
         pl->fBD |= 0x40;
         Moji_work_stop_all();
-        func_80063EF0();
+        Screen_fx_clear_slots();
         func_80017C30(0);
         func_8001B2F0(0x10);
         func_8001B2F0(0x16);
@@ -780,7 +780,7 @@ void Game_over_state(GameRec *game) {
         D_80098A70[0] = 0;
         Moji_work_stop_all();
         Player_clear_request();
-        func_80063EF0();
+        Screen_fx_clear_slots();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
         func_8001B314();
@@ -850,7 +850,7 @@ void Game_over_alt_state(GameRec *game) {
         D_80098A70[0] = 0;
         Moji_work_stop_all();
         Player_clear_request();
-        func_80063EF0();
+        Screen_fx_clear_slots();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
         func_8001B314();
@@ -920,7 +920,7 @@ void Game_check_soft_reset(void) {
                 *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
                 Moji_work_stop_all();
                 Player_clear_request();
-                func_80063EF0();
+                Screen_fx_clear_slots();
                 Card_clear_screen_work();
                 func_8001B314();
                 func_8001B33C();

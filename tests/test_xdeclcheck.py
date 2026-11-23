@@ -191,9 +191,9 @@ def repo_main(repo):
     """The throwaway repository plus a main definition, a header declaration and an overlay that redeclares them."""
     d, git, sha = repo
     (d / "src/main").mkdir()
-    (d / "src/main/game_x.c").write_text("void func_80036470(u8 *block) {\n}\nvoid func_80036500(s32 a);\n")
+    (d / "src/main/game_x.c").write_text("void Chase_reset(u8 *block) {\n}\nvoid func_80036500(s32 a);\n")
     (d / "include").mkdir()
-    (d / "include/gamehelpers.h").write_text("void func_80036470(u8 *block);\nvoid func_80036500(s32 a);\nextern s32 D_80098000;\n")
+    (d / "include/gamehelpers.h").write_text("void Chase_reset(u8 *block);\nvoid func_80036500(s32 a);\nextern s32 D_80098000;\n")
     (d / "include/ovl").mkdir()
     (d / "include/ovl/st98_decls.h").write_text("void func_80100010(s32 a);\n")
     git("add", "-A")
@@ -202,20 +202,20 @@ def repo_main(repo):
 
 
 def test_range_overlay_function_against_main_definition(repo_main):
-    """The m7-card-t9zz4 review case: st05 declared `void func_80036470(void *);`, main defines it with `u8 *`."""
+    """The m7-card-t9zz4 review case: st05 declared `void Chase_reset(void *);`, main defines it with `u8 *`."""
     d, git, sha = repo_main
     a = sha()
-    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nvoid func_80036470(void *);\n")
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nvoid Chase_reset(void *);\n")
     git("commit", "-qam", "b")
     rc, out, _ = run("--range", a, sha(), cwd=d)
-    assert rc == 1 and "src/ovl/st99/text_2.c: XDECL func_80036470" in out
+    assert rc == 1 and "src/ovl/st99/text_2.c: XDECL Chase_reset" in out
     assert "src/main/game_x.c" in out and "include/gamehelpers.h" in out
 
 
 def test_range_overlay_redeclaring_main_the_same_way_is_clean(repo_main):
     d, git, sha = repo_main
     a = sha()
-    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nvoid func_80036470(u8 *p);\nvoid func_80036500();\n")
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nvoid Chase_reset(u8 *p);\nvoid func_80036500();\n")
     git("commit", "-qam", "b")
     assert run("--range", a, sha(), cwd=d)[0] == 0
 

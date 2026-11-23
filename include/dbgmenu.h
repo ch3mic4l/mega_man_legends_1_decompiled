@@ -51,7 +51,7 @@ typedef struct {
 } ModeMenuRec;
 PS1_LAYOUT(ModeMenuRec, 0x18);
 
-s32 func_80062CF0(ModeMenuRec *rec);
+s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec);
 s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec);
 s32 Dbg_menu_step_headgear(DbgMenuRec *rec);
 s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec);

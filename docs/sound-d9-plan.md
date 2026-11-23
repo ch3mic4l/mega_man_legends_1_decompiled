@@ -131,7 +131,7 @@ only with the game's mono option (`D_800C1B68`), which no capture sets.
 | mono | `SsSetMono`: 0 everywhere | record only: no mono fold |
 
 Sound requests reach these calls through the queue (`func_8001A008`, non-positional; `func_8001A050`, positional, used by the
-stage actors) and the per-frame step `func_8001A110` (study, "How a game event reaches those calls"). The fades are the game's own:
+stage actors) and the per-frame step `Sound_frame_step` (study, "How a game event reaches those calls"). The fades are the game's own:
 `func_8001AE6C` steps four fade values, and `Sound_mixer_step` applies them every frame through `SsSetMVol`, `SsSetSerialVol` +
 `CdMix` (the XA level and its mono/stereo routing) and `func_80070694`. The end of the XA fade queues `Cd_enqueue_2(0, 1, 0)`. So
 fades run in `pc_game` today with no library work of their own.

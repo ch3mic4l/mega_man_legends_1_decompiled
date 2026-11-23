@@ -450,7 +450,7 @@ s32 ratan2(s32 y, s32 x);
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
 /* FAKEMATCH(frame-pad): the unused 0x60-byte array reserves the original's frame gap at sp+0x10..0x6F, with no same-file sibling (refused 2026-11-01 / 11-07) */
-void func_80038370(s32 *eye, s32 *target) {
+void Camera_aim_at_target(s32 *eye, s32 *target) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
 
@@ -471,7 +471,7 @@ void func_80038370(s32 *eye, s32 *target) {
  * helper leaves unused. The eye and target each occupy four words. */
 void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
     memcpy(D_800A39A0, eye, 16);
-    func_80038370(eye, target);
+    Camera_aim_at_target(eye, target);
 }
 
 typedef struct {
@@ -481,8 +481,9 @@ typedef struct {
 /* Builds a camera rotation and its transpose from pitch and negated yaw in D_800A3A10.
  * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
  * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
- * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. */
-void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
+ * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. Camera_build_orbit_matrix's
+ * form with the eye given directly (no distance); nothing in main or the overlays calls it. */
+void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
     VECTOR pos;
     s32 x, y, z;
 
