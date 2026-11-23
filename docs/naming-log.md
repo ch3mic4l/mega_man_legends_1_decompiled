@@ -8976,20 +8976,6 @@ stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C
 `St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
 `801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
 has a focused functest, `st14_func_80100784`.
-
-## m7-stgsingle20fix2 r1
-
-Review m7-stgsingle20fix r1 (P2 #1, P3 #2), under ruling 21 (user 2026-11-22): every st05 file of the m7-stgsingle20 r1
-pass has other lanes' claim rows, so no rename there stays. The 28 names fix r1 kept (late-release clause (iii) fails: the
-stgsingle16 merge was already in decomp before fix r1's Step 0) go back to their address names, with declarations, callers,
-symbols, the functest double, wraps asserts and `configure_pc.py` entries, and become `proposed` rows in `docs/naming.md`
-("kept by m7-stgsingle20fix2 r1"): the families of 78ef0de347, 0dcba1af57 (+ the func_80116B70 half of abb33c3080),
-77836502a1, c1cb023622, 517a9dc955, 5d2419f1a2, cdf203aa3d and 9b4f8d0a20 (the last also reverted: same files, same rule).
-The pass's comments and local names in the st05 files go too, including the fix r1 effect-spawner comment edits and the
-comments fix r1 had kept on `func_8010BFA4`, `func_8010FF58` and `func_801100FC`; the corrected wording stays in their
-naming rows. The st05 C files, `st05obj.h`, the symbols file, the functests and `configure_pc.py` now equal master's text,
-except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac3b600ee5) and the dropped duplicate
-`func_80120348` declarations (1b82ca39fa).
 ## m7-stgsingle15 r1
 
 Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
@@ -9034,3 +9020,299 @@ entries. The lane report records the proposal and claim holds and the shared fam
   already named. The naming pass gives it a short comment. `D_80117B04` gets the proposal `St19_direction_table` in
   `docs/naming.md` only: st19/text.c has claim rows of other lanes, so ruling 21 (2026-11-22) leaves every rename there a proposal.
 - The new kind view `St19DirKindRec` names its two members `probe` (+0xC4, the copy of pos, as `StgProbeRec`) and `dir` (+0x2E8).
+## m7-stgsingle19fix r1
+
+Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
+restored as a family; they go back to address names and become `(proposed)` rows in `docs/naming.md` for the family lanes:
+
+- st14 `80100784`, `8010098C`, `80100A54` (m7-stgsingle10 r1: st0e `801005A0`; m7-stgsingle15 r1: lane3, st0e counterparts).
+- st17 `80105EC8`, `80105F90`, `80106058`, `80106120`, `801062CC`, `801063D8` (m7-stgsingle13 r1 and m7-stgsingle15 r1:
+  lane6, the st0d/st0b/st0a row-step and drift-mode copies).
+- st17 `80109F28`, `80109FD4` (m7-stgsingle15 r1: lane3, st0b/st06 paired-script rows) and `8010BF20` (m7-stgsingle13 r1:
+  lane6, the Flutter handler and st06/st1a copies).
+- st19 `80114BDC` (m7-stgsingle5 r1 `145caf8a40`; st17 `80100828`, st0d `80109834`).
+- st15 `80100264`, `80100534`, `801007B8` (m7-stgsingle10 r1 and m7-stgsingle15 r1: the shared scene entry and the cue
+  callbacks of st16/st18/st1e/st04 and st19/st0b/st07).
+
+The form commits on them (formlint plain matches, the PS1-layout tag, the st14 `STG_SET_BYTE_QUAD` clear) stay. Seven names
+stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C014`, state 0 beside the named states 1 and 2),
+`St17_step_clip_00_actor` (`80108998`), `St17_init_timed_paired_script_actor` (`801078F0`), and the st19 group 0B clip rows
+`St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
+`801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
+has a focused functest, `st14_func_80100784`.
+
+## m7-stgpair6 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds for this pass: a rename only in a file no other lane ever claimed. Two
+historical rows are read by `tools/namepreflight.py` as covering all of `src/ovl/` (`match` m7-headers1; `swfix` m7-swfix).
+Their own scope is narrower: m7-headers1 claimed only the `src/ovl/*/text.c` renames that its new header names forced
+(`docs/claims.md:166`), and m7-swfix claimed `src/ovl/**` except `st00/` and `st05/` (`docs/claims.md:225`). The pass keeps
+the parser's broad reading as the conservative one, so no 2- or 3-copy family qualified and it changes no code (wording
+fixed in m7-stgpair6fix r1, review #2).
+Thirteen families (30 functions, 4,780 B one copy each, 11,380 B in all) became `(proposed)` rows in `docs/naming.md`,
+section "m7-stgpair6 r1". Five clusters:
+
+- The player-hold marker of st0c/st10/st11: its steps 0 and 1 (`Stg_hold_marker_init`, `Stg_hold_marker_wait_interact`),
+  beside the kept step 2 rows.
+- The st04/st10 watcher kind: init and frame update around `Stg_watch_player_fidget` (stgpair5).
+- The st0a/st0b/st0d spark-group class: slots 1 and 2.
+- The two-script model-row steps (st0d/st1a, two variants; st0e/st14, the s16 form).
+- The st00/st09 shootable object (init, frame update, take hit, die). The die state is the 512 B FAKEMATCH pair stgpair5 left.
+
+Same-unit pairs (st06 `801043FC`/`801052F0`, `80104084`/`80104E70`, `8010494C`/`80105840`: script steps of two scenes) were
+left: one name cannot serve two symbols in one overlay, and the bodies do not say which scene each serves.
+
+m7-stgpair6fix r1 (review of m7-stgpair6 r1): the three stgfn2 leftovers got a disposition. st03 `func_8010D3E4`, slot 0
+of `D_80117110` (first call: state 1, animation 0; then nothing), is proposed as `St03_step_idle`. st13 and st14
+`func_8010D9F8` keep their address names: each is the tail of a different parent (`Stg_chase_player_timed`,
+`St14_spawn_crossing_fx`), not a function. The review's notes on the call sites (one call each, two cursors per call), the
+spark reset (bytes 4-7), the spark switch (groups 0-5 only), the live-bit guard and the hit branch were corrected in
+`docs/naming.md`.
+
+## m7-stgsingle21fix r1
+
+Review m7-stgsingle21 r1 (P2 #1 to #3, P3 #6, #7). Under ruling 21 (user 2026-11-22: until swfix m7-claimevid1 merges, a
+naming pass renames only in files no other lane has ever claimed), every one of the 21 names m7-stgsingle21 r1 kept goes back
+to its address name: each defining unit (st03 `text.c`, st04 `text.c`, st06 `text.c` and `text_80106618.c`, st08 `text.c`,
+`text_8010B248.c` and `text_801105AC.c`, st0f `text.c`) carries claim rows of lanes 3, 4, 6, match or swfix. The reverts are
+rename-only, one commit per original rename commit, newest first; the comments, local names and form of the pass stay. The 21
+names are `(proposed)` rows in the [Names table](naming.md#names) and can be reapplied by hand from those rows once the ruling
+is lifted, with `tools/namepreflight.py` rerun. st0a `func_801004E4` keeps its address name (proposal `St0a_setup_area_locks`,
+lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `func_8010031C` is one of 22 linked copies (st00
+to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
+what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
+round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
+
+## m7-stgsingle22 r1
+
+Named 8 single-overlay functions (772 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
+applies formlint's plain matches and comments the NEEDED byte countdown). The st19 anchor is the phase/cue table
+`D_80118DA8` (each row word: phase in byte 0, cue in byte 1, duration in the high halfword), which holds the cue 05, 08, 0B, 0D
+and 0E callbacks and the phase 1 row; the st18 anchor is the emitter state table `D_80102178` that `func_801006C0` indexes by
+`f08`. The st18 names take m7-names62 r1's proposals (lane1; Servbot `mml-m7-names62-r1` done, review APPROVE, master merge
+b05e05b1f1 names it), held there only for formlint body edits, with the unit prefix `St18_`. Each body was compared, call
+targets and `lui` immediates masked, with every function of the built overlay ELFs and main: none has a copy above 0.70 (st19)
+or 0.34 (st18) in another overlay. Y words cite no direction: cue 05 sets saved Y to -5 and the name says only `saved_y`.
+
+Proposals: nine more st19 cue callbacks of `D_80118DA8` (phase 0 cues 06, 07, 09, 0C, 0F, 10, 11 and phase 5 cues 1 and 2)
+are declared in `src/ovl/st19/text_80112D00.c`, which lane1's m7-stgsingle1 row still claims in the table, so namepreflight
+reports it UNRELEASED; the names wait in the [Names table](naming.md#names). Cue 12 (`0x8011122C`, 48 B) has copies in st00
+(0x80101DAC, 0x80101598, 0x801014BC: same opcodes, 0.92 with operands) and is left to the family lanes.
+
+## m7-stgsingle22fix r1
+
+Fix round of [m7-stgsingle22 r1](#m7-stgsingle22-r1) (review `m7-stgsingle22-r1-review.md`), under ruling 21 (user 2026-11-22: a
+naming pass renames only functions in files no other lane has ever claimed; a faulted rename in a claimed file reverts to a proposal).
+
+- **Reverted to proposals (8).** `src/ovl/st18/text.c` carries other lanes' claim rows (lane6 m7-lane6m1, swfix m7-swfix..swfix22 and
+  m7-names11, lane3 m7-families1..5, decomp m7-retry10b and m7-stagefix2, ...), and so does `src/ovl/st19/text_801106C4.c`. The
+  names go back to the address names with their symbol rows removed; the Names table keeps each as `(proposed)`:
+  st18 `0x801005D0` `St18_begin_type_0E_emission`, `0x801005E8` `St18_emit_type_0E_child_every_5_ticks`; st19 `0x80110C88`,
+  `0x80110DAC`, `0x80110F00`, `0x80110FE0`, `0x80111024` (phase 0 cues 05, 08, 0B, 0D, 0E) and `0x801113C4` (the phase 1 row). The
+  comments and locals of the naming pass stay; the st18 plain forms (b8d0877006, e206c03cda) stay.
+- **Historical claim row restored.** `docs/claims.md:160` (the October 9 lane6m1 row) reads `st18:func_801005D0` again, as before
+  66301c98cd; its release for the address name is that row's own `done 2026-10-09 (m7-lane6m1 r1)` state and the master subject
+  `cd51562aec`. No other historical row in the range was edited.
+- **The nine held st19 proposals** (phase 0 cues 06, 07, 09, 0C, 0F, 10, 11 and phase 5 cues 1, 2: `0x80110CCC`, `0x80110D14`,
+  `0x80110DF0`, `0x80110F44`, `0x801110B4`, `0x80111144`, `0x8011119C`, `0x801119DC`, `0x80111A78`) are defined in
+  `src/ovl/st19/text_801106C4.c` and declared in **both** `src/ovl/st19/text_80112D00.c` (lines 347-362) and
+  `src/ovl/st19/text_801141F4.c` (lines 346-361): a later rename covers all three files. Owners: `text_80112D00.c` farmhits (lane1)
+  m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
+- **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
+- **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
+
+## m7-stgsingle20fix2 r1
+
+Review m7-stgsingle20fix r1 (P2 #1, P3 #2), under ruling 21 (user 2026-11-22): every st05 file of the m7-stgsingle20 r1
+pass has other lanes' claim rows, so no rename there stays. The 28 names fix r1 kept (late-release clause (iii) fails: the
+stgsingle16 merge was already in decomp before fix r1's Step 0) go back to their address names, with declarations, callers,
+symbols, the functest double, wraps asserts and `configure_pc.py` entries, and become `proposed` rows in `docs/naming.md`
+("kept by m7-stgsingle20fix2 r1"): the families of 78ef0de347, 0dcba1af57 (+ the func_80116B70 half of abb33c3080),
+77836502a1, c1cb023622, 517a9dc955, 5d2419f1a2, cdf203aa3d and 9b4f8d0a20 (the last also reverted: same files, same rule).
+The pass's comments and local names in the st05 files go too, including the fix r1 effect-spawner comment edits and the
+comments fix r1 had kept on `func_8010BFA4`, `func_8010FF58` and `func_801100FC`; the corrected wording stays in their
+naming rows. The st05 C files, `st05obj.h`, the symbols file, the functests and `configure_pc.py` now equal master's text,
+except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac3b600ee5) and the dropped duplicate
+`func_80120348` declarations (1b82ca39fa).
+## m7-stgsingle23 r1
+
+- Naming pass on one-copy (single) stage-overlay functions still called `func_`, st00-st0f except st05 (decomp's), from BASE
+  da786fcd2b. **Proposals only, no code change:** ruling 21 (user 2026-11-22, narrow scope) renames only in files no other lane
+  has ever claimed, and every `src/ovl/st00`..`st0f` C file is covered by other lanes' claim rows (the broad `src/ovl/` rows of
+  lane3 m7-card-t9*, m7-families1-5, lane4 m7-lane4a-d, lane6 m7-lane6big1, swfix m7-swfix*, match m7-headers1/2, plus per-file rows).
+  Only the `config/symbols.us.stNN.txt` files are unclaimed, and a rename cannot touch only them.
+- Candidates: plain-C (MATCHING or FAKEMATCH) functions named `func_` with no `docs/naming.md` row, in no `tools/families.py`
+  family (835 functions, 112,760 B). Taken largest first per overlay; 93 proposals (30,356 B; the st08 `0x801082F0` duplicate was dropped in m7-stgsingle25 r1), the rows in `docs/naming.md` beside
+  the m7-stgsingle21fix proposals. Every name comes from the body, its callers or table slot and its callees (behaviour rows).
+
+| Overlay | Proposals | Bytes |
+| --- | ---: | ---: |
+| st00 | 12 | 4,064 |
+| st01 | 1 | 516 |
+| st02 | 4 | 980 |
+| st03 | 6 | 1,984 |
+| st04 | 5 | 2,616 |
+| st06 | 22 | 5,496 |
+| st09 | 8 | 3,744 |
+| st0a | 16 | 4,296 |
+| st0b | 19 | 6,660 |
+| **Total** | **93** | **30,356** |
+
+- Looked at and not proposed (meaning unread, already proposed, a name clash, or a family):
+  - st00 0x801053B8 (904 B): already proposed (naming-log, m7-userpath60: `Stg_slot_approach_state`)
+  - st00 0x801062EC (416 B): meaning unread: generic actor-slot frame wrapper, actor not identified
+  - st03 0x8010D9A4 (324 B): meaning unread: actor init, sets fields only, actor not identified
+  - st03 0x8010C6A8 (320 B): meaning unread: actor init, sets fields only, actor not identified
+  - st03 0x8010D130 (312 B): meaning unread: actor init, sets fields only, actor not identified
+  - st00 0x80106584 (308 B): meaning unread: group-flag step of an unidentified actor slot
+  - st03 0x8010FE24 (296 B): meaning unread: run of an unidentified actor family (twin of 0x80111F98)
+  - st03 0x8010FF4C (288 B): meaning unread: init twin of Stg_route_actor_init, actor not identified
+  - st03 0x80111F98 (256 B): meaning unread: run of an unidentified actor family, table D_80117414
+  - st03 0x80112098 (248 B): meaning unread: init twin of Stg_route_actor_init, actor not identified
+  - st00 0x8010E500 (248 B): meaning unread: owner and camera words unknown (its comment says so)
+  - st00 0x8010648C (248 B): meaning unread: actor-slot init, actor not identified
+  - st00 0x8010673C (196 B): meaning unread: two-phase action, fields +0x34C/+0x384 opaque
+  - st03 0x8011006C (188 B): meaning unread: state step of unidentified actor (D_801171F0 table)
+  - st00 0x80101364 (184 B): meaning unread: timed title cue, record roles opaque
+  - st06 0x801180F8 (644 B): meaning unread: five-state firing machine of the +0x440-tail record, purpose open
+  - st06 0x80107B94 (540 B): meaning unread: scene sequence with no located table slot or caller
+  - st06 0x80111264 (520 B): meaning unread: turn/chase state with timed spawns, actor identity open
+  - st06 0x8010F154 (520 B): meaning unread: generic per-frame update through D_80125204, actor unknown
+  - st06 0x8011ADD0 (512 B): already proposed (St06_step_texture_u_scroll)
+  - st06 0x80119514 (468 B): already proposed (St06_init_city_hall_linked_slots)
+  - st06 0x8010246C (464 B): meaning unread: scene setup sequence with many unnamed calls
+  - st06 0x80110F18 (448 B): already proposed (St06_step_actor_effect_burst)
+  - st06 0x8010374C (440 B): meaning unread: CD-load scene sequence, scene content unknown
+  - st06 0x801081B0 (408 B): meaning unread: scene sequence of unnamed helpers and CD requests
+  - st06 0x8011201C (396 B): meaning unread: generic per-frame step, object kind not shown
+  - st06 0x801110D8 (376 B): already proposed (St06_step_actor_timed_visibility)
+  - st06 0x80101DAC (368 B): already proposed (St06_step_stage_flag_607_turn)
+  - st06 0x801144DC (364 B): meaning unread: two-phase animation-row handler, purpose open
+  - st06 0x8011B00C (344 B): already proposed (St06_init_city_hall_map_slots)
+  - st06 0x80110BA4 (344 B): already proposed (St06_step_actor_with_variant_dispatch)
+  - st06 0x80114648 (336 B): already proposed (St06_step_timed_animation_row)
+  - st06 0x80102B3C (288 B): already proposed (St06_step_load_variant_scene_script)
+  - st06 0x80113784 (284 B): meaning unread: generic actor init, only constants differ from siblings
+  - st06 0x80112C9C (284 B): meaning unread: generic actor init, only constants differ from siblings
+  - st06 0x80113A1C (280 B): meaning unread: generic actor init twin, no distinguishing behaviour
+  - st06 0x8010DAE0 (276 B): meaning unread: generic actor init, no distinguishing behaviour
+  - st06 0x80116C20 (264 B): meaning unread: generic per-frame dispatch through D_8012587C
+  - st06 0x80110E20 (248 B): meaning unread: mode dispatcher with unnamed movement helpers
+  - st06 0x8011193C (244 B): meaning unread: vertical move until ground test, direction of f46 unproven
+  - st06 0x8011611C (240 B): meaning unread: D_800C4C58-timed cue table calls, scene unknown
+  - st06 0x80106AAC (236 B): meaning unread: slot scan plus flags 0x318-0x31A, purpose open
+  - st06 0x80103998 (236 B): meaning unread: CD request and setup step, scene unknown
+  - st06 0x801196E8 (232 B): meaning unread: re-placement over a second table, twin of a proposed init; needs owner
+  - st06 0x80114798 (232 B): meaning unread: generic two-phase animation handler
+  - st06 0x8011680C (212 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x8011569C (200 B): meaning unread: carries the D_800C4C70 record, relation unknown
+  - st06 0x80114CFC (200 B): meaning unread: animation countdown step, purpose open
+  - st06 0x801129A4 (188 B): meaning unread: talker set-up, only heading constant distinguishes it
+  - st06 0x8010D7E8 (188 B): meaning unread: talker set-up shared by two state machines
+  - st06 0x801067CC (176 B): already proposed (kept row in naming-log)
+  - st06 0x80116D28 (172 B): meaning unread: generic init step of D_8012587C
+  - st06 0x80116994 (172 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x80116760 (172 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x80116570 (172 B): meaning unread: D_800C4C58-timed cue script, scene unknown
+  - st06 0x8010F490 (172 B): meaning unread: generic mode dispatcher through D_80125218
+  - st06 0x80113B34 (168 B): meaning unread: turn then func_80063BC8 request, request meaning open
+  - st06 0x80115524 (164 B): meaning unread: generic init with motion constants
+  - st06 0x80103C34 (164 B): meaning unread: table copy into D_800BBA90 entries, purpose open
+  - st06 0x80102EB8 (164 B): meaning unread: generic script step through fA4 word 1
+  - st06 0x80115FA8 (160 B): meaning unread: init of a +0x4E0 cue actor, purpose open
+  - st06 0x8011B444 (156 B): meaning unread: minimum of func_80037C14 cell values, callee meaning open
+  - st0b 0x8010552C (612 B): meaning unread: alternating anim, effect nibble and facing-window state machine
+  - st04 0x80101C1C (548 B): meaning unread: player placement plus camera script, idle loop purpose open
+  - st0b 0x80101270 (528 B): meaning unread: one phase of a scene script, CD and camera, purpose open
+  - st0b 0x8010D288 (524 B): meaning unread: generic flag-driven mode/sub-state stepper of D_8011B43C
+  - st04 0x80102FA0 (468 B): meaning unread: pace-and-turn step with front-box check, actor role open
+  - st0b 0x80102270 (448 B): meaning unread: one phase of a scene script, CD and camera, purpose open
+  - st0b 0x8010DC28 (432 B): meaning unread: chase-record step with flag masks, role open
+  - st07 0x80104B34 (416 B): already proposed
+  - st0b 0x8010D558 (340 B): meaning unread: flag ramps of f54 and a sound threshold, role open
+  - st0b 0x80114B44 (336 B): meaning unread: matrix scale/rotation effect step, effect role open
+  - st04 0x8010849C (336 B): meaning unread: init of a scaled rotated object, kind unknown
+  - st04 0x80104CB8 (336 B): meaning unread: generic per-frame dispatcher of D_8010C980, kind unknown
+  - st07 0x80100598 (320 B): already proposed
+  - st0b 0x80105404 (296 B): meaning unread: flag/sound state step with facing window, role open
+  - st07 0x80102EA8 (292 B): already proposed
+  - st07 0x80102D84 (292 B): already proposed
+  - st0b 0x80114C94 (280 B): meaning unread: matrix scale/rotation effect step, effect role open
+  - st0b 0x8010CD90 (272 B): meaning unread: generic per-frame dispatcher of D_8011B438, kind unknown
+  - st04 0x80104BA8 (272 B): meaning unread: init of an object of unknown kind (twin of st05 func_8010FE4C)
+  - st0b 0x80117830 (264 B): meaning unread: sets Game_work mode 10, whose meaning is not documented
+  - st0b 0x8010CC94 (252 B): meaning unread: init of an object of unknown kind (its comment says so)
+  - st0b 0x80100E8C (248 B): meaning unread: mixed scene step: hides records, stage request, spawns entries
+  - st0b 0x80116228 (220 B): meaning unread: effect ageing handler, no behaviour comment to build on
+  - st07 0x801012A0 (204 B): already proposed
+  - st07 0x80103460 (188 B): already proposed
+  - st0b 0x80116170 (184 B): meaning unread: effect start handler, no behaviour comment to build on
+  - st04 0x801083E4 (184 B): meaning unread: generic dispatcher of D_8010CBB0 plus near-table entry
+  - st04 0x801053BC (184 B): meaning unread: returns an item-or-message code by scene flags, use open
+  - st07 0x80103EDC (180 B): already proposed
+  - st0b 0x8010403C (172 B): name clash: animation 3 script cues already names 0x80103240
+  - st0b 0x801037AC (172 B): name clash: animation 9 also started by 0x80102B30 with another row helper
+  - st0b 0x80102B30 (172 B): name clash: animation 9 also started by 0x801037AC with another row helper
+  - st0b 0x80102430 (172 B): meaning unread: scene script phase dispatcher through fA4, purpose open
+  - st0b 0x8010E5F0 (168 B): meaning unread: anim 0 with f0D toggled by scene bytes, role open
+  - st09 0x80109260 (904 B): meaning unread: table state machine at 0x8011DFA0, moves, purpose opaque
+  - st09 0x80105658 (536 B): meaning unread: generic stage-object step, kind not shown
+  - st0a 0x8010DAA8 (352 B): meaning unread: woods boss row 5 sound/flash chain, purpose opaque
+  - st0a 0x8010E9C8 (376 B): meaning unread: model-entry side tweaks, what the side is unknown
+  - st0a 0x8010E95C (108 B): meaning unread: returns 4 or 3 from counters, meaning open
+  - st0a 0x8010F0F4 (252 B): meaning unread: its comment says the handlers' common job is unknown
+  - st03 0x8010D268: dropped at review: the drafted name only spelled its table address (D_80117110)
+  - st00 0x80117640: dropped at review: the drafted name only spelled its row-table address (D_8011CDCC)
+  - st06 0x8010214C: left to lane6: the 0.975 spawn-list template with copies in st03, st04 and st05 (m7-stgsingle18 r1)
+  - st08 0x801082F0 (464 B): already proposed as `Stg_run_camera_hold_scene` (m7-stageasm49, this file's row); the duplicate `St08_step_scene_camera_on_target` row was dropped in m7-stgsingle25 r1 (stgsingle23 review P3 #1)
+
+## m7-stgsingle25 r1
+
+- Naming pass on the remaining one-copy (single) stage-overlay functions still called `func_`, st00-st0f except st05 (decomp's),
+  from BASE 8e18ee0f8f. **Proposals only, no code change:** ruling 21 (user 2026-11-22, narrow scope) is still in force (swfix
+  m7-claimevid1 is not on master), and every C file in `src/ovl/st00`..`st0f` carries other lanes' claim rows (the broad `src/ovl/`
+  rows and per-file rows, as m7-stgsingle23 r1 found), so each name waits as a row in `docs/naming.md`.
+- Candidates: plain C (MATCHING or FAKEMATCH, outside `#ifdef NON_MATCHING`), still `func_`, whose address appears nowhere in
+  `docs/naming.md` or `docs/naming-log.md` (so no earlier proposal, keep decision or deferral is re-picked), and in no multi-member
+  `tools/families.py` family: 194 functions, 18,528 B. All 194 were examined: 173 proposals (17,248 B), 21 deferred.
+- Hex numbers in names (animation, pose, frame, kind) are upper-case digits without `0x`, as in earlier `_pose_1A` names; stage ids
+  are lower-case (`stage0b`). Negative Y is up throughout.
+
+| Overlay | Proposals | Bytes |
+| --- | ---: | ---: |
+| st00 | 76 | 6,316 |
+| st01 | 1 | 92 |
+| st03 | 4 | 288 |
+| st04 | 6 | 580 |
+| st06 | 25 | 2,716 |
+| st08 | 4 | 616 |
+| st09 | 4 | 472 |
+| st0a | 8 | 1,220 |
+| st0b | 20 | 2,000 |
+| st0d | 4 | 376 |
+| st0e | 19 | 2,072 |
+| st0f | 2 | 500 |
+| **Total** | **173** | **17,248** |
+
+- Deferred (meaning unread):
+  - st06 0x8010F7E8 (104 B): meaning unread: table step that runs func_80110AF0 on f32C mask 0x02 and D_80125234[f09], then clears f340; the callee and the fields are unnamed
+  - st0e 0x8010E7F8 (76 B): meaning unread: D_80110C60[0] picks f08 = 2 or mode 1 from D_800C1B62[0] != 3 and D_800C1C84 == 0x3F; neither global is identified
+  - st0b 0x80100F84 (36 B): meaning unread: cue in D_80119CAC clears f0D of the record at f28 at frame 0xA; the child's f0D use is not read
+  - st00 0x8010F0B4 (140 B): meaning unread: plain set-up (register, scale 0x200, colour 0x4210, f128 = 0xD, animation 0) of an object run by func_8010F314 whose kind is not identified
+  - st00 0x801044B4 (112 B): meaning unread: plain set-up (register, scale 0x200, colour 0x4210, heading 0xC00, animation 0) of an object run by func_80104474 whose kind is not identified
+  - st00 0x8010CF0C (84 B): meaning unread: starts animation 0x17 and sets f108 = 0x14, f114 = 0x15 (state 0 of its caller); what f108/f114 hold is not known
+  - st06 0x801028B8 (80 B): meaning unread: cue of D_80123468 that sets D_800C0F96 to 0, or to D_800B52D4 from tick 0x131 on, then runs the camera script; neither global is identified
+  - st00 0x80101D88 (36 B): meaning unread: cue of D_8011BE44 that on tick 0x23 writes 0xC to byte +0x128 of the record at f28; what that byte holds is not known
+  - st03 0x8010F238 (16 B): meaning unread: entry 5 of D_80117198 only sets f08 = 1 and f09 = 0; the object it belongs to is not identified
+  - st00 0x80113BF0 (64 B): meaning unread: copies f38 x/y/z from the scene child D_800C4C88[f0C]; what f38 holds in this record is unknown
+  - st0c 0x8010012C (60 B): meaning unread: a bare dispatch D_8010BE80[f04]; the table's handlers were not read, a name would only spell the table
+  - st00 0x80113054 (56 B): meaning unread: f38.y +2 on odd frames (scratchpad frame counter bit 0), -2 on even; what f38 is here is unknown
+  - st06 0x801177A4 (44 B): meaning unread: in state 0 steps state, clears fAC and sets f440 mask 0x20; the mask's meaning is unknown
+  - st0e 0x8010571C (28 B): meaning unread: sets f376 0x80, clears fAC and selects mode f09 1; fields f376 and fA7 (the caller's gate) unknown
+  - st06 0x80111250 (20 B): meaning unread: only sets f32C mask 0x01; the flag's meaning is unknown
+  - st0f 0x8010383C (16 B): meaning unread: returns (code & 0xFF) == 0x11 for kind f02 (stored in fAC); what kind 0x11 is is unknown
+  - st0a 0x80108624 (12 B): meaning unread: stores value & 0x3F in byte +0x89; the field is unknown
+  - st00 0x80113A6C (148 B): meaning unread: steps a frame counter f0D (state++ at 7), adds 0x100000 to D_800BC744[0] and lowers f38.z; what D_800BC744 and func_80113D64 (1 in 4 frames) are is not read
+  - st0b 0x80106228 (80 B): meaning unread: sets f15E 0x4210, steps the byte +0x43C and f0D, clears f440/+0x442/+0x45E, clears f380 mask 0x4000 and sets mask 0x02 on the byte at the +0x450 pointer; the unnamed +0x43C..+0x45E block is not read
+  - st0b 0x80105DC8 (44 B): meaning unread: clears two halfwords and steps the first byte of the 8-byte entry f38E of an unnamed array at +0x424; what the array holds is not read
+  - st0b 0x801060E0 (24 B): meaning unread: clears the halfwords +0x438/+0x43A and steps the byte +0x434 of an unnamed block; no caller in C

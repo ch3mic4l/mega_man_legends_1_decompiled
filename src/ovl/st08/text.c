@@ -130,7 +130,9 @@ extern s32 D_800989FC;
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 
-/* Calls Scene_clear_spawned_actor_tracking(), func_8001DCD0(0x604) and (0x605), then func_8001E4C4(&D_80113128, &D_80113130[D_800C1B62[0]]). When scene flag 0x37 is set it calls func_8001E460(4, 0, 0). Finally D_800989FC = 0. */
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and scene flags 0x604/0x605, applies
+ * the scene's lock row D_80113130[D_800C1B62] (func_8001E4C4) and, once flag 0x37 is set, unlocks slot 4, the museum door
+ * (func_8001E460(4, 0, 0); docs in config/pc_play_museum_open.press). Clears D_800989FC. */
 void func_80100578(void) {
     Scene_clear_spawned_actor_tracking();
     func_8001DCD0(0x604);
@@ -159,7 +161,8 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* State byte f04: 0 -> 1. 1 -> when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* Area 0 of the area table D_80112FC8: after one step it waits for scene flag 0x225 or 0x37, then unlocks slot 4, the museum door
+ * (func_8001E460(4, 0, 0), as func_80100578 does on flag 0x37), and ends (f04 = 0xFF). */
 void func_80100690(StgRec *r) {
     s32 v;
     /* u8 kept: widening `next` to u32/s32 gives 5 differing lines (formlint) */
@@ -193,7 +196,9 @@ extern s8 D_800C356C;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 
-/* Fills the block at D_800C3560..D_800C3571: D_800C356C = 2, D_800C356E = arg0, D_800C356F = arg1, D_800C3560 = arg2, D_800C3562 = arg3, D_800C3564 = arg4, D_800C356A = 0, D_800C356D = 0, D_800C3571 = 0xA, D_800C3570 = 2. */
+/* Writes a mode-2 stage request into the Stg_req record at D_800C3558 (game_800485E4.c layout): the given stage and entry, the
+ * destination (x, y, z), angle 0, b19 = 0xA and b18 = 2. Stg_step_area_entry_requests calls it for Uptown entries 3 and 4 and for
+ * stage 5 entry 0. */
 void func_80100724(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
     D_800C356C = 2;
     D_800C356E = stage;
@@ -248,7 +253,9 @@ void Stg_step_area_entry_requests(StgRec *controller) {
 
 extern u8 D_8011297C[];
 
-/* Walks the 4-byte entries at D_8011297C (halfword flag id, terminated by 0xFFFF; byte 2 is the argument). The first entry whose scene flag is set calls func_8001DDE4(entry[2]) and returns. If none is set and byte 4 of the record is 0 it calls func_8001DDE4(0x51) and sets byte 4 to 0xFF. */
+/* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of D_8011297C (flag halfword, transition byte; 0xFFFF
+ * ends) and starts the transition of the first row whose scene flag is set (func_8001DDE4). With none set it starts transition 0x51
+ * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
 void func_801008D8(StgRec *r) {
     u8 *p = (u8 *)r;
     u8 *e;
@@ -572,7 +579,8 @@ void func_8010116C(StgRec *r) {
 }
 
 
-/* When f04 is 0, scene flag 0x22E is set and 0x22F is clear it calls func_8001DA8C(0x22F). Always calls func_8001DA8C(0x1FF); returns 0. */
+/* Area 0 of the flag table D_80113110 (Stg_area_handler_run), the Stg_flag_1FF_set variant of this area: on its first step,
+ * with scene flag 0x22E set and 0x22F clear, it sets 0x22F. It always sets 0x1FF and returns 0. */
 s32 func_80101228(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
         func_8001DA8C(0x22F);
@@ -585,7 +593,9 @@ extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *func_8001EB98(u8 *);
 
-/* When f04 is 0: if D_800C1B62[0] < 8 it calls func_8001DCD0(0x22D); scene flag 0x22D set and 0x22E clear -> func_8001DDE4(0x55); 0x22E and 0x22F both set -> func_8001EB98(&D_80113190); 0x55 set and 0x233 clear -> func_8001EB98(&D_801131A4); then func_8001DA8C(0x7E6). Always calls func_8001DA8C(0x1FF); returns 0. */
+/* Area 1 of the flag table D_80113110, a Stg_flag_1FF_set variant. On its first step: before scene 8 it clears flag 0x22D; with
+ * 0x22D set and 0x22E clear it starts transition 0x55; it spawns D_80113190 (0x22E and 0x22F set) and D_801131A4 (0x55 set,
+ * 0x233 clear) through func_8001EB98, and sets flag 0x7E6. It always sets 0x1FF and returns 0. */
 s32 func_80101280(StgRec *r) {
     if (r->f04 == 0) {
         if (D_800C1B62[0] < 8) {
@@ -612,7 +622,9 @@ extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 
-/* When f04 is 0 and scene flag 0x233 is set: with flag 0x234 clear it calls func_8001EB98(D_801131B8) and func_8001E3F0(0xB), otherwise func_8001EB98(D_801131CC); then func_8001EB98 on D_801131E0 and D_801131E0 + 0x14. Always calls func_8001DA8C(0x1FF); returns 0. */
+/* Area 5 of the flag table D_80113110, a Stg_flag_1FF_set variant: on its first step with scene flag 0x233 set it spawns
+ * D_801131B8 and calls func_8001E3F0(0xB) (flag 0x234 clear) or spawns D_801131CC (0x234 set), then the two records at
+ * D_801131E0 (func_8001EB98). It always sets 0x1FF and returns 0. */
 s32 func_80101360(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x233U) != 0)) {
         if (Sce_flag_test(0x234U) == 0) {
@@ -678,24 +690,26 @@ void func_80101478(s32 x, s32 y, s32 z, s32 heading) {
     D_800B526D |= 0x10;
 }
 
-/* Table of three 0x10-byte records, each starting with a u32. Finds the first record whose value is <= v; that record and those after it are shifted down one place (the u32 and the halfwords at +4..+0xA; the last record is dropped), v is stored in the u32 and its index is returned. Returns 3 when v is below all three. */
-s32 func_80101508(u8 *tab, u32 v) {
+/* Inserts a score into the three-row ranking at ranks (D_800C1C24: 0x10-byte rows, a u32 score and four u16). The first row whose
+ * score is <= score and the rows after it move down one (the last drops), the score goes into that row and its rank 0..2 is
+ * returned; 3 when the score is below all three. Stg_update_score_scene state 7 calls it at the end of a round. */
+s32 func_80101508(u8 *ranks, u32 score) {
     s32 i;
-    u8 *cur;
+    u8 *row;
     u8 *dst;
     u16 *src;
     u16 *out;
     s32 j;
     s32 lim; /* signed compare of the addresses (slt), as the original */
 
-    /* PS1-layout: three 0x10-byte records (u32 score, four u16), shifted down to insert v */
+    /* PS1-layout: three 0x10-byte records (u32 score, four u16), shifted down to insert score */
     i = 0;
-    cur = tab;
+    row = ranks;
     do {
-        if (v >= *(u32 *)cur) {
+        if (score >= *(u32 *)row) {
             if (i < 2) {
-                dst = tab + 0x20; /* PS1-layout: record 2 of the table at tab */
-                lim = i * 0x10 + (s32)PS1_A(tab);
+                dst = ranks + 0x20; /* PS1-layout: row 2 of the ranking */
+                lim = i * 0x10 + (s32)PS1_A(ranks);
                 do {
                     j = 0;
                     src = (u16 *)(dst - 0x10);
@@ -710,17 +724,18 @@ s32 func_80101508(u8 *tab, u32 v) {
                     dst -= 0x10;
                 } while (lim < (s32)PS1_A(dst));
             }
-            *(u32 *)cur = v;
+            *(u32 *)row = score;
             /* the original returns a u8 index: dropping the mask changes 1 line (the andi) */
             return i & 0xFF;
         }
         i++;
-        cur += 0x10;
+        row += 0x10;
     } while (i < 3);
     return 3;
 }
 
-/* Fills the block at D_800C3560..D_800C3571: D_800C356C = 1, D_800C356E = 8, D_800C356F = 2, D_800C3560 = arg0, D_800C3562 = arg1, D_800C3564 = arg2, D_800C356A = arg3, D_800C356D = 0, D_800C3571 = 0xA, D_800C3570 = 2. */
+/* Writes a mode-1 stage request into the Stg_req record at D_800C3558: stage 8 (Uptown), entry 2, the given destination and
+ * heading, b19 = 0xA and b18 = 2. The score scene (Stg_update_score_scene state 13) calls it to hand the player back. */
 void func_8010159C(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
     D_800C356E = 8;
@@ -822,16 +837,18 @@ extern s32 D_80113208[];
 extern s32 D_80113220;
 extern u8 D_80113224;
 
-/* D_800C1C30 == 3: func_8005C224(D_80113220 + 2 * d * d) with d = D_800C4C52[0] - D_80113224. Otherwise func_8005C224(D_80113208[D_800C1C30 * 2]). */
+/* Sets the number the next score-scene message prints (func_8005C224 -> D_80098AF4), like st05's St05_set_message_value_by_count:
+ * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
+ * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7. */
 void func_80101858(void) {
-    s32 d;
+    s32 excess;
     s32 value;
 
     if (D_800C1C30 == 3) {
-        s32 sq;
-        d = D_800C4C52[0] - D_80113224;
-        sq = d * d;
-        func_8005C224(D_80113220 + sq * 2);
+        s32 excess_sq;
+        excess = D_800C4C52[0] - D_80113224;
+        excess_sq = excess * excess;
+        func_8005C224(D_80113220 + excess_sq * 2);
     } else {
         value = D_80113208[D_800C1C30 * 2];
         func_8005C224(value);
