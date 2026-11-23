@@ -499,7 +499,7 @@ void func_80101C24(StgHdlRec *h) {
 
 /* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C +
  * 0x28, D_80119D3C and D_80119D3C + 0x8C, then func_80101E2C(5). */
-void func_80101C54(StgHdlRec *h) {
+void St0b_step_cue_swap_actors(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
         func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
@@ -514,7 +514,7 @@ void func_80101C54(StgHdlRec *h) {
 /* When f10 is 0, calls func_80031824 on the record at the word at +0x3C, func_800318D8 on the
  * record at +0x38, func_80031824 on the f24 record, func_8001EAE8 on D_80119D14 and D_80119D14 +
  * 0x14, then func_80101E2C(1). */
-void func_80101CC8(StgHdlRec *h) {
+void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
         func_800318D8(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.x)); /* PS1-layout */
@@ -1409,7 +1409,7 @@ void func_801037AC(StgRec *rec) {
 /* When the state is 0: starts animation 0xA with func_800322A8, calls func_80103BC8 with 3 on the block at +0x4E0 and advances the
  * state. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across animation start for one table call (refused 2026-10-26, reaffirmed by R2). */
-void func_80103858(StgRec *rec) {
+void St0b_start_animation_A_script_row_3(StgRec *rec) {
     StgTabRec *p = (StgTabRec *)rec->f4E0; /* PS1-layout */
 
     if (rec->state == 0) {
@@ -1647,7 +1647,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL) and func_800322A8(rec, 3, 0), then sets f09 to 4, state to 0 and
  * increments f0D. */
-void func_80103FC4(StgRec *rec) {
+void St0b_start_mode_4_anim_3(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
@@ -3275,7 +3275,7 @@ void func_801070D0(ObjHdr *h) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), then clears f0D, sets f09 to 1 and state
  * to 0. unused is unused. */
-void func_80107130(StgRec *rec, s32 *unused) {
+void St0b_init_actor_anim_0_mode_1(StgRec *rec, s32 *unused) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;

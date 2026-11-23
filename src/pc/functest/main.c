@@ -793,7 +793,7 @@ static const struct {
     {"st06_Stg_init_contact_approach", functest_st06_Stg_init_contact_approach},
     {"st00_Stg_breakable_tip_over", functest_st00_Stg_breakable_tip_over},
     {"st00_func_80114170", functest_st00_func_80114170},
-    {"st0b_func_80103858", functest_st0b_func_80103858},
+    {"st0b_St0b_start_animation_A_script_row_3", functest_st0b_St0b_start_animation_A_script_row_3},
     {"st0b_St0b_step_cued_jitter", functest_st0b_St0b_step_cued_jitter},
     {"st0b_func_801028E8", functest_st0b_func_801028E8},
     {"st0b_func_80102F24", functest_st0b_func_80102F24},

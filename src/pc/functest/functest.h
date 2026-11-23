@@ -732,7 +732,7 @@ void functest_st00_Stg_breakable_tip_over(void);
 void functest_st00_func_80114170(void);
 
 
-void functest_st0b_func_80103858(void);
+void functest_st0b_St0b_start_animation_A_script_row_3(void);
 void functest_st0b_St0b_step_cued_jitter(void);
 
 
