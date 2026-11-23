@@ -2729,10 +2729,10 @@ void Stg_step_fading_effect(StgFx *a) {
     }
 }
 
-void func_80104B34(StgRec *);
+void Stg_step_bobbing_effect(StgRec *);
 
-/* Init of an effect record: f0D = 0, f14 = 0x3D48002E, kind |= 0x22, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f26 = 0, the word at f38 = 0x80000 with f38.w = f38.z = 0; f08 += 1; then func_80104B34(h). */
-/* Proposed Stg_init_bobbing_effect. Initializes effect flags, texture, size and fixed-point size accumulator, then calls func_80104B34. */
+/* Init of an effect record: f0D = 0, f14 = 0x3D48002E, kind |= 0x22, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f26 = 0, the word at f38 = 0x80000 with f38.w = f38.z = 0; f08 += 1; then Stg_step_bobbing_effect(h). */
+/* Proposed Stg_init_bobbing_effect. Initializes effect flags, texture, size and fixed-point size accumulator, then calls Stg_step_bobbing_effect. */
 void func_80104AB4(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     fx->f0D = 0;
@@ -2745,13 +2745,13 @@ void func_80104AB4(StgRec *h) {
     fx->f38.w = 0;
     fx->f38.z = 0;
     fx->f08 = fx->f08 + 1;
-    func_80104B34(h);
+    Stg_step_bobbing_effect(h);
 }
 
 /* Per-frame update. f09 == 0: f0D counts up to 0x20, then f09 += 1; otherwise f0D counts down, and at 0 f08 += 1. f30 -= 9830.4, the word at f38 += 6553.6, f38.z += 128, f38.w += 0x89 (all through double). f1C = (f2C + rsin(f38.w) * 0x10) >> 16; f1E = high half of f30, f20 = high half of f34, f24 = f38.y; f18 = (s8)f0D * 0x10101 + 0x2E000000; f26 = high byte of the halfword f38.z. */
 /* Proposed Stg_step_bobbing_effect. Ramps brightness up and down while changing fixed-point height, size
  * and sine-offset x position. */
-void func_80104B34(StgRec *r) {
+void Stg_step_bobbing_effect(StgRec *r) {
     StgFx *a = (StgFx *)r;
     s32 vx; /* the three halfwords go through int locals: a direct s16 = s16 copy loads them with lhu instead of lh, and their store order is fixed by the match */
     s32 vy;
