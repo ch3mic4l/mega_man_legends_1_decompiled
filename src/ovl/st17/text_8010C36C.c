@@ -1895,10 +1895,10 @@ void St17_step_state_and_transform_points(ObjHdr *h) {
     St17_transform_18_model_points(obj, blk);
 }
 
-/* Init state handler (table D_8011BED8): ORs f00 with 2, calls func_8002F9EC(obj, 0), sets the scale (f158 0x0C000C00, z 0xC00),
- * colour 0x4210 and clears f78, f0C, f44, f48; stores St17_alloc_kind_effect(obj, 1, block + 2) in block[0] and St17_alloc_kind_effect(obj, 1,
- * block + 0x14) in block[1], calls func_800322A8(obj, 0, 0) and advances f08. The object kind is not known, so the name stays. */
-void func_8010F41C(StgRec *obj, s32 *block) {
+/* State 0 of D_8011BED8 (states 1 and 2 wait for scene step 1, then descend until step 4): sets mask 0x02 of f00, scale 0xC00
+ * and colour 0x4210, clears f78/f0C/f44/f48, allocates two kind effects into block[0] and block[1] (St17_alloc_kind_effect),
+ * calls func_800322A8 and advances f08. */
+void St17_init_scene_descender(StgRec *obj, s32 *block) {
     obj->f00 |= 2;
     func_8002F9EC((u8 *)obj, (u8 *)0);
     obj->f158 = 0x0C000C00;

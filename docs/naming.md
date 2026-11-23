@@ -8364,6 +8364,12 @@ The census groups m7-stgapply8 r1 proposed and applied in one pass had their row
 | `st17 0x80107AEC` | `St17_step_actor_script_pair` (proposal, not renamed) | func | Proposed in m7-stgapply14 r1 (single copy; the vocabulary of st1a `MainGate_step_actor_script_pair`, row above). Called by `func_8010787C` with the record's +0x4E0 block: steps two halfword scripts (pointer f0C / index f04, pointer f10 / index f0A; 0x3FFF holds, 0x7FFF wraps to 0) and applies each changed value to the model record pairs 0x10/0x11 and 0x12/0x13 (`func_8002D320`, `func_8002D404`). Status: m7-stgapply14 r1 applied the rename after a formlint cleanup of the body (`val` u32, two `(s16)` casts dropped); its review (P2) faulted that (the range was not lint-clean at BASE and the changed body had no test), so m7-stgapply14fix r1 reverted both and it stays a proposal. Inherited formlint findings that block it: the `u16 val` local and the two `(s16)` casts of the stores `t->f02 = (s16)t->f00` and `t->f08 = (s16)t->f06`. A cleanup needs its own scoped task with a fixture that calls the real helper and checks both script cursors (hold, wrap, advance) and the signed halfword values passed to the callees. |
 | `st1d 0x8010ADCC` | `Stg_linked_part_init` (was `func_8010ADCC`) | func | Proposed and applied in m7-stgapply14 r1 (single copy; slot name): `D_80114D50[0]`, the set-up step of the part `Stg_linked_part_run` steps; step 1 is `Stg_step_linked_part_damage`. Its comment had kept `func_` because the kind was unknown; the slot names it. |
 
+### m7-stgapply18 r1: st10-st1f single-copy names with no earlier proposal
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st17 0x8010F41C` | `St17_init_scene_descender` (was `func_8010F41C`) | func | Proposed and applied in m7-stgapply18 r1 (single copy; slot name). State 0 of the state table `D_8011BED8` that `St17_step_state_and_transform_points` runs; states 1 and 2 are `St17_tick_anim_until_scene_step_1` and `St17_step_descend_until_scene_step_4` (the object moves down, +Y, from scene step 1 to step 4). It sets scale 0xC00 and colour 0x4210, clears f78/f0C/f44/f48 and allocates the two kind effects of its +0x400 block (`St17_alloc_kind_effect`). |
+
 ### m7-stgapply10 r1: stage families of 2 or 3 copies applied as renames (ruling 23, live claims only)
 
 Every copy of a family renamed in one `[sym]` commit, `make check` byte-identical (a row marked proposed was not applied); the log section is in `docs/naming-log.md`.
