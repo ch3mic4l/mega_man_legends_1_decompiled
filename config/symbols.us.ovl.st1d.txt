@@ -172,3 +172,4 @@ St1d_actor_and_child_run = 0x8010068C; // type:func
 St1d_path_wait_link_fa7_then_anim_3 = 0x80102864; // type:func
 St1d_path_wait_link_fa7_then_advance = 0x80101F08; // type:func
 Stg_actor_knockback_step_alt = 0x8010F180; // type:func
+Stg_linked_part_init = 0x8010ADCC; // type:func
