@@ -3422,7 +3422,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
 }
 
 /* fB4 = 0x808080; calls the handler D_8012B7CC[f08](r, the buffer at +0xCC); func_800341BC(&pos, 0x200, 0, 0x8000, f01, the buffer at +0xDC, 0x04880000, 0, 0x80); the word at +0xDC = 0. */
-void func_8011E75C(ObjHdr *h) {
+void St06_step_bobbing_path_actor_and_register_near(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 
     r->fB4 = 0x808080;

@@ -505,7 +505,7 @@ void func_80115268(StgRec *r) {
 
 /* Takes the record at D_800C4C6C[0]: copies its pos, fix.x and fix.z, sets fix.y = its fix.y + 0x02600000, calls
  * func_80030150(&fix, &pos), then func_80032488(r). */
-void func_801152B0(StgRec *r) {
+void St06_step_follow_lead_actor(StgRec *r) {
     StgMove *m = (StgMove *)r;
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
@@ -1008,7 +1008,7 @@ void func_8011611C(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 3, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 6), state += 1. Every call: when D_800C4C58 == 0x23A, func_80116A8C(..., 7). */
-void func_8011620C(StgRec *r) {
+void St06_step_anim_3_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;

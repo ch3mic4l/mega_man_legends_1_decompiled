@@ -139,7 +139,7 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
 }
 
 /* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls func_801010E4(D_8012271C), else func_8001DA8C(2) and func_8001DDE4(0xB). Then f04 = 0xFF. */
-void func_80100928(TitleCtl *h) {
+void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
         if (Sce_flag_test(0x2CU) == 0) {

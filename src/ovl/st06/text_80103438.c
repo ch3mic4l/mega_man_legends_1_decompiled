@@ -930,7 +930,7 @@ void func_80104E70(StgHdlRec *h) {
 
 /* Timed script on f10 (+0x10): at 0x1F sets fE = 8 and fD = 1 on the record at f24 (+0x24) and calls func_80053A08(0, 8);
  * from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80104FE8(StgHdlRec *h) {
+void St06_step_cue_message_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         PS1_P(StgInitA, ((StgRec *)h)->f24)->fE = 8;
         PS1_P(StgInitA, ((StgRec *)h)->f24)->fD = 1;
