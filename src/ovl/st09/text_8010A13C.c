@@ -850,7 +850,7 @@ void func_8010B998(u8 *rec) {
 
 extern s8 Game_stage;
 /* When f80 (as unsigned) <= 0x80000 or Game_stage (halfword) is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise func_80032488 on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
-void func_8010B9B8(u8 *h) {
+void Stg_actor_variant_wait_player_near(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *p64;
 

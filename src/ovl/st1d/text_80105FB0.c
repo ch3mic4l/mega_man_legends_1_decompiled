@@ -1457,7 +1457,7 @@ void Stg_actor_variant_release(StgRec *rec) {
 }
 
 /* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), sets mask 0x40 of fCA; else calls func_80032488(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */
-void func_8010913C(StgRec *rec) {
+void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *channels;
 
     void func_800322A8(u8 *rec, s32 animation_index, s32 frame_index);

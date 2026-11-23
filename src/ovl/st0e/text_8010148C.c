@@ -953,7 +953,7 @@ void Stg_actor_variant_release(StgRec *rec) {
 
 /* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec).
  * When f03 is 2: f15E = -0x8000 and the bytes at 0x64, 0x65 and 0x66 = 0. */
-void func_801031F0(StgRec *rec) {
+void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *colour_bytes;
 
     colour_bytes = (u8 *)rec + 0x64; /* PS1-layout */

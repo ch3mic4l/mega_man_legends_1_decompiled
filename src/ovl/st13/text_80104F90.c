@@ -4570,7 +4570,7 @@ void Stg_actor_variant_release(StgRec *rec) {
 /* When f80 (u32) is <= 0x80000 or the halfword at Game_stage is 0x21D: f08 = 1, f09 = 5, state =
  * 0, fAC = 6, func_800322A8(r, 6, 0), fCA |= 0x40; otherwise func_80032488(r). Then, in either
  * case, when f03 == 2: the halfword at f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
-void func_8010D408(StgRec *rec) {
+void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *b64;
 
     void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);

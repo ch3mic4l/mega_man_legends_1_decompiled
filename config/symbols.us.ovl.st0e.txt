@@ -91,3 +91,4 @@ Stg_actor_reaction_turn_back = 0x80104C94; // type:func
 Stg_actor_reaction_run_start = 0x80104B74; // type:func
 Stg_actor_hop_start = 0x801044D0; // type:func
 Stg_take_top_classE0_slot_and_free = 0x8010ED68; // type:func
+Stg_actor_variant_wait_player_near = 0x801031F0; // type:func
