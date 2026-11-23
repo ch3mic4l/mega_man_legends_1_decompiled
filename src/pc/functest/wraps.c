@@ -1718,9 +1718,9 @@ void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage) {
 }
 FTE_V(FTE_39630, Camera_set_aim_pitch, (s32 a, s32 b), (a, b), a, b, 0, 0)
 FTE_R(FTE_31268, Math_bearing_between_positions, (void *from, void *to), (from, to), from, to, 0, 0)
-FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0, 0)
+FTE_R(FTE_3129C, Math_pitch_between_positions, (void *from, void *to), (from, to), from, to, 0, 0)
 _Static_assert(FT_SAME_TYPE(__wrap_Math_bearing_between_positions, Math_bearing_between_positions), "__wrap_Math_bearing_between_positions vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Math_pitch_between_positions, Math_pitch_between_positions), "__wrap_Math_pitch_between_positions vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Camera_set_aim_pitch, Camera_set_aim_pitch), "__wrap_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Camera_set_aim_pitch, Camera_set_aim_pitch), "__real_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_aim_pitch_from_input, Actor_aim_pitch_from_input), "__real_Actor_aim_pitch_from_input vs its declaration");
@@ -1731,7 +1731,7 @@ _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__r
 _Static_assert(FT_SAME_TYPE(__real_Actor_anim_request, Actor_anim_request), "__real_Actor_anim_request vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Math_bearing_between_positions, Math_bearing_between_positions), "__real_Math_bearing_between_positions vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Math_pitch_between_positions, Math_pitch_between_positions), "__real_Math_pitch_between_positions vs its declaration");
 
 /* st05_func_8010FE4C.c: the overlay's step (the double and its real alias) has the production type func_8010FF58 (include/ovl/st05obj.h), the dispatch type of the state table */
 _Static_assert(FT_SAME_TYPE(st05__func_80105D08, func_80105D08), "st05__func_80105D08 (the FTG_D double) vs func_80105D08");

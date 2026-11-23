@@ -2094,7 +2094,7 @@ s32 Math_bearing_between_positions(void *origin, void *target) {
 }
 
 /* The elevation from `a` to `b`: (0x1000 - ratan2(horizontal distance, dy)) & 0xFFF, the distance SquareRoot0(dx * dx + dz * dz). */
-s32 func_8003129C(void *a, void *b) {
+s32 Math_pitch_between_positions(void *a, void *b) {
     SVECTOR *from = a;
     SVECTOR *to = b;
     s32 dist = SquareRoot0((to->vx - from->vx) * (to->vx - from->vx) + (to->vz - from->vz) * (to->vz - from->vz));

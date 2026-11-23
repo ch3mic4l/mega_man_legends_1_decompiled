@@ -1175,3 +1175,4 @@ Map_clip_box = 0x8004E304; // type:func
 Screen_fx_stop = 0x80063F28; // type:func
 Stage_node_pair_read = 0x8002DC84; // type:func
 Pool_take_classE0_object_at = 0x800317AC; // type:func
+Math_pitch_between_positions = 0x8003129C; // type:func
