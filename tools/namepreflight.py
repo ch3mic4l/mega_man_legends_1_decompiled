@@ -492,7 +492,9 @@ MAX_TS = 253402214400  # 9999-12-31 UTC: past it a time cannot be formatted (har
 def valid_ts(ts):
     """A usable Servbot or git time: a positive finite number no later than MAX_TS (never a bool, a string, None or 0).
     Anything else is unknown, and an unknown time proves nothing (fix3 P2 #4; harden2: a huge time aborted the citation)."""
-    return isinstance(ts, (int, float)) and not isinstance(ts, bool) and math.isfinite(ts) and 0 < ts <= MAX_TS
+    # m7-harden3 (harden2 review P2 #2): the bounds first, on the value as given: math.isfinite(10**400) converts the integer
+    # to a float and raises OverflowError; NaN fails the comparison, infinity the upper bound
+    return isinstance(ts, (int, float)) and not isinstance(ts, bool) and 0 < ts <= MAX_TS and math.isfinite(ts)
 
 
 def ts_key(ts):
@@ -735,6 +737,9 @@ class Evidence:
             # queue created the round but before it started would pass as its Step 0
             return None, (f"`{cur['id']}` has no valid start time in Servbot (a creation time is no start): its Step 0 merge"
                           " is unknown")
+        if not valid_ts(cur.get("created")):   # m7-harden3 (harden2 review P2 #2): the same record validation as the exemption
+            return None, (f"`{cur['id']}` has no valid creation time in Servbot ({cell(repr(cur.get('created')), 30)}): it"
+                          " cannot bind the Step 0 merge")
         if ct < start:
             return None, f"{s[:10]} was committed before `{cur['id']}` started ({when(start)}): not its Step 0 merge"
         first = self.step0_of(start)
@@ -764,6 +769,10 @@ class Evidence:
         tries = self.attempts(bare, numbered=True)
         if own and self.is_current(bare, att):
             same = [x for n, x in tries if n == (att or 1)]
+            if len(same) == 1 and not valid_ts(same[0].get("created")):
+                # m7-harden3 (harden2 review P2 #2): the record is validated before the exemption is taken
+                return "LIVE", [f"not met: `--task {self.current}` (`{same[0]['id']}`) has no valid creation time in Servbot"
+                                f" ({cell(repr(same[0].get('created')), 30)}): the exemption is unproven"]
             if len(same) == 1:
                 return "own-lane", [f"this task's own claim (`--task {self.current}`, lane `{self.lane}`)"]
             # harden2 (claimevid1fix3 review P2 #1): another record of the same attempt makes the exemption ambiguous

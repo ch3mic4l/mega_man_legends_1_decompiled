@@ -1032,3 +1032,45 @@ def test_harden2_row6_5_help_and_advisory_header(tmp_path, capsys, servbot):
     namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix"])
     plain = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("## namepreflight "))
     assert plain.endswith("(lane swfix, master master)"), plain
+
+
+# --- m7-harden3: carried row 1 #2 (2026-11-22 21:40, m7-harden2 review P2 #2; advisory, ruling 22) -----------------------------
+@pytest.mark.parametrize("created", ["bad", None, "missing"])
+def test_harden3_row1_2_exact_task_with_a_malformed_creation_time(tmp_path, capsys, servbot, created):
+    """Carried row 1 #2: a unique same-lane running record for the exact `--task` with `created="bad"` gave own-lane: the
+    exemption ran before the creation-time check. The record is validated before the exemption: LIVE."""
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/text_80110D38.c", "in progress"))
+    rec = task("mml-m7-namesw2-r1", "running", lane="swfix")
+    if created == "missing":
+        del rec["created"]
+    else:
+        rec["created"] = created
+    servbot.append(rec)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw2-r1")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid creation time" in table[0], table
+
+
+def test_harden3_row1_2_an_oversized_integer_time_is_unknown(tmp_path, capsys, servbot):
+    """Carried row 1 #2: valid_ts(10**400) raised OverflowError (math.isfinite converts to float before the bounds check). The
+    bounds come first; a queue record with such a time is a record with an unknown time, never an abort."""
+    assert namepreflight.valid_ts(10 ** 400) is False and namepreflight.valid_ts(-(10 ** 400)) is False
+    assert namepreflight.ts_key(10 ** 400) == 0.0 and namepreflight.when(10 ** 400) == "?"
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    rec = task("mml-m7-namesw1-r1", lane="swfix")
+    rec["created"] = 10 ** 400
+    servbot.append(rec)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "created ?" in table[0], table
+
+
+@pytest.mark.parametrize("created", ["bad", None, 10 ** 400], ids=["bad", "none", "huge"])
+def test_harden3_row1_2_clause_iii_binds_only_a_valid_current_record(tmp_path, capsys, servbot, created):
+    """Carried row 1 #2: binding clause (iii) to `--task` checked only its start time; the same record validation applies there."""
+    repo, base = late_repo(tmp_path, servbot)
+    rec = task(FIXTASK, "running", lane="swfix")
+    rec["created"] = created
+    servbot[:] = [task("mml-m7-families5-r1"), rec]
+    code, _out, table = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", "--task", FIXTASK)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid creation time" in table[0], table
