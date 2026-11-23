@@ -199,7 +199,7 @@ extern s8 D_800C3571;
 /* Writes a mode-2 stage request into the Stg_req record at D_800C3558 (game_800485E4.c layout): the given stage and entry, the
  * destination (x, y, z), angle 0, b19 = 0xA and b18 = 2. Stg_step_area_entry_requests calls it for Uptown entries 3 and 4 and for
  * stage 5 entry 0. */
-void func_80100724(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
+void St08_set_stage_entry_request(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
     D_800C356C = 2;
     D_800C356E = stage;
     D_800C356F = entry;
@@ -231,13 +231,13 @@ void Stg_step_area_entry_requests(StgRec *controller) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             if (Sce_flag_test(0x604) != 0) {
-                func_80100724(8, 3, 0, 0, 0);
+                St08_set_stage_entry_request(8, 3, 0, 0, 0);
             } else if (Sce_flag_test(0x605) != 0) {
-                func_80100724(8, 4, 0, 0, 0);
+                St08_set_stage_entry_request(8, 4, 0, 0, 0);
             } else if (Sce_flag_test(0x606) != 0) {
                 D_800C1B88 = 0;
                 func_8001DA8C(0x200);
-                func_80100724(5, 0, 0x426, -1, 0x239F);
+                St08_set_stage_entry_request(5, 0, 0x426, -1, 0x239F);
             }
             func_8001DCD0(0x604);
             func_8001DCD0(0x605);
@@ -581,7 +581,7 @@ void func_8010116C(StgRec *r) {
 
 /* Area 0 of the flag table D_80113110 (Stg_area_handler_run), the Stg_flag_1FF_set variant of this area: on its first step,
  * with scene flag 0x22E set and 0x22F clear, it sets 0x22F. It always sets 0x1FF and returns 0. */
-s32 func_80101228(StgRec *r) {
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
         func_8001DA8C(0x22F);
     }
