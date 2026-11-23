@@ -438,7 +438,7 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
 }
 
 /* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: func_8005D4C0, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), func_8002FEA4 with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 whether or not it got one, and the frame ends; otherwise sound 0xBE (fA6 is 1), func_8002FEA4 with 0/0x200 and func_8004B414 run each frame. */
-void func_80106550(StgRec *r) {
+void St09_chase_player_then_spawn_fx(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
     s32 diff;
