@@ -135,7 +135,7 @@ void Stg_step_forest_approach_player(StgRec *rec) {
         }
         break;
     case 5:
-        func_8002FF34(player, 0x50, 0, 0);
+        Player_move_saved_position(player, 0x50, 0, 0);
         break;
     }
 }

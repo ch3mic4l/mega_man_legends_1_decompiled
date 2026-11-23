@@ -1160,3 +1160,4 @@ Hud_row_update = 0x8005C978; // type:func
 Shadow_draw_queue = 0x8002CB18; // type:func
 Actor_reset_24_joint_scales = 0x80033500; // type:func
 Effect_set_velocity_toward_point = 0x80030EE8; // type:func
+Player_move_saved_position = 0x8002FF34; // type:func

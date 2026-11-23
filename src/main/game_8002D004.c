@@ -1569,7 +1569,7 @@ void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
  * Add the rotated offset to savedFix (+0x428) and derive savedPos (+0x438)
  * from the result. Player_step_input copies both back into the live pose
  * on scripted or cleared input when bit 0x10 of fBD requests the restore. */
-void func_8002FF34(PL_WORK *player, s32 forward, s32 up, s32 side) {
+void Player_move_saved_position(PL_WORK *player, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
     Offset_rotate_y(offset, player->rot.y,  forward,  up,  side);
