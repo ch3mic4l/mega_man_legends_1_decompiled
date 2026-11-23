@@ -10862,3 +10862,23 @@ Not changed: st1a `0x801130A8` (`MainGate_start_cursor_script`, proposed): `tool
 D16 store `*(u32 *)((u8 *)cursor + 0x4)` as C-wide-computed over f04..f07, with no ruled macro, so the store and the name
 stay. The record is the `StgTextCur` text cursor (string address at +4), but typing it so would retype `cursor` in about
 20 call sites, which is struct work for its own task. The skipped rows, by reason, are in the task report.
+## m7-stgapply13 r1
+
+Stage families of 4 or more copies (ruling 23), continuing m7-stgapply6 r1's inherited-lint rows. Each family was measured whole
+on a trial branch at BASE 73e2f56609 (renamed, then formlint, devicelint and extentlint over the range), its inherited findings fixed in
+their own `[stage]` commits, then renamed with every copy in one `[sym] [stage]` commit. Each family's copies match the full-ELF-extent
+masked hash (`dupes.mask_function` over every function symbol above 16 B): no extra copy anywhere.
+- **Applied (8 families, 39 functions):** `Stg_particle_fade_step` (7), `Stg_colour_pulse_emit_step` (5), `Stg_colour_pulse_step` (5),
+  `Stg_unit_dir_to_player` (4), `Stg_homing_shot_delayed_sound_142` (5), `Stg_homing_shot_face_velocity` (5),
+  `Stg_spark_entry_step_and_draw` (4), `Stg_launch_from_second_point` (4); all m7-stgname13 r1 proposals. The lint fixes: formlint
+  NEEDED comments with their figures, the PLAIN forms (one `f0C` read into a local, `s32` velocity locals, a `u32` countdown local, no
+  `(u8)` cast), the `(u32)` row shift (extentlint) and the two D16 word clears of `Stg_launch_from_second_point` through
+  `STG_SET_BYTE_QUAD`, with a functest per copy that drives them (`src/pc/functest/st0a/st0c/st10/st11_Stg_launch_from_second_point.c`).
+- **Reverted to proposals:** `Stg_actor_wander_walk`, `Stg_actor_wait_or_wake` (m7-stgname10 r1). Their st00/st09 D16 clears went
+  through `STG_SET_BYTE_PAIR` and both were renamed, then reverted in this range: a converted D16 site needs a functest that drives it
+  (orchestrator 2026-11-23 07:52), and these state machines have none. Class: D16 (functest needed).
+- **Still proposals:** `Stg_run_queued_obj_handlers` (branchclash CONFLICT with lane3 in st03 `text.c`, st05 `text.c`, the st03
+  functest and `wraps.c`; formlint NEEDED in st05); `Stg_walker_pick_turn_rate` and `Stg_route_actor_hit_on_contact` (their callers
+  `Stg_walker_step` and `Stg_route_walk_to_point` carry 18 and 34 formlint findings, not reached this pass); the m7-stgapply6 r1
+  rows not retried here (`Stg_roaming_npc_step`, `Stg_interactive_object_available` / `_facing_test`, `Stg_set_slot01_flags` /
+  `Stg_set_slot2_flag`, row 8028, row 8040) keep their recorded blockers.

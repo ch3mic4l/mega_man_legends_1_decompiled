@@ -558,7 +558,7 @@ void func_80101034(ObjHdr *obj) {
 }
 
 /* When (f0B & 0xF) is 0: n = func_80031618(); n: kind = 3, f2 = f0C, f3 = f3, f0C = f0C, f0D = 1, f0E, f1C, f1E and f20 copied from obj_bytes; f14 = 0x3D48000E when (s8)f0E is 7, else 0x3D48002E; f18 = 0x2E000000; f22 = 0xA0, f23 = 0x60, f24 = 0x10; f0B = 0x4E when n's f3 is 0, else 0xF0. Then when f0B >= 0x10: func_80031988(obj_bytes). Finally f0B++. */
-void func_801010A0(u8 *obj_bytes) {
+void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
     StgFx *a = (StgFx *)obj_bytes;
     StgFx *n;
 
@@ -600,7 +600,7 @@ void func_801010A0(u8 *obj_bytes) {
 extern s32 D_80108B48[];
 
 /* Switch on f3. 0: when f0B < 0x3F: when f0B < 0x21: f18 -= D_80108B48[(s8)f0E] * 4; when f0B >= 0x3F: f18 += D_80108B48[(s8)f0E] * 8. 1: when f0B >= 0xE1: f18 += D_80108B48[(s8)f0E] * 8. Then f0B--; when it reaches 0: f08++. */
-void func_801011C4(u8 *obj_bytes) {
+void Stg_colour_pulse_step(u8 *obj_bytes) {
     StgFx *fx = (StgFx *)obj_bytes;
     /* NEEDED (formlint plain variants): local timer: u8 -> u32: 3 differing lines, size 212 -> 204
      * B. local timer: u8 -> s32: 3 differing lines, size 212 -> 204 B.
@@ -632,7 +632,7 @@ void func_801011C4(u8 *obj_bytes) {
     timer = fx->f0B - 1;
     fx->f0B = timer;
     if (timer == 0) {
-        fx->f08 = (u8)(fx->f08 + 1);
+        fx->f08 = fx->f08 + 1;
     }
 }
 

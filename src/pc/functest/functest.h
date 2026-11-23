@@ -598,6 +598,10 @@ void functest_famport1_angles_toward(void);
 void functest_st11_Stg_launch_from_third_point(void);
 void functest_st10_Stg_launch_from_third_point(void);
 void functest_st0c_Stg_launch_from_third_point(void);
+void functest_st0a_Stg_launch_from_second_point(void);
+void functest_st0c_Stg_launch_from_second_point(void);
+void functest_st10_Stg_launch_from_second_point(void);
+void functest_st11_Stg_launch_from_second_point(void);
 
 
 

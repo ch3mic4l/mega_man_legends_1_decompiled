@@ -140,4 +140,5 @@ St11_spawn_list_9B94_once = 0x80100428; // type:func
 St11_spawn_list_9B9C_once = 0x8010047C; // type:func
 St11_spawn_list_9BA4_once = 0x801004D0; // type:func
 St11_spawn_list_9BAC_once = 0x80100524; // type:func
+Stg_launch_from_second_point = 0x80105E6C; // type:func
 Stg_hold_marker_init = 0x80108A08; // type:func

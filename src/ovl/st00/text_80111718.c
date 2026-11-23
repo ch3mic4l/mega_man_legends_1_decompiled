@@ -92,7 +92,7 @@ void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_80116A9C(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
@@ -3171,10 +3171,10 @@ void func_80116A7C(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/* The same function as st02's func_80104184 (identical asm: tools/families.py). */
+/* The same function as st02's Stg_particle_fade_step (identical asm: tools/families.py). */
 /* Ticks the effect countdown and advances its state on expiry or when
  * the parent reaches f08 == 2. Updates colour and the halfword positions. */
-void func_80116A9C(StgRec *rec) {
+void Stg_particle_fade_step(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 c;
 
@@ -3190,11 +3190,11 @@ void func_80116A9C(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout */
 }
 
-/* Sets mask 0x02 of f00, f08++, then calls func_80116A9C(arg0). */
+/* Sets mask 0x02 of f00, f08++, then calls Stg_particle_fade_step(arg0). */
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
-    func_80116A9C(rec);
+    Stg_particle_fade_step(rec);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -3604,12 +3604,13 @@ void func_80117904(ObjHdr *h) {
 /* When the low four bits of f0B are 0: n = func_80031618(); n->kind = 3, n->f2 and n->f0C = a->f0C, n->f3 = a->f3, n->f0D = 1,
  * n->f0E, f1C, f1E and f20 copied from a; n->f14 = 0x3D48000E if (s8)n->f0E == 7, else 0x3D48002E; n->f18 = 0x2E000000,
  * f22 = 0xA0, f23 = 0x60, f24 = 0x10; n->f0B = 0x4E if n->f3 == 0, else 0xF0. Then, if a->f0B >= 0x10, func_80031988(a); f0B++ on every call. */
-void func_80117970(StgFx *a) {
+void Stg_colour_pulse_emit_step(StgFx *a) {
     StgFx *n;
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)func_80031618();
         n->kind = 3;
+        /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f2 = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
@@ -3642,7 +3643,7 @@ void func_80117970(StgFx *a) {
 extern u32 D_8011CDF0[];
 /* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from D_8011CDF0[f0E] (kind 0: down by
  * four times it while f0B is below 0x21, up by eight times it from 0x3F on; kind 1: up by eight times it from 0xE1 on); then counts f0B down and advances f08 when it reaches 0. */
-void func_80117A94(u8 *record_bytes) {
+void Stg_colour_pulse_step(u8 *record_bytes) {
     StgFx *fx = (StgFx *)record_bytes;
 
     switch (fx->f3) {

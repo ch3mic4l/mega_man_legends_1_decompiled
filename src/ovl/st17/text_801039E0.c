@@ -18,7 +18,7 @@ void func_800334C4(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
-void func_8010526C(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -1049,7 +1049,7 @@ void St17_step_actor_depth_braking(ObjHdr *header) {
 /* Decrements f0D of obj; when it reaches 0, or when f08 of the record whose address is in f2C is
  * 2, f0D = 0 and f08++. Then the word at +0x18 = f0D + (f0D << 8) + (f0D << 16) + a constant, the
  * halfword at +0x24 += (s8)f0F and the halfword at +0x1E += f28. */
-void func_8010526C(StgRec *obj) {
+void Stg_particle_fade_step(StgRec *obj) {
     StgRec *parent = PS1_P(StgRec, obj->f2C);
     s32 c;
 
@@ -1066,11 +1066,11 @@ void func_8010526C(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0x1E) += obj->f28; /* PS1-layout: fields of the enclosing record */
 }
 
-/* Sets the mask 0x02 in f00, increments f08 and calls func_8010526C(obj). */
+/* Sets the mask 0x02 in f00, increments f08 and calls Stg_particle_fade_step(obj). */
 void Stg_particle_start(StgRec *obj) {
     obj->f00 |= 2;
     obj->f08++;
-    func_8010526C(obj);
+    Stg_particle_fade_step(obj);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
