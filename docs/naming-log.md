@@ -10183,3 +10183,11 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   scene and by `Camera_aim_scene_at_point`.
 - `func_800384F0` -> `Camera_build_eye_matrix`: the same scratchpad outputs as `Camera_build_orbit_matrix`, from the eye
   and two angles with no orbit distance. Nothing calls it (no `jal` in main or the overlays, no linked word in main.elf).
+
+### `game_8002D004.c`: the chase's horizontal view test
+
+- `func_8003081C` -> `Math_test_horizontal_view`, the earlier proposal (kept back by a mainname pass because a local
+  rename exposed a formlint cache variant and the signed shifts needed review). The rename landed in commit d61f2dc0c1 (subject
+  `tmp-probe`, a probe commit made before its make check; make check was green on the next commit and every later one).
+  The two exposed findings were then resolved without a codegen change: the window shifts are written on u32 and cast back
+  (extentlint), and the three reads of the rotated depth `o.vz` go through a new s32 local `depth` (formlint plain match).
