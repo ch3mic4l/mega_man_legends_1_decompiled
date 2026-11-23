@@ -1152,3 +1152,6 @@ Music_request_area_sequence = 0x80019FB4; // type:func
 Scene_transition_reset = 0x8001D928; // type:func
 Weapon_get_slot_max_charge = 0x80037604; // type:func
 Camera_set_move_destination = 0x80039CEC; // type:func
+Map_record_move_x = 0x80050B74; // type:func
+Map_record_move_z = 0x80050BB4; // type:func
+Map_record_move_y = 0x80050BF4; // type:func

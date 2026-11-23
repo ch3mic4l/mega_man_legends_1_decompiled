@@ -2,7 +2,7 @@
 /* Equivalence test of Map_wall_resolve_diagonal (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_diagonal.s): moves the position arg0
  * (halfwords x y z) towards the contact edges for the mode arg1 (0..3; others return 0): the distances dx, dz (32 bit), t = dx * dz, den = dx * dx + dz * dz,
  * e[0] = t * dz / den, e[2] = t * dx / den (signed 32-bit products and quotients, the results kept in 16 bits), e[1] from S+0xD2/0xF2/0xFA/0xC2, then the y move (result 1)
- * or the x and z move with the setters func_80050B74 and func_80050BB4 (result 0). The harness is wmtest.h (literal images, model, collateral-store control, sweeps, the
+ * or the x and z move with the setters Map_record_move_x and Map_record_move_z (result 0). The harness is wmtest.h (literal images, model, collateral-store control, sweeps, the
  * model-only control); the callees run for real (C); the function does not reach the asm functions Map_edge_move or Map_edge_move_nearer, so no path is uncovered for that reason.
  * The asm traps (break 7) when den is 0 and (break 6) for -2^31 / -1; the C's divisions are PS1_DIV, so it stops the same way: the trap rows (den 0, also by
  * wrapping: dx 65536) and every trapping random case run on the C, which must stop with the code and store nothing (break 6 cannot happen: dx * dx + dz * dz
