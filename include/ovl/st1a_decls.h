@@ -590,7 +590,7 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8003346C(u8 *);
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);

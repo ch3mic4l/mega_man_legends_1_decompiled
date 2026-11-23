@@ -2069,7 +2069,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
 }
 
 void func_8003346C(u8 *);
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
  * Advance rotation, animation and draw state after either branch. */
@@ -2103,7 +2103,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);
-    func_80033A28((u8 *)rec);
+    Actor_anim_unpack_pose((u8 *)rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
     func_8003346C((u8 *)rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
@@ -2134,7 +2134,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
         obj->f54 = obj->f54 - 0x400;
     }
     func_80032538(obj);
-    func_80033A28((u8 *)obj);
+    Actor_anim_unpack_pose((u8 *)obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->f54;
     func_8003346C((u8 *)obj);
     func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);

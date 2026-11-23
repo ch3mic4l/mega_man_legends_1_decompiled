@@ -24,7 +24,7 @@ extern u16 Game_stage;
 
 void func_8003346C(u8 *arg0);
 void func_800334C4(u8 *);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -2584,7 +2584,7 @@ extern u32 D_80117AB4[];
 
 /* Calls D_80117AB4[f09], copies the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to
  * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls func_80032488, else
- * func_80033A28 and func_8003346C. */
+ * Actor_anim_unpack_pose and func_8003346C. */
 void func_80105154(ObjHdr *h) {
     PS1_FN(StgFn, D_80117AB4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
@@ -2596,7 +2596,7 @@ void func_80105154(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
-        func_80033A28((u8 *)(StgRec *)h);
+        Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         func_8003346C((u8 *)(StgRec *)h);
     }
 }
@@ -3717,7 +3717,7 @@ extern u32 D_80117BD4[];
 
 /* Calls D_80117BD4[f09], copies the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to
  * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls func_80032488, else
- * func_80033A28 and func_8003346C. */
+ * Actor_anim_unpack_pose and func_8003346C. */
 void func_801073CC(ObjHdr *h) {
     PS1_FN(StgFn, D_80117BD4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
@@ -3729,7 +3729,7 @@ void func_801073CC(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
-        func_80033A28((u8 *)(StgRec *)h);
+        Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         func_8003346C((u8 *)(StgRec *)h);
     }
 }

@@ -142,7 +142,7 @@ void functest_func_8001DA8C(void);
 void functest_Moji_cmd_D1_patch_weapon_text(void);
 void functest_Stage_sync_player_sounds(void);
 void functest_Pool_reset_actor_pools(void);
-void functest_func_80033A28(void);
+void functest_Actor_anim_unpack_pose(void);
 void functest_Table_lookup_entry(void);
 void functest_Actor_anim_decode_frames(void);
 void functest_Actor_pose_build(void);

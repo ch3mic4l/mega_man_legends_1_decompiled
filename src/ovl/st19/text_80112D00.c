@@ -18,7 +18,7 @@
 #include "stgreq_ids.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -530,7 +530,7 @@ void func_80113A2C(void *arg0, void *arg1);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119858[f09], saves
  * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
- * func_80033A28 and func_8003346C otherwise, and calls func_80113A2C for the object and the block at +0x4E0. */
+ * Actor_anim_unpack_pose and func_8003346C otherwise, and calls func_80113A2C for the object and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void func_80113048(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -544,7 +544,7 @@ void func_80113048(ObjHdr *h) {
     if (obj->f0D == 0) {
         func_80032488((u8 *)obj);
     } else {
-        func_80033A28((u8 *)obj);
+        Actor_anim_unpack_pose((u8 *)obj);
         func_8003346C((u8 *)obj);
     }
     func_80113A2C(obj, blk);
@@ -891,14 +891,14 @@ void func_80113A2C(void *rec, void *tab) {
     t->f08 = (s16)t->f06;
 }
 
-/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then func_80033A28(rec), func_8003346C(rec). */
+/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then Actor_anim_unpack_pose(rec), func_8003346C(rec). */
 void func_80113B78(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
         r->state = (u8) (r->state + 1);
     }
-    func_80033A28((u8 *)r);
+    Actor_anim_unpack_pose((u8 *)r);
     func_8003346C((u8 *)r);
 }
 
@@ -924,7 +924,7 @@ void St19_group_09_step_clip_02(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -1084,7 +1084,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
         actor->state = 3;
         break;
     case 2:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         func_8003346C((u8 *)actor);
         break;
     case 3:

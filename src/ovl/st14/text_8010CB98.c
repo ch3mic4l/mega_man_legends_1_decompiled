@@ -1075,11 +1075,11 @@ void func_8010E5DC(void *obj, void *sel) {
 }
 
 void func_8003346C(u8 *);
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 extern u32 D_80115D9C[];
 
 /* Calls D_80115D9C[f09](rec); then pos2, fix2 and rot2 = pos, fix and rot. When f0D == 0:
- * func_80032488(rec); else func_80033A28(rec) and func_8003346C(rec). */
+ * func_80032488(rec); else Actor_anim_unpack_pose(rec) and func_8003346C(rec). */
 void func_8010E728(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -1088,7 +1088,7 @@ void func_8010E728(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488(h);
     } else {
-        func_80033A28((u8 *)h);
+        Actor_anim_unpack_pose((u8 *)h);
         func_8003346C((u8 *)h);
     }
 }

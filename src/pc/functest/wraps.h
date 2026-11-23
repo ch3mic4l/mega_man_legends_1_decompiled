@@ -303,7 +303,7 @@ enum {
     FTG_5D6E8,
     /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
-    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
+    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's Actor_anim_unpack_pose (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,

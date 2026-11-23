@@ -1277,7 +1277,7 @@ void func_801187DC(StgRec *rec) {
 extern u16 D_801318B8[];
 void Scene_add_fade_step(s32);
 
-void func_80033A28(u8 *);
+void Actor_anim_unpack_pose(u8 *);
 
 s32 func_8004B414(u8 *);
 
@@ -1319,7 +1319,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         rec->f54 = (s16)((u16)rec->f54 + 0x200);
         rec->f56 = (s16)((u16)rec->f56 + 0x100);
         func_80032538(rec);
-        func_80033A28((u8 *)rec);
+        Actor_anim_unpack_pose((u8 *)rec);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->f54;
         func_8003346C((u8 *)rec);
         rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);

@@ -2042,7 +2042,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_emit_lake_actor_effect(StgRec *arg0);
 extern s16 D_800BBCF8[];
@@ -2173,7 +2173,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = y;
         func_8003346C((u8 *)actor);
     } else {
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         func_8003346C((u8 *)actor);
     }
     func_80051B68((u8 *)actor, 1, 0, 0);
@@ -2239,7 +2239,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
  * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
  * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (func_80032304/func_80032538 or
- * func_80033A28). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
+ * Actor_anim_unpack_pose). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
 void St0b_step_bobbing_lake_actor(StgRec *rec) {
     u8 *sub;
     s32 tick;
@@ -2303,7 +2303,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
             func_80032538(rec);
         }
     } else {
-        func_80033A28((u8 *)rec);
+        Actor_anim_unpack_pose((u8 *)rec);
     }
     func_8003346C((u8 *)rec);
     func_80051B68((u8 *)rec, 1, 0, 0);

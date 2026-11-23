@@ -4,7 +4,7 @@
  * with distinct non-zero bytes and checks, at the mode handler's call and at the end, 0x4210 at +0x15E and
  * the untouched halfword at +0x15C. Also checked: the pos/fix/rot copies, fAD, the rand() halfword at +0x4E2,
  * both animation paths (tail +0x4E0 mask 0x10: func_800322A8 on an fAC change, else func_80032488; clear:
- * func_80033A28 then func_8003346C) and the cleared link word at +0x4F4. f00 masks 0x01/0x02 stay clear, so
+ * Actor_anim_unpack_pose then func_8003346C) and the cleared link word at +0x4F4. f00 masks 0x01/0x02 stay clear, so
  * func_8002C8CC and func_800341BC are not reached. The whole 0x600-byte image is compared. */
 #include "functest.h"
 #include "wraps.h"

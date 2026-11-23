@@ -948,7 +948,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
  * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
  * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
- * else func_80032488(rec); when the bit is clear it calls func_80033A28 and func_8003346C. It sets f44/f46/f48 to 16 times the change of
+ * else func_80032488(rec); when the bit is clear it calls Actor_anim_unpack_pose and func_8003346C. It sets f44/f46/f48 to 16 times the change of
  * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
  * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
  * plus the result. */
@@ -1024,7 +1024,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
             func_80032488(foe);
         }
     } else {
-        func_80033A28((u8 *)foe);
+        Actor_anim_unpack_pose((u8 *)foe);
         func_8003346C((u8 *)foe);
     }
     foe->f44 = ((u16)((StgMove *)foe)->pos.x - (u16)((StgMove *)foe)->pos2.x) * 0x10;

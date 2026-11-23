@@ -276,7 +276,7 @@ void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
     }
 }
 
-void func_80033A28(u8 *rec);
+void Actor_anim_unpack_pose(u8 *rec);
 void func_8003346C(u8 *rec);
 void St17_group_06_step_text_cursors(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
@@ -322,7 +322,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         break;
     case 1:
     case 4:
-        func_80033A28((u8 *)actor);
+        Actor_anim_unpack_pose((u8 *)actor);
         func_8003346C((u8 *)actor);
         break;
     }

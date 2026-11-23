@@ -1,6 +1,6 @@
-/* Equivalence test of `func_80033A28` (MATCHING since m7-lane6gap1) (src/main/actor_anim.c): the animation-frame unpacker. Title rung of
+/* Equivalence test of `Actor_anim_unpack_pose` (MATCHING since m7-lane6gap1) (src/main/actor_anim.c): the animation-frame unpacker. Title rung of
  * `build/pc/fncov/default.json`. Its one callee, func_80017684 (a word copy), is C and runs for real. The expectation comes from the original asm,
- * read instruction by instruction (func_80033A28.s of the matching build's split):
+ * read instruction by instruction (Actor_anim_unpack_pose.s of the matching build's split):
  *
  *   - the record's byte +0xAC indexes the table of words whose address is the record's word +0xA0; that word is the address of a table of
  *     frame addresses; the record's word +0x98 is the address of a byte that indexes it; the frame's 0x20 words are copied to the scratchpad at
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80033A28(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *arg0);
 
 #define REC_OFF 0x000C0000u /* the record, 0xC0 bytes */
 #define REC_LEN 0xC0u
@@ -374,7 +374,7 @@ static void run_case(const u32 *fields, u32 idxa, u32 idxb, int hand_junk) {
         asm_model();
         FT_CHECK(memcmp(sp, want_sp, 0x400) == 0);
 
-        func_80033A28(rec);
+        Actor_anim_unpack_pose(rec);
         ok = memcmp(g_scratch, want_sp, 0x400) == 0;
         w = world;
         ok = ok && memcmp(w, ps1ram + REC_OFF, REC_LEN) == 0;
@@ -398,13 +398,13 @@ static void run_case(const u32 *fields, u32 idxa, u32 idxb, int hand_junk) {
 
         while (d < 0x400 && g_scratch[d] == want_sp[d])
             d++;
-        fprintf(stderr, "func_80033A28(index %u/%u, junk %d): memory differs from the expected image (first scratchpad difference at 0x%X)\n", idxa, idxb,
+        fprintf(stderr, "Actor_anim_unpack_pose(index %u/%u, junk %d): memory differs from the expected image (first scratchpad difference at 0x%X)\n", idxa, idxb,
                 hand_junk, d);
     }
     FT_CHECK(ok);
 }
 
-void functest_func_80033A28(void) {
+void functest_Actor_anim_unpack_pose(void) {
     u32 fields[75];
     u32 i, k, n;
 
@@ -430,7 +430,7 @@ void functest_func_80033A28(void) {
         put32(rec + 0xA0, PS1_KSEG0_BASE + TT_OFF);
         put32(rec + 0x98, PS1_KSEG0_BASE + IDX_OFF);
         ps1ram[IDX_OFF] = 0;
-        func_80033A28(rec);
+        Actor_anim_unpack_pose(rec);
         FT_CHECK(*(u16 *)(g_scratch + 0x120) == 0x100);
         FT_CHECK(*(u16 *)(g_scratch + 0x122) == 0x020);
         FT_CHECK(*(u16 *)(g_scratch + 0x124) == 0x403);
