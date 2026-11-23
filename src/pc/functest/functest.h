@@ -1095,4 +1095,4 @@ void functest_stepper_low_cursor(void);
 void functest_st13_cursor_low(void);
 void functest_script_low_cursor(void);
 void functest_st05_companion_low_link(void);
-void functest_st14_St14_start_scene_25(void);
+void functest_st14_func_80100784(void);

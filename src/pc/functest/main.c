@@ -1057,7 +1057,7 @@ static const struct {
     {"st13_cursor_low", functest_st13_cursor_low},
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
-    {"st14_St14_start_scene_25", functest_st14_St14_start_scene_25},
+    {"st14_func_80100784", functest_st14_func_80100784},
 };
 
 int main(int argc, char **argv) {
