@@ -303,7 +303,7 @@ void func_801077AC(StgRec *r, u32 unused) {
     case 4:
         turn_r = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = ((u16)r->f56 + turn_r) & 0xFFF;
-        turn_pl = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos, pl->rot.y, r->f64);
+        turn_pl = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos, pl->rot.y, r->f64); /* formlint: reread `pl->rot.y` x2 cached in a new local of the field's own type would give 24 differing lines */
         pl->savedRot.y = ((u16)pl->rot.y + turn_pl) & 0xFFF;
         if ((u16)turn_r + (u16)turn_pl == 0) {
             func_80053A08(0, 0x2A);
@@ -315,7 +315,7 @@ void func_801077AC(StgRec *r, u32 unused) {
         break;
     case 5:
         func_8002FEA4((u8 *)r, 0x80, 0, 0);
-        r->f0C = r->f0C - 1;
+        r->f0C = r->f0C - 1; /* formlint: reread `r->f0C` x2 cached in a new local of the field's own type would give 16 differing lines, 824 -> 820 B */
         if (r->f0C == 0) {
             func_800322A8((u8 *)r, 0, 0);
             r->state = 0;
@@ -734,8 +734,8 @@ s32 func_80048E6C(u8 *arg0);
 
 /* Per-frame: when f44 is non-zero, func_8002FEA4(rec, f44, 0, 0) moves the record and pos.y is reloaded from func_80048E6C (f20 is the same value shifted up 16). Then, if the signed byte f0E is 0, func_80032488; otherwise func_800322A8(rec, f0D, 0) and f0E = 0. */
 void func_801084C0(StgRec *r) {
-    s16 move;
-    s16 h;
+    s32 move;
+    s32 h;
 
     move = r->f44;
     if (move != 0) {

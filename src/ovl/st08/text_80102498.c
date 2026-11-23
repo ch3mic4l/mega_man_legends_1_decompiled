@@ -2823,12 +2823,12 @@ void func_80107560(StgRec *r) {
     switch (r->f09) {
     case 0:
         func_80107620(r);
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09 = r->f09 + 1;
         return;
     case 1:
         if (D_80098A72 == 0) {
             func_80053A08(0, 3);
-            r->f09 = (u8) (r->f09 + 1);
+            r->f09 = r->f09 + 1;
         }
         /* fallthrough */
     case 2:

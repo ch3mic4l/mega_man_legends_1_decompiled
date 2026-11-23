@@ -271,9 +271,9 @@ void func_80100738(TitleCtl *c) {
         D_80122434 = 0x40;
         D_80122430 = 0x40;
         D_8012242C = 0x40;
-        PS1_P(StgRec, c->obj)->f15E = 0x4210;
+        PS1_P(StgRec, c->obj)->f15E = 0x4210; /* formlint: reread `c->obj` x3 cached in a new local of the field's own type would give 12 differing lines, 184 -> 168 B */
         D_80122438 = 2;
-        PS1_P(StgRec, c->obj2)->f40 = 0x808080;
+        PS1_P(StgRec, c->obj2)->f40 = 0x808080; /* formlint: reread `c->obj2` x3 cached in a new local of the field's own type would give 15 differing lines, 184 -> 164 B */
     }
     if (c->f10 == 0x1A9) {
         PS1_P(StgRec, c->obj)->f09 = 6;
@@ -290,11 +290,11 @@ void func_80100738(TitleCtl *c) {
 void func_801007F0(TitleCtl *c) {
     if (c->f10 == 0) {
         D_80122428 = 0;
-        ((StgMove *)PS1_P(StgRec, c->obj))->fix.x = 0;
+        ((StgMove *)PS1_P(StgRec, c->obj))->fix.x = 0; /* formlint: reread `c->obj` x4 cached in a new local of the field's own type would give 11 differing lines, 124 -> 104 B */
         PS1_P(StgRec, c->obj)->f56 = 0x800;
         PS1_P(StgRec, c->obj)->f09 = 1;
         PS1_P(StgRec, c->obj)->state = 0;
-        PS1_P(StgRec, c->obj2)->f09 = 0;
+        PS1_P(StgRec, c->obj2)->f09 = 0; /* formlint: reread `c->obj2` x4 cached in a new local of the field's own type would give 8 differing lines, 124 -> 100 B */
         PS1_P(StgRec, c->obj2)->state = 0;
         PS1_P(StgRec, c->obj2)->f38.x = 0;
         PS1_P(StgRec, c->obj2)->f40 = 0x808080;
@@ -304,7 +304,7 @@ void func_801007F0(TitleCtl *c) {
 /* Title controller: at its counter f10 == 0x1E the object takes f09 = 2, state 0. */
 void func_8010086C(TitleCtl *c) {
     if (c->f10 == 0x1E) {
-        PS1_P(StgRec, c->obj)->f09 = 2;
+        PS1_P(StgRec, c->obj)->f09 = 2; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
         PS1_P(StgRec, c->obj)->state = 0;
     }
 }
@@ -326,7 +326,7 @@ void func_801008A4(TitleCtl *c) {
 void func_801008D4(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->obj);
 
-    if (c->f10 == 0) {
+    if (c->f10 == 0) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 14 differing lines */
         o->f09 = 2;
         ((StgMove *)o)->fix.y = 0xFEF00000;
         o->state = 0;
@@ -344,8 +344,8 @@ void func_801008D4(TitleCtl *c) {
 void func_80100920(TitleCtl *c) {
     StgFx *fx;
 
-    if (c->f10 == 0x1E) {
-        PS1_P(StgRec, c->obj)->f09 = 3;
+    if (c->f10 == 0x1E) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 4 differing lines, 144 -> 140 B */
+        PS1_P(StgRec, c->obj)->f09 = 3; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 144 -> 136 B */
         PS1_P(StgRec, c->obj)->state = 0;
     }
     if (c->f10 == 0x60) {
@@ -461,7 +461,7 @@ void St00_step_title_actor_cues(TitleCtl *ctl) {
 void func_80100BE8(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->f2C)->f00 &= 0xFD;
-        PS1_P(StgRec, c->obj)->f09 = 0xA;
+        PS1_P(StgRec, c->obj)->f09 = 0xA; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 3 differing lines, 72 -> 64 B */
         PS1_P(StgRec, c->obj)->state = 0;
     }
 }
@@ -478,19 +478,19 @@ void func_80100C30(TitleCtl *c) {
         o->f56 = 0;
     }
     if (c->f10 == 1) {
-        PS1_P(StgRec, c->f34)->f09 = 1;
+        PS1_P(StgRec, c->f34)->f09 = 1; /* formlint: reread `c->f34` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->f34)->state = 0;
     }
     if (c->f10 == 0xD) {
-        PS1_P(StgRec, c->f38)->f09 = 1;
+        PS1_P(StgRec, c->f38)->f09 = 1; /* formlint: reread `c->f38` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->f38)->state = 0;
     }
     if (c->f10 == 0x19) {
-        PS1_P(StgRec, c->f3C)->f09 = 1;
+        PS1_P(StgRec, c->f3C)->f09 = 1; /* formlint: reread `c->f3C` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->f3C)->state = 0;
     }
     if (c->f10 == 0x44) {
-        PS1_P(StgRec, c->obj2)->f09 = 3;
+        PS1_P(StgRec, c->obj2)->f09 = 3; /* formlint: reread `c->obj2` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->obj2)->state = 0;
     }
 }
@@ -557,7 +557,7 @@ void func_80100E9C(TitleCtl *c) {
 /* Title controller: at its counter f10 == 0 the object takes f09 = 0xB, state 0. */
 void func_80100ECC(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 0xB;
+        PS1_P(StgRec, c->obj)->f09 = 0xB; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
         PS1_P(StgRec, c->obj)->state = 0;
     }
 }

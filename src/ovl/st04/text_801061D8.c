@@ -1478,7 +1478,7 @@ void func_8010849C(StgRec *h) {
     *(s32 *)(record_bytes + 0xA0) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0xA4) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0xA8) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x56) = (s16)(*(s8 *)&h->f0F * 0x10); /* PS1-layout */
+    *(s16 *)(record_bytes + 0x56) = *(s8 *)&h->f0F * 0x10; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)(record_bytes + 0x54), (MATRIX *)matrix_bytes); /* PS1-layout */
     scale[2] = 0x200; /* stored last-to-first like the original */
     scale[1] = 0x200;

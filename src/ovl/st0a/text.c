@@ -329,6 +329,8 @@ extern u8 D_80115470[];
  * of the table at fA4 and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and f04 += 1; then func_8001EC0C().
  * func_8001F070() runs after the switch. */
 void func_80100A7C(StgRec *r) {
+    u8 flags;
+
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }
@@ -349,7 +351,8 @@ void func_80100A7C(StgRec *r) {
             r->f04++;
         } else {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-            if ((r->state & 1) != 0 && (r->state & 0x80) == 0) {
+            flags = r->state;
+            if ((flags & 1) != 0 && (flags & 0x80) == 0) {
                 r->f05 = 0;
                 r->f04++;
             }
@@ -865,8 +868,8 @@ void func_801017F0(StgRec *r) {
         func_8001EAE8(D_80115508 + 0x3C);
         ((StgRecF06 *)r)->f06 = 0;
     }
-    PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A = (u16)(PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A - 5);
-    PS1_P(StgRecF3A, ((StgRecF38 *)r)->f3C)->f3A = (u16)(PS1_P(StgRecF3A, ((StgRecF38 *)r)->f3C)->f3A - 5);
+    PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A = PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A - 5;
+    PS1_P(StgRecF3A, ((StgRecF38 *)r)->f3C)->f3A = PS1_P(StgRecF3A, ((StgRecF38 *)r)->f3C)->f3A - 5;
 }
 
 extern s8 D_800B5318;
@@ -936,13 +939,13 @@ void func_801019B0(StgRec *r) {
             pl->f448 = 0x81;
             pl->f168 = 0;
             pl->f169 = 0;
-            r->f06 = (u8)(r->f06 + 1);
+            r->f06 = r->f06 + 1;
         }
         return;
     case 1:
         if (pl->fA7 == -1) {
             pl->f448 = 0;
-            r->f06 = (u8)(r->f06 + 1);
+            r->f06 = r->f06 + 1;
         }
         break;
     }

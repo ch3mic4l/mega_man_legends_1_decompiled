@@ -28,7 +28,7 @@
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
 void func_80107B94(StgRec *r) {
     PL_WORK *pl;
-    u8 st;
+    u32 st;
     u8 *kind;
     u8 *step;
 

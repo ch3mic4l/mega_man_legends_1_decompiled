@@ -2462,7 +2462,7 @@ void func_8010CBBC(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn; /* the s16 result of func_80031BEC, kept narrow before the absolute-value tests: an s32 local changes the code and the size */
-    u16 cnt;
+    u32 cnt;
     s16 *height; /* the player's height, held in a pointer: pl->pos.y read directly compiles to a load off the Player_work base */
 
     switch (rec->state) {
@@ -2524,7 +2524,7 @@ void func_8010CE0C(StgRec *rec) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
-    u16 cnt;
+    u32 cnt;
     s32 flags;
 
     switch (rec->state) {
@@ -2535,7 +2535,7 @@ void func_8010CE0C(StgRec *rec) {
     case 1: {
         s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = (r->f42 - turn) & 0xFFF;
         if (rec->fA7 < 0) {
             rec->fAC = 3;
             rec->state++;
@@ -2546,7 +2546,7 @@ void func_8010CE0C(StgRec *rec) {
     case 2: {
         s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = (r->f42 - turn) & 0xFFF;
         if (r->f80 == 0) {
             rec->fAC = 4;
             rec->state += 2;
@@ -2695,7 +2695,7 @@ void func_8010D2F4(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
     s32 turn;
-    u16 cnt;
+    u32 cnt;
 
     switch (rec->state) {
     case 0:
@@ -2716,7 +2716,7 @@ void func_8010D2F4(StgRec *rec) {
         if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(rec))) {
             turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, ((s16 *)r)[0x37]); /* PS1-layout */
             rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-            r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+            r->f42 = (r->f42 - turn) & 0xFFF;
             return;
         }
         rec->state++;
@@ -2910,7 +2910,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
  * +0x18E ... +0x1F6 (8 bytes apart); return. 3: when fA7 < 0: the halfword at +0x480 = 0x78
  * and f440 |= 1. */
 void func_8010DAA8(StgRec *r) {
-    s16 bright;
+    s32 bright;
     u32 p;
     s32 i;
 

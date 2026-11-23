@@ -140,8 +140,8 @@ void func_80110398(StgRec *r) {
     sub = (u8 *)r + 0x328; /* PS1-layout */
     r->fAC = 0;
     if (r->f330 != 0) {
-        r->f330 = (s16)(r->f330 - 1);
-        r->f56 = (s16)((u16)r->f56 + (*(s8 *)((u8 *)r + 0x365) * 0x10)); /* PS1-layout */
+        r->f330 = r->f330 - 1;
+        r->f56 = (u16)r->f56 + (*(s8 *)((u8 *)r + 0x365) * 0x10); /* PS1-layout */
     } else {
         done = 1;
     }
@@ -174,7 +174,7 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
  * f46 = 0, fAC = 0, clears mask 8 of f32C. */
 void func_80110498(StgRec *r) {
     StgRec *src;
-    s16 f44;
+    s16 f44; /* formlint: local `f44`: s16 -> s32 would give 1 differing line */
 
     src = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x328)); /* PS1-layout */
     r->pos.x = src->pos.x;
@@ -493,14 +493,14 @@ void St06_init_scene_path_actor(StgRec *actor) {
  * func_80111AFC(record). When mask 1 of f04 of the group at +0x328 is set: func_80111CF8(record), f0B = 0, clears that mask.
  * Always sets the group's f18 = 0. */
 void func_80110E20(StgRec *r) {
-    u16 flags;
+    u32 flags;
     StgGrp328 *grp;
 
     grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (r->f32C & 2) {
         func_80111DF0(r);
     }
-    PS1_FN(StgFn, D_8012525C[r->f09])(r);
+    PS1_FN(StgFn, D_8012525C[r->f09])(r); /* formlint: reread `r->f09` x2 cached in a new local of the field's own type would give 21 differing lines */
     flags = r->f32C;
     if (!(flags & 0x200) && (r->f09 != 3)) {
         if ((flags & 0x80) && (*(u32 *)((u8 *)r + 0x360) < 0x800U)) { /* PS1-layout: a word over f360 and f362 */
@@ -613,7 +613,7 @@ void func_801110D8(StgRec *r) {
         }
         break;
     }
-    grp->f0A = (u16)(grp->f0A + 1);
+    grp->f0A = grp->f0A + 1;
 }
 
 /* ORs 1 into f32C. */

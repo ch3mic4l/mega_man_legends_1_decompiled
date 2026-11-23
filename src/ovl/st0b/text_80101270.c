@@ -2335,9 +2335,9 @@ void func_801053E4(StgRec *rec) {
  * fA6 is 2. */
 void func_80105404(StgRec *rec) {
     u16 *flags = (u16 *)&rec->f380;
-    u16 v;
+    u32 v;
     PL_WORK *pl;
-    u8 st = rec->state;
+    u32 st = rec->state;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
@@ -2379,7 +2379,7 @@ void func_80106C90(StgRec *);
  * func_8001A050(0x153, pos) when it is 2. */
 void func_8010552C(StgRec *rec) {
     u8 *t = (u8 *)rec + 0x380; /* PS1-layout: the flag halfword f380 and the toggle byte at 0x38F */
-    u16 fl;
+    u32 fl;
     s32 hi;
     s32 idx;
     StgFx *fx;
@@ -2931,11 +2931,11 @@ s32 func_80106550(StgRec *rec) {
     s32 i;
     StgPart *p;
     s32 amt;
-    s16 left;
+    s16 left; /* formlint: local `left`: s16 -> s32 would give 39 differing lines, 744 -> 732 B */
     s32 a;
     u8 *q;
-    u16 fl;
-    u16 c;
+    u32 fl;
+    u16 c; /* formlint: local `c`: u16 -> u32 would give 1 differing line */ /* formlint: local `c`: u16 -> s32 would give 2 differing lines */
     s32 k;
 
     i = 0;

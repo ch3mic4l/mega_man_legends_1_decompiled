@@ -159,7 +159,7 @@ void func_801059D4(StgRec *r) {
         s->fA -= 1;
     }
     {
-        u8 cur = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
+        u32 cur = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
         s32 i = r->f0D * 2;
 
         if (D_8011E948[i] != cur && D_8011E949[i] != 0) {
@@ -326,9 +326,9 @@ void func_80105F58(StgRec *r) {
 void func_80106238(StgRec *r) {
     Stg09Tail *sub;
     s32 hit;
-    s16 cnt;
-    s16 y;
-    s16 y2;
+    s16 cnt; /* formlint: local `cnt`: s16 -> s32 would give 5 differing lines, 364 -> 356 B */
+    s32 y;
+    s16 y2; /* formlint: local `y2`: s16 -> s32 would give 4 differing lines */
     s32 d;
 
     sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
@@ -349,7 +349,7 @@ void func_80106238(StgRec *r) {
         func_8002FEA4((u8 *)r, 0x48, 0, 0);
         hit = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
-        r->f20 = (u32)(s32)r->pos.y << 16;
+        r->f20 = (u32)(s32)r->pos.y << 16; /* formlint: reread `r->pos.y` x2 cached in a new local of the field's own type would give 16 differing lines, 364 -> 360 B */
         sub->f44 = 0;
         y = r->pos.y;
         y2 = ((StgMove *)r)->pos2.y;

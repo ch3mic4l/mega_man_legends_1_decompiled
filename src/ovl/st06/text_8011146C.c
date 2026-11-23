@@ -318,7 +318,7 @@ void St06_spawn_kind_6_at_point_0(StgRec *r) {
  * else returns. Then f330 = 0, f09 = the pick, state and f0B = 0. */
 void func_80111CF8(StgRec *r) {
     s32 t = r->f09;
-    u8 v;
+    u32 v;
 
     if (t < 3) {
         if (t >= 0) {
@@ -503,7 +503,7 @@ void func_8011227C(StgRec *r) {
     s32 t;
     s32 st;
     s32 base;
-    u8 cur;
+    u32 cur;
 
     cur = r->state;
     st = cur & 0xFF;
@@ -514,7 +514,7 @@ void func_8011227C(StgRec *r) {
         if (st != 0) {
             return;
         }
-        r->state = (u8)(cur + 1);
+        r->state = cur + 1;
         r->fAC = 0;
         r->f64 = 0x20;
     }
@@ -523,7 +523,7 @@ void func_8011227C(StgRec *r) {
     r->f352 = (r->f352 + t) & 0xFFF;
     if ((s32)((u32)t << 16) == 0) {
         r->fAC = 0;
-        r->state = (u8)(r->state + 1);
+        r->state = r->state + 1;
         func_8001DA8C(0x609);
     }
 }

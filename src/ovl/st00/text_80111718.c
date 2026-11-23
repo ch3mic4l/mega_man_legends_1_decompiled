@@ -1386,10 +1386,10 @@ extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a 
  * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls func_80113E10(rec). */
 void func_801131D8(StgRec *rec) {
     StgRec *a = PS1_P(StgRec, D_800C4C6C[0]);
-    s8 k = a->f0E;
+    s8 k = a->f0E; /* formlint: local `k`: s8 -> s32 would give 1 differing line */
     u32 l = a->f98;
-    s16 h = *(s16 *)((u8 *)a + 0x1BA); /* PS1-layout: a halfword of the actor */
-    u8 d = *PS1_P(u8, D_8011C9FC[k] + *PS1_P(u8, l));
+    s16 h = *(s16 *)((u8 *)a + 0x1BA); /* PS1-layout: a halfword of the actor */ /* formlint: local `h`: s16 -> s32 would give 12 differing lines, 168 -> 164 B */
+    s32 d = *PS1_P(u8, D_8011C9FC[k] + *PS1_P(u8, l)); /* formlint: local `d`: u8 -> u32 would give 1 differing line */
     if (!(rec->f38.y < h - d)) {
         rec->f38.y = h - d;
         if (rand() % 6 == 0) {
@@ -1796,7 +1796,7 @@ void func_80113E10(StgRec *rec) {
         e->f0C = 3;
         e->f0D = 0;
         e->f0F = 1;
-        e->f1C = rec->f38.x + (rand() & 0xFF) - 0x7F;
+        e->f1C = rec->f38.x + (rand() & 0xFF) - 0x7F; /* formlint: mask `& 0xFF` removed would give 1 differing line */
         e->f1E = rec->f38.y;
         e->f20 = rec->f38.z;
         e->f08 = 0;
@@ -3514,14 +3514,14 @@ void St00_spawn_effect_rows_twice_then_advance(StgFx *a) {
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
  * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
 void func_80117640(StgFx *a) {
-    u8 step;
-    u8 left;
-    s8 step24;
+    u32 step;
+    u32 left;
+    s8 step24; /* formlint: local `step24`: s8 -> s32 would give 18 differing lines, 224 -> 216 B */
     step = D_8011CDCD[a->f0A * 4];
-    a->f20 += (s8)a->f0E;
-    a->f1E += (s8)step;
+    a->f20 += (s8)a->f0E; /* formlint: cast `(s8)` removed would give 18 differing lines, 224 -> 216 B */
+    a->f1E += (s8)step; /* formlint: cast `(s8)` removed would give 34 differing lines, 224 -> 216 B */
     a->f22 = D_8011CDCC[a->f0A * 4];
-    step24 = (s8)D_8011CDCF[a->f0A * 4];
+    step24 = D_8011CDCF[a->f0A * 4];
     a->f09--;
     left = a->f09;
     a->f24 += step24;

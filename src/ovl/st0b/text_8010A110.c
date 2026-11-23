@@ -1236,7 +1236,7 @@ void Stg_step_lake_actor_dash(StgRec *actor, StgDash *dash) {
 /* y = ((D_800BBCF8[halfword at sub+0x26 & 0x3F] * 5) >> 0xC) - 1 (kept as s16); pos.y = y, f20 =
  * y << 16 (sign-extended), and the halfword at sub+0x26 is incremented. */
 void func_8010BE88(StgRec *obj, s32 *sub) {
-    s16 y = ((s32)(D_800BBCF8[*(u16 *)((u8 *)sub + 0x26) & 0x3F] * 5) >> 0xC) - 1; /* PS1-layout */
+    s32 y = ((s32)(D_800BBCF8[*(u16 *)((u8 *)sub + 0x26) & 0x3F] * 5) >> 0xC) - 1; /* PS1-layout */
 
     obj->pos.y = y;
     obj->f20 = (u32)(s32)y << 16;
@@ -1307,17 +1307,17 @@ s32 func_8003648C(void *arg0, u8 *arg1);
  * to the player's, limit 0x800) is positive, else 0x25; any other type uses func_8003648C and, when that returns nonzero, sets flag bits 5 if the low
  * nibble of sub+0x18 and the low two bits of sub+0x16 are zero, and counts sub+0x18 up. What the object is is not known, so the function keeps its address name. */
 void func_8010C060(StgRec *obj, s32 *sub) {
-    u16 timer;
-    u16 flags;
+    u32 timer;
+    u32 flags;
     u8 *chase;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_8010BE88(obj, sub);
     if (obj->state == 0) {
-        u16 heading = (u16)obj->f56;
+        u32 heading = (u16)obj->f56;
         *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)sub + 0x1A) = (s16)((heading + 0x800) & 0xFFF); /* PS1-layout */
-        obj->state = (u8)(obj->state + 1);
+        *(s16 *)((u8 *)sub + 0x1A) = (heading + 0x800) & 0xFFF; /* PS1-layout */
+        obj->state = obj->state + 1;
     }
     flags = *(u16 *)((u8 *)sub + 0x14); /* PS1-layout */
     if (!(flags & 0x800)) {
@@ -1327,7 +1327,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
             *(u16 *)((u8 *)sub + 0x24) = timer; /* PS1-layout */
             if ((s32)((u32)timer << 16) <= 0) {
                 *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
-                *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) & 0xFFF7); /* PS1-layout */
+                *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) & 0xFFF7; /* PS1-layout */
             }
         } else {
             chase = (u8 *)sub + 0x3C; /* PS1-layout */
@@ -1335,16 +1335,16 @@ void func_8010C060(StgRec *obj, s32 *sub) {
                 if (func_800364B0(chase, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A)) != 0) { /* PS1-layout */
                     *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
                     if ((s32)((u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */, 0x800) << 16) > 0) {
-                        *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x15); /* PS1-layout */
+                        *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 0x15; /* PS1-layout */
                         return;
                     }
-                    *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x25); /* PS1-layout */
+                    *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 0x25; /* PS1-layout */
                 }
             } else if (func_8003648C(chase, (u8 *)obj) != 0) {
                 if (!(*(u16 *)((u8 *)sub + 0x18) & 0xF) && !(*(u16 *)((u8 *)sub + 0x16) & 3)) { /* PS1-layout */
-                    *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 5); /* PS1-layout */
+                    *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 5; /* PS1-layout */
                 }
-                *(u16 *)((u8 *)sub + 0x18) = (u16)(*(u16 *)((u8 *)sub + 0x18) + 1); /* PS1-layout */
+                *(u16 *)((u8 *)sub + 0x18) = *(u16 *)((u8 *)sub + 0x18) + 1; /* PS1-layout */
             }
         }
     }
@@ -1800,15 +1800,15 @@ s32 func_8004B414(u8 *rec);
 void func_8010CEE0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *group;
-    s16 probe_y;
+    s16 probe_y; /* formlint: local `probe_y`: s16 -> s32 would give 23 differing lines, 568 -> 548 B */
     s32 probe;
-    u16 v58;
-    u8 cur;
-    u8 cur2;
+    u32 v58;
+    u8 cur; /* formlint: local `cur`: u8 -> u32 would give 1 differing line */ /* formlint: local `cur`: u8 -> s32 would give 1 differing line */
+    u8 cur2; /* formlint: local `cur2`: u8 -> u32 would give 2 differing lines */ /* formlint: local `cur2`: u8 -> s32 would give 2 differing lines */
     u16 *scr;
     s32 f14_mask;
 
-    rec->fAD = (u8) rec->fAC;
+    rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -1830,7 +1830,7 @@ void func_8010CEE0(ObjHdr *h) {
         } else {
             func_80032538(rec);
         }
-        scr[0] = *(u16 *)&rec->f54;
+        scr[0] = *(u16 *)&rec->f54; /* formlint: reread `rec->f54` x2 cached in a new local of the field's own type would give 19 differing lines */
         v58 = 0;
         if (rec->f54 == 0) {
             v58 = *(u16 *)&rec->f58;
@@ -1990,7 +1990,7 @@ clear_mode:
 void func_8010D494(StgRec *rec, StgRec *grp) {
     u32 w;
     s32 dmg;
-    u16 flags;
+    u32 flags;
 
     w = *(u32 *)&grp->f38;
     dmg = w & 0x00FFFFFF;
@@ -2123,7 +2123,7 @@ extern s16 D_8011B460[36];
  * rec f56 the yaw, f58 the lean): bit 0x10 / 0x8 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1:
  * the lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8011B460[counter % 36] and the counter runs up (mod 0x8000). */
 void func_8010D8D0(StgRec *rec, u8 *blk) {
-    u16 f = *(u16 *)(blk + 0x14); /* PS1-layout */
+    u32 f = *(u16 *)(blk + 0x14); /* PS1-layout */
 
     if (f & 0x10) {
         rec->f56 = ((u16)rec->f56 + 0x20) & 0xFFF;
@@ -2164,11 +2164,13 @@ void func_8010DA20(StgRec *rec, u8 *blk) {
     /* PS1-layout: blk is a sub-block (+0x20 and +0x22 two speeds, +0x28 the limit used inside the window) */
     s32 dx;
     s32 dz;
-    s16 t;
-    s16 limit;
+    s16 t; /* formlint: local `t`: s16 -> s32 would give 29 differing lines, 348 -> 304 B */
+    s16 x;
+    s16 limit; /* formlint: local `limit`: s16 -> s32 would give 10 differing lines, 348 -> 344 B */
 
-    dx = rec->pos.x - 0x1200;
-    if (dx >= 0 ? dx < 0x2C00 : (0x1200 - rec->pos.x) < 0x2C00) {
+    x = rec->pos.x;
+    dx = x - 0x1200;
+    if (dx >= 0 ? dx < 0x2C00 : (0x1200 - x) < 0x2C00) {
         dz = rec->pos.z + 0x600;
         if (dz >= 0 ? dz < 0x2A00 : -dz < 0x2A00) {
             limit = *(u16 *)(blk + 0x28); /* PS1-layout */
@@ -2234,31 +2236,31 @@ void func_8010DC28(StgRec *rec, u8 *blk) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->state == 0) {
-        *(s16 *)(blk + 0x18) = (s16)((*(s16 *)(blk + 0x16) % 40) + 0x5A);
-        rec->state = (u8)(rec->state + 1);
+        *(s16 *)(blk + 0x18) = (*(s16 *)(blk + 0x16) % 40) + 0x5A;
+        rec->state = rec->state + 1;
     }
     r = func_8003648C(blk + 0x40, (u8 *)rec);
     func_8002FEA4((u8 *)rec, 0x300, 0, 0);
     v26 = *(s16 *)(blk + 0x26);
     if (v26 >= 0) {
-        *(s16 *)(blk + 0x26) = (s16)(v26 - 0x30);
+        *(s16 *)(blk + 0x26) = v26 - 0x30;
     }
     if (r != 0) {
-        *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 0x20);
+        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x20;
     } else {
-        *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) & 0xFFDF);
+        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) & 0xFFDF;
         if ((rec->f0C == 2) && (*(s16 *)(blk + 0x18) < 0) && ((s8)rec->f0F == 0)) {
             if ((s32)((u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) << 16) > 0) {
-                *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 0x11);
+                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x11;
             } else {
-                *(u16 *)(blk + 0x14) = (u16)(*(u16 *)(blk + 0x14) | 9);
+                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 9;
             }
         }
     }
     if ((rec->f0C == 1) && (*(s16 *)(blk + 0x26) < 0)) {
-        *(u16 *)(blk + 0x14) = (u16)((*(u16 *)(blk + 0x14) & 0xFFDF) | 9);
+        *(u16 *)(blk + 0x14) = (*(u16 *)(blk + 0x14) & 0xFFDF) | 9;
     }
-    *(s16 *)(blk + 0x18) = (s16)((u16)*(s16 *)(blk + 0x18) - 1);
+    *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1;
 }
 
 s32 func_8010DB7C(StgRec *);
@@ -5559,8 +5561,8 @@ void func_80114C94(StgRec *rec) {
     /* PS1-layout: scale matrix at +0x18 */
     u32 cnt;
     s32 k;
-    u8 st;
-    u8 next;
+    u32 st;
+    u8 next; /* formlint: local `next`: u8 -> u32 would give 27 differing lines, 280 -> 276 B */ /* formlint: local `next`: u8 -> s32 would give 27 differing lines, 280 -> 276 B */
 
     *(s32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */

@@ -278,7 +278,7 @@ void func_80102C5C(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }
-    if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) {
+    if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) { /* formlint: reread `r->state` x2 cached in a new local of the field's own type would give 9 differing lines, 140 -> 128 B */
         r->f05 = 0;
         r->f04 += 1;
     }
@@ -419,7 +419,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
 /* Clears mask 0x80 of state (+0x0A) when f10 (+0x10) is 2. */
 void func_8010313C(StgRec *r) {
     if (r->f10 == 2) {
-        r->state = (u8) (r->state & 0x7F);
+        r->state = r->state & 0x7F;
     }
 }
 

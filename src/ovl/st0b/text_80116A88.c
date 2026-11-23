@@ -1180,7 +1180,7 @@ void func_80117F0C(StgRec *rec) {
     rec->f0B = 0;
     rec->f0C = 0;
     rec->f0D = 0;
-    rec->f08 = (u8) (rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
 
 /* Builds and links the four wrapping VRAM strips from the object's scroll bytes,

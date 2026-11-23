@@ -141,13 +141,13 @@ void func_801144DC(StgRec *r) {
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
 void func_80114648(StgRec *r) {
     u8 *row;
-    u8 count;
+    u8 count; /* formlint: local `count`: u8 -> u32 would give 1 differing line */ /* formlint: local `count`: u8 -> s32 would give 1 differing line */
 
     if (r->f09 == 0) {
         row = &D_801254A4[r->f08 * 4];
         func_800322A8((u8 *)r, row[0], row[1]);
         r->f0C = row[2];
-        r->f09 = (u8)(r->f09 + 1);
+        r->f09 = r->f09 + 1;
     } else {
         *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
         *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)&r->f1C; /* PS1-layout */
@@ -159,9 +159,9 @@ void func_80114648(StgRec *r) {
             count = r->f0C;
             if (count == 0) {
                 r->f09 = 0;
-                r->f08 = (u8)(r->f08 + 1);
+                r->f08 = r->f08 + 1;
             } else {
-                r->f0C = (u8)(count - 1);
+                r->f0C = count - 1;
             }
         }
         func_80032488((u8 *)r);
@@ -413,7 +413,7 @@ void func_80114FA8(StgRec *r, s32 slot) {
     if (c != 0) {
         c->f00 = 1;
         c->f02 = 0x16;
-        c->f03 = (u8)slot;
+        c->f03 = slot;
         c->fB8 = PS1_A(r);
         *(Bytes8 *)((u8 *)c + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout */
         *(Bytes8 *)&((StgMove *)c)->rot = *(Bytes8 *)&((StgMove *)r)->rot; /* PS1-layout */
@@ -480,14 +480,14 @@ void St06_init_bouncing_actor(StgRec *actor) {
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
 void func_801151D8(StgRec *r) {
-    u8 prev;
+    u32 prev;
 
     func_80032488(r);
     func_8002FEA4((u8 *)r, 0x61, 0, 0);
     prev = r->f0F;
-    r->f0F = (u8) (prev + 1);
+    r->f0F = prev + 1;
     if ((s8) prev == 0x2D) {
-        r->f08 = (u8) (r->f08 + 1);
+        r->f08 = r->f08 + 1;
     }
 }
 

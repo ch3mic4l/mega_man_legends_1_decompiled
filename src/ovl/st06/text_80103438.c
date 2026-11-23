@@ -192,7 +192,7 @@ skip_reset:
  * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
  * and func_8001F070(). */
 void func_80103998(StgRec *r) {
-    u8 step;
+    u32 step;
 
     if (D_80098A72 == 0) {
         step = r->f05;
@@ -405,12 +405,12 @@ void St06_start_scene_actor_mode_D(StgHdlRec *h) {
  * and 0x11 and clears its state and f0D. */
 void func_80103E20(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
-    s8 mode;
+    s32 mode;
     StgRec *obj;
 
     switch (stg->f10) {
     case 0x0:
-        obj = PS1_P(StgRec, stg->f28);
+        obj = PS1_P(StgRec, stg->f28); /* formlint: reread `stg->f28` x4 cached in a new local of the field's own type would give 7 differing lines, 132 -> 128 B */
         mode = 0xE;
         break;
     case 0x168:
@@ -1123,7 +1123,7 @@ void func_80105680(StgRec *r) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
     }
     if (r->f10 == 0x10) {
-        PS1_P(StgRec, r->f2C)->f0E = 8;
+        PS1_P(StgRec, r->f2C)->f0E = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 176 -> 172 B */
         PS1_P(StgRec, r->f2C)->f0D = 1;
         func_80053A08(0, 0x41U);
     }
@@ -1136,7 +1136,7 @@ void func_80105680(StgRec *r) {
  * 0x42); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105730(StgRec *r) {
     if (r->f10 == 0x10) {
-        PS1_P(StgInitA, r->f28)->fE = 8;
+        PS1_P(StgInitA, r->f28)->fE = 8; /* formlint: reread `r->f28` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
         PS1_P(StgInitA, r->f28)->fD = 1;
         func_80053A08(0, 0x42U);
     }
@@ -1149,7 +1149,7 @@ void func_80105730(StgRec *r) {
  * 0x43); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_801057B8(StgRec *r) {
     if (r->f10 == 0x10) {
-        PS1_P(StgInitA, r->f2C)->fE = 8;
+        PS1_P(StgInitA, r->f2C)->fE = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
         PS1_P(StgInitA, r->f2C)->fD = 1;
         func_80053A08(0, 0x43U);
     }

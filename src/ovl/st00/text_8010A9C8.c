@@ -1245,7 +1245,7 @@ void func_8010C930(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     /* PS1-layout: three halfwords at 0x158..0x15C */
-    ((u16 *)&rec->f158)[2] = 0x200;
+    ((u16 *)&rec->f158)[2] = 0x200; /* formlint: reread `rec->f158` x3 cached in a new local of the field's own type would give 16 differing lines, 152 -> 160 B */
     ((u16 *)&rec->f158)[1] = 0x200;
     ((u16 *)&rec->f158)[0] = 0x200;
     rec->fAC = 0;
@@ -1399,7 +1399,7 @@ void func_8001A008(u16, s32, s32);
 
 /* Calls the handler D_8011C474[state]; then, when *f98 (the byte at the address in f98) is 2 or 0x16, func_8001A008(0x90, 0, 0x64). */
 void func_8010CE40(StgRec *rec) {
-    u8 phase;
+    u32 phase;
 
     PS1_FN(StgFn, D_8011C474[rec->state])(rec);
     phase = *PS1_P(u8, rec->f98);
@@ -1627,7 +1627,7 @@ extern u32 D_8011C4BC[];
 
 /* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, func_8001A008(0x91, 0, 0x64). */
 void func_8010D5A4(StgRec *rec) {
-    u8 k;
+    u32 k;
     PS1_FN(StgFn, D_8011C4BC[rec->state])(rec);
     k = PS1_P(StgRec, rec->f98)->f00;
     if (k == 3 || k == 0xB) {
@@ -2083,6 +2083,7 @@ void func_8010E474(StgRec *obj) {
  * meaning are not known, so the name stays. */
 void func_8010E500(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
+    u8 f0B_value;
 
     D_800B51DC[0] = rec->pos.x;
     D_800B51DE[0] = rec->pos.y;
@@ -2093,7 +2094,8 @@ void func_8010E500(ObjHdr *h) {
     } else {
         func_8010DBF0(rec);
     }
-    if (rec->f0B != 0 && rec->f0B == 1) { /* both tests are in the asm (beqz, then bne against 1) */
+    f0B_value = rec->f0B;
+    if (f0B_value != 0 && f0B_value == 1) { /* both tests are in the asm (beqz, then bne against 1) */
         rec->f0D++;
         if (rec->f0D == 4) {
             rec->f0D = 0;

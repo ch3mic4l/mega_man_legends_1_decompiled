@@ -762,7 +762,7 @@ s32 func_80118B2C(StgRec *r) {
     u8 *s2;
     u32 hit;
     u32 step;
-    u16 t;
+    u32 t;
 
     s2 = (u8 *)r + 0x440; /* PS1-layout */
     hit = *(u32 *)(s2 + 0x18); /* PS1-layout */
@@ -782,7 +782,7 @@ s32 func_80118B2C(StgRec *r) {
                     r->f440 = r->f440 & 0xFFF3;
                     r->fB2 = 0;
                     r->f6E = 0;
-                    step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
+                    step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */ /* formlint: reread `r->f02` x2 cached in a new local of the field's own type would give 19 differing lines, 440 -> 444 B */
                     r->f09 = 4;
                     ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: halfword store over 0xA, the original stores a halfword */
                 } else {
@@ -828,7 +828,7 @@ void func_80118D20(StgRec *r) {
     r->f40 = 0x02808080;
     r->f0C = 0;
     r->f0D = 0;
-    r->f08 = (u8)(r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 /* f0C += 1 and f0D += 4 (read as unsigned bytes). For i = 0..0x1F, p = Model_table_entry(the word at +0x14, i + 0x10000); once moved is set, or when i is 0 and p[0] >= 0xA0, moved = 1 and the bytes p[0], p[2], p[4], p[6] each drop by 0x1C; otherwise each rises by 4. */

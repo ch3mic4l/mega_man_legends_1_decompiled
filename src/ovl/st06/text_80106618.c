@@ -616,7 +616,7 @@ void func_80107834(StgHdlRec *h) {
 
     rec = (u8 *)(StgRec *)h; /* PS1-layout: rec[6] indexes the word table at 0x24 */
     if (((StgRec *)h)->f10 == 1) {
-        if ((s8)func_80107DB0() != -1) {
+        if ((s8)func_80107DB0() != -1) { /* formlint: cast `(s8)` removed would give 6 differing lines, 212 -> 204 B */
             func_80053A08(0, 0x4B);
             PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0E = 8; /* PS1-layout: the word table at 0x24, indexed by f06 */
             PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0D = 1; /* PS1-layout: the word table at 0x24, indexed by f06 */
@@ -640,20 +640,20 @@ void func_80107834(StgHdlRec *h) {
  * D_800BC7F0 = D_801247D8[f06], func_80017C30(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
  * func_8001DCD0(f06 + 0x243). */
 void func_80107908(StgHdlRec *h) {
-    u8 sel;
+    u32 sel;
 
     if (D_80098A72 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))); /* PS1-layout */
         sel = func_80107DB0();
         ((StgRec *)h)->f06 = sel;
         func_8001EAE8(D_80124634 + (sel & 0xFF) * 0x14);
-        D_800B55E8 = (s16) *(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4));
-        D_800B55EA = (s16) *(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4));
-        D_800B55EC = (s16) *(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4));
+        D_800B55E8 = *(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4));
+        D_800B55EA = *(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4));
+        D_800B55EC = *(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4));
         D_800B55D8 = (s32)((u32)*(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4)) << 16);
         D_800B55DC = (s32)((u32)*(s32 *)(D_80124600 + (((StgRec *)h)->f06 << 4)) << 16);
         D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)h)->f06 << 4)) << 16);
-        D_800B55F2 = (s16) *(s32 *)(D_80124608 + (((StgRec *)h)->f06 << 4));
+        D_800B55F2 = *(s32 *)(D_80124608 + (((StgRec *)h)->f06 << 4));
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = D_801247D8[((StgRec *)h)->f06];

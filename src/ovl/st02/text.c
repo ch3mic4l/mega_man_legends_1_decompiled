@@ -802,7 +802,7 @@ void func_80101240(StgHdlRec *h) {
 
     self = rec;
     ctr = &D_800BBC00;
-    *ctr = (u16)(*ctr + 0x16);
+    *ctr = *ctr + 0x16;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
         func_80105724(self->f30, 0x190, -0x64, 0x12C, 1);
     }
@@ -1502,7 +1502,7 @@ void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
  * When f0C == 0x5A: func_80105C28(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
 /* Proposed: Stg_scene_step_actor_ascent. */
 void func_80102538(StgRec *rec) {
-    u8 t;
+    u32 t;
 
     t = *(u8 *)&rec->f0C + 1;
     *(u8 *)&rec->f0C = t;

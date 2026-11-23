@@ -482,7 +482,7 @@ u8 *func_8001EAE8(u8 *arg0);
  * Cd_enqueue_4_id(0x20000012), sets f05 to 0 and does f04 += 1. After the switch, on every call,
  * func_8001EC0C() then func_8001F070(). */
 void func_80100DF0(StgRec *rec) {
-    u8 phase;
+    u32 phase;
 
     phase = rec->f05;
     switch (phase) {
@@ -494,7 +494,7 @@ void func_80100DF0(StgRec *rec) {
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
-        rec->f05 = (u8)(rec->f05 + 1);
+        rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
@@ -504,7 +504,7 @@ void func_80100DF0(StgRec *rec) {
             rec->state = 0;
             Cd_enqueue_4_id(0x20000012);
             rec->f05 = 0U;
-            rec->f04 = (u8)(rec->f04 + 1);
+            rec->f04 = rec->f04 + 1;
         }
         break;
     }

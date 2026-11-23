@@ -2738,7 +2738,7 @@ void func_80104AB4(StgRec *h) {
     fx->f0D = 0;
     fx->f14 = 0x3D48002E;
     fx->kind = fx->kind | 0x22;
-    fx->f22 = (u8)(((rand() & 3) << 5) + 0x20);
+    fx->f22 = ((rand() & 3) << 5) + 0x20;
     fx->f23 = 0;
     fx->f26 = 0;
     *(u32 *)&fx->f38 = 0x80000;

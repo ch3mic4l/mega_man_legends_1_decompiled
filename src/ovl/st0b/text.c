@@ -530,7 +530,7 @@ void func_80100FDC(StgHdlRec *h) {
 
     switch (rec->f10) {
     case 0:
-        obj = PS1_P(StgRec, rec->f24);
+        obj = PS1_P(StgRec, rec->f24); /* formlint: reread `rec->f24` x3 cached in a new local of the field's own type would give 6 differing lines, 108 -> 104 B */
         obj->f09 = 6;
         obj->state = 0;
         break;

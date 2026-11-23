@@ -774,7 +774,7 @@ void func_8010C0E4(StgRec *r) {
     r->f54 -= 0x100;
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;
-    r->f24 = (u32)(s32)r->pos.z << 0x10;
+    r->f24 = (u32)(s32)r->pos.z << 0x10; /* formlint: reread `r->pos.z` x2 cached in a new local of the field's own type would give 6 differing lines, 388 -> 384 B */
     if (r->pos.z >= 0x400 || (*(u32 *)((u8 *)r + 0xBC) & 0x04000000)) { /* PS1-layout */
         id = 0x161;
         if (*(u32 *)((u8 *)r + 0xBC) & 0x04000000) { /* PS1-layout */
@@ -2815,7 +2815,7 @@ void func_8010FFB0(StgFx *h) {
         obj->f38.y = -1;
         obj->f38.x = 0;
         obj->f38.z = 0x200;
-        obj->f08 = (u8) (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
 }
 
