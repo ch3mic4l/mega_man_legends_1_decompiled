@@ -150,3 +150,4 @@ Stg_actor_reaction_turn_back = 0x8010B5B0; // type:func
 Stg_actor_reaction_run_start = 0x8010B490; // type:func
 Stg_actor_hop_start = 0x8010ADEC; // type:func
 Stg_watch_spawn_list = 0x8010178C; // type:func
+Stg_take_top_classE0_slot_and_free = 0x80113338; // type:func

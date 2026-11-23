@@ -3536,7 +3536,7 @@ s32 func_80113330(void) {
 u8 *func_800317AC(s32 arg0);
 /* For i = 0x1F down to 0: p = func_800317AC(i); at the first p != NULL, the byte p[0] = 1, p[2] =
  * 0 and the loop stops. Always, last: func_800319F4(hdr). */
-void func_80113338(ObjHdr *hdr) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 

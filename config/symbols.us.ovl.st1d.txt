@@ -172,3 +172,4 @@ Stg_actor_patrol_resume_walk = 0x801094D4; // type:func
 Stg_actor_reaction_turn_back = 0x8010ABE0; // type:func
 Stg_actor_reaction_run_start = 0x8010AAC0; // type:func
 Stg_actor_hop_start = 0x8010A41C; // type:func
+Stg_take_top_classE0_slot_and_free = 0x80112F64; // type:func

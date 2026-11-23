@@ -791,7 +791,7 @@ void func_801150F4(ObjHdr *h) {
 u8 *func_800317AC(s32 arg0);
 /* Calls func_800317AC(i) for i = 0x1F down to 0, stopping at the first nonzero result p, where
  * p[0] = 1 and p[2] = 0. Then, in every case, func_800319F4(hdr). */
-void func_80115268(ObjHdr *hdr) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 

@@ -1573,7 +1573,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_spawn_pass);
 u8 *func_800317AC(s32 arg0);
 void func_800319F4(u8 *arg0);
 /* Looks for the first non-null func_800317AC(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
-void func_8011A440(ObjHdr *obj) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
 

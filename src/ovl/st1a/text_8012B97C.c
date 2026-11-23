@@ -311,7 +311,7 @@ s32 MainGate_step_terminal_screen_effect(StgRec *terminal) {
 
 /* Walks i from 0x1F down to 0 calling func_800317AC(i); for the first non-NULL result sets its
  * flag to 1 and kind to 0 and stops. Then (always) calls func_800319F4(object). */
-void func_8012C2EC(ObjHdr *object) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *object) {
     s32 i = 0x1F;
     u8 *p;
 

@@ -182,3 +182,4 @@ St00_init_object_unless_flag_607 = 0x80115A88; // type:func
 St00_spawn_fx_at_random_side = 0x80113C98; // type:func
 St00_spawn_kind5_fx_behind_heading = 0x8011668C; // type:func
 St00_wait_player_near_set_flag_607 = 0x80115D38; // type:func
+Stg_take_top_classE0_slot_and_free = 0x80119BE8; // type:func
