@@ -246,7 +246,7 @@ void func_80052528(s32 arg0);
 /* Switch on the state byte (+0x0A). 0: f330 = 0xF, fAC = 0xB when f09 is non-zero, next state. 1: decrements f330; every
  * fourth value calls func_80110734(&f180[f330 >> 2]); at 0: func_80052528(record), func_80047148(record, &f180), ORs 1 into
  * f0C and goes to the next state. */
-void func_8010F53C(StgRec *r) {
+void St06_step_timed_actor_pickup_drop(StgRec *r) {
     s32 st = r->state; /* signed: slti, not sltiu, in the original */
 
     if (st != 1) {
