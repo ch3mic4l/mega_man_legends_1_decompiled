@@ -244,7 +244,7 @@ extern u32 D_801238F4[];
 /* Step 0 queues the CD chunk D_801238F4[f0B] (0x000B0004..7); step 1 waits for the drive, then installs the
  * variant's script (D_800BC7F0 = D_801238CC[f0B]) and handler table (fA4 = D_801238E0[f0B]), clears f0C..f0F and
  * the state byte, puts the player in kind 3, and advances f04. */
-void func_80102B3C(StgRec *r) {
+void St06_step_load_variant_scene_script(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;

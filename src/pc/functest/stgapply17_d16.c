@@ -7,9 +7,9 @@
  * bytes the store replaces) must differ from the result, so that a macro which leaves one of its fields unwritten fails.
  *   - st00 St00_step_actor_contact_dispatch: group flag mask 0x01 with f09 0 / 1 / 2 / 3 (f08..f0B, state + f0B); the handler row D_8011C00C is a
  *     logged stand-in (pc_r4_install). st00 St00_apply_hit_damage: a lethal hit (state + f0B), the sound through ft_hook_func_8001A050.
- *   - st06 func_80101DAC steps 3 and 4 and func_8010205C steps 0 and 1 (the counter halfword f08/f09 minus 1, STG_SET_BYTE_PAIR_HALF),
- *     with counters 1 (the zero branch), 2, 0x100, 0x1234 and 0; func_80102B3C step 1, func_80105C3C (both flag-0x629 arms) and
- *     func_80110F18 step 2 (the record from func_80031418, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
+ *   - st06 St06_step_stage_flag_607_turn steps 3 and 4 and St06_step_timed_actor_mode_flag_609 steps 0 and 1 (the counter halfword f08/f09 minus 1, STG_SET_BYTE_PAIR_HALF),
+ *     with counters 1 (the zero branch), 2, 0x100, 0x1234 and 0; St06_step_load_variant_scene_script step 1, St06_select_scene_script_by_flag_629 (both flag-0x629 arms) and
+ *     St06_step_actor_effect_burst step 2 (the record from func_80031418, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
  *   - st08 func_801077AC step 1: the player's f0C..f0F once func_80042238 answers 1 (and untouched when it answers 0).
  *   - st09 func_801059D4: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
  *     is the stand-in.
@@ -30,11 +30,11 @@
 
 void st00__St00_step_actor_contact_dispatch(StgRec *rec);
 s32 st00__St00_apply_hit_damage(StgRec *rec);
-void st06__func_80101DAC(StgRec *r);
-void st06__func_8010205C(StgRec *r);
-void st06__func_80102B3C(StgRec *r);
-void __real_st06__func_80105C3C(StgRec *r);
-void st06__func_80110F18(StgRec *r);
+void st06__St06_step_stage_flag_607_turn(StgRec *r);
+void st06__St06_step_timed_actor_mode_flag_609(StgRec *r);
+void st06__St06_step_load_variant_scene_script(StgRec *r);
+void __real_st06__St06_select_scene_script_by_flag_629(StgRec *r);
+void st06__St06_step_actor_effect_burst(StgRec *r);
 void st08__func_801077AC(StgRec *r, u32 unused);
 void st09__func_801059D4(StgRec *r);
 void st0b__func_80101270(StgRec *r);
@@ -172,7 +172,7 @@ static void case_st00_hit(unsigned s) {
     FT_CHECK(r16(REC + 0x15E) == 0x7FFF);
 }
 
-/* the counter halfword f08/f09 minus 1 (STG_SET_BYTE_PAIR_HALF), st06 func_80101DAC steps 3 and 4 */
+/* the counter halfword f08/f09 minus 1 (STG_SET_BYTE_PAIR_HALF), st06 St06_step_stage_flag_607_turn steps 3 and 4 */
 static void case_st06_timer(unsigned s) {
     static const u16 counts[5] = {1, 2, 0x100, 0x1234, 0};
     u16 c = counts[s % 5], next = (u16)(c - 1);
@@ -183,7 +183,7 @@ static void case_st06_timer(unsigned s) {
     ps1ram[REC + 2] = (u8)step;
     w16(REC + 8, c);
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    st06__func_80101DAC((StgRec *)(ps1ram + REC));
+    st06__St06_step_stage_flag_607_turn((StgRec *)(ps1ram + REC));
     if (next == 0) {
         static const u8 pair[2] = {0x10, 0};
         FT_CHECK(ps1ram[REC + 2] == step + 1);
@@ -203,7 +203,7 @@ static void case_st06_timer(unsigned s) {
     FT_CHECK(head_kept(REC, seedrec, B(2) | B(8) | B(9)));
 }
 
-/* st06 func_8010205C steps 0 and 1 */
+/* st06 St06_step_timed_actor_mode_flag_609 steps 0 and 1 */
 static void case_st06_remaining(unsigned s) {
     static const u16 counts[5] = {1, 2, 0x100, 0x1234, 0};
     unsigned step = s < 5 ? 1 : 0;
@@ -216,7 +216,7 @@ static void case_st06_remaining(unsigned s) {
     ps1ram[REC + 2] = (u8)step;
     w16(REC + 8, c);
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    st06__func_8010205C((StgRec *)(ps1ram + REC));
+    st06__St06_step_timed_actor_mode_flag_609((StgRec *)(ps1ram + REC));
     memcpy(ps1ram + ST06_D, &saved_d, 4);
     macro_bytes(REC, seedrec, 8, 2, want);
     if (next == 0) {
@@ -236,7 +236,7 @@ static void case_st06_variant(unsigned s) {
     ps1ram[REC + 0x0B] = (u8)(s & 3);
     memcpy(seedrec, ps1ram + REC, RSIZE);
     ft_hook_cd_ready = cd_ready;
-    st06__func_80102B3C((StgRec *)(ps1ram + REC));
+    st06__St06_step_load_variant_scene_script((StgRec *)(ps1ram + REC));
     ft_hook_cd_ready = NULL;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4); /* f0C..f0F (STG_SET_BYTE_QUAD) */
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 5] == 0 && ps1ram[REC + 4] == (u8)(seedrec[4] + 1));
@@ -250,7 +250,7 @@ static void case_st06_scene(unsigned s) {
     seed(s + 17);
     sce_629 = (int)(s & 1);
     ft_hook_Sce_flag_test = flag_query;
-    __real_st06__func_80105C3C((StgRec *)(ps1ram + REC));
+    __real_st06__St06_select_scene_script_by_flag_629((StgRec *)(ps1ram + REC));
     ft_hook_Sce_flag_test = old_flag;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 0x0B] == 0);
@@ -264,7 +264,7 @@ static void case_st06_burst(unsigned s) {
     ps1ram[REC + 9] = 2;
     memcpy(seedrec, ps1ram + REC, RSIZE);
     ft_hook_st08_hit = st08_hook;
-    st06__func_80110F18((StgRec *)(ps1ram + REC));
+    st06__St06_step_actor_effect_burst((StgRec *)(ps1ram + REC));
     ft_hook_st08_hit = NULL;
     FT_CHECK(ps1ram[REC + 0x0C] == (seedrec[0x0C] | 1));
     FT_CHECK(head_kept(REC, seedrec, B(0xC)));
