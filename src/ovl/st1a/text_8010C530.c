@@ -1425,7 +1425,7 @@ void Stg_ground_obj_mode2_run(StgRec *rec) {
 
 /* When fA7 is negative: sets fAC = 1, f350 = 0, sub.f4 = (the halfword at +0x34A & 0x1F) + 0x1E,
  * and increments f09. */
-void func_8010ECF0(StgRec *obj) {
+void Stg_ground_obj_mode2_start(StgRec *obj) {
     if (obj->fA7 < 0) {
         s32 n = obj->f09; /* read first and stored last, to match the load/store order */
         obj->fAC = 1;
@@ -1438,7 +1438,7 @@ void func_8010ECF0(StgRec *obj) {
 
 /* When fA7 is negative: takes func_80031BEC(pos, D_800B51C4, f56, 0x400) as an s16 and, when its
  * absolute value is 0x69 or more, sets fAC = 0x10; then increments f09 either way. */
-void func_8010ED2C(StgRec *rec) {
+void Stg_ground_obj_mode2_pick_turn_anim(StgRec *rec) {
     s32 turn_step;
 
     if (rec->fA7 < 0) {
@@ -1459,7 +1459,7 @@ block_5:
 /* Adds func_80031BEC(pos, D_800B51C4, f56, 0x34) to f56 (mod 0x1000). When fA4 is 5 or 0x14,
  * calls func_8001A050(0x1B6, &pos). When the s16 result has an absolute value below 0x34, sets
  * fAC = 3 and increments f09. */
-void func_8010EDBC(StgRec *rec) {
+void Stg_ground_obj_mode2_aim_at_player(StgRec *rec) {
     s32 turn_step;
     s32 signed_step;
     u32 anim_frame;
@@ -1487,7 +1487,7 @@ block_7:
  * NULL, sets its flag = 1, kind = 9, byte 3 = 3, copies f180[1] to its pos, sets its fix to pos
  * << 16, calls func_8002FFC4 with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
  * at +0x64. Then, null or not, sets f350 = 0xF, fAC = 4 and increments f09. */
-void func_8010EE8C(StgRec *rec) {
+void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     u8 *spawned;
     StgMove *m;
 

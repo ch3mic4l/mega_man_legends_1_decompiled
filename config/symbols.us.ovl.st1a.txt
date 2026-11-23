@@ -446,3 +446,7 @@ Stg_actor_try_start_chase = 0x8010DEA4; // type:func
 Stg_actor_start_back_off = 0x8010E658; // type:func
 Stg_actor_hop_wall_stop = 0x8010E564; // type:func
 Stg_actor_enter_idle = 0x8010E5E0; // type:func
+Stg_ground_obj_mode2_fire_shot = 0x8010EE8C; // type:func
+Stg_ground_obj_mode2_aim_at_player = 0x8010EDBC; // type:func
+Stg_ground_obj_mode2_pick_turn_anim = 0x8010ED2C; // type:func
+Stg_ground_obj_mode2_start = 0x8010ECF0; // type:func
