@@ -16,7 +16,7 @@ void func_800334C4(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010526C(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -34,9 +34,9 @@ void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void Stg_spark_class_run(ObjHdr *arg0);
-void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(u8 *arg0, s32 arg1, s32 arg2);
 /* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
- * Advance active groups through func_801022BC; clear eight entries when a group turns off.
+ * Advance active groups through Stg_spark_entry_step_and_draw; clear eight entries when a group turns off.
  * The groups retain their table and offset names because their purpose is unknown. */
 void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *record_bytes = (u8 *)rec;
@@ -73,7 +73,7 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
         if (on) {
             n = (group_bytes + i)[4] >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_801022BC(group_bytes, i, j);
+                Stg_spark_entry_step_and_draw(group_bytes, i, j);
             }
             if ((group_bytes + i)[4] < 0x40) { /* PS1-layout */
                 (group_bytes + i)[4]++;
@@ -91,7 +91,7 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
 }
 
 /* Update the sub-record groups selected by masks of object byte +0x0C.
- * Advance active groups through func_801022BC; clear eight entries when a group turns off.
+ * Advance active groups through Stg_spark_entry_step_and_draw; clear eight entries when a group turns off.
  * The group count is sub-record byte +3; the group purpose is unknown. */
 void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n, like Stg_spark_groups_step_six_always; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
@@ -125,7 +125,7 @@ void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes
         if (on) {
             n = (((u8 *)sub_words) + i)[4] >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_801022BC(((u8 *)sub_words), i, j);
+                Stg_spark_entry_step_and_draw(((u8 *)sub_words), i, j);
             }
             if ((((u8 *)sub_words) + i)[4] < 0x40) { /* PS1-layout */
                 (((u8 *)sub_words) + i)[4]++;
@@ -142,7 +142,7 @@ void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes
     }
 }
 
-/* Advance all six sub-record groups through func_801022BC, saturating their
+/* Advance all six sub-record groups through Stg_spark_entry_step_and_draw, saturating their
  * counters at 0x40, then increment table word 3. The group purpose is unknown. */
 void Stg_spark_groups_step_six_always(StgRec *unused_0, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
@@ -152,7 +152,7 @@ void Stg_spark_groups_step_six_always(StgRec *unused_0, s32 *sub_words) { /* the
     for (i = 0; i < 6; i++) {
         n = ((u8 *)sub_words + i)[4] >> 3; /* PS1-layout */
         for (j = 0; j < n; j++) {
-            func_801022BC((u8 *)sub_words, i, j);
+            Stg_spark_entry_step_and_draw((u8 *)sub_words, i, j);
         }
         if (((u8 *)sub_words + i)[4] < 0x40) { /* PS1-layout */
             ((u8 *)sub_words + i)[4]++;
@@ -167,7 +167,7 @@ extern u32 D_8011AF24[];
 extern u32 D_8011AF38[];
 
 /* Calls D_8011AF24[groups_bytes byte 0](groups_bytes, entry), entry = groups_bytes + 0x14 + (group_index & 0xFF) * 0x80 + (entry_index & 0xFF) * 0x10. If groups_bytes byte 1 has the mask (1 << (group_index & 0xFF)) set, also calls D_8011AF38[groups_bytes byte +0xB](entry, word at groups_bytes + 0x10). */
-void func_801022BC(u8 *groups_bytes, s32 group_index, s32 entry_index) {
+void Stg_spark_entry_step_and_draw(u8 *groups_bytes, s32 group_index, s32 entry_index) {
     s32 group;
     u8 *entry;
 

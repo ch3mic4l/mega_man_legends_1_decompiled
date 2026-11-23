@@ -1189,7 +1189,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
 void func_80047148(void *rec, void *pos);
 void func_80052528(s32 arg0);
 /* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(obj, &f180). Then, whether or not fx was null, func_80052528(obj); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(obj, -0x300, -0x400, 0); rot = rot. */
-void func_80107254(StgRec *obj) {
+void Stg_launch_from_second_point(StgRec *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
