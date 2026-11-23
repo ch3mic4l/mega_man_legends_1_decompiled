@@ -164,3 +164,4 @@ St1d_path_wait_fa7_then_anim_2 = 0x80102B08; // type:func
 St1d_actor_hop_launch_on_fa6 = 0x8010F02C; // type:func
 St1d_actor_count_f385_then_patrol = 0x8010E804; // type:func
 Subcity_wait_actor_fa7_then_mode_0 = 0x8010B75C; // type:func
+Stg_actor_variant_step_alt = 0x8010D424; // type:func

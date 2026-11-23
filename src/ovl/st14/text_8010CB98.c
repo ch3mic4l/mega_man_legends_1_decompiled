@@ -21,7 +21,7 @@
 #include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
-void func_8010F888(StgRec *arg0);
+void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -131,7 +131,7 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 /* Wander state machine, run each frame: state 0/1 count a timer (g->f8) down, then pick a turn rate (g->f3C: 0 or
  * +-0x20 by g->f6 & 0xF) or, for 0xF, stop and play animation 2 (states 2-4); turns f56, moves via func_8002FEA4,
  * and on a collision (St14_group_path_is_blocked) snaps back to the previous position and stops. Pins y and sets g->f4 bit 0. */
-void func_8010CB98(StgRec *rec) {
+void St14_step_wander(StgRec *rec) {
     StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     StgMove *m;
 
@@ -482,8 +482,8 @@ void func_8010D374(StgRec *rec) {
     }
 }
 
-s32 func_8010DA30(StgRec *, s32, s32);
-void func_8010D8FC(StgRec *arg0);
+s32 St14_probe_player_and_turn_heading(StgRec *, s32, s32);
+void St14_spawn_effect_5_and_play_sound_193(StgRec *arg0);
 
 /* Starts clips 5, 6 and 7 in order. During clip 6, runs the motion
  * step and periodically spawns an effect with sound 0x193. Marks
@@ -503,9 +503,9 @@ void St14_step_timed_clip_05_to_07(StgRec *actor) {
         }
         return;
     case 2:
-        func_8010DA30(actor, 2, 0x10);
+        St14_probe_player_and_turn_heading(actor, 2, 0x10);
         if (!((u16)actor->f330 & 0xF)) {
-            func_8010D8FC(actor);
+            St14_spawn_effect_5_and_play_sound_193(actor);
         }
         actor->f330 = (u16)actor->f330 - 1;
         if (actor->f330 == 0) {
@@ -524,7 +524,7 @@ void St14_step_timed_clip_05_to_07(StgRec *actor) {
 
 /* Switch on f0B: case 0 sets fAC = 3 and f0B = 1; case 1 sets mask 0x0001 in f32C when fA7 == -1.
  * Other values do nothing. */
-void func_8010D7D8(StgRec *rec) {
+void St14_step_clip_03_then_flag(StgRec *rec) {
     switch (rec->f0B) {
     case 0:
         rec->fAC = 3;
@@ -540,7 +540,7 @@ void func_8010D7D8(StgRec *rec) {
 
 /* Switch on f0B: case 0 sets fAC = 4 and f0B = 1; case 1 sets mask 0x0001 in f32C when fA7 == -1.
  * Other values do nothing. */
-void func_8010D834(StgRec *rec) {
+void St14_step_clip_04_then_flag(StgRec *rec) {
     switch (rec->f0B) {
     case 0:
         rec->fAC = 4;
@@ -575,7 +575,7 @@ u8 *func_80031518(void);
 /* p = func_80031518(); when it is not NULL: byte 0 = 5, byte 2 = 0x28, byte 3 = 0, the StgPos at
  * +0x14 = the StgPos at record +0x188, the halfwords at +0x64 and +0x66 = (u16) rot.x and rot.y.
  * Always, after that: func_8001A050(0x193, &pos). */
-void func_8010D8FC(StgRec *rec) {
+void St14_spawn_effect_5_and_play_sound_193(StgRec *rec) {
     u8 *slot;
 
     slot = func_80031518();
@@ -636,7 +636,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * sp20 = {probe_range, 9, 4} (s16); r = func_80030418(rec, player work, sp20, sp10). When mask 0x2 of r
  * is clear: f56 = f56 - turn_step if mask 0x1 of r is set, else f56 + turn_step, then & 0xFFF. When mask
  * 0x2 is set, f56 is left alone. */
-s32 func_8010DA30(StgRec *rec, s32 probe_range, s32 turn_step) {
+s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_step) {
     s32 probe_result[4];
     s16 probe_args[3];
     s32 r;
@@ -774,7 +774,7 @@ s32 St14_group_path_is_blocked(StgRec *rec) {
 extern u32 D_80098844;
 
 /* The call is written in each arm: one shared call (flags in a local) takes the argument registers differently. */
-s32 func_8010DDD0(StgRec *r) {
+s32 St14_queue_near_object_joint(StgRec *r) {
     if ((*(u32 *)((u8 *)r + 8) /* PS1-layout */ & 0xFF00FF00) == 0x01000600) {
         r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model record byte */
         *(StgPos *)((u8 *)r + 0x338) /* PS1-layout */ = *(StgPos *)&r->f180[8];
@@ -1112,7 +1112,7 @@ void func_8010E800(StgRec *rec) {
 }
 
 /* When (s8)f0E == 0: pos.y -= 6. */
-void func_8010E8A0(StgRec *r) {
+void St14_move_up_6_while_f0E_zero(StgRec *r) {
     if ((s8)r->f0E == 0) {
         r->pos.y -= 6;
     }
@@ -1133,7 +1133,7 @@ void func_8010E8C8(StgRec *rec) {
 }
 
 /* When (s8)f0E == 0: pos.y += 3. */
-void func_8010E934(StgRec *r) {
+void St14_move_down_3_while_f0E_zero(StgRec *r) {
     if ((s8)r->f0E == 0) {
         r->pos.y += 3;
     }
@@ -1443,21 +1443,21 @@ void func_8010EFF8(StgRec *rec) {
     }
 }
 
-/* Calls func_8010F888(rec). */
+/* Calls St14_boss_enter_state_1(rec). */
 void func_8010F0F0(StgRec *rec) {
-    func_8010F888(rec);
+    St14_boss_enter_state_1(rec);
 }
 
 #include "distbyte.h"
-s32 func_8010F934(StgRec *arg0);
-void func_8010F8B8(StgRec *arg0);
-void func_8010F8E4(StgRec *arg0);
-void func_8010F900(StgRec *arg0);
+s32 St14_boss_test_hit_and_enter_state_4_or_5(StgRec *arg0);
+void St14_boss_enter_charge_state(StgRec *arg0);
+void St14_boss_enter_turn_cue_state(StgRec *arg0);
+void St14_boss_enter_state_6(StgRec *arg0);
 
 /* Turns the boss toward the player after the hit check.
  * Distance and cooldowns select another action. Two animation frames cue the effect and sound. */
 /* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
-void func_8010F110(StgRec *rec) {
+void St14_boss_step_close_turn(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 n; /* Widening changes the zero-extended counter load at 0x8010F180 (1 differing line). */
@@ -1465,16 +1465,16 @@ void func_8010F110(StgRec *rec) {
     u32 k;
     s32 hit;
 
-    if (func_8010F934(rec) == 0) {
+    if (St14_boss_test_hit_and_enter_state_4_or_5(rec) == 0) {
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10)) & 0xFFF;
         if ((u32)sub->distance >= 0x600) {
-            func_8010F900(rec);
+            St14_boss_enter_state_6(rec);
             return;
         }
         n = rec->f56A;
         if (n == 0) {
             if (rec->f80 <= 0x15F90U) {
-                func_8010F8E4(rec);
+                St14_boss_enter_turn_cue_state(rec);
                 return;
             }
         } else {
@@ -1483,7 +1483,7 @@ void func_8010F110(StgRec *rec) {
         m = sub->timer;
         if (m == 0) {
             if (rec->f6E != 0) {
-                func_8010F8B8(rec);
+                St14_boss_enter_charge_state(rec);
                 return;
             }
             sub->timer = 0x72;
@@ -1514,7 +1514,7 @@ void St14_boss_step_charge(StgRec *rec) {
 
     pl = (PL_WORK *)D_800B51B0;
     if (rec->fA7 != 0) {
-        func_8010F888(rec);
+        St14_boss_enter_state_1(rec);
         return;
     }
     if (rec->fA4 == 0x12) {
@@ -1549,7 +1549,7 @@ void St14_boss_step_charge(StgRec *rec) {
 /* Turns the boss while the phase allows it. On animation frame 0xD, plays sound 0x199 and fills draw entry 5.
  * Clears the entry and advances the phase on animation completion. */
 void Stg_step_boss_turn_and_sound_cue(StgRec *boss) {
-    if (func_8010F934(boss) == 0) {
+    if (St14_boss_test_hit_and_enter_state_4_or_5(boss) == 0) {
         boss->f56 = (boss->f56 + 8) & 0xFFF;
         if (boss->fA4 == 0xD) {
             func_8001A050(0x199, &boss->pos);
@@ -1557,15 +1557,15 @@ void Stg_step_boss_turn_and_sound_cue(StgRec *boss) {
         }
         if (boss->fA7 != 0) {
             ((St14BossRec *)boss)->work.draw[5] = 0;
-            func_8010F888(boss);
+            St14_boss_enter_state_1(boss);
         }
     }
 }
 
-/* When fA7 != 0: func_8010F888(rec). */
-void func_8010F4C4(StgRec *rec) {
+/* When fA7 != 0: St14_boss_enter_state_1(rec). */
+void St14_boss_state_4_return_on_fA7(StgRec *rec) {
     if (rec->fA7 != 0) {
-        func_8010F888(rec);
+        St14_boss_enter_state_1(rec);
     }
 }
 
@@ -1604,12 +1604,12 @@ void func_8010F5AC(StgRec *obj) {
     PS1_FN(StgFn, D_80115E10[obj->state])(obj);
 }
 
-void func_8010F9AC(StgRec *r);
+void St14_boss_turn_to_target_pos(StgRec *r);
 
 /* Faces the target and waits for the current clip to finish.
  * Selects clip 7, starts the jump, and advances the phase. */
 void St14_boss_start_jump(StgRec *boss) {
-    func_8010F9AC(boss);
+    St14_boss_turn_to_target_pos(boss);
     if (boss->fA7 != 0) {
         boss->fAC = 7;
         boss->f44 = 0x300;
@@ -1624,7 +1624,7 @@ void St14_boss_start_jump(StgRec *boss) {
 /* Turns and advances the jump motion each tick.
  * Selects clip 8 and advances when the current clip finishes. */
 void St14_boss_step_jump_to_clip_08(StgRec *boss) {
-    func_8010F9AC(boss);
+    St14_boss_turn_to_target_pos(boss);
     func_8002FEA4((u8 *)boss, boss->f44, boss->f46, boss->f48);
     boss->f46 = (u16) boss->f46 + (u16) boss->f4E;
     if (boss->fA7 != 0) {
@@ -1639,7 +1639,7 @@ void St14_boss_step_jump_to_clip_08(StgRec *boss) {
 void St14_boss_step_landing_and_spawn_gate(StgRec *boss) {
     StgFx *gate;
 
-    func_8010F9AC(boss);
+    St14_boss_turn_to_target_pos(boss);
     if (*(s8 *)&boss->f74 == 0) {
         boss->fAC = 9;
         ((St14BossRec *)boss)->work.gate = 0;
@@ -1686,12 +1686,12 @@ void Stg_countdown_gate_step(StgRec *rec) {
         countdown->timer = countdown->timer - 1;
     }
     if (*PS1_P(s8, countdown->gate) /* PS1-layout */ == 0 && rec->fA7 != 0) {
-        func_8010F888(rec);
+        St14_boss_enter_state_1(rec);
     }
 }
 
 /* Sets fAC = 1, f44 = 0x68, f46 = 0, f4E = 0, f568 = 0x72, f570 = 0, f09 = 1, state = 0. */
-void func_8010F888(StgRec *rec) {
+void St14_boss_enter_state_1(StgRec *rec) {
     rec->fAC = 1;
     rec->f44 = 0x68;
     rec->f46 = 0;
@@ -1703,7 +1703,7 @@ void func_8010F888(StgRec *rec) {
 }
 
 /* Sets fAC = 2, f48, f46, f44, f50, f4E and f4C = 0, f09 = 2, state = 0. */
-void func_8010F8B8(StgRec *rec) {
+void St14_boss_enter_charge_state(StgRec *rec) {
     rec->fAC = 2;
     rec->f48 = 0;
     rec->f46 = 0;
@@ -1716,7 +1716,7 @@ void func_8010F8B8(StgRec *rec) {
 }
 
 /* Sets fAC = 3, f56A = 0x39, f09 = 3, state = 0. */
-void func_8010F8E4(StgRec *rec) {
+void St14_boss_enter_turn_cue_state(StgRec *rec) {
     rec->fAC = 3;
     rec->f56A = 0x39;
     rec->f09 = 3;
@@ -1724,7 +1724,7 @@ void func_8010F8E4(StgRec *rec) {
 }
 
 /* Sets fAC = 6, f570 = 1, f48, f46, f44, f50, f4E and f4C = 0, f09 = 6, state = 0. */
-void func_8010F900(StgRec *rec) {
+void St14_boss_enter_state_6(StgRec *rec) {
     rec->fAC = 6;
     rec->f570 = 1;
     rec->f48 = 0;
@@ -1740,7 +1740,7 @@ void func_8010F900(StgRec *rec) {
 /* Returns 0 when the halfword at +0x56E is 0. Otherwise, with sub = rec + 0x4E0: fB2 = 0, the 6
  * words at sub + 0x6C + i * 4 = 0, hit_locked = 1; when hit_result
  * is > 0 (s16): fAC = 5, f09 = 4; else fAC = 4, f09 = 5; state = 0; returns 1. */
-s32 func_8010F934(StgRec *rec) {
+s32 St14_boss_test_hit_and_enter_state_4_or_5(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     u32 i;
 
@@ -1767,7 +1767,7 @@ s32 func_8010F934(StgRec *rec) {
 s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 
 /* turn = func_80031BEC(&pos, the position at +0x4E4, f56, 0x80); f56 = (f56 + turn) & 0xFFF. */
-void func_8010F9AC(StgRec *r) {
+void St14_boss_turn_to_target_pos(StgRec *r) {
     s32 turn;
 
     turn = func_80031BEC((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, &((St14BossRec *)r)->work.target_pos, r->f56, 0x80);
@@ -2850,7 +2850,7 @@ extern u32 D_80115EC0[];
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; calls D_80115EC0[f08](rec). When f00 has mask 0x02:
  * func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_80111C7C(ObjHdr *h) {
+void St14_actor_23_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
 
@@ -2868,7 +2868,7 @@ extern u8 D_80115EB4[];
 /* f54 = 0, f56 = 0x800, f58 = 0, f00 |= 0x06; the StgPos at +0xAC = pos. RotMatrix(rot at +0x54,
  * matrix at +0x8C), then ScaleMatrix with scale (0x200, 0x200, 0x200). fB4 = 0x808080;
  * func_8002F9C4(rec, &f03); f78 = 0, f10 = the address of D_80115EB4, f08 += 1. */
-void func_80111D48(StgRec *r) {
+void St14_actor_23_init_scaled_matrix(StgRec *r) {
     VECTOR scale;
     MATRIX *mat;
 
@@ -2895,7 +2895,7 @@ extern u32 D_800B5334;
 
 /* When D_800B5334 equals the address of rec and Sce_flag_test(0x635) is 0: func_8001DA8C(0x635),
  * the byte at +9 = 0, the byte at +8 += 1. Always, last: func_80051B68(rec, 1, -1, 0). */
-void func_80111E10(StgRec *rec) {
+void St14_actor_23_wait_select_then_set_flag_635(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
 
     if (D_800B5334 == PS1_A(record_bytes)) {
@@ -2972,7 +2972,7 @@ void func_801123AC(StgRec *arg0);
  * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and func_801123AC are called and the step advances (f08 + 1, f0F cleared).
  * Argument: the record. No return value. The effect's owner is not known, so the name stays.
  */
-void func_80111FF4(StgRec *rec) {
+void St14_init_expanding_effect(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *matrix;
@@ -3297,7 +3297,7 @@ extern u32 D_800C1C84[];
  * 0x532, 0x533 is set, |= 0x18 when flag 0x5D is set, |= 0x04 when 0x6E is set, |= 0x40 when 0x41
  * is set. Otherwise that halfword = 0x6F. Then when it equals 0x6F: f08 = 2 and return; else f0D =
  * 0, f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_80112C3C(StgRec *r) {
+void St14_init_zone_mask_from_flags(StgRec *r) {
     if (Sce_flag_test(0x5E) == 0) {
         if ((Sce_flag_test(0x531) != 0) || (Sce_flag_test(0x532) != 0) || (Sce_flag_test(0x533) != 0)) {
             *(u16 *)D_800C1C84 /* PS1-layout */ |= 3;
@@ -3344,7 +3344,7 @@ typedef s32 Stg14CheckFn(StgRec *);
  * D_800B51C4[0] >> 9 and pos.z = D_800B51C8[0] >> 9 (signed shifts of the s16 values). Then for
  * i = 0..6: f0C = i; when D_80116208[i](rec) != 0 and mask (1 << f0C) is clear in that halfword
  * at D_800C1C84: f09 = 1, state = 0 and return. */
-void func_80112DCC(StgRec *rec) {
+void Stg_select_lake_area_message(StgRec *rec) {
     s8 i = 0; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
     if (*(u16 *)D_800C1C84 /* PS1-layout */ == 0x6F) {
@@ -3375,7 +3375,7 @@ s32 St14_test_message_cell_box(void *, u8 *);
  * else f09 = 0, state = 0. Case 1: func_80053A08(4, D_80116248[f0C]); when (0x48 >> f0C) & 1,
  * pl->fBD |= 0x40; the halfword at D_800C1C84 |= 1 << f0C; state += 1. Case 2: when D_80098A58 has
  * no mask 0x800000: when (0x48 >> f0C) & 1, pl->fBD &= 0xBF; then f09 = 0, state = 0. */
-void func_80112ECC(StgRec *rec) {
+void St14_step_cell_message(StgRec *rec) {
     s32 st = rec->state;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -3497,7 +3497,7 @@ s32 St14_test_message_cell_set_flag_6E(StgRec *actor) {
 
 /* Returns 1 when St14_test_message_cell_box(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
  * otherwise 0. */
-s32 func_8011323C(StgRec *rec) {
+s32 St14_test_message_cell_flag_521_clear(StgRec *rec) {
     if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
         if (Sce_flag_test(0x521) == 0) {
             return 1;

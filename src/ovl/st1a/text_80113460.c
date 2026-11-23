@@ -23,7 +23,7 @@
  * (func_80114478 / func_801144A0), sometimes set fAC and cursor's f02 = 0, and advance f09.
  * Afterwards, always: func_801144C8, then func_800322A8(rec, fAC, f02) if fAC != fAD, else
  * func_80032488, then func_8002C8CC(rec, 0x32, 0x200, 0) when byte +0x12 of cursor is nonzero. */
-/* First script branch of the kind selected by func_8011318C.
+/* First script branch of the kind selected by MainGate_dispatch_script_actor_variant.
  * Snapshot the transform, synchronize animation and cursor cues with the scene's
  * phase and tick, and apply the requested effect after updating the model.
  * Keep the address name until the actor's identity is established. */
@@ -336,7 +336,7 @@ void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cur
  * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
  * always func_801144C8, the animation call as in func_80113460, and func_8002C8CC(rec, 0x32,
  * 0x200, 0) when cursor's f12 is nonzero. */
-/* Second script branch of the kind selected by func_8011318C.
+/* Second script branch of the kind selected by MainGate_dispatch_script_actor_variant.
  * Snapshot the transform and step its animations and cursor cues off the scene
  * phase, then update the model and apply the requested effect.
  * Keep the address name until the actor's identity is established. */
