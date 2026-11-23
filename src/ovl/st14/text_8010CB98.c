@@ -798,7 +798,7 @@ s32 func_8010DEF8(StgRec *rec) {
     u32 flags = rec->f340; /* a flag word here (the field is an object address elsewhere) */
     s32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *grp = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328, which the compiler reaches through a register */
-    u16 n;
+    u32 n;
 
     rec->fB2 = rec->f6E;
     if (step != 0 && (flags & 0x18000000)) {
@@ -813,7 +813,7 @@ s32 func_8010DEF8(StgRec *rec) {
                 func_8010D890(&rec->pos);
                 rec->f08 = 2;
                 rec->f09 = 0;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 return 1;
             }
             rec->f6E = 1;
@@ -1125,10 +1125,10 @@ void func_8010E8C8(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->f0D = 0;
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
     }
     if (*((u8 *)rec + 0xA4) == 0x56) { /* PS1-layout */
-        rec->f0D = (s8)(rec->f0D + 1);
+        rec->f0D = rec->f0D + 1;
     }
 }
 
@@ -1142,7 +1142,7 @@ void St14_move_down_3_while_f0E_zero(StgRec *r) {
 /* With t = the byte at +0xA4: pos.y += 5 if t < 0x5E, else pos.y -= 1 if t < 0x6F. Then with
  * t reread: pos.z += 0xB if t < 0x67, else pos.z -= 0x10 if t < 0x6F. */
 void func_8010E95C(StgRec *rec) {
-    u8 t;
+    u32 t;
 
     t = *(u8 *)((u8 *)rec + 0xA4) /* PS1-layout */;
     if (t < 0x5E) {
@@ -3031,7 +3031,7 @@ void func_801121D0(StgRec *r) {
     u32 c;
     MATRIX *m;
     u8 *q = (u8 *)r + 0x88; /* PS1-layout; the sub-record the position is also copied into (the original keeps its address in a register) */
-    u8 n;
+    u32 n;
 
     if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
         func_800318D8((u8 *)r);

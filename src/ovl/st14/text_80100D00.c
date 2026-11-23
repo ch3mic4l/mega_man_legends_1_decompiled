@@ -196,7 +196,7 @@ void func_801010A8(StgHdlRec *h) {
 
     switch (rec->f10) {
     case 0x0:
-        obj = PS1_P(StgRec, rec->f24);
+        obj = PS1_P(StgRec, rec->f24); /* kept as written (formlint: reread `rec->f24` x2 cached in a new local of the field's own type gives 5 differing lines, size 76 -> 72 B) */
         obj->f09 = 3;
         obj->f0E = 0;
         return;
