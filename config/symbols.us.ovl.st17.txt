@@ -203,7 +203,6 @@ St17_apply_row_hit_to_stage_health = 0x80100D2C; // type:func
 St17_transform_18_model_points = 0x8010F600; // type:func
 St17_init_and_step_model_negative_z = 0x8010F23C; // type:func
 St17_show_message_10_then_play_sound_182 = 0x80114F00; // type:func
-St17_init_and_step_model_clip = 0x80100828; // type:func
 St17_step_point_actor_state_and_clip = 0x8010C880; // type:func
 St17_set_point_brightness = 0x8010EBC0; // type:func
 St17_apply_hit_damage_and_flash = 0x8010483C; // type:func
