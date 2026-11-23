@@ -197,7 +197,7 @@ void func_8010045C(TitleCtl *c) {
  * once the vsync counter is zero, hands the game over to the main task loop. Matching: D_80098AA8 is counted as an array element (its
  * address in a register, as in st07's func_801006D8); as a scalar the last block is 14 lines off, 520 vs 516 B. The relocation of the
  * last call names D_80013420 in the original; the function's name is used so the PC build passes a native function (as in st07). */
-void func_8010049C(TitleCtl *ctl) {
+void St01_step_cd_scene_1E_then_reopen_title(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
