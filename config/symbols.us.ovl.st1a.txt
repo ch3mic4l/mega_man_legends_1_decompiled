@@ -406,3 +406,4 @@ Stg_actor_start_charge = 0x80117868; // type:func
 Stg_actor_chase_lead_in = 0x80116E50; // type:func
 Stg_actor_start_spark_attack = 0x80117820; // type:func
 Stg_spark_emitter_release_when_idle = 0x8011FC74; // type:func
+Stg_child_actor_run = 0x80123154; // type:func

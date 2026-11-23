@@ -186,3 +186,4 @@ Stg_ground_obj_mode2_pick_turn_anim = 0x8010EB04; // type:func
 Stg_ground_obj_mode2_start = 0x8010EAC8; // type:func
 Stg_block_pair_cycle_init = 0x801170EC; // type:func
 Stg_block_pair_cycle_step = 0x80117180; // type:func
+Stg_child_actor_run = 0x801143B4; // type:func

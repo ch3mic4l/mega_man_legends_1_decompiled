@@ -2938,7 +2938,7 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx) {
 
 extern u32 D_8011C860[];
 /* Object step: runs the state handler D_8011C860[f08] on obj, then clears fD0. */
-void func_801101F8(ObjHdr *h) {
+void Stg_child_actor_run(ObjHdr *h) {
     PS1_FN(StgFn, D_8011C860[((StgRec *)h)->f08])((StgRec *)h);
     ((StgRec *)h)->fD0 = 0;
 }
