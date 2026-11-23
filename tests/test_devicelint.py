@@ -2049,3 +2049,15 @@ def test_d17_matrix_pad_word_sets_only_m22():
             "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[1][1];")
     hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
     assert any("reads `m.m[1][1]`" in h[3] for h in hits), hits
+
+
+def test_d7_a_call_in_an_arm_that_returns_still_flags():
+    """m7-linttool1fix2 (orchestrator 2026-11-22 11:50): no general relaxation of D7. The Stg_chase_player_timed shape (the calls before
+    the one read sit in an arm that returns) flags as before linttool1, under `#if` or not; only the exact findings listed in
+    config/lint_accepted.yaml are accepted (tests/test_lint_accepted.py)."""
+    ret = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        if (a->fCB < 3) {\n            func_8002F9C4(a);\n            return;\n        }\n"
+           "        a->f04 = 0;\n        return;\n    }\n    a->f56 = g[0];\n    func_8002F9C4(a);")
+    assert "D7" in rules(fn(ret))
+    assert "D7" in rules(fn(ret.replace("            return;\n        }\n", "        }\n")))
+    assert "D7" in rules(fn(ret.replace("        return;\n    }\n", "    }\n")))
+    assert "D7" in rules("#define EARLY_EXIT 0\n" + fn(ret.replace("        return;\n    }\n", "#if EARLY_EXIT\n        return;\n#endif\n    }\n")))

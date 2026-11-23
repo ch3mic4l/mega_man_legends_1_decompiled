@@ -8875,6 +8875,35 @@ four stage-request helpers written in the Stg_req layout. Caller cleanup in st0b
 st0d dropped duplicate declarations, dropped one cast formlint matched without and
 spelled Player_work f00 through PL_WORK. The [Names table](naming.md#names) records
 the table slots and callers.
+## m7-fnname6 r1
+Main still has 31 FUNCTIONAL functions named `func_` (16,408 B). Every one already has its comment and readable
+locals and parameters from earlier passes, so only the function names were left to do. A rename of a FUNCTIONAL
+function also edits its functest, its `src/pc/functest/main.c` and `functest.h` rows and its `tools/pc/configure_pc.py`
+entries. Every such rename therefore reaches the open rows of three task groups (four row occurrences on master,
+`docs/claims.md:694`, `:812`, `:821`, `:1704`): decomp m7-mainr1 r1 (still open on master; m7-claimsweep1 released it
+on swfix only), lane3 m7-segroute3 r1 (two rows over `src/pc/functest/`, "done, in review") and lane4 m7-stgsingle15 r1
+(`src/pc/functest/main.c`, `wraps.c`, "in progress"; the checker still counts this historical fixture row although the
+next row withdraws those fixture touchpoints).
+
+A dry run checked each name in a scratch worktree: the rename was committed there and then `tools/namepreflight.py`
+was run over it. All 28 proposals (the 23 that m7-fnname5 left as proposals, plus 5 new ones) came out UNRELEASED,
+with between 7 claim rows (`func_80067E6C`) and 536 (`func_8002C8CC`). So no rename landed. The 23 earlier proposal
+rows are unchanged. Five new rows in the Names table are proposals: `Pool_apply_flags` (`func_8002EE90`, replacing
+m7-fnname1's `Actor_pools_apply_flags`), `Shadow_queue_actor` (`func_8002C8CC`, m7-fnname3's proposal),
+`Score_records_init` (`func_80067E6C`: the records are score records, because `Moji_cmd_CE_name_entry` writes names
+into them and the st05 trials count in them), `Contact_reflect_speed` (`func_8004AC8C`) and `Contact_move_actor`
+(`func_8004B414`, the actor twin of `Contact_move_effect`). The task report lists the rows that block each name.
+
+`func_8004AC8C` already has its behaviour comment (`src/main/game_800485E4.c:1143`: the three masks, the x/z exchange
+at corners, the return value), so that comment was left as it is; this is not because of the open lane1 m7-stgsingle8 r1
+row on the file, which only blocks edits. The 31-function census also holds three functions outside the 28 dry-run rows,
+each with an earlier proposal that this task did not revisit: `func_80031D5C` `Bearing_step_toward_angle` and
+`func_80031F84` `Bearing_turn_quadrant` (m7-mainname2 r1), and `func_8005D6E8` `Hud_row_remove_object` (m7-names25 r1).
+
+Fix round m7-fnname6fix r1: the dry run was redone with the functest fixture file moved to the new name, and
+`tools/branchclash.py` ran on each candidate against every open lane branch (table in the task report). Five candidates
+would also add game-code conflicts: `func_80048EA4`, `func_8005382C`, `func_8002EE90`, `func_8002C8CC`, `func_8004B414`.
+
 ## m7-stgname9fix r1
 
 Fix round of m7-stgname9 (lane6). Claims: the farmhits m7-stgsingle4 rows over the st02 callbacks (0x801012E8, 0x801019DC) and the
@@ -8907,6 +8936,27 @@ commits; their rows in `docs/naming.md` say `(proposed; stays func_...)` and giv
 21 MATCHING families stay named (63 functions, 11,928 B). `Stg_ground_obj_mode6_start`, `_mode2_after_shot` and `_mode3_start`
 take formlint's plain forms in st09 and st1a (byte-identical), st1a `Stg_ground_obj_take_push_hit` gets the figure for its NEEDED
 cast, and the st05/st08 track-actor copies get role names (`matrix`, `step_arg`, `motion`).
+
+## m7-stgsingle19fix r1
+
+Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
+restored as a family; they go back to address names and become `(proposed)` rows in `docs/naming.md` for the family lanes:
+
+- st14 `80100784`, `8010098C`, `80100A54` (m7-stgsingle10 r1: st0e `801005A0`; m7-stgsingle15 r1: lane3, st0e counterparts).
+- st17 `80105EC8`, `80105F90`, `80106058`, `80106120`, `801062CC`, `801063D8` (m7-stgsingle13 r1 and m7-stgsingle15 r1:
+  lane6, the st0d/st0b/st0a row-step and drift-mode copies).
+- st17 `80109F28`, `80109FD4` (m7-stgsingle15 r1: lane3, st0b/st06 paired-script rows) and `8010BF20` (m7-stgsingle13 r1:
+  lane6, the Flutter handler and st06/st1a copies).
+- st19 `80114BDC` (m7-stgsingle5 r1 `145caf8a40`; st17 `80100828`, st0d `80109834`).
+- st15 `80100264`, `80100534`, `801007B8` (m7-stgsingle10 r1 and m7-stgsingle15 r1: the shared scene entry and the cue
+  callbacks of st16/st18/st1e/st04 and st19/st0b/st07).
+
+The form commits on them (formlint plain matches, the PS1-layout tag, the st14 `STG_SET_BYTE_QUAD` clear) stay. Seven names
+stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C014`, state 0 beside the named states 1 and 2),
+`St17_step_clip_00_actor` (`80108998`), `St17_init_timed_paired_script_actor` (`801078F0`), and the st19 group 0B clip rows
+`St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
+`801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
+has a focused functest, `st14_func_80100784`.
 ## m7-stgsingle15 r1
 
 Named 22 single-overlay functions covering 3,428 linked bytes. st10 has 1 (512 B),
