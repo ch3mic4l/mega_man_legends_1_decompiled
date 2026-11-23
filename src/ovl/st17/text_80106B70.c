@@ -13,7 +13,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);

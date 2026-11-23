@@ -299,22 +299,22 @@ s32 func_80053A08(s32, s32);
 void func_80100288(void);
 void func_80100460(void);
 void Stg_area_row_handler_run(void);
-void func_801004C4(StgRec *h);
-void func_80100554(StgRec *h);
-void func_801005E4(StgRec *h);
+void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h);
+void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h);
+void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h);
 void func_80100674(StgRec *arg0);
 void func_8010067C(StgRec *arg0);
 void func_80100684(StgRec *arg0);
 void func_8010068C(ObjHdr *h);
 void func_80100E38(StgRec *h);
 void func_80100FE0(StgRec *arg0);
-void func_8010253C(StgRec *rec);
-void func_801027AC(StgRec *h);
+void Stg_link_wait_step(StgRec *rec);
+void St1d_path_start_anim_by_link_byte(StgRec *h);
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
-void func_801029F4(StgRec *h);
-void func_80102A84(StgRec *h);
-void func_80102B08(StgRec *arg0);
+void St1d_path_step_90_frames_then_anim_4(StgRec *h);
+void St1d_path_wait_fa7_then_reset(StgRec *h);
+void St1d_path_wait_fa7_then_anim_2(StgRec *arg0);
 void func_80102864(StgRec *h);
 void St1d_step_burst_then_fade(StgRec *h);
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
@@ -323,8 +323,8 @@ void func_80102D5C(u8 *arg0);
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
  * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
  * at +0x14, +0x16 and +0x18 shifted up by 16. */
-void func_80102E10(u8 *arg0);
-void func_80102EC0(u8 *arg0);
+void St1d_path_step_arc(u8 *arg0);
+void Stg_path_load_row_position(u8 *arg0);
 s32 func_80105318(StgRec *arg0);
 void func_80105B78(StgRec *arg0);
 s32 Stg_turn_pick_weighted(StgRec *);
@@ -347,8 +347,8 @@ void func_8010A41C(StgRec *arg0);
 void func_8010AA80(StgRec *);
 void func_8010B5B4(u8 *arg0);
 void func_8010B6BC(StgRec *arg0);
-void func_8010B6F8(StgRec *arg0);
-void func_8010B75C(StgRec *arg0);
+void Subcity_start_actor_clip_5_unless_f0E_bit_2(StgRec *arg0);
+void Subcity_wait_actor_fa7_then_mode_0(StgRec *arg0);
 void St1d_step_countdown_point_fx(StgRec *o);
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
@@ -363,15 +363,15 @@ void func_8010E068(StgRec *arg0);
 void func_8010E0F0(StgRec *arg0);
 void func_8010E1AC(StgRec *arg0);
 void func_8010E1DC(StgRec *arg0);
-void func_8010E710(StgRec *arg0);
-void func_8010E804(StgRec *arg0);
-void func_8010E838(StgRec *);
+void St1d_actor_move_on_or_turn_at_wall(StgRec *arg0);
+void St1d_actor_count_f385_then_patrol(StgRec *arg0);
+void Stg_actor_update_fade_alt(StgRec *);
 void func_8010E98C(StgRec *arg0);
 void func_8010EA70(StgRec *arg0);
 void func_8010EA8C(StgRec *arg0);
 void func_8010EAB4(StgRec *arg0);
-void func_8010F02C(StgRec *arg0);
-void func_8010F110(StgRec *arg0);
+void St1d_actor_hop_launch_on_fa6(StgRec *arg0);
+void St1d_actor_hop_end_then_patrol(StgRec *arg0);
 void func_8010F690(StgRec *arg0);
 void Subcity_start_actor_anim_02(StgRec *actor);
 void func_8010F918(ObjHdr *arg0);

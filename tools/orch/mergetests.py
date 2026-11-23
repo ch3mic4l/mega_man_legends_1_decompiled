@@ -10,7 +10,7 @@ Selection, from the paths the merge changes (merge base -> the staged merged tre
       every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only.
 Rule (b) leaves out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
 suites and the pc-san cases); rule (a) takes them (m7-mergetests1fix), test_pc_shutdown.py with the gate's filter `-k 'not san'` in a
-pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 600 s, MERGETESTS_CAP overrides;
+pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 1200 s, MERGETESTS_CAP overrides;
 the cap is also the hard timeout of the whole run): each file costs its seconds in TIMES (.team/orch/pytest-times.tsv, `secs<TAB>file`,
 as the gate records) or 10 s (LONG_SECS for the two long suites). The files run in order: the changed test files first, then the rest,
 each group in stored-time order (cheapest first, then by name). Over the cap, the files are taken in that order while they fit; without
@@ -49,7 +49,7 @@ import sys
 import tempfile
 import time
 
-DEFAULT_CAP = 600.0
+DEFAULT_CAP = 1200.0
 DEFAULT_SECS = 10.0
 EXCLUDED = {"tests/test_team_sh.py", "tests/test_session_cycle.py", "tests/test_pc_shutdown.py"}
 FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run with the gate's -k filter (gate_pytest.sh)
@@ -139,41 +139,62 @@ def pytest_cmd(timeout):
             f"{round(timeout + BACKSTOP, 3):g}", "pytest", ".venv/bin/python", "-m", "pytest"]
 
 
-def group_members(pgid, proc="/proc"):
-    """{pid: state letter} of the processes in process group PGID (Linux /proc), or None when /proc cannot be read."""
+def group_census(pgid, proc="/proc"):
+    """({pid: state letter} of the processes in process group PGID (Linux /proc), lost) where LOST is True when a listed process
+    went away before its stat was read (it may have forked a member the listing missed); (None, False) when /proc cannot be read."""
     try:
         names = os.listdir(proc)
     except OSError:
-        return None
-    out = {}
+        return None, False
+    out, lost = {}, False
     for n in names:
         if not n.isdigit():
             continue
         try:
             stat = Path(proc, n, "stat").read_text(errors="replace")
         except OSError:                               # gone meanwhile
+            lost = True
             continue
         fields = stat[stat.rfind(")") + 2:].split()   # after `pid (comm)`: state, ppid, pgrp, ...
         if len(fields) > 2 and fields[2] == str(pgid):
             out[int(n)] = fields[0]
-    return out
+    return out, lost
+
+
+def group_members(pgid, proc="/proc"):
+    """{pid: state letter} of the processes in process group PGID (Linux /proc), or None when /proc cannot be read."""
+    return group_census(pgid, proc)[0]
+
+
+CENSUS_TRIES = 50
 
 
 def group_alive(p, proc="/proc"):
     """True while process group P.pid (that run_call started) has a live member; P itself is reaped once it exits. A member that
     has exited and waits only to be reaped (state Z, or X) is no live member (m7-orchtool2, review P3 #3): its parent, outside the
-    group, may never reap it and no signal clears it, so the wait would hang after pytest has gone."""
+    group, may never reap it and no signal clears it, so the wait would hang after pytest has gone. The group counts as gone only
+    after two censuses in a row, each with no process lost during its scan, find the same zombie-only members while the signal
+    probe still finds the group (m7-harden2, m7-orchtool2 review P2 #2: a member that forked and was reaped mid-scan hid its live
+    replacement); a census that never settles keeps the group live (fail closed)."""
     p.poll()
-    try:
-        os.killpg(p.pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    members = group_members(p.pid, proc)
-    if members is None:                               # no /proc: the signal probe is all there is
-        return True
-    return any(state not in ("Z", "X") for state in members.values())
+    last = None
+    for _ in range(CENSUS_TRIES):
+        try:
+            os.killpg(p.pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        members, lost = group_census(p.pid, proc)
+        if members is None:                           # no /proc: the signal probe is all there is
+            return True
+        if any(state not in ("Z", "X") for state in members.values()):
+            return True
+        if not lost and members == last:
+            return False
+        last = None if lost else members
+        time.sleep(0.01)
+    return True
 
 
 def wait_group(p, secs):

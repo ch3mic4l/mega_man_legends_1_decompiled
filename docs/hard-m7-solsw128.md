@@ -38,7 +38,7 @@ Cases 0 and 3 each use the refused cast word store at +0x15C, then set +0x15E se
 
 Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
 
-## st17: func_80103014
+## st17: St17_init_timed_model_animation
 
 Result: unchanged FUNCTIONAL. Baseline: MATCH (112 B).
 

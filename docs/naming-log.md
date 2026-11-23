@@ -9037,6 +9037,14 @@ without the `D_800B5320` clear), identical apart from the six addresses. Held: s
 `_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
 07/08/09, st17 cues 03/07/09, st1d areas 0/1).
 
+## m7-ovlretry2 r1
+
+- st19 `St19_choose_direction` (0x80106238) went FUNCTIONAL -> MATCHING; its name was applied by m7-stgfn1 r1, its locals were
+  already named. The naming pass gives it a short comment. `D_80117B04` gets the proposal `St19_direction_table` in
+  `docs/naming.md` only: st19/text.c has claim rows of other lanes, so ruling 21 (2026-11-22) leaves every rename there a proposal.
+- The new kind view `St19DirKindRec` names its two members `probe` (+0xC4, the copy of pos, as `StgProbeRec`) and `dir` (+0x2E8).
+- m7-ovlretry2fix r1 (review P2 #2): the promotion is undone, `St19_choose_direction` is FUNCTIONAL again with `u8 choice`
+  (`docs/hard-m7-ovlretry2.md`); its name, comment, locals and the `St19DirKindRec` view stay.
 ## m7-stgsingle19fix r1
 
 Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
@@ -9678,3 +9686,191 @@ The pool after the family guard (relocation-masked hash of each full ELF extent 
 - `Stg_spark_emitter_release_when_idle` (48 B x 2; m7-stgpair10 r1): st13 `func_80101F30`, st1a `func_8011FC74`
 - `Stg_actor_move_forward_fast` (40 B x 2; m7-stgpair10 r1): st15 `func_80101B64`, st1e `func_80101B84`
 - `Stg_actor_enter_idle` (24 B x 3; m7-stgpair10 r1): st09 `func_8010E3B8`, st14 `func_8010C50C`, st1a `func_8010E5E0`
+## m7-stgapply2 r1
+
+Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
+lane4. `docs/naming.md` is over its hygiene cap at BASE (2,105,290 B > 2 MiB since master merge 824a018a67), so its proposal
+rows could not be edited: this table records each applied name, with the proposal's pass and its `docs/naming.md` line at BASE.
+
+| Symbol | Name | Kind | Proposal (pass, row) |
+|---|---|---|---|
+| `st10 0x801011B8` | `St10_step_yass_scene_controller` | func | m7-stgsingle26 r1 (docs/naming.md:7264) |
+| `st10 0x801010C8` | `Stg_init_yass_scene_controller` | func | m7-stgsingle3 r1 (docs/naming.md:4835) |
+| `st10 0x80100ADC` | `St10_flag_1FF_set_with_flag_21B_spawn` | func | m7-stgsingle26 r1 (docs/naming.md:7263) |
+| `st13 0x801009C8` | `St13_step_flag_23A_23B_phase_and_spawn_records` | func | m7-stgsingle24 r1 (docs/naming.md:7170) |
+| `st13 0x80114F98` | `St13_finish_boss_when_trio_is_defeated` | func | m7-stgsingle3 r1 (docs/naming.md:4819) |
+| `st14 0x80105578` | `St14_step_growing_fading_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4795) |
+| `st14 0x801053F0` | `St14_init_growing_fading_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4796) |
+| `st14 0x8010C9CC` | `Stg_step_lake_group_actor_fall` | func | m7-stgsingle3 r1 (docs/naming.md:4802) |
+| `st14 0x80100EF0` | `St14_step_scene_callback_until_input` | func | m7-stgsingle26 r1 (docs/naming.md:7268) |
+| `st14 0x801006DC` | `St14_test_player_in_cell_box` | func | m7-stgsingle26 r1 (docs/naming.md:7267) |
+| `st15 0x80101524` | `St15_init_object_vertex_schedules_10_13` | func | m7-stgsingle26 r1 (docs/naming.md:7287) |
+| `st15 0x801002B8` | `St15_set_stage15_entry_request` | func | m7-stgsingle24 r1 (docs/naming.md:7240) |
+| `st16 0x801006A8` | `Stg_step_first_flight_scene_transition` | func | m7-stgsingle3 r1 (docs/naming.md:4772) |
+| `st16 0x801005E4` | `St16_start_camera_script_and_spawn_3_records` | func | m7-stgsingle26 r1 (docs/naming.md:7288) |
+| `st17 0x80108BD4` | `St17_step_multi_phase_scene_actor` | func | m7-stgsingle3 r1 (docs/naming.md:4734) |
+| `st17 0x8010C36C` | `St17_init_stage_actor_and_link` | func | m7-stgsingle3 r1 (docs/naming.md:4735) |
+| `st17 0x80104900` | `St17_spawn_air_battle_part_effect_pair` | func | m7-stgsingle26 r1 (docs/naming.md:7294) |
+| `st17 0x8010B7A4` | `St17_step_cursor_effect_group` | func | m7-stgsingle3 r1 (docs/naming.md:4749) |
+| `st17 0x80109D18` | `St17_group_0B_init_scene_variant_actor` | func | m7-stgsingle24 r1 (docs/naming.md:7181) |
+| `st17 0x80100D2C` | `St17_apply_row_hit_to_stage_health` | func | m7-stgsingle15 r1 (docs/naming.md:6673) |
+| `st17 0x8010F600` | `St17_transform_18_model_points` | func | m7-stgsingle26 r1 (docs/naming.md:7301) |
+| `st17 0x8010F23C` | `St17_init_and_step_model_negative_z` | func | m7-stgsingle26 r1 (docs/naming.md:7299) |
+| `st17 0x80114F00` | `St17_show_message_10_then_play_sound_182` | func | m7-stgsingle24 r1 (docs/naming.md:7185) |
+| `st17 0x8010C880` | `St17_step_point_actor_state_and_clip` | func | m7-stgsingle26 r1 (docs/naming.md:7296) |
+| `st17 0x8010EBC0` | `St17_set_point_brightness` | func | m7-stgsingle26 r1 (docs/naming.md:7297) |
+| `st17 0x8010483C` | `St17_apply_hit_damage_and_flash` | func | m7-stgsingle26 r1 (docs/naming.md:7293) |
+| `st17 0x8010F35C` | `St17_step_state_and_transform_points` | func | m7-stgsingle26 r1 (docs/naming.md:7300) |
+| `st17 0x80100E5C` | `St17_register_row_hit_points` | func | m7-stgsingle15 r1 (docs/naming.md:6674) |
+| `st17 0x80104B34` | `St17_queue_textured_quad_at_point` | func | m7-stgsingle26 r1 (docs/naming.md:7295) |
+| `st17 0x80101990` | `St17_spawn_flyby_fx_set_18` | func | m7-stgsingle24 r1 (docs/naming.md:7202) |
+| `st17 0x80103014` | `St17_init_timed_model_animation` | func | m7-stgsingle26 r1 (docs/naming.md:7291) |
+| `st17 0x80111A7C` | `St17_run_kind_07_drift_state` | func | m7-stgsingle24 r1 (docs/naming.md:7251) |
+| `st17 0x8010C6A0` | `St17_group_12_dispatch_f03_variant` | func | m7-stgsingle24 r1 (docs/naming.md:7252) |
+| `st18 0x801010FC` | `Stg_step_slot5_actor_and_brightness` | func | m7-stgsingle3 r1 (docs/naming.md:4697) |
+| `st18 0x80100318` | `Stg_step_rising_type_0E_effect` | func | m7-stgsingle3 r1 (docs/naming.md:4698) |
+| `st18 0x801005E8` | `St18_emit_type_0E_child_every_5_ticks` | func | m7-stgsingle22 r1 (docs/naming.md:7060) |
+| `st18 0x801019CC` | `St18_init_object_and_set_y_neg_190` | func | m7-stgsingle26 r1 (docs/naming.md:7310) |
+| `st18 0x801005D0` | `St18_begin_type_0E_emission` | func | m7-stgsingle22 r1 (docs/naming.md:7059) |
+| `st19 0x801103DC` | `St19_start_cd_scene` | func | m7-stgsingle17 r1 (docs/naming.md:6860) |
+| `st19 0x80111634` | `St19_step_phase_04_stage_request` | func | m7-stgsingle3 r1 (docs/naming.md:4684) |
+| `st19 0x80112BD8` | `St19_setup_actor_cue_table` | func | m7-stgsingle3 r1 (docs/naming.md:4693) |
+| `st19 0x80114DAC` | `St19_init_group_actor_script_cursors` | func | m7-stgsingle15 r1 (docs/naming.md:6675) |
+| `st19 0x80111A78` | `St19_phase_05_cue_02_spawn_pair_and_end_selector` | func | m7-stgsingle22 r1 (docs/naming.md:7069) |
+| `st19 0x80110F44` | `St19_phase_00_cue_0C_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7064) |
+| `st19 0x801119DC` | `St19_phase_05_cue_01_spawn_pair_and_restart_actors` | func | m7-stgsingle22 r1 (docs/naming.md:7068) |
+| `st19 0x80110D14` | `St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C` | func | m7-stgsingle22 r1 (docs/naming.md:7062) |
+| `st19 0x801113C4` | `St19_step_phase_01_clear_actor_bits_and_request_stage` | func | m7-stgsingle22 r1 (docs/naming.md:7058) |
+| `st19 0x80111D50` | `St19_spawn_kind_41_actor` | func | m7-stgsingle26 r1 (docs/naming.md:7325) |
+| `st19 0x80113E90` | `St19_group_09_place_and_step_clip_06_negative_x` | func | m7-stgsingle26 r1 (docs/naming.md:7332) |
+| `st19 0x80111024` | `St19_phase_00_cue_0E_set_saved_z_and_spawn_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7057) |
+| `st19 0x801110B4` | `St19_phase_00_cue_0F_set_saved_xz_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7065) |
+| `st19 0x8011119C` | `St19_phase_00_cue_11_select_player_scripts` | func | m7-stgsingle22 r1 (docs/naming.md:7067) |
+| `st19 0x80113350` | `St19_step_actor_clip_05_script_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7329) |
+| `st19 0x801133E0` | `St19_select_actor_script_by_stage_id` | func | m7-stgsingle24 r1 (docs/naming.md:7207) |
+| `st19 0x80113F24` | `St19_group_09_step_left_from_x_4B0` | func | m7-stgsingle24 r1 (docs/naming.md:7208) |
+| `st19 0x801123F8` | `St19_actor_cue_02_select_scripts` | func | m7-stgsingle24 r1 (docs/naming.md:7212) |
+| `st19 0x80110040` | `St19_step_kind_03_emitter_or_particle` | func | m7-stgsingle24 r1 (docs/naming.md:7213) |
+| `st19 0x80112544` | `St19_actor_cue_05_select_scripts` | func | m7-stgsingle24 r1 (docs/naming.md:7214) |
+| `st19 0x801134E4` | `St19_step_actor_script_11_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7330) |
+| `st19 0x80111144` | `St19_phase_00_cue_10_restart_actor_modes_0B_and_0C` | func | m7-stgsingle22 r1 (docs/naming.md:7066) |
+| `st19 0x80110DF0` | `St19_phase_00_cue_09_set_saved_x_and_select_script_0E` | func | m7-stgsingle22 r1 (docs/naming.md:7063) |
+| `st19 0x80112A88` | `St19_actor_cue_0F_set_linked_actor_states` | func | m7-stgsingle24 r1 (docs/naming.md:7225) |
+| `st19 0x80110CCC` | `St19_phase_00_cue_06_select_player_script_0A` | func | m7-stgsingle22 r1 (docs/naming.md:7061) |
+| `st19 0x801129C8` | `St19_actor_cue_0B_set_linked_actor_states` | func | m7-stgsingle24 r1 (docs/naming.md:7231) |
+| `st19 0x8010FFB0` | `St19_table_model_wait_scene_key_then_step_2` | func | m7-stgsingle26 r1 (docs/naming.md:7322) |
+| `st19 0x8010FFF8` | `St19_table_model_release_at_scene_key` | func | m7-stgsingle26 r1 (docs/naming.md:7323) |
+| `st19 0x80110C88` | `St19_phase_00_cue_05_set_saved_y_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7053) |
+| `st19 0x80110DAC` | `St19_phase_00_cue_08_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7054) |
+| `st19 0x80110F00` | `St19_phase_00_cue_0B_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7055) |
+| `st19 0x80110FE0` | `St19_phase_00_cue_0D_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7056) |
+| `st19 0x80112738` | `St19_actor_cue_08_set_linked_actor_state` | func | m7-stgsingle24 r1 (docs/naming.md:7232) |
+| `st19 0x8011122C` | `St19_phase_00_cue_12_set_linked_actor_state_0D` | func | m7-stgsingle26 r1 (docs/naming.md:7324) |
+| `st19 0x80112ADC` | `St19_actor_cue_10_set_linked_actor_state` | func | m7-stgsingle24 r1 (docs/naming.md:7235) |
+| `st19 0x80112A38` | `St19_actor_cue_0D_set_linked_actor_state` | func | m7-stgsingle24 r1 (docs/naming.md:7236) |
+| `st19 0x80112A10` | `St19_actor_cue_0C_set_linked_actor_state` | func | m7-stgsingle24 r1 (docs/naming.md:7237) |
+| `st19 0x80112A60` | `St19_actor_cue_0E_set_linked_actor_state_09` | func | m7-stgsingle26 r1 (docs/naming.md:7327) |
+| `st1a 0x8012751C` | `MainGate_shade_tile_companion` | func | m7-stgsingle2 r1 (docs/naming.md:1370) |
+| `st1a 0x80106018` | `MainGate_cue_14_replace_scene_actor` | func | m7-stgsingle2 r1 (docs/naming.md:1379) |
+| `st1a 0x801031C8` | `MainGate_arena_cue_0E_release_actors_and_reset_view` | func | m7-stgsingle2 r1 (docs/naming.md:1358) |
+| `st1a 0x8012AD08` | `MainGate_step_particle_emitter` | func | m7-stgsingle2 r1 (docs/naming.md:1387) |
+| `st1a 0x8012ABE0` | `MainGate_step_fading_particle` | func | m7-stgsingle2 r1 (docs/naming.md:1326) |
+| `st1a 0x80114CB8` | `MainGate_step_kind_09_actor` | func | m7-stgsingle26 r1 (docs/naming.md:7336) |
+| `st1a 0x80115970` | `MainGate_step_kind_0B_actor` | func | m7-stgsingle26 r1 (docs/naming.md:7337) |
+| `st1a 0x80117C8C` | `MainGate_step_kind_13_scene_02_anims_12_13` | func | m7-stgsingle26 r1 (docs/naming.md:7340) |
+| `st1a 0x80124E50` | `MainGate_shrink_quad_scale_y_on_cue_06_0E` | func | m7-stgsingle24 r1 (docs/naming.md:7189) |
+| `st1a 0x80124F4C` | `MainGate_shrink_quad_scale_y_on_cue_06_0A` | func | m7-stgsingle24 r1 (docs/naming.md:7190) |
+| `st1a 0x80125048` | `MainGate_shrink_quad_scale_y_on_cue_05_08` | func | m7-stgsingle24 r1 (docs/naming.md:7191) |
+| `st1a 0x8011803C` | `MainGate_step_kind_13_scene_10_anim_15` | func | m7-stgsingle26 r1 (docs/naming.md:7344) |
+| `st1a 0x80118138` | `MainGate_step_kind_13_scene_indexed_mode` | func | m7-stgsingle26 r1 (docs/naming.md:7345) |
+| `st1a 0x80125144` | `MainGate_step_quad_actor_6_scale_y_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7368) |
+| `st1a 0x80125240` | `MainGate_step_quad_actor_7_scale_y_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7369) |
+| `st1a 0x8012533C` | `MainGate_step_quad_actor_8_scale_y_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7370) |
+| `st1a 0x80117F2C` | `MainGate_step_kind_13_scene_0E_track_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7343) |
+| `st1a 0x80113E04` | `MainGate_begin_actor_anim_1A_tracks` | func | m7-stgsingle2 r1 (docs/naming.md:1333) |
+| `st1a 0x80124CBC` | `MainGate_turn_quad_angle_y_on_cues_06_0D` | func | m7-stgsingle24 r1 (docs/naming.md:7188) |
+| `st1a 0x80124BE4` | `MainGate_step_quad_actor_angle_y_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7367) |
+| `st1a 0x80127F3C` | `MainGate_set_effect_variant_matrix` | func | m7-stgsingle2 r1 (docs/naming.md:1325) |
+| `st1a 0x8011BD08` | `Stg_foe_take_kind_30_effect` | func | m7-stgsingle26 r1 (docs/naming.md:7350) |
+| `st1a 0x80102F20` | `MainGate_arena_cue_09_step_linked_effect` | func | m7-stgsingle2 r1 (docs/naming.md:1312) |
+| `st1a 0x801182DC` | `MainGate_step_kind_13_variant_1_scene_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7347) |
+| `st1a 0x80117BCC` | `MainGate_step_kind_13_scene_01_anim_11` | func | m7-stgsingle26 r1 (docs/naming.md:7339) |
+| `st1a 0x80124D94` | `MainGate_step_timed_red_quad_and_ramp` | func | m7-stgsingle2 r1 (docs/naming.md:1274) |
+| `st1a 0x80102FEC` | `MainGate_arena_cue_0A_step_linked_effect` | func | m7-stgsingle2 r1 (docs/naming.md:1313) |
+| `st1a 0x80125438` | `MainGate_apply_actor_scale_and_rotation` | func | m7-stgsingle2 r1 (docs/naming.md:1275) |
+| `st1a 0x8012814C` | `MainGate_init_effect_matrix` | func | m7-stgsingle2 r1 (docs/naming.md:1273) |
+| `st1a 0x801272F8` | `MainGate_wait_finale_cue_21_countdown` | func | m7-stgsingle2 r1 (docs/naming.md:1277) |
+| `st1a 0x8012642C` | `MainGate_apply_effect_yaw` | func | m7-stgsingle2 r1 (docs/naming.md:1276) |
+| `st1a 0x80129A60` | `MainGate_init_camera_offset_sprite` | func | m7-stgsingle26 r1 (docs/naming.md:7382) |
+| `st1a 0x8012806C` | `MainGate_spawn_kind_37_variant_1_partner` | func | m7-stgsingle26 r1 (docs/naming.md:7379) |
+| `st1a 0x801280DC` | `MainGate_spawn_kind_37_variant_3_partner` | func | m7-stgsingle26 r1 (docs/naming.md:7380) |
+| `st1a 0x80118270` | `St1a_init_actor_owner_states` | func | m7-swfixst1a r1 (docs/naming.md:4485) |
+| `st1a 0x80103B34` | `MainGate_set_stage1A_entry_request_at` | func | m7-stgsingle26 r1 (docs/naming.md:7333) |
+| `st1a 0x80129D64` | `MainGate_init_owner_orbit_sprite` | func | m7-stgsingle26 r1 (docs/naming.md:7383) |
+| `st1a 0x801183A4` | `MainGate_step_kind_13_variant_1` | func | m7-stgsingle26 r1 (docs/naming.md:7348) |
+| `st1a 0x80126830` | `MainGate_init_kind_36_variant_5` | func | m7-stgsingle26 r1 (docs/naming.md:7372) |
+| `st1a 0x8011C5C4` | `MainGate_step_kind_16_actor` | func | m7-stgsingle26 r1 (docs/naming.md:7351) |
+| `st1a 0x801255CC` | `MainGate_spawn_kind_1C_effect` | func | m7-stgsingle26 r1 (docs/naming.md:7371) |
+| `st1a 0x8012673C` | `MainGate_init_kind_36_variant_3_and_companion` | func | m7-stgsingle24 r1 (docs/naming.md:7247) |
+| `st1a 0x8012838C` | `MainGate_run_kind_3B_vertical_phase` | func | m7-stgsingle26 r1 (docs/naming.md:7381) |
+| `st1a 0x80118234` | `MainGate_step_kind_13_variant_0` | func | m7-stgsingle26 r1 (docs/naming.md:7346) |
+| `st1a 0x80118404` | `MainGate_step_kind_13_actor` | func | m7-stgsingle26 r1 (docs/naming.md:7349) |
+| `st1a 0x80127850` | `MainGate_init_kind_37_variant_0` | func | m7-stgsingle26 r1 (docs/naming.md:7374) |
+| `st1a 0x8012788C` | `MainGate_init_kind_37_variant_1` | func | m7-stgsingle26 r1 (docs/naming.md:7375) |
+| `st1a 0x80127EE8` | `MainGate_step_kind_37_variant_2_advance_angle` | func | m7-stgsingle26 r1 (docs/naming.md:7377) |
+| `st1a 0x80127F00` | `MainGate_step_kind_37_variant_3_copy_link_angle` | func | m7-stgsingle26 r1 (docs/naming.md:7378) |
+| `st1b 0x80106810` | `Flutter_step_facing_dialogue` | func | m7-stgsingle2 r1 (docs/naming.md:1453) |
+| `st1b 0x801022D4` | `Flutter_step_ending_departure` | func | m7-stgsingle2 r1 (docs/naming.md:1452) |
+| `st1b 0x80106498` | `St1b_start_animation_1B` | func | m7-stgsingle24 r1 (docs/naming.md:7243) |
+| `st1b 0x80106400` | `Stg_start_animation_1D` | func | m7-stgsingle26 r1 (docs/naming.md:7385) |
+| `st1d 0x80112D3C` | `Subcity_step_key_count` | func | m7-stgsingle2 r1 (docs/naming.md:1469) |
+| `st1d 0x8010E5AC` | `Stg_actor_approach_chase_alt` | func | m7-stgsingle26 r1 (docs/naming.md:7403) |
+| `st1d 0x8010E838` | `Stg_actor_update_fade_alt` | func | m7-stgsingle26 r1 (docs/naming.md:7406) |
+| `st1d 0x8010CF78` | `Stg_object_with_children_step` | func | m7-stgsingle26 r1 (docs/naming.md:7398) |
+| `st1d 0x8010E710` | `St1d_actor_move_on_or_turn_at_wall` | func | m7-stgsingle26 r1 (docs/naming.md:7404) |
+| `st1d 0x8010253C` | `Stg_link_wait_step` | func | m7-solsw126 r1 (docs/naming.md:5464) |
+| `st1d 0x8010E4E4` | `St1d_actor_turn_to_player_then_run` | func | m7-stgsingle26 r1 (docs/naming.md:7402) |
+| `st1d 0x8010AD08` | `Stg_linked_part_run` | func | m7-stgsingle26 r1 (docs/naming.md:7394) |
+| `st1d 0x8010DD58` | `St1d_wait_actor_f80_or_area_2` | func | m7-stgsingle24 r1 (docs/naming.md:7195) |
+| `st1d 0x801027AC` | `St1d_path_start_anim_by_link_byte` | func | m7-stgsingle26 r1 (docs/naming.md:7388) |
+| `st1d 0x80102E10` | `St1d_path_step_arc` | func | m7-stgsingle24 r1 (docs/naming.md:7196) |
+| `st1d 0x801004C4` | `Subcity_area_0_enable_slot_0_until_flag_616` | func | m7-stgsingle24 r1 (docs/naming.md:7217) |
+| `st1d 0x80100554` | `Subcity_area_1_enable_slot_0_until_flag_617` | func | m7-stgsingle24 r1 (docs/naming.md:7218) |
+| `st1d 0x801005E4` | `Subcity_area_2_enable_slot_0_until_flag_618` | func | m7-stgsingle26 r1 (docs/naming.md:7386) |
+| `st1d 0x801029F4` | `St1d_path_step_90_frames_then_anim_4` | func | m7-stgsingle26 r1 (docs/naming.md:7389) |
+| `st1d 0x80102A84` | `St1d_path_wait_fa7_then_reset` | func | m7-stgsingle26 r1 (docs/naming.md:7390) |
+| `st1d 0x8010CD64` | `Stg_object_with_children_run` | func | m7-stgsingle26 r1 (docs/naming.md:7397) |
+| `st1d 0x8010F110` | `St1d_actor_hop_end_then_patrol` | func | m7-stgsingle26 r1 (docs/naming.md:7408) |
+| `st1d 0x80102EC0` | `Stg_path_load_row_position` | func | m7-stgsingle26 r1 (docs/naming.md:7393) |
+| `st1d 0x8010B6F8` | `Subcity_start_actor_clip_5_unless_f0E_bit_2` | func | m7-stgsingle26 r1 (docs/naming.md:7395) |
+| `st1d 0x80102B08` | `St1d_path_wait_fa7_then_anim_2` | func | m7-stgsingle26 r1 (docs/naming.md:7391) |
+| `st1d 0x8010F02C` | `St1d_actor_hop_launch_on_fa6` | func | m7-stgsingle26 r1 (docs/naming.md:7407) |
+| `st1d 0x8010E804` | `St1d_actor_count_f385_then_patrol` | func | m7-stgsingle26 r1 (docs/naming.md:7405) |
+| `st1d 0x8010B75C` | `Subcity_wait_actor_fa7_then_mode_0` | func | m7-stgsingle26 r1 (docs/naming.md:7396) |
+| `st1a 0x80117E8C` | `MainGate_step_kind_13_scene_05_track_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7342) |
+| `st1a 0x80129AE0` | `MainGate_follow_owner_camera_offset_sprite` | func | m7-stgsingle24 r1 (docs/naming.md:7192) |
+| `st1a 0x80129DCC` | `MainGate_step_owner_orbit_sprite` | func | m7-stgsingle26 r1 (docs/naming.md:7384) |
+| `st1a 0x801273A0` | `MainGate_set_companion_scale_and_yaw` | func | m7-stgsingle2 r1 (docs/naming.md:1278) |
+
+Skipped (each stays a `docs/naming.md` proposal): 123 rows in 8 files under decomp m7-ovlretry2 r1 (CHANGES review, not in
+master at BASE); 52 multi-copy rows (lane3/lane6), 16 rows of 8 addresses with two proposals, 8 family members by full-extent hash,
+st19 `func_80114BDC` (stgsingle19 review: family deferral); range lint findings at BASE: 37 with devicelint D16 or formlint in
+the function itself, plus st17 `func_80104D78` `St17_run_part_velocity_script_1`, st17 `func_80104BBC` `St17_run_part_velocity_script_0` (formlint in their caller `func_80104498`) and st19 `func_80113548` `St19_step_actor_clip_07_script_cues` (FAKEMATCH, formlint);
+st19 `func_80113930` `St19_step_actor_clip_01_slide_z` (an existing fakematch finding); branchclash: st1a `func_80100DFC` `MainGate_setup_area_1_intro` (wraps.c with farmhits),
+st1d `func_8010D424` `Stg_actor_variant_step_alt` (wraps.c with lane3), st1a `func_8012748C` `MainGate_spawn_companion_kind_36` (st1a text_80124060.c with lane6).
+
+## m7-stgapply2fix r1
+
+Fix round of m7-stgapply2 r1 (review P2 #1, #2, #4), from BASE `4284f609b5` (its Step 0 master merge). Sixteen stgapply2
+renames went back to `docs/naming.md` proposals because their rows (or a deferral row naming them) leave them to the family
+lanes: st14 `func_80100784`, `func_8010098C`, `func_80100A54`; st15 `func_80100264`, `func_80100534`, `func_801007B8`; st17
+`func_80106058`, `func_80106120`, `func_801062CC`, `func_801063D8`, `func_80109F28`, `func_80109FD4`, `func_8010BF20`
+(the m7-stgsingle19fix r1 deferral rows); st17 `func_80100828` (listed in the st19 `0x80114BDC` deferral), st19
+`func_8011251C` (listed in the st15 `0x80100534` deferral), st1d `func_8010E0F0` (its row waits for lane6's
+`func_801094D4` family name). Their stgapply2 rows above are removed. Two st1a renames were reverted, claimed in their
+defining files and reapplied (rows below). The 159 renames that stay are marked applied in `docs/naming.md`.
+
+| Symbol | Name | Kind | Proposal (pass, row) |
+|---|---|---|---|
+| `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_80113460.c` |
+| `st1a 0x8011E9E8` | `St1a_pos_in_octagon_inner` | func | m7-stgsingle24 r1 (docs/naming.md:7419 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_8011C870.c` |

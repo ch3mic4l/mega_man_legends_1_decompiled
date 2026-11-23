@@ -5,7 +5,7 @@
 #include "objhdr.h"
 void st17__St17_group_0B_step_scene_scripts(ObjHdr *);
 void st17__St17_group_0B_step_timed_text(ObjHdr *);
-void st17__func_80109D18(StgRec *);
+void st17__St17_group_0B_init_scene_variant_actor(StgRec *);
 static void setup9334(void) {
     static const u8 states[]={0,1,2,3,4,5,6,7,255}, scenes[]={0,1,2,3,255};
     static const int times[]={-1,0,1,10,0x32,0x3c,0x5a,0x82,0x96,0xa0,0xc8,0x100};
@@ -105,5 +105,5 @@ static void model9d18(void) {
     /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     event(FTG_ST17_A364,NR,NR+0x4e0,0,0);r[10]=0;r[13]++;
 }
-static void step9d18(void) { st17__func_80109D18((StgRec *)(ps1ram+NR)); }
-void functest_st17_func_80109D18(void) { run(setup9d18,model9d18,step9d18,4096); }
+static void step9d18(void) { st17__St17_group_0B_init_scene_variant_actor((StgRec *)(ps1ram+NR)); }
+void functest_st17_St17_group_0B_init_scene_variant_actor(void) { run(setup9d18,model9d18,step9d18,4096); }

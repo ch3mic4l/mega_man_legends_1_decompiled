@@ -304,10 +304,12 @@ def retest(sh, queue, dry_run=False, say=print):
     return event
 
 
-def held_back(sh, tips, note=None):
+def held_back(sh, tips, note=None, dry_run=False):
     """The ready TIPS minus those held after a CHECK FAILED merge at their current revision (m7-orchtool2: tip t243 was merged four
     times in six hours at one revision, each time the same failing test). A hold ends when the tip's revision changes; `note(text)`
-    hears of each held tip once (stdout only: the orchestrator had the first failure's wake)."""
+    hears of each held tip once (stdout only: the orchestrator had the first failure's wake). A dry run filters the same way and
+    persists nothing (m7-harden2, m7-orchtool2 review P2 #3): it holds no lock, so a save could overwrite a hold the running service
+    recorded after the dry run read the map."""
     held = sh.load_held()
     changed = False
     out = []
@@ -324,7 +326,7 @@ def held_back(sh, tips, note=None):
             if note:
                 note(f"orch_automerge: tip {t['id']} ({t.get('lane')} {(t.get('rev') or '?')[:9]}) is held: its merge said CHECK FAILED "
                      "at this revision; not merged again until its revision changes")
-    if changed:
+    if changed and not dry_run:
         sh.save_held(held)
     return out
 
@@ -342,7 +344,7 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None):
     tips = sh.ready_tips(queue)
     if not tips:
         return None
-    tips = held_back(sh, tips, note)
+    tips = held_back(sh, tips, note, dry_run)
     if not tips:
         return None
     t = sorted(tips, key=lambda x: x.get("created") or 0)[0]

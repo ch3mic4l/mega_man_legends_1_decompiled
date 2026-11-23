@@ -3130,17 +3130,41 @@ typedef struct {
     u8 mode;
 } St19DirectionWork;
 PS1_LAYOUT(St19DirectionWork, 0x84);
+
+/* The kind St19_choose_direction runs on: like StgProbeRec it holds a copy of its position at +0xC4, which
+ * St19_choose_direction writes just before its probe call, and its direction work sits at +0x2E8 (m7-matchsweep3 measured
+ * this view: no instruction changes). */
+typedef struct St19DirKindRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;                 /* 0x0F */
+    STG_REC_010
+    StgPos probe;           /* 0xC4, a copy of pos */
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    StgSaved06 f2C8;        /* 0x2C8 */
+    u8 pad2E0[0x8];
+    St19DirectionWork dir;  /* 0x2E8 */
+} St19DirKindRec;
+PS1_LAYOUT(St19DirKindRec, 0x36C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St19DirKindRec, probe) == 0xC4, st19dirkindrec_off_probe);
+STATIC_ASSERT(STG_OFF(St19DirKindRec, dir) == 0x2E8, st19dirkindrec_off_dir);
+#endif
 extern u8 D_80117B04[];
 
-/* FUNCTIONAL: chooses a direction from the bearing and a stage table, with a collision fallback. */
+/* FUNCTIONAL: when mask 0x04 of work->flags is set, picks the next direction (work->direction) of this st19 kind: a
+ * quadrant from the bearing to the player (func_80031198) indexes the 4-byte row D_80117B04[direction]; an 0xFF entry
+ * (closed) runs the probe func_80030628, whose result may pick entry 2 or 3, and a choice still 0xFF takes the row's first
+ * open entry (it stays 0xFF when all four entries of the row are closed). Then f44 = 0x7C, timer 0xC, mode 8, f09 = 5 and
+ * mask 0x01 of work->flags cleared. Called from this overlay's state code (caller not traced). */
 #ifdef NON_MATCHING
 void St19_choose_direction(StgRec *rec) {
-    St19DirectionWork *work = (St19DirectionWork *)((u8 *)rec + 0x2E8); /* PS1-layout: direction work begins at +0x2E8 */
+    St19DirectionWork *work = &((St19DirKindRec *)rec)->dir;
     s32 direction = 0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 angle, yaw, hit;
     u8 first;
-    u8 choice;
+    u8 choice; /* a table byte (0xFF = none), loaded with lbu as the original does */
 
     if (!(work->flags & 4))
         return;
@@ -3159,7 +3183,7 @@ void St19_choose_direction(StgRec *rec) {
         work->bounds.vx = 2;
         work->bounds.vy = 9;
         work->bounds.vz = 2;
-        *(StgPos *)((u8 *)rec + 0xC4) = rec->pos; /* PS1-layout */
+        ((St19DirKindRec *)rec)->probe = rec->pos;
         pl->fC4 = pl->pos;
         hit = func_80030628((u8 *)rec, (u8 *)pl, &work->bounds, &work->motion, 0x800);
         if (D_80117B04[work->direction * 4 + (hit & 1)] == 0xFF)
