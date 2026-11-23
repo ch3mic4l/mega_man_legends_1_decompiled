@@ -237,3 +237,6 @@ Stg_tile_event_post_request = 0x80113C50; // type:func
 Stg_tile_event_choices_done = 0x80113CF8; // type:func
 Stg_tile_script_wait_flag_60D = 0x80113894; // type:func
 Stg_flag_1FF_set_with_flag_239_step = 0x801018B0; // type:func
+St03_spawn_actor_list_19_4FC4_2 = 0x80101278; // type:func
+St03_spawn_actor_list_24_5078_2 = 0x801015F4; // type:func
+St03_spawn_actor_list_24_509C_2 = 0x801016C0; // type:func

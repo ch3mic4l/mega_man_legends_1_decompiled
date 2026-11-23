@@ -11167,3 +11167,8 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   (st13 80101C4C, st1a 80117820; the rename reaches `src/pc/functest/wraps.c` and `tools/pc/configure_pc.py`, claimed by the
   running m7-stgapply25 r1) and `Stg_cue_linked_actor_phase_4` (st0e 80100AC0, st14 80100C9C; `config/symbols.us.ovl.st0e.txt`,
   same claim).
+- New names, the free 68 B area-step families of the retry7d recheck (st03 `text.c`, st04 `text.c`; each copy spawns one
+  list once through `Stg_spawn_list_by_index` and sets f04 = 0xFF; names in the m7-stgapply4fix r1 area-step scheme, rows in
+  `docs/naming.md` "m7-stgapply26 r1"):
+  list 0x19: st03 80101278 `St03_spawn_actor_list_19_4FC4_2`, st04 80100DAC `St04_spawn_actor_list_19_ADFC_2`, st04 80100C0C `St04_spawn_actor_list_19_ADE4_2`
+  list 0x24: st03 801015F4 `St03_spawn_actor_list_24_5078_2`, st03 801016C0 `St03_spawn_actor_list_24_509C_2`, st04 80101738 `St04_spawn_actor_list_24_AE8C_1`

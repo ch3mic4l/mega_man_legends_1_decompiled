@@ -158,3 +158,6 @@ St04_init_scene_mark_walker = 0x80104BA8; // type:func
 St04_step_scene_mark_walker = 0x80104CB8; // type:func
 Stg_near_mode2_walk = 0x80102FA0; // type:func
 Stg_talk_npc_step_via_request = 0x8010506C; // type:func
+St04_spawn_actor_list_19_ADFC_2 = 0x80100DAC; // type:func
+St04_spawn_actor_list_19_ADE4_2 = 0x80100C0C; // type:func
+St04_spawn_actor_list_24_AE8C_1 = 0x80101738; // type:func
