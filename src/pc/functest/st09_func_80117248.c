@@ -4,7 +4,8 @@
  * (an 8-byte StgPos each), halfword +0x14 + 2i := 0x80, byte +5 + i := i << 6, and the IDX record of that tile (12 bytes
  * at 0x8015C000) gets halfword +2 := 0xFE80; then the word +8 := 0 and byte +4 += 1.
  * The test runs it with Map_cell_tile through its hook (ft_hook_Map_cell_tile: the case's tiles; the three position
- * arguments 8 bytes apart) and compares the record's bytes +0..+0x3F and the IDX window byte by byte with a model.
+ * arguments 8 bytes apart; a fourth call fails the test and gets tile g_tiles[0], so a call-count regression never reads past the
+ * fixtures nor indexes the IDX window out of range) and compares the record's bytes +0..+0x3F and the IDX window byte by byte with a model.
  * Negative controls: a model that clears only f08/f09 (two fields), one that spills the clear into +0xC, and one that
  * skips the IDX store must each differ from the image the C produced. */
 #include "functest.h"
@@ -26,7 +27,11 @@ static unsigned g_calls;
 static s16 *g_first;
 
 static s32 cell_hook(s16 *p) {
-    FT_CHECK(g_calls < 3);
+    if (g_calls >= 3) { /* a call past the three fixtures: fail and return an in-range tile, never read past g_tiles */
+        functest_check(0, "st09 func_80117248: more than 3 Map_cell_tile calls", __FILE__, __LINE__);
+        g_calls++;
+        return g_tiles[0];
+    }
     if (g_calls == 0) {
         g_first = p;
     } else {
