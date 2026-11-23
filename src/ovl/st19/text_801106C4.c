@@ -1507,7 +1507,7 @@ void St19_actor_cue_03_slide_player_and_select_script(StgHdlRec *header) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 4 and state = 0. */
-void func_8011251C(StgHdlRec *h) {
+void St19_actor_cue_04_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1729,7 +1729,7 @@ void St19_actor_cue_0B_set_linked_actor_states(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f2C gets f09 = 8 and state = 0. */
-void func_80112A10(StgHdlRec *h) {
+void St19_actor_cue_0C_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1741,7 +1741,7 @@ void func_80112A10(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 0x10 and state = 0. */
-void func_80112A38(StgHdlRec *h) {
+void St19_actor_cue_0D_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1753,7 +1753,7 @@ void func_80112A38(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f2C gets f09 = 9 and state = 0. */
-void func_80112A60(StgHdlRec *h) {
+void St19_actor_cue_0E_set_linked_actor_state_09(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1784,7 +1784,7 @@ void St19_actor_cue_0F_set_linked_actor_states(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f2C gets f09 = 0xA and state = 0. */
-void func_80112ADC(StgHdlRec *h) {
+void St19_actor_cue_10_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
