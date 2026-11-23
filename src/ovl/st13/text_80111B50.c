@@ -1141,8 +1141,10 @@ extern u8 D_80118D40;
 extern s8 D_80118D41;
 extern u32 D_801186E0[];
 extern u32 D_80118D38;
-/* Sets D_80118D42 = 0, D_80118D40 = 0, D_80118D41 = -1 and D_80118D38 = D_801186E0[idx]. */
-void func_80113758(s32 idx) {
+/* Selects script idx for cursor 1 of the stage's two byte-string script cursors (the record D_80118D34):
+ * f4 = D_801186E0[idx] (D_80118D38), position fE = 0, bytes fC = 0 and fD = -1. Stg_script_cursors_advance
+ * then steps it each frame; a cue handler calls this when its scene starts. */
+void Stg_script_cursor1_select(s32 idx) {
     u32 *p = &D_801186E0[idx];
 
     D_80118D42 = 0;
@@ -1156,8 +1158,9 @@ extern u8 D_80118D43;
 extern s8 D_80118D44;
 extern u32 D_801186F0[];
 extern u32 D_80118D3C;
-/* Sets D_80118D45 = 0, D_80118D43 = 0, D_80118D44 = -1 and D_80118D3C = D_801186F0[idx]. */
-void func_80113794(s32 idx) {
+/* Selects script idx for cursor 2 of the record D_80118D34 (see Stg_script_cursor1_select): f8 =
+ * D_801186F0[idx] (D_80118D3C), position f11 = 0, bytes fF = 0 and f10 = -1. */
+void Stg_script_cursor2_select(s32 idx) {
     u32 *p = &D_801186F0[idx];
 
     D_80118D45 = 0;
@@ -1184,7 +1187,7 @@ extern StgByteCur D_80118D34[];
  * leaves D_80118D42 alone, 0x7F resets it to 0, anything else increments it. For the cursor
  * record D_80118D34: fC = fD = the byte at f4[fE]; then the s8 at f8[f11 + 1] moves f11 the same
  * way (0x7E stays, 0x7F resets to 0, else +1); fF = f10 = the byte at f8[f11]. Finally pl->f168
- * = fC and pl->f169 = fF. The cursors f4/f8 are 0 until the setters load them (func_80113758 / func_80113794; the area-2 console's message
+ * = fC and pl->f169 = fF. The cursors f4/f8 are 0 until the setters load them (Stg_script_cursor1_select / Stg_script_cursor2_select; the area-2 console's message
  * runs this first, m7-pcplay37): the PS1 then reads low RAM (KUSEG 0), hence PS1_P_LOW (as m7-lowcur1's steppers). */
 void Stg_script_cursors_advance(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1250,8 +1253,8 @@ void St13_cue_82_advance_script_cursors(StgHdlRec *header) {
 
     if (cue->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f448 = 0x82;
-        func_80113758(0);
-        func_80113794(0);
+        Stg_script_cursor1_select(0);
+        Stg_script_cursor2_select(0);
     }
     Stg_script_cursors_advance();
 }
