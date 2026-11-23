@@ -1058,3 +1058,6 @@ Debug_menu_special_row_flags = 0x8008DBF4;
 Debug_menu_special_row_text = 0x8008DBF8;
 Debug_menu_special_repeat_count = 0x80098700;
 Projectile_homing_setup_nop = 0x80043DF8; // type:func
+Camera_build_orbit_matrix = 0x80037FB4; // type:func
+Stage_idx_break_cell_step = 0x80037CD8; // type:func
+Camera_scene_reset = 0x80038648; // type:func

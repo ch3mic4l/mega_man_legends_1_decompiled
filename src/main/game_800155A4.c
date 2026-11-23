@@ -71,7 +71,7 @@ typedef void StateCall(GameRec *);
 extern SpawnRec D_800C3558;
 void Player_place_at_spawn(PL_WORK *, SpawnRec *, s32);
 void Sound_wait_for_fade_and_key_off(void);
-void func_80038648(void);
+void Camera_scene_reset(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70[];
@@ -203,7 +203,7 @@ void Game_entry_state(GameRec *game) {
 
 /* Main state 2 completes the transition to normal stage play.
  * Step 0 places the player at the spawn when requested and waits in Sound_wait_for_fade_and_key_off.
- * Both steps reset the camera block with func_80038648 and run the stage step
+ * Both steps reset the camera block with Camera_scene_reset and run the stage step
  * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
@@ -218,7 +218,7 @@ void Game_spawn_state(GameRec *rec) {
         Sound_wait_for_fade_and_key_off();
         /* fallthrough */
     case 1:
-        func_80038648();
+        Camera_scene_reset();
         Stage_enter_selected_area();
         spawn->clear14 = 0;
         rec->state = 3;
@@ -621,7 +621,7 @@ void Support_screen_state(GameRec *rec) {
     case 7:
         if (D_80098A72[0] == 0 && Cd_is_busy() == 0) {
             pl->fBD &= 0xBF;
-            func_80038648();
+            Camera_scene_reset();
             if (D_800C356C[0] == 0) {
                 func_80017C30(1);
                 rec->state = 3;

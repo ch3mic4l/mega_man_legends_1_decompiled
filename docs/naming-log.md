@@ -9578,3 +9578,13 @@ lane's claim row, so the pass changes no code. Twenty-one families (44 functions
 
 Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
 st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
+
+## m7-fnname8 r2
+
+Applies main renames that m7-fnname5 r1 proposed (m7-fnname5fix r1 reverted them over claims then open; m7-fnname6/7 kept them as
+proposals under ruling 21), now that ruling 23 (live claims only) allows a rename where no live claim of another lane covers its
+files. Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/rename.py` with its declarations, callers,
+functest, `tools/pc/configure_pc.py` and symbol row; historical claim rows and hard logs are left as written. No codegen change.
+
+- `src/main/game_80037534.c`: `func_80037FB4` -> `Camera_build_orbit_matrix`, `func_80037CD8` -> `Stage_idx_break_cell_step`,
+  `func_80038648` -> `Camera_scene_reset` (proposal pass m7-fnname5 r1).

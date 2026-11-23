@@ -110,7 +110,7 @@ still apply.
       as `func_80103BA0(0)`), even when the asm sets a0 before the call. It is undefined behaviour and hides the real prototype;
       stagesingle1 row 43 stays FUNCTIONAL (or keeps its earlier closest form).
     - Refused: recomputing a loop-invariant value inside the loop body (`roff = rec * 12` on every pass) to steer the allocation, even when
-      the asm recomputes it. It is a steering device; main `func_80037CD8` stays FUNCTIONAL.
+      the asm recomputes it. It is a steering device; main `Stage_idx_break_cell_step` stays FUNCTIONAL.
   - User 2026-11-02 (stagebig1 r1 questions; the orchestrator's recommendations, user-approved):
     - Allowed: the named const local of the 11-01 rule without a loop. The asm keeps the value in its own register across a later test,
       set once, never reassigned, declared `const`, real name (st05 `func_80115430` / `func_801157E4` `no_link`; still FUNCTIONAL).
@@ -284,7 +284,7 @@ still apply.
       frame sibling of another (11-07 rule).
     - Frame R2, allowed narrowly: a typed, named aggregate local where the asm stores a live value into a stack slot nothing reads
       (st0b `func_801071D0`); only when the asm has the store (a value, not a gap); a comment cites the store. No pad words.
-    - Frame R3, refused: an in-loop scheduling temp (main `func_80037CD8`'s `int roff = rec * 12`); it stays FUNCTIONAL.
+    - Frame R3, refused: an in-loop scheduling temp (main `Stage_idx_break_cell_step`'s `int roff = rec * 12`); it stays FUNCTIONAL.
     - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
       `absolute_externs` (with `D_80098B1C`); `Frame_vsync_cb` MATCHING.
     - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `D_800988FC` as `extern s32` +
