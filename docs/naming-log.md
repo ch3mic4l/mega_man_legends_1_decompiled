@@ -9513,3 +9513,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st19 0x80112BD8` | `St19_setup_actor_cue_table` | func | m7-stgsingle3 r1 (docs/naming.md:4693) |
 | `st19 0x80114DAC` | `St19_init_group_actor_script_cursors` | func | m7-stgsingle15 r1 (docs/naming.md:6675) |
 | `st19 0x80113548` | `St19_step_actor_clip_07_script_cues` | func | m7-stgsingle24 r1 (docs/naming.md:7173) |
+| `st19 0x80111A78` | `St19_phase_05_cue_02_spawn_pair_and_end_selector` | func | m7-stgsingle22 r1 (docs/naming.md:7069) |
+| `st19 0x80110F44` | `St19_phase_00_cue_0C_set_saved_x_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7064) |
+| `st19 0x801119DC` | `St19_phase_05_cue_01_spawn_pair_and_restart_actors` | func | m7-stgsingle22 r1 (docs/naming.md:7068) |
+| `st19 0x80110D14` | `St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C` | func | m7-stgsingle22 r1 (docs/naming.md:7062) |
+| `st19 0x801113C4` | `St19_step_phase_01_clear_actor_bits_and_request_stage` | func | m7-stgsingle22 r1 (docs/naming.md:7058) |
