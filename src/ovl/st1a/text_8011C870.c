@@ -29,7 +29,7 @@ u8 *func_80031618(void);
  * cursor times 3), each coordinate jittered by (rand() & 0xFF) - 0x80; it bumps the cursor
  * (reset to 0 at 5 or more), decrements f0B, advances f09 when f0B reaches 0 and calls
  * func_8001DA8C(0x6C) when f0B is 0xA. Cases 2 to 7 each advance f09; case 8 does nothing. */
-void func_8011C870(StgRec *rec) {
+void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
     s32 n;
     s32 i;
     StgFx *fx;
@@ -111,7 +111,7 @@ void func_8011C870(StgRec *rec) {
 /* When state is not 1: allocates a record with func_80031518, fills it in when non-NULL, sets
  * f0B to 0x1E and advances state. When state is 1: decrements f0B and, at 0, clears the halfword
  * at record offset 0x4DE and sets f09 to 1, state to 0 and f0B to 0. */
-void func_8011CAB4(StgRec *rec) {
+void Stg_boss_step_opening_wait(StgRec *rec) {
     u8 *obj;
     u32 st;
 
@@ -634,7 +634,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
  * normalized x/z direction toward the pos, then on fA7 < 0 sets sub fields; 4 waits for fA7 < 0;
  * 5 sets f09 to 1, state to 0, f0B to 0 once func_8011F150(rec, -5) is nonzero; each of states
  * 0 to 4 ends by advancing state. States 6 to 8 do nothing. */
-void func_8011DA38(StgRec *rec) {
+void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
@@ -2737,7 +2737,7 @@ void func_80122064(StgRec *record) {
  * from the halfwords at 0x1E, 0x22, 0x26 (also stored at 0xAC, fAE, fB0), and spawns a
  * func_80031618 effect (when non-NULL: kind 5, f2 0x1D, f0D 0, f0E 0 when f03 is 2 else 1, f3 2,
  * f38 = pos). */
-void func_801220D0(StgRec *rec) {
+void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgPos *ang;
     StgFx *fx;
