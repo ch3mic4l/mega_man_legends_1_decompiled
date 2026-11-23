@@ -2459,7 +2459,7 @@ void func_80121164(StgRec *rec) {
 }
 
 /* Registers eight-step endpoint pairs along the actor velocity, plus a remainder.
- * Reads signed speed and fixed position, submits each pair to func_8003430C,
+ * Reads signed speed and fixed position, submits each pair to Nearobj_append_pair,
  * then clears its two link words; speed and position are reloaded after calls. */
 void func_80121418(StgRec *rec) {
     s32 step[3];
@@ -2485,7 +2485,7 @@ void func_80121418(StgRec *rec) {
         start[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
         start[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
         start[2] = (s32)((u32)rec->f24 + (u32)step[2] * distance) >> 16;
-        func_8003430C((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
+        Nearobj_append_pair((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
             rec->f01, (u8 *)rec + 0xCC + i * 4, 0x09000030, 0, 0x80); /* PS1-layout */
         /* PS1-layout: clear two words at +cc + i*8 after the callee. */
         *(u32 *)((u8 *)rec + 0xCC + i * 8) = 0;
@@ -2500,7 +2500,7 @@ void func_80121418(StgRec *rec) {
         start[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
         start[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
         start[2] = (s32)((u32)rec->f24 + (u32)step[2] * distance) >> 16;
-        func_8003430C((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
+        Nearobj_append_pair((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
             rec->f01, (u8 *)rec + 0xCC + i * 4, 0x09000030, 0, 0x80); /* PS1-layout */
         /* PS1-layout: partial segment uses the same pair at +cc + i*8. */
         *(u32 *)((u8 *)rec + 0xCC + i * 8) = 0;

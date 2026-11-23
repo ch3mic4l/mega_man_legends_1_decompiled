@@ -1152,15 +1152,15 @@ s32 __wrap_func_80049C24(u8 *rec) {
     return ft_hook_func_80049C24 != NULL ? ft_hook_func_80049C24(rec) : __real_func_80049C24(rec);
 }
 
-FtEffect430C *ft_hook_func_8003430C;
+FtEffect430C *ft_hook_Nearobj_append_pair;
 FtNearPair *ft_hook_near_pair;
-s32 __real_func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
-s32 __wrap_func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
-    if (ft_hook_func_8003430C) return ft_hook_func_8003430C(a, b, a2, b2, c, d, e, f, g, h, i);
+s32 __real_Nearobj_append_pair(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 __wrap_Nearobj_append_pair(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    if (ft_hook_Nearobj_append_pair) return ft_hook_Nearobj_append_pair(a, b, a2, b2, c, d, e, f, g, h, i);
     if (ft_hook_near_pair) return ft_hook_near_pair(a, b, a2, b2, c, d, e, f, g, h, i);
-    return __real_func_8003430C(a, b, a2, b2, c, d, e, f, g, h, i);
+    return __real_Nearobj_append_pair(a, b, a2, b2, c, d, e, f, g, h, i);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_8003430C, func_8003430C), "near pair wrapper type");
+_Static_assert(FT_SAME_TYPE(__wrap_Nearobj_append_pair, Nearobj_append_pair), "near pair wrapper type");
 
 FtEffect41BC *ft_hook_func_800341BC;
 FtSt06SubStep *ft_hook_st06_func_80116AD4;

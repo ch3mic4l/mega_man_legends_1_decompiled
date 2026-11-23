@@ -260,7 +260,7 @@ main, unsigned char) and vary one axis.
     plain global as independent, as `Math_steer_direction` in `docs/hard-ptrorder.md` also found) while the later raw stores keep the word store
     before them, which is the original's order and register choice.
 
-- *D1 amendment, 2026-10-11 (fifth): `src/main/nearobj_table.c` (`func_800341BC` and `func_8003430C`, 0x800341BC..0x8003450C) is compiled at
+- *D1 amendment, 2026-10-11 (fifth): `src/main/nearobj_table.c` (`func_800341BC` and `Nearobj_append_pair`, 0x800341BC..0x8003450C) is compiled at
   `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath24), adopted in
   m7-userpath25. Evidence, measured on the binary and the C:
   - Both functions read the near-object count `D_800988E0` and the mask `D_80098798` by `lui`/`lw` (and `lui at`/`sw` for the count's store),

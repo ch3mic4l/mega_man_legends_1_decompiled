@@ -53,7 +53,7 @@ s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 li
  * Return 0 before writing if fewer than two entries are free. For each active
  * owner slot, reread both positions and copy their midpoint. The copy carries
  * the fourth halfword of PS1 stack residue along with the three coordinates. */
-s32 func_8003430C(u8 *first_src, s32 first_radius, u8 *second_src, s32 second_radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
+s32 Nearobj_append_pair(u8 *first_src, s32 first_radius, u8 *second_src, s32 second_radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
     u32 entry_index = D_800988E0;
     NearRec *entry;
     u32 slot_bits;

@@ -458,11 +458,11 @@ then the next stop. `Pool_take_child_effect_slot` and its siblings `func_8003141
 
 m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/pool_alloc.c` at `-G0` holds the four
 pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `Pool_take_child_effect_slot`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
-at `-G32`; `func_8003430C` FUNCTIONAL with a test (`func_8003430C` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard-ptrorder.md`).
+at `-G32`; `Nearobj_append_pair` FUNCTIONAL with a test (`Nearobj_append_pair` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard-ptrorder.md`).
 The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard-ptrorder.md`; 13 of 21 presses down); the
 user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (the flag argument of `func_80043E00` and the `lhu` order), then the next stop.
 
-m7-userpath25 (decomp lane, r1): the fifth D1 amendment (2026-10-11) is done: `src/main/nearobj_table.c` at `-G0` holds `func_800341BC` and `func_8003430C` (0x800341BC..0x8003450C), both
+m7-userpath25 (decomp lane, r1): the fifth D1 amendment (2026-10-11) is done: `src/main/nearobj_table.c` at `-G0` holds `func_800341BC` and `Nearobj_append_pair` (0x800341BC..0x8003450C), both
 now MATCHING with their pc_functest tests kept as equivalence tests (`PS1_ORDER()` barriers and the new `PS1_RESIDUE()` keep the host build's order and the one unwritten halfword); the
 rest of the old `game_800320B8.c` is `game_8003450C.c` at `-G32`. `func_80043A8C` matched (cross-jumped call tails, `docs/hard-ptrorder.md`), then `func_80037694`, `func_80049C24`, `func_80043E00`, `StgFx_init_animated_sprite`
 and `func_80044BA0` (all MATCHING). The play path now stops at `pc_missing_func: func_8003EEC0` (712 B asm; 14 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`.

@@ -3069,7 +3069,7 @@ void Stg_child_actor_step(StgRec *obj) {
         tail->f0C = *(Bytes8 *)&((StgMove *)obj)->pos;
         ((StgMove *)obj)->pos = D_801224AC[0];
         ((StgMove *)obj)->fix = D_801224B4[0];
-        func_8003430C((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
+        Nearobj_append_pair((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
     }
 }
 

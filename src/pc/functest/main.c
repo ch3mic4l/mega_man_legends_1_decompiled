@@ -311,7 +311,7 @@ static const struct {
     {"Actor_try_weapon_request", functest_Actor_try_weapon_request},
     {"Map_part_collide", functest_Map_part_collide},
     {"func_800341BC", functest_func_800341BC},
-    {"func_8003430C", functest_func_8003430C},
+    {"Nearobj_append_pair", functest_Nearobj_append_pair},
     {"func_800318D8", functest_func_800318D8},
     {"Pool_defer_child_effect_free", functest_Pool_defer_child_effect_free},
     {"func_8002EE90", functest_func_8002EE90},

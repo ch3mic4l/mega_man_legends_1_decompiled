@@ -715,7 +715,7 @@ void Cd_request_finish(void);
 
 /* The near-object pair appender, recorded by shl_0d_Shl_append_beam_segments. */
 typedef s32 FtEffect430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-extern FtEffect430C *ft_hook_func_8003430C;
+extern FtEffect430C *ft_hook_Nearobj_append_pair;
 
 extern s32 (*ft_hook_terrain_probe)(s16 *);
 

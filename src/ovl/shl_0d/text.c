@@ -193,7 +193,7 @@ void Shl_update_beam_transform(StgRec *rec) {
 }
 
 /* Proposed Shl_update_beam_contact: register each full beam segment and short
- * tail with func_8003430C, then clear the segment contact results. Called at
+ * tail with Nearobj_append_pair, then clear the segment contact results. Called at
  * initialization and live updates; FUNCTIONAL with an assembly-derived test. */
 #ifdef NON_MATCHING
 #include "nearobj.h"
@@ -209,7 +209,7 @@ typedef struct {
 PS1_LAYOUT(Shl0dBeam, 0x0C);
 
 /* Rebuild the beam segments from the level, direction and position. Each full
- * segment and any short tail is sent to func_8003430C, then its two words are cleared.
+ * segment and any short tail is sent to Nearobj_append_pair, then its two words are cleared.
  * Called by Shl_initialize_segmented_beam and each frame of Shl_update_segmented_beam while the player timer +0x562 runs. */
 /* FUNCTIONAL: 4 lines off, 768 / 776 B (the tail's own offset local closed the saved-register
  * rotation and the clears take segment * 8 directly, m7-codegen3fix). The rest is two hi/lo-hazard
@@ -241,7 +241,7 @@ void Shl_append_beam_segments(StgRec *rec) {
         start_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * start_step) >> 16;
         start_pos.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)step.vy * start_step) >> 16;
         start_pos.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)step.vz * start_step) >> 16;
-        func_8003430C((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_pair((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
         *(u32 *)((u8 *)rec + segment * 8 + 0xCC) = 0; /* PS1-layout */
         *(u32 *)((u8 *)rec + segment * 8 + 0xD0) = 0; /* PS1-layout */
     }
@@ -256,7 +256,7 @@ void Shl_append_beam_segments(StgRec *rec) {
         start_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * start_step) >> 16;
         start_pos.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)step.vy * start_step) >> 16;
         start_pos.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)step.vz * start_step) >> 16;
-        func_8003430C((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_pair((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
         *(u32 *)((u8 *)rec + segment * 8 + 0xCC) = 0; /* PS1-layout */
         *(u32 *)((u8 *)rec + segment * 8 + 0xD0) = 0; /* PS1-layout */
     }

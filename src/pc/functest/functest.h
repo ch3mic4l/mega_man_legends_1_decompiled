@@ -218,7 +218,7 @@ void functest_Weapon_dispatch_attack_request(void);
 void functest_Actor_try_weapon_request(void);
 void functest_Map_part_collide(void);
 void functest_func_800341BC(void);
-void functest_func_8003430C(void);
+void functest_Nearobj_append_pair(void);
 void functest_func_800318D8(void);
 void functest_Pool_defer_child_effect_free(void);
 void functest_func_8002EE90(void);

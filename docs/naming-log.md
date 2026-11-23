@@ -9730,3 +9730,10 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
   (st00, st03, st05, st09, st1d); none of those call sites sits in a live claim's function.
 - Left a proposal: `func_800355F0` (`Player_build_view_matrix`). Its proposal row asks for a ruling on the `Words32` copy over a
   `MATRIX` before the rename, and there is no such ruling yet.
+
+### `nearobj_table.c`: the near-object pair append
+
+- `func_8003430C` -> `Nearobj_append_pair` (m7-mainname2 r1 proposal). The rename reaches main, eight shell overlays, eleven
+  stage files, the fixture (moved to `src/pc/functest/Nearobj_append_pair.c`), `config/compilers.yaml`, the split comment and the
+  `tools/extentlint.py` extent table. No call site sits in a live claim's function. Its one-entry sibling `func_800341BC` stays a
+  `func_` (callers inside live claims).

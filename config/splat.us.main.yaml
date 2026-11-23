@@ -79,7 +79,7 @@ segments:
       - [0x21c18, c, pool_alloc]       # the pool allocators func_80031418..Pool_take_child_effect_slot: -G0 (D1 amendment 2026-10-11)
       - [0x21e18, c, game_80031618]       # the rest of the original game_8001F23C unit up to 0x800320B8, -G32
       - [0x228b8, c, actor_anim]
-      - [0x249bc, c, nearobj_table]       # func_800341BC and func_8003430C (0x800341BC..0x8003450C): -G0 (D1 amendment 2026-10-11, fifth)
+      - [0x249bc, c, nearobj_table]       # func_800341BC and Nearobj_append_pair (0x800341BC..0x8003450C): -G0 (D1 amendment 2026-10-11, fifth)
       - [0x24d0c, c, game_8003450C]       # the rest of the original game_800320B8 unit up to 0x8003545C, -G32
       - [0x25c5c, c, game_8003545C]       # Nearobj_slot_take..func_800358E8 (0x8003545C..0x800358F0): -G0 (D1 amendment 2026-10-12, sixth)
       - [0x260f0, c, game_800358F0]       # the rest of the original game_800320B8 unit up to 0x80037534, -G32

@@ -28,9 +28,9 @@ typedef struct {
 } NearSrc8;
 
 /* The near-object table's appenders (src/main/nearobj_table.c, MATCHING at -G0; the callers are main and the overlays): one declaration, included by the definitions
- * and every caller. The types are the asm's call sites'. func_800341BC appends one record (`a` the 8-byte source, `f` the object's record); func_8003430C the
+ * and every caller. The types are the asm's call sites'. func_800341BC appends one record (`a` the 8-byte source, `f` the object's record); Nearobj_append_pair the
  * two-record variant (the 11-argument call). */
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
-s32 func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 Nearobj_append_pair(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 #endif
