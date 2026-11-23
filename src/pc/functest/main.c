@@ -1060,6 +1060,8 @@ static const struct {
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
+    {"st0b_func_80105790", functest_st0b_func_80105790},
+    {"st0b_func_801170A8", functest_st0b_func_801170A8},
 };
 
 int main(int argc, char **argv) {
