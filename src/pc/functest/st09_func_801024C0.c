@@ -140,7 +140,7 @@ static void ts_run(void (*fn)(StgRec *), int (*model)(void), unsigned salt) {
         memcpy(ts_want, rec, TS_WIN);
         ts_planned = ts_seen = 0;
         site = model();
-        pre_a = rec[0xA]; pre_b = rec[0xB];
+        pre_a = rec[0xA]; pre_b = rec[0xB]; /* PS1-layout: state, f0B */
         fn((StgRec *)rec);
         FT_CHECK(ts_seen == ts_planned);
         FT_CHECK(memcmp(rec, ts_want, TS_WIN) == 0);

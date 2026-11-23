@@ -21,7 +21,7 @@
 
 void st0c__func_8010189C(StgHdlRec *);
 extern u32 D_800BC7F0;
-extern s8 Game_stage[];
+extern u8 Game_stage[];
 extern u8 D_8010CC00[10 * 0x14];
 extern u8 D_8010CC3C[];
 extern u8 D_8010CD3C[];
@@ -51,7 +51,7 @@ static long long sc_hook(int kind, long long a, long long b, long long c) {
 void functest_st0c_func_8010189C(void) {
     u8 saved[SC_WIN], savepl[sizeof(PL_WORK)], want[SC_WIN], plwant[sizeof(PL_WORK)], alt[sizeof(PL_WORK)];
     u32 save7F0 = D_800BC7F0, want7F0, tab;
-    s8 savestage = Game_stage[0];
+    u8 savestage = Game_stage[0];
     FtGenHook *old = ft_gen_hook;
     int oldst1a = ft_st1a_wrap;
     unsigned seed, i, narrow = 0, spill = 0;
@@ -59,7 +59,7 @@ void functest_st0c_func_8010189C(void) {
     memcpy(saved, ps1ram + SC_REC, SC_WIN); memcpy(savepl, D_800B51B0, sizeof savepl);
     ft_gen_hook = sc_hook; ft_st1a_wrap = 1;
     for (seed = 0; seed < 64; seed++) {
-        static const s8 stages[] = {STAGE_LAKE_JYUN, 0, STAGE_LAKE_JYUN + 1, -1};
+        static const u8 stages[] = {STAGE_LAKE_JYUN, 0, STAGE_LAKE_JYUN + 1, 0xFF};
         for (i = 0; i < SC_WIN; i++) ps1ram[SC_REC + i] = (u8)(i * 37 + seed * 11 + 1);
         for (i = 0; i < sizeof(PL_WORK); i++) D_800B51B0[i] = (u8)(i * 53 + seed * 7 + 3) | 1; /* PS1-layout: the whole player image, non-zero */
         Game_stage[0] = stages[seed % 4];

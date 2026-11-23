@@ -129,7 +129,7 @@ static void fa_seed_rec(u8 *rec) {
 }
 static void fa_check(void (*fn)(StgRec *), int (*model)(void), unsigned *sites) {
     u8 *rec = ps1ram + FA_REC, alt[FA_WIN];
-    u8 pre_a = rec[0xA], pre_b = rec[0xB];
+    u8 pre_a = rec[0xA], pre_b = rec[0xB]; /* PS1-layout: state, f0B */
     int site;
     memcpy(fa_want, rec, FA_WIN);
     fa_planned = fa_seen = 0;
