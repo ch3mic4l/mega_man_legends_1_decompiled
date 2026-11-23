@@ -202,7 +202,7 @@ void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
 }
 
 /* When f04 is 0: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x630) and func_8001DDE4(0x12). Then f04 = 0xFF. */
-void func_80100ADC(TitleCtl *h) {
+void St06_start_scene_12_once_by_flag_630(TitleCtl *h) {
     if (((StgRec *)h)->f04 == 0) {
         if (Sce_flag_test(0x630) == 0) {
             func_8001DA8C(0x630);

@@ -466,7 +466,7 @@ void func_80103F34(StgHdlRec *h) {}
 
 /* Timed script on f10 (+0x10): at 1 calls func_80053A08(0, 1) and sets D_800B55F8 = 0x35; whenever mask 0x08000000 of
  * D_80098A58 is clear calls func_8001F158(). */
-void func_80103F3C(StgHdlRec *h) {
+void St06_cue_message_01_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f10 == 1) {
         func_80053A08(0, 1);
@@ -850,7 +850,7 @@ void func_80104D20(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 1 sets D_800B55F8 = 0x82 and calls func_80053A08(0, 2); whenever mask 0x08000000 of D_80098A58 is
  * clear calls func_8001F158(). */
-void func_80104D28(StgHdlRec *h) {
+void St06_cue_message_02_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f10 == 1) {
         D_800B55F8 = 0x82;
