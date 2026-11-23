@@ -1043,7 +1043,7 @@ void functest_st03_func_801138D8(void);
 void functest_st04_func_8010A044(void);
 void functest_st04_func_8010A32C(void);
 void functest_st05_func_8012AB24(void);
-void functest_st05_func_8012B314(void);
+void functest_st05_St05_step_player_request_45_then_free(void);
 void functest_st0c_func_8010BBD4(void);
 void functest_st10_Stg_walker_appear_at_player(void);
 void functest_st10_func_8010DFB8(void);

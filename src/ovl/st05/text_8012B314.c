@@ -842,7 +842,7 @@ void func_8012B298(StgRec *arg0);
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
  * func_80063BC8(rec + 0x38, 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
  * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and func_80031A4C(rec). */
-void func_8012B314(StgRec *obj) {
+void St05_step_player_request_45_then_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {

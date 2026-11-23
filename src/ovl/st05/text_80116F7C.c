@@ -1046,10 +1046,11 @@ extern s32 D_80138098;
 extern s32 D_801380AC;
 u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
 
-/* Camera cut for a stage object: holds the camera on the midpoint of the object's first point (f180[0]) and the player, at the player's
- * bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets sub = 1 and the step
- * (D_80138098, D_801380AC) = 0xA8 along the object's bearing; otherwise sub = 0. Bumps f09. */
-void func_80118090(StgRec *obj) {
+/* Camera cut for Paprika: holds the camera on the midpoint of her first point (f180[0]) and the player, 0x60 higher (negative Y is up),
+ * at the player's bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets
+ * sub = 1 and the push step D_801380AC = -(rcos(b) * 0xA8) >> 10, D_80138098 = -(rsin(b) * 0xA8) >> 10, with b her bearing to the
+ * player; otherwise sub = 0. Bumps f09. */
+void St05_step_paprika_camera_hold(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 look_at[4];
     SVECTOR *pos = (SVECTOR *)&obj->pos;

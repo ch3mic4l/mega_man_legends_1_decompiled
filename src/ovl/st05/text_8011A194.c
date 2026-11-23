@@ -6664,7 +6664,7 @@ void func_80125C84(StgRec *obj) {}
 
 /* Calls func_80051B68(rec, 1, -1, 0), calls rsin and rcos on f56 and drops the results, then registers a copy of the position with y lowered
  * by 0x50 through func_800341BC (0x80, 0, 0x8000, f01, the word +0xBC, 0x08880000, 0, 0x80) and clears the word fBC. */
-void func_80125C8C(StgRec *obj) {
+void St05_step_actor_append_near_object(StgRec *obj) {
     StgPos p;
     /* NEEDED (formlint): local `h`: s16 -> s32: 15 differing lines, size 208 -> 200 B. */
     s16 h;

@@ -392,7 +392,7 @@ extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
 /* Per-frame handler of a stage object: it moves the object and responds to its collisions (turning it
  * around, playing a sound, sometimes spawning a hit effect); between moves it spawns groups of child effect
  * records at its stored points, then re-aims and starts over. Past a limit it frees itself. */
-void func_8010CA98(StgRec *obj) {
+void St05_step_two_bounce_leap(StgRec *obj) {
     StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s32 i;
