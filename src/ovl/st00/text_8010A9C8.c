@@ -1318,7 +1318,7 @@ void func_8010CB7C(StgRec *rec) {
 }
 
 /* fix.z += 0x15D17; when *f98 (the byte at the address in f98) == 0x2C: state++. */
-void func_8010CBB0(StgRec *rec) {
+void St00_step_move_z_until_frame_2C(StgRec *rec) {
     ((StgMove *)rec)->fix.z += 0x15D17;
     if (*PS1_P(u8, rec->f98) == 0x2C) {
         rec->state++;
@@ -1508,7 +1508,7 @@ void St00_start_anim_1A(StgRec *rec) {
 }
 
 /* fix.z -= 0x72492; when *f98 (the byte at the address in f98) == 0x15: state++. */
-void func_8010D210(StgRec *rec) {
+void St00_move_z_minus_until_frame(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x72492; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, rec->f98) == 0x15) {
         rec->state++;
@@ -1643,7 +1643,7 @@ void St00_start_anim_1F(StgRec *rec) {
 }
 
 /* fix.z -= 0x208000; when *f98 (the byte at the address in f98) == 0x28: state++. */
-void func_8010D664(StgRec *rec) {
+void St00_step_move_z_until_pose_28(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x208000; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, rec->f98) == 0x28) {
         rec->state++;
@@ -2243,7 +2243,7 @@ void St00_step_actor_move_and_turn_on_pose_36(StgRec *actor) {
 }
 
 /* State step: adds 0x50000 to the word at f24, and advances state once the byte pointed to by f98 equals 0xE. */
-void func_8010EAA0(StgRec *obj) {
+void St00_step_move_z_until_frame_E(StgRec *obj) {
     obj->f24 += 0x50000;
     if (*PS1_P(u8, obj->f98) == 0xE) {
         obj->state++;

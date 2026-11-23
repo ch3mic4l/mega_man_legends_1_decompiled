@@ -284,7 +284,7 @@ void func_8010CACC(StgRec *rec);
 void St00_start_anim_11(StgRec *rec);
 void func_8010CB4C(StgRec *rec);
 void func_8010CB7C(StgRec *rec);
-void func_8010CBB0(StgRec *rec);
+void St00_step_move_z_until_frame_2C(StgRec *rec);
 void St00_start_anim_12_on_pose_3D(StgRec *rec);
 void func_8010CC58(StgRec *rec);
 void St00_countdown_reset_slot3_actor(StgRec *rec);
@@ -314,7 +314,7 @@ void func_8010D144(StgRec *rec);
 void func_8010D184(StgRec *rec);
 void func_8010D18C(StgRec *obj);
 void St00_start_anim_1A(StgRec *rec);
-void func_8010D210(StgRec *rec);
+void St00_move_z_minus_until_frame(StgRec *rec);
 void func_8010D254(StgRec *rec);
 void func_8010D25C(StgRec *obj);
 void St00_start_anim_1B_once(StgRec *rec);
@@ -336,7 +336,7 @@ void func_8010D590(StgRec *rec);
 extern u32 D_8011C4BC[];
 void func_8010D5A4(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
-void func_8010D664(StgRec *rec);
+void St00_step_move_z_until_pose_28(StgRec *rec);
 void func_8010D6A8(StgRec *rec);
 void func_8010D6E8(StgRec *rec);
 void St00_start_anim_20(StgRec *rec);
@@ -1367,7 +1367,7 @@ void func_8011316C(StgRec *rec) {
 }
 
 /* the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f38.y = the halfword at +0x1BA of the record whose address is D_800C4C6C[0]; state++. */
-void func_80113194(StgRec *rec) {
+void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
     s32 *w = (s32 *)rec;
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
