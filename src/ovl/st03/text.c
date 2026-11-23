@@ -909,7 +909,7 @@ void func_8001A008(u16, s32, s32);
 void func_8001F158(void);
 void func_80030150(s32 *, s16 *);
 s32 func_8001DE84(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 
@@ -1058,7 +1058,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
     }
     if ((u8)(controller->f06 - 3) < 8 && func_8001DE84() != 0) {
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
         func_8001A008(0x108, 0, 0);
@@ -1183,7 +1183,7 @@ void Stg_step_police_car_scene(StgRec *record) {
     }
     if ((u32)(controller->f06 - 2) < 4 && func_8001DE84() != 0) {
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
         func_8001A008(0x108, 0, 0);
@@ -1419,7 +1419,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         func_80103CC4(1);
         func_80103CC4(5);
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
         func_8001A008(0x108, 0, 0);
@@ -1693,7 +1693,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
     if (controller->f06 < 0x10 && func_8001DE84() != 0) {
         func_8001DA8C(0x607);
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
         func_8001A008(0x108, 0, 0);
@@ -1847,7 +1847,7 @@ void Stg_step_officer_scene(StgRec *record) {
                 D_800A395C = 1;
             }
             Moji_work_stop_all();
-            func_80063BA8();
+            Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
             func_8001A008(0x108, 0, 0);

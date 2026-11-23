@@ -9708,3 +9708,12 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
 - `func_80047BC8` -> `Effect_scale_noop_substate_1`, `func_80047BD0` -> `Effect_scale_noop_substate_2` (m7-mainname12 r1
   proposals). Linked words 0x8008A71C and 0x8008A720 of `D_8008A718` (read at this BASE: `0x80047BC8`, `0x80047BD0`);
   both bodies are empty. The `u8 *effect` signature trial of m7-mainname12 is not applied (identifiers and comments only).
+
+### `game_80063BA8.c`: the request record's clear
+
+- `func_80063BA8` -> `Player_clear_request`. Its body clears all 12 bytes of `D_800987B0` through the named field macros. The
+  record is the one `func_80063BC8` posts while Game_work's state byte is 3 and `Player_step_request` steps, so the name follows
+  that named sibling. Two earlier proposals differ (`Scene_clear_player_request`, m7-mainname4 r1; `Req_clear`, m7-ubfree2 r1);
+  the second would rename `Player_step_request` too, which is outside this pass. The rename reaches 15 stage callers in st03,
+  st05, st06 and st09 (none in a live claim's section), `include/ovl/st06_decls.h` and the fixture
+  `src/pc/functest/main_Player_clear_request.c`.

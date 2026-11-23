@@ -75,7 +75,7 @@ void func_80038648(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70[];
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Card_clear_screen_work(void);
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
@@ -156,7 +156,7 @@ void Game_init_state(GameRec *game) {
     Stage_choice_init(restore_mode);
     Map_visit_init(restore_mode);
     func_80067E6C(restore_mode);
-    func_80063BA8();
+    Player_clear_request();
     func_80019FB4();
     game->state = 1;
     game->sub = 0;
@@ -368,7 +368,7 @@ void Game_play_state(GameRec *rec) {
             func_8003B140();
             Moji_work_stop_all();
             func_80063F28(-1);
-            func_80063BA8();
+            Player_clear_request();
         } else {
             Game_step_frame();
         }
@@ -779,7 +779,7 @@ void func_80016798(GameRec *game) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         D_80098A70[0] = 0;
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
@@ -849,7 +849,7 @@ void func_800169AC(GameRec *game) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         D_80098A70[0] = 0;
         Moji_work_stop_all();
-        func_80063BA8();
+        Player_clear_request();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
         func_8001B33C();
@@ -919,7 +919,7 @@ void Game_check_soft_reset(void) {
             if (held_frames >= 0x3D) {
                 *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
                 Moji_work_stop_all();
-                func_80063BA8();
+                Player_clear_request();
                 func_80063EF0();
                 Card_clear_screen_work();
                 func_8001B314();

@@ -881,7 +881,7 @@ extern u16 D_800C0C2A[];
 void Hud_reset_work(void);
 void Cd_yield_until_idle(s32 arg0);
 void func_80019FB4(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Title_copy_image_blocks(void);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_80031AA4(void);
@@ -907,7 +907,7 @@ void Title_run_task(void) {
     Cd_yield_until_idle(1);
     func_80019FB4();
     Moji_work_stop_all();
-    func_80063BA8();
+    Player_clear_request();
     func_80063EF0();
     Title_copy_image_blocks();
     for (;;) {

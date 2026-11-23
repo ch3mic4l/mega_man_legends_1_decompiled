@@ -195,7 +195,7 @@ void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);

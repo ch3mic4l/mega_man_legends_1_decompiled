@@ -1077,3 +1077,4 @@ Stack_test_below_limit = 0x80017820; // type:func
 Cpu_break_1_6 = 0x80017860; // type:func
 Effect_scale_noop_substate_1 = 0x80047BC8; // type:func
 Effect_scale_noop_substate_2 = 0x80047BD0; // type:func
+Player_clear_request = 0x80063BA8; // type:func

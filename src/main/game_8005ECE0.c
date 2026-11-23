@@ -1078,7 +1078,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 *state_word = 0;
             } else {
                 Moji_work_stop_all();
-                func_80063BA8();
+                Player_clear_request();
                 func_80063EF0();
                 Card_clear_screen_work();
                 func_8001B314();

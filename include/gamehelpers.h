@@ -15,7 +15,7 @@ void func_800177CC(void *first, void *last);
 
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 /* The START item list checks the gauge inhibit before offering shield repair.
  * The repair releases the gauge. The timed items install the HUD countdowns. */
 s32 Hud_get_life_gauge_close_inhibit(void);

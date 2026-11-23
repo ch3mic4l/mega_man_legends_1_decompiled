@@ -3,7 +3,7 @@
  * read from the original's asm (func_80016798.s of the matching build's split), not taken from the C:
  *
  *   - the step byte is read with `lb` and compared as unsigned with 7 (`sltiu`): 7 and above, and every negative byte, leave the function at once, nothing called, nothing stored;
- *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword D_80098A70 := 0 (both before the first call), then Moji_work_stop_all, func_80063BA8, func_80063EF0, Cd_enqueue_2(0, 1, 0),
+ *   - step 2, in order: the scratchpad byte 1 := 2 and the halfword D_80098A70 := 0 (both before the first call), then Moji_work_stop_all, Player_clear_request, func_80063EF0, Cd_enqueue_2(0, 1, 0),
  *     func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle, then the halfword +6 := 0x96 and the step byte +1 += 1 (both done when the sound call starts: the `sb` is in its delay
  *     slot), the sound request func_8001A008 with the command 0x41, and func_80017C30(2); the record's other bytes are not touched.
  *

@@ -11,7 +11,7 @@ void functest_st17_func_80100828(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
 
 void functest_main_Moji_cmd_A5_aim_camera(void);
-void functest_main_func_80063BA8(void);
+void functest_main_Player_clear_request(void);
 void functest_main_func_80063BC8(void);
 void functest_st1a_MainGate_step_object_kind_5a(void);
 void functest_st1b_Flutter_init_actor_vertex_cues(void);
@@ -238,7 +238,7 @@ static const struct {
     {"Actor_pose_build", functest_Actor_pose_build},
     {"Map_trigger_lookup", functest_Map_trigger_lookup},
     {"main_Moji_cmd_A5_aim_camera", functest_main_Moji_cmd_A5_aim_camera},
-    {"main_func_80063BA8", functest_main_func_80063BA8},
+    {"main_Player_clear_request", functest_main_Player_clear_request},
     {"main_func_80063BC8", functest_main_func_80063BC8},
     {"Stage_trigger_test", functest_Stage_trigger_test},
     {"Stage_trigger_request_scene", functest_Stage_trigger_request_scene},
