@@ -397,7 +397,7 @@ typedef struct {
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
-void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110970(StgRec *arg0);
@@ -438,10 +438,10 @@ extern u32 D_80131820[];
 s32 func_801171D0(StgRec *);
 extern u8 D_800987B5;
 
-void St05_init_talk_npc_on_ground(StgRec *rec);
+void func_80117130(StgRec *rec);
 s32 func_80117300(void);
 
-/* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
+/* Switch on f08. Case 0: func_80117130(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
  * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
@@ -455,7 +455,7 @@ void func_80116F7C(StgRec *obj) {
 
     switch (obj->f08) {
     case 0:
-        St05_init_talk_npc_on_ground(obj);
+        func_80117130(obj);
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
@@ -504,7 +504,7 @@ extern s32 D_80131824[3];
 /* Step 0 of func_80116F7C: marks the record live (f00 mask 0x02), f64 = 0x80, scale 0x1D7 and colour 0x4210, puts it on
  * the ground (func_80048E6C: pos.y and the 16.16 f20), clears f6E/fB0/fB2/f78, f10 = &D_80131824, starts animation 0
  * (func_800322A8) and sets f09 = 0. */
-void St05_init_talk_npc_on_ground(StgRec *rec) {
+void func_80117130(StgRec *rec) {
     s32 ground_y;
 
     rec->f64 = 0x80;
