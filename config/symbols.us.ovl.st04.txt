@@ -140,3 +140,5 @@ St04_spawn_actor_list_1A_AE14_2 = 0x80100F4C; // type:func
 St04_spawn_actor_list_1A_AE2C_2 = 0x801010EC; // type:func
 St04_spawn_actor_list_12_AE44_3 = 0x801012C8; // type:func
 St04_spawn_actor_list_12_AE5C_3 = 0x80101460; // type:func
+St04_spawn_actor_list_1B_AE44_2 = 0x80101284; // type:func
+St04_spawn_actor_list_1B_AE5C_2 = 0x8010141C; // type:func

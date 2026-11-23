@@ -559,7 +559,7 @@ void St03_spawn_actor_list_1A_500C_0(TitleCtl *h) {
 }
 
 /* When f04 is 0: func_80103AB0(0x1B), then f04 = 0xFF. */
-void func_80101390(TitleCtl *h) {
+void St03_spawn_actor_list_1B_500C_1(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x1b);
