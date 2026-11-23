@@ -158,7 +158,7 @@ void Screen_fx_clear_slots(void) {
 
 /* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
  * calls func_8002EE90 and Screen_fx_clear_slots; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
-void func_80063F28(s32 slot) {
+void Screen_fx_stop(s32 slot) {
     s8 *slot_bytes;
     s32 slot_or_started;
 

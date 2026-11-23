@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `func_800317AC` (src/main/game_80031618.c): the slot `arg0` of the 32-record pool D_800BF118 (records of 0x50 bytes),
+/* Equivalence test of the FUNCTIONAL `Pool_take_classE0_object_at` (src/main/game_80031618.c): the slot `arg0` of the 32-record pool D_800BF118 (records of 0x50 bytes),
  * in-use word D_800989CC: when arg0 < 0x20 and bit 31 - arg0 of the word is clear, the bit is set, the record's header fields are cleared and its address is
  * returned; otherwise 0 and nothing is written (arg0 >= 0x20, or the record is in use).
- * The expectation comes from the original asm, read instruction by instruction (func_800317AC.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Pool_take_classE0_object_at.s of the matching build's split):
  *
  *   - `slti arg0, 0x20` (signed) fails: return 0 with no access; else the in-use word is loaded, shifted left by arg0 (variable shift, the low 5 bits): negative
  *     (bit 31 - arg0 set): return 0;
@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *func_800317AC(s32 arg0);
+u8 *Pool_take_classE0_object_at(s32 arg0);
 
 #define NSLOT 32
 #define STRIDE 0x50u
@@ -68,9 +68,9 @@ static u32 asm_model(u8 *lo, u8 *hi, s32 arg0) {
     u32 a1, slot;
 
     if (flaw == 4)
-        lo[0x20] ^= 1;
+        lo[0x20] ^= 1; /* PS1-layout: a byte of the shadow image (mutant) */
     if (flaw == 5)
-        hi[0x10] ^= 1;
+        hi[0x10] ^= 1; /* PS1-layout: a byte of the shadow image (mutant) */
     if (!(flaw == 2 ? arg0 <= 0x20 : arg0 < 0x20))
         return 0;
     a1 = get32(lo, INUSE_OFF - AREA_LO);
@@ -82,11 +82,11 @@ static u32 asm_model(u8 *lo, u8 *hi, s32 arg0) {
         u32 v = a1 | ((1u << 31) >> ((u32)arg0 & 31)); /* srlv takes the amount mod 32 (flawed model 2 reaches 0x20) */
 
         put32(lo, INUSE_OFF - AREA_LO, v);
-        memset(s + 2, 0, 2);
+        memset(s + 2, 0, 2); /* PS1-layout */
         put32(s, 4, 0);
         put32(s, 0xC, 0);
         put32(s, 8, 0);
-        s[6] = 3;
+        s[6] = 3; /* PS1-layout */
         if (flaw != 1)
             put32(s, 0x10, 0);
     }
@@ -126,6 +126,7 @@ static void run_case(u32 in_use, s32 arg, u32 tag) {
         u8 *s = want_hi + (POOL_OFF + STRIDE * (u32)want_slot - AREA_HI);
 
         put32(want_lo, INUSE_OFF - AREA_LO, in_use | ((1u << 31) >> want_slot));
+        /* PS1-layout: the slot header the function clears and sets (+0x10, +2, +4, +0xC, +8, +6) */
         memset(s + 0x10, 0, 4);
         memset(s + 2, 0, 2);
         memset(s + 4, 0, 4);
@@ -147,7 +148,7 @@ static void run_case(u32 in_use, s32 arg, u32 tag) {
         FT_CHECK(agree);
     }
 
-    ret = func_800317AC(arg);
+    ret = Pool_take_classE0_object_at(arg);
 
     if (want_slot < 0)
         FT_CHECK(ret == NULL);
@@ -157,7 +158,7 @@ static void run_case(u32 in_use, s32 arg, u32 tag) {
     ok = memcmp(ps1ram + AREA_LO, want_lo, sizeof(want_lo)) == 0 && memcmp(ps1ram + AREA_HI, want_hi, sizeof(want_hi)) == 0;
     if (!ok) {
         u32 j;
-        fprintf(stderr, "func_800317AC(arg %d, in use 0x%08X): memory differs from the expected image (slot %d)\n", arg, in_use, want_slot);
+        fprintf(stderr, "Pool_take_classE0_object_at(arg %d, in use 0x%08X): memory differs from the expected image (slot %d)\n", arg, in_use, want_slot);
         for (j = 0; j < AREA_LO_LEN; j++)
             if (ps1ram[AREA_LO + j] != want_lo[j]) {
                 fprintf(stderr, "  in-use area +0x%X: got 0x%02X want 0x%02X\n", j, ps1ram[AREA_LO + j], want_lo[j]);
@@ -201,7 +202,7 @@ static void run_case(u32 in_use, s32 arg, u32 tag) {
 }
 
 
-void functest_func_800317AC(void) {
+void functest_Pool_take_classE0_object_at(void) {
     static const u32 EDGE[] = {0u, (1u << 31), 0xC0000000u, 0xFFFFFFFFu, 0x7FFFFFFFu, 0x00000001u, 0x0000FFFFu, 0xFFFF0000u, 0xFFFFFFFEu,
                                0xAAAAAAAAu, 0x55555555u, 0xFFFE0000u, ((1u << 31) | 1u), 0xF0000000u, 0xFFFFFFF0u};
     static const s32 OUT[] = {0x20, 0x21, 0x3F, 0x40, 0x7FFFFFFF, 0x100};

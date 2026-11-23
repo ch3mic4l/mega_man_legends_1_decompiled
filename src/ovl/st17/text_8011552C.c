@@ -215,7 +215,7 @@ void St17_step_air_battle_605(StgFx *header) {
     }
 }
 
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 
 /* Runs air-battle variant 1, waits for the linked record and restores the player.
  * Completes by cleaning up the linked record and setting scene event 0x606. */
@@ -272,7 +272,7 @@ void St17_step_air_battle_606(StgFx *header) {
         if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
             if (D_80098A58 & 0x08000000) {
                 func_80053AA4(0);
-                func_80063F28(-1);
+                Screen_fx_stop(-1);
             }
             player->kind = 3;
             player->f09 = 0;
@@ -837,7 +837,7 @@ extern s16 D_800C1C86[];
 /* Scroll animation of the 12-byte records at STAGE_IDX + 0x10: the first call sets the counter
  * D_800C1C86[0] to -0x200 and shifts each record back by 0x200; later calls add 0x40 to the counter
  * and to each record, and at 0x200 the records jump back by 0x3C0 and the counter restarts at -0x200. */
-void func_8011696C(StgFx *st) {
+void St17_step_record_scroll(StgFx *st) {
     u32 rec;
 
     if (st->f08 == 0) {
@@ -1866,7 +1866,7 @@ extern u8 D_800C3558[];
 /* Two-step handler, step in f10. Step 0 clears the player's f448 byte, clears bit 1 of the flag byte of the player and
  * of the f28 and f24 objects, and issues two func_8001EAE8 calls and a St17_set_stage17_entry_request_saved_pose_a(D_800C3558, 1) request. Step 1
  * takes a pool slot and initialises its bytes +0, +2 and +0xF. */
-void func_80118578(StgRec *stg) {
+void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
     u8 *obj;
     s32 lock_clear; /* ~2, held in its own register for the three flag clears (user 2026-11-03) */
 

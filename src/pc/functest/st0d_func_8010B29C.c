@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_8010B29C` of the st0d overlay (src/ovl/st0d/text_8010A110.c; the C symbol of the PC build is st0d__func_8010B29C): two
- * 9-word packets taken from the primitive allocator func_8002D464 and filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20, signed byte f0D at +0x0D), an angle and a
+ * 9-word packets taken from the primitive allocator Effect_take_sprite_primitive and filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20, signed byte f0D at +0x0D), an angle and a
  * signed step. The expectation comes from the original asm, read instruction by instruction (func_8010B29C.s of the matching build's split, 620 bytes). With step the signed
  * byte of the third argument, k = 16 * step - step, a = (angle + 16 * step + 0x400) & 0xFFF, the stack vector (halfwords x at sp+0x10, y at +0x12, z at +0x14; sp+0x16 is
  * never written):
  *   - x = (u16)f1C + (rsin(a) * k >> 12), z = (u16)f20 + (rcos(a) * k >> 12); y = (u16)f1E - (rsin((step << 7) & 0xFFF) * 40 >> 12) if step < 0x11, else (u16)f1E;
- *   - packet 1 = func_8002D464(): [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [2] = the word at sp+0x10, [4] = the word at sp+0x14,
+ *   - packet 1 = Effect_take_sprite_primitive(): [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [2] = the word at sp+0x10, [4] = the word at sp+0x14,
  *     [6] = D_801124B0[f0D] - 2 * step (the table is read as words, f0D signed), [8] = 0;
- *   - b = (a - 0x800 - 32 * step) & 0xFFF, k = (s16)k, x and z again with b in place of a (y as it was); packet 2 = func_8002D464() with the same words.
+ *   - b = (a - 0x800 - 32 * step) & 0xFFF, k = (s16)k, x and z again with b in place of a (y as it was); packet 2 = Effect_take_sprite_primitive() with the same words.
  * The high half of word [4] is the never-written halfword sp+0x16: the model sets it from a poisoned stack and both sides are masked there, so only defined outputs are
  * compared. The allocator is the real one (the cursor at the scratchpad and the count D_800988FC are set up): it queues the packet's address at D_800BE6D8 + 4 * count, counts
  * and moves the cursor by 0x28.

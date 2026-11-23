@@ -1492,7 +1492,7 @@ void func_80106108(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
@@ -1504,7 +1504,7 @@ void func_80106200(StgRec *rec) {
     u32 tick;
     s32 u_base;
 
-    func_8002DC84(tile_info, rec->f1C, 0, 4);
+    Stage_node_pair_read(tile_info, rec->f1C, 0, 4);
     Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
@@ -1527,7 +1527,7 @@ void func_8010628C(StgRec *rec) {
     u32 tick;
     s32 u_base;
 
-    func_8002DC84(tile_info, rec->f1C, 0, 4);
+    Stage_node_pair_read(tile_info, rec->f1C, 0, 4);
     Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
@@ -1556,7 +1556,7 @@ void func_8010636C(StgRec *rec) {
     u32 tick;
     s32 u_base;
 
-    func_8002DC84(tile_info, rec->f1C, 0, 5);
+    Stage_node_pair_read(tile_info, rec->f1C, 0, 5);
     Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
@@ -1585,7 +1585,7 @@ void func_8010644C(StgRec *rec) {
     u8 tick; /* Widening to s32/u32 changes one listing line, with unchanged size. */ /* NEEDED: local tick; u8 -> u32: 1 differing line (formlint). NEEDED: local tick; u8 -> s32: 1 differing line (formlint). */
     u8 u_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */ /* NEEDED: local u_base; u8 -> u32: 6 differing lines, size 224 -> 220 B (formlint). NEEDED: local u_base; u8 -> s32: 6 differing lines, size 224 -> 220 B (formlint). */
 
-    func_8002DC84(tile_info, rec->f1C, 0, 6);
+    Stage_node_pair_read(tile_info, rec->f1C, 0, 6);
     Table_copy_row8(uv, tile_info[2], 0);
     tick = rec->f0C + 1;
     rec->f0C = tick;
@@ -1609,7 +1609,7 @@ extern u8 D_80107E89[];
 
 /* f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
  * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
- * func_8002DC84(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
+ * Stage_node_pair_read(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
  * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
  * calls func_8002DE04(the address tile_info[2], slot, uv). */
 /* Proposed name: Stg_texture_animate_tile7 (copies outside pool). */
@@ -1631,7 +1631,7 @@ void func_8010652C(StgRec *rec) {
     }
     u_base = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
     v_base = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
-    func_8002DC84(tile_info, rec->f1C, 0, 7);
+    Stage_node_pair_read(tile_info, rec->f1C, 0, 7);
     Table_copy_row8(uv, tile_info[2], 0);
     uv[0] = u_base + 0x23;
     uv[2] = u_base + 0x26;

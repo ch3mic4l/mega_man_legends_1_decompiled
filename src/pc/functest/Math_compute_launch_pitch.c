@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <limits.h>
 #include <string.h>
-s16 func_80030D30(s16*,s16*,s16,s16,s16);
+s16 Math_compute_launch_pitch(s16*,s16*,s16,s16,s16);
 extern s16 D_80092348[];
 static s32 low(int64_t x) { return (s32)(u32)(uint64_t)x; }
 static int oracle(const s16 *a,const s16 *b,s16 speed,s16 cap,s16 gravity,s16 *result) {
@@ -33,11 +33,11 @@ static void run(s16 a[8],s16 b[8],s16 speed,s16 cap,s16 gravity) {
     memcpy(ac,a,sizeof(ac));memcpy(bc,b,sizeof(bc));
     if(!oracle(a+2,b+2,speed,cap,gravity,&want))return;
     after=pc_gte;pc_gte=before;
-    FT_CHECK(func_80030D30(a+2,b+2,speed,cap,gravity)==want);
+    FT_CHECK(Math_compute_launch_pitch(a+2,b+2,speed,cap,gravity)==want);
     FT_CHECK(memcmp(a,ac,sizeof(ac))==0 && memcmp(b,bc,sizeof(bc))==0);
     FT_CHECK(memcmp(&pc_gte,&after,sizeof(after))==0);
 }
-void functest_func_80030D30(void) {
+void functest_Math_compute_launch_pitch(void) {
     static const s16 edge[]={0,1,-1,2,-2,32767,-32768,256,-256};
     s16 a[8]={71,72,0,0,0,75,76,77},b[8]={81,82,0,0,0,85,86,87};
     unsigned i,j,k,n;u32 seed=0x30D30u;

@@ -691,7 +691,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     func_8001F070();
 }
 
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 void func_80053AA4(s32);
 
 /* Queues the closing audio, then restores the player and camera.
@@ -704,7 +704,7 @@ void St0a_step_woods_scene_player_restore(StgRec *scene) {
         Cd_enqueue_2(0, 1, 0);
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);
-            func_80063F28(-1);
+            Screen_fx_stop(-1);
         }
         goto advance;
     case 1:

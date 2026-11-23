@@ -171,7 +171,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
 }
 
 
-/* The flight step: counts the life byte +0xF down; at 0, or when the hit test (func_80037694) hits, the state byte +8 goes to 2. Otherwise it keeps the
+/* The flight step: counts the life byte +0xF down; at 0, or when the hit test (Contact_probe_and_damage) hits, the state byte +8 goes to 2. Otherwise it keeps the
  * previous fix and position (fix2, pos2), moves fix by the 16.16 velocity +0x44..+0x48 (each halfword << 8), copies the upper halves of fix into pos and
  * into the halfwords +0xAC..+0xB0, and registers the record in the near-object table (Shl09_register_flying_collision). */
 /* Advances the flying effect and its saved positions, then refreshes collision.
@@ -188,7 +188,7 @@ void Shl09_update_flying_effect(StgRec *rec) {
         rec->f08 = 2;
         return;
     }
-    if (func_80037694((u8 *)rec, 0) != 0) {
+    if (Contact_probe_and_damage((u8 *)rec, 0) != 0) {
         rec->f08 = 2;
         return;
     }
@@ -323,7 +323,7 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
      * below load the record address again instead of deriving it from the one in a register) */
     level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f53C); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
-    contact_value = func_800375D4(D_800B51B0, 9);
+    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
     player_matrix = ((PL_WORK *)D_800B51B0)->f248;
     attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
     effect_matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
@@ -372,7 +372,7 @@ extern s32 Shl09_forward_radii[];
 
 /* Registers the record in the near-object table (Nearobj_append_pair) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
  * facing step of Shl09_calculate_forward_step (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
- * Shl09_forward_radii picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (func_800375D4, slot 9) | 0x28000000.
+ * Shl09_forward_radii picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (Weapon_get_slot_hit_value, slot 9) | 0x28000000.
  * Then clears the words +0xC4 and +0xC8. */
 /* Registers a forward span below the player using current aim and the player's slot-9 contact value.
  * Player byte +0x53C selects Shl09_forward_radii's radius; clears the contact-result words.
@@ -395,7 +395,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
     player_fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
     player_fix.y += -0x500000;
     radius = Shl09_forward_radii[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
-    contact_value = func_800375D4(D_800B51B0, 9);
+    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
     Shl09_calculate_forward_step(forward_step, 0x3C);
     x = player_fix.x;
     y = player_fix.y;

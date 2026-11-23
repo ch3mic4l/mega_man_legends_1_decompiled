@@ -42,7 +42,7 @@ WRAP_LISTS = ("FUNCTEST_FIXED_WRAPS", "FUNCTEST_GEN_WRAPS", "FUNCTEST_HIT_WRAPS"
 COMMENT = re.compile(r"""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
 INCLUDE_ASM = re.compile(r"INCLUDE_ASM\(\s*\"[^\"]*\"\s*,\s*([A-Za-z_]\w*)\s*\)")
 REG_ROW = re.compile(r"\{\s*\"([^\"]+)\"\s*,\s*([A-Za-z_]\w*)\s*\}")
-# an old-style definition `s32 f(a, b) u8 *a; s32 b; {` (main func_80030628): an identifier list, then parameter declarations, then the body
+# an old-style definition `s32 f(a, b) u8 *a; s32 b; {` (main Actor_probe_player_direction): an identifier list, then parameter declarations, then the body
 KR_DEF = re.compile(r"^[A-Za-z_][\w \t\*]*[ \t\*]([A-Za-z_]\w*)[ \t]*\(\s*[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)\s*(?:[^;{}()#]+;\s*)+\{", re.M)
 TEST_FN = re.compile(r"\bfunctest_\w+")
 
