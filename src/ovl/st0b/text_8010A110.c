@@ -475,11 +475,11 @@ void func_8010A604(StgRec *unused, s32 spark_addr) {
     }
 }
 
-/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
+/* The same function as st17's Stg_spark_step_rise_drift_neg_x_z (identical asm: tools/families.py). */
 /* Starts or advances the spark addressed by the second argument.
  * Random values initialize its life, size and position, then drive its drift;
  * zero life resets its phase. The owner argument is unused. */
-void func_8010A70C(StgRec *unused_owner, s32 spark_address) {
+void Stg_spark_step_rise_drift_neg_x_z(StgRec *unused_owner, s32 spark_address) {
     s32 random_value;
 
     random_value = rand();

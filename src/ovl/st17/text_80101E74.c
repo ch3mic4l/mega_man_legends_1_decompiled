@@ -212,7 +212,7 @@ void func_80102368(u8 *unused_0, u8 *spark_bytes) {
 
 /* Spark update (spark_bytes = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0xC4 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x3F.
  * Otherwise: step++, life--, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC + 0..7, fE += 0x10 + 0..7; life 0 sets phase back to 0. */
-void func_80102470(u8 *unused_0, u8 *spark_bytes) {
+void Stg_spark_step_rise_drift_neg_x_z(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
 
     r = rand();

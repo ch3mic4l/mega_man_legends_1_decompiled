@@ -452,8 +452,8 @@ void func_80108C88(StgRec *rec, StgSpark *p) {
     }
 }
 
-/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_80108D90(StgRec *rec, StgSpark *spark) {
+/* The same function as st17's Stg_spark_step_rise_drift_neg_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_neg_x_z(StgRec *rec, StgSpark *spark) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 

@@ -2470,8 +2470,8 @@ void func_80108DBC(StgRec *rec, StgPos *spark) {
     }
 }
 
-/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_80108EC4(StgRec *h0, StgPos *h1) {
+/* The same function as st17's Stg_spark_step_rise_drift_neg_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_neg_x_z(StgRec *h0, StgPos *h1) {
     s32 r;
 
     r = rand();
