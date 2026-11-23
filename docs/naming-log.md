@@ -10132,3 +10132,14 @@ are swfix's (m7-fnname10). Each name rests on the body, its callers and callees 
   `Dbg_menu_step_normal_weapon` (0x80063058), `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout` and
   `Dbg_menu_step_size_choice` (m7-mainname4/13). Its 14 rows are the special weapons (`Debug_menu_special_row_flags`), and the
   close step writes the confirmed row to player +0x170/+0x172. FAKEMATCH(carry-temp): identifier rename only.
+
+### `game_800485E4.c`: the box kind of the map part clips (proposal)
+
+- `func_8004E304`: proposal `Map_clip_box`, not renamed. The linked words of `D_8008AA24` (0x8008AA24..0x8008AA40) are
+  0x8004E304 twice, then `Map_clip_wall_right_top`, `Map_clip_wall_left_top`, `Map_clip_wall_right_bottom`,
+  `Map_clip_wall_left_bottom`, `Map_clip_diamond` and 0x8004F150 (swfix's pending `Map_clip_octagon`). The body is the box
+  case of the same contract (box offset by scratchpad 0x124..0x12A, point at 0xC0/0xC4, bounds stored at 0xF0..0xFC, 0
+  outside, else 1 plus two diagonal bits), so the family name replaces the m7-mainname1/11 proposal `Map_classify_wall_box`.
+  A commit applied it and was reverted: branchclash found conflicts with swfix in five fixtures
+  (`Map_ground_height.c`, `Map_probe_ceiling.c`, `func_80040818.c`, `func_80048EA4.c`, `func_80049C54.c`), whose
+  clip-name lists swfix's octagon rename edits on the same lines. Apply it once swfix's m7-fnname9 is on master.
