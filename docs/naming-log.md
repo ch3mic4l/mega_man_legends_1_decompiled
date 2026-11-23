@@ -9445,3 +9445,15 @@ lane's claim row, so the pass changes no code. Twenty-one families (44 functions
 
 Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
 st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
+
+## m7-stgapply2 r1
+
+Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
+lane4. `docs/naming.md` is over its hygiene cap at BASE (2,105,290 B > 2 MiB since master merge 824a018a67), so its proposal
+rows could not be edited: this table records each applied name, with the proposal's pass and its `docs/naming.md` line at BASE.
+
+| Symbol | Name | Kind | Proposal (pass, row) |
+|---|---|---|---|
+| `st10 0x801011B8` | `St10_step_yass_scene_controller` | func | m7-stgsingle26 r1 (docs/naming.md:7264) |
+| `st10 0x801010C8` | `Stg_init_yass_scene_controller` | func | m7-stgsingle3 r1 (docs/naming.md:4835) |
+| `st10 0x80100ADC` | `St10_flag_1FF_set_with_flag_21B_spawn` | func | m7-stgsingle26 r1 (docs/naming.md:7263) |
