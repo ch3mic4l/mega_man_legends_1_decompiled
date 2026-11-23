@@ -24,7 +24,7 @@ ASM_ALLOWED_PREFIXES = ("tools/", "tests/")
 BINARY_ALLOWED_EXTS = set()  # nothing yet; add deliberately, never for game-derived files
 MAX_BYTES = 512 * 1024
 # Hand-written logs that only ever grow; still text-checked below, just allowed past MAX_BYTES.
-MAX_BYTES_BY_PATH = {"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 2 * 1024 * 1024, "docs/claims.md": 2 * 1024 * 1024,
+MAX_BYTES_BY_PATH = {"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024, "docs/claims.md": 2 * 1024 * 1024,
                      "docs/pc-playthrough.md": 2 * 1024 * 1024}
 PSX_EXE_MAGIC = b"PS-X EXE\0"  # real headers are NUL-padded; plain text mentions are not
 HEX_LITERAL = re.compile(rb"\b0x[0-9A-Fa-f]+\b")
