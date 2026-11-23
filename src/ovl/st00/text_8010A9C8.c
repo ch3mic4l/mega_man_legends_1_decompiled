@@ -1277,7 +1277,7 @@ void func_8010CA18(StgRec *rec) {
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
 
 /* With *f98 (the byte at the address in f98) == 0x32 the record at D_800C4C78 gets f09 = 1 and state = 0; with *f98 == 0x3D, state++. */
-void func_8010CA64(StgRec *rec) {
+void St00_cue_slot3_actor_on_frame(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x32) {
         PS1_P(StgRec, D_800C4C78)->f09 = 1;
         PS1_P(StgRec, D_800C4C78)->state = 0;
@@ -1894,7 +1894,7 @@ void func_8010DEA4(StgRec *obj) {
 
 /* State step: once the byte pointed to by f98 equals 0x59, starts animation 0x14, sets f0E to 9 and f0F to 5 (meaning unknown) and
  * advances state. */
-void func_8010DEEC(StgRec *obj) {
+void St00_start_anim_14_on_pose_59(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x59) {
         obj->fAC = 0x14;
         func_800322A8((u8 *)obj, 0x14, 0);
@@ -2344,7 +2344,7 @@ void func_8010EDD4(StgRec *rec) {
 
 /* State step: when the byte pointed to by f98 equals 0x12 starts animation 0x11 and advances state; every call runs func_8002FEA4
  * on obj with 0x17. */
-void func_8010EE14(StgRec *obj) {
+void St00_walk_until_frame_12_then_anim_11(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x12) {
         func_800322A8((u8 *)obj, 0x11, 0);
         obj->state++;
@@ -2398,20 +2398,20 @@ void Stg_start_animation_13(StgRec *rec) {
 extern u32 D_8011C7FC[];
 /* Object step (f08 != 0): runs the handler D_8011C7FC[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
  * func_80032488. Called by func_8010F074. */
-void func_8010F004(StgRec *obj) {
+void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
     func_80032488(obj);
 }
 
-void func_8010F004(StgRec *obj);
+void St00_step_fixed_pose_scene_actor_mode(StgRec *obj);
 void St00_init_fixed_pose_scene_actor(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Dispatches this object's record to St00_init_fixed_pose_scene_actor or func_8010F004 using f08. */
+/* Dispatches this object's record to St00_init_fixed_pose_scene_actor or St00_step_fixed_pose_scene_actor_mode using f08. */
 void func_8010F074(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_8010F004((StgRec *)h);
+        St00_step_fixed_pose_scene_actor_mode((StgRec *)h);
         return;
     }
     St00_init_fixed_pose_scene_actor((StgRec *)h);
@@ -2478,19 +2478,19 @@ void func_8010F260(StgRec *rec) {
 extern u32 D_8011C80C[];
 /* Object step (f08 != 0): runs func_80030150 on obj, then the handler D_8011C80C[f09], then func_8002C8CC (0x190, 0x200).
  * Called by func_8010F314. */
-void func_8010F2AC(StgRec *obj) {
+void St00_step_object_with_shadow(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     PS1_FN(StgFn, D_8011C80C[obj->f09])(obj);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
 }
 
-void func_8010F2AC(StgRec *obj);
+void St00_step_object_with_shadow(StgRec *obj);
 void func_8010F0B4(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Dispatches this object's record to func_8010F0B4 or func_8010F2AC using f08. */
+/* Dispatches this object's record to func_8010F0B4 or St00_step_object_with_shadow using f08. */
 void func_8010F314(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_8010F2AC((StgRec *)h);
+        St00_step_object_with_shadow((StgRec *)h);
         return;
     }
     func_8010F0B4((StgRec *)h);
