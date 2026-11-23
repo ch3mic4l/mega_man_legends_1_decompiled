@@ -155,7 +155,7 @@ extern u16 D_800C0C2A;
 extern s32 D_80108C0C;
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 s32 func_8001D878(void);
@@ -219,7 +219,7 @@ void Title_step_intro_load(TitleCtl *c) {
     if (D_800C0C2A & 8) {
         c->f0A |= 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -258,7 +258,7 @@ void func_80100598(TitleCtl *c) {
     if (D_800C0C2A & 8) {
         c->f0A |= 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -286,7 +286,7 @@ void Title_handoff_game_task(TitleCtl *title) {
         }
         title_flags = title->f0A;
         if ((title_flags & 1) && !(title_flags & 0x80)) {
-            func_8001EC0C();
+            Camera_run_script();
         }
         break;
     case 1:
@@ -866,7 +866,7 @@ void func_80042314(u8 *);
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
-   5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
+   5: func_801013F0(c), Camera_run_script(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
@@ -912,7 +912,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         /* fallthrough */
     case 5:
         func_801013F0((StgHdlRec *)scene);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (scene->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;
@@ -1294,7 +1294,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         /* fallthrough */
     case 5:
         func_80101DE0((StgHdlRec *)c);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (c->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2; /* stored first: a fixed store order for the match (the constant 2 is also stored to D_800C3570 below; later in the list it loads after 0x800) */

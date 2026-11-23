@@ -65,7 +65,7 @@ extern u32 D_80114F50[];
 void func_80100824(StgRec *arg0);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;

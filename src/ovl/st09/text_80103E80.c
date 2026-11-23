@@ -22,7 +22,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010BCC8(StgRec *arg0);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);

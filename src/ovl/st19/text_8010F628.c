@@ -769,7 +769,7 @@ void func_8001B314(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
@@ -803,7 +803,7 @@ extern u32 D_80118DA8[];
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
- * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
+ * func_8001DE84() is nonzero, then Camera_run_script() and func_8001F070(). */
 void St19_start_cd_scene(StgRec *r) {
     u8 *player = D_800B51B0;
 
@@ -865,13 +865,13 @@ void St19_start_cd_scene(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 /* Runs the stage wait callback unless f08 is 0xFF. An immediate or
  * completed wait calls func_80017C30, clears f05 and advances f04.
- * Both paths finish with func_8001EC0C and func_8001F070. */
+ * Both paths finish with Camera_run_script and func_8001F070. */
 /* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
  * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
@@ -891,6 +891,6 @@ void func_80110630(StgRec *rec) {
     rec->f05 = 0;
     rec->f04++;
 skip_reset:
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }

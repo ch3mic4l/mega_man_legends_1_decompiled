@@ -133,7 +133,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             func_801067CC(scene);
-            func_8001EC0C();
+            Camera_run_script();
             scene->pad0[4] += 1;
         }
         break;
@@ -152,7 +152,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
     case 4:
         func_8010687C(scene);
         func_80106720(D_800B51B0);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (scene->pad0[4] == 4) {
             scene->pad0[4] = 0xB;

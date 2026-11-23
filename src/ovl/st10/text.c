@@ -25,7 +25,7 @@ typedef struct { u8 b[0x18]; } StgBlob24; /* alignment 1: the copy is a lwl/lwr/
 extern u16 D_800C1B72;
 extern s8 D_800C356D;
 
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 
 void Stg_leash_obj_hover(StgRec *);
@@ -408,9 +408,9 @@ void func_80100C10(StgRec *rec) {
     }
 }
 
-/* Calls func_8001EC0C() and func_8001F070(). */
+/* Calls Camera_run_script() and func_8001F070(). */
 void func_80100E38(StgHdlRec *obj) {
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -547,9 +547,9 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
-/* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, func_8001EC0C, f04 += 1.
+/* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, Camera_run_script, f04 += 1.
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
- * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), func_8001EC0C,
+ * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), Camera_run_script,
  * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
@@ -559,7 +559,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             Stg_init_yass_scene_controller(r);
-            func_8001EC0C();
+            Camera_run_script();
             r->f04 += 1;
         }
         break;
@@ -574,7 +574,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
     case 2:
         func_80101178((StgHdlRec *)r);
         func_80101068((StgRec *)D_800B51B0);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (r->f04 == 2) {
             r->f04 = 0xB;

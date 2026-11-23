@@ -65,7 +65,7 @@ PS1_LAYOUT(StgSpawnInit, 0x14);
 extern StgSpawnInit D_8010BE8C[4];
 extern StgSpawnInit D_8010BEDC[4];
 
-/* Step machine on the byte f05 (cases 0..11), then always func_8001EC0C() and func_8001F070().
+/* Step machine on the byte f05 (cases 0..11), then always Camera_run_script() and func_8001F070().
  * Afterwards, when func_8001DE84() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
  * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
@@ -263,7 +263,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         controller->f00 = 0;
         break;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
     if (func_8001DE84() != 0 && controller->f05 >= 2) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
@@ -304,7 +304,7 @@ void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
             func_80042314(D_800B51B0);
         }
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -838,7 +838,7 @@ void func_80101968(StgHdlRec *rec) {
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and func_8001B314 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for func_8001D878 and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
  * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
- * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
+ * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_run_script and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
 void func_801019A8(StgHdlRec *hdl) {
@@ -895,7 +895,7 @@ void func_801019A8(StgHdlRec *hdl) {
             D_800C3564 = sz;
             D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (((StgRec *)hdl)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
             if (Game_stage[0] == STAGE_LAKE_JYUN) {

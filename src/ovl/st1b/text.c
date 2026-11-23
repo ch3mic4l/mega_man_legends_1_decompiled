@@ -1019,7 +1019,7 @@ void func_80101C70(StgHdlRec *obj) {
 
 void Cd_enqueue_4_id(u32);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void Hud_life_gauge_release_hold(void);
 
@@ -1075,7 +1075,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         /* fall through */
     case 5:
         func_80101C70((StgHdlRec *)obj);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if ((obj->f04 == 5) && (D_80098A72 == 0)) {
             PL_WORK *pl;

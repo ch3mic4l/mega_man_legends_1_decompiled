@@ -35,7 +35,7 @@ void Stg_spawn_list_by_index(s32 arg0);
 
 s32 func_8003648C(void *, u8 *);
 
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 
 void Stg_leash_obj_hover(StgRec *);
@@ -436,7 +436,7 @@ void func_80101420(StgRec *rec) {
                 break;
             }
             func_801013E0((StgHdlRec *)rec);
-            func_8001EC0C();
+            Camera_run_script();
             func_8001F070();
             return;
         }
@@ -573,7 +573,7 @@ void Title_step_disc_loader(StgRec *loader) {
             STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
         }
         func_80101BE4((StgHdlRec *)loader);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         return;
     case 2:
@@ -601,7 +601,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
             }
             func_80101BE4((StgHdlRec *)loader);
-            func_8001EC0C();
+            Camera_run_script();
             if (*(u8 *)&D_80137DBC != 0) {
                 func_80102944();
             }
@@ -749,7 +749,7 @@ void func_80101C24(StgRec *record) {
     case 1:
         func_8002EE90(0x156, 0x80);
         D_800BC7F0 = PS1_A(D_8012EDE0);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         pl->savedPos.x = 0x400;
         pl->savedPos.y = -1;
@@ -1381,7 +1381,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
             ctl->f05 = 0;
             ctl->f07 = 0;
             ctl->f04 += 1;
-            func_8001EC0C();
+            Camera_run_script();
             func_8001F070();
         }
         return;
@@ -1478,7 +1478,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         func_8001F070();
         return;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -3220,9 +3220,9 @@ void St05_step_flag_609(StgHdlRec *h) {
     }
 }
 
-/* Calls func_8001EC0C and func_8001F070; the argument is unused. */
+/* Calls Camera_run_script and func_8001F070; the argument is unused. */
 void func_80105BF0(TitleCtl *ctl) {
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

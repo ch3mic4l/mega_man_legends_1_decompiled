@@ -131,7 +131,7 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
 void func_80017C30(u32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);

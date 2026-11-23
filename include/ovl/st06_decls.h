@@ -390,7 +390,7 @@ void func_8001E390(u32 arg0);
 void func_8001E3F0(s32);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F158(void);
 void func_8001D648(u32);

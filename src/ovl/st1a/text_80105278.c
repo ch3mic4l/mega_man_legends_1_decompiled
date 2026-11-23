@@ -69,7 +69,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
             player->fBD |= 0x10;
             Stg_sequence_pair_select_first(0);
             Stg_sequence_pair_select_second(0);
-            func_8001EC0C();
+            Camera_run_script();
             func_8001F070();
             controller->sub++;
         }
@@ -77,7 +77,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
     case 4:
         func_80017C30(6);
         Stg_sequence_pair_step();
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         controller->state = 1;
         controller->sub = 0;
@@ -122,7 +122,7 @@ void MainGate_step_finale_input(StgRec *record) {
         ctl->f0A |= 1;
     }
     Stg_sequence_pair_step();
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

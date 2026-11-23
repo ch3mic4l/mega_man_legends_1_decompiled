@@ -15,7 +15,7 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 
-/* Switch on f05, then always func_8001EC0C() and func_8001F070(). Case 0: func_8001E6C0(0, 0,
+/* Switch on f05, then always Camera_run_script() and func_8001F070(). Case 0: func_8001E6C0(0, 0,
  * 0), sets D_800BC7F0 and fA4 to addresses of D_801231F4 and D_80123240, clears the word at +0xC
  * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
@@ -76,7 +76,7 @@ void func_8010246C(StgRec *r) {
         }
         break;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -149,23 +149,23 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
     }
 }
 
-/* Calls func_8001EC0C(); h is unused. */
+/* Calls Camera_run_script(); h is unused. */
 void func_80102878(StgHdlRec *h) {
-    func_8001EC0C();
+    Camera_run_script();
 }
 
-/* Calls func_8001EC0C(); h is unused. */
+/* Calls Camera_run_script(); h is unused. */
 void func_80102898(StgHdlRec *h) {
-    func_8001EC0C();
+    Camera_run_script();
 }
 
-/* Sets D_800C0F96[0] to 0, or to D_800B52D4 once h->f10 (+0x10) is 0x131 or more; then calls func_8001EC0C(). */
+/* Sets D_800C0F96[0] to 0, or to D_800B52D4 once h->f10 (+0x10) is 0x131 or more; then calls Camera_run_script(). */
 void func_801028B8(StgHdlRec *h) {
     D_800C0F96[0] = 0;
     if (((StgRec *)h)->f10 >= 0x131) {
         D_800C0F96[0] = D_800B52D4;
     }
-    func_8001EC0C();
+    Camera_run_script();
 }
 
 /* Places the player on frame zero and starts the actor on frame one.
@@ -263,7 +263,7 @@ void St06_step_load_variant_scene_script(StgRec *r) {
             pl->f09 = 0;
             pl->f00 &= ~2;
             r->state = 0;
-            func_8001EC0C();
+            Camera_run_script();
             func_8001F070();
             r->f05 = 0;
             r->f04 += 1;
@@ -273,7 +273,7 @@ void St06_step_load_variant_scene_script(StgRec *r) {
 }
 
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
- * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
+ * 0x80 clear: f05 = 0 and f04 steps. Always calls Camera_run_script() and func_8001F070(). */
 void St06_step_skippable_cutscene(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
@@ -282,7 +282,7 @@ void St06_step_skippable_cutscene(StgRec *r) {
         r->f05 = 0;
         r->f04 += 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -333,13 +333,13 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     Stage_queue_sound_entry(0x60, 0, 1);
     scene->f05 = 0;
     scene->f04 += 1;
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
  * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
- * f04 steps. Ends with func_8001EC0C() and func_8001F070(). */
+ * f04 steps. Ends with Camera_run_script() and func_8001F070(). */
 void func_80102EB8(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
@@ -354,7 +354,7 @@ void func_80102EB8(StgRec *r) {
             r->f04 += 1;
         }
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

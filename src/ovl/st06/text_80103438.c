@@ -64,7 +64,7 @@ void St06_step_intro(StgRec *rec) {
             rec->f04++;
         } else {
             func_801033F8((StgHdlRec *)rec);
-            func_8001EC0C();
+            Camera_run_script();
             func_8001F070();
         }
         break;
@@ -116,7 +116,7 @@ extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 /* Four-step sequence on f05: step 0 initialises (func_8001E6C0, func_8001EAE8, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
  * D_80098A72 are 0); step 3 waits for func_8001D878, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
- * sets state mask 0x01 when func_8001DE84 is not 0 and calls func_8001EC0C and func_8001F070. */
+ * sets state mask 0x01 when func_8001DE84 is not 0 and calls Camera_run_script and func_8001F070. */
 void func_8010374C(StgRec *r) {
     StgHdlRec *h = (StgHdlRec *)r;
     u8 next; /* u8 as in the original: a u32/s32 local differs in 5 lines */
@@ -160,13 +160,13 @@ void func_8010374C(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state = r->state | 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 /* If f08 (+0x08) is 0xFF: func_80017C30(0x14), f05 = 0 and f04 (+0x04) steps. Otherwise calls the handler at word 1 of the
  * table at fA4 (+0xA4); when func_8001DE84() is non-zero or state (+0x0A) is 1, func_80017C30(8), f05 = 0 and f04 steps.
- * Ends with func_8001EC0C() and func_8001F070(). */
+ * Ends with Camera_run_script() and func_8001F070(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
 
@@ -183,13 +183,13 @@ void Stg_run_scene_script(StgRec *r) {
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 /* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
  * func_8003697C(), D_800A395C = 1, func_80039820(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
- * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
+ * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls Camera_run_script()
  * and func_8001F070(). */
 void func_80103998(StgRec *r) {
     u32 step;
@@ -214,7 +214,7 @@ void func_80103998(StgRec *r) {
         }
     }
     if (r->state != 0) {
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
     }
 }

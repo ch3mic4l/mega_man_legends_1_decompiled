@@ -168,7 +168,7 @@ void func_8001DA8C(u32);
 void func_8001DCD0(u32 arg0);
 void func_8001E3F0(s32);
 s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002CA10(void *, s32, s32, s32);

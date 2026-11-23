@@ -18,7 +18,7 @@
 
 void Stg_spawn_list_by_index(s32 arg0);
 
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -972,9 +972,9 @@ void func_80101C1C(StgRec *rec) {
     }
 }
 
-/* Calls func_8001EC0C(), then func_8001F070(). */
+/* Calls Camera_run_script(), then func_8001F070(). */
 void func_80101E40(void) {
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

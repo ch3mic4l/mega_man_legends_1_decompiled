@@ -14,7 +14,7 @@
 #include "gamehelpers.h"
 #include "objhdr.h"
 extern s8 Game_stage[];
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];

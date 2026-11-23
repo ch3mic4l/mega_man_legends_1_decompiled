@@ -297,7 +297,7 @@ extern u16 D_801396F8;
  * func_8001E6C0(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
  * calls func_8001EAE8(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
- * func_8001EC0C() and func_8001F070(). */
+ * Camera_run_script() and func_8001F070(). */
 void MainGate_setup_area_1_intro(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 tile;
@@ -345,7 +345,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
         rec->f05 = 0;
         rec->f06 = 0;
         rec->f07 = 0;
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         break;
     }
@@ -358,7 +358,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
     case 0:
     case 2:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 1:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
@@ -367,7 +367,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
             scene->f04 = 2;
             scene->f05 = 0;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 3:
         /* case 1's body written out again: cc1 cross-jumps this copy into case 1's code (the asm branches back to it); with the
@@ -383,7 +383,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
             scene->f05 = 0;
             scene->f04++;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     }
     if (func_8001DE84() != 0) {
@@ -1766,15 +1766,15 @@ void MainGate_setup_arena_intro(StgRec *record) {
         controller->state++;
         break;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 /* The step of an object driven by its handler table (the address at +0xA4, handler 1), like MainGate_step_area_1_intro_input but using the word at D_801396FC.
  * State 0 runs the handler; when mask 0x80 of that word is clear and mask 0x01 is set, it sets mask 0x02, calls func_80017C30(8) and goes to
- * state 0 of the next mode (f04 + 1); func_8001EC0C runs either way. State 1 only runs the handler, then func_8001EC0C. State 2: while f08 is
+ * state 0 of the next mode (f04 + 1); Camera_run_script runs either way. State 1 only runs the handler, then Camera_run_script. State 2: while f08 is
  * not 0xFF it runs the handler and makes the same test and mode change (without setting mask 0x02); once f08 is 0xFF it goes to the next mode
- * at once; func_8001EC0C runs either way. After the switch a nonzero func_8001DE84() sets mask 0x01 of the word, then func_8001F070 runs. */
+ * at once; Camera_run_script runs either way. After the switch a nonzero func_8001DE84() sets mask 0x01 of the word, then func_8001F070 runs. */
 void MainGate_step_arena_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
@@ -1785,11 +1785,11 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
             scene->f05 = 0;
             scene->f04++;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 1:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 2:
         /* the fade and mode step written out in each arm: cc1 cross-jumps the copies into one tail (the asm branches into it) */
@@ -1804,7 +1804,7 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
             scene->f05 = 0;
             scene->f04++;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     }
     if (func_8001DE84() != 0) {

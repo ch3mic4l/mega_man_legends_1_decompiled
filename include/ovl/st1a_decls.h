@@ -556,7 +556,7 @@ s32 func_8001DE84(void);
 void func_8001DF10(void *);
 void func_8001E6C0(s32, s32, s32);
 s32 Math_heading_xz(s32, s32, s32, s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F158(void);
 void func_8001F1DC(void);

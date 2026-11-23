@@ -547,7 +547,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         controller->state++;
         break;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -561,7 +561,7 @@ void MainGate_step_title_input(StgRec *record) {
 
     switch (ctl->sub) {
     case 0:
-        func_8001EC0C();
+        Camera_run_script();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80130010);
@@ -579,11 +579,11 @@ void MainGate_step_title_input(StgRec *record) {
             ctl->sub = 0;
             ctl->state++;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 2:
         PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 3:
         if (ctl->f08 != 0xFF) {
@@ -598,7 +598,7 @@ void MainGate_step_title_input(StgRec *record) {
             ctl->sub = 0;
             ctl->state++;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     }
     if (func_8001DE84() != 0) {

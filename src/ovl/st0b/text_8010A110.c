@@ -74,7 +74,7 @@ extern u8 D_800A395C;
 extern u8 D_800B5226;
 extern s16 D_80098A72;
 void St0b_load_lake_stage_request_placed(s32, s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);

@@ -28,7 +28,7 @@ void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
 
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 
 void Stg_leash_obj_hover(StgRec *);
@@ -1891,9 +1891,9 @@ void Stg_step_officer_scene(StgRec *record) {
     }
 }
 
-/* Calls func_8001EC0C() then func_8001F070(); the argument is not used. */
+/* Calls Camera_run_script() then func_8001F070(); the argument is not used. */
 void func_80103A88(StgHdlRec *scene) {
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

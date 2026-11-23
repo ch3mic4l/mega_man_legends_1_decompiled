@@ -308,7 +308,7 @@ void func_8001B314(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
@@ -418,7 +418,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         break;
     }
     if (scene->state != 0) {
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
     }
 }

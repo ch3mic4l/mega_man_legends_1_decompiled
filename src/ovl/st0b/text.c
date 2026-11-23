@@ -230,7 +230,7 @@ void func_8002EE90(s32 a, s32 b);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 s32 func_80042238(u8 *);
@@ -307,12 +307,12 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
     if (func_8001DE84() != 0) {
         rec->state |= 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 /* When f08 is 0xFF: func_80017C30(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when func_8001DE84() is not 0 or state is 1: func_80017C30(8), f05 = 0, f04++.
- * Ends with func_8001EC0C() and func_8001F070(). */
+ * Ends with Camera_run_script() and func_8001F070(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
 
@@ -329,7 +329,7 @@ void Stg_run_scene_script(StgRec *r) {
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -342,7 +342,7 @@ extern u8 D_800B5226;
 
 /* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: func_8003697C(), f05++.
  * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
- * When state is not 0 it ends with func_8001EC0C() and func_8001F070(). */
+ * When state is not 0 it ends with Camera_run_script() and func_8001F070(). */
 void St0b_step_lake_stage_reload_request(StgRec *rec) {
     if (D_80098A72 == 0) {
         switch (rec->f05) {
@@ -373,7 +373,7 @@ void St0b_step_lake_stage_reload_request(StgRec *rec) {
         }
     }
     if (rec->state != 0) {
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
     }
 }

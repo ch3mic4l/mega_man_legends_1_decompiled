@@ -99,7 +99,7 @@ extern u8 D_800C3571[];
 extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
 void Scene_door_wait_fade(u8 *rec);
 void func_8001E6C0(s32 x, s32 y, s32 z);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 
 /* Door transition phase 1. Place the player at the request's entry and destination points.
@@ -204,7 +204,7 @@ void Scene_door_phase1(u8 *rec) {
         }
         break;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

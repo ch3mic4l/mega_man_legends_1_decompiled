@@ -159,9 +159,9 @@ void St06_step_timed_actor_mode_flag_609(StgRec *r) {
     }
 }
 
-/* Calls func_8001EC0C() and func_8001F070(); h is unused. */
+/* Calls Camera_run_script() and func_8001F070(); h is unused. */
 void func_80102124(StgHdlRec *h) {
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

@@ -258,7 +258,7 @@ static const struct {
     {"Pool_free_below_entry_area", functest_Pool_free_below_entry_area},
     {"Scene_alloc_actor_for_slot", functest_Scene_alloc_actor_for_slot},
     {"func_8001F070", functest_func_8001F070},
-    {"func_8001EC0C", functest_func_8001EC0C},
+    {"Camera_run_script", functest_Camera_run_script},
     {"Map_part_slope_height", functest_Map_part_slope_height},
     {"Effect_scale_step_fade", functest_Effect_scale_step_fade},
     {"func_80048EA4", functest_func_80048EA4},

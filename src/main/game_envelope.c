@@ -623,7 +623,7 @@ void Game_advance_pending_chapter(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E390(u32 which);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -673,7 +673,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             /* PS1-layout: the fade colour bytes +0x68, +0x6C, +0x70 and the halfword +0x74 */
             Scene_draw_color_overlay(rec[0x68], rec[0x6C], rec[0x70], *(u16 *)(rec + 0x74));
         }
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (*(s32 *)(rec + 0x14) == 0x4680) { /* PS1-layout */
             Scene_idle_takeoff_hook();

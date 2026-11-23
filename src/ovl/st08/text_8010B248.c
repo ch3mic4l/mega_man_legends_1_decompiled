@@ -101,7 +101,7 @@ void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);

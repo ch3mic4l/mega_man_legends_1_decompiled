@@ -447,7 +447,7 @@ void func_8001B314(void);
 void func_8001B33C(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_80030150(s32 *, s16 *);
 s32 func_80042238(u8 *);
@@ -511,7 +511,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         /* fallthrough */
     case 10:
         func_80100D48((StgHdlRec *)scene);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (scene->state == 0xA && D_80098A72 == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */

@@ -21,7 +21,7 @@
  * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
  * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
  * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls func_80107B54(r),
- * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
+ * Camera_run_script() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
  * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
@@ -67,7 +67,7 @@ void func_80107B94(StgRec *r) {
             }
             func_80107B54((StgHdlRec *)r);
             if (r->f07 != 0) {
-                func_8001EC0C();
+                Camera_run_script();
             }
             func_8001F070();
             return;
@@ -227,9 +227,9 @@ void func_80108170(StgHdlRec *h) {
 }
 
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
- * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
+ * Camera_run_script(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
  * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
- * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
+ * func_80108074(D_800B51B0), Camera_run_script(), func_8001F070(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), func_8003697C, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
  * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
@@ -238,7 +238,7 @@ void func_801081B0(StgHdlRec *h) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St06_setup_scene_actors(h);
-            func_8001EC0C();
+            Camera_run_script();
             ((StgRec *)h)->f04 += 1;
             return;
         }
@@ -254,7 +254,7 @@ void func_801081B0(StgHdlRec *h) {
     case 2:
         func_80108170(h);
         func_80108074(D_800B51B0);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (((StgRec *)h)->f04 == 2) {
             ((StgRec *)h)->f04 = 0xB;

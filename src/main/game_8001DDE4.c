@@ -559,8 +559,8 @@ void Fog_third_setup(void);
  * Commands update camera controls, motion vectors and fog. The three motion
  * vectors advance by their rates on every call, even while dispatch is stopped. */
 /* MATCHING (m7-lane6big2): keep the scene record local, reread the script cursor
- * after stores and put case 0 first. Fixture: src/pc/functest/func_8001EC0C.c. */
-void func_8001EC0C(void) {
+ * after stores and put case 0 first. Fixture: src/pc/functest/Camera_run_script.c. */
+void Camera_run_script(void) {
     u8 *scene_state = D_800C4C48;
     u8 *camera = D_800BC730;
     s32 command_blocked;

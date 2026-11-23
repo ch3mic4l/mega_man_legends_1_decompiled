@@ -126,7 +126,7 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
 void func_80017C30(u32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
@@ -198,7 +198,7 @@ void func_801010C4(TitleCtl *ctl) {
         return;
     case 6:
         St00_step_cue_callback_with_scroll_sway(ctl);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (D_80098A72 == 0) {
             if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || func_8001DE84() != 0) {
@@ -209,7 +209,7 @@ void func_801010C4(TitleCtl *ctl) {
         break;
     case 7:
         St00_step_cue_callback_with_scroll_sway(ctl);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (D_80098A72 == 0) {
             D_800C356C[0] = 2;
@@ -568,7 +568,7 @@ void func_8010190C(TitleCtl *c) {
  * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
- * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
+ * which runs func_8010190C, Camera_run_script and func_8001F070; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
 void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
@@ -616,7 +616,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         /* fallthrough */
     case 7:
         func_8010190C(ctl);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (ctl->state == 7 && D_80098A72 == 0) {
             D_800C356C[0] = 2;
@@ -835,7 +835,7 @@ void Player_refill_life(void);
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
- * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
+ * func_80017C30(10), and falls into state 6, which runs func_80102018, Camera_run_script and
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
@@ -875,7 +875,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         /* fallthrough */
     case 6:
         func_80102018(ctl);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (ctl->state == 6 && D_80098A72 == 0) {
             Player_refill_life();

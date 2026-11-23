@@ -719,7 +719,7 @@ extern u8 D_80122768[];
 extern u8 D_801227C4[];
 s32 func_80042238(u8 *);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 
 /* Step 0 of D_80122A7C. Save the player mode, install the initial tables and
@@ -760,12 +760,12 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         }
         break;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;
@@ -778,7 +778,7 @@ extern u32 D_80122A34[];
 void St17_step_scene_2A_script(StgRec *obj) {
     switch (obj->f05) {
     case 0:
-        func_8001EC0C();
+        Camera_run_script();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801227D4);
@@ -798,7 +798,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
             obj->f05 = 0;
             obj->f04 = obj->f04 + 1;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     }
     func_8001F070();

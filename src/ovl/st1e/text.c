@@ -764,7 +764,7 @@ void func_80101118(StgHdlRec *rec) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -773,7 +773,7 @@ void func_80042314(u8 *);
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
  * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
  * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
- * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
+ * func_80101118, Camera_run_script and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
  * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
 void Stg_step_scene_controller(TitleCtl *ctl) {
@@ -809,7 +809,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         /* fall through */
     case 5:
         func_80101118((StgHdlRec *)ctl);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (ctl->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;

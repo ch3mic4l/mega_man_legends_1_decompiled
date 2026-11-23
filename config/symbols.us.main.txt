@@ -1183,3 +1183,4 @@ Effect_take_sprite_primitive = 0x8002D464; // type:func
 Contact_probe_and_damage = 0x80037694; // type:func
 Weapon_get_slot_hit_value = 0x800375D4; // type:func
 Map_probe_record_ceiling = 0x80049448; // type:func
+Camera_run_script = 0x8001EC0C; // type:func

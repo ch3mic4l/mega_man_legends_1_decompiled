@@ -30,7 +30,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_8010BCC8(StgRec *arg0);
 
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 
 
@@ -325,9 +325,9 @@ void func_80100788(StgRec *h) {
     }
 }
 
-/* Calls func_8001EC0C() then func_8001F070(). */
+/* Calls Camera_run_script() then func_8001F070(). */
 void func_80100AF8(void) {
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

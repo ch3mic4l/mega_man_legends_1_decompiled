@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_8001EC0C` (src/main/game_8001DDE4.c): the camera script player for the object D_800BC730. Only the opcodes 0x03, 0x06, 0x16 and
- * 0xFF are run here (no callee: 0x20..0x22 call asm routines). The expectation comes from the original asm (func_8001EC0C.s of the matching build's split), by construction:
+/* Equivalence test of the FUNCTIONAL `Camera_run_script` (src/main/game_8001DDE4.c): the camera script player for the object D_800BC730. Only the opcodes 0x03, 0x06, 0x16 and
+ * 0xFF are run here (no callee: 0x20..0x22 call asm routines). The expectation comes from the original asm (Camera_run_script.s of the matching build's split), by construction:
  *
  *   - the word D_800BC7F0 (= obj+0xC0, the script pointer) points to a word that is not -1; each command word's top byte is the opcode; 3 stores 0 in obj+8, 6 stores 1 in obj+3,
  *     both step the pointer by 4; 0x16 loads sc[1] to obj+0x80, sc[2] to obj+0x84, then **reads sc[3] before the pointer's `+= 0x10` store** and stores it to obj+0x88;
@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001EC0C(void);
+void Camera_run_script(void);
 
 #define OBJ 0x000BC730u /* D_800BC730 */
 #define OBJ_LEN 0x100u
@@ -38,18 +38,18 @@ static void run_case(const char *what, u32 script_off, const u32 *script, u32 nw
     for (k = 0; k < nwords; k++)
         put32(ps1ram + script_off + 4 * k, script[k]);
     put32(obj + 0xC0, PS1_KSEG0_BASE + script_off);
-    func_8001EC0C();
+    Camera_run_script();
     ok = memcmp(obj, want, OBJ_LEN) == 0;
     if (!ok)
         for (k = 0; k < OBJ_LEN; k++)
             if (obj[k] != want[k]) {
-                fprintf(stderr, "func_8001EC0C(%s): obj byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, obj[k], want[k]);
+                fprintf(stderr, "Camera_run_script(%s): obj byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, obj[k], want[k]);
                 break;
             }
     FT_CHECK(ok);
 }
 
-void functest_func_8001EC0C(void) {
+void functest_Camera_run_script(void) {
     u8 want[OBJ_LEN];
     u32 v1 = 0x00010002u, v2 = 0x00030004u, v3 = 0x00050006u;
 
@@ -98,13 +98,13 @@ void functest_func_8001EC0C(void) {
         put32(want + 0x70, 0x11111111u);
         put32(want + 0x74, 0x22222222u);
         put32(want + 0x78, old);
-        func_8001EC0C();
+        Camera_run_script();
         k = memcmp(obj, want, OBJ_LEN);
         if (k) {
             u32 i;
             for (i = 0; i < OBJ_LEN; i++)
                 if (obj[i] != want[i]) {
-                    fprintf(stderr, "func_8001EC0C(script at obj+0xB4): obj byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)i, obj[i], want[i]);
+                    fprintf(stderr, "Camera_run_script(script at obj+0xB4): obj byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)i, obj[i], want[i]);
                     break;
                 }
         }

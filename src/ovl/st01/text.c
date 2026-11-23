@@ -48,7 +48,7 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void func_8002EE90(s32, s32);
 void Map_overlay_select_stage_row(s32);
@@ -236,7 +236,7 @@ void func_8010049C(TitleCtl *ctl) {
         /* fall through */
     case 10:
         func_8010045C(ctl);
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
         if (ctl->state == 10 && D_80098A72 == 0) {
             func_8002EE90(0x56, 0x80);

@@ -516,7 +516,7 @@ extern u32 D_80122894;
 
 /* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
  * for St06_release_record_pair and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
- * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is func_8001EC0C and func_8001F070.
+ * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is Camera_run_script and func_8001F070.
  * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
  * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
 /* Prepare the dialogue and its two sprite references, then stage the player.
@@ -558,7 +558,7 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
         }
         break;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -744,9 +744,9 @@ void func_80101470(TitleCtl *h) {
     }
 }
 
-/* func_8001EC0C(), func_8001F070(). h is unused. */
+/* Camera_run_script(), func_8001F070(). h is unused. */
 void func_80101A38(StgHdlRec *h) {
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 

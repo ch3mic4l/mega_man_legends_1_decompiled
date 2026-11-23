@@ -1195,7 +1195,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 void Cd_enqueue_2(s32, s32, s32);
 extern s16 D_80098A72;
@@ -1250,7 +1250,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         /* fallthrough */
     case 6:
         func_80101C80(scene);
-        func_8001EC0C();
+        Camera_run_script();
         if (D_8010A5E4 != 0) {
             Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
             cd_extra = PSX_TAG_ADDR_MASK;

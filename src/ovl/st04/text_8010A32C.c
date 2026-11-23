@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);

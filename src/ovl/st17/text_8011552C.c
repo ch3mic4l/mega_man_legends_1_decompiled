@@ -910,7 +910,7 @@ extern u8 D_8012123C[];
 s32 func_8001D878(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32 a, s32 b);
-void func_8001EC0C(void);
+void Camera_run_script(void);
 void func_8001F070(void);
 extern u32 D_800BC7F0;
 void Cd_enqueue_4_id(u32);
@@ -1010,13 +1010,13 @@ void St17_start_cd_scene(StgRec *rec) {
     if (func_8001DE84() != 0) {
         rec->state = rec->state | 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
 /* When f08 == 0xFF, func_80017C30(0x14), f05 = 0 and f04 += 1. Otherwise it first calls the
  * handler (word 1 of the table at fA4) with the record, and only if func_8001DE84() is nonzero or
- * state == 1 does it then do func_80017C30(8), f05 = 0, f04 += 1. In both cases func_8001EC0C and
+ * state == 1 does it then do func_80017C30(8), f05 = 0, f04 += 1. In both cases Camera_run_script and
  * func_8001F070 follow. */
 void Stg_run_scene_script(StgRec *r) {
     u32 transition_value;
@@ -1034,7 +1034,7 @@ void Stg_run_scene_script(StgRec *r) {
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -1105,7 +1105,7 @@ void St17_start_playable_scene(StgRec *scene) {
         break;
     }
     if (scene->state != 0) {
-        func_8001EC0C();
+        Camera_run_script();
         func_8001F070();
     }
 }
@@ -1631,7 +1631,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
     if (func_8001DE84() != 0) {
         scene->state = scene->state | 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -1646,7 +1646,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        func_8001EC0C();
+        Camera_run_script();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121B18);
@@ -1670,11 +1670,11 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 3:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 4:
         if (controller->f08 != 0xFF) {
@@ -1689,7 +1689,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     }
     if (func_8001DE84() != 0) {
@@ -2220,7 +2220,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
     if (func_8001DE84() != 0) {
         scene->state = scene->state | 1;
     }
-    func_8001EC0C();
+    Camera_run_script();
     func_8001F070();
 }
 
@@ -2235,7 +2235,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        func_8001EC0C();
+        Camera_run_script();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801220E4);
@@ -2253,11 +2253,11 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 2:
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
-        func_8001EC0C();
+        Camera_run_script();
         break;
     case 3:
         if (controller->f08 != 0xFF) {
@@ -2272,7 +2272,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
-        func_8001EC0C();
+        Camera_run_script();
         break;
     }
     if (func_8001DE84() != 0) {
