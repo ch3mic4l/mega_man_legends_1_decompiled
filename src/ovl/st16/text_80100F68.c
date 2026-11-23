@@ -145,7 +145,7 @@ void func_80033A28(u8 *arg0);
 void func_801011B4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     func_80033A28((u8 *)r);
     func_8003346C((u8 *)r);
