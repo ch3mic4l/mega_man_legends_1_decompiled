@@ -29,7 +29,7 @@
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -292,7 +292,7 @@ void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_8013227C[];
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
@@ -544,7 +544,7 @@ STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
 /* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
- * sub-block's counters, calls func_80036478 on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
+ * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
  * test: src/pc/functest/st05_func_80118FF8.c. */
@@ -956,7 +956,7 @@ void func_8002F9EC(u8 *, u8 *);
 
 /* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
  * from f0C when f03 is 0, bank func_8002F9C4 (func_8002F9EC for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
- * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, func_80036478 on +0xA0), hit points from
+ * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, Chase_init on +0xA0), hit points from
  * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
@@ -991,7 +991,7 @@ void St05_init_landing_actor(StgRec *obj) {
         *(u32 *)(sub + ((u32)(s32)i << 4) + 0x14) = 0;
         i++;
     } while (i < 9);
-    func_80036478(sub + 0xA0, 0xA, -0x1F4); /* PS1-layout */
+    Chase_init(sub + 0xA0, 0xA, -0x1F4); /* PS1-layout */
     hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
     obj->f78 = PS1_A(D_801319C8);
     obj->f6E = hp;
@@ -5960,20 +5960,20 @@ void func_80124474(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns whether func_8003648C(record + 0xCC, record) is nonzero. */
+/* Returns whether Chase_step_toward_player(record + 0xCC, record) is nonzero. */
 s32 func_80124494(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
+    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns whether func_8003648C(record + 0xCC, record) is zero. */
+/* Returns whether Chase_step_toward_player(record + 0xCC, record) is zero. */
 s32 func_801244B8(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
+    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0;
 }
 
 /* Set-up of a stage object. It sets the mask 6 in f00, calls func_8002F9C4, sets +0x78 to the address of D_8013227C, f74 to 1 and f0C, f44
- * to 0, f56 and fDC to rand() & 0xFFF, fB4 to 0x808080, fE4 to 0x02000000, fE8 and fEC to 0 and calls func_80036478 on the sub-record at +0xCC
+ * to 0, f56 and fDC to rand() & 0xFFF, fB4 to 0x808080, fE4 to 0x02000000, fE8 and fEC to 0 and calls Chase_init on the sub-record at +0xCC
  * (1, -0x60). func_80048E6C gives a height h that is stored in fDE; if pos.y is greater than h - 0x82 (signed), pos.y is set to h - 0x82 and fE0 to 0x82,
  * else fE0 is pos.y - h. The halfword +0xE2 is set to -0x82 and f08 goes up by 1. */
 /* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
@@ -5992,7 +5992,7 @@ void func_801244DC(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

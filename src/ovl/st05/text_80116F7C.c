@@ -23,7 +23,7 @@
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -286,7 +286,7 @@ void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
@@ -1506,7 +1506,7 @@ void func_80118DE0(ObjHdr *obj) {
 }
 
 extern u8 D_80131920[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void func_8002F9C4(u8 *, u8 *);
 
 /* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
@@ -1574,7 +1574,7 @@ STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start D_80131910[];
 
 /* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
- * sub-block's counters, calls func_80036478 on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
+ * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * Matching: the sub-block's four zero words are stored before its two 8s (after them: 6 differing lines, the registers of the call's first two arguments
  * are scheduled differently). Equivalence test (kept): src/pc/functest/st05_func_80118FF8.c. */
@@ -1602,7 +1602,7 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     s->f12 = 8;
     e = PS1_P(St05Start, cur);
     s->f10 = ty;
-    func_80036478((u8 *)s + 0x28, 0xB, 0);
+    Chase_init((u8 *)s + 0x28, 0xB, 0);
     o->f00 |= 2;
     func_8002F9C4((u8 *)o, 0);
     o->f158 = 0x02000200;
@@ -2104,7 +2104,7 @@ void func_80119E3C(u8 *rec, u16 *s) {
     ((StgRec *)rec)->f20 = (u32)(s32)((StgRec *)rec)->pos.y << 16;
 }
 
-void func_80036470(u8 *);
+void Chase_reset(u8 *);
 
 /* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
  * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
@@ -2117,7 +2117,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
         rec[0xA]++; /* PS1-layout */
     }
     if (s[0] & 8) {
-        r = func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
+        r = Chase_step_toward_player((u8 *)s + 0x28, rec); /* PS1-layout */
         func_8002FEA4(rec, 0x200, 0, 0);
         if (!(s[0] & 0x10)) {
             if (r == 0) {
@@ -2138,7 +2138,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
             s[2]--;
         }
     } else {
-        func_80036470((u8 *)s + 0x28); /* PS1-layout */
+        Chase_reset((u8 *)s + 0x28); /* PS1-layout */
         func_8002FEA4(rec, 0xC0, 0, 0);
         s[0] &= 0xFF7F;
         if (s[1] & 1) {
@@ -2159,12 +2159,12 @@ void Stg_obj_phase2_step(u8 *rec, u16 *s) {
     }
     func_8002FEA4(rec, 0xC0, 0, 0);
     if (s[0] & 8) {
-        func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
+        Chase_step_toward_player((u8 *)s + 0x28, rec); /* PS1-layout */
         if (func_80119D90((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
             s[0] = (s[0] & 0xFF9F) | 1;
         }
     } else {
-        func_80036470((u8 *)s + 0x28); /* PS1-layout */
+        Chase_reset((u8 *)s + 0x28); /* PS1-layout */
         if (((s16 *)s)[2] == 0) {
             s[3] = 0x20;
             s[0] = (s[0] & 0xFF9F) | 0x19;

@@ -5,7 +5,7 @@
  *     R[0xD] is read AGAIN (lb) and the byte 0 stored at D_8011E949 + 2 * (that value);
  *   - func_8002F9C4(R, 0); the words +0x158 = 0x02000200, +0x15C = 0x200, +0x380 = 1, the halfword +0x348 = 0xEE; R[2] is read, +0x37C and +0x384 = 0x1000, +0x34C, +0x350 = 0, D_80098844 is read
  *     (the table of type records), +0x35C and +0x360 = 0, the type record is PS1_P(table[R[2]]);
- *   - func_80036478(R + 0x36C, type[0xF], -0x60); then R[2] and D_80098844 are read AGAIN and h = type'[8]; +0x78 = (PS1_KSEG0_BASE | 0x11DEE4u), +0x10 = 0, the halfwords +0x6E, +0xB0, +0xB2 = h (the last in the
+ *   - Chase_init(R + 0x36C, type[0xF], -0x60); then R[2] and D_80098844 are read AGAIN and h = type'[8]; +0x78 = (PS1_KSEG0_BASE | 0x11DEE4u), +0x10 = 0, the halfwords +0x6E, +0xB0, +0xB2 = h (the last in the
  *     delay slot of the next call); y = func_80048E6C(R) + 0x32 (halfword +0x16 = y, then read back with lh), +0x38C = -0x32, +8 = 1, +9 = 1, the halfword +0xA = 0 (in the delay slot of the next
  *     call), the word +0x20 = (s16)y << 16 (the delay slot of the next call), func_800322A8(R, 0xC, 0), and last the halfword +0x15E = 0x4210.
  *
@@ -100,8 +100,8 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xD read unsigned", "+0xD not read again (the stale value)", "scratchpad byte not stored (0)", "D_8011E949 byte not stored",
                                                "a callee called first", "f00 | 2 stored after the callee", "stale +2 for the height", "stale D_80098844 for the height", "y = ret + 0x31", "word +0x20 from ret (no +0x32)",
-                                               "word +0x20 = 0", "+0x78 wrong", "+0xA stored as a byte", "func_80036478's byte argument 0", "height read before the call", "+0x38C = -0x31",
-                                               "func_800322A8(rec, 0xB, 0)", "func_80036478(.., -0x5F)", "+0x348 = 0xE", "+0x10 not cleared", "+0xB2 not stored", "+0x15E stored before the call", "stray RAM store"};
+                                               "word +0x20 = 0", "+0x78 wrong", "+0xA stored as a byte", "Chase_init's byte argument 0", "height read before the call", "+0x38C = -0x31",
+                                               "func_800322A8(rec, 0xB, 0)", "Chase_init(.., -0x5F)", "+0x348 = 0xE", "+0x10 not cleared", "+0xB2 not stored", "+0x15E stored before the call", "stray RAM store"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE];
@@ -612,7 +612,7 @@ static void sweep(u32 n) {
             m->nth = 0;
             switch ((r2 >> 4) % 8u) {
             case 0: m->addr = cs.rec; break;
-            case 1: m->addr = cs.rec + 2; break; /* f02: the second read after func_80036478 */
+            case 1: m->addr = cs.rec + 2; break; /* f02: the second read after Chase_init */
             case 2: m->addr = cs.rec + 0xD; break;
             case 3: m->addr = cs.rec + 0x158 + ((r2 >> 9) & 7u); break;
             case 4: m->addr = cs.rec + 0x37C + ((r2 >> 9) & 0xFu); break;

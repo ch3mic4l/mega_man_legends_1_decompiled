@@ -755,7 +755,7 @@ FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
 /* func_8004B414 and func_80048E6C: hand-written wrappers above (they also have their own hooks) */
 
 /* the callees of func_80118FF8 (st05_func_80118FF8.c) */
-FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
+FTG_V(FTG_6478, Chase_init, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
 /* st00 Stg_take_hit_stagger_or_defeat (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe, the generic hook again (the others are above) */
@@ -850,7 +850,7 @@ s32 __real_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
-FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
+FTG_V(FTG_36470, Chase_reset, (u8 * block), (block), block, 0, 0)
 /* func_80030418 as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
 FtPlProbe *ft_hook_func_80030418;
 s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
@@ -955,7 +955,7 @@ s32 __wrap_rsin(s32 a) {
     return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RSIN, a, 0, 0) : __real_rsin(a);
 }
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
-FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
+FTG_R(FTG_364B0, Chase_step_toward_player_yaw, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
 /* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
@@ -1482,8 +1482,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80053AA4, func_80053AA4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053AA4, func_80053AA4), "__wrap_func_80053AA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_80031CA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031CA4, func_80031CA4), "__wrap_func_80031CA4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80036470, func_80036470), "__real_func_80036470 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80036470, func_80036470), "__wrap_func_80036470 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Chase_reset, Chase_reset), "__real_Chase_reset vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Chase_reset, Chase_reset), "__wrap_Chase_reset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8004327C vs its declaration");
@@ -1492,8 +1492,8 @@ _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Player_refill_selected_weapon, Player_refill_selected_weapon), "__real_Player_refill_selected_weapon vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Player_refill_selected_weapon, Player_refill_selected_weapon), "__wrap_Player_refill_selected_weapon vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800364B0, func_800364B0), "__real_func_800364B0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800364B0, func_800364B0), "__wrap_func_800364B0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Chase_step_toward_player_yaw, Chase_step_toward_player_yaw), "__real_Chase_step_toward_player_yaw vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Chase_step_toward_player_yaw, Chase_step_toward_player_yaw), "__wrap_Chase_step_toward_player_yaw vs its declaration");
 
 /* Actor_action_jump_land's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and Actor_stick_step's own, the observer around the production body (wraps.h) */
@@ -1903,13 +1903,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransBodyPartly, SsVabTransBodyPartly), 
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "__wrap_SsVabTransCompleted vs its declaration");
 
 /* Earlier lane coverage note; the current scope is expanded below. */
-/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
+/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); Chase_step_toward_player returns what the hook returns.
  * st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_func_80100CA0): other tests (st03 St03_step_area_2_scene_select
+ * The five --wrap routines of main (Chase_step_toward_player, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_func_80100CA0): other tests (st03 St03_step_area_2_scene_select
  * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
-/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
+/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); Chase_step_toward_player returns what the hook returns.
  * st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the st1a tests, st0e func_80104F10 and st13_func_80100CA0): other tests (st03 St03_step_area_2_scene_select
+ * The five --wrap routines of main (Chase_step_toward_player, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the st1a tests, st0e func_80104F10 and st13_func_80100CA0): other tests (st03 St03_step_area_2_scene_select
  * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
 int ft_st1a_wrap;
 #define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
@@ -1961,9 +1961,9 @@ FTG_D(FTG_ST13_0FA4, st13__func_80100FA4, (StgRec * a), (a), a, 0, 0)
 /* st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__Stg_interactive_object_setup, (StgRec * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1D_3B18, st1d__func_80113B18, (StgRec * a), (a), a, 0, 0)
-s32 __real_func_8003648C(void *a, u8 *b);
-s32 __wrap_func_8003648C(void *a, u8 *b) {
-    return FTG_ST1A_ON ? (s32)ft_gen_hook(FTG_3648C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8003648C(a, b);
+s32 __real_Chase_step_toward_player(void *a, u8 *b);
+s32 __wrap_Chase_step_toward_player(void *a, u8 *b) {
+    return FTG_ST1A_ON ? (s32)ft_gen_hook(FTG_3648C, FTG_ARG(a), FTG_ARG(b), 0) : __real_Chase_step_toward_player(a, b);
 }
 void __real_Stage_queue_sound_entry(s16 id, s32 pool, s32 keep);
 void __wrap_Stage_queue_sound_entry(s16 id, s32 pool, s32 keep) {

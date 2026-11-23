@@ -609,7 +609,7 @@ typedef struct {
 PS1_LAYOUT(StgTalkSub, 0x58);
 void func_8002F9EC(u8 *, u8 *);
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
@@ -656,7 +656,7 @@ void Stg_turning_actor_init(u8 *h) {
         }
     }
     sub->f42 = 0;
-    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
     obj->fAC = 0;
     obj->f08 = 1;
@@ -673,7 +673,7 @@ void Stg_turning_actor_init(u8 *h) {
     func_8003346C((u8 *)obj);
 }
 
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80098844; /* the stored address of a table of descriptor addresses */
@@ -723,7 +723,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     s32 id;
     u32 r;
 
-    if (func_8003648C((u8 *)obj + 0x300, (u8 *)obj) == 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)obj + 0x300, (u8 *)obj) == 0) { /* PS1-layout */
         /* NEEDED (formlint plain variants): reread obj->f332 x2 cached in a new local of the
          * field's own type: 29 differing lines, size 756 -> 764 B.
          */
@@ -1403,7 +1403,7 @@ void Stg_shooter_init(u8 *record) {
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
-    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    Chase_init((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
     r->f09 = 0;
@@ -1415,16 +1415,16 @@ void Stg_shooter_init(u8 *record) {
     r->fB2 = height;
 }
 
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
+s32 Chase_step_toward_player_yaw(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_801146D8[];
-/* When func_800364B0(obj + 0x338, obj, f56 + f320.vy) is 0: f36A &= 0xEF; otherwise f36A = (f36A | 0x10) & 0xFB. dmg = word at 0x330 & 0xFFFFFF. When dmg is nonzero: f15E = 0x7FFF; fB2 = f6E; f6E -= dmg; f36A |= 4; if f6E is then 0 or less: f09 = 3, state = 0, f36A &= 0xF7; otherwise func_8001A050(0xA0, position at 0x14). Then calls D_801146D8[f09](obj).
+/* When Chase_step_toward_player_yaw(obj + 0x338, obj, f56 + f320.vy) is 0: f36A &= 0xEF; otherwise f36A = (f36A | 0x10) & 0xFB. dmg = word at 0x330 & 0xFFFFFF. When dmg is nonzero: f15E = 0x7FFF; fB2 = f6E; f6E -= dmg; f36A |= 4; if f6E is then 0 or less: f09 = 3, state = 0, f36A &= 0xF7; otherwise func_8001A050(0xA0, position at 0x14). Then calls D_801146D8[f09](obj).
  * Slot 1 of the shooter's three-entry state table D_801146CC (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(u8 *h) {
     StgRec *obj = (StgRec *)h;
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     s32 dmg;
 
-    if (func_800364B0((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
+    if (Chase_step_toward_player_yaw((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
         obj->f36A = obj->f36A & 0xEF;
     } else {
         obj->f36A = (obj->f36A | 0x10) & 0xFB;

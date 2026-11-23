@@ -928,11 +928,11 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
     *(u32 *)(blk + 0x34) = 0; /* PS1-layout: f33C */
 }
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
- * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
+ * sub-record at h+0x3C (Chase_init), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
 /* Address name retained: group initializer; owning actor identity unproven. */
 void func_8010B6D8(StgRec *rec, s32 *group_words) {
@@ -969,7 +969,7 @@ void func_8010B6D8(StgRec *rec, s32 *group_words) {
     *(s32 *)(group + 0x34) = 0; /* PS1-layout */
     *(s32 *)(group + 0x38) = 0; /* PS1-layout */
     *(u16 *)(group + 0x14) |= 8; /* PS1-layout */
-    func_80036478(group + 0x3C, 0xA, 0); /* PS1-layout */
+    Chase_init(group + 0x3C, 0xA, 0); /* PS1-layout */
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
@@ -1297,14 +1297,14 @@ void St0b_step_lake_actor_rise_through_y0(StgRec *rec, s32 *blk) {
 }
 
 
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88: in state 0 it clears the
  * halfword sub+0x18, stores the record's heading f56 plus 0x800 (mod 0x1000) at sub+0x1A and goes to state 1. Then, unless the flag bit 0x800 of
- * the halfword sub+0x14 is set, it works on the chase record at sub+0x3C. With flag bit 8 set it clears the chase record's state byte (sub+0x43) with func_80036470 and counts the halfword
- * sub+0x24 down; at zero or below it clears sub+0x18 and the bit. Otherwise a type-0 record (byte +3) advances the chase record with func_800364B0
+ * the halfword sub+0x14 is set, it works on the chase record at sub+0x3C. With flag bit 8 set it clears the chase record's state byte (sub+0x43) with Chase_reset and counts the halfword
+ * sub+0x24 down; at zero or below it clears sub+0x18 and the bit. Otherwise a type-0 record (byte +3) advances the chase record with Chase_step_toward_player_yaw
  * (heading sub+0x1A) and, when that returns nonzero, clears sub+0x18 and sets flag bits 0x15 if func_80031BEC (the turn from the record's position
- * to the player's, limit 0x800) is positive, else 0x25; any other type uses func_8003648C and, when that returns nonzero, sets flag bits 5 if the low
+ * to the player's, limit 0x800) is positive, else 0x25; any other type uses Chase_step_toward_player and, when that returns nonzero, sets flag bits 5 if the low
  * nibble of sub+0x18 and the low two bits of sub+0x16 are zero, and counts sub+0x18 up. What the object is is not known, so the function keeps its address name. */
 void func_8010C060(StgRec *obj, s32 *sub) {
     u16 timer;
@@ -1322,7 +1322,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
     flags = *(u16 *)((u8 *)sub + 0x14); /* PS1-layout */
     if (!(flags & 0x800)) {
         if (flags & 8) {
-            func_80036470((u8 *)sub + 0x3C); /* PS1-layout */
+            Chase_reset((u8 *)sub + 0x3C); /* PS1-layout */
             timer = *(u16 *)((u8 *)sub + 0x24) - 1; /* PS1-layout */
             *(u16 *)((u8 *)sub + 0x24) = timer; /* PS1-layout */
             if ((s32)((u32)timer << 16) <= 0) {
@@ -1332,7 +1332,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
         } else {
             chase = (u8 *)sub + 0x3C; /* PS1-layout */
             if (obj->f03 == 0) {
-                if (func_800364B0(chase, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A)) != 0) { /* PS1-layout */
+                if (Chase_step_toward_player_yaw(chase, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A)) != 0) { /* PS1-layout */
                     *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
                     if ((s32)((u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */, 0x800) << 16) > 0) {
                         *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x15); /* PS1-layout */
@@ -1340,7 +1340,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
                     }
                     *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x25); /* PS1-layout */
                 }
-            } else if (func_8003648C(chase, (u8 *)obj) != 0) {
+            } else if (Chase_step_toward_player(chase, (u8 *)obj) != 0) {
                 if (!(*(u16 *)((u8 *)sub + 0x18) & 0xF) && !(*(u16 *)((u8 *)sub + 0x16) & 3)) { /* PS1-layout */
                     *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 5); /* PS1-layout */
                 }
@@ -1361,21 +1361,21 @@ typedef struct {
 } StgChase;
 PS1_LAYOUT(StgChase, 0x1C);
 
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 void func_8010C264(StgRec *obj, StgChase *sub);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
- * advances the chase record at sub+0x3C with func_800364B0 (heading sub+0x1A) and continues in Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and continues in
+ * advances the chase record at sub+0x3C with Chase_step_toward_player_yaw (heading sub+0x1A) and continues in Stg_step_lake_actor_sweeping_shot; any other type uses Chase_step_toward_player and continues in
  * func_8010C264. Both continuations are asm, so what the object does with the result is not known; the function keeps its address name. */
 void func_8010C1EC(StgRec *obj, s32 *sub) {
     func_8010BE88(obj, sub);
     if (obj->f03 == 0) {
-        func_800364B0((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
+        Chase_step_toward_player_yaw((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
         Stg_step_lake_actor_sweeping_shot((u8 *)obj, (u8 *)sub);
         return;
     }
-    func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
+    Chase_step_toward_player((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
     func_8010C264(obj, (StgChase *)sub);
 }
 
@@ -1853,7 +1853,7 @@ void func_8010CEE0(ObjHdr *h) {
 
 extern u8 D_8011B454[];
 
-/* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
+/* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls Chase_init(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
  * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
 /* Address name retained: group initializer; owning actor identity unproven. */
 void func_8010D118(StgRec *rec, s32 *group_words) {
@@ -1879,7 +1879,7 @@ void func_8010D118(StgRec *rec, s32 *group_words) {
     *(s16 *)(group + 0x2A) = -1; /* PS1-layout */
     *(s32 *)(group + 0x38) = 0; /* PS1-layout */
     *(s32 *)(group + 0x3C) = 0; /* PS1-layout */
-    func_80036478(group + 0x40, 0xB, 0); /* PS1-layout */
+    Chase_init(group + 0x40, 0xB, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -2222,7 +2222,7 @@ s32 func_8010DB7C(StgRec *rec) {
 }
 
 /* When state is 0: the halfword at blk +0x18 = (halfword at +0x16) % 40 + 0x5A, state++. Then r
- * = func_8003648C(blk + 0x40, rec), func_8002FEA4(rec, 0x300, 0, 0), and the halfword at
+ * = Chase_step_toward_player(blk + 0x40, rec), func_8002FEA4(rec, 0x300, 0, 0), and the halfword at
  * +0x26 drops by 0x30 when it was >= 0. Flags are the halfword at +0x14: r nonzero sets mask
  * 0x20. r zero clears it, and when f0C == 2, the +0x18 value is negative and (s8)f0F == 0, sets
  * mask 0x11 if func_80031BEC(&pos, D_800B51B0 + 0x14, f56, 0x800) as a signed halfword is > 0,
@@ -2237,7 +2237,7 @@ void func_8010DC28(StgRec *rec, u8 *blk) {
         *(s16 *)(blk + 0x18) = (s16)((*(s16 *)(blk + 0x16) % 40) + 0x5A);
         rec->state = (u8)(rec->state + 1);
     }
-    r = func_8003648C(blk + 0x40, (u8 *)rec);
+    r = Chase_step_toward_player(blk + 0x40, (u8 *)rec);
     func_8002FEA4((u8 *)rec, 0x300, 0, 0);
     v26 = *(s16 *)(blk + 0x26);
     if (v26 >= 0) {
@@ -2277,13 +2277,13 @@ void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
     }
     func_8002FEA4((u8 *)rec, 0x120, 0, 0);
     if ((rec->f0C == 1) || (*(s8 *)&rec->f0F == 1)) {
-        func_80036470((u8 *)contact_state + 0x40); /* PS1-layout */
+        Chase_reset((u8 *)contact_state + 0x40); /* PS1-layout */
         if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
             rec->f0C = 0;
             goto set_flag;
         }
     } else if (rec->f0C == 2) {
-        func_8003648C((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
+        Chase_step_toward_player((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
         if (func_8010DB7C(rec) != 0) {
             goto set_flag;
         }

@@ -3,17 +3,17 @@
  * record. The asm (func_80116874.s of the matching build's split, 316 bytes), in order, s0 = the record:
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v1 = lbu 0xAC, a1 = lbu 0x74, halfword 0x15E = 0x4210, byte 0xAD = v1, byte 0x75 = a1 (in the delay slot of the jal); Stg_take_hit_knock_back(rec);
- *   - v0 = lb 0xC (read after the call): when it is nonzero s1 = rec + 0x4E0 and v0 = func_8003648C(s1, rec), else v0 = 1; word 0x4F0 = v0;
+ *   - v0 = lb 0xC (read after the call): when it is nonzero s1 = rec + 0x4E0 and v0 = Chase_step_toward_player(s1, rec), else v0 = 1; word 0x4F0 = v0;
  *   - the handler: the word D_80132AEC + 4 * lbu 9 (read after the above), a code address, is called with rec;
  *   - v1 = lbu 8 (after the handler): when it is not 2: func_80116C10(rec), func_80116B78(rec), then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x118, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only) and
  * the handler a native function the table address resolves to (the r4 function table): one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), then the
  * case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"; the offsets 0xC, 9, 8 and 0 are the ones the function reads after a call) and, for
- * func_8003648C, its scripted result. The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): the three copies, 0x15E, 0xAD, 0x75 as
+ * Chase_step_toward_player, its scripted result. The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): the three copies, 0x15E, 0xAD, 0x75 as
  * numbers from the initial record. Model-only controls (each must differ from the asm model on at least three cases): the rot copy missing, the fix copy of 12 bytes, 0x15E = 0x4211, 0xAD read after
- * Stg_take_hit_knock_back, f0C read before Stg_take_hit_knock_back, f09 read before func_8003648C, func_80116B78 before func_80116C10, f08 read before the handler, f00 read before func_80116B78, the word 0x4F0 stored
- * after the handler, the draw's arguments swapped, func_8003648C's arguments swapped, 0x75 not copied, "& 4" for the draw test. */
+ * Stg_take_hit_knock_back, f0C read before Stg_take_hit_knock_back, f09 read before Chase_step_toward_player, func_80116B78 before func_80116C10, f08 read before the handler, f00 read before func_80116B78, the word 0x4F0 stored
+ * after the handler, the draw's arguments swapped, Chase_step_toward_player's arguments swapped, 0x75 not copied, "& 4" for the draw test. */
 #include "functest.h"
 #include "wraps.h"
 

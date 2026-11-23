@@ -941,10 +941,10 @@ void Stg_actor_frame_update(ObjHdr *h) {
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 
 /* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
- * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
+ * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (Chase_init,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st00 D_8011BED4 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
  * negative Y is up) and animation 0xC; else mode 0 (func_80102884) on the ground (func_80048E6C) with animation 0. */
@@ -976,7 +976,7 @@ void Stg_actor_setup(StgRec *rec) {
     group->f14 = 0;
     group->f18 = 0;
     /* NEEDED (formlint): rec->f02 is read again at each use; caching it gives 70 differing lines, 496 -> 500 B. */
-    func_80036478((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    Chase_init((u8 *)group + 0x24 /* PS1-layout */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;
@@ -1010,13 +1010,13 @@ void Stg_actor_setup(StgRec *rec) {
 }
 
 extern u32 D_8011BEA8[];
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
- * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * of +0x10 follows Chase_step_toward_player on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
@@ -1024,7 +1024,7 @@ void func_80102600(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     StgFx *fx;
 
-    if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C, (u8 *)rec) != 0) { /* PS1-layout */
+    if (!(rec->f03 & 0x20) && Chase_step_toward_player((u8 *)rec + 0x34C, (u8 *)rec) != 0) { /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
     } else {
         *(u16 *)s &= 0xFFEF;

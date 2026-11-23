@@ -300,21 +300,21 @@ u8 *func_80036294(s32 object_id) {
 }
 
 /* Resets the chase record so the next update starts from the actor's position. */
-void func_80036470(u8 *chase) {
+void Chase_reset(u8 *chase) {
     chase[7] = 0; /* PS1-layout */
 }
 
 /* Sets the chase kind and stores the height offset in units of 16.
  * Clearing the state lets the first update initialize the chase position. */
-void func_80036478(u8 *chase, u8 kind, u32 height_offset) {
+void Chase_init(u8 *chase, u8 kind, u32 height_offset) {
     chase[6] = kind; /* PS1-layout */
     chase[0xF] = height_offset >> 4; /* PS1-layout */
     chase[7] = 0; /* PS1-layout */
 }
 
 /* Steps the chase record using the actor's current yaw. */
-s32 func_8003648C(void *chase, u8 *actor) {
-    return func_800364B0(chase, actor, *(s16 *)(actor + 0x56) /* PS1-layout */);
+s32 Chase_step_toward_player(void *chase, u8 *actor) {
+    return Chase_step_toward_player_yaw(chase, actor, *(s16 *)(actor + 0x56) /* PS1-layout */);
 }
 
 /* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
@@ -332,7 +332,7 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
  * result and clears the chase when the contact state next runs. */
 /* PS1-layout: position +0, kind +6, state +7, velocity +8, timer +0xE,
  * and signed height step in units of 16 at +0xF. */
-s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
+s32 Chase_step_toward_player_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
     /* The steering result is scaled to a displacement. The direction vector
      * is reused for the starting position and then the half-step probe. */
     SVECTOR velocity_or_step, direction_or_midpoint, player_position;

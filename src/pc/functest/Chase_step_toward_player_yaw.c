@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets, masks and synthetic values only; the rows' numbers are hand-derived). */
-/* Equivalence test of `func_800364B0` (MATCHING since m7-lane6gap1) (src/main/game_800358F0.c; asm: asm/us/main/nonmatchings/game_800358F0/func_800364B0.s of the matching build's
+/* Equivalence test of `Chase_step_toward_player_yaw` (MATCHING since m7-lane6gap1) (src/main/game_800358F0.c; asm: asm/us/main/nonmatchings/game_800358F0/Chase_step_toward_player_yaw.s of the matching build's
  * split, 0x4CC bytes): the per-frame step of a chase record (m7-userpath17). B = the record (bytes +0..+0xF), O = the actor record it follows, P = the player work D_800B51B0
  * (the player's position is the halfwords D_800B51C4/C6/C8 = P+0x14..), ROW = the table D_800899AC (4 bytes per kind = B+6: +0 first timer, +1 reload, +2 limit):
  *   - the limit: the word O+0x80 must be (unsigned) below ROW[kind][2] << 20, else B+7 := 0 and 0 is returned;
@@ -627,7 +627,7 @@ static u32 c_st0, c_st0go, c_st2, c_st2d, c_gate, c_p1, c_p2, c_far, c_ok, c_tm,
 static u32 lit_detect[FLAW_MAX + 1];
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_800364B0: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
+    fprintf(stderr, "Chase_step_toward_player_yaw: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
             d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
@@ -640,7 +640,7 @@ static int exec_cmp(SfImg *pre, const Case *c, s32 wret, SfImg *want, const Logs
     g_case = *c;
     memset(&g_act, 0, sizeof(g_act));
     sf_to_ram(pre);
-    ret = func_800364B0(ps1ram + c->blk, ps1ram + c->obj, c->arg2);
+    ret = Chase_step_toward_player_yaw(ps1ram + c->blk, ps1ram + c->obj, c->arg2);
     d = sf_diff(want);
     bad = d != 0 || ret != wret || !logs_eq(&g_act, wl);
     if (bad && !quiet) {
@@ -1322,7 +1322,7 @@ static void literal_rows(void) {
         }
         d = sf_diff_img(&mi, &want);
         if (d != 0 || mret != w->ret || !logs_eq(&ml, &wl)) {
-            fprintf(stderr, "func_800364B0: model differs from literal row \"%s\" (image 0x%X, ret %d/%d, logs %s)\n", w->name, d ? d - 1u : 0u, (int)mret, (int)w->ret,
+            fprintf(stderr, "Chase_step_toward_player_yaw: model differs from literal row \"%s\" (image 0x%X, ret %d/%d, logs %s)\n", w->name, d ? d - 1u : 0u, (int)mret, (int)w->ret,
                     logs_eq(&ml, &wl) ? "equal" : "differ");
         }
         FT_CHECK(d == 0 && mret == w->ret && logs_eq(&ml, &wl));
@@ -1332,12 +1332,12 @@ static void literal_rows(void) {
         g_case = w->c;
         memset(&g_act, 0, sizeof(g_act));
         sf_to_ram(&pre);
-        func_800364B0(ps1ram + w->c.blk, ps1ram + w->c.obj, w->c.arg2);
+        Chase_step_toward_player_yaw(ps1ram + w->c.blk, ps1ram + w->c.obj, w->c.arg2);
         ps1ram[w->c.blk + 0x20u] ^= 0x01u;
         FT_CHECK(sf_diff(&want) == w->c.blk + 0x20u + 1u);
         memset(&g_act, 0, sizeof(g_act));
         sf_to_ram(&pre);
-        func_800364B0(ps1ram + w->c.blk, ps1ram + w->c.obj, w->c.arg2);
+        Chase_step_toward_player_yaw(ps1ram + w->c.blk, ps1ram + w->c.obj, w->c.arg2);
         g_scratch[0x40] ^= 0x01u;
         FT_CHECK(sf_diff(&want) == PS1_RAM_SIZE + 0x40u + 1u);
         /* each flawed model against the literal expectation */
@@ -1472,7 +1472,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_800364B0(void) {
+void functest_Chase_step_toward_player_yaw(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     int fl;
     u32 bad;
@@ -1487,14 +1487,14 @@ void functest_func_800364B0(void) {
     FT_CHECK(nrows >= 50);
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_800364B0: flawed model %d is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Chase_step_toward_player_yaw: flawed model %d is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
     FT_CHECK(sweep(8000, 0) == 0);
     FT_CHECK(ncalls >= 8000);
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "func_800364B0: st0 %u st0go %u st2 %u st2d %u gate %u lim %u p1 %u p2 %u far %u tm %u ok %u snd %u full %u alias %u aliasclr %u alias96 %u sw %u swtim %u rows %u\n", c_st0,
+        fprintf(stderr, "Chase_step_toward_player_yaw: st0 %u st0go %u st2 %u st2d %u gate %u lim %u p1 %u p2 %u far %u tm %u ok %u snd %u full %u alias %u aliasclr %u alias96 %u sw %u swtim %u rows %u\n", c_st0,
                 c_st0go, c_st2, c_st2d, c_gate, c_lim, c_p1, c_p2, c_far, c_tm, c_ok, c_snd, c_full, c_alias, c_aliasclr, c_alias96, c_sw, c_swtim, nrows);
     }
     FT_CHECK(c_st0go > 300 && c_st2 > 300 && c_st2d > 20 && c_gate > 100 && c_lim > 500 && c_p1 > 100 && c_p2 > 500 && c_far > 200 && c_tm > 100 && c_ok > 50 && c_snd > 40 &&
@@ -1503,7 +1503,7 @@ void functest_func_800364B0(void) {
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         bad = sweep(800, fl);
         if (bad == 0) {
-            fprintf(stderr, "func_800364B0: flaw %d not detected by the sweep\n", fl);
+            fprintf(stderr, "Chase_step_toward_player_yaw: flaw %d not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }

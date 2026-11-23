@@ -1209,7 +1209,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
     ((StgVariantRec *)actor)->descriptor_flags = type_flags;
-    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;
@@ -1242,7 +1242,7 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114CC0[];
 void func_8010AC80(StgRec *arg0);
 
-/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when func_80031DCC against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the func_80031DCC test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls func_8010AC80(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
+/* Per-frame update. Clears mask 8 of fCA and sets it when Chase_step_toward_player(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when func_80031DCC against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the func_80031DCC test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls func_8010AC80(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
  * Slot 1 of the actor variant's state table (D_80114CB0), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR sv;
@@ -1257,7 +1257,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     u8 a6; /* matching form: an unsigned byte copy of the signed fA6 (lbu, not lb); a word local changes one instruction byte */
 
     rec->fCA &= 0xF7;
-    if (func_8003648C((u8 *)rec + 0x368, (u8 *)rec) != 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)rec + 0x368, (u8 *)rec) != 0) { /* PS1-layout */
         rec->fCA |= 8;
     }
     if (rec->f1DD != 0) {

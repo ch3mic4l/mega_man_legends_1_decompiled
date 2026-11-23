@@ -911,7 +911,7 @@ void func_80105658(ObjHdr *obj) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_8011E948[];
 extern u8 D_8011E949[];
 extern u8 D_8011DEE4[];
@@ -942,7 +942,7 @@ void St09_init_ground_offset_actor(StgRec *actor) {
     STG_SET_HALF_PAIR(actor->f35C, actor->f35E, 0, 0);
     STG_SET_HALF_PAIR(actor->f360, actor->f362, 0, 0);
     actor->sub.flags = 0xEE;
-    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011DEE4);

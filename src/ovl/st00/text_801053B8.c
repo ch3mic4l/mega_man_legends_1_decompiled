@@ -175,20 +175,20 @@ void Stg_actor_frame_update(ObjHdr *h);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout; the twin of func_8010648C with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
- * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, func_80036478 on +0x34C with the descriptor byte +0xF of the table
+ * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, Chase_init on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
- * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * of +0x10 follows Chase_step_toward_player on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
@@ -246,7 +246,7 @@ void func_80047148(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 /* A state handler of an actor slot whose group sits at +0x348 (PS1-layout; the byte +0xA is the phase, 0 falls into 1, 1 into 2, 2 into 3, 3 into 4). Phase 0 sets +0xAC = 7,
- * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (func_80036470). Phase 1 counts +0x4 down: from 3 up the record is moved (func_8002FEA4 -0x50) and takes its height
+ * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (Chase_reset). Phase 1 counts +0x4 down: from 3 up the record is moved (func_8002FEA4 -0x50) and takes its height
  * from func_80048E6C (a height more than 0x20 from +0x2E restores the motion block from its second copy); below 0 it goes on to phase 2 with +0xAC = 0xC + the low bit of the
  * group's +0x2, +0x4 = 6 and group flag 0x20. Phase 2 counts +0x4 down; below 0 it goes to phase 3 (+0xAC += 2), takes +0x4 = 8 + the low 3 bits of the group's +0x2 and +0x6 = the
  * number of rounds: 1 + the low 2 bits when func_80031DCC finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
@@ -267,7 +267,7 @@ void func_801053B8(StgRec *rec) {
         rec->fAC = 7;
         s->f4 = 0xC;
         s->f8 = 0;
-        func_80036470((u8 *)s + 0x24); /* PS1-layout */
+        Chase_reset((u8 *)s + 0x24); /* PS1-layout */
         /* fall through */
     case 1:
         s->f4 -= 1;
@@ -738,10 +738,10 @@ void func_801062EC(ObjHdr *h) {
 
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011C014[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 
 /* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
- * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
+ * Chase_init on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
  * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec) {
     s32 hit_points;
@@ -761,7 +761,7 @@ void func_8010648C(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
     STG_SET_HALF_PAIR(rec->f35C, rec->f35E, 0, 0);
     STG_SET_HALF_PAIR(rec->f360, rec->f362, 0, 0);
-    func_80036478((u8 *)rec + 0x36C /* PS1-layout: the record the callee fills */, 0, -0x60);
+    Chase_init((u8 *)rec + 0x36C /* PS1-layout: the record the callee fills */, 0, -0x60);
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f78 = PS1_A(D_8011C014);
     rec->f10 = 0;
@@ -777,16 +777,16 @@ void func_8010648C(StgRec *rec) {
 }
 
 extern u32 D_8011C00C[];
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 
-/* With the group flags at +0x348: mask 0x10 is set when mask 0x40 is set and func_8003648C(record + 0x36C, record) is not 0, else cleared; with mask 0x02
+/* With the group flags at +0x348: mask 0x10 is set when mask 0x40 is set and Chase_step_toward_player(record + 0x36C, record) is not 0, else cleared; with mask 0x02
  * set it calls func_80106800(record). Then it calls the handler D_8011C00C[f09], and decrements the halfword at +0xA of the group when that is
  * not 0. With group flag mask 0x01: f09 0 -> f09 = 1 and the halfword at +0xA of the record cleared; f09 1 -> f02 = 3, f03 = 0x40, the word at +8
  * and the halfword at +0xA of the record cleared; any other f09 -> the halfword at +0xA cleared; then mask 0x01 of the group flags is cleared. */
 void func_80106584(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    if ((s->flags & 0x40) && func_8003648C((u8 *)rec + 0x36C, (u8 *)rec) != 0) { /* PS1-layout */
+    if ((s->flags & 0x40) && Chase_step_toward_player((u8 *)rec + 0x36C, (u8 *)rec) != 0) { /* PS1-layout */
         s->flags |= 0x10;
     } else {
         s->flags &= 0xFFEF;
@@ -917,7 +917,7 @@ StgPos *Stg_turn_offset_by_heading(StgPos *out, s32 yaw, s16 x, s16 y, s16 z);
 extern u8 D_8011C03C[], D_8011C048[]; /* the animation rows of the object (head data of the overlay) */
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
- * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
 void Stg_interactive_object_setup(StgRec *obj) {
@@ -950,7 +950,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->f31C = 0;
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
-    func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
+    Chase_init((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
     Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;

@@ -718,7 +718,7 @@ void func_80103FE4(ObjHdr *header) {
     r->f33C = 0;
 }
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 u8 *func_80036294(s32 id);
 void func_800322A8(u8 *, s32, s32);
 void St0a_servbot_run(u8 *);
@@ -735,7 +735,7 @@ typedef struct {
 } St0aTail35C;
 PS1_LAYOUT(St0aTail35C, 0x10);
 
-/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, func_80036478 on
+/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4, the scale words, colour and f328 = 0xE, Chase_init on
  * +0x34C, pos copied to +0x35C, the record func_80036294(f0C) at +0x368, f6E/fB0/fB2 from byte 0x28 of its kind row, f78 = D_80115988,
  * mode 1 with f09 = 2, the work fields cleared; then animation 0 and St0a_servbot_run. */
 void St0a_servbot_init(u8 *hdr) {
@@ -758,7 +758,7 @@ void St0a_servbot_init(u8 *hdr) {
     STG_SET_HALF_PAIR(rec->f330, rec->f332, 0, 0);
     rec->f33C = 0;
     rec->f340 = 0;
-    func_80036478((u8 *)&rec->sub.f4, 0, -0x60U);
+    Chase_init((u8 *)&rec->sub.f4, 0, -0x60U);
     tail->pos = rec->pos;
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
     tail->link = PS1_A(func_80036294(rec->f0C));
@@ -777,14 +777,14 @@ void St0a_servbot_init(u8 *hdr) {
 
 #include "nearobj.h"
 #include "actoranim.h"
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 s32 St0a_servbot_damage_take(u8 *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011597C[];
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout): remembers the animation (+0xAC into +0xAD), copies the motion block
- * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows func_8003648C on +0x34C into group flag 0x10, runs
+ * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows Chase_step_toward_player on +0x34C into group flag 0x10, runs
  * St0a_servbot_damage_take with group flag 4, the state handler (row D_8011597C), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
  * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
  * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
@@ -799,7 +799,7 @@ void St0a_servbot_run(u8 *record_bytes) {
     ((StgRec *)record_bytes)->f15E = 0x4210;
     s = (u8 *)record_bytes + 0x328; /* PS1-layout */
     *(u16 *)((u8 *)record_bytes + 0x32A) = rand(); /* PS1-layout */
-    if (func_8003648C((u8 *)record_bytes + 0x34C, (u8 *)record_bytes) != 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)record_bytes + 0x34C, (u8 *)record_bytes) != 0) { /* PS1-layout */
         *(u16 *)s = *(u16 *)s | 0x10;
     } else {
         *(u16 *)s = *(u16 *)s & 0xFFEF;

@@ -1179,7 +1179,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
 }
 
 /* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
- * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
+ * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (Chase_init,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st1a D_801315F8 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
  * negative Y is up) and animation 0xC; else mode 0 (func_80107950) on the ground (func_80048E6C) with animation 0. */
@@ -1211,7 +1211,7 @@ void Stg_actor_setup(StgRec *rec) {
     group->f14 = 0;
     group->f18 = 0;
     /* NEEDED (formlint): reread rec->f02 x2 cached in a new local of the field's own type: 74 differing lines; reread group->f06 x2 cached in a new local of the field's own type: 78 differing lines, size 496 -> 500 B. */
-    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    Chase_init((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to Chase_init as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;
@@ -1244,7 +1244,7 @@ void Stg_actor_setup(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
+/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = Chase_step_toward_player finds the +0x34C record in
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1a D_801315CC[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
@@ -1254,7 +1254,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     StgFx *fx;
 
-    if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C, (u8 *)rec) != 0) { /* PS1-layout */
+    if (!(rec->f03 & 0x20) && Chase_step_toward_player((u8 *)rec + 0x34C, (u8 *)rec) != 0) { /* PS1-layout */
         rec->f328 |= 0x10;
     } else {
         group->f00 &= 0xFFEF;

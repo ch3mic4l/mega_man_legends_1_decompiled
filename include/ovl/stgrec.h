@@ -437,7 +437,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
     s8 f385;        /* 0x385 */ \
     s8 f386;        /* 0x386, a signed countdown (lb) */ \
     u8 f387;        /* 0x387 */ \
-    /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (func_800364B0: three s16 position halfwords, the \
+    /* 0x388..0x38F: in some kinds the start of a 0x10-byte chase record (Chase_step_toward_player_yaw: three s16 position halfwords, the \
      * kind byte and the state byte); st09 keeps a height offset at 0x38C, st0b a countdown at 0x38C and a turret index at \
      * 0x38E, st19 two words at 0x388 and 0x38C (its own view). The chase record runs past f38F into pad390 and f395, which \
      * other kinds use, so it has no type of its own: callers pass (u8 *)r + 0x388 (PS1-layout), never &r->f388. */ \
@@ -830,7 +830,7 @@ typedef struct {
     u16 approach_timer;
     u16 hit_countdown;
     s16 target_heading;
-    u8 chase[0x10]; /* chase record passed to func_8003648C */
+    u8 chase[0x10]; /* chase record passed to Chase_step_toward_player */
     s32 chase_result;
     u32 ground_flags;
     StgPos hit_position;
@@ -980,11 +980,11 @@ typedef struct {
 PS1_LAYOUT(StgWords35C, 8);
 
 /* The record tail from +0x348 as st0e func_80104F10 and the per-frame step family (st14 Stg_actor_update, st09 Stg_actor_update, st1a
- * Stg_actor_update) use it: the 0x10-byte chase record that func_8003648C (func_800364B0) advances, then the
+ * Stg_actor_update) use it: the 0x10-byte chase record that Chase_step_toward_player (Chase_step_toward_player_yaw) advances, then the
  * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
 typedef struct {
     u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */
-    s32 hit;        /* 0x10 (StgRec 0x358), func_8003648C's result */
+    s32 hit;        /* 0x10 (StgRec 0x358), Chase_step_toward_player's result */
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
 

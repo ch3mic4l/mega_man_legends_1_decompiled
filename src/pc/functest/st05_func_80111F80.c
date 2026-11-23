@@ -5,7 +5,7 @@
  * this test sets the object state by hand and checks which handler is selected and what the dispatcher does with the sub-record afterwards. The asm is func_80111F80.s and func_8011214C.s of
  * the matching build's split (the jump table jtbl_80100434):
  *
- *   - Both: r = func_800364B0(O + 0x34C, O, the signed halfword O+0x56); the halfword at S+0 (S = O + 0x328) gets bit 0x100 when r != 0, else loses it. Then the handler D_80131398[the byte O+9 at
+ *   - Both: r = Chase_step_toward_player_yaw(O + 0x34C, O, the signed halfword O+0x56); the halfword at S+0 (S = O + 0x328) gets bit 0x100 when r != 0, else loses it. Then the handler D_80131398[the byte O+9 at
  *     that moment] runs with O; the byte is read again afterwards (the handler may change it).
  *   - func_8011214C: when bit 0 of the halfword S+0 is set after the handler: the byte O+9 = 1, the halfword O+0xA = 0, bit 0 of S+0 cleared.
  *   - func_80111F80: when bit 0 is set after the handler, by the byte O+9 now (the jump table 0, 1, 2, 3, 4, 5, 6, 7, 8 -> A, B, C, B, C, C, A, D, A; 9 and up -> C): A: c = bit 0 of the byte O+0xE
@@ -14,7 +14,7 @@
  *   - Both, always: the halfwords S+0xA and S+0x38 count down to 0 (signed, a nonzero one loses 1).
  *
  * Doubles and expectations. The handler of each of the nine entries is a recording double (private R4 table: the entry n is the double n); it logs its call (entry, the object, the byte O+9 and the
- * halfword S+0 as it saw them) and writes the case's values over the object (the byte O+9, the bytes O+0xE and O+0xF, bit 0 of S+0), which the dispatcher reads after the call. func_800364B0 is
+ * halfword S+0 as it saw them) and writes the case's values over the object (the byte O+9, the bytes O+0xE and O+0xF, bit 0 of S+0), which the dispatcher reads after the call. Chase_step_toward_player_yaw is
  * a recording double too (the generic hook: its arguments are logged, its result is the case's). (1) `lits`: literal rows, for each entry 0..8 and each mode: which handler ran, and the byte O+9
  * afterwards (from the table above), as numbers. (2) `model()`: the asm over the same bytes, run on the case's image; the whole RAM, the whole scratchpad and the call log are compared after
  * the production call. Controls that must fail: model-only mutants (the wrong entry, the byte read before the handler instead of after, the other mode's hand-over, a missing store, a wrong
@@ -59,7 +59,7 @@ typedef struct {
     u8 post_f09;      /* what the handler leaves in it */
     u8 post_f0E, post_f0F;
     u8 done;          /* bit 0 of S+0 after the handler */
-    int r;            /* func_800364B0's result */
+    int r;            /* Chase_step_toward_player_yaw's result */
     s16 f56;
     u16 flags;        /* S+0 at entry */
     s16 fA, f38;
@@ -94,7 +94,7 @@ static void log_ev(int kind, u32 a, u32 b, u32 c) {
     nev++;
 }
 
-/* func_800364B0's double */
+/* Chase_step_toward_player_yaw's double */
 static s32 blk_test(u8 *blk, u8 *obj, s32 arg2) {
     log_ev(1, (u32)(blk - ps1ram), (u32)(obj - ps1ram), (u32)arg2);
     return cur->r;

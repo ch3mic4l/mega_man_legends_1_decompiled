@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -269,9 +269,9 @@ enum {
     FTG_43340,
     /* support_Support_roll_enhance_choice.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
     FTG_5C224, FTG_4327C,
-    /* st05_Stg_turn_shoot_substate.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine func_80036470 */
+    /* st05_Stg_turn_shoot_substate.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine Chase_reset */
     FTG_CA4, FTG_36470,
-    /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test func_800364B0 (main, FUNCTIONAL, called across objects from the overlay) */
+    /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test Chase_step_toward_player_yaw (main, FUNCTIONAL, called across objects from the overlay) */
     /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine Stg_actor_shadow_take_hit (a strong stand-in) */
     FTG_C8CC, FTG_ST05_B5BC,
     FTG_364B0,
@@ -307,7 +307,7 @@ enum {
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
-    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
+    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine Chase_step_toward_player (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st0e_func_80104F10.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,

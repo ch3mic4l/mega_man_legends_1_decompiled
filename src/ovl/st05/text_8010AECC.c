@@ -22,7 +22,7 @@
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -917,10 +917,10 @@ void func_8010C1A8(ObjHdr *h) {
 
 extern u8 D_80130B60[];
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
- * halfword at +0x37C = 0; func_80036478(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
+ * halfword at +0x37C = 0; Chase_init(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
  * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then func_8010C37C(rec). */
 void func_8010C1F4(StgRec *obj) {
     s32 descriptor_value;
@@ -941,7 +941,7 @@ void func_8010C1F4(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     obj->f37C = 0;
-    func_80036478((u8 *)obj + 0x36C, 0, -0x60U);
+    Chase_init((u8 *)obj + 0x36C, 0, -0x60U);
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
     obj->f78 = PS1_A(D_80130B60);
     obj->f6E = descriptor_value;
@@ -982,7 +982,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 
 /* Per-frame step of a stage object with the flag group at +0x348 (the tail: flags, a countdown at +0xA, the shadow position at +0xC, the link at +0x14):
  * saves the last animation index and the position, vector and rotation (pos2, fix2, rot2), re-seeds the halfword at +0x34A from rand(), sets or clears flag 0x10
- * by the block test func_8003648C on the record at +0x36C (only while flag 0x20 is clear), runs func_8010D1A8 when flag 4 is set, and then the handler of
+ * by the block test Chase_step_toward_player on the record at +0x36C (only while flag 0x20 is clear), runs func_8010D1A8 when flag 4 is set, and then the handler of
  * D_80130B48[f09]. Flag 1 (the handler finished) puts sub-states 0..2, 4 and 5 back to 4, clears state/f0B and the flag; the countdown at +0xA runs down.
  * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
  * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init func_8010C1F4
@@ -999,7 +999,7 @@ void func_8010C37C(StgRec *obj) {
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand()); /* the halfword over sub.f2 and sub.cnt, taken from the record base */
     tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
-    if (!(tail->flags & 0x20) && func_8003648C((u8 *)obj + 0x36C, (u8 *)obj) != 0) { /* PS1-layout */
+    if (!(tail->flags & 0x20) && Chase_step_toward_player((u8 *)obj + 0x36C, (u8 *)obj) != 0) { /* PS1-layout */
         tail->flags |= 0x10;
     } else {
         tail->flags &= 0xFFEF;

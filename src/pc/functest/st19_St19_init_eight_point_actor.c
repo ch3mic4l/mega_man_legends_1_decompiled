@@ -1,6 +1,6 @@
 /* DATA-OK: patterned synthetic record, child, descriptor table and HUD rows; offsets read from the asm.
  * Asm 8010556C(rec): halves +0x54 = +0x58 = 0, +0 |= 0x42; func_8002F9C4(rec, 0); 0x02000200 at +0x158, word
- * 0x200 at +0x15C, words +0x64/+0x70/+0x74 = 0, +0x78 = D_80117ACC; func_80036478(rec + 0x334, 0, -0x60); then
+ * 0x200 at +0x15C, words +0x64/+0x70/+0x74 = 0, +0x78 = D_80117ACC; Chase_init(rec + 0x334, 0, -0x60); then
  * from descriptor (D_80098844)[+2]: +0x73 = byte 0xA, halves +0x6E/+0xB0/+0xB2 = byte 8 << 6, halves +0x358 and
  * +0x35A = byte 0xB << 4 (read twice, after the +0x6E store); +8 = 1, +9 = 0, half +0x15E = 0, pads +0x186 + 8i =
  * 0x4210, +0x363 |= 4, +0xAC = +0xAD = 3; func_80032304(rec, 3, 0), func_8003346C(rec), child = func_80031418();
@@ -41,7 +41,7 @@ static void put16(u8 *p, unsigned off, u16 v) { memcpy(p + off, &v, 2); }
 static void put32(u8 *p, unsigned off, u32 v) { memcpy(p + off, &v, 4); }
 static void poke(unsigned off, u8 v) { expected[off] = ps1ram[REC + off] = v; }
 static void poke16(unsigned off, u16 v) { put16(expected, off, v); put16(ps1ram, REC + off, v); }
-/* the stores between func_80036478 and func_80032304 */
+/* the stores between Chase_init and func_80032304 */
 static void mid_stores(void) {
     u8 d8, dA, dB;
     u16 m;

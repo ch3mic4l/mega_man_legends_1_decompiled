@@ -75,7 +75,7 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
@@ -518,10 +518,10 @@ void func_80115D78(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E314[obj->f08])(obj);
 }
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u8 D_8011E320[];
 void func_8011600C(StgRec *);
-/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; func_80036478(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with func_8011600C. */
+/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; Chase_init(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with func_8011600C. */
 void func_80115DB4(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
@@ -534,7 +534,7 @@ void func_80115DB4(StgRec *r) {
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
     /* PS1-layout: +0xD8 */
-    func_80036478((u8 *)r + 0xD8, 9, -0x60);
+    Chase_init((u8 *)r + 0xD8, 9, -0x60);
     r->f78 = (s32)PS1_A(&D_8011E320);
     r->f74 = 0;
     *(u8 *)((u8 *)r + 0xCC) = 0; /* PS1-layout */
@@ -557,7 +557,7 @@ extern u32 D_8011E32C[];
 extern u16 D_8011E348[];
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
- * to 0x808080, copies f74 to the byte after it, runs func_80116104 and stores func_8003648C's result at fE8, runs the state
+ * to 0x808080, copies f74 to the byte after it, runs func_80116104 and stores Chase_step_toward_player's result at fE8, runs the state
  * handler D_8011E32C[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
  * D_8011E348 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls func_801161E0,
  * func_801162EC (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set. */
@@ -573,7 +573,7 @@ void func_80115E60(StgRec *obj) {
     ((StgRec *)obj)->fB4 = 0x808080;
     *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
     func_80116104((StgRec *)obj);
-    ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
+    ((StgRec *)obj)->fE8 = Chase_step_toward_player((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
     PS1_FN(StgFn, D_8011E32C[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */

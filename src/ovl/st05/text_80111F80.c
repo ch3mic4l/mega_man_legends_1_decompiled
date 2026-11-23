@@ -27,7 +27,7 @@
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -290,7 +290,7 @@ void func_8010C1A8(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
@@ -417,7 +417,7 @@ void Stg_npc_rise_away_run(StgRec *arg0);
 extern u32 D_80131398[];
 extern u32 D_80138078;
 extern u32 D_80138080;
-/* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when func_800364B0
+/* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when Chase_step_toward_player_yaw
  * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine D_80131398[f09] runs. When it left bit 0 of the flags set, the next sub-state is
  * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
  * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
@@ -426,7 +426,7 @@ void func_80111F80(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u32 state;
 
-    if (func_800364B0((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+    if (Chase_step_toward_player_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
         sub->flags |= 0x100;
     } else {
         sub->flags &= 0xFEFF;
@@ -473,12 +473,12 @@ void func_80111F80(StgRec *obj) {
 }
 
 /* Entry 5 of the mode table D_80131380 (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
- * sub-record's flags when func_800364B0 (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
+ * sub-record's flags when Chase_step_toward_player_yaw (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
  * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
 void func_8011214C(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
-    if (func_800364B0((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+    if (Chase_step_toward_player_yaw((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
         sub->flags |= 0x100;
     } else {
         sub->flags &= 0xFEFF;
@@ -615,7 +615,7 @@ extern s32 D_80138024;
 extern u8 D_801313D4[];
 extern u8 D_800B51B0[];
 /* Sub-state 3 of the sub-record at +0x328 (D_80131398[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
- * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
+ * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, Chase_reset on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
  * of the three objects D_801380A0 / D_801380A4 / D_801380A8 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
  * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (func_80031CA4,
  * limit 0x10) toward the vector at +0x3E8 of the player's record; when sub-record +0x38 is 0 and both turns came to less than their limits, state 3 and the countdown +4 is read from the byte table D_801313D4
@@ -637,7 +637,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         obj->state = 1;
         sub->f8 = 0;
         sub->flags |= 4;
-        func_80036470((u8 *)sub + 0x24);
+        Chase_reset((u8 *)sub + 0x24);
         sub->f4.hs[1] = 0x5A;
         PS1_P(u8, D_801380A0[0])[0xF] |= 1;
         PS1_P(u8, D_801380A4)[0xF] |= 1;
@@ -733,7 +733,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         obj->state = 1;
         sub->f8 = 0;
         sub->flags |= 4;
-        func_80036470((u8 *)obj + 0x34C); /* PS1-layout */
+        Chase_reset((u8 *)obj + 0x34C); /* PS1-layout */
         sub->f4.hs[1] = 0x5A;
     case 1:
         if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x14), obj->f56, 0x800) < 0) {
@@ -1228,7 +1228,7 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 6;
-    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200);
+    Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200);
     if (!(sub->flags & 0x200)) {
         sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
         sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;

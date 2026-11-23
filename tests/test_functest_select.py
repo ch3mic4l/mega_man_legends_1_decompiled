@@ -13,7 +13,7 @@ fs = importlib.util.module_from_spec(spec)
 sys.modules["functest_select"] = fs
 spec.loader.exec_module(fs)
 
-TESTS = ["func_8001F798", "func_80031418", "st05_func_80103B10", "st00_func_80103B10", "support_Support_open_step", "func_800364B0", "fntwins"]
+TESTS = ["func_8001F798", "func_80031418", "st05_func_80103B10", "st00_func_80103B10", "support_Support_open_step", "Chase_step_toward_player_yaw", "fntwins"]
 OBJ = "build/pc/obj/"
 
 
@@ -30,13 +30,13 @@ UNITS = {
     "src/pc/functest/st05_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/st00_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/support_Support_open_step.c": ["include/common.h", "src/pc/functest/functest.h"],
-    "src/pc/functest/func_800364B0.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],
+    "src/pc/functest/Chase_step_toward_player_yaw.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],
     "src/pc/functest/fntwins.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/wraps.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],           # the shared harness
     "src/pc/runtime/ram.c": ["include/common.h", "include/memmap.h"],                                                  # the runtime
     "src/main/game_8001F000.c": ["include/common.h"],                                                                  # defines func_8001F798
     "src/main/game_80031000.c": ["include/common.h"],                                                                  # defines func_80031418
-    "src/main/game_80036000.c": ["include/common.h", "include/gamehelpers.h"],                                         # defines func_800364B0
+    "src/main/game_80036000.c": ["include/common.h", "include/gamehelpers.h"],                                         # defines Chase_step_toward_player_yaw
     "src/main/untested.c": ["include/common.h", "include/onlyuntested.h"],                                             # defines no tested function
     "src/ovl/st05/text_80103B10.c": ["include/common.h"],
     "src/ovl/st00/text_80103B10.c": ["include/common.h"],
@@ -45,7 +45,7 @@ UNITS = {
 SOURCES = {
     "src/main/game_8001F000.c": "int x;\nvoid func_8001F798(int a) {\n}\n",
     "src/main/game_80031000.c": "static int func_80031418_helper(void) { return 0; }\nint x = func_80031418(1);\nvoid func_80031418(void) {\n}\n",
-    "src/main/game_80036000.c": "s32 func_800364B0(s32 a) {\n}\n",
+    "src/main/game_80036000.c": "s32 Chase_step_toward_player_yaw(s32 a) {\n}\n",
     "src/main/untested.c": "void func_8009ABCD(void) {\n}\n",
     "src/ovl/st05/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
     "src/ovl/st00/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
@@ -91,7 +91,7 @@ def sel(tree, *changed, tests=TESTS):
 
 def test_a_changed_test_selects_itself_and_only_itself(tree):
     assert sel(tree, "src/pc/functest/fntwins.c") == ({"fntwins"}, [], "")
-    assert sel(tree, "src/pc/functest/func_800364B0.c") == ({"func_800364B0"}, [], "")
+    assert sel(tree, "src/pc/functest/Chase_step_toward_player_yaw.c") == ({"Chase_step_toward_player_yaw"}, [], "")
 
 
 def test_a_header_selects_the_tests_whose_test_unit_or_production_unit_includes_it(tree):
@@ -102,10 +102,10 @@ def test_a_header_selects_the_tests_whose_test_unit_or_production_unit_includes_
     try:
         UNITS["src/pc/functest/wraps.c"] = ["include/common.h", "src/pc/functest/functest.h"]
         got, unmapped, why = sel(tree, "include/gamehelpers.h")
-        assert got == {"func_800364B0", "fntwins"} and why == "" and unmapped == []      # fntwins names no function: it depends on every non-test file
-        UNITS["src/pc/functest/func_800364B0.c"] = ["include/common.h", "src/pc/functest/functest.h"]       # only the production unit includes it
+        assert got == {"Chase_step_toward_player_yaw", "fntwins"} and why == "" and unmapped == []      # fntwins names no function: it depends on every non-test file
+        UNITS["src/pc/functest/Chase_step_toward_player_yaw.c"] = ["include/common.h", "src/pc/functest/functest.h"]       # only the production unit includes it
         got, _, why = sel(tree, "include/gamehelpers.h")
-        assert got == {"func_800364B0", "fntwins"} and why == ""
+        assert got == {"Chase_step_toward_player_yaw", "fntwins"} and why == ""
         got, _, why = sel(tree, "src/pc/functest/fullmem.h")      # a functest header: the one test whose unit includes it
         assert got == {"func_8001F798"} and why == ""
     finally:
@@ -118,9 +118,9 @@ def test_a_slow_test_is_selected_by_an_include_change_through_the_real_selection
     UNITS["src/pc/functest/wraps.c"] = ["include/common.h", "src/pc/functest/functest.h"]
     try:
         hit, _, why = sel(tree, "include/gamehelpers.h")
-        assert why == "" and "func_800364B0" in hit
-        run, skipped = fs.select(["func_800364B0", "func_80031418"], {"func_800364B0": 53.3, "func_80031418": 80.0}, hit, 30.0)
-        assert run == ["func_800364B0"] and skipped == [("func_80031418", 80.0)]
+        assert why == "" and "Chase_step_toward_player_yaw" in hit
+        run, skipped = fs.select(["Chase_step_toward_player_yaw", "func_80031418"], {"Chase_step_toward_player_yaw": 53.3, "func_80031418": 80.0}, hit, 30.0)
+        assert run == ["Chase_step_toward_player_yaw"] and skipped == [("func_80031418", 80.0)]
     finally:
         UNITS["src/pc/functest/wraps.c"] = ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"]
 

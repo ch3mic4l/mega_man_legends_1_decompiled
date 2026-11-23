@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
 
-/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (func_800364B0), the hit test on group flag 2, a head turn
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (Chase_step_toward_player_yaw), the hit test on group flag 2, a head turn
  * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
  * counts its timers down and on group flag 0x800 a timed effect. Also in st09. */
 void Stg_obj_links_step_head_track(StgRec *rec) {
@@ -27,7 +27,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     u16 v;
     u16 n;
 
-    if (func_800364B0((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec, (rec->f56 + (u16)rec->f364) & 0xFFF) != 0) {
+    if (Chase_step_toward_player_yaw((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec, (rec->f56 + (u16)rec->f364) & 0xFFF) != 0) {
         v = rec->f328 | 0x100;
     } else {
         v = rec->f328 & 0xFEFF;
@@ -1202,7 +1202,7 @@ void func_80105724(StgRec *rec) {
     group->f14 = 0;
     group->f18 = 0;
     /* NEEDED: the descriptor bytes read rec->f02 again at each use (a cached local: 73 differing lines) */
-    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    Chase_init((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to Chase_init as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;
@@ -1235,7 +1235,7 @@ void func_80105724(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = func_8003648C finds the +0x34C record in
+/* The mode wrapper of the hopping +0x328 actor (outer handler f08 = 1): group flag 0x10 = Chase_step_toward_player finds the +0x34C record in
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1d D_80114C14[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
@@ -1245,7 +1245,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     Stg1dGrp328D *grp = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     StgFx *fx;
 
-    if (!(rec->f03 & 0x20) && (func_8003648C((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0)) {
+    if (!(rec->f03 & 0x20) && (Chase_step_toward_player((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0)) {
         rec->f328 |= 0x10;
     } else {
         grp->flags &= 0xFFEF;

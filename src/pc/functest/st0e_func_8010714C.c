@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_8010714C` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__func_8010714C): the per-frame step of a homing actor
  * record that bobs on a sine and turns toward the player. The asm (func_8010714C.s of the matching build's split, 772 bytes), in order, s1 = the record, the sub-record at +0xCC:
- *   - v0 = func_8003648C(rec + 0xCC, rec); when v0 == 0 byte 9 = 0;
+ *   - v0 = Chase_step_toward_player(rec + 0xCC, rec); when v0 == 0 byte 9 = 0;
  *   - halfword 0xDC += 0x22; y = (hw 0xDE + hw 0xE0) << 16; word 0x20 = y; hw 0x46 += (word 0xB51D0 - y >= 0 ? 5 : -5); |hw 0x46| >= 0xA1 -> hw 0x46 = +-0xA0;
  *   - hw 0xE0 += hw 0x46 >> 4; when hw 0xE2 < hw 0xE0: hw 0xE0 = hw 0xE2, hw 0x46 = 0; word 0x20 = ((hw 0xDE + hw 0xE0) << 16) + rsin(hw 0xDC) * 0x190;
  *   - hw 0x56 = (hw 0x56 + 0x14) & 0xFFF; hw 0x66 = (hw 0x66 + func_80031BEC(rec + 0x14, player + 0x14, hw 0x66, 0x20)) & 0xFFF; hw 0x44 += 5, limited to 0xA0;

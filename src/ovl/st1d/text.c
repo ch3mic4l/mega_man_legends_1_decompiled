@@ -1532,7 +1532,7 @@ typedef struct {
 } St1dLinks;
 PS1_LAYOUT(St1dLinks, 8);
 
-/* First-mode handler of a stage record: func_8002F9C4, the scale, colour and group constants, func_80036478 on +0x34C with byte 0xF of
+/* First-mode handler of a stage record: func_8002F9C4, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
  * its kind row (D_80098844[f02]), and three records found by func_80036294 (by f0D, then by the first one's bytes +0xD and +0xE) stored
  * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = D_80114BEC, mode 1, animation 0. The records are not known. */
 void Stg_obj_init_links(StgRec *obj) {
@@ -1554,7 +1554,7 @@ void Stg_obj_init_links(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f330, obj->f332, 0, 0);
     obj->f33C = 0;
     obj->f340 = 0;
-    func_80036478((u8 *)obj + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x60); /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
+    Chase_init((u8 *)obj + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x60); /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
     obj->f35C = 0;
     obj->f35E = 0;
     obj->f364 = 0;

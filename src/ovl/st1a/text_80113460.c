@@ -1669,7 +1669,7 @@ void func_80116744(ObjHdr *hdr) {
 }
 
 /* Init step: f15C = 0x200, f15E = 0x4210, f44, f46, f48, f4C, f4E, f50, f54 and f58 cleared, f00
- * |= 2 (mask 0x02), func_8002F9C4, func_80036478(f4E0, 7, -0x60), f78 = the address D_80132AE0,
+ * |= 2 (mask 0x02), func_8002F9C4, Chase_init(f4E0, 7, -0x60), f78 = the address D_80132AE0,
  * fB0 = f6E = 0x10 * byte +8 of the f02 table record, fB2, f74 and several sub-record words
  * cleared, func_800322A8(rec, 3, 0), f08 = 1, f09, state and f0B cleared. */
 void func_80116780(StgRec *rec) {
@@ -1689,7 +1689,7 @@ void func_80116780(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
-    func_80036478(rec->f4E0, 7, -0x60);
+    Chase_init(rec->f4E0, 7, -0x60);
     rec->f78 = (s32)PS1_A(&D_80132AE0);
     f6E_init = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
@@ -1737,7 +1737,7 @@ STATIC_ASSERT(STG_OFF(St1aActorMotion, rot2) == 0x48, st1a_actor_rot2_off);
 /* Actor sub-record at +0x4E0 (PS1-layout), through the pursuit counters at +0x518.
  * The hit response reads f20, clears f30 and passes the position at +0x28 to the bearing helper. */
 typedef struct {
-    u8 pursuit[0x10]; /* passed to func_8003648C */
+    u8 pursuit[0x10]; /* passed to Chase_step_toward_player */
     u32 f10;        /* 0x10 */
     u32 ground_flags; /* 0x14, contact and position-restore flags */
     u8 pad18[8];
@@ -1768,7 +1768,7 @@ STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_grou
 #endif
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
- * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
+ * Chase_step_toward_player(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
  * unless f08 == 2 it also calls func_80116C10 and func_80116B78, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * Kind 0x11 is initialized with f09 = 0. Its handlers and the pre-dispatch hit check keep f09 in 0..6,
  * within the seven entries of D_80132AEC. The same function as st13 func_80100CA0 (identical asm, F789). */
@@ -1788,7 +1788,7 @@ void func_80116874(StgRec *rec) {
     if (rec->f0C == 0) {
         sub->f10 = 1;
     } else {
-        sub->f10 = func_8003648C(sub->pursuit, (u8 *)rec);
+        sub->f10 = Chase_step_toward_player(sub->pursuit, (u8 *)rec);
     }
     PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
     if (rec->f08 != 2) {

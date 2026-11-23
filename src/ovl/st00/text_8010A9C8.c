@@ -177,20 +177,20 @@ void Stg_actor_frame_update(ObjHdr *h);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout; the twin of func_8010648C with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
- * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, func_80036478 on +0x34C with the descriptor byte +0xF of the table
+ * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, Chase_init on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
 extern u32 D_8011BEA8[];
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
- * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * of +0x10 follows Chase_step_toward_player on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
@@ -258,7 +258,7 @@ void func_801062EC(ObjHdr *h);
 extern u8 D_8011C014[];
 /* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
  * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
- * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
+ * flags 0x2C, Chase_init on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec);
 extern u32 D_8011C00C[];
 void func_80106584(StgRec *rec);
@@ -301,7 +301,7 @@ void Stg_actor4e0_step(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     StgFx *fx;
 
-    if ((sub->flags & 0x20) && func_8003648C((u8 *)obj + 0x504, (u8 *)obj) != 0) { /* PS1-layout */
+    if ((sub->flags & 0x20) && Chase_step_toward_player((u8 *)obj + 0x504, (u8 *)obj) != 0) { /* PS1-layout */
         sub->flags |= 0x10;
     } else {
         sub->flags &= 0xFFEF;
@@ -2943,7 +2943,7 @@ void func_801101F8(ObjHdr *h) {
     ((StgRec *)h)->fD0 = 0;
 }
 
-void func_80036470(u8 *block);
+void Chase_reset(u8 *block);
 extern u8 D_8011C880[];
 void Stg_child_actor_step(StgRec *obj);
 /* The same function as st09's Stg_child_actor_init (identical asm: tools/families.py). */
@@ -2965,7 +2965,7 @@ void Stg_child_actor_init(StgRec *rec) {
     rec->fC0 = 0;
     rec->fC4 = 0;
     rec->fD0 = 0;
-    func_80036470((u8 *)rec + 0xE0); /* PS1-layout */
+    Chase_reset((u8 *)rec + 0xE0); /* PS1-layout */
     rec->fF4 = 0x1000;
     rec->fF8 = 0x1000;
     *(s32 *)((u8 *)rec + 0xFC) = 0x1000; /* PS1-layout */

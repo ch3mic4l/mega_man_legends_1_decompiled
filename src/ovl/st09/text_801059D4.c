@@ -59,7 +59,7 @@ s32 Stg_turn_pick_weighted(StgRec *arg0);
 extern u32 D_8011DEBC[];
 extern u8 D_8011E948[];
 extern u8 D_8011E949[];
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_80047148(void *, void *);
 s32 func_80106C44(StgRec *arg0);
 s32 func_80106D1C(StgRec *arg0);
@@ -91,14 +91,14 @@ typedef struct {
 } Stg09Tail;
 PS1_LAYOUT(Stg09Tail, 0x48); /* 0x46 bytes seen, padded to the word */
 
-/* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with func_8003648C (+0x36C, rec) != 0 sets
+/* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with Chase_step_toward_player (+0x36C, rec) != 0 sets
  * mask 0x10, else it is cleared. Mask 0x02 calls func_80106D1C; masks 0x40 and 0x80 move f09 to 5 or 7. Then the
  * handler D_8011DEBC[f09] runs; mask 0x01 picks the next f09. fA and the D_8011E949 entry count down; with mask 0x200,
  * f108 alternates 5 (with f15E = 0x1F) and 6. */
 void func_801059D4(StgRec *r) {
     Stg09Tail *s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
 
-    if ((s->flags & 0x100) && func_8003648C((u8 *)r + 0x36C /* PS1-layout */, (u8 *)r) != 0) {
+    if ((s->flags & 0x100) && Chase_step_toward_player((u8 *)r + 0x36C /* PS1-layout */, (u8 *)r) != 0) {
         s->flags |= 0x10;
     } else {
         s->flags &= 0xFFEF;
@@ -246,7 +246,7 @@ void func_80105D40(StgRec *r) {
 extern s16 D_8011DEFC[];
 extern s8 D_8011DF04[];
 
-/* State machine on the sub-record at +0x348. State 0: the sub flags = (flags & 0xFFF7) | 0x400; waits while D_8011E949[f0D * 2] is 0 and f80 > 0x20000; then state 1, f108 = 5, countdown 3, flags |= 0x100, func_80036470 on the area at sub +0x24, sound 0xBB. State 1: pos.y -= 0x11 per frame, the sub word +0x38 += 0x555; then state 2, f108 = 6, countdown 4, the word +0x38 = 0x1000. State 2: pos.y += D_8011DF04[count], the word +0x38 = D_8011DEFC[count]; then state 3 (countdown 5, waits). State 3 ends in state 4: countdown 0xB, fAC = 0, sound 0xBC, flags = (flags | 8) & 0xFBDF. State 4: f56 turned toward the player with func_80031BEC (step 0x80); then state 5, pos.y = func_80048E6C, countdown 0x3C. State 5: when the countdown is negative or flags mask 0x10 is set, flags = (flags | 1) & 0xFEFF. */
+/* State machine on the sub-record at +0x348. State 0: the sub flags = (flags & 0xFFF7) | 0x400; waits while D_8011E949[f0D * 2] is 0 and f80 > 0x20000; then state 1, f108 = 5, countdown 3, flags |= 0x100, Chase_reset on the area at sub +0x24, sound 0xBB. State 1: pos.y -= 0x11 per frame, the sub word +0x38 += 0x555; then state 2, f108 = 6, countdown 4, the word +0x38 = 0x1000. State 2: pos.y += D_8011DF04[count], the word +0x38 = D_8011DEFC[count]; then state 3 (countdown 5, waits). State 3 ends in state 4: countdown 0xB, fAC = 0, sound 0xBC, flags = (flags | 8) & 0xFBDF. State 4: f56 turned toward the player with func_80031BEC (step 0x80); then state 5, pos.y = func_80048E6C, countdown 0x3C. State 5: when the countdown is negative or flags mask 0x10 is set, flags = (flags | 1) & 0xFEFF. */
 void func_80105F58(StgRec *r) {
     Stg09Tail *s0;
 
@@ -262,7 +262,7 @@ void func_80105F58(StgRec *r) {
         r->f108 = 5;
         s0->f4 = 3;
         s0->flags |= 0x100;
-        func_80036470((u8 *)s0 + 0x24); /* PS1-layout */
+        Chase_reset((u8 *)s0 + 0x24); /* PS1-layout */
         func_8001A050(0xBB, &r->pos);
     case 1:
         s0->f4--;
@@ -1433,14 +1433,14 @@ void func_8010870C(ObjHdr *h) {
     s->f14.w0 = 0;
 }
 
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
 
 /* Init state of a stage actor, run from the state table D_8011DF88. Reads its kind descriptor
  * (D_80098844[f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
  * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls func_8002F9C4,
- * func_80036478, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
+ * Chase_init, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
 void Stg_kind_actor_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */
     s32 hit_points;
@@ -1459,7 +1459,7 @@ void Stg_kind_actor_init(u8 *obj) {
     effect = (Stg09Obj *)((u8 *)actor + 0x35C); /* PS1-layout: the effect object at +0x35C (both words cleared), handed to func_800341BC elsewhere */
     effect->w0 = 0;
     effect->w4 = 0;
-    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     actor->f37E = 4;
     actor->f37C = actor->pos.w;
     actor->pos.w = 0;
@@ -1509,7 +1509,7 @@ s32 Stg_slot_hit_reaction(StgRec *);
 s32 Stg_react_pick_weighted(StgRec *arg0);
 
 /* Mode slot 1 of the kind actor (st09 D_8011DF88; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
- * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
+ * flag 0x10 from Chase_step_toward_player on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011DF94[f09] runs; when it is done
  * (flag 1) states 4 and 5 go back to 3, state 3 goes to 2 with flag 0x10, and any other to Stg_react_pick_weighted. With flag 0x80 the
  * countdown at +0x37E ends it: an effect (kind 5), the record freed, sound 0xA1. */
 void Stg_kind_actor_update(u8 *hdr) {
@@ -1518,7 +1518,7 @@ void Stg_kind_actor_update(u8 *hdr) {
     StgFx *fx;
 
     if (tail->flags & 0x20) {
-        if (func_8003648C((u8 *)rec + 0x36C /* PS1-layout */, (u8 *)rec) != 0) {
+        if (Chase_step_toward_player((u8 *)rec + 0x36C /* PS1-layout */, (u8 *)rec) != 0) {
             tail->flags |= 0x10;
         } else {
             tail->flags &= 0xFFEF;
@@ -1734,7 +1734,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
 INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", D_8010014C);
 
 
-/* State 0: state 1, fAC = 7, sub f4 = 0xC, f8 = 0, func_80036470 on sub +0x24; falls through. State 1: sub f4 counts down; when negative: state 2, fAC = (halfword at sub +2 & 1) + 0xC, f4 = 6, sub flags |= 0x20 and falls through; otherwise, while f4 >= 3, func_8002FEA4 (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC += 2, f4 = (halfword at sub +2 & 7) + 8, f6 = (that & 3) + 1 when func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x800) is nonzero, else (that & 7) + 3. State 3: sub f4 counts down; when negative, f6 counts down; when that is negative too: state 4, fAC += 2, f4 = 0xD and falls through; otherwise fAC ^= 1, f4 = (halfword at sub +2 & 7) + 7, return. While f4 is not negative: f6 = 0 when sub flags mask 0x10 is set, then return. State 4: func_8002FEA4 (0x33, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when negative, sub flags |= 1. */
+/* State 0: state 1, fAC = 7, sub f4 = 0xC, f8 = 0, Chase_reset on sub +0x24; falls through. State 1: sub f4 counts down; when negative: state 2, fAC = (halfword at sub +2 & 1) + 0xC, f4 = 6, sub flags |= 0x20 and falls through; otherwise, while f4 >= 3, func_8002FEA4 (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC += 2, f4 = (halfword at sub +2 & 7) + 8, f6 = (that & 3) + 1 when func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x800) is nonzero, else (that & 7) + 3. State 3: sub f4 counts down; when negative, f6 counts down; when that is negative too: state 4, fAC += 2, f4 = 0xD and falls through; otherwise fAC ^= 1, f4 = (halfword at sub +2 & 7) + 7, return. While f4 is not negative: f6 = 0 when sub flags mask 0x10 is set, then return. State 4: func_8002FEA4 (0x33, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when negative, sub flags |= 1. */
 void func_80109260(StgRec *r) {
     Stg09Tail *sub;
     PL_WORK *pl;
@@ -1747,7 +1747,7 @@ void func_80109260(StgRec *r) {
         r->fAC = 7;
         sub->f4 = 0xC;
         sub->f8 = 0;
-        func_80036470((u8 *)sub + 0x24); /* PS1-layout */
+        Chase_reset((u8 *)sub + 0x24); /* PS1-layout */
     case 1:
         sub->f4--;
         if (sub->f4 < 0) {
@@ -2115,10 +2115,10 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 extern u8 D_8011DFE4[];
 extern u8 D_8011DFD8[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
- * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and func_80036478 on +0x328. The position copy at +0x310 is the box turned by the heading f56
+ * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
 void Stg_interactive_object_setup(StgRec *rec) {
@@ -2153,7 +2153,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
-    func_80036478((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
+    Chase_init((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
     Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;

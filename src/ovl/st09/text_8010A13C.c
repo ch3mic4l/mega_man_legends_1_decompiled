@@ -26,7 +26,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -220,12 +220,12 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_interactive_object_state);
 #endif
 
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 
 typedef void StgU8Fn(u8 *);
 
-/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
+/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, Chase_step_toward_player (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
  * Slot 1 of the interactive object's two-entry table D_8011DFBC (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *sub;
@@ -235,7 +235,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     sub = (u8 *)rec + 0x308; /* PS1-layout */
     rec->f15E = 0x4210;
     if (rec->f08 != 0) {
-        if (func_8003648C((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
+        if (Chase_step_toward_player((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
             /* f308 is read in each arm: cached in a local the function differs (23 differing lines, 280 -> 272 B) */
             flags = rec->f308 | 1;
         } else {
@@ -592,7 +592,7 @@ void Stg_actor_variant_init(u8 *obj) {
     ((u8 *)&actor->f66)[1] = 0; /* PS1-layout: the high byte of f66 (+0x67) */
     actor->fCA = 0;
     actor->fC8 = type_flags;
-    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     block = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->f6E = type_life;
@@ -645,7 +645,7 @@ void Stg_actor_variant_step(u8 *h) {
     u8 st; /* narrow: widening it to s32 or u32 changes 16 lines and shrinks the function from 2324 to 2316 bytes (formlint) */
 
     actor->fCA &= 0xF7;
-    if (func_8003648C((u8 *)actor + 0x368 /* PS1-layout */, (u8 *)actor) != 0) {
+    if (Chase_step_toward_player((u8 *)actor + 0x368 /* PS1-layout */, (u8 *)actor) != 0) {
         actor->fCA |= 8;
     }
     if (actor->f1DD != 0) {
@@ -1821,7 +1821,7 @@ extern u8 D_8011E0A8[];
  * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's Stg_actor_init and st1a's Stg_actor_init (they differ in the address stored at +0x78).
  *
  * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
- * func_8002F9C4, func_80036478 on the sub-block at +0x348 (4, -0x60), the table address D_8011E0A8 at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
+ * func_8002F9C4, Chase_init on the sub-block at +0x348 (4, -0x60), the table address D_8011E0A8 at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
  * through D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record |
  * 0x01000000 (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
 #ifdef NON_MATCHING
@@ -1841,7 +1841,7 @@ void Stg_actor_init(StgRec *actor) {
     actor->f4C = 0;
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
-    func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
+    Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(D_8011E0A8);
     actor->f74 = 0;
     actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
@@ -1871,7 +1871,7 @@ void Stg_ground_check_flags(StgRec *r);
 void func_8010DAFC(StgRec *r);
 
 /* Mode slot 1 of the actor (st09 D_8011E09C; slot 0 Stg_actor_init): the per-frame update. Saves pos/fix/rot to pos2/fix2/rot2, sets
- * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the func_8003648C chase result
+ * f15E to 0x4210 and keeps fAC and f74, runs Stg_take_hit_stun_threshold and, unless f08 is 2, stores the Chase_step_toward_player chase result
  * at +0x358 and runs the f09 state D_8011E0B4[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
  * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
 void Stg_actor_update(StgRec *obj) {
@@ -1886,7 +1886,7 @@ void Stg_actor_update(StgRec *obj) {
     *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
     Stg_take_hit_stun_threshold(obj);
     if (obj->f08 != 2) {
-        tail->hit = func_8003648C(tail->chase, (u8 *)obj);
+        tail->hit = Chase_step_toward_player(tail->chase, (u8 *)obj);
         PS1_FN(StgFn, D_8011E0B4[obj->f09])(obj);
         if ((u8)obj->fAC != obj->fAD) {
             func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
@@ -2409,7 +2409,7 @@ void Stg_ground_obj_run(ObjHdr *obj) {
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 16;
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 16;
-    if (func_8003648C((u8 *)rec + 0x388 /* PS1-layout */, (u8 *)rec) != 0) {
+    if (Chase_step_toward_player((u8 *)rec + 0x388 /* PS1-layout */, (u8 *)rec) != 0) {
         rec->sub.flags |= 0x20; /* one store per arm: the jump pass merges them, a shared temporary takes another register */
     } else {
         rec->sub.flags &= 0xFFDF;
@@ -2474,7 +2474,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     *(u16 *)&rec->f158 = 0x200;
     *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
     rec->f15C = 0x200;
-    func_80036478((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
+    Chase_init((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
     kind_rec = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02]);
     hit_points = kind_rec[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
     rec->f78 = (s32)PS1_A(D_8011E0E4);
@@ -3247,7 +3247,7 @@ typedef struct {
     s32 f14;        /* 0x14 */
     s32 f18;        /* 0x18 */
     u8 pad1C[0x8];
-    u8 f24[0x10];   /* 0x24, passed to func_80036478 */
+    u8 f24[0x10];   /* 0x24, passed to Chase_init */
     u32 link34;     /* 0x34, address of a child object (a StgRec) */
     u32 link38;     /* 0x38, address of a child object (a StgRec) */
 } Stg4E0Grp;
@@ -3310,7 +3310,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
-    func_80036478(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(D_8011E1A4);
     obj->f10 = 0;
@@ -3364,7 +3364,7 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
     StgFlagTab *flags_tab = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 flags;
 
-    if (func_8003648C((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
         flags_tab->f00 |= 0x20;
     } else {
         flags_tab->f00 &= 0xFFDF;
@@ -3415,13 +3415,13 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
     }
 }
 
-/* Mode 4 step of the two-child actor (no HUD row): contact flag (func_8003648C), Stg_take_hit_mark_children on group
+/* Mode 4 step of the two-child actor (no HUD row): contact flag (Chase_step_toward_player), Stg_take_hit_mark_children on group
  * flag 2, the f09 handler, then on the done flag the next f09 (f0D after 3 and 0xA, 5 when a hit-walk ends dead, else
  * 8); counts down its timers, pushes the player (func_8002C8CC) and registers its hit box (func_800341BC). Also in st00. */
 void Stg_two_child_actor_step(StgRec *r) {
     StgFlagTab *t = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
 
-    if (func_8003648C((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
         t->f00 |= 0x20;
     } else {
         t->f00 &= 0xFFDF;

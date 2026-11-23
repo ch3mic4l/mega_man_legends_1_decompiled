@@ -10094,3 +10094,23 @@ addresses claims those functions, not the whole file).
   its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-mainname14 r1
+
+Main naming pass under ruling 23 (user 2026-11-22: only a live claim of another lane blocks a rename), continuing m7-mainname13:
+the address-named MATCHING and FAKEMATCH functions of `src/main`, largest first. The FUNCTIONAL ones and the fnname6/7/9 rows
+are swfix's (m7-fnname10). Each name rests on the body, its callers and callees in the linked build at this pass's BASE.
+
+### `game_800358F0.c`: the chase record
+
+- `func_800364B0` -> `Chase_step_toward_player_yaw`. The body steps a 0x10-byte record (position +0, kind +6, state +7,
+  velocity +8, timer +0xE, height step +0xF) from the actor toward the player: state 0 starts it at the actor's position when
+  `func_80030628(actor, Player_work, ...)` clears mask 0x10; state 1 steers its velocity toward `D_800B51C4` (the player's
+  position in `Player_work`) through `Math_steer_direction`, clears it when `func_80049C54` reports a map hit or the timer ends,
+  and returns `Player_get_camouflage_timer() < 1` once it is within 0x64 of the player on all three axes; state 2 holds that
+  contact while the heading probe passes. Its twin `Chase_step_toward_object` (0x80036D40, m7-mainname1/3) runs the same steer
+  and half-step probe toward an object, hence the shared `Chase_` prefix.
+- `func_8003648C` -> `Chase_step_toward_player`: the same with the actor's yaw halfword +0x56 (the only difference).
+- `func_80036478` -> `Chase_init`: writes the kind (+6) and height offset >> 4 (+0xF) and clears the state (+7); the stage
+  actors' init routines call it (about 85 call sites in `src/ovl`) before their first step.
+- `func_80036470` -> `Chase_reset`: clears the state byte (+7) only; stage sub-states call it to restart the chase.

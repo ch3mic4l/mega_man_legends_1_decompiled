@@ -19,7 +19,7 @@
 #include "stgmove.h"
 #include "bearing.h"
 #include "stage_id.h"
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
@@ -380,7 +380,7 @@ void St14_step_forward_leap(StgRec *actor) {
     case 4:
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         if (actor->fA7 == -1) {
-            func_80036470((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
+            Chase_reset((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
             actor->fAC = 1;
             group->f4 = group->f4 | 1;
         }
@@ -2565,20 +2565,20 @@ void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns func_8003648C(record_bytes + 0xCC, record_bytes) != 0. */
+/* Returns Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0. */
 s32 func_801112E8(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
+    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns func_8003648C(record_bytes + 0xCC, record_bytes) == 0. */
+/* Returns Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0. */
 s32 func_8011130C(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
+    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0;
 }
 
 extern u8 D_80115E90[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08.
  * The same function as st03 func_80112348 (identical asm, F303). */
@@ -2596,7 +2596,7 @@ void func_80111330(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

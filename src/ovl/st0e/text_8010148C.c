@@ -173,7 +173,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
 
-/* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
+/* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by Chase_step_toward_player(rec + 0x328, rec).
  * Calls D_8011029C[f08](rec). Then when f08 is 0: func_80051B68(rec, 1, -1, 0x01000000); otherwise func_800341BC(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
  * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
  * Slot 1 of the interactive object's two-entry table D_80110294 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
@@ -185,7 +185,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     blk = (u8 *)rec + 0x308; /* PS1-layout */
     rec->f15E = 0x4210;
     if (rec->f08 != 0) {
-        if (func_8003648C((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
+        if (Chase_step_toward_player((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
             /* matching form: `rec->f308` read twice (cached in a local: 23 differing lines, 280 -> 272 B) */
             bits = rec->f308 | 1;
         } else {
@@ -700,7 +700,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     ((u8 *)&actor->f66)[1] = 0; /* PS1-layout: the high byte of f66 (+0x67) */
     actor->fCA = 0;
     actor->fC8 = type_flags;
-    func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
+    Chase_init((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     block = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->f6E = type_life;
@@ -752,7 +752,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     u8 st; /* narrow: widening it to s32 or u32 changes 16 lines and shrinks the function from 2324 to 2316 bytes (formlint) */
 
     rec->fCA &= 0xF7;
-    if (func_8003648C((u8 *)rec + 0x368, (u8 *)rec) != 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)rec + 0x368, (u8 *)rec) != 0) { /* PS1-layout */
         rec->fCA |= 8;
     }
     if (rec->f1DD != 0) {
@@ -1905,7 +1905,7 @@ void func_80104DBC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80110398[obj->f08])(obj);
 }
 
-/* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); func_80036478(the block at 0x348, 9, -0x60);
+/* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); Chase_init(the block at 0x348, 9, -0x60);
  * f78 = the address of D_801103A4; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
  * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; func_801056B8(rec). */
 void St0e_init_spawned_child_actor(StgRec *rec) {
@@ -1926,7 +1926,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     rec->f4E = 0;
     rec->f4C = 0;
     func_8002F9C4((u8 *)rec, 0);
-    func_80036478((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
+    Chase_init((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
     rec->f78 = PS1_A(D_801103A4);
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: model record byte */
     *(s16 *)((u8 *)rec + 0x16) = -0x200; /* PS1-layout */
@@ -1946,7 +1946,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
 
 /* The per-frame step of a stage 0e object (the twin of st05 func_8010C37C): saves the motion block,
  * ends the object (state 2) when its word f80 passes 0x5F5E0F (6,249,999) unless flag 0x80 holds, else runs the
- * chase step func_8003648C on the record at +0x348 into the word +0x358 after it, the handler D_801103B0[f09], the animation step
+ * chase step Chase_step_toward_player on the record at +0x348 into the word +0x358 after it, the handler D_801103B0[f09], the animation step
  * and the effect calls. Which object it is is not known. */
 void func_80104F10(StgRec *obj) {
     u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
@@ -1964,7 +1964,7 @@ void func_80104F10(StgRec *obj) {
         return;
     }
     func_801050A0(obj);
-    chase->hit = func_8003648C(chase->chase, (u8 *)obj);
+    chase->hit = Chase_step_toward_player(chase->chase, (u8 *)obj);
     PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
     if (obj->f08 != 2) {
         anim = obj->fAC;
@@ -2508,7 +2508,7 @@ void func_80105FF4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801103FC[obj->f08])(obj);
 }
 
-/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); func_80036478(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
+/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); Chase_init(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
  * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then func_80106288(rec). */
 void func_80106030(StgRec *rec) {
     rec->f54 = 0;
@@ -2521,7 +2521,7 @@ void func_80106030(StgRec *rec) {
     rec->f4C = 0;
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    func_80036478((u8 *)rec + 0xD8, 9, -0x60); /* PS1-layout: the address of the bytes at +0xD8 passed to func_80036478 as a byte pointer */
+    Chase_init((u8 *)rec + 0xD8, 9, -0x60); /* PS1-layout: the address of the bytes at +0xD8 passed to Chase_init as a byte pointer */
     rec->f78 = (s32)PS1_A(&D_80110408);
     rec->f74 = 0;
     *(u8 *)((u8 *)rec + 0xCC) = 0; /* PS1-layout */
@@ -2539,7 +2539,7 @@ void func_80106030(StgRec *rec) {
 
 void func_801060DC(StgRec *arg0);
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
- * to 0x808080, copies f74 to the byte after it, runs func_80106380 and stores func_8003648C's result at fE8, runs the state
+ * to 0x808080, copies f74 to the byte after it, runs func_80106380 and stores Chase_step_toward_player's result at fE8, runs the state
  * handler D_80110414[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
  * D_80110430 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls func_8010645C,
  * func_80106568 (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set.
@@ -2556,7 +2556,7 @@ void func_801060DC(StgRec *obj) {
     ((StgRec *)obj)->fB4 = 0x808080;
     *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
     func_80106380((StgRec *)obj);
-    ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
+    ((StgRec *)obj)->fE8 = Chase_step_toward_player((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
     PS1_FN(StgFn, D_80110414[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
@@ -2985,20 +2985,20 @@ void func_80106E34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns whether func_8003648C(record_bytes + 0xCC, record_bytes) is non-zero. */
+/* Returns whether Chase_step_toward_player(record_bytes + 0xCC, record_bytes) is non-zero. */
 s32 func_80106E54(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
+    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns whether func_8003648C(record_bytes + 0xCC, record_bytes) is zero. */
+/* Returns whether Chase_step_toward_player(record_bytes + 0xCC, record_bytes) is zero. */
 s32 func_80106E78(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
+    return Chase_step_toward_player(record_bytes + 0xCC, record_bytes) == 0;
 }
 
 /* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
- * func_80036478 on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
+ * Chase_init on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
  * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 func_80112348,
  * st05 func_801244DC, st0e func_80106E9C, st14 func_80111330, st1a func_801206A0. */
 void func_80106E9C(StgRec *r, s32 unused) {
@@ -3013,10 +3013,10 @@ void func_80106E9C(StgRec *r, s32 unused) {
     r->f44 = 0;
     r->f56 = rand() & 0xFFF;
     sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; small Q5 (user 2026-11-11): one pass plus the f16 store, held in s1 across func_80048E6C as
-                                         * in the asm. func_80036478 takes u8 * for every record offset its callers pass, hence the cast at the pass */
+                                         * in the asm. Chase_init takes u8 * for every record offset its callers pass, hence the cast at the pass */
     r->fB4 = 0x808080;
     r->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     r->fEC = 0;
     r->fE8 = 0;
     r->fDC = rand() & 0xFFF;

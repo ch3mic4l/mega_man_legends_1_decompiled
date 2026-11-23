@@ -682,7 +682,7 @@ typedef struct {
 } StgTalkSub;
 PS1_LAYOUT(StgTalkSub, 0x58);
 extern s8 Game_stage[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 D_80116188[];
 void func_80032304(u8 *, s32, s32);
@@ -726,7 +726,7 @@ void func_801094F8(u8 *h) {
         }
     }
     sub->f42 = 0;
-    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8]; /* PS1-layout */
     rec->fAC = 0;
     rec->f08 = 1;
@@ -743,7 +743,7 @@ void func_801094F8(u8 *h) {
     func_8003346C((u8 *)rec);
 }
 
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -789,7 +789,7 @@ void func_80109664(u8 *h) { /* the type D_80116194 is called as */
     s32 id;
     u32 r;
 
-    if (func_8003648C((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)rec + 0x300, (u8 *)rec) == 0) { /* PS1-layout */
         b = *(u8 *)&rec->f332 & 0xEF; /* NEEDED: f332 read in each arm (one read before the branch: 29 differing lines) */
     } else {
         b = *(u8 *)&rec->f332 | 0x10;
@@ -1463,7 +1463,7 @@ void func_8010AC9C(StgRec *r) {
     r->f368 = r->f328;
     STG_SET_HALF_BYTE_BYTE_WORD(r->sub.flags, r->sub.f2, r->sub.cnt, r->f80);
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
-    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    Chase_init((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
     r->f09 = 0;
@@ -1477,13 +1477,13 @@ void func_8010AC9C(StgRec *r) {
 
 extern u32 D_801161C8[];
 
-/* Hit check of a record: func_800364B0 on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
+/* Hit check of a record: Chase_step_toward_player_yaw on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
  * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
 void func_8010ADD8(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u32 dmg;
 
-    if (func_800364B0((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
+    if (Chase_step_toward_player_yaw((u8 *)r + 0x338, (u8 *)r, r->f56 + r->f320.vy) == 0) { /* PS1-layout */
         r->f36A = r->f36A & 0xEF;
     } else {
         r->f36A = (r->f36A | 0x10) & 0xFB;
@@ -2078,7 +2078,7 @@ void St0a_woods_boss_init(StgRec *rec) {
         *(u32 *)(slot + 0x90) = 0; /* PS1-layout */
         *(u32 *)(slot + 0x94) = 0; /* PS1-layout */
     }
-    func_80036478(blk + 0x24, 0, -0x320); /* PS1-layout */
+    Chase_init(blk + 0x24, 0, -0x320); /* PS1-layout */
     *(u16 *)(blk + 0x42) = 0xC00; /* PS1-layout */
     *(u16 *)(blk + 0x44) = (rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
     /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 12 differing lines, 468 -> 452 B) */

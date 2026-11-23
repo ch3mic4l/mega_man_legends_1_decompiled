@@ -20,7 +20,7 @@
 #include "gamehelpers.h"
 #include "stage_id.h"
 void func_80103AB0(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010FA58(StgRec *);
@@ -767,20 +767,20 @@ void St03_post_player_request_when_bound(StgRec *obj) {
     }
 }
 
-/* Returns whether func_8003648C(rec + 0xCC, rec) is non-zero. */
+/* Returns whether Chase_step_toward_player(rec + 0xCC, rec) is non-zero. */
 s32 func_80112300(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(rec + 0xCC, rec) != 0;
+    return Chase_step_toward_player(rec + 0xCC, rec) != 0;
 }
 
-/* Returns whether func_8003648C(rec + 0xCC, rec) is zero. */
+/* Returns whether Chase_step_toward_player(rec + 0xCC, rec) is zero. */
 s32 func_80112324(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(rec + 0xCC, rec) == 0;
+    return Chase_step_toward_player(rec + 0xCC, rec) == 0;
 }
 
 extern u8 D_8011743C[];
-void func_80036478(u8 *, u8, u32);
+void Chase_init(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08. */
 void func_80112348(StgRec *rec) {
@@ -797,7 +797,7 @@ void func_80112348(StgRec *rec) {
     sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout; small Q5 (2026-11-11): one pass plus the f16 store. */
     rec->fB4 = 0x808080;
     rec->fE4 = 0x02000000;
-    func_80036478((u8 *)sub, 1, -0x60);
+    Chase_init((u8 *)sub, 1, -0x60);
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;

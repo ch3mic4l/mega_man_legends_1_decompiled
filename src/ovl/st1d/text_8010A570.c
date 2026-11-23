@@ -650,7 +650,7 @@ PS1_LAYOUT(StgTmr, 8);
  * +0xF). The byte +0x3B4 gets 0x28 when the high nibble of byte +3 is clear, else 8; the group at +0x348 gets its halfword +0x66 cleared, the word +0x60
  * the ground result of func_8004B414 and the halfword +0x64 the actor's heading (+0x56) turned by half a circle (+0x800, 12 bits). Byte +0x73 comes from byte +0xA of the
  * per-kind record D_80098844[byte +2], the hit points +0x6E / +0xB0 / +0xB2 from its byte +8 shifted left 5; the animation number +0xAC and the state bytes
- * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; func_80036478 sets up the group's
+ * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; Chase_init sets up the group's
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
 #ifdef NON_MATCHING
@@ -678,7 +678,7 @@ void Stg_init_actor_record(StgRec *actor) {
     *(s16 *)(group + 0x66) = 0; /* PS1-layout */
     tmr->f0 = 0;
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    func_80036478(group + 0x18, 7, -0x60); /* PS1-layout */
+    Chase_init(group + 0x18, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
     actor->fAC = 0;
     actor->f08 = 1;
@@ -716,7 +716,7 @@ void Stg_gunner_update(StgRec *rec) {
 
     s = (StgActTail *)((u8 *)rec + 0x348); /* PS1-layout */
     e = (u8 *)rec + 0x1D8; /* PS1-layout; set before the call: the original keeps this address in s2 from the start */
-    if (func_8003648C((u8 *)rec + 0x360 /* PS1-layout */, (u8 *)rec) == 0) {
+    if (Chase_step_toward_player((u8 *)rec + 0x360 /* PS1-layout */, (u8 *)rec) == 0) {
         s->f6C &= 0xEF;
     } else {
         s->f6C |= 0x10;
@@ -1490,7 +1490,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     rec->f1DD = 0x1E;
     *((u8 *)rec + 0x67) = 0; /* PS1-layout */
     rec->fCA = 0;
-    func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
+    Chase_init((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
     type_life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
     tail = (u8 *)rec + 0x348; /* PS1-layout */
     rec->f6E = type_life;
@@ -1527,7 +1527,7 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];
 void func_8010F890(StgRec *arg0);
 
-/* Per frame, driven by f09. Sets mask 0x08 of fCA from func_8003648C(+0x368), counts down f1DD and
+/* Per frame, driven by f09. Sets mask 0x08 of fCA from Chase_step_toward_player(+0x368), counts down f1DD and
  * f1D8, and handles a damage word (the word at +0x350 & 0x00FFFFFF). With damage, f6E -= it; f6E
  * <= 0 sets f09 = 7, otherwise f15E = 0x7FFF with sound 0xA2 and f09 = 6 (when f09 != 5; f1D8
  * reaches byte [9] of the D_80098844 record with mask 0x10 of fCA clear, or mask 0x20000000 of the
@@ -1550,7 +1550,7 @@ void func_8010D424(u8 *h) {
     u8 a6; /* matching form: an unsigned byte copy of the signed fA6 (lbu, not lb); a word local changes one instruction byte */
 
     rec->fCA &= 0xF7;
-    if (func_8003648C((u8 *)rec + 0x368, (u8 *)rec) != 0) { /* PS1-layout */
+    if (Chase_step_toward_player((u8 *)rec + 0x368, (u8 *)rec) != 0) { /* PS1-layout */
         rec->fCA |= 8;
     }
     if (rec->f1DD != 0) {

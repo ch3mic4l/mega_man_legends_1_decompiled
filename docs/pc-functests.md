@@ -327,7 +327,7 @@ one did not build. `func_80031518` (main, FUNCTIONAL, the allocator of the 32 re
 of C against 128 of asm): complete literal images, the collateral-store control, a model in the asm's order, flawed-model controls, a seeded sweep with path
 counters; 7,011 checks, 13 of 13 mutants rejected. `func_801062EC`, `func_8010648C`, `func_80104864` matched (no test). Both paths now stop at
 `st00:func_80104A08` (476 bytes of asm, four lines from a match: `docs/hard-ptrorder.md`).
-m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`func_8002F9C4`, `func_80036478`,
+m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`func_8002F9C4`, `Chase_init`,
 `func_80048E6C`, `func_800322A8`, `Sce_flag_test`) run for real on a synthetic record, descriptor, animation and frame chain with a sine table; 16 literal rows with
 the complete image of every window the fixture writes plus every other byte of `ps1ram` (2 MiB) and the scratchpad compared with the starting state (15
 outside-window stray-store controls, the restoration checked), the twelve translation bytes +0x174..+0x17F masked (the caller leaves the matrix translation
@@ -406,8 +406,8 @@ m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`fun
 `st00:func_80102600` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
 and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
 
-m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `func_8003648C` and `func_80030628`
-matched, `func_800364B0` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `func_80030628`, `Math_steer_direction` and `func_80049C54` by recording
+m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `Chase_step_toward_player` and `func_80030628`
+matched, `Chase_step_toward_player_yaw` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `func_80030628`, `Math_steer_direction` and `func_80049C54` by recording
 doubles through linker `--wrap` hooks (`src/pc/functest/wraps.{h,c}`; the hooks forward to the real function when unset; `Chase_step_toward_object`'s test uses them
 too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `Debug_text_format_number` does). The doubles record both vectors
 of the probe and whether it is called with one object twice, and the memory the record shows at entry (the flag byte `func_8005D4C0` stores before

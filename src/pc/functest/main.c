@@ -709,7 +709,7 @@ static const struct {
     {"st05_St05_step_tossed_bounce", functest_st05_St05_step_tossed_bounce},
     {"st08_Stg_walker_slide_on_player_heading", functest_st08_Stg_walker_slide_on_player_heading},
     {"st08_Stg_step_trial_thrown_object", functest_st08_Stg_step_trial_thrown_object},
-    {"func_800364B0", functest_func_800364B0},
+    {"Chase_step_toward_player_yaw", functest_Chase_step_toward_player_yaw},
     {"Math_steer_direction", functest_Math_steer_direction},
     {"Game_over_state", functest_Game_over_state},
     {"Player_resume_sounds", functest_Player_resume_sounds},

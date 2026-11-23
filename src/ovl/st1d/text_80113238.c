@@ -161,7 +161,7 @@ void Stg_interactive_object_run(StgRec *h) {
     subrecord_bytes = record_bytes + 0x308; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */
     ((StgRec *)record_bytes)->f15E = 0x4210;
     if (((StgRec *)record_bytes)->f08 != 0) {
-        if (func_8003648C(&record_bytes[0x328], record_bytes) != 0) { /* PS1-layout: the address of f328 passed to func_8003648C as a byte pointer */
+        if (Chase_step_toward_player(&record_bytes[0x328], record_bytes) != 0) { /* PS1-layout: the address of f328 passed to Chase_step_toward_player as a byte pointer */
             ((StgRec *)record_bytes)->f308 = ((StgRec *)record_bytes)->f308 | 1;
         } else {
             ((StgRec *)record_bytes)->f308 = ((StgRec *)record_bytes)->f308 & 0xFFFE;
