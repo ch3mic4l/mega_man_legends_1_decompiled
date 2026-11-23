@@ -1907,6 +1907,7 @@ void Math_aim_at_target_with_lead(u8 *obj, PL_WORK *tgt, s32 speed, s32 cap, s32
 /* Aims the record `obj` at the record `tgt` (the player's PL_WORK or a stage record; its halfword position copy at +0xC4): Math_aim_at_target_with_lead with the lead 0x100.
  * speed and cap are narrowed to halfwords here (the callers pass full words: the narrowing sits in the original's prologue). */
 void Math_aim_at_target(u8 *obj, u8 *tgt, s32 speed_, s32 cap_) {
+    /* Keep both halfword copies: widening speed or cap alone changes 4 linked lines and 52 B to 44 B each. */
     s16 speed = speed_;
     s16 cap = cap_;
     Math_aim_at_target_with_lead(obj, (PL_WORK *)tgt, speed, cap, 0x100);
