@@ -522,7 +522,7 @@ void func_80044BA0(u8 *rec) {
 extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
- * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
+ * the states in order: 0 StgFx_init_sprite (set-up), 1 StgFx_step_sprite_phase_1, 2 StgFx_step_sprite_phase_2, 3 StgFx_step_sprite_phase_3 (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
 void StgFx_dispatch_sprite(ObjHdr *slot) {
     StgFx *effect = (StgFx *)slot;
@@ -584,7 +584,7 @@ extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
  * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
  * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
  * The billboard renderer `Model_draw_billboard` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
-void func_80044D5C(StgFx *fx) {
+void StgFx_step_sprite_phase_1(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E--;
@@ -615,7 +615,7 @@ extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
  * according to the variant. Variant 2 now shrinks as its Y coordinate falls.
  * At timeout, load the next hold from column 2 of the four-byte timing row,
  * select texture u = 0x60 and advance to state 3. */
-void func_80044E50(StgFx *fx) {
+void StgFx_step_sprite_phase_2(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E--;
@@ -646,7 +646,7 @@ extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
  * Decrease variant 0's Y coordinate by two each frame.
  * At timeout, select texture u = 0x80 and load column 3 of the timing row.
  * The next state holds that frame until StgFx_countdown_free releases it. */
-void func_80044F44(StgFx *fx) {
+void StgFx_step_sprite_phase_3(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E -= 2;

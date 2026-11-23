@@ -1120,3 +1120,6 @@ Start_weapon_charge_draw = 0x80062118; // type:func
 Camera_aim_at_target = 0x80038370; // type:func
 Camera_build_eye_matrix = 0x800384F0; // type:func
 Math_test_horizontal_view = 0x8003081C; // type:func
+StgFx_step_sprite_phase_1 = 0x80044D5C; // type:func
+StgFx_step_sprite_phase_2 = 0x80044E50; // type:func
+StgFx_step_sprite_phase_3 = 0x80044F44; // type:func

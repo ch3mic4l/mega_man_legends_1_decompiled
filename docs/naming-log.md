@@ -10191,3 +10191,12 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   `tmp-probe`, a probe commit made before its make check; make check was green on the next commit and every later one).
   The two exposed findings were then resolved without a codegen change: the window shifts are written on u32 and cast back
   (extentlint), and the three reads of the rotated depth `o.vz` go through a new s32 local `depth` (formlint plain match).
+
+### `game_80043F34.c`: the three phases of the kind-0x83 sprite effect
+
+- `func_80044D5C`, `func_80044E50`, `func_80044F44` -> `StgFx_step_sprite_phase_1`, `_2`, `_3`: words 1..3 of
+  `StgFx_sprite_handlers`, between `StgFx_init_sprite` (word 0) and `StgFx_countdown_free` (word 4), as the dispatcher's
+  comment lists them. m7-mainname2 r1 proposed these names and held them because each reload read a one-byte linked symbol
+  at `[4 * f3]`; the bytes are now unsized row declarations (`D_80097DE5[]`..`D_80097DE7[]`, "a byte every 4") inside the
+  12-byte timing block that `StgFx_init_sprite` reads as `D_80097DE4[4]`/`E8[4]`/`EC[4]`, and extentlint and devicelint
+  report nothing for the three bodies.
