@@ -17,7 +17,7 @@ int ft_game_frame_call(unsigned number);
 void __real_Stack_switch_scratchpad(void);
 void __real_Title_step_scene_objects(u8 *arg);
 void __real_Actor_step_pool_20(void);
-void __real_func_80038370(s32 *eye, s32 *target);
+void __real_Camera_aim_at_target(s32 *eye, s32 *target);
 void __real_Stack_restore_scratchpad(void);
 void __real_Model_draw_jointed_pools(void);
 
@@ -62,8 +62,8 @@ void Actor_step_pool_20(void) {
     if (!active) { __real_Actor_step_pool_20(); return; }
     call(2);
 }
-void __wrap_func_80038370(s32 *eye, s32 *target) {
-    if (!active) { __real_func_80038370(eye, target); return; }
+void __wrap_Camera_aim_at_target(s32 *eye, s32 *target) {
+    if (!active) { __real_Camera_aim_at_target(eye, target); return; }
     FT_CHECK(PS1_A(eye) == (PS1_KSEG0_BASE | 0x0979DCu));
     FT_CHECK(PS1_A(target) == (PS1_KSEG0_BASE | 0x0979ECu)); call(3);
 }

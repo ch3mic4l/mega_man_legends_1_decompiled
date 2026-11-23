@@ -20,7 +20,7 @@ extern u32 StgFx_effect_handlers[]; /* kind 0x80 effect state handlers */
 
 /* Dispatches the kind 0x80 effect using its state byte at +8. The three handlers initialize, step and release the record.
  * The stage object loop reaches this function through D_80089858[0x80]. */
-void func_80043F34(u8 *rec) {
+void StgFx_dispatch_effect(u8 *rec) {
     PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
@@ -60,7 +60,7 @@ extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed b
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
-/* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher func_80043F34: kind 0xFE becomes 0xC2 (f0C 0,
+/* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher StgFx_dispatch_effect: kind 0xFE becomes 0xC2 (f0C 0,
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
  * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
@@ -489,7 +489,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
 
 /* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
  * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
-void func_80044BA0(u8 *rec) {
+void StgFx_step_animated_sprite(u8 *rec) {
     u32 frame_index;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
@@ -522,7 +522,7 @@ void func_80044BA0(u8 *rec) {
 extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
- * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
+ * the states in order: 0 StgFx_init_sprite (set-up), 1 StgFx_step_sprite_phase_1, 2 StgFx_step_sprite_phase_2, 3 StgFx_step_sprite_phase_3 (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
 void StgFx_dispatch_sprite(ObjHdr *slot) {
     StgFx *effect = (StgFx *)slot;
@@ -584,7 +584,7 @@ extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
  * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
  * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
  * The billboard renderer `Model_draw_billboard` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
-void func_80044D5C(StgFx *fx) {
+void StgFx_step_sprite_phase_1(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E--;
@@ -615,7 +615,7 @@ extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
  * according to the variant. Variant 2 now shrinks as its Y coordinate falls.
  * At timeout, load the next hold from column 2 of the four-byte timing row,
  * select texture u = 0x60 and advance to state 3. */
-void func_80044E50(StgFx *fx) {
+void StgFx_step_sprite_phase_2(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E--;
@@ -646,7 +646,7 @@ extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
  * Decrease variant 0's Y coordinate by two each frame.
  * At timeout, select texture u = 0x80 and load column 3 of the timing row.
  * The next state holds that frame until StgFx_countdown_free releases it. */
-void func_80044F44(StgFx *fx) {
+void StgFx_step_sprite_phase_3(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         fx->f1E -= 2;
@@ -714,7 +714,7 @@ void StgFx_init_scaled_sprite(StgFx *fx) {
 /* Age the scaled sprite and count down the current texture frame's hold.
  * On expiry, advance the frame and reload its texture coordinates and hold.
  * Scale the radius by the age table and free the record after frame 5. */
-void func_80045170(StgFx *fx) {
+void StgFx_step_scaled_sprite(StgFx *fx) {
     u32 step;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */
@@ -1248,7 +1248,7 @@ extern u8 Stage_pickup_sprite_radii[]; /* per pickup type: radius consumed by th
 void StgFx_refill_spray_entries(void);
 u32 *func_8002D464(void);
 
-/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
+/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at StgFx_dispatch_effect): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {

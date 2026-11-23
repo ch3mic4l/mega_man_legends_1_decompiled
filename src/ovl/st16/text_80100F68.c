@@ -142,10 +142,10 @@ void func_80033A28(u8 *arg0);
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80033A28(rec) and
  * func_8003346C(rec). */
-void func_801011B4(StgRec *r) {
+void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
     }
     func_80033A28((u8 *)r);
     func_8003346C((u8 *)r);
@@ -979,7 +979,7 @@ void StgFx_step_attached_sprite(StgRec *r) {
 void StgFx_init_attached_sprite(StgFx *arg0);
 void StgFx_step_attached_sprite(StgRec *);
 /* Only when f0D == 0: StgFx_init_attached_sprite(rec) if f08 == 0, then StgFx_step_attached_sprite(rec). */
-void func_801028C8(StgRec *r) {
+void Stg_fx_parent_sprite_update(StgRec *r) {
     if (r->f0D == 0) {
         if (r->f08 == 0) {
             StgFx_init_attached_sprite((StgFx *)r);
@@ -1129,7 +1129,7 @@ extern u32 D_80103CB0[];
 
 /* When f08 == 2: func_80031988(rec) and return. Otherwise calls the function at D_80103CB0[f03]
  * with rec. */
-void func_80102C98(ObjHdr *h) {
+void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)h);
         return;

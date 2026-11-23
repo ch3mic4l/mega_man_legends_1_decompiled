@@ -459,7 +459,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
 
 /* fAC = 0. While f330 is non-zero: decrements it, f44 = 0 and f56 (+0x56) += the signed byte at +0x365 * 0x10 (mask 0xFFF),
  * then returns; once it is zero ORs 0x41 into f32C. */
-void func_8010FCB4(StgRec *r) {
+void St06_step_timed_turn(StgRec *r) {
 
     r->fAC = 0;
     if (r->f330 != 0) {

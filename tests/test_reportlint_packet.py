@@ -57,7 +57,7 @@ def test_review_packet_pins_lint_to_the_ancestor(tree, packet):
     ("m7-sw29int1", "# Report m7-sw29int1 (r1): sw29 integrated with master as branch sw29int (~/MML1-sw29int)"),
     ("m7-ftcov1a", "# m7-ftcov1a r2: st17 FUNCTIONAL fixture batch"),
     ("m7-libspu1", "# mml-m7-libspu1-r1 report (D9 S8: libspu drives the software SPU)"),
-    ("m7-cut80062CF0", "# m7-cut80062CF0-r1: -G0 cut of func_80062CF0 (measure first)"),
+    ("m7-cut80062CF0", "# m7-cut80062CF0-r1: -G0 cut of Dbg_menu_step_special_weapon (measure first)"),
 ])
 def test_review_packet_accepts_real_heading_forms(packet, name, heading):
     brief, report, rev = packet

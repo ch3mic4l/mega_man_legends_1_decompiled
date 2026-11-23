@@ -50,14 +50,14 @@ s32 Stg_flag_1FF_set(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
-void func_80101174(StgRec *);
+void Stg_actor_idle_until_hit(StgRec *);
 void func_801011FC(StgRec *);
 void func_80101134(StgRec *arg0);
-void func_8010127C(StgRec *);
+void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 void func_8010123C(StgRec *arg0);
 void func_8010160C(StgRec *);
-void func_8010185C(StgRec *);
+void Stg_actor_charge_until_anim_end(StgRec *);
 void func_801018E4(StgRec *);
 void func_8010181C(StgRec *arg0);
 extern u32 D_80117534[];
@@ -209,8 +209,8 @@ void func_8010E048(StgRec *arg0);
 void func_8010E12C(StgRec *arg0);
 void func_8010E148(StgRec *arg0);
 void func_8010E170(StgRec *arg0);
-void func_8010E6E8(StgRec *arg0);
-void func_8010ED4C(StgRec *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
@@ -342,7 +342,7 @@ void Stg_walker_step(StgRec *obj) {
 /* Stores d = func_80030254(Player_work, record) in the word at +0x350. With f09 0: when d < 0x12C,
  * func_800322A8(record, 4, 0), f0B = 0, f09 += 1. With f09 1: when (s8)fA7 < 0,
  * func_800322A8(record, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_80110D6C(StgRec *rec) {
+void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 v;
 

@@ -35,7 +35,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_801099CC(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -76,7 +76,7 @@ extern u8 D_80117198[];
 void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
-extern u8 D_801171C0;
+extern u8 D_801171C0[];
 void func_80100CD0(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
@@ -170,7 +170,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
-void func_801044B4(u8 *arg0);
+void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
     s16 f16;
@@ -184,7 +184,7 @@ typedef struct {
     u8 f34F;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
-void func_8010464C(St19Rec344 *arg0);
+void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void func_80104E94(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
@@ -196,22 +196,22 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(u8 *);
-void func_801052E8(StgRec *arg0);
+void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
-void func_801066C0(StgRec *arg0);
+void St19_walk_and_snap_to_waypoint(StgRec *arg0);
 void func_80032304(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
-void func_801070FC(StgRec *arg0);
-void func_8010714C(StgRec *arg0);
+void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
+void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void func_8005D6E8(u8 *);
-void func_80107178(StgRec *arg0);
+void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
 void func_801073CC(ObjHdr *h);
@@ -223,9 +223,9 @@ void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
 void func_80108038(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
-void func_80108D18();
+void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
-void func_801086F0(StgRec *arg0);
+void St19_turn_to_player_then_state_1(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
@@ -237,7 +237,7 @@ void func_80109834(StgRec *arg0);
 void func_80109854(StgRec *arg0);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
-void func_80109874(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u32 D_80118070[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
@@ -254,7 +254,7 @@ void func_8010C880(StgRec *arg0);
 void func_8010C888(StgRec *arg0);
 extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8010C890(ObjHdr *h);
+void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80118264[];
 void func_8010CB64(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
@@ -291,7 +291,7 @@ void func_8010FAC4(ObjHdr *arg0);
 extern u32 D_80118488[];
 void func_8010FB00(StgFx *arg0);
 extern u8 D_8011835C[];
-void func_8010FBF4(StgRec *arg0);
+void St19_sparks_wait_scene_byte(StgRec *arg0);
 extern u32 D_80118494[];
 void func_8010FE88(StgFx *arg0);
 extern u16 D_80118370[];
@@ -377,7 +377,7 @@ void func_80111EC0(s32 arg0);
 void St19_actor_cue_02_select_scripts(StgHdlRec *h);
 void func_8011251C(StgHdlRec *arg0);
 void St19_actor_cue_05_select_scripts(StgHdlRec *h);
-void func_801126CC(StgHdlRec *h);
+void St19_actor_cue_07_set_linked_actor_states(StgHdlRec *h);
 void St19_actor_cue_08_set_linked_actor_state(StgHdlRec *arg0);
 void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *h);
 void func_80111E84(s32 a);
@@ -579,7 +579,7 @@ void St19_init_early_script_actor(StgRec *r) {
 extern s32 D_800C4C58;
 
 /* Switch on D_800C4C58. 0x5A: func_801139E4(rec, rec + 0x4E0, 1), f0E = 0. 0x9B: func_800322A8(rec, 3, 0). Then if f0E != 0: the halfword at +0x18 -= 3. */
-void func_801131F0(StgRec *h) {
+void St19_step_actor_negative_z_until_script_1_cue(StgRec *h) {
     u8 *p = (u8 *)h;
     u8 *buf;
 
@@ -594,7 +594,7 @@ void func_801131F0(StgRec *h) {
         break;
     }
     if (*(s8 *)(p + 0x0E) != 0) {
-        *(u16 *)(p + 0x18) = (u16)(*(u16 *)(p + 0x18) - 3);
+        *(u16 *)(p + 0x18) = *(u16 *)(p + 0x18) - 3; /* PS1-layout */
     }
 }
 
@@ -934,9 +934,9 @@ void St19_group_09_step_clip_02(StgRec *actor) {
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x200; func_800322A8(rec, 3, 0); state++; falls into 1: func_80032488(rec). */
-void func_80113CEC(StgRec *h) {
+void St19_group_09_step_clip_03(StgRec *h) {
     u8 *p = (u8 *)h;
-    u8 st;
+    u32 st;
 
     st = p[0x0A];
     switch (st) {                              /* irregular */
@@ -946,7 +946,7 @@ void func_80113CEC(StgRec *h) {
         *(s16 *)(p + 0x18) = 0x122;
         *(s16 *)(p + 0x56) = -0x200;
         func_800322A8(p, 3, 0);
-        p[0x0A] = (u8) (p[0x0A] + 1);
+        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
         func_80032488(p);
@@ -955,9 +955,9 @@ void func_80113CEC(StgRec *h) {
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x3C0; func_800322A8(rec, 4, 0); state++; falls into 1: func_80032488(rec). */
-void func_80113D78(StgRec *h) {
+void St19_group_09_step_clip_04(StgRec *h) {
     u8 *p = (u8 *)h;
-    u8 st;
+    u32 st;
 
     st = p[0x0A];
     switch (st) {                              /* irregular */
@@ -967,7 +967,7 @@ void func_80113D78(StgRec *h) {
         *(s16 *)(p + 0x18) = 0x122;
         *(s16 *)(p + 0x56) = -0x3C0;
         func_800322A8(p, 4, 0);
-        p[0x0A] = (u8) (p[0x0A] + 1);
+        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
         func_80032488(p);
@@ -976,9 +976,9 @@ void func_80113D78(StgRec *h) {
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = 0x400; func_800322A8(rec, 5, 0); state++; falls into 1: func_80032488(rec). */
-void func_80113E04(StgRec *h) {
+void St19_group_09_place_and_step_clip_05(StgRec *h) {
     u8 *p = (u8 *)h;
-    u8 st;
+    u32 st;
 
     st = p[0x0A];
     switch (st) {                              /* irregular */
@@ -988,7 +988,7 @@ void func_80113E04(StgRec *h) {
         *(s16 *)(p + 0x18) = 0x122;
         *(s16 *)(p + 0x56) = 0x400;
         func_800322A8(p, 5, 0);
-        p[0x0A] = (u8) (p[0x0A] + 1);
+        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
         /* fallthrough */
     case 1:
         func_80032488(p);
@@ -1029,11 +1029,11 @@ void St19_group_09_step_left_from_x_4B0(StgRec *r) {
 }
 
 /* Switch on state. 0: func_800322A8(rec, 7, 0), state++, falls into 1: func_80032488(rec). */
-void func_80113FA0(StgRec *r) {
+void St19_group_09_step_clip_07(StgRec *r) {
     switch (r->state) {
     case 0:
         func_800322A8((u8 *)r, 7, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
         /* fallthrough */
     case 1:
         func_80032488((u8 *)r);
@@ -1042,11 +1042,11 @@ void func_80113FA0(StgRec *r) {
 }
 
 /* Switch on state. 0: func_800322A8(rec, 8, 0), state++, falls into 1: func_80032488(rec). */
-void func_8011400C(StgRec *r) {
+void St19_group_09_step_clip_08(StgRec *r) {
     switch (r->state) {
     case 0:
         func_800322A8((u8 *)r, 8, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
         /* fallthrough */
     case 1:
         func_80032488((u8 *)r);
@@ -1055,11 +1055,11 @@ void func_8011400C(StgRec *r) {
 }
 
 /* Switch on state. 0: func_800322A8(rec, 9, 0), state++, falls into 1: func_80032488(rec). */
-void func_80114078(StgRec *r) {
+void St19_group_09_step_clip_09(StgRec *r) {
     switch (r->state) {
     case 0:
         func_800322A8((u8 *)r, 9, 0);
-        r->state = (u8) (r->state + 1);
+        r->state = r->state + 1;
         /* fallthrough */
     case 1:
         func_80032488((u8 *)r);

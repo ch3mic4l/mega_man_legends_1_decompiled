@@ -318,7 +318,7 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    merged into the child's output) on top of functest_par's rules (exit 0, exactly one PASS line for one function with checks, no FAIL line); (d) the sanitized
    timings live in `build/pc-san/functest-times.json`, never in the normal build's file. A UBSan report halts one child, not the run, so the FAIL line is
    `pc-san: pc_functest [f1, f2] FAIL: ...` followed by every failing function's whole output. Measured 2026-10-17 on `c0eb7972`+4 header commits: 234 functions, 12
-   at once, 354 s wall (the longest function, `func_800364B0`, 242 s; the children sum to 3,793 s); three functions fail (findings, not fixed by m7-sanpar):
+   at once, 354 s wall (the longest function, `Chase_step_toward_player_with_yaw`, 242 s; the children sum to 3,793 s); three functions fail (findings, not fixed by m7-sanpar):
    `support_func_801DA7DC` (`support/text.c:1434`, a misaligned `SupDB` access: mml-coder3), `st05_func_8010FE4C` (`src/pc/functest/st05_func_8010FE4C.c:126`, index 64
    out of bounds for `u32 [64]`) and `st05_Stg_turn_shoot_substate` (`st05/text_80111F80.c:662`, index -2 out of bounds for `SVECTOR [11]`).
 3. `pc_gtetest --replay` on `make pc-gte`'s stream (seed 1, 60,000 vectors, 11.7 million operations; `--gte-count N` for fewer; written under `build/pc-san/gte/`), whose

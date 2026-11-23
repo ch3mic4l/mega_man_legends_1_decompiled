@@ -46,13 +46,13 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
-void func_80100578(void);
+void St08_setup_area_locks(void);
 extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void func_80100690(StgRec *arg0);
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -62,7 +62,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
-void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
+void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
 void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
@@ -71,7 +71,7 @@ void func_80100B48(StgRec *arg0);
 void func_80100C48(StgRec *arg0);
 void func_80100D48(StgRec *arg0);
 void func_80100E48(StgRec *arg0);
-s32 func_80101228(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *func_8001EB98(u8 *);
@@ -80,9 +80,9 @@ void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
-s32 func_80101360(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
-void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
     u8 pad1;
@@ -101,7 +101,7 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
-void func_801020C4(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
@@ -213,7 +213,7 @@ void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
+void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -254,7 +254,7 @@ typedef struct {
 } StgPoolSlot0;
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
-StgPoolSlot0 *func_80107FF8(void);
+StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_801084C0(StgRec *arg0);
@@ -287,16 +287,16 @@ void func_8010BC9C(StgRec *arg0);
 void func_8010BD3C(StgRec *arg0);
 extern u32 D_801140C0[];
 void func_8010C37C(ObjHdr *h);
-void func_8010C4AC(StgRec *arg0);
+void St08_add_thrown_object_near_entry(StgRec *arg0);
 extern u32 D_801140F4[];
 typedef void StgObjFn(StgRec *, u8 *);
-void func_8010CB24(ObjHdr *h);
+void St08_run_trial_thrown_object(ObjHdr *h);
 extern u32 D_801140FC[];
 void func_8010CB78(ObjHdr *arg0);
 void func_8010D190(StgRec *arg0);
 void func_8010D198(StgRec *arg0);
 extern u32 D_80114128[];
-void func_8010D1A0(ObjHdr *h);
+void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
@@ -337,15 +337,15 @@ extern u8 D_80118598;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);
 void func_8005C230(s32);
-u8 func_80110314(u32 *, u32);
-void func_801103A8(StgRec *);
-s32 func_80110434(StgRec *);
+u8 St08_insert_trial_time_rank(u32 *, u32);
+void St08_set_trial_message_value(StgRec *);
+s32 St08_trial_round_over(StgRec *);
 /*
  * Step handler (`obj->f09` is the step, 0..9) of a stage-8 object that walks through a small table indexed by D_800C1C60 (0..3; rows of
  * two words at D_80114230 + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
  * up in step 1 and taken down in step 3). Step 0 first line; 1 reset the counter word at +0x48, queue the CD request 0x2001000E and
- * set the pair; 2 run func_80110434 each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
- * comparing the counter with the row's limit; 4 judge (func_80110314 -> D_80118598, 0xFF when no judgement was made), pick the
+ * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
+ * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
  * func_8001A0A8(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
@@ -383,7 +383,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 2:
         /* `& 0xFF` kept: without it 39 differing lines (1192 -> 1188 B) (formlint) */
-        if ((func_80110434(trial) & 0xFF) == 0) {
+        if ((St08_trial_round_over(trial) & 0xFF) == 0) {
             *(u32 *)((u8 *)trial + 0x48) = *(u32 *)((u8 *)trial + 0x48) + 1; /* PS1-layout */
         } else {
             trial->f09 = trial->f09 + 1;
@@ -420,21 +420,21 @@ void Stg_step_timed_trial(StgRec *trial) {
                         func_80053A08(0, 0x12);
                         func_8001DA8C(0x315);
                     } else {
-                        func_801103A8(trial);
+                        St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
                     }
                     func_8001A008(0x23, 1, 0);
                     D_80118598 = 0xFF;
                 } else {
-                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
+                    verdict = St08_insert_trial_time_rank(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
                     D_80118598 = verdict;
                     if (verdict == 0) {
-                        func_801103A8(trial);
+                        St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
                         func_8001A008(0x24, 1, 0);
                         func_8001A050(0x16E, (StgPos *)D_800B51C4);
                     } else {
-                        func_801103A8(trial);
+                        St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
                         func_8001A008(0x23, 1, 0);
                     }
@@ -548,7 +548,7 @@ void func_80110BDC(ObjHdr *h) {
 
 extern u8 D_801143A8[];
 
-/* The record func_80110C28 sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words (identity scale and a
+/* The record St08_init_y_turned_model_object sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words (identity scale and a
  * Y rotation), +0x30/+0x34 the translation words, +0x10 the address of a table. */
 typedef struct {
     u8 f00;
@@ -572,7 +572,7 @@ typedef struct {
 PS1_LAYOUT(St08Rec, 0x50);
 
 /* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
-void func_80110C28(StgRec *r) {
+void St08_init_y_turned_model_object(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
     /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
@@ -599,7 +599,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
 /* Calls func_80051B68(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls func_800341BC on the area at +0x38 (arguments 0x28, 0, 0x8000, f01, +0x48, 0x04000000, 0, 0x80). */
-void func_80110CC0(StgRec *r) {
+void St08_step_contact_object_drop_selection(StgRec *r) {
     func_80051B68((u8 *)r, 7, 0, 0);
     if (D_800B5334 == PS1_A(r)) {
         D_800B5334 = 0;
@@ -630,8 +630,8 @@ void func_80031988(u8 *arg0);
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
  * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
  * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
- * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
-void func_80110DB0(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_short (identical asm: tools/families.py). */
+void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
@@ -666,8 +666,8 @@ void func_80110DB0(StgRec *rec) {
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
  * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
- * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
-void func_80110EA8(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_short (identical asm: tools/families.py). */
+void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
     if (life > 0) {
@@ -693,8 +693,8 @@ void func_80110EA8(StgRec *rec) {
 
 /* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
- * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
-void func_80110FE4(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_long (identical asm: tools/families.py). */
+void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
@@ -731,8 +731,8 @@ void func_80110FE4(StgRec *rec) {
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
  * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
- * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
-void func_80111108(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_long (identical asm: tools/families.py). */
+void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
 
     if (life > 0) {
@@ -757,7 +757,7 @@ void func_80111108(StgRec *rec) {
 }
 
 /* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and, when it gets one, fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Whether or not it got a record, f09 += rand() & 3 (every frame f0F is 1). */
-void func_80111248(StgRec *r) {
+void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *self = (StgFx *)r;
     StgFx *fx;
 
@@ -800,7 +800,7 @@ typedef struct {
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with func_80031988. */
-void func_80111370(StgRec *h) {
+void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
     if (debris->life > 0) {
@@ -815,10 +815,10 @@ void func_80111370(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
 /* While f09 < 7, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 3 is 0, and
  * adds rand() & 1 to f09; after that frees the record (func_80031988). */
-void func_80111420(StgRec *r) {
+void Stg_puff_emit_burst(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {
@@ -848,8 +848,8 @@ void func_80111420(StgRec *r) {
     func_80031988((u8 *)r);
 }
 
-/* Like func_80111370 with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
-void func_8011154C(StgRec *r) {
+/* Like Stg_puff_particle_fast with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
+void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
         ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);

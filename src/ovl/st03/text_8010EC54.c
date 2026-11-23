@@ -59,7 +59,7 @@ void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void func_801011F0(TitleCtl *h);
-void func_80101234(TitleCtl *h);
+void Stg_area_spawn_list_18_once(TitleCtl *h);
 void func_80101278(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
 void func_801012C4(TitleCtl *h);
@@ -70,7 +70,7 @@ void func_801013D4(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
-void func_801014E4(TitleCtl *h);
+void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
 void func_8010156C(TitleCtl *h);
 void func_801015B0(TitleCtl *h);
@@ -80,7 +80,7 @@ void func_8010167C(TitleCtl *h);
 void func_801016C0(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
-void func_80101B2C(void);
+void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void func_80101D18(StgRec *obj);
 void func_80103A88(StgHdlRec *scene);
@@ -98,7 +98,7 @@ extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
 extern u8 D_80116768[];
-void func_80104AD4(StgHdlRec *scene);
+void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void func_80104B40(StgHdlRec *scene);
 void func_80104CFC(StgHdlRec *arg0);
 extern u32 D_80116860[];
@@ -246,7 +246,7 @@ void func_8010C954(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8010D020(StgRec *rec);
-void func_8010D0B4(StgRec *rec);
+void St03_play_lead_walk_sound(StgRec *rec);
 extern u32 D_80117104[];
 void func_8010D0F4(ObjHdr *h);
 void func_8010D3C4(StgRec *rec);
@@ -387,7 +387,7 @@ void Stg_walker_step(StgRec *obj) {
 
 /* Stores d = func_80030254(player, rec) at +0x350. f09 0: when d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++. f09 1: when fA7 is negative:
  * func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_8010EFB0(StgRec *rec) {
+void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 step;
 

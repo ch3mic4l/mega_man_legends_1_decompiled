@@ -751,11 +751,11 @@ def prepare_real(func, workdir):
 
 @needs_game
 def test_real_matching_function_starts_at_score_zero(tmp_path):
-    """func_8001FCE4 (main, -G32, a `switch` with a jump table) is C and matches: the permuter's own starting score
+    """Stage_set_city_hall_return_entry_sound_id (main, -G32, a `switch` with a jump table) is C and matches: the permuter's own starting score
     must be 0. That is the check of compile.sh and target.o together. Runs in a directory of its own (tmp_path), never
     in build/us/permute/, where the user's results are."""
-    work = tmp_path / "func_8001FCE4"
-    unit, d = prepare_real("func_8001FCE4", workdir=work)
+    work = tmp_path / "Stage_set_city_hall_return_entry_sound_id"
+    unit, d = prepare_real("Stage_set_city_hall_return_entry_sound_id", workdir=work)
     assert unit["name"] == "main/game_8001F23C" and d.parent.parent == work
     r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
                        cwd=work, capture_output=True, text=True)

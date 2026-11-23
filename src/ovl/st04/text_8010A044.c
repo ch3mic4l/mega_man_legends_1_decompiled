@@ -42,14 +42,14 @@ typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
 void func_8010207C(s8);
 void Stg_setup_junk_shop_area(StgRec *arg0);
-void func_80100948(StgRec *arg0);
+void Stg_area_spawn_list_18_once(StgRec *arg0);
 void func_8010098C(StgRec *arg0);
 void func_801009D0(StgRec *arg0);
 void St04_spawn_area_list_2F(StgRec *arg0);
 void St04_spawn_area_list_08(StgRec *arg0);
 void St04_spawn_area_list_0D(StgRec *arg0);
 void func_80100AE0(StgRec *arg0);
-void func_80100AFC(StgRec *arg0);
+void Stg_area_spawn_list_20_once(StgRec *arg0);
 void func_80100B40(StgRec *arg0);
 void St04_spawn_area_list_09(StgRec *arg0);
 void func_80100BC8(StgRec *arg0);
@@ -214,10 +214,10 @@ extern u32 D_8010C9AC[];
 void func_80105474(ObjHdr *h);
 void func_80105794(StgRec *arg0);
 extern u32 D_8010CA4C[];
-s32 func_80107850(StgRec *arg0);
-void func_80106B28(StgRec *arg0);
+s32 St04_start_face_player_message_when_bound(StgRec *arg0);
+void St04_step_actor_action_dispatch_reset(StgRec *arg0);
 void func_80106BCC(StgRec *arg0);
-void func_80106BEC(StgRec *arg0);
+void St04_step_countdown_flag(StgRec *arg0);
 void func_80106E84(StgRec *arg0);
 extern u32 D_8010CAAC[];
 void func_80107CB8(ObjHdr *obj);
@@ -355,7 +355,7 @@ extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 
 /* Spawns a child from the spawn record D_80111D2C through func_8001EAE8, clears one of its flags and
  * keeps it in obj->f1C, then moves obj on to its next step. */
-void func_8010A284(StgRec *obj) {
+void St04_spawn_scene_child_actor(StgRec *obj) {
     StgRec *child;
 
     child = (StgRec *)func_8001EAE8(D_80111D2C);
@@ -367,7 +367,7 @@ void func_8010A284(StgRec *obj) {
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
 
 /* With t = the record that f1C points to: when t's state is 0 and St04_actor_in_scene_bounds(t) returns non-zero in its low byte, f08 = 2, f09 = 0. */
-void func_8010A2D4(StgRec *obj) {
+void St04_wait_child_in_scene_bounds(StgRec *obj) {
     StgRec *child;
 
     child = PS1_P(StgRec, obj->f1C);

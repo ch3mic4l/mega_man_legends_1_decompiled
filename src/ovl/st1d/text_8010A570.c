@@ -189,7 +189,7 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 }
 
 /* Calls func_8010944C(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
-void func_8010AA80(StgRec *rec) {
+void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
 
     func_8010944C((StgRec *)rec);
@@ -201,7 +201,7 @@ void func_8010AA80(StgRec *rec) {
 
 /* Sets fAC = 2, calls func_800322A8(rec, 2, 0), then state = 3, f44 = 0x1E0, f382 = 0x10, f387 =
  * 0xF and the bytes at +0x64..+0x66 = 0x10. */
-void func_8010AAC0(StgRec *rec) {
+void Stg_actor_reaction_run_start(StgRec *rec) {
     rec->fAC = 2;
     func_800322A8((u8 *)rec, 2, 0);
     rec->state = 3;
@@ -238,7 +238,7 @@ void func_8010AB28(StgRec *rec) {
 /* When f56 equals f380, sets f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC
  * = 1, fCA &= 0xFE and calls func_800322A8(rec, 1, 0). Otherwise f56 is lowered by 0x80 if f380 <
  * f56, else raised by 0x80. Either way f56 is then masked with 0xFFF. */
-void func_8010ABE0(StgRec *rec) {
+void Stg_actor_reaction_turn_back(StgRec *rec) {
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 
@@ -1813,7 +1813,7 @@ void Stg_actor_patrol_step_alt(StgRec *obj) {
 }
 
 /* When mask 0xF00 of fC4 is set, sets f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56 >
- * f380 else 0xD, calls func_800322A8, func_8010E1DC(rec) and returns. Otherwise calls
+ * f380 else 0xD, calls func_800322A8, St1d_actor_turn_to_f380_then_patrol_walk(rec) and returns. Otherwise calls
  * func_8002FEA4(rec, f44, 0, 0); a nonzero f385 is decremented. At 0, when fA6 == 1 and (mask
  * 0x01 of f1DA is set, or the byte at +0x384 incremented from f0F == 0 now equals 1), sets state =
  * 3, f0D = -0x80, f0E = 0, f0F = 3, copies pos to +0x378, f385 = 0xA, the byte at +0x384 = 0 and
@@ -1831,7 +1831,7 @@ void Stg_actor_patrol_walk_alt(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_8010E1DC((StgRec *)rec);
+        St1d_actor_turn_to_f380_then_patrol_walk((StgRec *)rec);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -1937,11 +1937,11 @@ void func_8010E1AC(StgRec *rec) {
 
 /* PS1-layout: the halfword at +0x56 steps 0x80 toward the one at +0x380 (then it is masked to 12 bits); when they meet, the
  * halfword at +0x44 is set to 0x80 and the byte at +0xAC to 1. */
-void func_8010E1DC(StgRec *h) {
+void St1d_actor_turn_to_f380_then_patrol_walk(StgRec *h) {
     u8 *raw = (u8 *)h;
-    s16 pos;
-    s16 target;
-    s16 next;
+    s16 pos; /* kept as written (formlint: local `pos`: s16 -> s32 gives 12 differing lines, size 156 -> 148 B) */
+    s32 target;
+    s16 next; /* kept as written (formlint: local `next`: s16 -> s32 gives 13 differing lines, size 156 -> 148 B) */
 
     pos = *(s16 *)&raw[0x56]; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
     target = *(s16 *)&raw[0x380]; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
@@ -1951,13 +1951,13 @@ void func_8010E1DC(StgRec *h) {
         raw[0x0F] = 0; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
         raw[0x384] = 0; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
         raw[0xAC] = 1; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        raw[0xCA] = (u8)(raw[0xCA] & 0xFE); /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
+        raw[0xCA] = raw[0xCA] & 0xFE; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
         func_800322A8(raw, 1, 0);
     } else {
         next = (target < pos) ? (pos - 0x80) : (pos + 0x80);
         *(s16 *)&raw[0x56] = next; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
     }
-    *(s16 *)&raw[0x56] = (s16)(*(u16 *)&raw[0x56] & 0xFFF); /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
+    *(s16 *)&raw[0x56] = *(u16 *)&raw[0x56] & 0xFFF; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
 }
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it
@@ -2114,7 +2114,7 @@ void Stg_actor_approach_chase_alt(StgRec *rec) {
 }
 
 /* When mask 0xF00 of fC4 is set, sets f44 = 0x80, state = 5, f09 = 0, f380 = (f56 + 0x800) &
- * 0xFFF, fAC = 0xD if f380 >= f56 else 0xE, calls func_800322A8 and func_8010E1DC and returns.
+ * 0xFFF, fAC = 0xD if f380 >= f56 else 0xE, calls func_800322A8 and St1d_actor_turn_to_f380_then_patrol_walk and returns.
  * Otherwise, if f385 != 0 calls func_8002FEA4(rec, f44, 0, 0) and decrements f385; else if fA6 !=
  * 1 calls func_8002FEA4; else sets f09 = 0 and f44 = 0x80. */
 void St1d_actor_move_on_or_turn_at_wall(StgRec *rec) {
@@ -2132,7 +2132,7 @@ void St1d_actor_move_on_or_turn_at_wall(StgRec *rec) {
             rec->fAC = 0xE;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_8010E1DC((StgRec *)rec);
+        St1d_actor_turn_to_f380_then_patrol_walk((StgRec *)rec);
         return;
     }
     if (rec->f385 != 0) {

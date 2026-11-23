@@ -35,7 +35,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_8010F34C(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void func_801053B0(StgRec *arg0);
 
@@ -65,7 +65,7 @@ void func_8010037C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801192FC);
 }
 
-void func_80100570(void);
+void St0b_reset_spawn_tracking_and_entry_word(void);
 extern u32 D_80119354[], D_80119554[], D_801195EC[], D_80119774[];
 extern u8 D_8011960C[], D_8011974C[];
 extern s8 D_800B55FE[];
@@ -78,7 +78,7 @@ void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0b's copy of the family in the st0f..st1e overlays): the entry's rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and
  * its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is set to 1, and if D_800C1B88 is set D_800C1B89
- * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100570 follow. */
+ * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -112,14 +112,14 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0((u8 *)&D_8011974C[D_80119774[rec] * 8], &D_8011960C[rec * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100570();
+    St0b_reset_spawn_tracking_and_entry_word();
 }
 
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 
 /* Calls Scene_clear_spawned_actor_tracking() and sets D_800989FC = 0. */
-void func_80100570(void) {
+void St0b_reset_spawn_tracking_and_entry_word(void) {
     Scene_clear_spawned_actor_tracking();
     D_800989FC = 0;
 }
@@ -392,7 +392,7 @@ void St0b_step_scene_overlay_fade(StgHdlRec *scene) {
 }
 
 /* By f10. 0: the record at f24 gets f09 = 2, state = 0, f0D = 0. 0x28: f0D of the record at f28 = 0. 0x32: f0D of the record at f2C = 0. */
-void func_80100CAC(StgHdlRec *h) {
+void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h) {
     StgRec *child;
 
     switch (((StgRec *)h)->f10) {
@@ -413,7 +413,7 @@ void func_80100CAC(StgHdlRec *h) {
 
 
 /* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
-void func_80100D10(StgHdlRec *h) {
+void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         func_8003187C(PS1_P(u8, rec->f24));
@@ -458,7 +458,7 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
 extern u8 D_801198FC[];
 
 /* When f10 is 0: func_8001EAE8 at D_801198FC, +0x14, +0x28, +0x3C and +0x50. */
-void func_80100E2C(StgHdlRec *h) {
+void St0b_cue_spawn_five_entries(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         func_8001EAE8(D_801198FC);
@@ -511,7 +511,7 @@ void func_80100F84(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 5 and state = 0; the record at f28 gets f09 = 4. */
-void func_80100FA8(StgHdlRec *h) {
+void St0b_cue_set_two_actor_modes(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 
@@ -548,7 +548,7 @@ void func_80100FDC(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 5 and state = 0. */
-void func_80101048(StgHdlRec *h) {
+void St0b_cue_child_mode_5(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 

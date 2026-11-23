@@ -20,7 +20,7 @@ void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
-void func_8011058C(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
@@ -1773,7 +1773,7 @@ void St17_step_timeline_cue_00_signal_links(StgRec *scene) {
     }
 }
 
-void func_801189F0(StgRec *);
+void St17_draw_subtractive_fade_tile(StgRec *);
 void func_80118BB4(PL_WORK *);
 void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
@@ -1831,7 +1831,7 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         func_80118B44(2);
         func_80118B7C(2);
     }
-    func_801189F0(scene);
+    St17_draw_subtractive_fade_tile(scene);
     func_80118BB4((PL_WORK *)D_800B51B0);
 }
 
@@ -1855,7 +1855,7 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
         func_80118B7C(1);
         break;
     }
-    func_801189F0(scene);
+    St17_draw_subtractive_fade_tile(scene);
     func_80118BB4((PL_WORK *)D_800B51B0);
 }
 
@@ -2033,13 +2033,13 @@ extern u32 D_80098934[];
 
 /* A full-screen tile (TILE, 0x10 bytes) whose grey level is the fade counter f0B (counts up to 0x1E), and the draw-mode word
  * (DR_MODE) at +0x28, both linked into the display buffer's ordering-table head (0x74) with addPrim. */
-void func_801189F0(StgRec *obj) {
+void St17_draw_subtractive_fade_tile(StgRec *obj) {
     TILE *tile;
     DR_MODE *dm;
     StgDB *db;
     /* NEEDED (formlint plain variants): local lvl: u8 -> s32: 1 differing lines.
      */
-    u8 lvl;
+    u32 lvl;
     u8 *base;
 
     tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));

@@ -1,6 +1,6 @@
-/* Equivalence test of `func_80115B64` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix14; the C symbol of the PC build is
- * st00__func_80115B64): a stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
- * (func_80115B64.s of the matching build's split):
+/* Equivalence test of `St00_wait_flag_607_swap_idx_node` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix14; the C symbol of the PC build is
+ * st00__St00_wait_flag_607_swap_idx_node): a stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
+ * (St00_wait_flag_607_swap_idx_node.s of the matching build's split):
  *
  *   - `Sce_flag_test(0x607)` (the scene flag 0x607: byte 0xC0 of Sce_flag, mask 0x80 >> 7 = 1) is zero: nothing at all happens;
  *   - otherwise: byte +0x0B = 8; byte +0x08 += 1 (wraps at 0x100); `func_8001A050(0x119, record + 0x38)`, which, unless the write pointer D_80098938
@@ -28,7 +28,7 @@
 #include <string.h>
 #include "scene.h"
 
-void st00__func_80115B64(StgRec *a);
+void st00__St00_wait_flag_607_swap_idx_node(StgRec *a);
 
 #define FLAG_OFF 0x000BE438u /* Sce_flag + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
@@ -146,13 +146,13 @@ static struct {
 static int run_model_case(const Case *c) {
     prepare(c);
     memcpy(expect, live, sizeof(expect));
-    st00__func_80115B64((StgRec *)(ps1ram + c->rec));
+    st00__St00_wait_flag_607_swap_idx_node((StgRec *)(ps1ram + c->rec));
     model(expect, c);
     return memcmp(ps1ram, expect, sizeof(expect)) == 0;
 }
 
 static void fail_case(const char *what, const Case *c) {
-    fprintf(stderr, "st00 func_80115B64: %s differs (rec 0x%X flag %d f08 0x%02X idx %d wptr 0x%08X)\n", what, c->rec, c->flag, c->f08, c->idx, c->wptr);
+    fprintf(stderr, "st00 St00_wait_flag_607_swap_idx_node: %s differs (rec 0x%X flag %d f08 0x%02X idx %d wptr 0x%08X)\n", what, c->rec, c->flag, c->f08, c->idx, c->wptr);
 }
 
 /* ---- hand-derived rows: the initial image plus the listed stores, by hand ------------------------------------------------------------------------------ */
@@ -233,7 +233,7 @@ static int row_result(const Row *r, unsigned wrong) {
     g_wrong = wrong;
     prepare(&r->c);
     memcpy(expect, live, sizeof(expect));
-    st00__func_80115B64((StgRec *)(ps1ram + r->c.rec));
+    st00__St00_wait_flag_607_swap_idx_node((StgRec *)(ps1ram + r->c.rec));
     if (wrong == 0) {
         for (i = 0; i < r->n; i++) {
             if (r->st[i].len == 1)
@@ -371,7 +371,7 @@ static void count_case(const Case *c) {
 
 static Case cases[NCASE];
 
-void functest_st00_func_80115B64(void) {
+void functest_st00_St00_wait_flag_607_swap_idx_node(void) {
     unsigned i, w;
     unsigned bad = 0;
 
@@ -382,7 +382,7 @@ void functest_st00_func_80115B64(void) {
 
     for (i = 0; i < sizeof(ROWS) / sizeof(ROWS[0]); i++) {
         if (!row_result(&ROWS[i], 0)) {
-            fprintf(stderr, "st00 func_80115B64: the row \"%s\" differs from the hand-derived image\n", ROWS[i].name);
+            fprintf(stderr, "st00 St00_wait_flag_607_swap_idx_node: the row \"%s\" differs from the hand-derived image\n", ROWS[i].name);
             bad++;
         }
     }
@@ -391,7 +391,7 @@ void functest_st00_func_80115B64(void) {
     /* the collateral-store control: a stray store in the expectation must be rejected by the whole-image comparison */
     prepare(&ROWS[1].c);
     memcpy(expect, live, sizeof(expect));
-    st00__func_80115B64((StgRec *)(ps1ram + ROWS[1].c.rec));
+    st00__St00_wait_flag_607_swap_idx_node((StgRec *)(ps1ram + ROWS[1].c.rec));
     model(expect, &ROWS[1].c);
     FT_CHECK(memcmp(ps1ram, expect, sizeof(expect)) == 0);
     expect[0x123456] ^= 0x10;
@@ -415,14 +415,14 @@ void functest_st00_func_80115B64(void) {
             g_wrong = w;
             prepare(&cases[i]);
             memcpy(expect, live, sizeof(expect));
-            st00__func_80115B64((StgRec *)(ps1ram + cases[i].rec));
+            st00__St00_wait_flag_607_swap_idx_node((StgRec *)(ps1ram + cases[i].rec));
             model(expect, &cases[i]);
             g_wrong = 0;
             if (memcmp(ps1ram, expect, sizeof(expect)) != 0)
                 rejected++;
         }
         if (rejected == 0)
-            fprintf(stderr, "st00 func_80115B64: the wrong model %u is not rejected by any row or sweep case\n", w);
+            fprintf(stderr, "st00 St00_wait_flag_607_swap_idx_node: the wrong model %u is not rejected by any row or sweep case\n", w);
         FT_CHECK(rejected > 0);
     }
 
@@ -436,7 +436,7 @@ void functest_st00_func_80115B64(void) {
     }
     FT_CHECK(bad == 0);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st00 func_80115B64: clear %u set %u sentinel %u qslot %u q_over_table %u rec_over_table %u wrap %u neg %u big %u other %u q_over_idx %u q_over_src %u\n",
+        fprintf(stderr, "st00 St00_wait_flag_607_swap_idx_node: clear %u set %u sentinel %u qslot %u q_over_table %u rec_over_table %u wrap %u neg %u big %u other %u q_over_idx %u q_over_src %u\n",
                 cnt.clear, cnt.set, cnt.sentinel, cnt.q_slot, cnt.q_over_table, cnt.rec_over_table, cnt.wrap, cnt.negidx, cnt.bigidx, cnt.other_ptr, cnt.q_over_idx,
                 cnt.q_over_src);
     FT_CHECK(cnt.clear > 150 && cnt.set > 150 && cnt.sentinel > 150 && cnt.q_slot > 150 && cnt.q_over_table > 150 && cnt.rec_over_table > 150 && cnt.wrap > 150 &&

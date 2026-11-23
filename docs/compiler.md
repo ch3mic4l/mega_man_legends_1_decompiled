@@ -296,7 +296,7 @@ main, unsigned char) and vary one axis.
   - `Start_select_main_step` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
     `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `Map_view_draw_cells`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
-  - The boundaries: `Map_view_draw_cells` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
+  - The boundaries: `Map_view_draw_cells` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `Dbg_menu_step_special_weapon` 5 after
     it) cannot join. The block is every function from `Start_select_main_step` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
     nothing. `Map_draw_marker_frame`, `func_8005EBA4`..`Start_open_menu_screen` also have none and sit between `Map_view_draw_cells` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `Start_select_main_step` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
@@ -351,7 +351,7 @@ main, unsigned char) and vary one axis.
     `jtbl_80010A10`).
   - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
     `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `Debug_draw_text`, up to 0x80010A94; the tables
-    of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and `Debug_text_append` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
+    of `Stage_set_apple_market_sound_ids`, `Stage_set_downtown_entry_sound_id` and `Debug_text_append` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
     no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `Debug_text_format_number`, `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours`, `Model_split_quad` and
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `Debug_clear_text_queue` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
@@ -371,11 +371,11 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`Debug_text_append` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `game_8001F23C.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-25, the question of m7-lane6big9/10), adopted in m7-lane6big11. Evidence, measured on the binary and the C:
   - The asm reaches the cursor `D_8009893C` (a word) and the two debug switches `D_800987D4`/`D_800987DC` (bytes), scalars inside the small-data window, by `lui`/`%lo` per access (stores through `$at`); at `-G32` cc1
-    reaches them through `$gp`. The block ends where the `-G0` block `game_8002037C.c` (tenth amendment) starts; `func_8001FDE4` before it uses `$gp`.
+    reaches them through `$gp`. The block ends where the `-G0` block `game_8002037C.c` (tenth amendment) starts; `Stage_set_cardon_forest_flutter_sound_ids` before it uses `$gp`.
   - Measured with `tools/diff.py func_8001FE38 --nonmatching` on the real build, the same FUNCTIONAL C: 172 differing lines, score 6,155, 1,180 B at `-G32` (in `game_8001F23C.c`); 132 lines, score 2,750, 1,308 B at `-G0`
     (in the block). Earlier measured on a -G0 compile with symbols compared by name: 5,798 -> 2,610.
   - The cut is `game_8001F23C.c` (0x8001F23C..0x8001FE38, `-G32`), `game_8001FE38.c` (the block, `-G0`), then `game_8002037C.c` and `game_800203A8.c` as before. `config/splat.us.main.yaml` has the code start 0x10638
-    and one new `.rodata` start, 0x1140 (`jtbl_80010940` and `jtbl_80010988`, the function's two tables, up to 0x80010A10; the tables of `Stage_set_apple_market_sound_ids`, `func_8001F9AC` and the blob `D_800102B0` stay in
+    and one new `.rodata` start, 0x1140 (`jtbl_80010940` and `jtbl_80010988`, the function's two tables, up to 0x80010A10; the tables of `Stage_set_apple_market_sound_ids`, `Stage_set_downtown_entry_sound_id` and the blob `D_800102B0` stay in
     `game_8001F23C`'s `.rodata`). The shift census is unchanged (the block has no site). `tests/test_expected.py` (31 main C files) and `tests/test_compilers_config.py` follow.
   - Mechanism: `units.main.files: {src/main/game_8001FE38.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
@@ -398,7 +398,7 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-10-28 (fifteenth): `src/main/game_80063058.c` (the four cursor-menu steps of the debug menu: `Dbg_menu_step_normal_weapon`, `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout`, `Dbg_menu_step_size_choice`, 0x80063058..0x80063BA8, 2,904 B) is compiled at `-G0`, cut out of `game_8006259C.c`.* Approved by the user (2026-10-28), adopted in m7-statefam1-r2. Evidence, measured on the binary and the C
   (`docs/hard-m7-statefam1.md`): the four functions read scalar externs (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`) by an absolute `lui` pair, which at the main unit's `-G32` becomes `$gp`-relative.
-  - The cut is `game_8006259C.c` (0x8006259C..0x80063058, `-G32`; `func_80062CF0` (FUNCTIONAL, ASM in the PS1 build) is its last function), `game_80063058.c` (the block, `-G0`) and `game_80063BA8.c` (0x80063BA8..0x80064060, the rest of
+  - The cut is `game_8006259C.c` (0x8006259C..0x80063058, `-G32`; `Dbg_menu_step_special_weapon` (FUNCTIONAL, ASM in the PS1 build) is its last function), `game_80063058.c` (the block, `-G0`) and `game_80063BA8.c` (0x80063BA8..0x80064060, the rest of
     the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
     (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
   - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".

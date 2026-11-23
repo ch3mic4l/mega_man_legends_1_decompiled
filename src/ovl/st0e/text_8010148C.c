@@ -460,7 +460,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
 }
 
 /* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; f15E = 0x4200; calls D_801102E0[f08](rec, f24, f28). */
-void func_80102064(ObjHdr *h) {
+void St0e_run_cardon_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 saved_x;
     s32 saved_y_or_colour;
@@ -619,7 +619,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
 }
 
 /* When D_800B5334 is the address of arg0, D_800B5334 = 0. Then func_80031824(arg0). */
-void func_80102518(StgRec *h, s32 unused1, s32 unused2) {
+void St0e_free_actor_drop_selection(StgRec *h, s32 unused1, s32 unused2) {
     if (D_800B5334 == PS1_A((u8 *)h)) {
         D_800B5334 = 0;
     }
@@ -953,7 +953,7 @@ void Stg_actor_variant_release(StgRec *rec) {
 
 /* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec).
  * When f03 is 2: f15E = -0x8000 and the bytes at 0x64, 0x65 and 0x66 = 0. */
-void func_801031F0(StgRec *rec) {
+void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *colour_bytes;
 
     colour_bytes = (u8 *)rec + 0x64; /* PS1-layout */
@@ -1003,7 +1003,7 @@ void Stg_actor_patrol_step(StgRec *rec) {
     }
 }
 
-/* When fC4 has any of mask 0xF00: f380 = (f56 + 0x800) & 0xFFF; state = 5; fAC = 0xE when f56 is above f380, else 0xD; func_800322A8(rec, fAC, 0); func_80103674(rec); returns.
+/* When fC4 has any of mask 0xF00: f380 = (f56 + 0x800) & 0xFFF; state = 5; fAC = 0xE when f56 is above f380, else 0xD; func_800322A8(rec, fAC, 0); Stg_actor_patrol_turn_back(rec); returns.
  * Otherwise func_8002FEA4(rec, f44, 0, 0), then the byte f385 is a timer: when non-zero it decrements. When it is 0 and fA6 is 1: when f1DA mask 0x01 is clear, the byte at 0x384 is incremented if f0F is 0, and when it is not 1, f385 = 0x78, f0F = 0 and the function returns.
  * Then, when fA6 is 1 and the function did not return: state = 3; f0D = -0x80; f0E = 0; f0F = 3; the position at 0x378 = pos; f385 = 0xA; the byte at 0x384 = 0; f380 = f56. */
 void Stg_actor_patrol_walk(StgRec *rec) {
@@ -1019,7 +1019,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_80103674(rec);
+        Stg_actor_patrol_turn_back(rec);
         return;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -1080,7 +1080,7 @@ masked:
 }
 
 /* The byte f385 counts down. At 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0). */
-void func_80103588(StgRec *rec) {
+void Stg_actor_patrol_resume_walk(StgRec *rec) {
     s32 timer;
 
     timer = *(u8 *)&rec->f385 - 1;
@@ -1119,8 +1119,8 @@ void func_80103644(StgRec *rec) {
     rec->f385--;
 }
 
-/* The same function as st09's func_8010BE3C (identical asm: tools/families.py). */
-void func_80103674(StgRec *r) {
+/* The same function as st09's Stg_actor_patrol_turn_back (identical asm: tools/families.py). */
+void Stg_actor_patrol_turn_back(StgRec *r) {
     /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
@@ -1230,7 +1230,7 @@ void func_8010392C(StgRec *rec) {
 
 /* f387 = 1. While f385 is non-zero it decrements and f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x80)) & 0xFFF; returns.
  * At 0: fAC = 2; func_800322A8(rec, 2, 0); when f03 is 2: f387 = 7 and the bytes at 0x64, 0x65 and 0x66 = 0. Then f44 = 0x1E0; state = 2; f382 = 0x10. */
-void func_8010397C(StgRec *rec) {
+void Stg_actor_approach_aim(StgRec *rec) {
     s8 t;
 
     rec->f387 = 1;
@@ -1258,7 +1258,7 @@ void Stg_actor_update_fade(u8 *);
 
 /* When func_80031DCC(the position at 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0:
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; returns.
- * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(rec); returns.
+ * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up(rec); returns.
  * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(rec, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(rec).
  * Otherwise Stg_chase_player_timed(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
@@ -1276,7 +1276,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
         rec->f385 = 0x14;
         rec->fCB = 0;
         rec->fCA |= 0x80;
-        func_80103BB4(rec);
+        Stg_actor_approach_give_up(rec);
         return;
     }
     rec->f1DE--;
@@ -1293,9 +1293,9 @@ void Stg_actor_approach_chase(StgRec *rec) {
     Stg_chase_player_timed(rec);
 }
 
-/* When fC4 has any of mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 else 0xD, func_800322A8(rec, fAC, 0), func_80103674(rec); returns.
+/* When fC4 has any of mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 else 0xD, func_800322A8(rec, fAC, 0), Stg_actor_patrol_turn_back(rec); returns.
  * Otherwise, while f385 is non-zero: func_8002FEA4(rec, f44, 0, 0) and f385 decrements. When f385 is 0 and fA6 is not 1: func_8002FEA4(rec, f44, 0, 0). When fA6 is 1: f09 = 0, f44 = 0x50. */
-void func_80103BB4(StgRec *rec) {
+void Stg_actor_approach_give_up(StgRec *rec) {
     if (rec->fC4 & 0xF00) {
         rec->f44 = 0x50;
         rec->state = 5;
@@ -1307,7 +1307,7 @@ void func_80103BB4(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        func_80103674((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        Stg_actor_patrol_turn_back((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
     if (rec->f385 != 0) {
@@ -1610,7 +1610,7 @@ void Stg_actor_hop_step(StgRec *rec) {
 }
 
 /* When fA6 is 1: f46 = -0x200, state = 1, f74 = 1, func_8001A050(0x15F, &pos). */
-void func_801044D0(StgRec *rec) {
+void Stg_actor_hop_start(StgRec *rec) {
     if (rec->fA6 == 1) {
         rec->f46 = -0x200;
         rec->state = 1;
@@ -1636,7 +1636,7 @@ void func_80104518(StgRec *rec) {
 }
 
 /* When fA7 is -1: fAC = 1; func_800322A8(rec, 1, 0); f44 = 0x50; f09 = 0; state = 0; f0F = 0; f385 = 0x78; the byte at 0x384 = 0; fCA &= 0xFC. */
-void func_801045B4(StgRec *rec) {
+void Stg_actor_hop_end(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->fAC = 1;
         func_800322A8((u8 *)rec, 1, 0);
@@ -1815,7 +1815,7 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 }
 
 /* func_80103500(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
-void func_80104B34(StgRec *rec) {
+void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     func_80103500(rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     ((u8 *)rec)[0x387] = 1;
@@ -1825,7 +1825,7 @@ void func_80104B34(StgRec *rec) {
 }
 
 /* fAC = 2; func_800322A8(rec, 2, 0); state = 3; f44 = 0x1E0; f382 = 0x10; f387 = 0xF; the bytes at 0x64, 0x65 and 0x66 = 0x10. */
-void func_80104B74(StgRec *rec) {
+void Stg_actor_reaction_run_start(StgRec *rec) {
     rec->fAC = 2;
     func_800322A8((u8 *)rec, 2, 0);
     rec->state = 3;
@@ -1859,7 +1859,7 @@ void func_80104BDC(StgRec *rec) {
 
 /* When f56 equals f380: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at 0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8(rec, 1, 0).
  * Otherwise f56 moves by 0x80 towards f380 (down when f380 is below f56, else up). Then f56 &= 0xFFF. */
-void func_80104C94(StgRec *rec) {
+void Stg_actor_reaction_turn_back(StgRec *rec) {
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 
@@ -1907,7 +1907,7 @@ void func_80104DBC(ObjHdr *hdr) {
 
 /* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); func_80036478(the block at 0x348, 9, -0x60);
  * f78 = the address of D_801103A4; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
- * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; func_801056B8(rec). */
+ * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; St0e_reset_move_state(rec). */
 void St0e_init_spawned_child_actor(StgRec *rec) {
     s32 m;
 
@@ -1941,7 +1941,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     rec->f6E = m;
     func_800322A8((u8 *)rec, 3, 0);
     rec->f08 = 1;
-    func_801056B8(rec);
+    St0e_reset_move_state(rec);
 }
 
 /* The per-frame step of a stage 0e object (the twin of st05 func_8010C37C): saves the motion block,
@@ -1963,7 +1963,7 @@ void func_80104F10(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    func_801050A0(obj);
+    St0e_apply_child_hit_damage(obj);
     chase->hit = func_8003648C(chase->chase, (u8 *)obj);
     PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
     if (obj->f08 != 2) {
@@ -1973,9 +1973,9 @@ void func_80104F10(StgRec *obj) {
         } else {
             func_80032488(obj);
         }
-        func_80105148(obj);
+        St0e_update_move_contact_flags(obj);
         if (obj->f6E != 0) {
-            func_801051B0(obj);
+            St0e_add_actor_near_entry(obj);
         }
         if (obj->f00 & 2) {
             func_8002C8CC((u8 *)obj, 0x40, 0x200, 0);
@@ -1985,7 +1985,7 @@ void func_80104F10(StgRec *obj) {
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */
-void func_801050A0(StgRec *rec) {
+void St0e_apply_child_hit_damage(StgRec *rec) {
     s16 hp;
     s32 d;
     s32 word;
@@ -2016,7 +2016,7 @@ void func_801050A0(StgRec *rec) {
 }
 
 /* The word at 0x35C = 0; when func_8004B414(rec) has any of mask 0xF00: that word |= 1; when f74 is 0: that word |= 2. */
-void func_80105148(StgRec *rec) {
+void St0e_update_move_contact_flags(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x35C) = 0; /* PS1-layout: f35C as u32 */
     if (func_8004B414((u8 *)rec) & 0xF00) {
         *(u32 *)((u8 *)rec + 0x35C) |= 1; /* PS1-layout: f35C as u32 */
@@ -2027,7 +2027,7 @@ void func_80105148(StgRec *rec) {
 }
 
 /* The word at 0x368 = 0; the position at 0x360 = pos; func_800341BC(rec + 0x360, 0x40, 0, 0x8000, f01, rec + 0x368, (the word at 0x370) | 0x04000000, 0, 0). */
-void func_801051B0(StgRec *rec) {
+void St0e_add_actor_near_entry(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x360) = ((StgMove *)rec)->pos; /* PS1-layout */
     func_800341BC((u8 *)rec + 0x360 /* PS1-layout */, 0x40, 0, 0x8000, rec->f01, (u8 *)rec + 0x368 /* PS1-layout */,
@@ -2068,23 +2068,23 @@ void func_80105228(StgRec *object) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, f48) and func_8010576C(rec); func_8010571C(rec) when fA7 is nonzero. */
-void func_801052EC(StgRec *rec) {
+/* func_8002FEA4(rec, f44, f46, f48) and St0e_clamp_actor_below_ceiling(rec); func_8010571C(rec) when fA7 is nonzero. */
+void St0e_step_child_rise_to_ceiling(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    func_8010576C(rec);
+    St0e_clamp_actor_below_ceiling(rec);
     if (rec->fA7 != 0) {
         func_8010571C(rec);
     }
 }
 
-/* f376 decrements; at 0: func_80105738(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
-void func_80105344(StgRec *rec) {
+/* f376 decrements; at 0: St0e_enter_rising_mode(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
+void St0e_step_child_turn_countdown(StgRec *rec) {
     u32 remaining;
 
     remaining = rec->f376 - 1;
     rec->f376 = remaining;
     if (!(remaining & 0xFFFF)) {
-        func_80105738(rec);
+        St0e_enter_rising_mode(rec);
         return;
     }
     rec->f56 = (rec->f56 + 0x20) & 0xFFF;
@@ -2093,21 +2093,21 @@ void func_80105344(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then func_80105414(rec) when state is 0, else func_80105490(rec). */
-void func_801053AC(StgRec *rec) {
+/* func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_step_timed_substate(rec). */
+void St0e_step_velocity_actor(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    func_80105798(rec);
+    St0e_clamp_actor_to_floor(rec);
     if (rec->state == 0) {
-        func_80105414((u8 *)rec);
+        St0e_step_child_until_contact((u8 *)rec);
         return;
     }
-    func_80105490(rec);
+    St0e_step_timed_substate(rec);
 }
 
 /* Handles local state zero during the actor's movement update. It checks fA7 to
  * select animation 2 and advance the state, reads a per-kind descriptor byte
  * in mode 3, and updates the vertical-motion field. */
-void func_80105414(u8 *record_bytes) { /* declared u8 * in st0e_decls.h: the record is viewed as StgRec */
+void St0e_step_child_until_contact(u8 *record_bytes) { /* declared u8 * in st0e_decls.h: the record is viewed as StgRec */
     if (((StgRec *)record_bytes)->fA7 != 0) {
         ((StgRec *)record_bytes)->fAC = 2;
         if (((StgRec *)record_bytes)->f09 == 3) {
@@ -2122,38 +2122,38 @@ void func_80105414(u8 *record_bytes) { /* declared u8 * in st0e_decls.h: the rec
     }
 }
 
-/* When the word at 0x35C has mask 1: func_801056B8(rec). Otherwise f378 decrements; at 0: func_801056B8(rec), else func_80105228(rec). */
-void func_80105490(StgRec *rec) {
+/* When the word at 0x35C has mask 1: St0e_reset_move_state(rec). Otherwise f378 decrements; at 0: St0e_reset_move_state(rec), else func_80105228(rec). */
+void St0e_step_timed_substate(StgRec *rec) {
     u16 n;
 
     if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: f35C as u32 */
-        func_801056B8(rec);
+        St0e_reset_move_state(rec);
         return;
     }
     n = rec->f378 - 1;
     rec->f378 = n;
     if (n == 0) {
-        func_801056B8(rec);
+        St0e_reset_move_state(rec);
         return;
     }
     func_80105228(rec);
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then func_80105414(rec) when state is 0, else func_80105580(rec). */
-void func_801054F0(StgRec *rec) {
+/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); St0e_clamp_actor_to_floor(rec); then St0e_step_child_until_contact(rec) when state is 0, else St0e_test_child_move_end(rec). */
+void St0e_step_turn_to_player_and_move(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x60)) & 0xFFF;
     func_8002FEA4((u8 *) rec, rec->f44, rec->f46, rec->f48);
-    func_80105798(rec);
+    St0e_clamp_actor_to_floor(rec);
     if (rec->state == 0) {
-        func_80105414((u8 *) rec);
+        St0e_step_child_until_contact((u8 *) rec);
         return;
     }
-    func_80105580(rec);
+    St0e_test_child_move_end(rec);
 }
 
 /* Sets a done flag when the word at 0x35C has mask 1, when the word at 0x368 has any of mask 0x06000000, or when f378 (decremented here) reaches 0.
- * When the flag is set: the word at 0x370 = 0 and func_801056B8(rec). */
-void func_80105580(StgRec *rec) {
+ * When the flag is set: the word at 0x370 = 0 and St0e_reset_move_state(rec). */
+void St0e_test_child_move_end(StgRec *rec) {
     s32 word;
     s32 done;
     u32 left;
@@ -2173,7 +2173,7 @@ void func_80105580(StgRec *rec) {
     }
     if (done != 0) {
         rec->f370 = 0;
-        func_801056B8(rec);
+        St0e_reset_move_state(rec);
     }
 }
 
@@ -2201,7 +2201,7 @@ void St0e_step_child_death_fall(StgRec *rec) {
 }
 
 /* fAC = 3; f44 = 0x100; f46 = -0xF0; f4E = 0; f374 = D_801103C4[rand() & 3]; f09 = 0; state = 0. */
-void func_801056B8(StgRec *rec) {
+void St0e_reset_move_state(StgRec *rec) {
     u32 temp;
 
     rec->fAC = 3;
@@ -2223,7 +2223,7 @@ void func_8010571C(StgRec *rec) {
 }
 
 /* f44 = f374; fAC = 1; f46 = -0xF0; f378 = 0x3C; f4E = 0; f09 = 2; state = 0. */
-void func_80105738(StgRec *rec) {
+void St0e_enter_rising_mode(StgRec *rec) {
     u32 t = rec->f374;
     rec->fAC = 1;
     rec->f46 = -0xF0;
@@ -2235,7 +2235,7 @@ void func_80105738(StgRec *rec) {
 }
 
 /* When pos.y is below -0x32C: pos.y = -0x32C, f20 = 0xFCD40000 and f46 = 0. */
-void func_8010576C(StgRec *rec) {
+void St0e_clamp_actor_below_ceiling(StgRec *rec) {
     if (rec->pos.y < -0x32C) {
         rec->pos.y = -0x32C;
         rec->f20 = 0xFCD40000;
@@ -2244,7 +2244,7 @@ void func_8010576C(StgRec *rec) {
 }
 
 /* When pos.y is at least -0x1FF: pos.y = -0x200, f20 = 0xFE000000 and f46 = 0. */
-void func_80105798(StgRec *rec) {
+void St0e_clamp_actor_to_floor(StgRec *rec) {
     if (rec->pos.y >= -0x1FF) {
         rec->pos.y = -0x200;
         rec->f20 = 0xFE000000;
@@ -2253,7 +2253,7 @@ void func_80105798(StgRec *rec) {
 }
 
 /* D_80110504 decrements; func_80031824(record_bytes). */
-void func_801057C4(StgRec *h) {
+void St0e_free_spawned_child_actor(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     D_80110504--;
     func_80031824(record_bytes);
@@ -2303,7 +2303,7 @@ void func_801057F8(ObjHdr *h) {
 extern u8 D_801103F0[];
 /* Init: the position at 0xAC = pos; the words at 0x54, 0x58, 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f54 = 0x400; f58 = 0; f00 |= 6; f56 = (f0C << 9) & 0xE00; func_8002F9C4(rec, 0);
  * fBC = 0; fC0 = 0; RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x200, 0x200, 0x200)); f78 = the address of D_801103F0; f6E = 0x400; f10 = 0; f08 = 1; f09 = 1; state and f0B = 0; fB4 = 0x808080. */
-void func_801059A8(StgRec *rec) {
+void Stg_eighth_scale_actor_init(StgRec *rec) {
     s32 matrix_scale[3];
     MATRIX *mtx;
 
@@ -3266,7 +3266,7 @@ extern u32 D_801104A4[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position and rotation and
  * the words f1C..f28 (to f34, fix2.y, fix2.z and f40), copies f0C to f0D and sets f0C to 1 when f54 differs from f5C, then
  * runs the state handler D_801104A4[f08]. */
-void func_801077E8(ObjHdr *obj) {
+void St0e_step_object_save_prev_state(ObjHdr *obj) {
     s32 w1C;
     s32 w20;
     s32 w24;
@@ -3598,7 +3598,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", St0e_step_hit_swing_de
 #endif
 
 /* Calls D_801104EC[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
-void func_801082D8(StgRec *rec) {
+void St0e_step_and_build_rotation(StgRec *rec) {
     s32 scale[3];
     u8 *m;
 
@@ -3612,7 +3612,7 @@ void func_801082D8(StgRec *rec) {
 }
 
 /* Init: the position at 0xAC = pos; f54, f58, the words at 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f00 |= 6; func_8002F9C4(rec, &f03); f08 = 1; f0D = 0x28; f09 = 0; fB4 = 0x2C808080; f0E = 0x78. */
-void func_8010834C(StgRec *rec) {
+void St0e_init_tilting_object(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     rec->f54 = 0;
     rec->f58 = 0;
@@ -3631,7 +3631,7 @@ void func_8010834C(StgRec *rec) {
 }
 
 /* rot2 = rot; calls D_801104F8[f09](rec). */
-void func_801083EC(StgRec *rec) {
+void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFn, D_801104F8[rec->f09])(rec);
 }
@@ -3658,7 +3658,7 @@ void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
 }
 
 /* f58 = (f58 - 0x50) & 0xFFF; when (s16)f58 is below 0xC01: f58 = 0xC00 and f09 = 2. */
-void func_80108540(StgRec *rec) {
+void St0e_step_tilt_z_to_C00(StgRec *rec) {
     u32 next_angle;
 
     next_angle = ((u16) rec->f58 - 0x50) & 0xFFF;
@@ -3698,7 +3698,7 @@ void func_801085D4(ObjHdr *hdr) {
 }
 
 /* Init: f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(arg0, 0); f78, f6E, f74, fE8 and fEC = 0; the low halfword of fF0 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
-void func_80108610(StgRec *r) {
+void St0e_init_cardon_burst_actor(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
     r->f48 = 0;
@@ -3775,7 +3775,7 @@ void St0e_apply_burst_actor_damage(StgRec *rec) {
             func_80047148(rec, &rec->pos);
             if (D_80110504 < 8) {
                 do {
-                    func_80108A44(rec);
+                    St0e_spawn_child_at_pos(rec);
                     D_80110504 = D_80110504 + 1;
                 } while (D_80110504 < 8);
             }
@@ -3800,7 +3800,7 @@ void St0e_step_cardon_proximity_bursts(StgRec *rec) {
         if (delay == 0) {
             *(u16 *)&rec->fF0 = D_80110514[rand() & 7];
             func_8001A050(0x157, &((StgMove *)rec)->pos);
-            func_80108A44(rec);
+            St0e_spawn_child_at_pos(rec);
             Stg_spawn_cardon_scattered_bursts(rec);
             D_80110504 += 1;
             return;
@@ -3810,7 +3810,7 @@ void St0e_step_cardon_proximity_bursts(StgRec *rec) {
 }
 
 /* A record from func_80031418() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
-void func_80108A44(StgRec *src) {
+void St0e_spawn_child_at_pos(StgRec *src) {
     StgRec *n = (StgRec *)func_80031418();
 
     if (n != NULL) {
@@ -3865,7 +3865,7 @@ void func_80108C94(StgRec *rec) {
 extern u32 D_8011052C[];
 
 /* pos2 = pos; fix2 = fix; calls D_8011052C[f08](rec). */
-void func_80108CB4(ObjHdr *h) {
+void St0e_run_cardon_interaction_prompt(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
 
