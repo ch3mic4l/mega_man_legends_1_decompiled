@@ -758,7 +758,7 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
 extern FtGenHook *ft_hook_st06_func_8010C408;
-extern FtGenHook *ft_hook_st00_func_80112E80;
+extern FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
 extern FtGenHook *ft_hook_st00_Stg_breakable_tip_over;
 
 enum { FTG_ST0B_3BC8 = 45304 };

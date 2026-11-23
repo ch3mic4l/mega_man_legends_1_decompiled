@@ -2450,11 +2450,11 @@ void st17__func_80101990(StgRec *obj) {
 FtGenHook *ft_hook_st06_func_8010C408;
 
 
-FtGenHook *ft_hook_st00_func_80112E80;
+FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
 
 MATRIX *__real_MulMatrix0(MATRIX *, MATRIX *, MATRIX *);
 
-MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_func_80112E80) { ft_hook_st00_func_80112E80(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
+MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint) { ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
 
 _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix0, MulMatrix0), "MulMatrix0 wrapper type");
 

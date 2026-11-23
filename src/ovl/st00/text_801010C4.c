@@ -157,7 +157,7 @@ void func_80100ECC(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
-void func_80100EFC(TitleCtl *c);
+void St00_init_title_scene_records(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
@@ -193,7 +193,7 @@ void St00_step_cd_scene_3_then_request_stage00_entry1(TitleCtl *ctl) {
         }
         return;
     case 5:
-        func_80100EFC(ctl);
+        St00_init_title_scene_records(ctl);
         ctl->state++;
         return;
     case 6:

@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st00__func_80112E80(StgRec *);
+void st00__St00_set_matrix_at_slot0_actor_midpoint(StgRec *);
 #define REC 0x140000u
 #define ACT 0x160000u
 #define SLOT 0xc4c6cu
@@ -46,13 +46,13 @@ static MATRIX *scale(MATRIX *m,VECTOR *v) {
     slot_expected=PS1_KSEG0_BASE+ACT+0x400;put32(ps1ram+SLOT,slot_expected);
     phase=3;return m;
 }
-void functest_st00_func_80112E80(void) {
+void functest_st00_St00_set_matrix_at_slot0_actor_midpoint(void) {
     static const s32 positions[]={-32768,-32767,-3,-2,-1,0,1,2,3,32766,32767};
     u8 saved[WIN],savedact[0x800],savedslot[4];
-    FtGenHook *oldgen=ft_hook_st00_func_80112E80;FtRot *oldrot=ft_hook_RotMatrix;FtScaleMat *oldscale=ft_hook_ScaleMatrix;
+    FtGenHook *oldgen=ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;FtRot *oldrot=ft_hook_RotMatrix;FtScaleMat *oldscale=ft_hook_ScaleMatrix;
     unsigned a,b,k,i,axis;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedact,ps1ram+ACT,sizeof savedact);memcpy(savedslot,ps1ram+SLOT,4);
-    ft_hook_st00_func_80112E80=multiply;ft_hook_RotMatrix=rotate;ft_hook_ScaleMatrix=scale;
+    ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint=multiply;ft_hook_RotMatrix=rotate;ft_hook_ScaleMatrix=scale;
     for(a=0;a<11;a++) for(b=0;b<11;b++) for(k=0;k<2;k++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+a+b+k);
         for(i=0;i<0x800;i++) ps1ram[ACT+i]=(u8)(i*17+a+b);
@@ -61,10 +61,10 @@ void functest_st00_func_80112E80(void) {
             put16(ps1ram+ACT+0x1b8+axis*2,(u16)positions[(b+axis)%11]);
         }
         memcpy(actor_expected,ps1ram+ACT,sizeof actor_expected);slot_expected=PS1_KSEG0_BASE+ACT;put32(ps1ram+SLOT,slot_expected);memcpy(ps1ram+REC,expected,WIN);
-        phase=0;change=k;st00__func_80112E80((StgRec *)(ps1ram+REC));
+        phase=0;change=k;st00__St00_set_matrix_at_slot0_actor_midpoint((StgRec *)(ps1ram+REC));
         for(axis=0;axis<3;axis++) put16(expected+0x38+axis*2,(u16)((get16(actor_expected+0x1a0+axis*2)+get16(actor_expected+0x1b8+axis*2))/2));
         put32(expected+0x40,0x02808080);FT_CHECK(phase==3);check_record();
     }
-    ft_hook_st00_func_80112E80=oldgen;ft_hook_RotMatrix=oldrot;ft_hook_ScaleMatrix=oldscale;
+    ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint=oldgen;ft_hook_RotMatrix=oldrot;ft_hook_ScaleMatrix=oldscale;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+ACT,savedact,sizeof savedact);memcpy(ps1ram+SLOT,savedslot,4);
 }

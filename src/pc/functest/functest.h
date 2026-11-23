@@ -717,7 +717,7 @@ void functest_st06_func_80112F34(void);
 
 void functest_st06_func_8010C408(void);
 
-void functest_st00_func_80112E80(void);
+void functest_st00_St00_set_matrix_at_slot0_actor_midpoint(void);
 void functest_st00_Stg_step_sequences_ab(void);
 void functest_st00_Stg_slot_hit_reaction(void);
 

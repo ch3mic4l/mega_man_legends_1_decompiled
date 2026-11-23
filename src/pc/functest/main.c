@@ -786,7 +786,7 @@ static const struct {
     {"st06_func_80112C9C", functest_st06_func_80112C9C},
     {"st06_func_80112F34", functest_st06_func_80112F34},
     {"st06_func_8010C408", functest_st06_func_8010C408},
-    {"st00_func_80112E80", functest_st00_func_80112E80},
+    {"st00_St00_set_matrix_at_slot0_actor_midpoint", functest_st00_St00_set_matrix_at_slot0_actor_midpoint},
     {"st00_Stg_step_sequences_ab", functest_st00_Stg_step_sequences_ab},
     {"st00_Stg_slot_hit_reaction", functest_st00_Stg_slot_hit_reaction},
     {"st06_Stg_hopper_chase_player", functest_st06_Stg_hopper_chase_player},
