@@ -551,8 +551,8 @@ void func_80110F18(StgRec *r) {
             d->f02 = 0;
             d->f03 = 1;
             d->f04 = 1;
-            STG_SET_BYTE_QUAD(d->f08, d->f09, d->state, d->f0B, 0, 0, 0, 0);
-            STG_SET_BYTE_QUAD(d->f0C, d->f0D, d->f0E, d->f0F, 0, 0, 0, 0);
+            *(u32 *)((u8 *)d + 0x8) = 0; /* PS1-layout: a word over f08, f09, state and f0B */
+            *(u32 *)((u8 *)d + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
             d->pos.x = r->f180[0].vx;
             d->pos.y = r->f180[0].vy - 0xC0;
             d->pos.z = r->f180[0].vz;

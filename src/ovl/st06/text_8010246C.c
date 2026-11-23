@@ -258,7 +258,7 @@ void func_80102B3C(StgRec *r) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = D_801238CC[r->f0B];
             ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B];
-            STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+            *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
             pl->kind = 3;
             pl->f09 = 0;
             pl->f00 &= ~2;

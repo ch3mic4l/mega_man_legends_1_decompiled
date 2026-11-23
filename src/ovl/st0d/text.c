@@ -482,7 +482,7 @@ u8 *func_8001EAE8(u8 *arg0);
  * Cd_enqueue_4_id(0x20000012), sets f05 to 0 and does f04 += 1. After the switch, on every call,
  * func_8001EC0C() then func_8001F070(). */
 void func_80100DF0(StgRec *rec) {
-    u32 phase;
+    u8 phase;
 
     phase = rec->f05;
     switch (phase) {
@@ -490,21 +490,21 @@ void func_80100DF0(StgRec *rec) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010C8B0);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C8FC);
-        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
+        *(u32 *)&rec->f0C = 0; /* PS1-layout */
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
-        rec->f05 = rec->f05 + 1;
+        rec->f05 = (u8)(rec->f05 + 1);
         /* fallthrough */
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 0;
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+            D_800B51B0[0] &= 0xFD;
             rec->state = 0;
             Cd_enqueue_4_id(0x20000012);
             rec->f05 = 0U;
-            rec->f04 = rec->f04 + 1;
+            rec->f04 = (u8)(rec->f04 + 1);
         }
         break;
     }
@@ -905,7 +905,7 @@ void func_80101644(StgRec *rec) {
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->fC0 = rec->f24;
         func_8001E6C0(0, 0, 0);
-        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
+        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
         if (rec->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);

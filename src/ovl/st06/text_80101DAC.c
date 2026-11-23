@@ -49,7 +49,7 @@ void func_80101DAC(StgRec *r) {
         break;
     case 3:
         timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
-        STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
+        *(u16 *)((u8 *)r + 0x8) = timer; /* PS1-layout: a halfword over f08 and f09 */
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
             pl->f448 = 0xD;
             STG_SET_BYTE_PAIR(r->f08, r->f09, 0x10, 0);
@@ -58,7 +58,7 @@ void func_80101DAC(StgRec *r) {
         break;
     case 4:
         timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
-        STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
+        *(u16 *)((u8 *)r + 0x8) = timer; /* PS1-layout: a halfword over f08 and f09 */
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
             pl->f448 = 0x30;
             func_8001DCD0(0x608);
@@ -143,7 +143,7 @@ void func_8010205C(StgRec *r) {
         /* fallthrough */
     case 1:
         remaining = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
-        STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, remaining);
+        *(u16 *)((u8 *)r + 0x8) = remaining; /* PS1-layout: a halfword over f08 and f09 */
         if ((s32)((u32)remaining << 16) == 0) {
             d->f09 = 2;
             ((StgStateHw *)d)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */

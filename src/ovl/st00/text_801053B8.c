@@ -803,16 +803,16 @@ void func_80106584(StgRec *rec) {
         switch (rec->f09) {
         case 0:
             rec->f09 = 1;
-            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         case 1:
             rec->f02 = 3;
             rec->f03 = 0x40;
-            STG_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
-            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            *(u32 *)((u8 *)rec + 8) = 0; /* PS1-layout: f08 to f0B */
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         default:
-            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         }
         s->flags &= 0xFFFE;
@@ -885,7 +885,7 @@ s32 func_80106800(StgRec *rec) {
             rec->fB2 = rec->f6E;
             if ((rec->f6E -= damage) <= 0) {
                 rec->f09 = 1;
-                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
                 rec->sub.flags = (rec->sub.flags & 0xFFFD) | 4;
             }
             rec->f15E = 0x7FFF;
