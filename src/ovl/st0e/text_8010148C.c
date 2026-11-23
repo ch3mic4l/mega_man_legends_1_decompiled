@@ -460,7 +460,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
 }
 
 /* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; f15E = 0x4200; calls D_801102E0[f08](rec, f24, f28). */
-void func_80102064(ObjHdr *h) {
+void St0e_run_cardon_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 saved_x;
     s32 saved_y_or_colour;
@@ -1963,7 +1963,7 @@ void func_80104F10(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    func_801050A0(obj);
+    St0e_apply_child_hit_damage(obj);
     chase->hit = func_8003648C(chase->chase, (u8 *)obj);
     PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
     if (obj->f08 != 2) {
@@ -1985,7 +1985,7 @@ void func_80104F10(StgRec *obj) {
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */
-void func_801050A0(StgRec *rec) {
+void St0e_apply_child_hit_damage(StgRec *rec) {
     s16 hp;
     s32 d;
     s32 word;
@@ -3266,7 +3266,7 @@ extern u32 D_801104A4[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position and rotation and
  * the words f1C..f28 (to f34, fix2.y, fix2.z and f40), copies f0C to f0D and sets f0C to 1 when f54 differs from f5C, then
  * runs the state handler D_801104A4[f08]. */
-void func_801077E8(ObjHdr *obj) {
+void St0e_step_object_save_prev_state(ObjHdr *obj) {
     s32 w1C;
     s32 w20;
     s32 w24;
@@ -3612,7 +3612,7 @@ void func_801082D8(StgRec *rec) {
 }
 
 /* Init: the position at 0xAC = pos; f54, f58, the words at 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f00 |= 6; func_8002F9C4(rec, &f03); f08 = 1; f0D = 0x28; f09 = 0; fB4 = 0x2C808080; f0E = 0x78. */
-void func_8010834C(StgRec *rec) {
+void St0e_init_tilting_object(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     rec->f54 = 0;
     rec->f58 = 0;
@@ -3775,7 +3775,7 @@ void St0e_apply_burst_actor_damage(StgRec *rec) {
             func_80047148(rec, &rec->pos);
             if (D_80110504 < 8) {
                 do {
-                    func_80108A44(rec);
+                    St0e_spawn_child_at_pos(rec);
                     D_80110504 = D_80110504 + 1;
                 } while (D_80110504 < 8);
             }
@@ -3800,7 +3800,7 @@ void St0e_step_cardon_proximity_bursts(StgRec *rec) {
         if (delay == 0) {
             *(u16 *)&rec->fF0 = D_80110514[rand() & 7];
             func_8001A050(0x157, &((StgMove *)rec)->pos);
-            func_80108A44(rec);
+            St0e_spawn_child_at_pos(rec);
             Stg_spawn_cardon_scattered_bursts(rec);
             D_80110504 += 1;
             return;
@@ -3810,7 +3810,7 @@ void St0e_step_cardon_proximity_bursts(StgRec *rec) {
 }
 
 /* A record from func_80031418() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
-void func_80108A44(StgRec *src) {
+void St0e_spawn_child_at_pos(StgRec *src) {
     StgRec *n = (StgRec *)func_80031418();
 
     if (n != NULL) {
