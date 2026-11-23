@@ -869,8 +869,8 @@ void func_801024B8(StgFx *self) {
     self->f20 = ((s32)src->f24 >> 16) + (u16)out.vz;
     if ((s32)self->f34 <= 0x8FFFFF) {
         self->f34 = self->f34 + 0x170A3;
-        *(s32 *)((u8 *)self + 0x38) = *(s32 *)((u8 *)self + 0x38) + 0x8000; /* PS1-layout */
-        *(s32 *)((u8 *)self + 0x3C) = *(s32 *)((u8 *)self + 0x3C) - 0x147A; /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(self->f38.x, self->f38.y, *(s32 *)((u8 *)self + 0x38) + 0x8000); /* PS1-layout: the word read stays (user 2026-11-10) */
+        STG_SET_HALF_PAIR_WORD(self->f38.z, self->f38.w, *(s32 *)((u8 *)self + 0x3C) - 0x147A); /* PS1-layout */
     }
     self->f26 = (self->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     self->f24 = (s32)self->f34 >> 16;
@@ -897,7 +897,7 @@ void func_801024B8(StgFx *self) {
             *(u16 *)((u8 *)fx + 0x2E) = rz; /* PS1-layout */
             *(u16 *)((u8 *)fx + 0x30) = yaw; /* PS1-layout */
             *(s32 *)((u8 *)fx + 0x34) = *(s32 *)((u8 *)self + 0x38); /* PS1-layout */
-            *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)self + 0x3C); /* PS1-layout */
+            STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, *(s32 *)((u8 *)self + 0x3C)); /* PS1-layout */
         }
         self->f0E = 0;
     }
