@@ -1631,8 +1631,8 @@ void Stg_sprite_drop_step(StgRec *record) {
     }
 }
 
-/* Allocates a func_80031618 effect. When non-NULL, fills it with func_8011FA10(rec, fx) if mask
- * 0x01 of f0F is set, else func_8011FA50(rec, fx). In every case it then clears f00 and calls
+/* Allocates a func_80031618 effect. When non-NULL, fills it with Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask
+ * 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). In every case it then clears f00 and calls
  * func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_80133078. */
 void Stg_sprite_drop_end(StgRec *record) {
@@ -1642,10 +1642,10 @@ void Stg_sprite_drop_end(StgRec *record) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (record->f0F & 1) {
-            func_8011FA10(record, fx);
+            Stg_sprite_drop_set_end_fx_kind7(record, fx);
             record->f00 = 0;
         } else {
-            func_8011FA50(record, fx);
+            Stg_sprite_drop_set_end_fx_kind3(record, fx);
             record->f00 = 0;
         }
     } else {
@@ -1655,7 +1655,7 @@ void Stg_sprite_drop_end(StgRec *record) {
 }
 
 /* Sets effect's kind to 7, f2 to 0x80, f3 to 0x42 and f38 to the record's pos. */
-void func_8011FA10(StgRec *record, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *record, StgFx *effect) {
     effect->kind = 7;
     effect->f2 = 0x80;
     effect->f3 = 0x42;
@@ -1663,7 +1663,7 @@ void func_8011FA10(StgRec *record, StgFx *effect) {
 }
 
 /* Sets effect's kind to 3, f2 to 0x83, f3 to 0, f1C to pos.x, f1E to -1 and f20 to pos.z. */
-void func_8011FA50(StgRec *record, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *record, StgFx *effect) {
     effect->kind = 3;
     effect->f2 = 0x83;
     effect->f3 = 0;
@@ -2048,13 +2048,13 @@ void Stg_enemy_shot_release(StgRec *rec) {
 }
 
 /* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is nonzero, else 0. */
-s32 func_80120658(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_nonzero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
 /* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is 0, else 0. */
-s32 func_8012067C(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
@@ -2067,7 +2067,7 @@ s32 func_8012067C(u8 *record_bytes) {
  * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
 /* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
  * The object kind and motion table are unidentified, so their offset names stay. */
-void func_801206A0(StgRec *rec) {
+void Stg_hoverer_init(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
 
@@ -2107,7 +2107,7 @@ void Stg_hoverer_idle(StgRec *r) {
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
-    if (func_80120658((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
         r->f46 = 0;
         r->f66 = r->f56;
@@ -2154,7 +2154,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_8012067C((u8 *)rec) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)rec) != 0) {
         rec->f09 = 0;
     }
     rec->fDC += 0x22;
@@ -2215,8 +2215,8 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
- * The same function as st03's func_801128FC (identical asm: tools/families.py). */
-void func_80120C54(StgRec *r) {
+ * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
+void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
     s32 timer;
 

@@ -51,7 +51,7 @@ extern u8 D_8011671C[];
 extern u8 D_8011679C[];
 extern u8 D_801167A0[];
 void func_8010055C(void);
-void func_80100780(void);
+void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
@@ -234,8 +234,8 @@ void func_801086F0(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
-void func_80109784(StgRec *arg0);
-void func_801097A8(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
+void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
 void func_801097E0(StgRec *arg0);
 void func_80109834(StgRec *arg0);
@@ -245,8 +245,8 @@ extern u8 D_80117F19[];
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
-void func_8010A04C(StgRec *arg0, StgFx *arg1);
-void func_8010A08C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
@@ -963,7 +963,7 @@ s32 Stg_selected_react(StgRec *arg0);
 /* If Stg_player_in_reach(rec, player) != 0: if Stg_selected_react(rec) != 0, f08++; if the word at f48 has mask
  * 0x20000000, f09 = 3, state = 0, f08++. Then if the word at f48 is negative: f09 = 3, state = 0x1E,
  * f0C |= 8, f08++. */
-void func_8010CAAC(StgRec *r) {
+void Stg_event_object_wait_trigger(StgRec *r) {
     if (Stg_player_in_reach(r, (StgRec *)D_800B51B0) != 0) {
         if (Stg_selected_react(r) != 0) {
             r->f08 = r->f08 + 1;
@@ -2016,7 +2016,7 @@ void func_8010E6D8(StgRec *r) {
 }
 
 /* f00 |= 2, f08++, func_8010E6D8(rec). */
-void func_8010E764(StgRec *r) {
+void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
     func_8010E6D8(r);
@@ -2074,7 +2074,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011671C[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010E93C(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_8010E7B8((StgRec *)h);
         return;

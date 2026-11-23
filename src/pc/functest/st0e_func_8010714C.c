@@ -106,7 +106,7 @@ static void event(int kind, long long a, long long b, long long c) {
 
 static long long gen(int kind, long long a, long long b, long long c) {
     (void)c;
-    /* The merged overlay doubles func_80106E78; reproduce its call and inverted result. */
+    /* The merged overlay doubles Stg_hoverer_chase_step_zero; reproduce its call and inverted result. */
     if (kind == FTG_ST0E_6E78) {
         u8 *rec = (u8 *)(intptr_t)a;
 
