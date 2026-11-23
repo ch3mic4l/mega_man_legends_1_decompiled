@@ -590,8 +590,10 @@ void St04_spawn_actor_list_12_AE44_3(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x16), then sets f04 to 0xFF. */
-void func_8010130C(StgRec *obj) {
+/* Area step: slot 4 of the area table D_8010AE44. On its first step (f04 = 0) spawns list 0x16 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_16_4F58_0`, st04 `St04_spawn_actor_list_16_AE5C_4`. */
+void St04_spawn_actor_list_16_AE44_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x16);
         obj->f04 = 0xFF;
@@ -638,8 +640,10 @@ void St04_spawn_actor_list_12_AE5C_3(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x16), then sets f04 to 0xFF. */
-void func_801014A4(StgRec *obj) {
+/* Area step: slot 4 of the area table D_8010AE5C. On its first step (f04 = 0) spawns list 0x16 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_16_4F58_0`, st04 `St04_spawn_actor_list_16_AE44_4`. */
+void St04_spawn_actor_list_16_AE5C_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x16);
         obj->f04 = 0xFF;
@@ -670,8 +674,10 @@ void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x23), then sets f04 to 0xFF. */
-void func_80101588(StgRec *obj) {
+/* Area step: slot 1 of the area table D_8010AE74. On its first step (f04 = 0) spawns list 0x23 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_23_509C_1`, st03 `St03_spawn_actor_list_23_5078_1`. */
+void St04_spawn_actor_list_23_AE74_1(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x23);
         obj->f04 = 0xFF;

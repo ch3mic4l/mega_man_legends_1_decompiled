@@ -11172,3 +11172,5 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   `docs/naming.md` "m7-stgapply26 r1"):
   list 0x19: st03 80101278 `St03_spawn_actor_list_19_4FC4_2`, st04 80100DAC `St04_spawn_actor_list_19_ADFC_2`, st04 80100C0C `St04_spawn_actor_list_19_ADE4_2`
   list 0x24: st03 801015F4 `St03_spawn_actor_list_24_5078_2`, st03 801016C0 `St03_spawn_actor_list_24_509C_2`, st04 80101738 `St04_spawn_actor_list_24_AE8C_1`
+  list 0x23: st03 8010167C `St03_spawn_actor_list_23_509C_1`, st03 801015B0 `St03_spawn_actor_list_23_5078_1`, st04 80101588 `St04_spawn_actor_list_23_AE74_1`
+  list 0x16: st03 80100ECC `St03_spawn_actor_list_16_4F58_0`, st04 801014A4 `St04_spawn_actor_list_16_AE5C_4`, st04 8010130C `St04_spawn_actor_list_16_AE44_4`

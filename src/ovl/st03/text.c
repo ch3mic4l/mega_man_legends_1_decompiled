@@ -388,8 +388,10 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", St03_step_area_2_scene_select);
 #endif
 
-/* When f04 is 0: calls Stg_spawn_list_by_index(0x16), then sets f04 = 0xFF. */
-void func_80100ECC(TitleCtl *h) {
+/* Area step: slot 0 of the area table D_80114F58. On its first step (f04 = 0) spawns list 0x16 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (3 copies, 68 B): st04 `St04_spawn_actor_list_16_AE5C_4`, st04 `St04_spawn_actor_list_16_AE44_4`. */
+void St03_spawn_actor_list_16_4F58_0(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x16);
@@ -639,8 +641,10 @@ void St03_spawn_area_list_22_a(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: Stg_spawn_list_by_index(0x23), then f04 = 0xFF. */
-void func_801015B0(TitleCtl *h) {
+/* Area step: slot 1 of the area table D_80115078. On its first step (f04 = 0) spawns list 0x23 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_23_509C_1`, st04 `St04_spawn_actor_list_23_AE74_1`. */
+void St03_spawn_actor_list_23_5078_1(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x23);
@@ -669,8 +673,10 @@ void St03_spawn_area_list_22_b(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: Stg_spawn_list_by_index(0x23), then f04 = 0xFF. */
-void func_8010167C(TitleCtl *h) {
+/* Area step: slot 1 of the area table D_8011509C. On its first step (f04 = 0) spawns list 0x23 through
+ * Stg_spawn_list_by_index, then parks the step at f04 = 0xFF.
+ * Same family (3 copies, 68 B): st03 `St03_spawn_actor_list_23_5078_1`, st04 `St04_spawn_actor_list_23_AE74_1`. */
+void St03_spawn_actor_list_23_509C_1(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x23);
