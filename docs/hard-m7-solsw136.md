@@ -31,7 +31,7 @@ existing FUNCTIONAL code, not promotion evidence. Fresh misses below use
 comparison by symbol name is sufficient to reject these instruction mismatches.
 Only the promotion received a normal linked, address-resolved MATCH.
 
-### st1a func_80118440
+### st1a MainGate_step_kind_13_sub_1_actor
 
 The existing +0x4E0 block has a signed animation-entry halfword at +2 and a
 byte at +0x12 gating the final update. `func_80118560` initializes those fields;
@@ -47,7 +47,7 @@ the normal linked `tools/diff.py` comparison also matched (288 B), and
 naming pass: `5baf46414`. The original behaviour comment is retained and locals
 are `header`, `obj`, `anim_id`, `cursor_block`. The object kind is unidentified,
 so the function, shared globals and shared fields keep their names.
-The existing `st1a_func_80118440` fixture remains unchanged as regression
+The existing `st1a_MainGate_step_kind_13_sub_1_actor` fixture remains unchanged as regression
 coverage. No family copy of this st1a function was found.
 
 ### Five direct-halfword misses

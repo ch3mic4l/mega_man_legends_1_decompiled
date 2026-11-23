@@ -13,7 +13,7 @@
 #include "r4.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80118440(ObjHdr *);
+void st1a__MainGate_step_kind_13_sub_1_actor(ObjHdr *);
 extern u32 D_80132C30[];
 #define REC 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
@@ -71,7 +71,7 @@ static void model(void) {
     else emit(FTG_2488, 0, 0);
     if (expected[16 + 0x4F2]) emit(FTG_C8CC, 0x80, 0x200);
 }
-void functest_st1a_func_80118440(void) {
+void functest_st1a_MainGate_step_kind_13_sub_1_actor(void) {
     static const u8 values[] = {0, 1, 127, 128, 255};
     static const u16 halves[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF};
     u8 saved[SIZE]; u32 saved_table[3], test_table[3]; FtGenHook *old = ft_gen_hook;
@@ -87,7 +87,7 @@ void functest_st1a_func_80118440(void) {
         expected[16 + 8] = (u8)slot; expected[16 + 0xAC] = animation = values[a];
         expected[16 + 0x4F2] = step_gate = values[g]; tail_gate = values[t]; parameter = halves[p];
         memcpy(expected + 16 + 0x4E2, &parameter, 2); memcpy(ps1ram + REC - 16, expected, SIZE);
-        count = seen = 0; model(); st1a__func_80118440((ObjHdr *)(ps1ram + REC));
+        count = seen = 0; model(); st1a__MainGate_step_kind_13_sub_1_actor((ObjHdr *)(ps1ram + REC));
         FT_CHECK(seen == count && memcmp(ps1ram + REC - 16, expected, SIZE) == 0);
         FT_CHECK(memcmp(D_80132C30, test_table, sizeof(test_table)) == 0);
     }

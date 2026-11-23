@@ -7,7 +7,7 @@ void functest_st1a_St1a_step_table_object(void);
 void functest_st17_St17_init_flyby_actor(void);
 void functest_st17_St17_step_actor_axis_motion(void);
 void functest_st17_St17_init_timed_model_animation(void);
-void functest_st17_func_80100828(void);
+void functest_st17_St17_init_and_step_model_clip(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
 
 void functest_main_Moji_cmd_A5_aim_camera(void);
@@ -78,7 +78,7 @@ static const struct {
     {"st17_St17_init_flyby_actor", functest_st17_St17_init_flyby_actor},
     {"st17_St17_step_actor_axis_motion", functest_st17_St17_step_actor_axis_motion},
     {"st17_St17_init_timed_model_animation", functest_st17_St17_init_timed_model_animation},
-    {"st17_func_80100828", functest_st17_func_80100828},
+    {"st17_St17_init_and_step_model_clip", functest_st17_St17_init_and_step_model_clip},
     {"st17_St17_step_type_1A_effect_group_setup", functest_st17_St17_step_type_1A_effect_group_setup},
 
 
@@ -489,6 +489,8 @@ static const struct {
     {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
     {"st00_Stg_take_hit_stagger_or_defeat", functest_st00_Stg_take_hit_stagger_or_defeat},
     {"st00_func_80102C9C", functest_st00_func_80102C9C},
+    {"st00_func_80102884", functest_st00_func_80102884},
+    {"st00_func_80102AE0", functest_st00_func_80102AE0},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
@@ -645,7 +647,7 @@ static const struct {
     {"st1a_Stg_init_scaled_motion", functest_st1a_Stg_init_scaled_motion},
     {"st1a_Stg_step_scaled_motion", functest_st1a_Stg_step_scaled_motion},
     {"st1a_Stg_boss_step_select_attack", functest_st1a_Stg_boss_step_select_attack},
-    {"st1a_func_8011BA74", functest_st1a_func_8011BA74},
+    {"st1a_St1a_bob_one_cycle_then_set_flag_58", functest_st1a_St1a_bob_one_cycle_then_set_flag_58},
     {"st1a_Stg_transition_step", functest_st1a_Stg_transition_step},
     {"st1a_MainGate_step_camera_entry", functest_st1a_MainGate_step_camera_entry},
     {"st1a_Stg_place_owner_orbit_sprite", functest_st1a_Stg_place_owner_orbit_sprite},
@@ -917,7 +919,7 @@ static const struct {
     {"st17_St17_group_09_step_scene_scripts", functest_st17_St17_group_09_step_scene_scripts},
     {"st17_St17_group_06_step_clips_and_cued_scripts", functest_st17_St17_group_06_step_clips_and_cued_scripts},
 
-    {"st1a_func_80118440", functest_st1a_func_80118440},
+    {"st1a_MainGate_step_kind_13_sub_1_actor", functest_st1a_MainGate_step_kind_13_sub_1_actor},
     {"shl_0a_Shl_update_ballistic_shell", functest_shl_0a_Shl_update_ballistic_shell},
     {"st19_Stg_near_actor_init", functest_st19_Stg_near_actor_init},
 
@@ -1000,6 +1002,25 @@ static const struct {
     {"st0c_Stg_near_actor_init", functest_st0c_Stg_near_actor_init},
 
     {"st1b_Flutter_init_actor_model_b", functest_st1b_Flutter_init_actor_model_b},
+    {"st03_Stg_walker_appear_at_player", functest_st03_Stg_walker_appear_at_player},
+    {"st03_func_801138D8", functest_st03_func_801138D8},
+    {"st04_func_8010A044", functest_st04_func_8010A044},
+    {"st04_func_8010A32C", functest_st04_func_8010A32C},
+    {"st05_func_8012AB24", functest_st05_func_8012AB24},
+    {"st05_func_8012B314", functest_st05_func_8012B314},
+    {"st0c_func_8010BBD4", functest_st0c_func_8010BBD4},
+    {"st10_Stg_walker_appear_at_player", functest_st10_Stg_walker_appear_at_player},
+    {"st10_func_8010DFB8", functest_st10_func_8010DFB8},
+    {"st11_func_80108DA4", functest_st11_func_80108DA4},
+    {"st12_Stg_walker_appear_at_player", functest_st12_Stg_walker_appear_at_player},
+    {"st13_Stg_walker_appear_at_player", functest_st13_Stg_walker_appear_at_player},
+    {"st13_func_8011417C", functest_st13_func_8011417C},
+    {"st1b_Stg_walker_appear_at_player", functest_st1b_Stg_walker_appear_at_player},
+    {"st1b_func_8010B9DC", functest_st1b_func_8010B9DC},
+    {"st09_func_80117248", functest_st09_func_80117248},
+    {"st0c_func_80107530", functest_st0c_func_80107530},
+    {"st10_func_80107254", functest_st10_func_80107254},
+    {"st11_func_80105E6C", functest_st11_func_80105E6C},
     {"st08_func_80107620", functest_st08_func_80107620},
     {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
 
@@ -1065,6 +1086,7 @@ static const struct {
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
+    {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
 int main(int argc, char **argv) {

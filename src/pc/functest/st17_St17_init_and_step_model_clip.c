@@ -4,7 +4,7 @@
  * increments byte 8. Finally AC!=AD selects 22A8(rec,unsigned AC,0), else 2488.
  * Initial and active states exercise unequal and equal animation bytes. */
 #include "st17_fixture.h"
-void st17__func_80100828(ObjHdr *);
+void st17__St17_init_and_step_model_clip(ObjHdr *);
 static unsigned state, anim, equal, counter;
 static void after_reset(void) {
     f_put32(0x158, 0x02000200);
@@ -30,7 +30,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     f_phase++;
     return 0;
 }
-void functest_st17_func_80100828(void) {
+void functest_st17_St17_init_and_step_model_clip(void) {
     f_save(call);
     for (unsigned i = 0; i < 256; i++) for (unsigned j = 0; j < 3; j++) {
         state = j == 0 ? 0 : (j == 1 ? 1 : 255);
@@ -45,7 +45,7 @@ void functest_st17_func_80100828(void) {
         f_copy_motion();
         f_expected[0xad] = (u8)anim;
         if (state == 0) f_expected[0] |= 2;
-        st17__func_80100828((ObjHdr *)f_ptr(0));
+        st17__St17_init_and_step_model_clip((ObjHdr *)f_ptr(0));
         FT_CHECK(f_phase == (state == 0 ? 2u : 1u));
         f_check();
     }
