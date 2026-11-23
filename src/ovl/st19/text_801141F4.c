@@ -418,7 +418,7 @@ void func_80113548(StgRec *arg0);
 void St19_place_script_actor_at_z_300(StgRec *actor);
 void St19_step_actor_clip_09_script_cues(StgRec *actor);
 void St19_select_late_actor_script_cues(StgRec *arg0);
-void func_80113930(StgRec *arg0);
+void St19_step_actor_clip_01_slide_z(StgRec *arg0);
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
 void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2);
