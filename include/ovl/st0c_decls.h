@@ -332,7 +332,7 @@ s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_rise_away_run(StgRec *arg0);
 void Stg_npc_rise_away_init(StgRec *arg0);
 void Stg_npc_rise_away_step(StgRec *r);
-void func_801063C8(ObjHdr *h);
+void Stg_turning_actor_run(ObjHdr *h);
 void func_801068D8(u8 *arg0);
 void Stg_turning_actor_wait(StgRec *arg0);
 void Stg_shooter_run(ObjHdr *h);
