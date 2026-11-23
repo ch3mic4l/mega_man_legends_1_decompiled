@@ -1196,11 +1196,11 @@ void Title_menu_step(u8 *obj) {
 /* The title's Continue object (kind 5; the object is the byte record `task`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
  * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
  * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
- * and state words, opens the card screens (Card_screen_step(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
- * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what Card_screen_step
+ * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
+ * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
  * returns); step 4 calls func_80017C30(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in Menu_draw_backdrop. */
-s32 Card_screen_step(s32 arg0);
+s32 func_800665FC(s32 arg0);
 
 void Title_continue_step(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout: step at +1 */
@@ -1221,12 +1221,12 @@ void Title_continue_step(u8 *task) {
     case 2:
         D_800C0C2A[0] = 0;
         D_800C0C26[0] = 0;
-        Card_screen_step(0);
+        func_800665FC(0);
         Title_update_scene_frame();
         Title_advance_step_after_fade(task);
         break;
     case 3:
-        task[1] = task[1] + Card_screen_step(0); /* PS1-layout: step at +1 */
+        task[1] = task[1] + func_800665FC(0); /* PS1-layout: step at +1 */
         Title_update_scene_frame();
         break;
     case 4:

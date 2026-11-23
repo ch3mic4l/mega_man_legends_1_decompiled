@@ -2047,9 +2047,9 @@ void Support_data_talk_step(void) {
 }
 
 void Moji_work_stop_all(void);
-s32 Card_screen_step(s32 mode);
+s32 func_800665FC(s32 mode);
 
-/* Data's "Save": step 4 of Support_data_talk_step. Sub-step 0 runs one step of the card screens in save mode (Card_screen_step(1), the same
+/* Data's "Save": step 4 of Support_data_talk_step. Sub-step 0 runs one step of the card screens in save mode (func_800665FC(1), the same
  * screens as main's state 6) and adds its result to the sub-step; sub-step 1 stops the message windows (Moji_work_stop_all) and returns the
  * talk to step 2 with sub-step 0. Reads and writes the state bytes Support_step and Support_sub_step only. */
 void Support_data_save_step(void) {
@@ -2058,7 +2058,7 @@ void Support_data_save_step(void) {
     state = &Support_sub_step;
     switch (*state) {
     case 0:
-        *state += Card_screen_step(1);
+        *state += func_800665FC(1);
         return;
     case 1:
         Moji_work_stop_all();

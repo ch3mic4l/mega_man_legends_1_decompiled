@@ -971,13 +971,13 @@ extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute 
 
 /* Boot and both paths back to the title clear the card screen's
  * active halfword and the word containing its state, substate, step
- * and flag bytes. Card_screen_step uses the state to select a handler. */
+ * and flag bytes. func_800665FC uses the state to select a handler. */
 void Card_clear_screen_work(void) {
     D_80098910 = 0;
     D_80098914[0] = 0;
 }
 
-/* The card screens' work block at D_80098910 (PS1-layout, 0x14 bytes): active byte, the mode word (the argument of Card_screen_step), the state
+/* The card screens' work block at D_80098910 (PS1-layout, 0x14 bytes): active byte, the mode word (the argument of func_800665FC), the state
  * (index into D_8008FD10) and the sub-state (index into D_8008FD20) and step bytes, copies of the pad edge/state words taken at each call. */
 typedef struct {
     u16 active;     /* 0x00 */
@@ -1015,7 +1015,7 @@ extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte bu
 
 /* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
  * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's). */
-s32 Card_screen_step(s32 mode) {
+s32 func_800665FC(s32 mode) {
     u16 edge = D_800C0C2A[0];
     u16 pad = D_800C0C26[0];
     s32 state = *(s8 *)D_80098914;
