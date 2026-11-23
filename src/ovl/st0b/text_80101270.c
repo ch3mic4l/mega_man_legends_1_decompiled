@@ -2775,7 +2775,7 @@ s32 St0b_spawn_offset_child(StgRec *, s32);
  * is negative, decrements the byte at +0x437: at 0 it sets the byte at +0x435 to 1 and the
  * halfword at +0x38C to 0x78, else it calls St0b_spawn_offset_child(rec, that byte & 1); the halfword at
  * +0x438 is then set from +0x43A. */
-void func_801060F8(StgRec *rec) {
+void St0b_step_child_spawn_bursts(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
     u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
