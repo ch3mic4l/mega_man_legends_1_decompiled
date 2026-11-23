@@ -641,7 +641,7 @@ static const struct {
     {"st1a_Stg_init_scaled_motion", functest_st1a_Stg_init_scaled_motion},
     {"st1a_Stg_step_scaled_motion", functest_st1a_Stg_step_scaled_motion},
     {"st1a_Stg_boss_step_select_attack", functest_st1a_Stg_boss_step_select_attack},
-    {"st1a_func_8011BA74", functest_st1a_func_8011BA74},
+    {"st1a_St1a_bob_one_cycle_then_set_flag_58", functest_st1a_St1a_bob_one_cycle_then_set_flag_58},
     {"st1a_Stg_transition_step", functest_st1a_Stg_transition_step},
     {"st1a_MainGate_step_camera_entry", functest_st1a_MainGate_step_camera_entry},
     {"st1a_Stg_place_owner_orbit_sprite", functest_st1a_Stg_place_owner_orbit_sprite},

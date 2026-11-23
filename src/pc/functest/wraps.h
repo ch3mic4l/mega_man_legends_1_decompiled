@@ -183,7 +183,7 @@ extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its three main-function doubles */
-extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
+extern int ft_st1a_tone_wrap; /* st1a_St1a_bob_one_cycle_then_set_flag_58 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_Stg_update_score_scene opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
 extern int ft_st05_callee_dbl; /* st05_Stg_hopper_init / 8012C6A0 opt into the St05_actor_shadow_step / St05_set_message_value_by_count doubles */

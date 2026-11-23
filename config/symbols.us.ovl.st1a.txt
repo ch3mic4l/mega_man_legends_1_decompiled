@@ -503,3 +503,6 @@ Stg_object_matrix_step = 0x80125628; // type:func
 Stg_scene_synced_actor_init = 0x80118560; // type:func
 MainGate_spawn_kind_13_actor = 0x8011BC80; // type:func
 Stg_fx_spark_init = 0x801289F4; // type:func
+Stg_step_spinning_sprite = 0x8012AE60; // type:func
+MainGate_mover_find_blocked_step = 0x80121710; // type:func
+St1a_bob_one_cycle_then_set_flag_58 = 0x8011BA74; // type:func

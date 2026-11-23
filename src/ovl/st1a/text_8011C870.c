@@ -2362,7 +2362,7 @@ void MainGate_init_owner_aimed_mover(StgRec *record) {
 }
 
 /* Sets f0F (an s8) to 0x40 when it is 0x40 or more, else adds 8. When the s8 f0E is nonzero it
- * calls func_800318D8(rec) and returns. Otherwise: func_80121710(rec) nonzero becomes the new
+ * calls func_800318D8(rec) and returns. Otherwise: MainGate_mover_find_blocked_step(rec) nonzero becomes the new
  * f0F; fB4 is 0x02404040 when MainGate_any_cc_slot_tag_length_set(rec) is nonzero, else 0x02202020; then
  * MainGate_place_along_owner_matrix(rec) and St1a_register_motion_segments(rec). */
 void MainGate_step_owner_aimed_mover(StgRec *record) {
@@ -2375,7 +2375,7 @@ void MainGate_step_owner_aimed_mover(StgRec *record) {
         func_800318D8((u8 *)record);
         return;
     }
-    ret = func_80121710(record);
+    ret = MainGate_mover_find_blocked_step(record);
     if (ret != 0) {
         record->f0F = ret;
     }
@@ -2511,7 +2511,7 @@ void St1a_register_motion_segments(StgRec *rec) {
 /* Sweeps the record along its velocity (f44, f46, f48, 8 fractional bits per axis) in f0F one-step segments from its position (f1C, f20, f24, 16.16),
  * asking func_80049C54 whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
  * number of steps that are free plus one, else 0. The caller (MainGate_step_owner_aimed_mover) clamps the speed byte f0F to that count. */
-s32 func_80121710(StgRec *record) {
+s32 MainGate_mover_find_blocked_step(StgRec *record) {
     s32 step[3];
     s16 end[4]; /* func_80049C54 copies 8 bytes from each position: a fourth halfword keeps the copy inside the object */
     u16 start[4];

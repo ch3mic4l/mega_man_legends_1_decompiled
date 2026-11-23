@@ -575,7 +575,7 @@ void functest_st1a_Stg_cutscene_player_track_step(void);
 void functest_st1a_Stg_init_scaled_motion(void);
 void functest_st1a_Stg_step_scaled_motion(void);
 void functest_st1a_Stg_boss_step_select_attack(void);
-void functest_st1a_func_8011BA74(void);
+void functest_st1a_St1a_bob_one_cycle_then_set_flag_58(void);
 void functest_st1a_Stg_transition_step(void);
 void functest_st1a_MainGate_step_camera_entry(void);
 void functest_st1a_Stg_place_owner_orbit_sprite(void);

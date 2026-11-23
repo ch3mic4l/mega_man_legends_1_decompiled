@@ -43,7 +43,7 @@ as appropriate. Random draws are sequenced.
 | --- | ---: | --- |
 | `st1a_St1a_draw_screen_flash` | 147456 | 24576 palette/drawing fixtures; flat bank columns include the cross-row byte without a C subarray overrun. Stride 7 to 8 killed 16512 checks; restored PASS. |
 | `st1a_colour_fades` (pre-merge snapshot; now `st1a_func_80122DEC`) | 1704452 | 524288 fixtures, channels, callback/counter wrap, zero-length release and complete fade images. DEC and FA0 strict completion changed to inclusive each killed 131070 checks; restored PASS. |
-| `st1a_func_8011BA74` | 16212 | 3072 fixtures, every 6-bit index, states, extreme heights, child aliases and helper events. Index mask 0x3F to 0x3E killed 396 checks; restored PASS. |
+| `st1a_St1a_bob_one_cycle_then_set_flag_58` | 16212 | 3072 fixtures, every 6-bit index, states, extreme heights, child aliases and helper events. Index mask 0x3F to 0x3E killed 396 checks; restored PASS. |
 | `st1a_func_80103CB8` | 238356 | 73984 fixtures, all frame values, phases/counts/ages, nullable allocation and coordinate aliases at 0/+4/-4. Age 201 to 202 killed 32776 checks; restored PASS. |
 | `st1a_func_8010441C` | 417792 | 139264 fixtures, accumulator/phase/age boundaries and helper-clobbered player/child records. Age 28 to 29 killed 32772 checks; restored PASS. |
 | `st1a_Stg_object_matrix_step` | 45152 | 16384 fixtures, substates/IDs, partial matrix overlap, extreme angles and callback changes. Dropping substate 2 killed 72 checks; restored PASS. |

@@ -2011,7 +2011,7 @@ typedef struct {
 } StgHalSub;
 PS1_LAYOUT(StgHalSub, 0x70);
 
-/* The effect record func_80031518 returns, as func_8011BA74 fills it (PS1-layout: offsets in the comments). */
+/* The effect record func_80031518 returns, as St1a_bob_one_cycle_then_set_flag_58 fills it (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 kind;         /* 0x00 */
     u8 pad1;
@@ -2030,11 +2030,11 @@ typedef struct {
 } StgHalFx;
 PS1_LAYOUT(StgHalFx, 0x34);
 
-/* Initializes the actor's halo effect and steps its vertical motion.
- * Reads the ground height and indexed sine offset before moving the actor.
- * At the last angle, marks optional children, releases all four effects,
- * and plays the completion sound; the angle wraps through 64 entries. */
-void func_8011BA74(StgRec *record) {
+/* State 0 sets up the sub-record at +0x440 (offset f50 = -0x60, step f04 = 0, mask 0x20, f08 from byte +0xA of the record's
+ * D_8009884C entry), spawns one effect (func_80031518) and requests music 0x10 (func_8001D854). Every frame it moves to the
+ * ground height plus f50 and sine entry f04 of 64 (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
+ * 0x80 / 0x100), releases itself (func_8003187C) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
+void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
     s16 height; /* s16 (asm): the sum is built by addu/subu at 0x8011BB84/88, stored with sh 0x4E at 0x8011BB8C, then narrowed by the pair
