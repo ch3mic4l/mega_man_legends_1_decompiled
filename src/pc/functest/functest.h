@@ -715,7 +715,7 @@ void functest_st06_func_80112C9C(void);
 
 void functest_st06_func_80112F34(void);
 
-void functest_st06_func_8010C408(void);
+void functest_st06_Stg_step_actor_motion_snapshot(void);
 
 void functest_st00_St00_set_matrix_at_slot0_actor_midpoint(void);
 void functest_st00_Stg_step_sequences_ab(void);
@@ -892,7 +892,7 @@ void functest_st07_func_801026F8(void);
 
 void functest_st07_Stg_init_scene_actor(void);
 
-void functest_st07_func_80102B28(void);
+void functest_st07_Stg_step_actor_motion_snapshot(void);
 
 void functest_st07_func_80103EDC(void);
 void functest_st07_func_80102D84(void);

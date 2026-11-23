@@ -44,11 +44,11 @@ void functest_st06_func_80116D28(void) {
     static const s32 heights[] = {0, 1, -1, 32767, -32768, 65535, 65536, 0x12348001, (s32)(1u << 31)};
     static const unsigned timers[] = {0x440, 0x640, 0x08, 0x14};
     u8 saved[WIN];
-    FtGenHook *old = ft_gen_hook, *oldreset = ft_hook_st06_func_8010C408;
+    FtGenHook *old = ft_gen_hook, *oldreset = ft_hook_st06_Stg_step_actor_motion_snapshot;
     unsigned y, h, state, t, i;
     active = ps1ram + 0x140000;
     memcpy(saved, active, WIN);
-    ft_gen_hook = ft_hook_st06_func_8010C408 = call;
+    ft_gen_hook = ft_hook_st06_Stg_step_actor_motion_snapshot = call;
     for (y = 0; y < sizeof ys / sizeof ys[0]; y++) for (h = 0; h < sizeof heights / sizeof heights[0]; h++)
         for (state = 0; state < 256; state += 51) for (t = 0; t < sizeof timers / sizeof timers[0]; t++) for (mode = 0; mode < 4; mode++) {
             u16 sum;
@@ -70,6 +70,6 @@ void functest_st06_func_80116D28(void) {
             st06__func_80116D28((StgRec *)active, active + 0x740, active + timer);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
-    ft_gen_hook = old; ft_hook_st06_func_8010C408 = oldreset;
+    ft_gen_hook = old; ft_hook_st06_Stg_step_actor_motion_snapshot = oldreset;
     memcpy(active, saved, WIN);
 }

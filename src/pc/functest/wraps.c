@@ -2447,7 +2447,7 @@ void st17__St17_spawn_flyby_fx_set_18(StgRec *obj) {
     else __real_st17__St17_spawn_flyby_fx_set_18(obj);
 }
 
-FtGenHook *ft_hook_st06_func_8010C408;
+FtGenHook *ft_hook_st06_Stg_step_actor_motion_snapshot;
 
 
 FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
@@ -2536,9 +2536,9 @@ _Static_assert(FT_SAME_TYPE(st19__func_80116088, func_80116088), "st19 tail2 dou
 
 int ft_solsw100_entry_wrap;
 void __real_func_8002F9EC(u8 *, u8 *);
-/* shared by st06 func_8010C408's test (own hook) and st0b func_80104364's (flag + generic hook) */
+/* shared by st06 Stg_step_actor_motion_snapshot's test (own hook) and st0b func_80104364's (flag + generic hook) */
 void __wrap_func_8002F9EC(u8 *a, u8 *b) {
-    if (ft_hook_st06_func_8010C408) ft_hook_st06_func_8010C408(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    if (ft_hook_st06_Stg_step_actor_motion_snapshot) ft_hook_st06_Stg_step_actor_motion_snapshot(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_hook_st17_ftcov1n) ft_hook_st17_ftcov1n(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_solsw100_entry_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW100_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_func_8002F9EC(a, b);
