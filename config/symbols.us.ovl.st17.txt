@@ -256,3 +256,4 @@ Stg_particle_fade_step = 0x8010526C; // type:func
 Stg_unit_dir_to_player = 0x8011134C; // type:func
 Stg_homing_shot_delayed_sound_142 = 0x801103A0; // type:func
 Stg_homing_shot_face_velocity = 0x801104DC; // type:func
+Stg_spark_entry_step_and_draw = 0x801022BC; // type:func

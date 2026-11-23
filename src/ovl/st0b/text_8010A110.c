@@ -270,11 +270,11 @@ extern u8 D_8011B0F4[];
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void Stg_spark_class_run(ObjHdr *arg0);
-void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
 
 /* Loop over i = 0..5. Each pass sets byte +0 of state_data to 1 when i < 3, else 2. The flag is mask
  * 0x01, 0x02 or 0x04 of the byte at +0xC of rec for i = 0..2, and of the byte at +0xD for i =
- * 3..5. Flag set: n = state_data byte [4 + i] >> 3, calls func_8010A558(state_data, i, j) for j < n, then
+ * 3..5. Flag set: n = state_data byte [4 + i] >> 3, calls Stg_spark_entry_step_and_draw(state_data, i, j) for j < n, then
  * increments that byte while it is below 0x40. Flag clear: when that byte is >= 8, sets it to 7
  * and clears byte +4, byte +5 and the halfword at +6 of the eight 0x10-byte entries at state_data + i
  * * 0x80 + 0x14. */
@@ -313,7 +313,7 @@ void func_8010A110(StgRec *rec, s32 *state_data) {
         if (flag & 0xFF) {
             n = *((u8 *)state_data + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_8010A558((StgRec *)state_data, i, j);
+                Stg_spark_entry_step_and_draw((StgRec *)state_data, i, j);
             }
             if (*((u8 *)state_data + i + 4) < 0x40) { /* PS1-layout */
                 *((u8 *)state_data + i + 4) += 1; /* PS1-layout */
@@ -338,7 +338,7 @@ void func_8010A110(StgRec *rec, s32 *state_data) {
 
 /* Does nothing when state_data->f03 is 0. Otherwise loops i = 0.. while i < state_data->f03 (rechecked each
  * pass). The flag is mask (1 << i) of the byte at +0xC of rec (i = 0..5). Flag set: n = state_data
- * byte [4 + i] >> 3, calls func_8010A558(state_data, i, j) for j < n, then increments that byte while
+ * byte [4 + i] >> 3, calls Stg_spark_entry_step_and_draw(state_data, i, j) for j < n, then increments that byte while
  * it is below 0x40. Flag clear: when that byte is >= 8, sets it to 7 and clears byte +4, byte +5
  * and the halfword at +6 of the eight 0x10-byte entries at state_data + i * 0x80 + 0x14. */
 void func_8010A2D4(StgRec *rec, s32 *state_data) {
@@ -377,7 +377,7 @@ void func_8010A2D4(StgRec *rec, s32 *state_data) {
             if (flag & 0xFF) { /* the mask stays for the match: testing plain flag changes five lines */
                 n = *((u8 *)state_data + i + 4) >> 3; /* PS1-layout */
                 for (j = 0; j < n; j++) {
-                    func_8010A558((StgRec *)state_data, i, j);
+                    Stg_spark_entry_step_and_draw((StgRec *)state_data, i, j);
                 }
                 if (*((u8 *)state_data + i + 4) < 0x40) { /* PS1-layout */
                     *((u8 *)state_data + i + 4) += 1; /* PS1-layout */
@@ -401,7 +401,7 @@ void func_8010A2D4(StgRec *rec, s32 *state_data) {
     }
 }
 
-/* For each of six table counters, calls func_8010A558 for its active
+/* For each of six table counters, calls Stg_spark_entry_step_and_draw for its active
  * entries, then advances the counter up to 0x40. Increments table word 3;
  * the record argument is unused and the owning object is unknown. */
 void Stg_spark_groups_step_six_always(StgRec *unused, s32 *table) { /* the table's type; the bytes are read through byte views */
@@ -412,7 +412,7 @@ void Stg_spark_groups_step_six_always(StgRec *unused, s32 *table) { /* the table
     for (row_index = 0; row_index < 6; row_index++) {
         entry_count = ((u8 *)table + row_index)[4] >> 3; /* PS1-layout */
         for (entry_index = 0; entry_index < entry_count; entry_index++) {
-            func_8010A558((StgRec *)table, row_index, entry_index);
+            Stg_spark_entry_step_and_draw((StgRec *)table, row_index, entry_index);
         }
         if (((u8 *)table + row_index)[4] < 0x40) { /* PS1-layout */
             ((u8 *)table + row_index)[4]++;
@@ -429,7 +429,7 @@ extern u32 D_8011B3CC[];
 /* The entry is at rec + (row & 0xFF) * 0x80 + 0x14 + (slot & 0xFF) * 0x10. Calls
  * D_8011B3B8[(s8)f00](rec, entry); when mask (1 << (row & 0xFF)) of f01 is set, also calls
  * D_8011B3CC[(s8)f0B](entry, f10). */
-void func_8010A558(StgRec *rec, s32 row, s32 slot) {
+void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 slot) {
     s32 slot_off;
     s32 row_idx;
     u8 *entry;

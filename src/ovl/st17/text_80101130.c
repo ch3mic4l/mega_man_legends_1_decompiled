@@ -454,8 +454,8 @@ void Stg_spark_class_run(ObjHdr *h) {
 
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
-void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
-/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (the byte at sub_words + 4 + i) >> 3, func_801022BC(sub_words, i, j) for j below n, then that byte is incremented if it is below 0x40. */
+void Stg_spark_entry_step_and_draw(u8 *arg0, s32 arg1, s32 arg2);
+/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (the byte at sub_words + 4 + i) >> 3, Stg_spark_entry_step_and_draw(sub_words, i, j) for j below n, then that byte is incremented if it is below 0x40. */
 void Stg_spark_groups_step_by_health(StgRec *unused_0, s32 *sub_words) {
     s32 m;
     s32 q;
@@ -478,7 +478,7 @@ void Stg_spark_groups_step_by_health(StgRec *unused_0, s32 *sub_words) {
         do {
             n = *((u8 *)sub_words + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_801022BC((u8 *)sub_words, i, j);
+                Stg_spark_entry_step_and_draw((u8 *)sub_words, i, j);
             }
             if (*((u8 *)sub_words + i + 4) < 0x40) { /* PS1-layout */
                 *((u8 *)sub_words + i + 4) += 1; /* PS1-layout */

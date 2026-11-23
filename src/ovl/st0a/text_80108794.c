@@ -271,10 +271,10 @@ void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
 void Stg_spark_class_run(ObjHdr *arg0);
-void func_80108BDC(void *, s32, s32);
+void Stg_spark_entry_step_and_draw(void *, s32, s32);
 
 /* Per-frame update of a table of six spark groups. Group i (i < 3: kind 1, else kind 2; byte 0 of the table is rewritten with the kind each time) is
- * switched on by mask 0x01, 0x02 or 0x04 of the record byte at 0x0C (i = 0..2) or 0x0D (i = 3..5). A group that is on calls func_80108BDC(tab, i, j) for
+ * switched on by mask 0x01, 0x02 or 0x04 of the record byte at 0x0C (i = 0..2) or 0x0D (i = 3..5). A group that is on calls Stg_spark_entry_step_and_draw(tab, i, j) for
  * j below its count / 8 and then raises the count byte (table byte 4 + i) by 1, up to 0x40. A group that is off and has a count of 8 or more resets the
  * count to 7 and zeroes bytes 4..7 of each of its 8 entries (16-byte entries at 0x14 + i * 0x80). */
 void func_80108794(StgRec *rec, s32 *tab) {
@@ -311,7 +311,7 @@ void func_80108794(StgRec *rec, s32 *tab) {
         if (on) {
             n = (table_bytes + i)[4] >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_80108BDC(table_bytes, i, j);
+                Stg_spark_entry_step_and_draw(table_bytes, i, j);
             }
             if ((table_bytes + i)[4] < 0x40) { /* PS1-layout */
                 (table_bytes + i)[4]++;
@@ -331,7 +331,7 @@ void func_80108794(StgRec *rec, s32 *tab) {
 }
 
 /* For each i below byte 3 of tbl: on = bit i of byte +0xC of r (for i 0..5; a later i keeps the last value). When on: calls
- * func_80108BDC(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is below 0x40. When off and that
+ * Stg_spark_entry_step_and_draw(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is below 0x40. When off and that
  * byte is 8 or more: sets it to 7 and clears bytes 4, 5 and halfword 6 of the eight 0x10-byte entries at tbl + 0x14 + i * 0x80. */
 void func_80108958(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
     u8 on = 0;
@@ -364,7 +364,7 @@ void func_80108958(StgRec *r, s32 *tbl) { /* the table's type; the bytes are rea
         if (on) {
             n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_80108BDC(tbl, i, j);
+                Stg_spark_entry_step_and_draw(tbl, i, j);
             }
             if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
                 ((u8 *)tbl + i)[4]++;
@@ -383,7 +383,7 @@ void func_80108958(StgRec *r, s32 *tbl) { /* the table's type; the bytes are rea
     }
 }
 
-/* For i 0..5: calls func_80108BDC(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is
+/* For i 0..5: calls Stg_spark_entry_step_and_draw(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is
  * below 0x40. Then tbl[3] += 1. r is unused. */
 void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
@@ -393,7 +393,7 @@ void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type
     for (i = 0; i < 6; i++) {
         n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
         for (j = 0; j < n; j++) {
-            func_80108BDC(tbl, i, j);
+            Stg_spark_entry_step_and_draw(tbl, i, j);
         }
         if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
             ((u8 *)tbl + i)[4]++;
@@ -411,7 +411,7 @@ typedef void StgSlotArgFn(StgSpark *, s32);
 /* slot = the spark entry at table_state + (group_index & 0xFF) * 0x80 + 0x14 + (slot_index & 0xFF) * 0x10. Calls
  * D_80116154[(s8)byte 0](table_state, slot); then, when (byte 1 >> (group_index & 0xFF)) & 1 is nonzero,
  * calls D_80116168[(s8)byte 0xB](slot, the word at +0x10). */
-void func_80108BDC(void *table_state, s32 group_index, s32 slot_index) {
+void Stg_spark_entry_step_and_draw(void *table_state, s32 group_index, s32 slot_index) {
     u8 *r = (u8 *)table_state;
     s32 bit = group_index & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
     StgSpark *slot = (StgSpark *)(r + (((u32)bit << 7) + 0x14) + ((slot_index & 0xFF) << 4)); /* PS1-layout */

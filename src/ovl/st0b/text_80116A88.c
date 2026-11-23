@@ -272,7 +272,7 @@ typedef void StgSubFn(StgRec *, s32);
 typedef void StgSubFn2(s32, s32);
 extern u32 D_8011B3B8[];
 extern u32 D_8011B3CC[];
-void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *);
 extern u32 D_8011B3EC[];
 void func_8010B0B8(ObjHdr *h);

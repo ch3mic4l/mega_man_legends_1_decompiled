@@ -4905,13 +4905,13 @@ void Stg_spark_class_run(ObjHdr *h) {
     PS1_FN(StgFn2, D_8011B3A8[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
-void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
 
 /* Derives count from the s16 at D_800C1B6E (m) and the s16 at D_800C1B6C: 3 when m / 4 is at least
  * that value, else 2 when m / 2 is, else 1 when (m / 4) * 3 is, else 0. For each i below count,
- * calls func_8010A558(counters, i, j) for j below n, where n is the byte at counters + 4 + i shifted right
+ * calls Stg_spark_entry_step_and_draw(counters, i, j) for j below n, where n is the byte at counters + 4 + i shifted right
  * by 3, then increments that byte when it is below 0x40. */
 void Stg_spark_groups_step_by_health(StgRec *unused, s32 *counters) {
     s32 m;
@@ -4935,7 +4935,7 @@ void Stg_spark_groups_step_by_health(StgRec *unused, s32 *counters) {
         do {
             n = *((u8 *)counters + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_8010A558((StgRec *)counters, i, j);
+                Stg_spark_entry_step_and_draw((StgRec *)counters, i, j);
             }
             if (*((u8 *)counters + i + 4) < 0x40) { /* PS1-layout */
                 *((u8 *)counters + i + 4) += 1; /* PS1-layout */
