@@ -148,3 +148,4 @@ St0d_step_boat_shop_cue_fade = 0x8010129C; // type:func
 St0d_dispatch_boat_shop_actor_state = 0x80102AD4; // type:func
 St0d_cue_clear_flag_2_and_turn_actor = 0x8010146C; // type:func
 Stg_slot_emitter_spread_step = 0x8010B544; // type:func
+Stg_hover_bob_frame_update = 0x80104A48; // type:func

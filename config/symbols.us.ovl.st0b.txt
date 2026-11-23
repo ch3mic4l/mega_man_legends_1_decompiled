@@ -255,3 +255,4 @@ St0b_cue_increment_actor_f0D = 0x80101C24; // type:func
 St0b_step_phase_and_animate_a = 0x8010B0B8; // type:func
 St0b_step_phase_and_animate_b = 0x8010B394; // type:func
 Stg_slot_emitter_spread_step = 0x80115A28; // type:func
+Stg_hover_bob_frame_update = 0x80112608; // type:func

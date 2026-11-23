@@ -4309,22 +4309,24 @@ void func_8011250C(StgRec *rec, s32 *sub_words) {
 typedef void StgFnS16(StgRec *, s16 *);
 extern u32 D_8011BBA8[];
 
-/* Loads scale from D_80100284; pos2, fix2, rot2 = pos, fix, rot; calls D_8011BBA8[f08](rec,
- * state_data). Then with state_data's halfwords h[0] (counter) and h[1] (base y): pos.y = h[1] +
+/* Per-frame step of the hovering object (slot 3 of the variant table D_8011BB84, run on f03): it bobs
+ * by up to 5 units around its base height over 64 frames. Loads scale from D_80100284; pos2, fix2,
+ * rot2 = pos, fix, rot; calls D_8011BBA8[f08](rec, bob). Then with bob's halfwords h[0] (counter) and
+ * h[1] (base y): pos.y = h[1] +
  * ((D_800BBCF8[h[0] & 0x3F] * 5) >> 12), h[0]++, fix.x, fix.y, fix.z = pos.x, pos.y, pos.z <<
  * 16; RotMatrixYXZ(rot at +0x54 -> matrix at +0x8C); ScaleMatrix(matrix, scale); pos copied to
  * +0xAC; func_80051B68(rec, 1, -1, 0). */
-void func_80112608(StgRec *rec, s32 *state_data) {
+void Stg_hover_bob_frame_update(StgRec *rec, s32 *bob) {
     StgPos32 scale;
 
     scale = *(StgPos32 *)D_80100284;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    PS1_FN(StgFnS16, D_8011BBA8[rec->f08])(rec, (s16 *)state_data);
-    /* PS1-layout: state_data's halfwords at +0 and +2 are the counter and base height */
-    ((StgMove *)rec)->pos.y = ((u16 *)state_data)[1] + ((D_800BBCF8[((u16 *)state_data)[0] & 0x3F] * 5) >> 12);
-    ((u16 *)state_data)[0] = ((u16 *)state_data)[0] + 1;
+    PS1_FN(StgFnS16, D_8011BBA8[rec->f08])(rec, (s16 *)bob);
+    /* PS1-layout: bob's halfwords at +0 and +2 are the counter and base height */
+    ((StgMove *)rec)->pos.y = ((u16 *)bob)[1] + ((D_800BBCF8[((u16 *)bob)[0] & 0x3F] * 5) >> 12);
+    ((u16 *)bob)[0] = ((u16 *)bob)[0] + 1;
     ((StgMove *)rec)->fix.x = (u32)((StgMove *)rec)->pos.x << 0x10;
     ((StgMove *)rec)->fix.y = (u32)((StgMove *)rec)->pos.y << 0x10;
     ((StgMove *)rec)->fix.z = (u32)((StgMove *)rec)->pos.z << 0x10;
