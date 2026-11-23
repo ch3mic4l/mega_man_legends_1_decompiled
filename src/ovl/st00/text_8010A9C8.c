@@ -2216,9 +2216,9 @@ void St00_init_tracked_scene_actor(StgRec *obj) {
 /* Empty: the body does nothing. */
 void func_8010E9BC(StgRec *rec) {}
 
-/* The same function as func_8010EDD4 (identical asm: tools/families.py). */
-/* Starts animation 0x10 through func_800322A8 and advances the record's state. */
-void func_8010E9C4(StgRec *rec) {
+/* The same function as St00_start_anim_10_without_fAC_b (identical asm: tools/families.py). */
+/* Starts animation 0x10 through func_800322A8 and advances the record's state; unlike St00_start_anim_10 it leaves fAC unchanged. */
+void St00_start_anim_10_without_fAC_a(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->state++;
 }
@@ -2335,9 +2335,9 @@ void func_8010ED88(StgRec *rec) {
     }
 }
 
-/* The same function as func_8010E9C4 (identical asm: tools/families.py). */
-/* Starts animation 0x10 through func_800322A8 and advances the record's state. */
-void func_8010EDD4(StgRec *rec) {
+/* The same function as St00_start_anim_10_without_fAC_a (identical asm: tools/families.py). */
+/* Starts animation 0x10 through func_800322A8 and advances the record's state; unlike St00_start_anim_10 it leaves fAC unchanged. */
+void St00_start_anim_10_without_fAC_b(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->state++;
 }

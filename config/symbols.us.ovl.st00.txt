@@ -304,3 +304,5 @@ St00_scroll_back_16_and_advance_b = 0x80113B00; // type:func
 St00_round_pos_from_fix_a = 0x80104764; // type:func
 St00_round_pos_from_fix_b = 0x8010DC84; // type:func
 St00_round_pos_from_fix_c = 0x8010E1E4; // type:func
+St00_start_anim_10_without_fAC_a = 0x8010E9C4; // type:func
+St00_start_anim_10_without_fAC_b = 0x8010EDD4; // type:func
