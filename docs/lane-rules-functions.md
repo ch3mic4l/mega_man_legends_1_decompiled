@@ -40,7 +40,7 @@ still apply.
     (`extra = &D_x[D_y[0]]; *(u32 *)SCRATCHPAD(0x48) = off; ... = *extra;`, the F354 early pointer, refused 2026-11-03; st0a and st17
     `Stg_entry_setup` are FUNCTIONAL). devicelint D13 flags it.
   - Not allowed: a scalar extern for an array object indexed by its address (`extern s32 D_x; ... (&D_x)[i]`) is UB, so the function stays
-    FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
+    FUNCTIONAL if only that form matches (user 2026-10-28, `Pool_flush_pending_frees`).
   - User 2026-11-01 (stagesingle1/4 r1 questions):
     - Allowed: any order of independent stores to distinct fields with no read or call between them. The order alone is never a device
       (it reverses the m7-farmhits20 ruling on `func_8012AD08`); the "statement order" device above covers orders that move reads or calls.

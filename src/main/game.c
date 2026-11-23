@@ -884,7 +884,7 @@ void func_80019FB4(void);
 void func_80063BA8(void);
 void Title_copy_image_blocks(void);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
-void func_80031AA4(void);
+void Pool_flush_pending_frees(void);
 
 typedef void TaskFn(u8 *r);
 
@@ -921,7 +921,7 @@ void Title_run_task(void) {
             task->b.state = 4;
         }
         PS1_FN(TaskFn, Title_state_handlers[task->b.state])((u8 *)task);
-        func_80031AA4();
+        Pool_flush_pending_frees();
         Thread_yield_with_value(1);
     }
 }
