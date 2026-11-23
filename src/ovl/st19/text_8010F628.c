@@ -673,7 +673,7 @@ extern u32 D_801184A0[];
 extern u32 D_801184A8[];
 
 /* Calls the function at index f08 of D_801184A0 when f0D is 0, otherwise of D_801184A8, with the record. */
-void func_80110040(ObjHdr *h) {
+void St19_step_kind_03_emitter_or_particle(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_801184A0[((StgRec *)h)->f08])((StgRec *)h);
     } else {

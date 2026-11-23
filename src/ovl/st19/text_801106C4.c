@@ -299,7 +299,7 @@ extern u8 D_80118371[];
 void func_8010FFF8(StgRec *arg0);
 extern u32 D_801184A0[];
 extern u32 D_801184A8[];
-void func_80110040(ObjHdr *h);
+void St19_step_kind_03_emitter_or_particle(ObjHdr *h);
 void func_80110200(StgRec *h);
 void func_80110380(StgRec *h);
 extern u32 D_80118510[];
@@ -1473,7 +1473,7 @@ void St19_actor_cue_01_restart_single_actor(StgHdlRec *cue) {
 }
 
 /* When f10 is 0 or 0x1E: func_80111E84(0) and func_80111EC0(0). In every case Stg_script_cursors_advance. */
-void func_801123F8(StgHdlRec *h) {
+void St19_actor_cue_02_select_scripts(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80111E84(0);
         func_80111EC0(0);

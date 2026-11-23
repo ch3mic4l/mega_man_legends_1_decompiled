@@ -9523,3 +9523,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st19 0x80111024` | `St19_phase_00_cue_0E_set_saved_z_and_spawn_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7057) |
 | `st19 0x801110B4` | `St19_phase_00_cue_0F_set_saved_xz_and_restart_actor` | func | m7-stgsingle22 r1 (docs/naming.md:7065) |
 | `st19 0x8011119C` | `St19_phase_00_cue_11_select_player_scripts` | func | m7-stgsingle22 r1 (docs/naming.md:7067) |
+| `st19 0x80113350` | `St19_step_actor_clip_05_script_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7329) |
+| `st19 0x801133E0` | `St19_select_actor_script_by_stage_id` | func | m7-stgsingle24 r1 (docs/naming.md:7207) |
+| `st19 0x80113F24` | `St19_group_09_step_left_from_x_4B0` | func | m7-stgsingle24 r1 (docs/naming.md:7208) |
+| `st19 0x801123F8` | `St19_actor_cue_02_select_scripts` | func | m7-stgsingle24 r1 (docs/naming.md:7212) |
+| `st19 0x80110040` | `St19_step_kind_03_emitter_or_particle` | func | m7-stgsingle24 r1 (docs/naming.md:7213) |

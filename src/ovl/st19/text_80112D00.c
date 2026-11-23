@@ -301,7 +301,7 @@ extern u8 D_80118371[];
 void func_8010FFF8(StgRec *arg0);
 extern u32 D_801184A0[];
 extern u32 D_801184A8[];
-void func_80110040(ObjHdr *h);
+void St19_step_kind_03_emitter_or_particle(ObjHdr *h);
 void func_80110200(StgRec *h);
 void func_80110380(StgRec *h);
 extern u32 D_80118510[];
@@ -375,7 +375,7 @@ extern s8 D_8011F4D8;
 extern u32 D_801197A8[];
 extern u32 D_8011F4D0;
 void func_80111EC0(s32 arg0);
-void func_801123F8(StgHdlRec *h);
+void St19_actor_cue_02_select_scripts(StgHdlRec *h);
 void func_8011251C(StgHdlRec *arg0);
 void func_80112544(StgHdlRec *h);
 void func_801126CC(StgHdlRec *h);
@@ -625,7 +625,7 @@ void St19_step_actor_clip_04_script_cues(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 5, 0); f108 = 4; func_801139E4(rec, rec + 0x4E0, 7); f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8). */
-void func_80113350(StgRec *rec) {
+void St19_step_actor_clip_05_script_cues(StgRec *rec) {
     St19Rec14 *sub;
 
     sub = (St19Rec14 *)rec->f4E0;
@@ -643,7 +643,7 @@ void func_80113350(StgRec *rec) {
 
 
 /* Switch on D_800C4C58, then func_801139E4(rec, rec + 0x4E0, v) with v = 0xB for 0x28 and 5, 0xC for 0x14, 0xD for 0x5A, 0xE for 0x69. Other values do nothing. */
-void func_801133E0(StgRec *r) {
+void St19_select_actor_script_by_stage_id(StgRec *r) {
     s32 sel;
     u8 *sub = (u8 *)r + 0x4E0; /* PS1-layout */
 
@@ -1015,7 +1015,7 @@ void St19_group_09_place_and_step_clip_06_negative_x(StgRec *r) {
 }
 
 /* Switch on state. 0: pos.x = -0x4B0, func_80032488(rec), state++, falls into 1: func_80032488(rec), pos.x--. */
-void func_80113F24(StgRec *r) {
+void St19_group_09_step_left_from_x_4B0(StgRec *r) {
     switch (r->state) {
     case 0:
         r->pos.x = -0x4B0;
