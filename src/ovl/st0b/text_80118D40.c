@@ -162,7 +162,7 @@ void func_80103F3C(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80103FC4(StgRec *arg0);
 void func_8010403C(StgRec *arg0);
-void func_801040E8(StgRec *arg0);
+void St0b_step_animation_4_script_cues(StgRec *arg0);
 void func_801041A8(StgRec *arg0);
 void func_80104254(StgRec *arg0);
 void func_801042DC(StgRec *arg0);

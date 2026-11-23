@@ -1439,7 +1439,7 @@ void func_801038C0(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 0xC, 0) and func_80103BC8(rec, tab, 6) (tab is the
  * block at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x8C and 5 it calls
  * func_80103BC8 with 7; at 0x80 it calls it with 6. */
-void func_8010395C(StgRec *rec) {
+void St0b_step_animation_C_script_cues(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1684,7 +1684,7 @@ void func_8010403C(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 4, 0) and func_80104404(rec, tab, 7) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 6 at 0x19 and 0xAA and with 7 at 0x28. */
-void func_801040E8(StgRec *rec) {
+void St0b_step_animation_4_script_cues(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -3300,7 +3300,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, func_8002F9C4 and animation 0 (func_800322A8), the slot flags
  * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, D_8011ABFC) makes its three-row table, whose address goes
  * to *table_out and whose byte 0xC is set to 7. */
-void func_801071D0(StgRec *rec, s32 *table_out) {
+void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     s32 rowtab_args[3]; /* frame R2 (user 2026-11-11): the asm stores the third argument to sp+0x10 (`sw a2,0x10(sp)` in the
                          * delay slot of the Stg_rowtab_create jal) and nothing reads it back, so the original kept it in a memory
                          * local; three words is the smallest aggregate that gives the 0x30 frame (one or two words: 0x28) */
