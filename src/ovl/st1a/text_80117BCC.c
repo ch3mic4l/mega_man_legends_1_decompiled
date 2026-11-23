@@ -165,7 +165,7 @@ void func_8011801C(StgRec *record, StgRec *unused) {
  * other values do nothing. Then, whatever f09 was, switches on D_800C4C58: 0 calls
  * func_80117910(owner, 3) and func_80117930(owner, 3); 0x14 and 0x3C call func_80117930(owner, 6);
  * 0x28 and 0x91 call func_80117930(owner, 3). */
-void func_8011803C(StgRec *h, StgRec *owner) {
+void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
     s32 s = record_bytes[9]; /* PS1-layout: record_bytes is a u8 * view of the record */
 
@@ -204,7 +204,7 @@ typedef void StgFnRecRec(StgRec *, StgRec *);
 /* Handler of the table D_80132C18 (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
  * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
  * then MainGate_step_kind_13_script_pair, and calls func_8002C8CC with 0x64 and 0x200. */
-void func_80118138(void *h, void *owner) {
+void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
     StgMove *m = (StgMove *)record;
     u8 *stage_idx = &D_800C4C51;

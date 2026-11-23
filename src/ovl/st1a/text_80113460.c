@@ -2392,7 +2392,7 @@ void func_80117AB4(StgRec *record) {
 }
 
 /* Initializes a record through func_80117AB4, advances its phase byte f08,
- * then passes the record and owner to func_80118138. Used as a two-argument
+ * then passes the record and owner to MainGate_step_kind_13_scene_indexed_mode. Used as a two-argument
  * stage handler; the initializer may change f08 before the increment. */
 #ifdef NON_MATCHING
 void St1a_actor_init_with_owner(void *record, void *owner) {
@@ -2400,7 +2400,7 @@ void St1a_actor_init_with_owner(void *record, void *owner) {
 
     func_80117AB4(rec);
     rec->f08++;
-    func_80118138(rec, owner);
+    MainGate_step_kind_13_scene_indexed_mode(rec, owner);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);

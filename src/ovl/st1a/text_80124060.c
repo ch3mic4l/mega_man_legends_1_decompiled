@@ -525,7 +525,7 @@ void MainGate_shrink_quad_scale_y_on_cue_06_0E(StgFx *fx, void *partner_h, void 
 }
 
 /* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
+void MainGate_shrink_quad_scale_y_on_cue_06_0A(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -559,7 +559,7 @@ void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
 }
 
 /* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
+void MainGate_shrink_quad_scale_y_on_cue_05_08(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -593,7 +593,7 @@ void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
 }
 
 /* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
+void MainGate_step_quad_actor_6_scale_y_cues(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 

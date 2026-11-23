@@ -899,7 +899,7 @@ void func_80117930(void *, s32);
 void MainGate_step_kind_13_script_pair(StgRec *, s32);
 void func_80117AB4(StgRec *arg0);
 void St1a_actor_init_with_owner(void *record, void *owner);
-void func_80118138(void *record, void *owner);
+void MainGate_step_kind_13_scene_indexed_mode(void *record, void *owner);
 void MainGate_begin_actor_anim_11_tracks(StgRec *arg0, StgRec *arg1);
 void func_80117D98(StgRec *rec, StgRec *other);
 void func_8011801C(StgRec *arg0, StgRec *arg1);
