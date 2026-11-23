@@ -105,6 +105,7 @@ NP_SKIPPED_FILE_RE = re.compile(r"^\s*- `([^`]+)`: \S")
 RANGE_FULL_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 NP_OWNERLESS_RE = re.compile(r"^\s*- `[^`]+`: no open claim on ")   # namepreflight's entry for a file nobody claims
 REVIEW_RANGE_DECL_RE = re.compile(r"review range\b\s*(?:is\b|[:=])?\s*[*_]*(`[^`\n]*`|[^\s*_`]*\.\.[^\s*_`]*)?", re.I)
+REVIEW_RANGE_FIELD_RE = re.compile(r"^\W*review range\s*[*_]*\s*[:=]\s*(.*)$", re.I)   # `Review range: VALUE` (a field)
 
 
 def np_cells(line):
@@ -236,7 +237,7 @@ def np_real(tree, rbase, rtip, lane, master, report_text=""):
             code = namepreflight.main(args, skipped_text=report_text)
     except (Exception, SystemExit) as e:  # noqa: BLE001 - any failure to run is a finding, never a pass
         return None, f"{type(e).__name__}: {str(e)[:120]}"
-    got = buf.getvalue().splitlines()
+    got = report_lines(buf.getvalue())
     if code not in (0, 1) or not got or not NP_CORE_RE.fullmatch(got[-1].strip()):
         return None, (got[-1].strip()[:160] if got else f"exit {code}, no output")
     return got, None
@@ -297,11 +298,26 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     return problems
 
 
+def field_token(value):
+    """The revision token of a `Review range:` field's VALUE: its first backtick span, else its first word (bold, a sentence's
+    full stop and a trailing comma dropped); "" when the field is empty."""
+    v = value.strip().strip("*_").strip()
+    span = re.match(r"`([^`\n]*)`", v)
+    tok = span.group(1).strip() if span else (v.split()[0].rstrip(",;:)") if v.split() else "")
+    return tok[:-1] if tok.endswith(".") and not tok.endswith("..") else tok
+
 def range_declaration(lines):
     """[M1] (m7-orchtool2, review P2 #2): the first line that declares a review range (`review range` followed by a backtick span
     or a token holding `..`) must hold exactly `A..B`, two revisions; an empty or malformed endpoint (`..TIP`, `@{BOGUS}..TIP`,
     an empty span) is a finding before any other M1 check, never a report with no range."""
     for i, x in enumerate(lines, 1):
+        f = REVIEW_RANGE_FIELD_RE.match(x)
+        if f:                              # m7-harden2 (m7-orchtool2 review P2 #1): a field is a declaration whatever its value
+            tok = field_token(f.group(1))
+            if not RANGE_FULL_RE.fullmatch(tok):
+                return [("M1", i, f"the review range field holds `{tok[:80]}`: the review range `{tok[:80]}` is not `BASE..TIP` "
+                         "with two revisions: its renames' preflight and evidence are unchecked, which is no pass; name the real range")]
+            return []
         m = REVIEW_RANGE_DECL_RE.search(x)
         if not m or m.group(1) is None:
             continue
@@ -319,6 +335,20 @@ def range_declaration(lines):
         return []
     return []
 
+
+def field_range(lines):
+    """((BASE, TIP), line) of the first `Review range:` field when it holds `A..B`, else None (m7-harden2, m7-orchtool2 review
+    P2 #1: M1 uses the field's own endpoints and line, never a later prose mention)."""
+    for i, x in enumerate(lines, 1):
+        f = REVIEW_RANGE_FIELD_RE.match(x)
+        if not f:
+            continue
+        tok = field_token(f.group(1))
+        if not RANGE_FULL_RE.fullmatch(tok):
+            return None
+        a, b = tok.split("..", 1)
+        return (a, b), i
+    return None
 
 def git(tree, *args):
     try:
@@ -456,6 +486,16 @@ def brief_checks(brief_text):
     return out
 
 
+
+def result_line_for(lines, words):
+    """True when a report line gives a brief script's result under its output name (m7-harden2, carried row 4: lanes write the
+    tool's own prefix, `- reportlint: 0 findings (run last)`, not `tools/reportlint.py`): a line that starts, after a bullet and
+    backticks, with the script's stem and a colon."""
+    if not words[0].endswith(".py"):
+        return False
+    pat = re.compile(rf"^[\s>*_`-]*{re.escape(Path(words[0]).stem)}`?:", re.I)
+    return any(pat.match(x) for x in lines)
+
 def elapsed_hours(lines):
     """Hours between the first two clock times of the `Times` section (or of the first 12 lines); None when there are not two."""
     start = next((i for i, x in enumerate(lines) if re.match(r"#+\s*Times?\b", x)), None)
@@ -471,8 +511,15 @@ def lint(report_path, brief_path=None, tree=None):
     return lint_text(text, brief, tree)
 
 
+def report_lines(text):
+    """TEXT's lines split on its real delimiters only (LF, CRLF): str.splitlines() also splits at a vertical tab, form feed or other
+    separator, which then never reach the byte comparison (m7-harden2, m7-orchtool2 review P3 #4)."""
+    lines = re.split(r"\r?\n", text)
+    return lines[:-1] if lines and lines[-1] == "" else lines
+
+
 def lint_text(text, brief, tree, revision=None):
-    lines = text.splitlines()
+    lines = report_lines(text)
     out = [("N1", n, x) for n, x in tablesum.check(text, summary=True, summary_rows=summary_lines(lines))]
     body = [(i + 1, x) for i, x in enumerate(lines) if x.strip()]
     status = STATUS_RE.match(body[-1][1]) if body else None
@@ -533,10 +580,14 @@ def lint_text(text, brief, tree, revision=None):
     rng = report_range(text)
     rbase = None
     changed = []
+    field = field_range(lines)
     if tree:
         out += range_declaration(lines)
+    if field:
+        rng = field[0]
     if tree and rng:
-        rline = next(i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
+        rline = field[1] if field else next(i for i, x in enumerate(lines, 1)
+                                            if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
         rtip = git(tree, "rev-parse", "--verify", "--quiet", rng[1] + "^{commit}")
         if rtip and head and rtip != head:
@@ -568,8 +619,14 @@ def lint_text(text, brief, tree, revision=None):
     if brief is not None:
         low = text.lower()
         for cmd, words in brief_checks(brief):
-            if not all(w.lower() in low for w in words):
-                out.append(("C1", len(lines) or 1, f"the brief's checks name `{cmd}`; the report has no line for it (run it and give its result, or say why not)"))
+            if all(w.lower() in low for w in words) or result_line_for(lines, words):
+                continue
+            stem = Path(words[0]).stem if words[0].endswith(".py") else None
+            want = ("`- reportlint: 0 findings (run last)` (or its real findings) among the checks, above `Tested:` and the "
+                    "STATUS line, then run it once more on the finished report" if stem == "reportlint" else
+                    f"`- {stem}: <its result>`" if stem else f"`- {' '.join(words)}: <its result>`")
+            out.append(("C1", len(lines) or 1, f"the brief's checks name `{cmd}`; the report has no line for it: write {want} "
+                        "(or say why it was not run)"))
         if status and status.group(1) == "DONE":
             box, used = BOX_RE.search(brief), elapsed_hours(lines)
             for line, x in summary_lines(lines):

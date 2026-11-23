@@ -224,7 +224,7 @@ def test_pre_log_without_master_subject_is_live(tmp_path, capsys, servbot):
 
 def test_own_lane(tmp_path, capsys, servbot):
     repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
-    servbot.append(task("mml-m7-namesw1-r1"))
+    servbot.append(task("mml-m7-namesw1-r1", lane="swfix"))   # harden2: clause (i) needs the record's lane to be the row's
     rename(repo)
     code, _out, table = check(repo, base, capsys)
     assert code == 0 and verdicts(table) == ["**own-lane**"]
@@ -464,7 +464,7 @@ def test_p2_5_unfinished_fix_round_blocks(tmp_path, capsys, servbot, fix, state)
 @pytest.mark.parametrize("tasks,ok", [
     ([task("mml-m7-namesw1-r1", "running")], False),                             # earlier own task still running
     ([task("mml-m7-namesw1-r1"), task("mml-m7-namesw1fix-r1", "queued")], False),  # done, open fix round
-    ([task("mml-m7-namesw1-r1")], True),                                         # done, no fix round: clause (i)
+    ([task("mml-m7-namesw1-r1", lane="swfix")], True),                           # done, no fix round: clause (i)
 ])
 def test_p2_6_own_lane_needs_done_and_no_open_fix(tmp_path, capsys, servbot, tasks, ok):
     repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
@@ -896,7 +896,7 @@ def test_fix3_missing_late_release_start(tmp_path, capsys, servbot):
     repo, base = late_repo(tmp_path, servbot)
     servbot[:] = [task("mml-m7-families5-r1"), bare_task_record(FIXTASK, "running", "swfix")]
     code, _out, table = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", "--task", FIXTASK)
-    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid start or creation time" in table[0]
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid start time" in table[0]
 
 
 # self-attack probes
@@ -948,3 +948,87 @@ def test_fix3_sa5_a_review_record_is_no_task(tmp_path, capsys, servbot):
     servbot[:] = [task("mml-m7-families5-r1"), task(rid, "running", of=FIXTASK, lane="swfix")]
     code, _out, table = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", "--task", rid)
     assert code == 1 and verdicts(table) == ["**LIVE**"] and "clause (iii) needs `--task`" in table[0]
+
+
+# --- m7-harden2: carried row 6 (claimevid1fix3 review round 4; ruling 22: advisory) ---------------------------------------------
+
+def test_harden2_row6_1_exact_task_with_a_second_record_of_its_attempt(tmp_path, capsys, servbot):
+    """Row 6 #1 (review P2 #1): `mml-m7-example-r1` running and the alias `m7-example` done: the exact running id as --task
+    gave own-lane. Two records of the row's attempt are ambiguous before the exemption."""
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    servbot += [task("mml-m7-namesw1-r1", "running", lane="swfix"), task("m7-namesw1", "done", created=NEW + 99, lane="swfix")]
+    rename(repo)
+    code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw1-r1")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "ambiguous" in table[0], table
+
+
+def test_harden2_row6_1_cross_lane_release_with_conflicting_records(tmp_path, capsys, servbot):
+    """Row 6 #1: a cross-lane row whose master landing preceded the rename, with a running and a done record of r1: the
+    newest record was taken and the row was `released`. The attempt used as evidence must be one record."""
+    repo, base = make_repo(tmp_path, ROW)
+    master_commit(repo, "Merge lane1 at abc: lane1 families5", merge=True)
+    base = step0(repo)
+    rename(repo)
+    servbot += [task("mml-m7-families5-r1", "running", lane="lane1"), task("m7-families5", "done", created=NEW + 99, lane="lane1")]
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "ambiguous" in table[0], table
+    servbot[:] = [task("mml-m7-families5-r1", "done", lane="lane1")]
+    code, _out, table = check(repo, base, capsys)
+    assert verdicts(table) == ["**released**"], table                 # one record: released as before
+
+
+def test_harden2_row6_2_a_queued_fix_round_without_a_start(tmp_path, capsys, servbot):
+    """Row 6 #2 (review P2 #2): a fix round with a valid `created` and no `started` took a merge made after its creation as
+    its Step 0. A creation time is no start: LIVE."""
+    repo, base = late_repo(tmp_path, servbot)
+    rec = bare_task_record(FIXTASK, "queued", "swfix", created=NEW)
+    servbot[:] = [task("mml-m7-families5-r1"), rec]
+    code, _out, table = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", "--task", FIXTASK)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid start time" in table[0], table
+
+
+@pytest.mark.parametrize("lane", ["lane1", None])
+def test_harden2_row6_3_clause_i_record_of_another_lane(tmp_path, capsys, servbot, lane):
+    """Row 6 #3 (review P2 #3): a swfix r1 row and a unique done r1 record of lane1 gave own-lane. A record of another lane,
+    or of no lane, is no proof of this lane's row: LIVE."""
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    servbot.append(task("mml-m7-namesw1-r1", lane=lane))
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"for lane `{lane}`, not the row's lane" in table[0], table
+
+
+@pytest.mark.parametrize("created", [("1e20", 1e20), ("mixed", "2026-10-10")])
+def test_harden2_row6_4_malformed_creation_times_give_live(tmp_path, capsys, servbot, created):
+    """Row 6 #4 (review P2 #4): r1 records with a numeric and a string `created` raised TypeError in the sort; a finite
+    `created=1e20` raised OverflowError formatting the citation. Neither aborts: LIVE."""
+    name, value = created
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    recs = [task("mml-m7-namesw1-r1", lane="swfix")]
+    recs[0]["created"] = value
+    if name == "mixed":
+        recs.append(task("m7-namesw1", lane="swfix"))
+    servbot += recs
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    if name == "1e20":                                                # the lone record stays a record; its time is unknown
+        assert "created ?" in table[0], table
+
+
+def test_harden2_row6_5_help_and_advisory_header(tmp_path, capsys, servbot):
+    """Row 6 P3 (:1032): the --task help described the superseded fix-round exemption; ruling 22: the --evidence header
+    says the output is advisory (the plain run's header is unchanged, so reportlint's paste check still reads it)."""
+    with pytest.raises(SystemExit):
+        namepreflight.main(["--help"])
+    helptext = " ".join(capsys.readouterr().out.split())
+    assert "it is no open fix round of its parent" not in helptext
+    assert "an open fix round still blocks its parent's row, also when it is --task" in helptext
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    rename(repo)
+    _code, out, _table = check(repo, base, capsys)
+    head = next(x for x in out.splitlines() if x.startswith("## namepreflight "))
+    assert "(lane swfix, master master) -- advisory evidence (ruling 22)" in head, head
+    namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix"])
+    plain = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("## namepreflight "))
+    assert plain.endswith("(lane swfix, master master)"), plain
