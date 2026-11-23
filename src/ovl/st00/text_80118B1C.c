@@ -136,7 +136,7 @@ void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
-void func_80100738(TitleCtl *c);
+void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
 void func_801007F0(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
@@ -149,7 +149,7 @@ void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
-void func_80100C30(TitleCtl *c);
+void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
@@ -256,7 +256,7 @@ extern u8 D_8011C014[];
  * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec);
 extern u32 D_8011C00C[];
-void func_80106584(StgRec *rec);
+void St00_step_actor_contact_dispatch(StgRec *rec);
 void func_801066B8(StgRec *rec);
 void func_801066D8(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
@@ -622,7 +622,7 @@ void Stg_spawn_effect_rows(StgFx *a);
 void St00_spawn_effect_rows_twice_then_advance(StgFx *a);
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
  * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
-void func_80117640(StgFx *a);
+void St00_step_effect_motion_rows(StgFx *a);
 void func_80117720(StgFx *h);
 void func_80117B68(u8 *rec);
 void func_80117CCC(StgRec *rec);

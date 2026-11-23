@@ -265,7 +265,7 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t) {
 /* Title controller, by its counter f10: at 0 it sets D_80122428 = 1, D_8012242C, D_80122430 and D_80122434 = 0x40, D_80122438 = 2, the
  * object's f15E = 0x4210 and the second object's f40 = 0x808080; at 0x1A9 the object takes f09 = 6, state 0; at 0x1D1 the second object
  * takes f09 = 2, state 0. */
-void func_80100738(TitleCtl *c) {
+void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
     if (c->f10 == 0) {
         D_80122428 = 1;
         D_80122434 = 0x40;
@@ -468,7 +468,7 @@ void func_80100BE8(TitleCtl *c) {
 
 /* Title controller, by its counter f10: at 0 the object takes f09 = 0xB, state 0, fix.x = 0, fix.y = 0, f56 = 0; at 1, 0xD and 0x19 the
  * records at f34, f38 and f3C take f09 = 1, state 0; at 0x44 the second object takes f09 = 3, state 0. */
-void func_80100C30(TitleCtl *c) {
+void St00_cue_scene_object_modes(TitleCtl *c) {
     if (c->f10 == 0) {
         StgRec *o = PS1_P(StgRec, c->obj);
         o->f09 = 0xB;
