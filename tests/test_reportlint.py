@@ -759,3 +759,15 @@ def test_harden3_row1_1_prose_still_declares_when_there_is_no_field(ntree):
     p = report(ntree, head, checks=f"- make check: OK\n\nThe review range `..{head}` is this one.\n")
     found = [x for r, _, x in rp.lint(p, None, ntree) if r == "M1"]
     assert any("is not `BASE..TIP` with two revisions" in x for x in found), found
+
+
+@pytest.mark.parametrize("line", ["- reportlint:", "- reportlint:   ", "- `reportlint`:", "- reportlint: \t", "- reportlint: ."])
+def test_harden3_row1_4_an_empty_script_label_is_no_result(tree, line):
+    """Carried row 1 #4 (m7-harden2 review P3): a bare `- reportlint:` (or whitespace or punctuation after it) satisfied C1. The
+    label needs a result, or a reason the script was skipped, after it."""
+    head = git(tree, "rev-parse", "HEAD")
+    p = report(tree, head, checks=f"- make check: OK\n{line}\n")
+    found = [x for r, _, x in rp.lint_text(p.read_text(), RL_BRIEF, tree) if r == "C1"]
+    assert len(found) == 1 and "reportlint" in found[0], found
+    ok = report(tree, head, checks="- make check: OK\n- reportlint: not run (tool missing in this tree)\n")
+    assert [x for r, _, x in rp.lint_text(ok.read_text(), RL_BRIEF, tree) if r == "C1"] == []

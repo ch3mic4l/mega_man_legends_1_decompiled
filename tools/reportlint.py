@@ -498,8 +498,9 @@ def result_line_for(lines, words):
     backticks, with the script's stem and a colon."""
     if not words[0].endswith(".py"):
         return False
-    pat = re.compile(rf"^[\s>*_`-]*{re.escape(Path(words[0]).stem)}`?:", re.I)
-    return any(pat.match(x) for x in lines)
+    pat = re.compile(rf"^[\s>*_`-]*{re.escape(Path(words[0]).stem)}`?:(.*)$", re.I)
+    # m7-harden3 (m7-harden2 review P3): the label alone is no result: a word (a result or the reason it was skipped) must follow
+    return any((m := pat.match(x)) and re.search(r"\w", m.group(1)) for x in lines)
 
 def elapsed_hours(lines):
     """Hours between the first two clock times of the `Times` section (or of the first 12 lines); None when there are not two."""
