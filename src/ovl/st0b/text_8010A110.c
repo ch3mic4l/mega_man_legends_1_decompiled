@@ -6363,7 +6363,7 @@ void func_801166EC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-void Hud_row5_setup(s16, s16, u8);
+void func_8005D844(s16, s16, u8);
 void St0b_spawn_kind_12_actor(StgRec *arg0);
 void func_80117A74(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
@@ -6372,7 +6372,7 @@ extern u8 D_800C1B93[];
 extern u32 D_80120364;
 
 /* Initialize the encounter, selected flags and the player start state.
- * The third argument of Hud_row5_setup is u8 (read with lbu). */
+ * The third argument of func_8005D844 is u8 (read with lbu). */
 void Stg_setup_lake_boat_encounter(StgRec *rec) {
     PL_WORK *pl;
     StgRec *stage;
@@ -6401,7 +6401,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
             func_8001A008(0x10, 0, 0);
         }
         func_8001A008(0x100, 0, 0);
-        Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
+        func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             func_80117A74(rec);

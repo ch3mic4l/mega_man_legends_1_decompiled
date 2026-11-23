@@ -3,14 +3,14 @@
  * The model follows the asm and works on byte images of everything the function and its callees touch (the pool of 0x3C0-byte slots, the pool of 0x5A4-byte
  * records, the Hud rows 2..5, the in-use words, the count D_80098AF0, the globals D_800C1B6C/6E and D_80122B48/4C/50). The callees run for real in the PC
  * build, so the model also does their work: the two pool takers (the first slot whose bit 31 - n of the in-use word is clear: bit set, header words +0x10 +0x78
- * +4 +8 +0xC +0x74 and halfword +2 cleared, byte +6 = 3), Hud_row5_setup (row 5: byte +0 = 3, +0xC = the third argument, +0xD = 1, halfwords +0x18 +0x1A = 0) and
+ * +4 +8 +0xC +0x74 and halfword +2 cleared, byte +6 = 3), func_8005D844 (row 5: byte +0 = 3, +0xC = the third argument, +0xD = 1, halfwords +0x18 +0x1A = 0) and
  * Hud_row_take (nothing at a count of 3 or more or with no free row among rows 2..4, else the first free row: halfwords +0x18 +0x1A = 0, count + 1, byte +0 = 3,
  * +0xD = 1, +0xC, word +0x10, word +0x20 = the object).
  * Body: D_800C1B6E = byte 8 of the table Q (a word at +0x28 of the table D_80098844 names it) << 5; a slot from the first pool (when got: bytes +0 = 1, +2 = 0xA,
  * +4 = 1, +3 = the argument's byte 3, pos (+0x14) = (0, -0x400, 0), halfwords +0x44 +0x46 +0x48 +0x54 +0x56 +0x58 = 0, words +0x1C +0x20 +0x24 = the pos
  * halfwords << 16, copies 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C, word +0x328 = the argument; f03 0: D_800C1B6C = D_800C1B6E, bytes
  * +0xAC = 0, +0xAD = 0xFF, +0xC = 0; else D_800C1B6C += byte 0xB of Q << 5, clamped to D_800C1B6E, bytes +0xAC = 1, +0xAD = 0xFF, +0xC = 0x2E; D_80122B48 = the slot);
- * Hud_row5_setup(0, 0, byte 0xA of Q); then f03 0: a second slot of the first pool (camera: bytes +0 = 1, +2 = 0x66, +3 = 0, +0xC = 5, pos (0, -0xC00, 0x3070), the
+ * func_8005D844(0, 0, byte 0xA of Q); then f03 0: a second slot of the first pool (camera: bytes +0 = 1, +2 = 0x66, +3 = 0, +0xC = 5, pos (0, -0xC00, 0x3070), the
  * same clears, words and copies; D_80122B4C = the slot), other f03: a record of the second pool (bytes +0 = 1, +4 = 0; f03 1: +2 = 0x12, +3 = 1, pos (0, -0x1A00,
  * 0x600), halfword +0x56 = 0, Hud_row_take(0, 0, 0x60, 0x2C004000); else +2 = 0xF, +3 = 0, pos (0, -0x800, 0x800), +0x56 = 0x400, Hud_row_take(0, 0, 0x50, 0x2C004080);
  * halfwords +0xB0 +0x6E = 0; the same clears, words and copies; the argument's address at +0x3C0 for f03 1; D_80122B50 = the record). */
@@ -209,7 +209,7 @@ static void model(St *s, int flaw) {
         }
         s->g48 = addr(POOLA + (u32)i * 0x3C0);
     }
-    /* Hud_row5_setup(0, 0, byte 0xA of Q): row 5 */
+    /* func_8005D844(0, 0, byte 0xA of Q): row 5 */
     s->h[0x6C] = 3; /* PS1-layout */
     s->h[0x6C + 0xC] = (u8)qA; /* PS1-layout */
     s->h[0x6C + 0xD] = 1; /* PS1-layout */
