@@ -1939,9 +1939,9 @@ void func_8010E1AC(StgRec *rec) {
  * halfword at +0x44 is set to 0x80 and the byte at +0xAC to 1. */
 void func_8010E1DC(StgRec *h) {
     u8 *raw = (u8 *)h;
-    s16 pos;
-    s16 target;
-    s16 next;
+    s16 pos; /* kept as written (formlint: local `pos`: s16 -> s32 gives 12 differing lines, size 156 -> 148 B) */
+    s32 target;
+    s16 next; /* kept as written (formlint: local `next`: s16 -> s32 gives 13 differing lines, size 156 -> 148 B) */
 
     pos = *(s16 *)&raw[0x56]; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
     target = *(s16 *)&raw[0x380]; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
@@ -1951,13 +1951,13 @@ void func_8010E1DC(StgRec *h) {
         raw[0x0F] = 0; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
         raw[0x384] = 0; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
         raw[0xAC] = 1; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        raw[0xCA] = (u8)(raw[0xCA] & 0xFE); /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
+        raw[0xCA] = raw[0xCA] & 0xFE; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
         func_800322A8(raw, 1, 0);
     } else {
         next = (target < pos) ? (pos - 0x80) : (pos + 0x80);
         *(s16 *)&raw[0x56] = next; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
     }
-    *(s16 *)&raw[0x56] = (s16)(*(u16 *)&raw[0x56] & 0xFFF); /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
+    *(s16 *)&raw[0x56] = *(u16 *)&raw[0x56] & 0xFFF; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
 }
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it

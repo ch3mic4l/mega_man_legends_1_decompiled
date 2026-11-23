@@ -164,7 +164,7 @@ void func_8010068C(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     rec->f15E = 0x4210;
-    *(s16 *)&((u8 *)rec)[0x432] = (s16)rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
+    *(s16 *)&((u8 *)rec)[0x432] = rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
     PS1_FN(StgFn, D_80114A68[rec->f08])(rec);
 }
 
@@ -1437,8 +1437,8 @@ void func_80102D5C(u8 *rec) {
     *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x420] = (s16)(*(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x424] = (s16)(*(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x424] = *(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
