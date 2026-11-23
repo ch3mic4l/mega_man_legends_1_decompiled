@@ -10,7 +10,7 @@ promotion's body builds byte-identical in the linked build (`tools/diff.py` MATC
 |---|---|---|---|---|
 | st0c `Stg_entry_setup` | 464 | FUNCTIONAL -> FAKEMATCH(frame-pad, D7) | 30248bed0, comment follow-ups 6994a8e4a, d63c688c6 (m7-matchsweep2fix: 15013aafc) | st0c_Stg_entry_setup |
 | st0e `func_8010645C` | 268 | FUNCTIONAL -> FAKEMATCH(D7) | 526ca6c91 (plain forms), 5af531604; m7-matchsweep2fix: back to FUNCTIONAL d2a95af4c (cast read of +0x2E inside `u32 f2C`), typed `((StgMove *)rec)->pos2.y` read 5387553c4, FAKEMATCH(D7) again 686f11016 | st0e_func_8010645C |
-| st17 `func_8010B458` | 200 | FUNCTIONAL -> FAKEMATCH(D7) | 378f786bf (plain form), 64ce3872c | st17_func_8010B458 |
+| st17 `func_8010B458` | 200 | FUNCTIONAL -> FAKEMATCH(D7) | 378f786bf (plain form), 64ce3872c | st17_St17_step_orbit_actor_defeated |
 | st0e `func_80106380` | 220 | FUNCTIONAL -> FUNCTIONAL (pair macro) | ef797f34e (macro), 77a99fdfe promoted; m7-matchsweep2fix: back to FUNCTIONAL 20b5d5dea | st0e_func_80106380 |
 | st17 `func_80109D18` | 324 | FUNCTIONAL -> FAKEMATCH(D7) | 6bd3f0ef0 (macro), 913d3a71c | st17_St17_group_0B_init_scene_variant_actor |
 | st17 `func_80109A58` | 588 | FUNCTIONAL -> FAKEMATCH(D7, addr-across-call) | 4f32d5a7d (macro), 181b1fb78 | st17_func_80109A58 |

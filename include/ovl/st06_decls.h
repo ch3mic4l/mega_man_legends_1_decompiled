@@ -502,7 +502,7 @@ void func_80103384(void);
 void func_8010338C(StgRec *arg0);
 void func_801033F8(StgHdlRec *arg0);
 void func_80103710(StgRec *arg0);
-void func_80103904(StgRec *r);
+void Stg_run_scene_script(StgRec *r);
 void func_80103998(StgRec *arg0);
 void func_80103A84(StgHdlRec *arg0);
 void St06_start_scene_actor_mode_1(StgHdlRec *h);

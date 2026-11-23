@@ -518,14 +518,33 @@ def subject_attempt(subject, bare):
     return {int(a or b) for a, b in rx.findall(subject) if a or b}
 
 
-# The review's own reviewed range: a `Reviewed ... A..B` line (m7-harden5 r1, harden4fix review P2 #2: any other range in a
-# note, a comparison or a base, is no reviewed revision)
-REVIEWED = re.compile(r"^[ \t>*_-]*Reviewed\b[^\n]*?`?\b([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b", re.M | re.I)
+# The review's own reviewed range: a header line `Reviewed ... A..B` or `Range: A..B` (m7-harden5 r1, harden4fix review P2 #2:
+# any other range in a note, a comparison or a base, is no reviewed revision). m7-harden6 r1 (harden5 review P2 #2): the first
+# range of the line counts only when the words between the keyword and it are a location or a qualifier (REVIEWED_WORDS, a
+# lane name, a backticked path), so `Reviewed the known-good comparison A..C` supplies nothing; `Range:` (also `Range A..B`
+# and `Range: **A..B**`) is the established second header form (.team/m7-bigcodegen3b-r1-review.md).
+REVIEWED = re.compile(r"^[ \t>*_-]*(?:Reviewed\b|Range\b:?)([^\n]*?)[`*]*\b([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b",
+                      re.M | re.I)
+REVIEWED_WORDS = {"exactly", "at", "immutable", "range", "the", "in", "of", "tip", "lane", "branch", "worktree", "read-only"}
+
+
+def reviewed_prefix_ok(prefix):
+    """True when the words before a header's range only place or qualify it (REVIEWED_WORDS, `laneN`, `laneN's`, a lane
+    name, a backticked path or sha), never describe another range (`comparison`, `known-good`, `base`, ...)."""
+    rest = re.sub(r"`[^`]*`", " ", prefix)
+    for w in re.findall(r"[^\s,;:*`()]+", rest):
+        w = w.lower().removesuffix("'s").removesuffix("’s")
+        if w in REVIEWED_WORDS or re.fullmatch(r"(?:lane\d*|swfix|decomp|farmhits|master)", w):
+            continue
+        return False
+    return True
 
 
 def reviewed_tip(review):
-    """(sha or None, why): the reviewed revision of a review record, read from its note's `Reviewed A..B` line or, when the note
-    has none, from its report file's. Two different reviewed tips are ambiguous: None (unresolved, never a landing)."""
+    """(sha or None, why): the reviewed revision of a review record, read from the `Reviewed A..B` / `Range: A..B` headers of
+    its note and its report file together. Two different reviewed tips (one a prefix of the other is the same tip) are
+    ambiguous: None with a why starting `ambiguous` (unresolved, never a landing, and no subject may stand in for it:
+    m7-harden6 r1, harden5 review P2 #2)."""
     sources = [("note", review.get("note") or "")]
     rpt = review.get("report")
     if isinstance(rpt, str) and rpt:
@@ -534,13 +553,24 @@ def reviewed_tip(review):
                 sources.append(("report", fh.read(1 << 20)))
         except OSError:
             pass
-    for where, text in sources:
-        tips = {m.group(2) for m in REVIEWED.finditer(text)}
-        if len(tips) == 1:
-            return tips.pop(), where
-        if len(tips) > 1:
-            return None, f"ambiguous: {len(tips)} reviewed ranges in its {where}"
-    return None, "no `Reviewed A..B` line"
+    tips, where = [], []
+    for w, text in sources:
+        for m in REVIEWED.finditer(text):
+            if not reviewed_prefix_ok(m.group(1)):
+                continue
+            t = m.group(3).lower()
+            same = [x for x in tips if x.startswith(t) or t.startswith(x)]
+            if same:
+                if len(t) > len(same[0]):
+                    tips[tips.index(same[0])] = t
+                continue
+            tips.append(t)
+            where.append(w)
+    if len(tips) == 1:
+        return tips[0], where[0]
+    if len(tips) > 1:
+        return None, f"ambiguous: {len(tips)} reviewed ranges in its " + " and ".join(sorted(set(where)))
+    return None, "no `Reviewed A..B` or `Range: A..B` header"
 
 
 MAX_TS = 253402214400  # 9999-12-31 UTC: past it a time cannot be formatted (harden2, claimevid1fix3 review P2 #4: 1e20)
@@ -822,15 +852,16 @@ class Evidence:
             return None, f"Step 0 merge {s[:10]} brings it in, CONFLICT in `{bad[0]}`"
         return s, f"Step 0 merge {s[:10]} brings it in, clean in " + ", ".join(f"`{x}`" for x in paths)
 
-    def on_master(self, bare, attempt=False):
+    def on_master(self, bare, attempt=False, numbered=False):
         """The earliest first-parent-order master commit whose subject names NAME as a whole token, claim announcements and
         reverts left out (ruling 23's "the task's work is in master": its bare name in a master commit subject, merge titles
-        count). (sha, subject) or None."""
+        count). NUMBERED: only a subject that names an attempt of BARE explicitly (m7-harden6 r1). (sha, subject) or None."""
         info, fp, _fps, on, *_r = self.log()
         rx = name_rx(bare)
         order = {x: i for i, x in enumerate(fp)}
         hits = [x for x in on if x in info and rx.search(info[x][2]) and not ANNOUNCE.match(info[x][2])
-                and x not in self._reverters and self.names_attempt(info[x][2], bare, attempt)]
+                and x not in self._reverters and self.names_attempt(info[x][2], bare, attempt)
+                and (not numbered or subject_attempt(info[x][2], bare))]
         if not hits:
             return None
         first = min(hits, key=lambda x: (order.get(x, len(order)), info[x][1]))
@@ -857,45 +888,31 @@ class Evidence:
         named = subject_attempt(subject, bare)
         return not named or (attempt is not None and named == {attempt})
 
-    def on_master_after(self, bare, ts, attempt=False):
-        """The first master commit (first-parent order) whose subject names BARE, committed at or after TS (a valid time), with
-        the exclusions of on_master; (sha, subject) or None (m7-harden4fix: a family subject older than a fix round's review
-        cannot carry that fix round's work)."""
-        if not valid_ts(ts):
-            return None
-        info, fp, _fps, on, *_r = self.log()
-        rx = name_rx(bare)
-        for x in fp + sorted(on - set(fp)):
-            if (x in info and info[x][1] >= ts and rx.search(info[x][2]) and not ANNOUNCE.match(info[x][2])
-                    and x not in self._reverters and self.names_attempt(info[x][2], bare, attempt)):
-                return x, info[x][2]
-        return None
-
     def review_landing(self, task, review, bare):
         """A citation when TASK's work landed in master after its CHANGES REVIEW, else None (m7-harden4fix, harden4 review
         P2 #1: an earlier merged tip or subject of the family must not clear a later fix round's review). Each piece of
-        evidence is judged against the reviewed task itself (m7-harden5 r1, harden4fix review P2 #1 and #2):
-        - when the review names its reviewed revision (a `Reviewed A..B` line in its note, else in its report file), ancestry
-          decides: B on master is a landing, B off master is none, whatever a subject or a tip record says;
-        - otherwise a merged tip on master that holds the task in its `tasks` or `fixes`; a master subject naming the task's
-          own bare name with no attempt or with the task's own attempt; or a master subject naming the row's task with no
-          attempt, committed after the review finished. A subject naming another attempt is evidence for that attempt only."""
+        evidence is judged against the reviewed task itself (m7-harden5 r1, harden4fix review P2 #1 and #2; m7-harden6 r1,
+        harden5 review P2 #1 and #2):
+        - when the review names its reviewed revision (a `Reviewed A..B` or `Range: A..B` header in its note or report
+          file), ancestry decides: B on master is a landing, B off master is none, whatever a subject or a tip record says;
+          conflicting headers are unresolved and also decide: no landing;
+        - otherwise a merged tip on master that holds the task's exact id in its `tasks` or `fixes`, or a master subject that
+          names the task's own attempt explicitly (`m7-foo-r2`, `m7-foo r2`). An unnumbered subject (`Merge lane1: m7-foo`,
+          a family subject after a fix review) cannot tell which round it carries and is no landing on its own."""
         tid = task["id"]
         own = bare_id(tid)
         m = re.search(r"-r(\d+)$", tid)
         att = int(m.group(1)) if m else 1
-        sha, _why = reviewed_tip(review)
+        sha, why = reviewed_tip(review)
         if sha is not None:
             if self.ancestor(sha, self.master):
                 return f"`{tid}`: its reviewed revision {sha[:10]} is on {self.master}"
             return None
-        hit = self.on_master(own, attempt=att)
+        if why.startswith("ambiguous"):
+            return None
+        hit = self.on_master(own, attempt=att, numbered=True)
         if hit:
             return f"`{tid}`: {self.master} {hit[0][:10]} \"{cell(hit[1], 70)}\""
-        if own != bare:
-            hit = self.on_master_after(bare, review.get("finished"), attempt=None)
-            if hit:
-                return f"`{tid}`: {self.master} {hit[0][:10]} \"{cell(hit[1], 70)}\" (after its review)"
         tip = self.merged_tip([tid])
         if tip is not None:
             return f"`{tid}`: servbot tip `{tip.get('id')}` merged, {str(tip['rev'])[:10]} on {self.master}"

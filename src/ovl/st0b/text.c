@@ -313,7 +313,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
 
 /* When f08 is 0xFF: func_80017C30(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when func_8001DE84() is not 0 or state is 1: func_80017C30(8), f05 = 0, f04++.
  * Ends with func_8001EC0C() and func_8001F070(). */
-void func_80100A64(StgRec *r) {
+void Stg_run_scene_script(StgRec *r) {
     u32 code;
 
     if (r->f08 == 0xFF) {
@@ -327,7 +327,7 @@ void func_80100A64(StgRec *r) {
     }
     func_80017C30(code);
     r->f05 = 0;
-    r->f04 = (u8) (r->f04 + 1);
+    r->f04 = r->f04 + 1;
 skip_reset:
     func_8001EC0C();
     func_8001F070();

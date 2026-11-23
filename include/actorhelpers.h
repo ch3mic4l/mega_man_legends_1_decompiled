@@ -88,7 +88,7 @@ void Camera_start_player(void); /* the camera's start on the player (game_800375
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
  * included by the definer, the tests and the wrapping unit. Actor_aim_turn_step is asm there; the others are C. */
-void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
+void Actor_action_aim_target(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 Actor_manual_aim_requested(u8 *actor, s32 unused);

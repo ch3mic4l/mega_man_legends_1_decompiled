@@ -199,6 +199,7 @@ St0b_step_animation_1_script_cues = 0x80103E68; // type:func
 St0b_init_actor_rowtab_mode_3 = 0x801071D0; // type:func
 St0b_step_animation_4_script_cues = 0x801040E8; // type:func
 St0b_step_animation_C_script_cues = 0x8010395C; // type:func
+Stg_run_scene_script = 0x80100A64; // type:func
 St0b_step_animation_5_script_cues = 0x801041A8; // type:func
 St0b_step_skippable_boat_arrival_scene = 0x80101480; // type:func
 St0b_apply_hit_damage_and_flash = 0x8010BAFC; // type:func

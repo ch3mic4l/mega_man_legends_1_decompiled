@@ -167,7 +167,7 @@ void func_8010374C(StgRec *r) {
 /* If f08 (+0x08) is 0xFF: func_80017C30(0x14), f05 = 0 and f04 (+0x04) steps. Otherwise calls the handler at word 1 of the
  * table at fA4 (+0xA4); when func_8001DE84() is non-zero or state (+0x0A) is 1, func_80017C30(8), f05 = 0 and f04 steps.
  * Ends with func_8001EC0C() and func_8001F070(). */
-void func_80103904(StgRec *r) {
+void Stg_run_scene_script(StgRec *r) {
     u32 code;
 
     if (r->f08 == 0xFF) {
@@ -181,7 +181,7 @@ void func_80103904(StgRec *r) {
     }
     func_80017C30(code);
     r->f05 = 0;
-    r->f04 = (u8) (r->f04 + 1);
+    r->f04 = r->f04 + 1;
 skip_reset:
     func_8001EC0C();
     func_8001F070();

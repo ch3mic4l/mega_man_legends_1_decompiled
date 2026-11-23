@@ -349,10 +349,12 @@ an INT-ignoring child). A SIGKILL of the runner itself cannot be forwarded.
 The game step nests a second group: the runner starts `game_run.py` (group 1), which starts the game in a session of its own (group 2). The runner's SIGINT reaches
 `game_run.py`'s guard only, so `game_run.py` stops group 2 itself, before it exits, with its own signal-aware deadline (`game_run.stop_group`, `SIGNAL_GRACE` 0.3 s
 from the signal, also when it arrives during the cleanup of `game_run.py`'s own timeout, whose normal grace is 2 s): about 0.4 s in all, inside the runner's 0.75 s, so
-the runner never has to kill a supervisor whose child it cannot reach. Chosen over a shorter caller-supplied grace (a signal during the 2 s cleanup would still
+the runner normally never has to kill a supervisor whose child it cannot reach. On a loaded host `game_run.py` (at nice 10, under the runner's `nice -n 10`) may
+not finish by the runner's deadline; the runner's forced SIGKILL then also takes every descendant of its group, whatever its session (`san_test.descendants`, one
+/proc snapshot read before the kill; m7-harden6 r1: a game left running forever under contention, the cause of a merge-time flake of the test below). Chosen over a shorter caller-supplied grace (a signal during the 2 s cleanup would still
 wait it out) and over the runner supervising the game's group directly (it would have to know the game's pid and `game_run.py`'s argument rules).
 `tests/test_san_test.py` runs the real `run()` around the real `game_run.run()` around a game and a child that ignore SIGTERM, SIGINT and SIGHUP, the signal at the
-start, in the middle and during a timeout cleanup: no survivor 1.5 s later, the runner ended by itself (143); it fails with the old `game_run.py`.
+start, in the middle and during a timeout cleanup: the runner ends by itself (143) and the game's processes then die with no help from the test (each wait on its condition, at most 60 s; m7-harden6 r1, before it a fixed 1.5 s and one instant look, which a loaded host broke); it fails with the old `game_run.py`. `test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own` covers the descendant kill.
 
 **Result (M6 task 12): no finding in any program.** The one thing the sanitizer tree changed was the compiler's `-Wclobbered` analysis of
 `src/pc/cdcheck/cdcheck.c` (setjmp/longjmp): the setjmp part now lives in a helper with `volatile` locals. `-Wextra` already contains `-Wclobbered`
