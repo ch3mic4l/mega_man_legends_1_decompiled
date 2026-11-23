@@ -1914,9 +1914,8 @@ void func_80109E60(StgRec *rec) {
     }
 }
 
-/* State 2 of the foe's close-range mode (table D_80114D14): raises the byte f395 by 8 a frame until the animation event fA6 == 1 (state 3).
- * What f395 drives is not read here. */
-void Stg_actor_close_ramp_up(StgRec *rec) {
+/* f395 += 8; sets state = 3 when fA6 is 1. */
+void func_80109E7C(StgRec *rec) {
     rec->f395 += 8;
     if (rec->fA6 == 1) {
         rec->state = 3;
