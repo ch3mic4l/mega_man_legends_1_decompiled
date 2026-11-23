@@ -165,7 +165,7 @@ void func_801177A4(StgRec *r) {
 s32 Math_horizontal_distance(s16 *a, s16 *b);
 
 /* Six-step handler on state, timed by t f04 (t = the StgTail440 at +0x440). It plays sound 0xFD on entry, turns r toward the player
- * (PL_WORK) or D_801258B8 and moves it with Math_horizontal_distance / func_8002FEA4, plays 0xFE while fA6 is set, and jumps ahead when
+ * (PL_WORK) or D_801258B8 and moves it with func_80030374 / func_8002FEA4, plays 0xFE while fA6 is set, and jumps ahead when
  * func_80118708 is not 0. It sets flags in t f00 along the way; the last steps hand over by setting f0D (6 or 5). */
 /* Cue the attack, then turn toward the player and advance on a timed arc.
  * Enable the attack contacts and play the second cue during the animation.
