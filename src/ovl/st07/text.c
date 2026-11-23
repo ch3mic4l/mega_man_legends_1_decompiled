@@ -165,7 +165,7 @@ void Cd_enqueue_4_id(u32);
  * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
  * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
  * D_800C0C2A turning on bit 0 of +0xA. */
-/* Proposed Title_step_intro_load. Initializes title records and scripts, loads CD request 0x20000005, then advances after 30 callback
+/* Initializes title records and scripts, loads CD request 0x20000005, then advances after 30 callback
  * frames. */
 void Title_step_intro_load(TitleCtl *c) {
     s32 i;
@@ -647,7 +647,7 @@ StgFx *Stg_spawn_effect_0D(s16 *);
    f2C and f30: f09 = 0, state = 0; +0x38: f09 = 2, state = 0). Stg_spawn_effect_0D is called with five (x, y, z) halfword triples:
    (0xB8,-0x6E,0x12C), (0x46,-0x6E,0x10E), (0x3F,-0x6E,0xB4), (0x3F,-0x6E,0x28), (0xC8,-0x6E,0x8C). The fx record at +0x48: f38 = (0xF0, -0x46, 0x7C), f09 = 2.
    f10 == 0x1E: f0C = 0 on the f28 record. f10 == 0x5A: f09 = 4, state = 0 on the f40 record. */
-/* Proposed Title_step_scene_6_effects. Initializes scene-6 linked actor modes and five effects, then changes linked actor controls at frames
+/* Initializes scene-6 linked actor modes and five effects, then changes linked actor controls at frames
  * 0x1E and 0x5A. */
 void Title_step_scene_6_effects(StgHdlRec *h) {
     s16 sp[3];
@@ -1168,7 +1168,7 @@ void Title_start_fx_mode_10(StgHdlRec *h) {
 /* f10 == 0: f28 record f09 = 0xB, state = 0; mask 0x02 ORed into byte 0 of the f30 record; f56 = 0x955 on the +0x38 record and 0x555 on the +0x3C record;
    f2C record f0C = 1, f09 = 7, state = 0. f10 == 0x78: f2C f0C = 0; f34 record f110 = 9, f09 = 7, state = 0. f10 == 0x7B: +0x38 and +0x3C records f110 = 9, f09 = 7, state = 0.
    f10 == 0x81: same on the f40 record. f10 == 0x83: same on the +0x44 record. */
-/* Proposed Title_step_actor_mode_7_group. Starts linked actor controls and headings, then switches group members to mode 7 at timed frame cues. */
+/* Starts linked actor controls and headings, then switches group members to mode 7 at timed frame cues. */
 void Title_step_actor_mode_7_group(StgHdlRec *h) {
     StgRec *c1;
     StgRec *c2;
@@ -1340,7 +1340,7 @@ s32 func_80048E6C(u8 *);
 /* First-call set-up of the actor handled by Stg_dispatch_scene_actor: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
  * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height func_80048E6C finds
  * and keeps it as a 16.16 value at +0x20. */
-/* Proposed Stg_init_scene_actor. Initializes actor scale, colour and ground-relative position before
+/* Initializes actor scale, colour and ground-relative position before
  * Stg_dispatch_scene_actor dispatches it. */
 void Stg_init_scene_actor(StgRec *a) {
     s32 h;
