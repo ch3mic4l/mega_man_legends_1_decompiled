@@ -35,7 +35,7 @@ extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
 void func_80100330(void);
 extern s32 D_800989FC;
-void func_801005F4(void);
+void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
@@ -360,7 +360,7 @@ s32 Stg_child_take_hit(StgRec *r) {
 extern u32 D_8011E304[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_80115898(ObjHdr *h) {
+void St09_step_mode_handler(ObjHdr *h) {
     PS1_FN(StgFn, D_8011E304[((StgRec *)h)->f08])((StgRec *)h);
     STG_SET_HALF_PAIR(((StgRec *)h)->fBC, ((StgRec *)h)->fBE, 0, 0);
 }

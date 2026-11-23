@@ -39,7 +39,7 @@ extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
 void func_80100330(void);
 extern s32 D_800989FC;
-void func_801005F4(void);
+void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
@@ -134,7 +134,7 @@ void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 extern u32 D_8011E304[];
-void func_80115898(ObjHdr *h);
+void St09_step_mode_handler(ObjHdr *h);
 extern u32 D_8011E310[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
 extern s32 D_8011E9BC;

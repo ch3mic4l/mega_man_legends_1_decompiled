@@ -32,7 +32,7 @@ extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
 void func_80100330(void);
 extern s32 D_800989FC;
-void func_801005F4(void);
+void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];

@@ -70,9 +70,9 @@ extern u8 D_8011DAD0[];
 extern u32 D_8011DC90[];
 extern u8 D_8011DC38[];
 extern u32 D_8011BBB4[];
-void func_801005F4(void);
+void St09_entry_setup_set_flag_16(void);
 
-/* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step, func_801005F4): the entry's row of the
+/* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step, St09_entry_setup_set_flag_16): the entry's row of the
  * rectangle table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50,
  * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0) and Map_overlay_select_stage_row with the entry's word.
  * Entry-specific: entries 0 and 1 set a byte (D_8011D4B2, D_8011D542) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
@@ -129,13 +129,13 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0(&D_8011DC38[D_8011DC90[rec] * 8], &D_8011DAD0[rec * 40]);
     Map_overlay_select_stage_row(D_8011BBB4[D_800C1B61[0]]);
-    func_801005F4();
+    St09_entry_setup_set_flag_16();
 }
 
 extern s32 D_800989FC;
 
 /* Calls func_8001DA8C(0x16) and clears D_800989FC. */
-void func_801005F4(void) {
+void St09_entry_setup_set_flag_16(void) {
     func_8001DA8C(0x16U);
     D_800989FC = 0;
 }
