@@ -78,7 +78,7 @@ void func_80100F80(StgHdlRec *arg0);
 extern s16 D_800BBC02;
 void St02_step_flight_actor_effect_cue(StgHdlRec *h);
 extern u16 D_800BBC00;
-void func_80101240(StgHdlRec *h);
+void St02_step_flight_accelerated_effect_ramp(StgHdlRec *h);
 void func_801012A0(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag);
@@ -116,7 +116,7 @@ void func_801023C0(StgRec *arg0);
 void func_801023F4(StgRec *arg0);
 void func_80102450(StgRec *);
 void func_80102514(StgRec *arg0);
-void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
+void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
 void func_80102538(StgRec *arg0);
 void Stg_scene_step_actor_departure(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
@@ -1317,7 +1317,7 @@ u8 *Pool_take_classE0_object(void);
 
 /* Allocates a kind-0x0D record, rotates its local offset by the parent yaw and adds
  * the parent fixed-point position. Sets grey 0x808080; the rendered object identity is unknown. */
-void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
+void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
     StgFx *fx;
     s32 yaw_matrix[8]; /* declared before local_offset: the matrix sits below the vector in the frame */
     StgPos local_offset;
