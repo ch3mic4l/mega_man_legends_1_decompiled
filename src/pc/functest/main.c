@@ -602,7 +602,7 @@ static const struct {
     {"st09_func_8010E248", functest_st09_func_8010E248},
     {"st09_func_80100788", functest_st09_func_80100788},
     {"stgapply12_d16", functest_stgapply12_d16},
-    {"st1a_func_801130A8", functest_st1a_func_801130A8},
+    {"st1a_MainGate_start_cursor_script", functest_st1a_MainGate_start_cursor_script},
     {"st1b_Flutter_begin_ending_departure", functest_st1b_Flutter_begin_ending_departure},
     {"st09_Stg_actor_face_player_fadeout", functest_st09_Stg_actor_face_player_fadeout},
     {"st13_Stg_actor_fade_step", functest_st13_Stg_actor_fade_step},

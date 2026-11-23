@@ -3366,7 +3366,7 @@ void MainGate_init_scripted_text_actor(StgRec *actor, StgRec *unused_scene, StgR
     STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
     STG_SET_BYTE_PAIR(cursor->f00, cursor->f01, 0, 0);
     cursor->f0B = 1;
-    func_801130A8(actor, cursor, 1);
+    MainGate_start_cursor_script(actor, cursor, 1);
     actor->f08 = 1;
     actor->f09 = 0;
     actor->state = 0;
@@ -3386,20 +3386,20 @@ void MainGate_step_actor_cue_00(StgRec *actor, StgRec *scene, StgRec *cursor) {
     if (scene->f09 == 0x15) {
         switch (scene->f10) {
         case 0x6E:
-            func_801130A8(actor, cursor, 1);
+            MainGate_start_cursor_script(actor, cursor, 1);
             break;
         case 0xA0:
         case 0x3C:
-            func_801130A8(actor, cursor, 8);
+            MainGate_start_cursor_script(actor, cursor, 8);
             break;
         case 0xA:
         case 0xE6:
-            func_801130A8(actor, cursor, 9);
+            MainGate_start_cursor_script(actor, cursor, 9);
             break;
         }
     } else if (scene->f09 == 0x17) {
         if (scene->f10 == 1) {
-            func_801130A8(actor, cursor, 2);
+            MainGate_start_cursor_script(actor, cursor, 2);
             actor->f09 = 1;
             actor->state = 0;
         }
@@ -3416,22 +3416,22 @@ void MainGate_step_actor_cue_01(StgRec *actor, StgRec *scene, StgRec *cursor) {
         case 0x46:
         case 0x8C:
         case 0xDC:
-            func_801130A8(actor, cursor, 0xA);
+            MainGate_start_cursor_script(actor, cursor, 0xA);
             break;
         case 0x3C:
         case 0x73:
         case 0xD2:
         case 0x102:
-            func_801130A8(actor, cursor, 2);
+            MainGate_start_cursor_script(actor, cursor, 2);
             break;
         case 0x14:
         case 0x113:
-            func_801130A8(actor, cursor, 0xB);
+            MainGate_start_cursor_script(actor, cursor, 0xB);
             break;
         }
     } else if (scene->f09 == 0x18) {
         if (scene->f10 == 1) {
-            func_801130A8(actor, cursor, 1);
+            MainGate_start_cursor_script(actor, cursor, 1);
             actor->f09 = 2;
             actor->state = 0;
         }
@@ -3453,7 +3453,7 @@ void MainGate_step_actor_cue_02(StgRec *actor, StgRec *scene, StgRec *cursor) {
         case 0xA0:
         case 0x7D:
         case 0x32:
-            func_801130A8(actor, cursor, 8);
+            MainGate_start_cursor_script(actor, cursor, 8);
             return;
         case 0x110:
         case 0x186:
@@ -3462,11 +3462,11 @@ void MainGate_step_actor_cue_02(StgRec *actor, StgRec *scene, StgRec *cursor) {
         case 0x82:
         case 0xCA:
         case 0x6E:
-            func_801130A8(actor, cursor, 1);
+            MainGate_start_cursor_script(actor, cursor, 1);
             return;
         case 0x262:
             actor->fAC = 2;
-            func_801130A8(actor, cursor, 0xC);
+            MainGate_start_cursor_script(actor, cursor, 0xC);
             actor->state++;
             return;
         }
@@ -3474,7 +3474,7 @@ void MainGate_step_actor_cue_02(StgRec *actor, StgRec *scene, StgRec *cursor) {
     case 1:
         if ((scene->f09 == 0x1A) && (scene->f10 == 1)) {
             actor->fAC = 3;
-            func_801130A8(actor, cursor, 3);
+            MainGate_start_cursor_script(actor, cursor, 3);
             actor->f09 = 3;
             actor->state = 0;
         }
@@ -3488,15 +3488,15 @@ void MainGate_step_actor_cue_03(StgRec *actor, StgRec *scene, StgRec *cursor) {
     switch (actor->state) {
     case 0:
         if (actor->fA7 == -1) {
-            func_801130A8(actor, cursor, 4);
+            MainGate_start_cursor_script(actor, cursor, 4);
             actor->state++;
         }
         break;
     case 1:
         if (scene->f09 == 0x1A && scene->f10 == 0x1E) {
-            func_801130A8(actor, cursor, 0xD);
+            MainGate_start_cursor_script(actor, cursor, 0xD);
         } else if (scene->f09 == 0x1F && scene->f10 == 1) {
-            func_801130A8(actor, cursor, 2);
+            MainGate_start_cursor_script(actor, cursor, 2);
             actor->f09 = 4;
             actor->state = 0;
         }
@@ -3510,7 +3510,7 @@ void MainGate_step_actor_cue_04(StgRec *actor, StgRec *scene, StgRec *cursor) {
     if (scene->f09 == 0x20 && scene->f10 == 1) {
         actor->fAC = 6;
         STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
-        func_801130A8(actor, cursor, 2);
+        MainGate_start_cursor_script(actor, cursor, 2);
         cursor->f0B = 2;
         actor->f09 = 5;
         actor->state = 0;
@@ -3525,10 +3525,10 @@ void MainGate_step_actor_cue_05(StgRec *actor, StgRec *scene, StgRec *cursor) {
         actor->fAD = 0xFF;
         switch (scene->f10) {
         case 0xA:
-            func_801130A8(actor, cursor, 0x10);
+            MainGate_start_cursor_script(actor, cursor, 0x10);
             break;
         case 0x1E:
-            func_801130A8(actor, cursor, 2);
+            MainGate_start_cursor_script(actor, cursor, 2);
             break;
         case 0x3C:
             actor->state++;
@@ -3545,7 +3545,7 @@ void MainGate_step_actor_cue_05(StgRec *actor, StgRec *scene, StgRec *cursor) {
             actor->fAC = 6;
             actor->fAD = 0xFF;
             STG_SET_BYTE_PAIR(cursor->f02, cursor->f03, 0, 0);
-            func_801130A8(actor, cursor, 5);
+            MainGate_start_cursor_script(actor, cursor, 5);
             actor->f09 = 6;
             actor->state = 0;
         }
@@ -3575,13 +3575,13 @@ void MainGate_step_actor_cue_06(StgRec *actor, StgRec *scene, StgRec *cursor) {
         actor->fAD = 0xFF;
         switch (scene->f10) {
         case 0x50:
-            func_801130A8(actor, cursor, 0xE);
+            MainGate_start_cursor_script(actor, cursor, 0xE);
             break;
         case 0x7D:
-            func_801130A8(actor, cursor, 5);
+            MainGate_start_cursor_script(actor, cursor, 5);
             break;
         case 0x8C:
-            func_801130A8(actor, cursor, 0xF);
+            MainGate_start_cursor_script(actor, cursor, 0xF);
             break;
         case 0xA4:
             actor->state++;
@@ -3603,8 +3603,8 @@ void func_801130A0(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
 
 /* Clears cursor state and f08, stores -1 in its byte f09 and stores the word D_8013231C[index] at
  * +4. */
-/* FAKEMATCH(ps1-split, edited body): the script word D_8013231C[index] stored over the byte fields f04..f07 through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); functest st1a_func_801130A8 */
-void func_801130A8(void *unused, StgRec *cursor, s32 index) {
+/* FAKEMATCH(ps1-split, edited body): the script word D_8013231C[index] stored over the byte fields f04..f07 through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); functest st1a_MainGate_start_cursor_script */
+void MainGate_start_cursor_script(void *unused, StgRec *cursor, s32 index) {
     cursor->state = 0;
     cursor->f08 = 0;
     *(s8 *)&cursor->f09 = -1;

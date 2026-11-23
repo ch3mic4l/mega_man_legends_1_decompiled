@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic stage-object records (seeded bytes) and a seeded script-table slot, no game data. */
-/* Behaviour test of the D16 split-macro site of m7-stgapply23 r1: st1a func_801130A8 (src/ovl/st1a/text_8010C530.c), whose cast word
+/* Behaviour test of the D16 split-macro site of m7-stgapply23 r1: st1a MainGate_start_cursor_script (src/ovl/st1a/text_8010C530.c), whose cast word
  * store over f04..f07 became PS1_SET_BYTE_QUAD_WORD (include/ps1ops.h, ps1-split R1). The real helper (__real_, past the st1a double
  * of wraps.c) runs on a seeded record with a seeded word in D_8013231C[index]: state (+0x0A) and f08 must be 0, f09 0xFF, f04..f07
  * the word's four bytes in little-endian order, and every other byte unchanged. Negative control: the half-width model (only f04/f05
@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void __real_st1a__func_801130A8(void *unused, StgRec *cursor, s32 index);
+void __real_st1a__MainGate_start_cursor_script(void *unused, StgRec *cursor, s32 index);
 extern u32 D_8013231C[];
 
 #define REC 0x1c0000u
@@ -27,7 +27,7 @@ static void case_cursor(unsigned s) {
     }
     memcpy(before, ps1ram + REC, RSIZE);
     D_8013231C[index] = word;
-    __real_st1a__func_801130A8(NULL, (StgRec *)(ps1ram + REC), index);
+    __real_st1a__MainGate_start_cursor_script(NULL, (StgRec *)(ps1ram + REC), index);
     D_8013231C[index] = saved;
     /* PS1-layout: f04..f07, then f08, f09 and state (+0x0A) */
     FT_CHECK(ps1ram[REC + 0x04] == (u8)word && ps1ram[REC + 0x05] == (u8)(word >> 8));
@@ -51,7 +51,7 @@ static void case_cursor(unsigned s) {
     FT_CHECK(memcmp(be, ps1ram + REC + 0x04, 4) != 0);
 }
 
-void functest_st1a_func_801130A8(void) {
+void functest_st1a_MainGate_start_cursor_script(void) {
     u8 saved[RSIZE];
     unsigned s;
     memcpy(saved, ps1ram + REC, sizeof saved);
