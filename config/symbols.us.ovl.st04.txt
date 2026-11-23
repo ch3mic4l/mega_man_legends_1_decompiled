@@ -133,4 +133,3 @@ St04_flag_1FF_set_with_flags_7E2_7E7 = 0x80101AC4; // type:func
 St04_spawn_area_list_1D_and_run_slot_3 = 0x8010152C; // type:func
 St04_spawn_area_list_1E_and_run_slot_3 = 0x801016DC; // type:func
 St04_spawn_area_list_09_to_step_1 = 0x80100D1C; // type:func
-St04_setup_area_locks = 0x8010044C; // type:func
