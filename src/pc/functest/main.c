@@ -7,7 +7,7 @@ void functest_st1a_St1a_step_table_object(void);
 void functest_st17_St17_init_flyby_actor(void);
 void functest_st17_St17_step_actor_axis_motion(void);
 void functest_st17_St17_init_timed_model_animation(void);
-void functest_st17_func_80100828(void);
+void functest_st17_St17_init_and_step_model_clip(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
 
 void functest_main_Moji_cmd_A5_aim_camera(void);
@@ -78,7 +78,7 @@ static const struct {
     {"st17_St17_init_flyby_actor", functest_st17_St17_init_flyby_actor},
     {"st17_St17_step_actor_axis_motion", functest_st17_St17_step_actor_axis_motion},
     {"st17_St17_init_timed_model_animation", functest_st17_St17_init_timed_model_animation},
-    {"st17_func_80100828", functest_st17_func_80100828},
+    {"st17_St17_init_and_step_model_clip", functest_st17_St17_init_and_step_model_clip},
     {"st17_St17_step_type_1A_effect_group_setup", functest_st17_St17_step_type_1A_effect_group_setup},
 
 

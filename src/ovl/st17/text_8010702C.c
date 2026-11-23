@@ -354,11 +354,11 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
     }
 }
 
-void func_80107AEC(void *arg0, void *arg1);
+void St17_step_actor_script_pair(void *arg0, void *arg1);
 extern u32 D_8011B648[];
 
 /* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
- * then calls func_80107AEC with the record and the block at +0x4E0. */
+ * then calls St17_step_actor_script_pair with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_8010787C(ObjHdr *h) {
     u8 *sub = (u8 *)h + 0x4E0; /* PS1-layout */
@@ -367,7 +367,7 @@ void func_8010787C(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_80107AEC((StgRec *)h, sub);
+    St17_step_actor_script_pair((StgRec *)h, sub);
 }
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
@@ -434,7 +434,7 @@ void func_80107AA4(StgRec *unused, StgTabRec *t, s32 script_index) {
 }
 
 /* Steps the two halfword scripts of t (first: pointer f0C, index f04; second: pointer f10, index f0A): next halfword 0x3FFF holds, 0x7FFF wraps to 0, else advances. The halfword read (f00, then f06) is compared with the previous one (f02, then f08); when it differs, calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(value, 0x33, 0x37, 5)). The previous value is then updated. */
-void func_80107AEC(void *owner_bytes, void *cursor_bytes) {
+void St17_step_actor_script_pair(void *owner_bytes, void *cursor_bytes) {
     StgTabRec *t = (StgTabRec *)cursor_bytes;
     u32 val;
 
