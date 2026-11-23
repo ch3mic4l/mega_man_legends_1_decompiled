@@ -349,9 +349,9 @@ void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h
 void func_80110DF0(StgHdlRec *h);
 void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *h);
 void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h);
-void func_801110B4(StgHdlRec *h);
+void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h);
 void func_80111144(StgHdlRec *h);
-void func_8011119C(StgHdlRec *h);
+void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h);
 void func_8011122C(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
@@ -361,7 +361,7 @@ void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h);
 u8 *func_80031418(void);
-void func_80111D50(void);
+void St19_spawn_kind_41_actor(void);
 extern u32 D_8011F4A8[];
 extern u8 D_8011F4D6;
 extern u8 D_8011F4D4;
@@ -998,7 +998,7 @@ void func_80113E04(StgRec *h) {
 }
 
 /* Switch on state. 0: pos = (-0x1E, -1, 0x122), func_800322A8(rec, 6, 0), state++, falls into 1: func_80032488(rec), pos.x -= 2. */
-void func_80113E90(StgRec *r) {
+void St19_group_09_place_and_step_clip_06_negative_x(StgRec *r) {
     switch (r->state) {
     case 0:
         r->pos.x = -0x1E;

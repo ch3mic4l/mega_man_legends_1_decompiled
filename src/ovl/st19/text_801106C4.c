@@ -339,7 +339,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-void func_80111D50(void);
+void St19_spawn_kind_41_actor(void);
 
 s32 Cd_is_busy(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -412,7 +412,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         func_8003786C(0x25);
         func_8003786C(0x26);
         func_8003786C(0x27);
-        func_80111D50();
+        St19_spawn_kind_41_actor();
         func_8001A008(0x26, 0, 0);
         func_80017C30(2U);
         scene->f00 = 0;
@@ -727,7 +727,7 @@ extern u8 D_80118530[0x14];
 /* D_80118DA8 phase 0 cue 0E: on its first tick sets the saved player Z to 0x12C (savedPos and savedFix),
  * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry D_80118530
  * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (func_8003187C). */
-void func_80111024(StgHdlRec *h) {
+void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.z = 0x12C;
@@ -749,7 +749,7 @@ extern s32 D_800B55E0;
 /* When f10 is 0: D_800B55E8 = -0xF0, D_800B55EC = 0x64, D_800B55D8 = -0xF00000, D_800B55E0 =
  * 0x640000, Stg_select_script_pair(0), and the record at f24 gets f09 = 0xA and state = 0. Then
  * func_80111C6C. */
-void func_801110B4(StgHdlRec *h) {
+void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55E8 = -0xF0;
@@ -779,7 +779,7 @@ void func_80111144(StgHdlRec *h) {
 
 /* Switch on f10. Case 0: D_800B55F8 = 0x87, Stg_select_script_pair(0x14). Case 0x18: Stg_select_script_pair(0x19).
  * Cases 0x4A and 0x64: Stg_select_script_pair(0x15). Then func_80111C6C. */
-void func_8011119C(StgHdlRec *h) {
+void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 step;
 
@@ -1179,7 +1179,7 @@ u8 *func_80031418(void);
 /* Calls func_80031418; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
  * halfwords at +0x14 = -0x3E8, +0x16 = -1, +0x18 = -0x99C, +0x56 = 0x400; clears bytes 4, 3 and
  * 0xC to 0xF; sets the words at 0x1C, 0x20 and 0x24 from those three halfwords << 16. */
-void func_80111D50(void) {
+void St19_spawn_kind_41_actor(void) {
     u8 *rec;
 
     rec = func_80031418();
