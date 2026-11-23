@@ -1128,9 +1128,10 @@ void func_80106E18(StgFx *h) {
 s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
 
 /* Set-up of a st13 stage record: zeroes the three halfwords at +0x30, sets bits 1 and 2 of f00, runs func_8002F9C4 on it,
- * stores its draw constants (colour word 0x2C808080: code 0x2C, grey 0x80) and then places one of two fixed spawns through
- * Map_tile_in_stage_rect / func_8003AC9C, picked by f0C. Twins: st0e Stg_setup_record_at_fixed_spawn, st14 Stg_setup_record_at_fixed_spawn. */
-void Stg_setup_record_at_fixed_spawn(StgRec *rec) {
+ * stores its draw constants (colour word 0x2C808080: code 0x2C, grey 0x80) and then, for one of two fixed map coordinates picked by
+ * f0C, has func_8003AC9C install the HED node of key 0x61302 / 0x61402 in the IDX slot Map_tile_in_stage_rect gives (the record's
+ * position is not set from them). Twins: st0e Stg_init_and_set_tile_node, st14 Stg_init_and_set_tile_node. */
+void Stg_init_and_set_tile_node(StgRec *rec) {
     s16 spawn_pos[3];
 
     *(s16 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
