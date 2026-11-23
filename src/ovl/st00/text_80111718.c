@@ -154,7 +154,7 @@ void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -310,7 +310,7 @@ void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
 void St00_wait_frame_26_start_anim_22(StgRec *rec);
-void func_8010D144(StgRec *rec);
+void St00_move_x_minus_timed(StgRec *rec);
 void func_8010D184(StgRec *rec);
 void func_8010D18C(StgRec *obj);
 void St00_start_anim_1A(StgRec *rec);
@@ -337,7 +337,7 @@ extern u32 D_8011C4BC[];
 void func_8010D5A4(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
 void St00_step_move_z_until_pose_28(StgRec *rec);
-void func_8010D6A8(StgRec *rec);
+void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
 void func_8010D6E8(StgRec *rec);
 void St00_start_anim_20(StgRec *rec);
 void func_8010D760(StgRec *rec);
@@ -1438,7 +1438,7 @@ void func_8011334C(StgRec *rec) {
 extern u32 D_8011CA3C[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA3C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80113354(StgRec *rec) {
+void St00_dispatch_state(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:func_8011661C, st0a:Stg_step_woods_partner_turn_away, st0e:func_80106898 (in other stage overlays): the same 40 B frame, registers saved at sp+32, unused local area sp+16..31, sp+36..39 */
     u8 pad[16]; /* unused: the original reserves 16 bytes of frame */
     PS1_FN(StgFn, D_8011CA3C[rec->state])(rec);

@@ -155,7 +155,7 @@ void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -1484,7 +1484,7 @@ void St00_wait_frame_26_start_anim_22(StgRec *rec) {
 }
 
 /* f0D -= 1; at 0 state++; fix.x += -0x1B3BE in either case. */
-void func_8010D144(StgRec *rec) {
+void St00_move_x_minus_timed(StgRec *rec) {
     if (--rec->f0D == 0) {
         rec->state++;
     }
@@ -1651,7 +1651,7 @@ void St00_step_move_z_until_pose_28(StgRec *rec) {
 }
 
 /* fix.z -= 0x140000; when *f98 (the byte at the address in f98) == 0x3C: state++. */
-void func_8010D6A8(StgRec *rec) {
+void St00_step_move_z_minus_until_frame_3C(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x140000; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, rec->f98) == 0x3C) {
         rec->state++;

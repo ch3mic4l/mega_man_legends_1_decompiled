@@ -150,7 +150,7 @@ void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -427,7 +427,7 @@ void func_80101680(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the third object takes f09 = 3, state 0 and a zero in the word at 0x24; at 0x3C it takes f09 = 0 and
  * state 0. */
-void func_801016B0(TitleCtl *c) {
+void St00_step_scene2_cue_0F_slot1_modes_3_and_0(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->f28);
 
     if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */

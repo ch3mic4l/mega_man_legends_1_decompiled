@@ -504,7 +504,7 @@ void func_80100D04(TitleCtl *c) {
 }
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 0xC, state 0 and its z moves by 0xC80000. */
-void func_80100D34(TitleCtl *c) {
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c) {
     StgRec *o;
     if (c->f10 == 0) {
         o = PS1_P(StgRec, c->obj);
