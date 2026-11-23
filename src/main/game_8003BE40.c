@@ -1718,7 +1718,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
 
 void Actor_fall_start(u8 *rec);
 
-/* Actor action 13, entered by func_80040818 on reaching a ledge. Wait for the initial animation,
+/* Actor action 13, entered by Actor_try_ledge_step on reaching a ledge. Wait for the initial animation,
  * then probe ahead of the actor with func_80048EA4. Step onto a valid floor or start a fall.
  * Held buttons select the follow-up animation or drop. Record accesses use the PS1 layout. */
 void Actor_action_step_ledge(u8 *rec) {
@@ -1854,7 +1854,7 @@ void Actor_fall_start(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8003EEC0.c (pc_functest); the boot-rung RAM compare (M7) is pending. One line off a match
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Actor_action_aim_target.c (pc_functest); the boot-rung RAM compare (M7) is pending. One line off a match
  * after the 45-minute box and a 20-minute permuter run: the target fills the delay slot of the call to Actor_manual_aim_requested with `move a0,s0` (its `li a1,2` went into the slot of the branch
  * before it), this C with `li a1,2`; everything else, the frame included, is the asm's. A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the
  * lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record
@@ -1867,7 +1867,7 @@ void Actor_fall_start(u8 *rec) {
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
 extern u32 D_80098B18[];
 
-void func_8003EEC0(u8 *rec) {
+void Actor_action_aim_target(u8 *rec) {
     u32 tgt;
     s32 aim, cur;
     s16 cur2, step;
@@ -1952,7 +1952,7 @@ void func_8003EEC0(u8 *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EEC0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_action_aim_target);
 #endif
 
 /* The heading +0x56 turns towards the bearing +0x10A: a turn `turn` (the heading minus the bearing, -0x800..0x800) of less than 0x80 either way snaps to it (+0xB4 = 0), else the
@@ -2471,14 +2471,14 @@ void Actor_action_choose_after_side_step(u8 *actor) {
     *(s16 *)(actor + 0xA) = 0;
 }
 
-s32 func_80040818(u8 *rec);
+s32 Actor_try_ledge_step(u8 *rec);
 s32 Actor_try_steered_leap(u8 *actor);
 
 /* Jump follow-up for actions 7 and 8 in Actor_action_first_handlers. Try the ledge step first.
  * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
  * request 2 when the facing byte permits it. */
 void Actor_action_choose_jump_followup(u8 *actor) {
-    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
+    if (Actor_try_ledge_step(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
         Actor_try_weapon_request(actor, 2);
     }
 }
@@ -2837,12 +2837,12 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
  * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the height +0x16 is that floor + 0x98 (+0x20 its 16.16 form),
  * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, Camera_replace_queued_command is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
  * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
- * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040818.c (pc_functest: the truth table of every test and boundary, a model of the asm
+ * FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_try_ledge_step.c (pc_functest: the truth table of every test and boundary, a model of the asm
  * over the real callee chain, random scenes; 61 mutations of this C all rejected but two equivalent ones: the logical shift of the direction (only its low two
  * bits are used) and the second read of the height (nothing writes it between)). mainretry4: 125 differing lines, 760 against 724 bytes (the
  * compiler orders the two probe points' stores and keeps the vector pointer in a register where the asm reloads it), not matched. */
 #ifdef NON_MATCHING
-s32 func_80040818(u8 *rec) {
+s32 Actor_try_ledge_step(u8 *rec) {
     SVECTOR b1;
     SVECTOR b2;
     SVECTOR d;
@@ -2925,7 +2925,7 @@ s32 func_80040818(u8 *rec) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040818);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_try_ledge_step);
 #endif
 
 
@@ -3619,7 +3619,7 @@ void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit) {
     }
 }
 
-/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to Camera_set_aim_pitch; +0x10C its speed;
+/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, Actor_action_aim_target passes it to Camera_set_aim_pitch; +0x10C its speed;
  * the caller Actor_aim_pitch_from_input is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
  * speed_limit; without a hit it is set to 0 when positive, else it falls by accel_step down to -speed_limit. The pitch then changes by the speed and is clamped to +-0x200. */
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {

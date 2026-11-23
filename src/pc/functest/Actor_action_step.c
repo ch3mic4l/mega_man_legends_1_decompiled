@@ -18,13 +18,13 @@
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
  *     Actor_action_choose_jump_followup (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
  *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
- *     The three helpers Actor_action_choose_jump_followup calls (func_80040818, Actor_try_steered_leap, Actor_try_weapon_request, and behind the last Weapon_dispatch_attack_request, Weapon_apply_attack_selection, Weapon_select_normal_attack_animation, Weapon_select_special_attack_animation,
+ *     The three helpers Actor_action_choose_jump_followup calls (Actor_try_ledge_step, Actor_try_steered_leap, Actor_try_weapon_request, and behind the last Weapon_dispatch_attack_request, Weapon_apply_attack_selection, Weapon_select_normal_attack_animation, Weapon_select_special_attack_animation,
  *     Actor_test_pool_room, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through Actor_action_choose_jump_followup with complete literal
  *     images (Actor_try_steered_leap's two answers 1 and its 0; Actor_try_weapon_request's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of Weapon_apply_attack_selection behind them, the gate of
  *     Actor_test_pool_room through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
- *     (a vector block for func_80040818 behind R+0x78, the fields Actor_try_weapon_request reads biased) compare the model and the C over the whole chain. NOT COVERED here: func_80040818's
+ *     (a vector block for Actor_try_ledge_step behind R+0x78, the fields Actor_try_weapon_request reads biased) compare the model and the C over the whole chain. NOT COVERED here: Actor_try_ledge_step's
  *     success path (its wall scene: the rows use its two early answers 0, +0x74 = 0 and the halfword +0x46 not above 0; the random cases never reach it, counted: 0; its own test
- *     src/pc/functest/func_80040818.c pins it), so an Actor_action_choose_jump_followup that skipped func_80040818 or ignored its answer 1 is not caught by this test.
+ *     src/pc/functest/Actor_try_ledge_step.c pins it), so an Actor_action_choose_jump_followup that skipped Actor_try_ledge_step or ignored its answer 1 is not caught by this test.
  *   RECORDER (the older rows, labelled `supplemental dispatch coverage`): all 42 words point at two pairs of recorders of the test (even / odd action), the before one
  *     logs its R+9 and, when R+0x5F0 has bit 0, sets R+9 to R+0x5F1 % 21, so the second table read, which loads R+9 again, takes a different entry. This covers the
  *     dispatch (the byte read twice, the entry by the byte) with changing actions that no production handler provides; it replaces production handlers by test code and says
@@ -93,7 +93,7 @@ extern u32 D_80098898[1];
 #define T_SEL 0x000B56A7u  /* D_800B56A7: the selector bytes, mode * 8 (D_800B56D8 for the mode 6) */
 #define CNT_LO (T_CNT - 0x20u) /* the counter window of the snapshots: the 16 counters and 0x20 bytes either side (a negative class writes in front of them) */
 #define CNT_LEN 0x50u
-#define VEC 0x00127000u    /* a vector block of six halfwords for func_80040818 (R+0x78 holds its PS1 address) */
+#define VEC 0x00127000u    /* a vector block of six halfwords for Actor_try_ledge_step (R+0x78 holds its PS1 address) */
 #define REC_LEN 0x600u
 #define QBUF 0x00126000u
 #define QLEN 0x40u
@@ -636,17 +636,17 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 11: phase 2 attempts a sideways leap (x11 y11)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 11}}, .expect = {{6, 1, 3}, Z}, .log = "x11 y11", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 14: Actor_action_check_aim_exit is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
-    /* Actor_action_choose_jump_followup (entries 7 and 8) through its three helpers, all production C now (func_80040818, Actor_try_steered_leap, Actor_try_weapon_request, the last through the real Weapon_dispatch_attack_request /
+    /* Actor_action_choose_jump_followup (entries 7 and 8) through its three helpers, all production C now (Actor_try_ledge_step, Actor_try_steered_leap, Actor_try_weapon_request, the last through the real Weapon_dispatch_attack_request /
      * Weapon_apply_attack_selection / Actor_test_pool_room): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
      * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and Weapon_dispatch_attack_request gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: Actor_test_pool_room
      * answers 1 for the mode 0 with empty slots, 0: it answers 0). R+0x176 starts as 0x55 in most rows: Actor_try_weapon_request clears it whenever it is reached, so the byte shows whether it
-     * ran. The request argument of Actor_action_choose_jump_followup's call is the constant 2, so Weapon_dispatch_attack_request only ever sees request 2. Not run: func_80040818's success path (a wall scene; its own
+     * ran. The request argument of Actor_action_choose_jump_followup's call is the constant 2, so Weapon_dispatch_attack_request only ever sees request 2. Not run: Actor_try_ledge_step's success path (a wall scene; its own
      * test pins it), so its two early answers 0 are the only ones used here. */
-    {.name = "PRODUCTION action 7: +0x74 = 1 and +0x46 negative: func_80040818 answers 0; +0x112 = 2 skips Actor_try_weapon_request (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 7: +0x74 = 1 and +0x46 negative: Actor_try_ledge_step answers 0; +0x112 = 2 skips Actor_try_weapon_request (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x74, 1, 1}, {0x46, 2, 0x8000}, {0x112, 1, 2}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7: +0x74 = 0 (func_80040818 answers 0 at once), +0xA = 0: Actor_try_steered_leap not consulted, Actor_try_weapon_request runs and clears +0x176", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 7: +0x74 = 0 (Actor_try_ledge_step answers 0 at once), +0xA = 0: Actor_try_steered_leap not consulted, Actor_try_weapon_request runs and clears +0x176", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7: +0x74 = 1, +0x46 = 0: func_80040818 answers 0, Actor_try_weapon_request runs", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 7: +0x74 = 1, +0x46 = 0: Actor_try_ledge_step answers 0, Actor_try_weapon_request runs", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x74, 1, 1}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 8: +0x74 = 0, +0xA = 1: Actor_try_steered_leap answers 1 (a = b = m = 0: +9 = 9, +0xA = 0), Actor_try_weapon_request skipped; the after table reads 9", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {9, 1, 9}, {0xA, 2, 0}, Z}, .log = "y9", .calls = CALL_DIRECT},
@@ -682,7 +682,7 @@ static const Fx fixtures[] = {
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7 through Actor_try_weapon_request, +0x174 = 0x40: nothing is tested, +0x176 cleared (and Weapon_dispatch_special runs in the step's first half)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x174, 1, 0x40}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION sound: action 7 through the production Actor_action_choose_jump_followup (+0x46 negative: func_80040818 answers 0), then the floor raise starts Actor_anim_request(0x15)", .prod = 1, .scene = S_FLOOR,
+    {.name = "PRODUCTION sound: action 7 through the production Actor_action_choose_jump_followup (+0x46 negative: Actor_try_ledge_step answers 0), then the floor raise starts Actor_anim_request(0x15)", .prod = 1, .scene = S_FLOOR,
      .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
      .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION sound: action 8", .prod = 1, .scene = S_FLOOR, .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 8}, {0xA, 1, 0}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
@@ -1005,7 +1005,7 @@ static void run_case(void) {
     start.rec[0xBD] = (u8)rng();
     start.rec[0x5F0] = (u8)rng();
     if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
-        /* Actor_action_choose_jump_followup runs its helpers on this record: a vector block for func_80040818 (random halfwords), and in half of these cases the fields Actor_try_weapon_request reads set so that its
+        /* Actor_action_choose_jump_followup runs its helpers on this record: a vector block for Actor_try_ledge_step (random halfwords), and in half of these cases the fields Actor_try_weapon_request reads set so that its
          * branches, Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_test_pool_room behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
         u32 q, nlive;
 
@@ -1018,7 +1018,7 @@ static void run_case(void) {
             start.rec[0x177] = (u8)(rng() % 4 == 0 ? 0 : 1 + rng() % 2);
             start.rec[0x175] = rng() % 2 ? 7 : (u8)(rng() % 8);
             if (rng() % 2)
-                start.rec[0x74] = 0; /* func_80040818 answers 0 at once, Actor_try_steered_leap can be consulted */
+                start.rec[0x74] = 0; /* Actor_try_ledge_step answers 0 at once, Actor_try_steered_leap can be consulted */
             if (rng() % 2)
                 start.rec[0xA] = 1;
             wr16(start.rec, 0x128, rng() % 4);
@@ -1061,7 +1061,7 @@ static void run_case(void) {
         ct.b68_reached += start.rec[0x176] != 0 && ms.rec[0x176] == 0;                              /* Actor_try_weapon_request clears +0x176 whenever it runs */
         ct.b68_accept += start.rec[0x177] != 0 && ms.rec[0x177] == 0 && ms.rec[0x178] == 1;        /* its accept */
         ct.m40710 += start.rec[9] == 8 && ms.rec[9] == 9 && start.rec[0xA] == 1;                    /* Actor_try_steered_leap's answer 1 */
-        ct.step40818 += ms.rec[9] == 0xD;                                                            /* func_80040818's success stores 0xD */
+        ct.step40818 += ms.rec[9] == 0xD;                                                            /* Actor_try_ledge_step's success stores 0xD */
     }
 }
 
@@ -1102,7 +1102,7 @@ static int body(void) {
     diag("counts: n %u hit %u phase1 %u reread %u skipped %u snd %u queued %u cdz %u cdpos %u cdset %u cdclr %u\n", ct.n, ct.hit, ct.phase1, ct.reread, ct.skipped, ct.snd, ct.queued, ct.cdz, ct.cdpos, ct.cdset, ct.cdclr);
     CHK(ct.hit > 100 && ct.phase1 > 100 && ct.reread > 100 && ct.skipped > 500);
     CHK(ct.snd > 20 && ct.queued > 500 && ct.cdz > 500 && ct.cdpos > 50 && ct.cdset > 50 && ct.cdclr > 50);
-    diag("helpers: Actor_try_weapon_request reached %u, accepted %u, Actor_try_steered_leap answered 1 %u, func_80040818 stepped %u\n", ct.b68_reached, ct.b68_accept, ct.m40710, ct.step40818);
+    diag("helpers: Actor_try_weapon_request reached %u, accepted %u, Actor_try_steered_leap answered 1 %u, Actor_try_ledge_step stepped %u\n", ct.b68_reached, ct.b68_accept, ct.m40710, ct.step40818);
     CHK(ct.b68_reached > 100 && ct.b68_accept > 20 && ct.m40710 > 20);
     CHK(seen_calls == CALL_DIRECT);
     CHK(stub_mask() == CALL_STUBS);

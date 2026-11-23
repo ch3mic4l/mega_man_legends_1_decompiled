@@ -10086,3 +10086,14 @@ addresses claims those functions, not the whole file).
   its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-fnname11 r1
+fnname10's unlocked proposals (swfix, ruling 23: live claims only; BASE 02ee6d3740). Each rename hunk was mapped to its enclosing
+function and checked against every claim row of a live task (queued or running now: farmhits m7-stgapply7 r1, lane6 m7-stgapply6
+r1, lane4 m7-stgapply9 r1, decomp m7-mainname14 r1; reviewed CHANGES and not in master: lane6 m7-stgapply4fix r1, lane4
+m7-stgapply5 r1, decomp m7-mainname13 r1 / m7-mainname13fix r1; lane3 m7-stgapply8 r1, review running, counted as live).
+- `func_80040818` -> `Actor_try_ledge_step`, `func_8003EEC0` -> `Actor_action_aim_target` (`src/main/game_8003BE40.c`): the
+  extentlint byte-view findings of their functests (35 and 15 lines) were tagged `/* PS1-layout: <image> */` first (b8c995fc18,
+  the orchestrator's answer to fnname10's question: each line reads or builds the PS1 image of the actor record, its box table at
+  +0x78, the asm's stack frame or the scratchpad). No hunk lies in a live-claimed function (the `wraps.c` hunks are the
+  `Actor_action_aim_target` hook lines; lane6 m7-stgapply4fix r1 edits other wrap lines). Branchclash OK on every open branch.
