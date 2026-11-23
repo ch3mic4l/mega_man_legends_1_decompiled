@@ -3255,6 +3255,7 @@ StgPos *func_8011010C(StgPos *out, StgRec *rec) {
     if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
         d.vx >>= 2;
         d.vy >>= 2;
+    /* d.vx and d.vy re-read at each use: a local copy gives 6 (vx) or 15 (vy) differing lines (224 -> 212 B) (formlint) */
         d.vz >>= 2;
     }
     /* VectorNormalS writes vx, vy, vz only: the fourth halfword copied below is original stack residue */
