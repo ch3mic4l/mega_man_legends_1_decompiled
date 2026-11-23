@@ -239,7 +239,7 @@ void St17_step_timeline_06_spawn_wait(StgRec *obj) {
     }
 }
 
-void func_80119838(u8 *arg0, s32 arg1);
+void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 extern u8 D_8012204C[];
 
@@ -252,7 +252,7 @@ void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
         actor_flags = PS1_P(u8, cue->f28);
         *actor_flags &= 0xFD;
         func_8001EAE8(D_8012204C);
-        func_80119838(D_800C3558, 0);
+        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 0);
     }
 }
 
@@ -298,7 +298,7 @@ void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
         *(u32 *)(actor_bytes + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
         *(s32 *)(actor_bytes + 0x24) = 0; /* PS1-layout */
         *actor_bytes |= 2;
-        func_80119838(D_800C3558, 3);
+        St17_set_stage17_entry_request_saved_pose_b(D_800C3558, 3);
     }
     if (cue->f10 == 0xC8) {
         cue->state |= 0x80;
@@ -319,10 +319,11 @@ extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
 
-/* Initialize the shared stage controller from the four saved player halfwords,
- * using the supplied mode in D_800C356F. The first argument is unused. */
-void func_80119838(u8 *unused_0, s32 mode) {
-    D_800C356F = mode;
+/* Requests stage 0x17 at entry `entry`, placed at the player's saved pose (PL_WORK savedPos x, y, z
+ * and savedRot y into D_800C3560, D_800C3562, D_800C3564, D_800C356A): the same code as
+ * St17_set_stage17_entry_request_saved_pose_a in text_8011552C.c. The first argument is unused. */
+void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
+    D_800C356F = entry;
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356D[0] = 0;
