@@ -38,10 +38,12 @@ static int allocate, ev_n, ev_bad;
 static int ev_kind[4];
 static s32 rand_ret;
 
+/* PS1-layout: a little-endian halfword at p[0..1] of the ps1ram image */
 static u32 rd16(const u8 *p) {
     return (u32)p[0] | (u32)p[1] << 8;
 }
 
+/* PS1-layout: a little-endian word at p[0..3] of the ps1ram image */
 static void wr32(u8 *p, u32 v) {
     p[0] = (u8)v;
     p[1] = (u8)(v >> 8);
@@ -66,6 +68,8 @@ static long long hook(int kind, long long a, long long b, long long c) {
 
 /* the model of func_801005E8 on a copy of the area (offset 0 = EMIT); ctl 0 is the function, 1..NCTL wrong models */
 static int model_emit(u8 *m, unsigned ctl) {
+    /* PS1-layout: the StgRec offsets +0x00, +0x02, +0x03, +0x06, +0x0C, +0x0D, +0x1C, +0x1E, +0x28, +0x30, +0x3E, +0x40 of the emitter
+     * (e) and the child (ch), as the C and the asm address them */
     u8 *e = m, *ch = m + (CHILD - EMIT);
     u8 cd = (u8)(e[0x0D] - 1);
     int expire = ctl == 4 ? cd == 0xFF : cd == 0;
