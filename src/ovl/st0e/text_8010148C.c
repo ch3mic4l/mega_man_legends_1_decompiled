@@ -2999,9 +2999,9 @@ s32 func_80106E78(u8 *record_bytes) {
 
 /* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
  * func_80036478 on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
- * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 func_80112348,
- * st05 func_801244DC, st0e func_80106E9C, st14 func_80111330, st1a func_801206A0. */
-void func_80106E9C(StgRec *r, s32 unused) {
+ * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 Stg_hoverer_init,
+ * st05 Stg_hoverer_init, st0e Stg_hoverer_init, st14 Stg_hoverer_init, st1a Stg_hoverer_init. */
+void Stg_hoverer_init(StgRec *r, s32 unused) {
     StgSubCC *sub;
     s32 height;
 

@@ -2581,8 +2581,8 @@ extern u8 D_80115E90[];
 void func_80036478(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08.
- * The same function as st03 func_80112348 (identical asm, F303). */
-void func_80111330(StgRec *rec) {
+ * The same function as st03 Stg_hoverer_init (identical asm, F303). */
+void Stg_hoverer_init(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
 

@@ -2067,7 +2067,7 @@ s32 func_8012067C(u8 *record_bytes) {
  * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
 /* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
  * The object kind and motion table are unidentified, so their offset names stay. */
-void func_801206A0(StgRec *rec) {
+void Stg_hoverer_init(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
 
