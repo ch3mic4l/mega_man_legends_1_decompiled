@@ -285,7 +285,7 @@ void Stg_setup_junk_shop_area(StgRec *area) {
 }
 
 /* when f04 == 0: calls func_80101E68(0x18), then sets f04 to 0xFF. */
-void func_80100948(StgRec *obj) {
+void Stg_area_spawn_list_18_once(StgRec *obj) {
     if (obj->f04 == 0) {
         func_80101E68(0x18);
         obj->f04 = 0xFF;
@@ -343,7 +343,7 @@ void func_80100AE0(StgRec *obj) {
 }
 
 /* when f04 == 0: calls func_80101E68(0x20), then sets f04 to 0xFF. */
-void func_80100AFC(StgRec *obj) {
+void Stg_area_spawn_list_20_once(StgRec *obj) {
     if (obj->f04 == 0) {
         func_80101E68(0x20);
         obj->f04 = 0xFF;

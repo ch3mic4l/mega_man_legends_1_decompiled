@@ -511,7 +511,7 @@ void func_801011F0(TitleCtl *h) {
 }
 
 /* When f04 is 0: func_80103AB0(0x18), then f04 = 0xFF. */
-void func_80101234(TitleCtl *h) {
+void Stg_area_spawn_list_18_once(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x18);
@@ -607,7 +607,7 @@ void St03_spawn_area_list_1F(TitleCtl *ctl) {
 }
 
 /* When f04 is 0: func_80103AB0(0x20), then f04 = 0xFF. */
-void func_801014E4(TitleCtl *h) {
+void Stg_area_spawn_list_20_once(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         func_80103AB0(0x20);
