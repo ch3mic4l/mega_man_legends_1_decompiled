@@ -152,13 +152,13 @@ void func_80101DA8(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *arg0, u8 *arg1, s16 *arg2);
 void Stg_step_woods_actor_approach_and_turn(StgRec *arg0, u8 *arg1, s16 *arg2);
 typedef struct {
     u8 pad0[0x110];
@@ -2115,7 +2115,7 @@ STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 
 s32 func_8010E8A0(StgRecF440 *actor);
 
-void func_8010ED90(StgRec *, s32);
+void St0a_woods_boss_place_child_by_matrix(StgRec *, s32);
 s32 St0a_apply_woods_boss_damage(StgRec *arg0);
 s32 func_8010EBE8(StgRec *arg0);
 extern u32 D_80116218[];
@@ -2162,7 +2162,7 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
  * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: func_8010E8A0 and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
  * func_8010E8A0 and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
- * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; func_8003346C; func_8010ED90(rec, 3) when v->f80 is set and
+ * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; func_8003346C; St0a_woods_boss_place_child_by_matrix(rec, 3) when v->f80 is set and
  * (rec, 8) when v->f84 is set. Mask 1 of v->fF2 plays sound 0xF3 on its first frame and 0xF4 each time fF0 (counted up from 1) reaches 0x1F, i.e. every 0x1E frames, else fF0 = 0; the mask is
  * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set (it is tested again after those two calls): func_8002C8CC and func_80051B68 (with f00 mask 2);
  * with f00 mask 1, calls to func_800341BC for v->f0 masks 0x02, 0x800 (six points from the table D_80116260; for the first two, with mask 0x1000 clear: when mask 0x8000 is set it is cleared and an effect record of kind 5 is asked from func_80031618
@@ -2285,10 +2285,10 @@ void Stg_woods_boss_step(StgRec *record) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x182)) = boss->f42;
     func_8003346C((u8 *)record);
     if (boss->f80 != 0) {
-        func_8010ED90(record, 3);
+        St0a_woods_boss_place_child_by_matrix(record, 3);
     }
     if (boss->f84 != 0) {
-        func_8010ED90(record, 8);
+        St0a_woods_boss_place_child_by_matrix(record, 8);
     }
     if (boss->fF2 & 1) {
         if (boss->fF0 == 0) {
@@ -3496,7 +3496,7 @@ s32 func_8010EBE8(StgRec *r) {
     return 1;
 }
 
-/* The child record func_8010ED90 moves (PS1-layout view): a rotated offset vector (halfwords) at 0x14 and the 32-bit vector it is expanded into at 0x1C. */
+/* The child record St0a_woods_boss_place_child_by_matrix moves (PS1-layout view): a rotated offset vector (halfwords) at 0x14 and the 32-bit vector it is expanded into at 0x1C. */
 typedef struct {
     u8 pad00[0x14];
     SVECTOR off;    /* 0x14 */
@@ -3506,7 +3506,7 @@ PS1_LAYOUT(StgOffChild, 0x2C);
 
 /* For the child record whose address is in the table at 0x4C0 (index idx >> 3): off = (0, 0x7D0, 0); ApplyMatrix(the matrix at 0x240 + idx * 0x20, &off, &vec);
  * off = f180[idx] + vec, and vec = off << 16 per component. */
-void func_8010ED90(StgRec *r, s32 idx) {
+void St0a_woods_boss_place_child_by_matrix(StgRec *r, s32 idx) {
     u8 *tab = (u8 *)r + 0x440; /* PS1-layout: the child address table is at 0x4C0 */
     StgOffChild *c = PS1_P(StgOffChild, *(u32 *)(tab + (idx >> 3) * 4 + 0x80));
 

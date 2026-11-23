@@ -146,13 +146,13 @@ void func_80101DA8(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *arg0, u8 *arg1, s16 *arg2);
 /* Turns on the first approach, then climbs in two timed steps. Snaps to the two
  * landing heights and advances the actor state when the second landing ends. */
 void Stg_step_woods_actor_climb(StgRec *actor, u8 *unused, s16 *counters) {
