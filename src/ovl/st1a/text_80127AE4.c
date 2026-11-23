@@ -213,7 +213,7 @@ void func_80127F1C(StgRec *rec) {
  * +0x18..+0x34). When f03 is 2 or 3: ScaleMatrix with (0x600, 0x600, 0x600), then RotMatrixY(the
  * word at +0x48, m). Otherwise: ScaleMatrix with x = (s8)f0E << 7, y = z = 0x1000, then
  * RotMatrixY(0x800 when f0D != 0 else 0, m). */
-void func_80127F3C(void *record) {
+void MainGate_set_effect_variant_matrix(void *record) {
     VECTOR sc;
     MATRIX *m1;
     MATRIX *m2;

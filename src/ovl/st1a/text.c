@@ -1564,7 +1564,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
  * and sets its f09 = 1 and the word at +0x48 = 0, sets D_800BBAC8 = 3 and zeroes D_800BBAD4,
  * D_800BBAD6, D_800BBACC and D_800BBAD0, and returns. Otherwise adds 0x30 to the word at +0x48
  * of the object at f28. */
-void func_80102F20(StgRec *rec) {
+void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
     StgRec *linked_record;
     StgRec *spawned_record;
 

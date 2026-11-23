@@ -244,7 +244,7 @@ void func_80118270(void *record, void *owner) {
 /* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(owner, 8);
  * 0xAF and 0x64 call func_80117930(owner, 7); 0xE6 increments D_800C4C4E. Always then calls
  * func_80032488(record). */
-void func_801182DC(void *record, void *owner) {
+void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
     if (SCENE_STATE_BYTE == 1) {
         switch (D_800C4C58) {
         case 0x73:
@@ -1390,7 +1390,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
     }
 }
 
-s32 func_8011BD08(StgRec *arg0, s32 arg1);
+s32 Stg_foe_take_kind_30_effect(StgRec *arg0, s32 arg1);
 void Stg_draw_radial_bands(StgRec *arg0, s32 arg1);
 
 /* The record's tail from the flags at 0x440 as this handler sees it (PS1-layout: offsets from 0x440 in the comments). */
@@ -1433,7 +1433,7 @@ STATIC_ASSERT(STG_OFF(StgTail440CMotionArr, fix) == 0x40, stgtail440cmotionarr_f
 /* State switch with the sub-record at +0x440. 0 sets fAC = 6, f50 = 0x60, f08 from byte +0xA of
  * the D_8009884C entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
  * f7A/f78 and plays 0x1E3. 1 aims f56 at the player and bobs (f04 += 2 mod 0x40); on fA7 < 0 it
- * sets fAC = 7, sets masks 0x80/0x100 of f00 by func_8011BD08(rec, 0/1), f64 = +-2 by f02 & 1
+ * sets fAC = 7, sets masks 0x80/0x100 of f00 by Stg_foe_take_kind_30_effect(rec, 0/1), f64 = +-2 by f02 & 1
  * and f0F mask 0x40; every pass of state 1 calls Stg_draw_radial_bands(rec, 0/1) and increments f72 and
  * f73. 2 spins f56, runs Stg_draw_radial_bands while the signed f72/f73 are nonzero (counting them
  * down); on fA7 < 0 sets byte +0xE of the objects at f68/f6C to 1 for the masks set, and f0F =
@@ -1473,10 +1473,10 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
             record->fAC = 7;
             record->state += 1;
             work->f00 &= 0xFE7F;
-            if (func_8011BD08(record, 0) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 0) != 0) {
                 work->f00 |= 0x80;
             }
-            if (func_8011BD08(record, 1) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 1) != 0) {
                 work->f00 |= 0x100;
             }
             if (work->f00 & 0x180) {
@@ -1839,7 +1839,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
  * f08 from byte +0xD of the D_8009884C entry, f0C = 0, and plays 0x1E2 when f7A <= 0. 1 bobs
  * (f04 += 2 mod 0x40) and counts f06 down; at < 0 sets fAC = 9, f04 = 0x15, f06 = 7, plays
  * 0x1D9. 2 and 3 turn f56 toward the player (f66 ramps up to 0x80), run Stg_draw_radial_bands(rec, 0)
- * with f72 counters; 3 on f04 < 0 sets f0E mask 0x02 and mask 0x80 of f00 by func_8011BD08(rec,
+ * with f72 counters; 3 on f04 < 0 sets f0E mask 0x02 and mask 0x80 of f00 by Stg_foe_take_kind_30_effect(rec,
  * 0). 4 waits for f0C == 2. 5 to 7 repeat that for slot 1 (Stg_draw_radial_bands(rec, 1), f73, f0E mask
  * 0x01, mask 0x100 of f00, waits for f0C == 4, then fAC = 0, f0E mask 0x04). 8 counts f04 down;
  * on < 0 clears f0F mask 0x10 and sets mask 0x01 in f00. */
@@ -1917,7 +1917,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             record->state += 1;
             record->f0E |= 2;
             work->f00 &= 0xFF7F;
-            if (func_8011BD08(record, 0) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 0) != 0) {
                 work->f00 |= 0x80;
             }
             if (work->f00 & 0x80) {
@@ -1966,7 +1966,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             record->state += 1;
             record->f0E |= 1;
             work->f00 &= 0xFEFF;
-            if (func_8011BD08(record, 1) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 1) != 0) {
                 work->f00 |= 0x100;
             }
             if (work->f00 & 0x100) {
@@ -2145,7 +2145,7 @@ typedef struct {
 /* Stores the func_80031518() slot's PS1 address in the sub-record's eff[index] (even when it is
  * NULL). When non-NULL it sets byte 0 = 1, f02 = 0x30, f04 = f03 = 0, fC = byte +1 of entry index
  * (stride 0x10C) of the f4A0 table, fD = index, fE = fF = 0 and returns 1; otherwise returns 0. */
-s32 func_8011BD08(StgRec *rec, s32 index) {
+s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index) {
     StgRecEffs *slot = (StgRecEffs *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *eff;
 

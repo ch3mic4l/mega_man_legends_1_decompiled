@@ -396,7 +396,7 @@ void func_80124BA8(StgRec *h, void *partner_data, void *sub_data) {
 }
 
 /* Stage object step with a partner record and a sub-record (caller not visible in C): waits for the partner to reach f09 6 / f10 0x3C, ramps the sub-record's third halfword up by 0xA to 0x500, waits for f09 0xD / f10 0x14, ramps it back down to 0, then idles (state f09 0 to 4). */
-void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
+void MainGate_step_quad_actor_angle_y_cues(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -428,7 +428,7 @@ void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void MainGate_turn_quad_angle_y_on_cues_06_0D(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -490,7 +490,7 @@ void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
     }
 }
 
-/* Same shape as func_80124BE4 on the sub-record's second halfword: partner f09 6 / f10 0xE spawns func_801255CC, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
+/* Same shape as MainGate_step_quad_actor_angle_y_cues on the sub-record's second halfword: partner f09 6 / f10 0xE spawns func_801255CC, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
 void MainGate_shrink_quad_scale_y_on_cue_06_0E(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -524,7 +524,7 @@ void MainGate_shrink_quad_scale_y_on_cue_06_0E(StgFx *fx, void *partner_h, void 
     }
 }
 
-/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void MainGate_shrink_quad_scale_y_on_cue_06_0A(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -558,7 +558,7 @@ void MainGate_shrink_quad_scale_y_on_cue_06_0A(StgFx *fx, void *partner_h, void 
     }
 }
 
-/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void MainGate_shrink_quad_scale_y_on_cue_05_08(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -592,7 +592,7 @@ void MainGate_shrink_quad_scale_y_on_cue_05_08(StgFx *fx, void *partner_h, void 
     }
 }
 
-/* Sibling of func_80124BE4 / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
 void MainGate_step_quad_actor_6_scale_y_cues(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
@@ -1855,11 +1855,11 @@ void MainGate_shade_tile_companion(StgRec *record) {
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_8013366C[f08](rec), then func_80127F3C(rec). */
+ * Calls D_8013366C[f08](rec), then MainGate_set_effect_variant_matrix(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     PS1_FN(StgFn, D_8013366C[record->f08])(record);
-    func_80127F3C(record);
+    MainGate_set_effect_variant_matrix(record);
 }
 
 /* Calls D_80133678[f3](fx). */

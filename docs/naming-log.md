@@ -9568,3 +9568,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1a 0x80117F2C` | `MainGate_step_kind_13_scene_0E_track_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7343) |
 | `st1a 0x80113E04` | `MainGate_begin_actor_anim_1A_tracks` | func | m7-stgsingle2 r1 (docs/naming.md:1333) |
 | `st1a 0x80124CBC` | `MainGate_turn_quad_angle_y_on_cues_06_0D` | func | m7-stgsingle24 r1 (docs/naming.md:7188) |
+| `st1a 0x80124BE4` | `MainGate_step_quad_actor_angle_y_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7367) |
+| `st1a 0x80127F3C` | `MainGate_set_effect_variant_matrix` | func | m7-stgsingle2 r1 (docs/naming.md:1325) |
+| `st1a 0x8011BD08` | `Stg_foe_take_kind_30_effect` | func | m7-stgsingle26 r1 (docs/naming.md:7350) |
+| `st1a 0x80102F20` | `MainGate_arena_cue_09_step_linked_effect` | func | m7-stgsingle2 r1 (docs/naming.md:1312) |
+| `st1a 0x801182DC` | `MainGate_step_kind_13_variant_1_scene_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7347) |
