@@ -174,7 +174,7 @@ s32 Start_choice_list_step(u32 *state_word) {
                 switch (ST(4)) {
                 case 0x40:
                     func_8005382C(0, START_TEXT, 0x51);
-                    Hud_life_gauge_force_close();
+                    Hud_life_gauge_release_hold();
                     *(u16 *)&ST(0xC) = 0x540; /* PS1-layout */
                     break;
                 case 0x41:

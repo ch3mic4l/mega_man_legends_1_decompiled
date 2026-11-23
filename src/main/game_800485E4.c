@@ -9658,8 +9658,9 @@ void Hud_hold_life_gauge_open(void) {
     }
 }
 
-/* Clears the byte D_800BBD87 (what Hud_life_gauge_close tests), then runs Hud_life_gauge_close. */
-void Hud_life_gauge_force_close(void) {
+/* Releases the life gauge's close hold: clears the close-inhibit byte D_800BBD87, then runs Hud_life_gauge_close,
+ * which still closes the gauge only when it is open or opening (gauge state 1 or 2). */
+void Hud_life_gauge_release_hold(void) {
     *D_800BBD87 = 0;
     Hud_life_gauge_close();
 }
@@ -9670,7 +9671,7 @@ void Player_refill_life(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->life = pl->fB0;
-    Hud_life_gauge_force_close();
+    Hud_life_gauge_release_hold();
 }
 
 /* Reports whether the life gauge close inhibit is clear. Moji B5 polls it.
