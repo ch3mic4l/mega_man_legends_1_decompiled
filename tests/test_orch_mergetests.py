@@ -572,3 +572,27 @@ def test_the_group_wait_skips_a_zombie_but_waits_for_a_live_member(tmp_path):
             assert mt.wait_group(p, 0.5) is (not alive)
         finally:
             os.kill(m, __import__("signal").SIGKILL)
+
+
+def test_harden2_row3_2_a_member_lost_mid_scan_keeps_the_group_live(tmp_path, monkeypatch):
+    """Carried row 3 #2 (m7-orchtool2 review P2 #2): the only member at the /proc listing forked a replacement and was reaped before
+    its stat was read; group_alive returned false with the replacement live. A scan that loses a candidate while the signal probe
+    still finds the group is no proof the group is gone: retry, and keep it live while the census never settles."""
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    try:
+        proc = tmp_path / "proc"
+        (proc / "4242").mkdir(parents=True)                   # listed, but its stat is gone: the lost member
+        monkeypatch.setattr(mt, "CENSUS_TRIES", 5)
+        assert mt.group_census(p.pid, str(proc)) == ({}, True)
+        assert mt.group_alive(p, str(proc)) is True
+        # the handoff: the first census loses the member, the next ones see its live replacement
+        seen = iter([({}, True), ({999: "S"}, False)])
+        monkeypatch.setattr(mt, "group_census", lambda pgid, proc="/proc": next(seen))
+        assert mt.group_alive(p) is True
+        # a stable zombie-only group (two lossless censuses alike) is gone
+        calls = iter([({}, True), ({7: "Z"}, False), ({7: "Z"}, False)])
+        monkeypatch.setattr(mt, "group_census", lambda pgid, proc="/proc": next(calls))
+        assert mt.group_alive(p) is False
+    finally:
+        p.kill()
+        p.wait()
