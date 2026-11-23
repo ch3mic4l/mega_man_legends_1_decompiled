@@ -61,8 +61,10 @@ def step0(repo):
     return run(repo, "rev-parse", "HEAD")
 
 
-def check(repo, base, capsys, *extra):
-    code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", "--evidence", *extra])
+def check(repo, base, capsys, *extra, rule="base"):
+    """The --evidence run; RULE `base` (the base rule and clauses i-iii, which the tests up to m7-harden3 r1 row 1 cover) or
+    `23` (ruling 23's live test, the default since m7-harden3 r1 row 3)."""
+    code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", "--evidence", "--rule", rule, *extra])
     out = capsys.readouterr().out
     return code, out, [ln for ln in out.splitlines() if ln.startswith("| `")]
 
@@ -1074,3 +1076,110 @@ def test_harden3_row1_2_clause_iii_binds_only_a_valid_current_record(tmp_path, c
     servbot[:] = [task("mml-m7-families5-r1"), rec]
     code, _out, table = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", "--task", FIXTASK)
     assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid creation time" in table[0], table
+
+
+# --- m7-harden3: carried row 3 (ruling 23 as clarified 2026-11-22 21:35; advisory, ruling 22) ---------------------------------
+def r23(tmp_path, servbot, recs, row=ROW, on_master=None):
+    """A rename into a file `row` claims, with Servbot RECS and, when ON_MASTER, a master merge titled with it before BASE."""
+    repo, base = make_repo(tmp_path, row)
+    if on_master:
+        master_commit(repo, on_master, merge=True)
+        base = step0(repo)
+    rename(repo)
+    servbot += recs
+    return repo, base
+
+
+@pytest.mark.parametrize("state", ["queued", "running", "parked", "ready", None])
+def test_harden3_row3_queued_or_running_now_is_live(tmp_path, capsys, servbot, state):
+    """Row 3: live means queued or running now (the queue's holding states too; a record without a state is unknown)."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", state, lane="lane1")],
+                     on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "live: `mml-m7-families5-r1` is" in table[0], table
+
+
+@pytest.mark.parametrize("state", ["done", "failed", "cancelled"])
+def test_harden3_row3_an_ended_task_with_no_open_fix_is_historical(tmp_path, capsys, servbot, state):
+    """Row 3: a task that is not queued or running, with no open fix round and no unmerged CHANGES review, is historical: it
+    needs no release evidence (not even a master landing: the base rule's `done but not on master` is no longer LIVE)."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", state, lane="lane1")])
+    code, out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+    assert "live test: ruling 23" in out and out.strip().splitlines()[-1].endswith("1 historical)"), out
+
+
+def test_harden3_row3_a_task_absent_from_servbot_is_historical(tmp_path, capsys, servbot):
+    """Row 3 (clarification 1): a claim row whose task id is absent from `servbot ls --all` is from before the queue."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-other-r1", "running", lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "a task from before the queue" in table[0], table
+
+
+@pytest.mark.parametrize("fix", ["mml-m7-families5fix-r1", "mml-m7-families5fix2-r1", "m7-families5-fix"])
+def test_harden3_row3_an_open_fix_round_is_live(tmp_path, capsys, servbot, fix):
+    """Row 3 (clarification 2): a fix task of its id family queued or running now keeps the row live, merged or not."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", lane="lane1"), task(fix, "queued", lane="lane1")],
+                     on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"fix round `{fix}` is queued" in table[0], table
+
+
+def test_harden3_row3_changes_and_not_merged_is_live_merged_is_historical(tmp_path, capsys, servbot):
+    """Row 3 (clarification 2): a CHANGES review with the work not yet in master is live; once the bare name is in a master
+    subject every CHANGES review counts as handled (Servbot held the tip until the orchestrator released it)."""
+    rev = task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note="x\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE")
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", lane="lane1"), rev])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "a CHANGES review and the work not in master" in table[0], table
+    servbot.clear()
+    repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"), rev],
+                     on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "(the work is in master)" in table[0], table
+    # an announcement is no landing; a fix round's own CHANGES review counts too
+    servbot.clear()
+    frev = task("mml-m7-families5fix-r1-review", of="mml-m7-families5fix-r1", note="VERDICT: CHANGES REQUESTED")
+    d = tmp_path / "c"
+    d.mkdir()
+    repo, base = r23(d, servbot, [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5fix-r1", lane="lane1"), frev],
+                     on_master="[docs] claims: m7-families5 r1 row")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+def test_harden3_row3_the_exact_attempt_decides(tmp_path, capsys, servbot):
+    """Row 3: the row's task by exact id and attempt (none = r1): an r1 row is judged by r1's record, not by another attempt."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5-r2", "running", lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+    servbot.clear()
+    row2 = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in progress")
+    repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"),
+                                                 task("mml-m7-families5-r2", "running", lane="lane1")], row=row2)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+def test_harden3_row3_only_an_unreadable_servbot_is_unknown(tmp_path, capsys, servbot, monkeypatch):
+    """Row 3: a failing Servbot call is the only unknown, and every row is LIVE (ruling 23 fails closed; no exit 2)."""
+    repo, base = r23(tmp_path, servbot, [])
+
+    def boom():
+        raise namepreflight.Error("servbot ls: exit 1: database locked")
+    monkeypatch.setattr(namepreflight, "servbot_tasks", boom)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "Servbot cannot be read" in table[0], table
+
+
+def test_harden3_row3_own_lane_rows_and_the_default_rule(tmp_path, capsys, servbot):
+    """Row 3: this lane's own row never blocks (ruling 23 counts other lanes' claims); ruling 23 is the default; --late is a
+    base-rule clause (usage error under ruling 23)."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-namesw1-r1", "running", lane="swfix")],
+                     row=("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", "--evidence"])
+    out = capsys.readouterr().out
+    table = [ln for ln in out.splitlines() if ln.startswith("| `")]
+    assert code == 0 and verdicts(table) == ["**own-lane**"] and "live test: ruling 23" in out, out
+    code, out, _t = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", rule="23")
+    assert code == 2 and "--late needs --rule base" in out, out

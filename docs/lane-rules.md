@@ -59,6 +59,8 @@ table and last line, instead of hand-written evidence; a `LIVE` row is a deferra
 tools/namepreflight.py BASE..<tip> --skipped <your report>` (its table, skipped-file list and last line), which `tools/reportlint.py`
 checks: it lists the claim rows by the claims table alone, so its `UNRELEASED` rows are the ones the `--evidence` verdict decides
 (a `released`, `own-lane`, `pre-log` or `late-release` verdict for the same row clears it; a `LIVE` one is a deferral).
+Since m7-harden3 `--evidence` applies ruling 23 by default (`historical`, `own-lane` or `LIVE`; still advisory, ruling 22);
+`--rule base` gives the base rule's verdicts above, and clause (iii)'s `--late --base` needs it.
 
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in

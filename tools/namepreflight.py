@@ -74,6 +74,12 @@ its second parent a first-parent master commit holding the landing, its first pa
 the landing, its re-merge clean in every path the claim covers) and `LIVE` (any other row, an own-lane row whose clause (i) does
 not hold included: counted, exit 1; missing or ambiguous input always gives LIVE). A preflight sha is never cited. Last line `namepreflight: OK evidence (...)` or
 `namepreflight: LIVE N claim row(s) ...`; a Servbot error exits 2. Tests: tests/test_namepreflight_evidence.py.
+All of the above is `--rule base`. Since m7-harden3 the default is `--rule 23`, ruling 23 as clarified 2026-11-22 21:35
+(.team/orch/stale-claim-rule.md): another lane's row is `LIVE` when its task by exact id and attempt is queued or running now
+(any state but done, failed or cancelled; a record without a state too), when a fix round of it (`NAME[-]fix*`) is, or when
+the last review of the task or of a fix round said CHANGES and no master subject names the task (announcements and reverts
+left out); else `historical`, and a task absent from `servbot ls --all` is historical too. Only a failing Servbot call is
+unknown: every row `LIVE` (exit 1, not 2). This lane's own rows are `own-lane`. `--late` needs `--rule base`.
 
 Output: a Markdown table to paste into a naming report (file | rename | claim row | lane/task | disposition), then the
 inherited and skipped lists. Last line `namepreflight: OK ...` (exit 0) or `namepreflight: UNRELEASED ...` (exit 1);
@@ -431,6 +437,8 @@ ROW_DATE = re.compile(r"\b(20\d\d-[01]\d-[0-3]\d)\b")  # a date in a claim row (
 # Anywhere in the whole state cell, not only its first clause (fix2 P2 #5: `done (in review)`): an open or unfinished word.
 ROW_OPEN_ANY = re.compile(r"\b(?:in review|review|in progress|open|claimed|queued|parked|blocked|running|held|failed|wip|"
                           r"draft|todo|tbd)\b", re.I)
+ENDED = ("done", "failed", "cancelled")  # ruling 23 (m7-harden3): a task in no other state is queued or running for the queue
+CHANGES = re.compile(r"^VERDICT: CHANGES REQUESTED\s*$", re.M)  # a review's note that asks for changes (servbot core.CHANGES_RE)
 DONE_TASK = "done"  # a fix round in any other state (queued, ready, running, parked, held, failed, cancelled...) is open (P2 #5)
 # A claim announcement or claim bookkeeping commit (`[docs] Claim ...`, `[docs] claims: ...`) never shows that work landed (P2 #1).
 ANNOUNCE = re.compile(r"^\s*\[docs\]\s+claims?\b", re.I)
@@ -515,8 +523,11 @@ def when(ts):
 class Evidence:
     """The stale-claim rule (docs/lane-rules.md, "Stale claims", orchestrator 2026-11-22) for one claim row."""
 
-    def __init__(self, repo, master, tasks, late, base, tip, current=None, lane=None, step0_base=None):
+    def __init__(self, repo, master, tasks, late, base, tip, current=None, lane=None, step0_base=None, rule="base",
+                 servbot_error=None):
         self.repo, self.master, self.late, self.base, self.tip = repo, master, late, base, tip
+        self.rule = rule  # "23" (default since m7-harden3): ruling 23's live test; "base": the base rule and clauses (i)-(iii)
+        self.servbot_error = servbot_error  # ruling 23: Servbot could not be read (the only unknown, = LIVE)
         self.step0_base = step0_base  # `--base`: the fix round's BASE, its Step 0 master merge (clause iii, fix3 P2 #1)
         self.lane = lane  # `--lane` (default the current branch): the lane a current-task exemption must belong to
         self.tasks = [t for t in tasks if isinstance(t, dict) and isinstance(t.get("id"), str)]
@@ -760,8 +771,79 @@ class Evidence:
             return None, f"Step 0 merge {s[:10]} brings it in, CONFLICT in `{bad[0]}`"
         return s, f"Step 0 merge {s[:10]} brings it in, clean in " + ", ".join(f"`{x}`" for x in paths)
 
+    def on_master(self, bare):
+        """The earliest first-parent-order master commit whose subject names NAME as a whole token, claim announcements and
+        reverts left out (ruling 23's "the task's work is in master": its bare name in a master commit subject, merge titles
+        count). (sha, subject) or None."""
+        info, fp, _fps, on, *_r = self.log()
+        rx = name_rx(bare)
+        order = {x: i for i, x in enumerate(fp)}
+        hits = [x for x in on if x in info and rx.search(info[x][2]) and not ANNOUNCE.match(info[x][2])
+                and x not in self._reverters]
+        if not hits:
+            return None
+        first = min(hits, key=lambda x: (order.get(x, len(order)), info[x][1]))
+        return first, info[first][2]
+
+    def verdict23(self, own, lane, scope, state):
+        """(verdict, [citations]) under ruling 23 as clarified 2026-11-22 21:35 (m7-harden3): a row of another lane is LIVE
+        when its task, by exact id and attempt (none = r1), is in a state that is not done, failed or cancelled (queued,
+        running, parked, ready: the queue still holds it), when a fix round of it (`NAME[-]fix*`) is, or when a review of
+        the task or of a fix round said CHANGES as its last verdict and the task's bare name is in no master subject (its
+        work is not in master); else `historical`. A task absent from `servbot ls --all` is historical (before the queue);
+        only an unreadable Servbot is unknown, and LIVE. A record without a state is unknown, and LIVE. This lane's own row
+        is `own-lane` (ruling 23 counts other lanes' claims only). Advisory (ruling 22)."""
+        bare, att = bare_task(scope)
+        if self.servbot_error:
+            return "LIVE", [f"Servbot cannot be read ({cell(self.servbot_error, 120)}): unknown = LIVE (ruling 23)"]
+        if bare is None:
+            return "LIVE", ["no `m7-` task name in the row: its task cannot be looked up"]
+        if own:
+            return "own-lane", [f"the row is lane `{lane}`'s own (`--lane {self.lane}`): ruling 23 counts other lanes' claims"
+                                " only"]
+        tries = self.attempts(bare, numbered=True)
+        mine = [x for n, x in tries if n == (att or 1)]
+        fixes = [t for t in self.tasks if not t.get("of") and self.task_rx(bare, fix=True).match(t["id"])]
+        if not tries and not fixes:
+            return "historical", [f"servbot: no task `{bare}` (with or without `m7-`, any `-rN`) and no fix round in "
+                                  "`servbot ls --all`: a task from before the queue (ruling 23 clarification 1)"]
+        cites = []
+        live = []
+        for t in mine:
+            cites.append(f"servbot `{t['id']}`: {t.get('state')}")
+            if t.get("state") not in ENDED:
+                live.append(f"`{t['id']}` is {t.get('state') or 'without a state'}")
+        if not mine:
+            cites.append(f"servbot: no record of the row's attempt r{att or 1}"
+                         f" (attempts: {', '.join(f'`{x['id']}`' for _n, x in tries) or 'none'})")
+        for f in fixes:
+            if f.get("state") not in ENDED:
+                live.append(f"fix round `{f['id']}` is {f.get('state') or 'without a state'}")
+        cites.append("fix rounds: " + (", ".join(f"`{f['id']}` ({f.get('state')})" for f in fixes) or "none"))
+        changes = []
+        for t in mine + fixes:
+            revs = sorted(self.reviews.get(t["id"], []), key=lambda r: ts_key(r.get("created")))
+            if revs and CHANGES.search(revs[-1].get("note") or ""):
+                changes.append(f"`{revs[-1]['id']}`")
+        land = self.on_master(bare)
+        if land:
+            cites.append(f"{self.master} {land[0][:10]}: \"{cell(land[1], 90)}\" (the work is in master)")
+        else:
+            cites.append(f"{self.master}: no subject names `{bare}` (announcements and reverts do not count)")
+        if changes:
+            cites.append("last review CHANGES: " + ", ".join(changes))
+            if not land:
+                live.append("a CHANGES review and the work not in master")
+        if live:
+            cites.append("live: " + "; ".join(live))
+            return "LIVE", cites
+        cites.append("not queued or running, no open fix round, no CHANGES review left unmerged: historical (ruling 23)")
+        return "historical", cites
+
     def verdict(self, own, lane, scope, state, rename_commit, paths):
         """(verdict, [citations]) for one claim row a rename at `rename_commit` reached."""
+        if self.rule == "23":
+            return self.verdict23(own, lane, scope, state)
         bare, att = bare_task(scope)
         cites = []
         if bare is None:
@@ -866,6 +948,8 @@ def run(a):
         raise Error("the range must be BASE..TIP")
     if getattr(a, "late", False) and not getattr(a, "evidence", False):
         raise Error("--late needs --evidence")
+    if getattr(a, "late", False) and getattr(a, "rule", "base") != "base":
+        raise Error("--late needs --rule base (clause iii is a base-rule clause; ruling 23 needs no release evidence)")
     if getattr(a, "late", False) and not getattr(a, "base", None):
         raise Error("--late needs --base BASE (the fix round's BASE, its Step 0 master merge)")
     base, tip = a.range.split("..", 1)
@@ -952,6 +1036,8 @@ def run(a):
     print(f"## namepreflight {short(git(a.repo, 'rev-parse', base).strip())}..{short(git(a.repo, 'rev-parse', tip).strip())}"
           f" (lane {own}, master {a.master})"
           + (" -- advisory evidence (ruling 22): no verdict releases a claim; the reviewer and the gate decide"
+             + ("; live test: ruling 23 (live = queued or running now, or reviewed CHANGES and not yet merged)"
+                if getattr(a, "rule", "23") == "23" else "; live test: the base rule and clauses (i)-(iii)")
              if getattr(a, "evidence", False) else "") + "\n")
     if getattr(a, "evidence", False):
         live = print_evidence(a, r, base, tip, own, reach, table)
@@ -1014,8 +1100,16 @@ def run(a):
 def print_evidence(a, r, base, tip, own, reach, table):
     """The `--evidence` table: one row per (file, claim row) a rename reached, at the file's earliest rename commit.
     Returns (LIVE count, {verdict: count})."""
-    ev = Evidence(a.repo, a.master, servbot_tasks(), a.late, base, tip, current=a.task, lane=own,
-                  step0_base=getattr(a, "base", None))
+    rule, err = getattr(a, "rule", "23"), None
+    if rule == "23":
+        try:
+            tasks = servbot_tasks()
+        except Error as e:        # ruling 23: an unreadable Servbot is the only unknown, and every row is LIVE
+            tasks, err = [], str(e)
+    else:
+        tasks = servbot_tasks()
+    ev = Evidence(a.repo, a.master, tasks, a.late, base, tip, current=a.task, lane=own,
+                  step0_base=getattr(a, "base", None), rule=rule, servbot_error=err)
     at_master = {}
     for n, _la, _sc, _st, raw, _p in r.claims_at(a.master):
         at_master.setdefault(raw.strip(), n)
@@ -1078,6 +1172,11 @@ def main(argv=None, skipped_text=None):
                     help="with --evidence: this task's exact Servbot id (default $SERVBOT_TASK): its own claim row (this "
                          "attempt, this lane, one Servbot record) is exempt; an open fix round still blocks its parent's "
                          "row, also when it is --task; clause (iii) binds STEP0 to its Servbot start")
+    ap.add_argument("--rule", choices=("23", "base"), default="23",
+                    help="with --evidence: the live test, `23` (default; ruling 23 as clarified 2026-11-22 21:35: live = "
+                         "queued or running now, or reviewed CHANGES and not yet merged; a task absent from Servbot is "
+                         "historical; only an unreadable Servbot is unknown = LIVE) or `base` (the base rule and clauses "
+                         "(i)-(iii), --late)")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     a.skipped_text = skipped_text
