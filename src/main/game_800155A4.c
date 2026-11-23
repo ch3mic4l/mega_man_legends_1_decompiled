@@ -387,10 +387,10 @@ void Actor_step_pool_C0(void);
 void Player_step_input(void);
 void Actor_pools_update_distances(void);
 void Hud_step(void);
-void func_80017094(void);
-void func_80016FD4(void);
+void Actor_step_pool_40(void);
+void Actor_step_pool_20(void);
 void Actor_step_pool_60(void);
-void func_800172F4(void);
+void Effect_step_stage_pool(void);
 void Actor_step_pool_E0(void);
 void Contact_run_queue(void);
 void Player_records_update(void);
@@ -421,10 +421,10 @@ void Game_step_frame(void) {
     Player_step_input();
     Actor_pools_update_distances();
     Hud_step();
-    func_80017094();
-    func_80016FD4();
+    Actor_step_pool_40();
+    Actor_step_pool_20();
     Actor_step_pool_60();
-    func_800172F4();
+    Effect_step_stage_pool();
     Actor_step_pool_E0();
     Contact_run_queue();
     Player_records_update();
@@ -1082,7 +1082,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Screen_curtain_draw);
 /* Steps live class-0x20 actors from Game_step_frame and Title_update_scene_frame.
  * Each of the sixteen slots must have bit 0 set in both flag and mask.
  * The table at scratchpad +0x58 dispatches by kind, then subkind. */
-void func_80016FD4(void) {
+void Actor_step_pool_20(void) {
     /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, an ObjHdr at +0; the cursor Actor_pool_20_cursor holds a slot's address */
     for (Actor_pool_20_cursor = PS1_A(D_8009F108); Actor_pool_20_cursor < PS1_A(D_8009F108) + 0x3C00; Actor_pool_20_cursor += 0x3C0) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_20_cursor);
@@ -1096,7 +1096,7 @@ void func_80016FD4(void) {
 /* Game_step_frame steps the four class-0x40 actor slots through this loop.
  * Each slot must have bit 0 set in both flag and mask.
  * The table at scratchpad +0x5C dispatches by kind, then subkind. */
-void func_80017094(void) {
+void Actor_step_pool_40(void) {
     /* PS1-layout: D_800C3580 is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor Actor_pool_40_cursor holds a slot's address */
     for (Actor_pool_40_cursor = PS1_A(D_800C3580); Actor_pool_40_cursor < PS1_A(D_800C3580) + 0x1690; Actor_pool_40_cursor += 0x5A4) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_40_cursor);
@@ -1150,7 +1150,7 @@ void Actor_step_pool_60(void) {
 /* Game_step_frame steps live effects of kinds below 0x80 through this loop.
  * The table at scratchpad +0x64 dispatches by kind. Effect_step_main_pool
  * steps the remaining kinds in the same pool. */
-void func_800172F4(void) {
+void Effect_step_stage_pool(void) {
     /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor Effect_pool_cursor holds a slot's address */
     for (Effect_pool_cursor = PS1_A(D_800A3B40); Effect_pool_cursor < PS1_A(D_800A3B40) + 0x1200; Effect_pool_cursor += 0x48) {
         ObjHdr *effect = PS1_P(ObjHdr, Effect_pool_cursor);

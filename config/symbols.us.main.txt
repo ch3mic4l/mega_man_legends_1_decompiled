@@ -1066,3 +1066,6 @@ StgFx_idle_effect_substate_2 = 0x80044934; // type:func
 Thread_exit = 0x80012ECC; // type:func
 Stage_idle_entry_setup = 0x8001F820; // type:func
 Screen_fx_step = 0x80064060; // type:func
+Actor_step_pool_20 = 0x80016FD4; // type:func
+Actor_step_pool_40 = 0x80017094; // type:func
+Effect_step_stage_pool = 0x800172F4; // type:func

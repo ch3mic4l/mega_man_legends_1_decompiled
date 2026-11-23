@@ -221,7 +221,7 @@ main, unsigned char) and vary one axis.
     `%hi/%lo`), the same arrangement as the loader file.
   - Of the 9 functions tried, 8 match at `-G0` with plain scalar externs; none of the 7 that use zone globals matches at
     `-G32` (4 to 26 differing lines, with or without the incomplete-array form). The four object-loop siblings
-    (`func_80016FD4`, `func_80017094`, `Actor_step_pool_10`, `Actor_step_pool_C0`) are the clearest case: the original reloads the
+    (`Actor_step_pool_20`, `Actor_step_pool_40`, `Actor_step_pool_10`, `Actor_step_pool_C0`) are the clearest case: the original reloads the
     global at every access, and the incomplete-array form builds the address once.
   - The file's two existing incomplete-array hacks (`D_80098A72[]` in `Game_advance_step_after_fade`/`Game_advance_stage_change_after_fade`) become plain
     scalar externs and still match.

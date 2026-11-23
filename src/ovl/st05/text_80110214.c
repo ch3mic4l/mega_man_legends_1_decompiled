@@ -480,7 +480,7 @@ extern u8 D_800C4C48[];
 
 /* Per-frame step of a stage object with a mode handler table (D_80131344, indexed by the byte at +0x08), the sibling of func_80110850: copies the position (+0x14), the fixed-point
  * position (+0x1C) and the heading (+0x54) to their previous-frame copies, calls the mode's handler with the scene record (D_800C4C48) and the group at +0x348, and queues a shadow
- * (func_8002C8CC, 0x100, 0x200). Called through the object call table by func_80016FD4. */
+ * (func_8002C8CC, 0x100, 0x200). Called through the object call table by Actor_step_pool_20. */
 void func_801103D8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -632,7 +632,7 @@ extern u32 D_80131358[];
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
  * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
  * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (func_8002C8CC, 0x30, 0x200). Called through the
- * object call table by func_80016FD4. What the object is in the game is not known. */
+ * object call table by Actor_step_pool_20. What the object is in the game is not known. */
 void func_80110850(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 

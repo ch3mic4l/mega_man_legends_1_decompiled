@@ -1033,7 +1033,7 @@ extern u8 Title_scene_camera_eye[], Title_scene_camera_target[]; /* linked four-
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 void Stack_switch_scratchpad(void);
 void Stack_restore_scratchpad(void);
-void func_80016FD4(void);
+void Actor_step_pool_20(void);
 void func_80038370(s32 *eye, s32 *target);
 void Model_draw_jointed_pools(void);
 
@@ -1046,7 +1046,7 @@ void Title_update_scene_frame(void) {
 
     Stack_switch_scratchpad();
     Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
-    func_80016FD4();
+    Actor_step_pool_20();
     func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     Stack_restore_scratchpad();
     Model_draw_jointed_pools();

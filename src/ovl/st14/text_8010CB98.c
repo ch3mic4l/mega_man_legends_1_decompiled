@@ -1210,7 +1210,7 @@ STATIC_ASSERT(STG_OFF(St14Area4E0, hit_locked) == 0x90, area4e0_hit_locked);
 STATIC_ASSERT(STG_OFF(St14Area4E0, warning_played) == 0x92, area4e0_warning_played);
 STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
 
-/* Kind 0x17 on the 0x5A4-byte pool (func_80017094, scratchpad +0x5C).
+/* Kind 0x17 on the 0x5A4-byte pool (Actor_step_pool_40, scratchpad +0x5C).
  * D_80114634[0x17] selects D_801144F0, whose handler dispatches through D_80115DB0.
  * The work area begins at +0x4E0 and includes the gate word at +0x574. */
 typedef struct {

@@ -9677,3 +9677,11 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
   of `D_80089820` (0x80089830); the body is empty.
 - Skipped: `func_8001DD88` has two conflicting proposals (`Load_read_stream_halfword`, m7-mainname4 r1, and
   `Scene_stream_read_s16`), and an earlier pass left it unnamed because the stream's owner is unknown. It stays `func_`.
+
+### `game_800155A4.c`: three pool steppers
+
+- `func_80016FD4` -> `Actor_step_pool_20`, `func_80017094` -> `Actor_step_pool_40`, `func_800172F4` -> `Effect_step_stage_pool`
+  (m7-mainname11 r1 proposals). They sit beside `Actor_step_pool_10`, `Actor_step_pool_60` and `Effect_step_main_pool` and
+  share their loop: a cursor over a fixed pool, a slot runs when its flag and mask both have bit 0, and a table picks the handler
+  (scratchpad +0x58 by kind and subkind, +0x5C by kind and subkind, +0x64 by kind below 0x80). The rename reaches only comments
+  in the stage overlays, the PC stubs of the `Game_step_frame` and `Title_update_scene_frame` fixtures and `jev_foe.h`.

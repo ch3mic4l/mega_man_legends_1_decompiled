@@ -162,11 +162,11 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 | id | kind | top frames | file:line (HEAD) | first |
 |---|---|---|---|---|
 | R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `Scene_step_transition` | src/ovl/st17/text_8011552C.c:1532 | stage 23 area 3, 5,600 |
-| R2 | ASan SEGV, read at 0x2 | st18 `func_80100878` ← `func_801010FC` ← `func_80017094` | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
+| R2 | ASan SEGV, read at 0x2 | st18 `func_80100878` ← `func_801010FC` ← `Actor_step_pool_40` | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
 | R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
 | R4-R13 | UBSan load/store "with insufficient space for an object" (u32, s8, u8; 10 sites) | st1a `func_801024A8` ← `func_8010358C` ← `Scene_step_transition` | src/ovl/st1a/text.c:1272-1287 | stage 26 area 2, seed 2 |
 | R14 | ASan SEGV, read at the RAM image + 0x200000 | `Moji_draw_89_color` ← `Moji_run_windows` (the text command dispatch) ← `func_80011C90` | src/main/game_800485E4.c:5153 | stage 26 area 13, 6,800 |
-| R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `func_800334C4` ← `func_80016FD4` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
+| R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `func_800334C4` ← `Actor_step_pool_20` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
 | R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/text_801039E0.c:777 | stage 23 area 3 on master (behind R1 here) |
 
 ### Per report
