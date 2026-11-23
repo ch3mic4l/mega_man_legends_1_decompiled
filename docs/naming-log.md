@@ -9669,6 +9669,42 @@ functest, `tools/pc/configure_pc.py` and symbol row; historical claim rows and h
   the comment drops its "Proposed name" sentence).
 ## m7-stgsingle21fix r1
 
+## m7-stgapply3 r1
+
+Ruling 23 (live claims only): the reviewed m7-stgpair* proposals for stage families of 2 or 3 copies. **No rename stands: every `docs/naming.md` row stays `(proposed)`.**
+The pool after the family guard (relocation-masked hash of each full ELF extent against every function above 16 B; 3 families with more members than the proposal names were left out) was 182 families. 123 of them sit in files of lane1's running m7-stgapply1 r1 claim (21:30). Of the other 59: 1 reaches that claim through a caller edit, 3 conflict in branchclash (st03 `text_8010E198.c` with farmhits, st17 `text_80109334.c` with lane4), 4 bring an inherited devicelint or extentlint finding, 15 an inherited formlint finding, and 4 a formlint finding in a caller. The remaining 32 families (82 functions, 12,428 B) were renamed with make check byte-identical per commit, then reverted in this task: the claim rows of lane6's m7-stgapply4 r1 (22:27) and lane4's m7-stgapply2 r1 (22:34), both running, name their files, and both were committed before the first rename (22:53); under the file-level reading of claims then in use, that blocked them. Orchestrator answer 2026-11-23 01:58: a claim row that lists functions by file claims only those functions (section level), with `tools/branchclash.py` as the guard. So a follow-up task may rename any of these 32 families again, every copy in one commit, when no live claim row lists its functions, branchclash is clean against every open lane branch and the range is lint-clean (no need to wait for stgapply2 or stgapply4 to land):
+- `Stg_hold_marker_init` (688 B x 3; m7-stgpair6 r1): st0c `func_8010B838`, st10 `func_8010DC1C`, st11 `func_80108A08`
+- `Stg_actor_dash_until_blocked` (312 B x 3; m7-stgpair9 r1): st09 `func_8010DFF4`, st14 `func_8010C148`, st1a `func_8010E21C`
+- `Stg_ground_obj_mode2_fire_shot` (260 B x 3; m7-stgpair9 r1): st09 `func_8010EC64`, st13 `func_8010F7B8`, st1a `func_8010EE8C`
+- `Stg_actor_chase_until_dash_range` (228 B x 3; m7-stgpair10 r1): st09 `func_8010DDF4`, st14 `func_8010BF48`, st1a `func_8010E01C`
+- `Stg_actor_dash_windup` (224 B x 3; m7-stgpair10 r1): st09 `func_8010DF14`, st14 `func_8010C068`, st1a `func_8010E13C`
+- `Stg_ground_obj_mode2_aim_at_player` (208 B x 3; m7-stgpair10 r1): st09 `func_8010EB94`, st13 `func_8010F6E8`, st1a `func_8010EDBC`
+- `Stg_fall_arc_then_check_life` (272 B x 2; m7-stgpair7 r1): st13 `func_80101974`, st1a `func_80117548`
+- `Stg_actor_spark_attack_run` (240 B x 2; m7-stgpair10 r1): st13 `func_80101614`, st1a `func_801171E8`
+- `Stg_actor_walk_step` (144 B x 3; m7-stgpair10 r1): st09 `func_8010DD00`, st14 `func_8010BE54`, st1a `func_8010DF28`
+- `Stg_ground_obj_mode2_pick_turn_anim` (144 B x 3; m7-stgpair10 r1): st09 `func_8010EB04`, st13 `func_8010F658`, st1a `func_8010ED2C`
+- `Stg_run_area_scene_handler` (196 B x 2; m7-stgpair10 r1): st05 `func_80106C08`, st1b `func_80100A6C`
+- `Stg_actor_hit_hop_land` (116 B x 3; m7-stgpair10 r1): st09 `func_8010E2C8`, st14 `func_8010C41C`, st1a `func_8010E4F0`
+- `Stg_actor_queue_hit_test` (152 B x 2; m7-stgpair10 r1): st13 `func_80100FA4`, st1a `func_80116B78`
+- `Stg_actor_turn_to_heading` (100 B x 3; m7-stgpair10 r1): st09 `func_8010DD90`, st14 `func_8010BEE4`, st1a `func_8010DFB8`
+- `Stg_block_pair_cycle_init` (148 B x 2; m7-stgpair8 r1): st05 `func_80127190`, st09 `func_801170EC`
+- `Stg_actor_idle_until_hit` (136 B x 2; m7-stgpair8 r1): st13 `func_80101174`, st1a `func_80116D48`
+- `Stg_actor_charge_until_anim_end` (136 B x 2; m7-stgpair10 r1): st13 `func_8010185C`, st1a `func_80117430`
+- `Stg_actor_start_charge` (136 B x 2; m7-stgpair10 r1): st13 `func_80101C94`, st1a `func_80117868`
+- `Stg_block_pair_cycle_step` (124 B x 2; m7-stgpair8 r1): st05 `func_80127224`, st09 `func_80117180`
+- `Stg_flag_1FF_set_with_flag_238_spawn` (120 B x 2; m7-stgpair8 r1): st03 `func_80101838`, st13 `func_801008A8`
+- `Stg_child_actor_run` (76 B x 3; m7-stgpair10 r1): st00 `func_801101F8`, st09 `func_801143B4`, st1a `func_80123154`
+- `Stg_actor_idle_wait` (76 B x 3; m7-stgpair10 r1): st09 `func_8010DCB4`, st14 `func_8010BE08`, st1a `func_8010DEDC`
+- `Stg_actor_chase_lead_in` (108 B x 2; m7-stgpair10 r1): st13 `func_8010127C`, st1a `func_80116E50`
+- `Stg_actor_dash_recover_wait` (60 B x 3; m7-stgpair10 r1): st09 `func_8010E12C`, st14 `func_8010C280`, st1a `func_8010E354`
+- `Stg_ground_obj_mode2_start` (60 B x 3; m7-stgpair10 r1): st09 `func_8010EAC8`, st13 `func_8010F61C`, st1a `func_8010ECF0`
+- `Stg_actor_try_start_chase` (56 B x 3; m7-stgpair10 r1): st09 `func_8010DC7C`, st14 `func_8010BDD0`, st1a `func_8010DEA4`
+- `Stg_actor_start_back_off` (48 B x 3; m7-stgpair10 r1): st09 `func_8010E430`, st14 `func_8010C584`, st1a `func_8010E658`
+- `Stg_apply_scene_area_locks` (68 B x 2; m7-stgpair10 r1): st13 `func_801004D8`, st14 `func_801003B0`
+- `Stg_actor_hop_wall_stop` (36 B x 3; m7-stgpair10 r1): st09 `func_8010E33C`, st14 `func_8010C490`, st1a `func_8010E564`
+- `Stg_spark_emitter_release_when_idle` (48 B x 2; m7-stgpair10 r1): st13 `func_80101F30`, st1a `func_8011FC74`
+- `Stg_actor_move_forward_fast` (40 B x 2; m7-stgpair10 r1): st15 `func_80101B64`, st1e `func_80101B84`
+- `Stg_actor_enter_idle` (24 B x 3; m7-stgpair10 r1): st09 `func_8010E3B8`, st14 `func_8010C50C`, st1a `func_8010E5E0`
 Review m7-stgsingle21 r1 (P2 #1 to #3, P3 #6, #7). Under ruling 21 (user 2026-11-22: until swfix m7-claimevid1 merges, a
 naming pass renames only in files no other lane has ever claimed), every one of the 21 names m7-stgsingle21 r1 kept goes back
 to its address name: each defining unit (st03 `text.c`, st04 `text.c`, st06 `text.c` and `text_80106618.c`, st08 `text.c`,
@@ -9752,42 +9788,6 @@ Kept as proposals by m7-fnname9 r1 (each tried alone with `tools/rename.py` on a
   phases, the `Stage_set_*_sound_ids` setters, `Stage_refresh_entry_tables`, `Stage_count_tagged_records`, `Stage_reset_tagged_counter`,
   `Bearing_step_pitch`, `Thread_clear_slot_tail`, `Camera_set_shake_from_distance`, `StgFx_dispatch_effect`; and decomp's live
   m7-mainname13 r1 addresses.
-## m7-stgapply3 r1
-
-Ruling 23 (live claims only): the reviewed m7-stgpair* proposals for stage families of 2 or 3 copies. **No rename stands: every `docs/naming.md` row stays `(proposed)`.**
-The pool after the family guard (relocation-masked hash of each full ELF extent against every function above 16 B; 3 families with more members than the proposal names were left out) was 182 families. 123 of them sit in files of lane1's running m7-stgapply1 r1 claim (21:30). Of the other 59: 1 reaches that claim through a caller edit, 3 conflict in branchclash (st03 `text_8010E198.c` with farmhits, st17 `text_80109334.c` with lane4), 4 bring an inherited devicelint or extentlint finding, 15 an inherited formlint finding, and 4 a formlint finding in a caller. The remaining 32 families (82 functions, 12,428 B) were renamed with make check byte-identical per commit, then reverted in this task: the claim rows of lane6's m7-stgapply4 r1 (22:27) and lane4's m7-stgapply2 r1 (22:34), both running, name their files, and both were committed before the first rename (22:53); under the file-level reading of claims then in use, that blocked them. Orchestrator answer 2026-11-23 01:58: a claim row that lists functions by file claims only those functions (section level), with `tools/branchclash.py` as the guard. So a follow-up task may rename any of these 32 families again, every copy in one commit, when no live claim row lists its functions, branchclash is clean against every open lane branch and the range is lint-clean (no need to wait for stgapply2 or stgapply4 to land):
-- `Stg_hold_marker_init` (688 B x 3; m7-stgpair6 r1): st0c `func_8010B838`, st10 `func_8010DC1C`, st11 `func_80108A08`
-- `Stg_actor_dash_until_blocked` (312 B x 3; m7-stgpair9 r1): st09 `func_8010DFF4`, st14 `func_8010C148`, st1a `func_8010E21C`
-- `Stg_ground_obj_mode2_fire_shot` (260 B x 3; m7-stgpair9 r1): st09 `func_8010EC64`, st13 `func_8010F7B8`, st1a `func_8010EE8C`
-- `Stg_actor_chase_until_dash_range` (228 B x 3; m7-stgpair10 r1): st09 `func_8010DDF4`, st14 `func_8010BF48`, st1a `func_8010E01C`
-- `Stg_actor_dash_windup` (224 B x 3; m7-stgpair10 r1): st09 `func_8010DF14`, st14 `func_8010C068`, st1a `func_8010E13C`
-- `Stg_ground_obj_mode2_aim_at_player` (208 B x 3; m7-stgpair10 r1): st09 `func_8010EB94`, st13 `func_8010F6E8`, st1a `func_8010EDBC`
-- `Stg_fall_arc_then_check_life` (272 B x 2; m7-stgpair7 r1): st13 `func_80101974`, st1a `func_80117548`
-- `Stg_actor_spark_attack_run` (240 B x 2; m7-stgpair10 r1): st13 `func_80101614`, st1a `func_801171E8`
-- `Stg_actor_walk_step` (144 B x 3; m7-stgpair10 r1): st09 `func_8010DD00`, st14 `func_8010BE54`, st1a `func_8010DF28`
-- `Stg_ground_obj_mode2_pick_turn_anim` (144 B x 3; m7-stgpair10 r1): st09 `func_8010EB04`, st13 `func_8010F658`, st1a `func_8010ED2C`
-- `Stg_run_area_scene_handler` (196 B x 2; m7-stgpair10 r1): st05 `func_80106C08`, st1b `func_80100A6C`
-- `Stg_actor_hit_hop_land` (116 B x 3; m7-stgpair10 r1): st09 `func_8010E2C8`, st14 `func_8010C41C`, st1a `func_8010E4F0`
-- `Stg_actor_queue_hit_test` (152 B x 2; m7-stgpair10 r1): st13 `func_80100FA4`, st1a `func_80116B78`
-- `Stg_actor_turn_to_heading` (100 B x 3; m7-stgpair10 r1): st09 `func_8010DD90`, st14 `func_8010BEE4`, st1a `func_8010DFB8`
-- `Stg_block_pair_cycle_init` (148 B x 2; m7-stgpair8 r1): st05 `func_80127190`, st09 `func_801170EC`
-- `Stg_actor_idle_until_hit` (136 B x 2; m7-stgpair8 r1): st13 `func_80101174`, st1a `func_80116D48`
-- `Stg_actor_charge_until_anim_end` (136 B x 2; m7-stgpair10 r1): st13 `func_8010185C`, st1a `func_80117430`
-- `Stg_actor_start_charge` (136 B x 2; m7-stgpair10 r1): st13 `func_80101C94`, st1a `func_80117868`
-- `Stg_block_pair_cycle_step` (124 B x 2; m7-stgpair8 r1): st05 `func_80127224`, st09 `func_80117180`
-- `Stg_flag_1FF_set_with_flag_238_spawn` (120 B x 2; m7-stgpair8 r1): st03 `func_80101838`, st13 `func_801008A8`
-- `Stg_child_actor_run` (76 B x 3; m7-stgpair10 r1): st00 `func_801101F8`, st09 `func_801143B4`, st1a `func_80123154`
-- `Stg_actor_idle_wait` (76 B x 3; m7-stgpair10 r1): st09 `func_8010DCB4`, st14 `func_8010BE08`, st1a `func_8010DEDC`
-- `Stg_actor_chase_lead_in` (108 B x 2; m7-stgpair10 r1): st13 `func_8010127C`, st1a `func_80116E50`
-- `Stg_actor_dash_recover_wait` (60 B x 3; m7-stgpair10 r1): st09 `func_8010E12C`, st14 `func_8010C280`, st1a `func_8010E354`
-- `Stg_ground_obj_mode2_start` (60 B x 3; m7-stgpair10 r1): st09 `func_8010EAC8`, st13 `func_8010F61C`, st1a `func_8010ECF0`
-- `Stg_actor_try_start_chase` (56 B x 3; m7-stgpair10 r1): st09 `func_8010DC7C`, st14 `func_8010BDD0`, st1a `func_8010DEA4`
-- `Stg_actor_start_back_off` (48 B x 3; m7-stgpair10 r1): st09 `func_8010E430`, st14 `func_8010C584`, st1a `func_8010E658`
-- `Stg_apply_scene_area_locks` (68 B x 2; m7-stgpair10 r1): st13 `func_801004D8`, st14 `func_801003B0`
-- `Stg_actor_hop_wall_stop` (36 B x 3; m7-stgpair10 r1): st09 `func_8010E33C`, st14 `func_8010C490`, st1a `func_8010E564`
-- `Stg_spark_emitter_release_when_idle` (48 B x 2; m7-stgpair10 r1): st13 `func_80101F30`, st1a `func_8011FC74`
-- `Stg_actor_move_forward_fast` (40 B x 2; m7-stgpair10 r1): st15 `func_80101B64`, st1e `func_80101B84`
-- `Stg_actor_enter_idle` (24 B x 3; m7-stgpair10 r1): st09 `func_8010E3B8`, st14 `func_8010C50C`, st1a `func_8010E5E0`
 ## m7-stgapply2 r1
 
 Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
