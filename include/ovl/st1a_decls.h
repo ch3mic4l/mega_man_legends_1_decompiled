@@ -914,7 +914,7 @@ void func_80119114(StgRec *, void *);
 void func_80119AF8(StgRec *arg0);
 s32 MainGate_spawn_kind_13_actor(void);
 s32 St1a_choose_next_state(StgRec *);
-s32 func_8011C260(StgRec *);
+s32 St1a_foe_apply_hit_damage(StgRec *);
 void MainGate_step_kind_16_actor(ObjHdr *h);
 void Stg_boss_step_enter_defeat(StgRec *arg0);
 s32 MainGate_pos_in_circle_900_at_z_400(s16 *arg0);

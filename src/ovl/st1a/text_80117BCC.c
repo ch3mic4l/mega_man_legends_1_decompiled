@@ -943,7 +943,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
 }
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
- * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
+ * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls St1a_foe_apply_hit_damage when bit 2 of the block's f00 is set and
  * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
  * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
@@ -969,7 +969,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     foe->f0E &= 0xF8;
     foe->f0F &= 0x11;
     if (combat->f00 & 4) {
-        func_8011C260(foe);
+        St1a_foe_apply_hit_damage(foe);
     }
     PS1_FN(StgFn, D_80132DAC[foe->f09])(foe);
     entry = D_80132DE4[combat->f53];
@@ -2280,10 +2280,11 @@ s32 St1a_choose_next_state(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", St1a_choose_next_state);
 #endif
 
-/* Handles damage at +0x458, updates life and hit counters, and plays reaction sounds.
- * Life thresholds can trigger one-shot sounds; a hit fills the pad halfwords.
- * The foe kind and the descriptor table's identity remain unknown. Returns 1. */
-s32 func_8011C260(StgRec *rec) {
+/* Applies the hit word at +0x458 (low 24 bits: damage) to life f6E when a hit class bit is set, with one-shot sounds when life
+ * drops below 7/10, 5/10 and 2/10 of fB0, counts the damage in fA up to the D_8009884C entry's byte +9, sets the 16 vector pad
+ * halfwords from 0x180 to 0x7FFF (the per-tick update resets them to 0x4210) and mask 0x02 of f0F. Called by the foe's
+ * per-tick update when mask 0x04 of the +0x440 block is set. Returns 1. */
+s32 St1a_foe_apply_hit_damage(StgRec *rec) {
     StgHitSub *hit;
     u32 hit_word;
     u32 damage;
