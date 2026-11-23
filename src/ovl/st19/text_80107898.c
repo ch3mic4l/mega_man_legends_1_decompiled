@@ -412,7 +412,7 @@ extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 St19_restore_blocked_actor_axes(StgRec *);
-void func_8010896C(StgRec *arg0);
+void Stg_select_proximity_actor_cues(StgRec *arg0);
 
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
  * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
@@ -427,7 +427,7 @@ void func_80107DD4(StgRec *actor) {
         ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
         actor->f15E = 0x4210;
         PS1_FN(StgFn, D_80117ECC[actor->f09])(actor);
-        func_8010896C(actor);
+        Stg_select_proximity_actor_cues(actor);
         if (actor->fAD != (u8)actor->fAC) {
             func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         } else {
@@ -727,7 +727,7 @@ extern u8 D_80117CCA[];
  * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D
  * is not 0), if the player is inside the St19_pos_in_xz_box box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
  * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
-void func_8010896C(StgRec *r) {
+void Stg_select_proximity_actor_cues(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSubTail *sub = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout */
     u32 kind;

@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1b__func_80106A54(StgRec *);
+void st1b__Flutter_init_actor_model_b(StgRec *);
 #define BASE 0x140000u
 #define WIN 0x400u
 static u8 expected[WIN];
@@ -28,7 +28,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     expected[8]++;
     return 0;
 }
-void functest_st1b_func_80106A54(void) {
+void functest_st1b_Flutter_init_actor_model_b(void) {
     u8 saved[WIN];
     FtGenHook *old = ft_gen_hook;
     unsigned flags, state, i;
@@ -38,7 +38,7 @@ void functest_st1b_func_80106A54(void) {
         expected[0] = (u8)flags; expected[8] = (u8)(state ^ 0x69);
         memcpy(ps1ram + BASE, expected, WIN);
         expected[0] |= 2; calls = 0; replacement = (u8)state;
-        st1b__func_80106A54((StgRec *)(ps1ram + BASE));
+        st1b__Flutter_init_actor_model_b((StgRec *)(ps1ram + BASE));
         FT_CHECK(calls == 1 && memcmp(ps1ram + BASE, expected, WIN) == 0);
     }
     ft_gen_hook = old; memcpy(ps1ram + BASE, saved, WIN);
