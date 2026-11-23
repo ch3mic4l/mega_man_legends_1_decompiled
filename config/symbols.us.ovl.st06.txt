@@ -303,3 +303,5 @@ St06_start_scene_actor_mode_C = 0x80103DC8; // type:func
 St06_start_scene_actor_mode_D = 0x80103DF4; // type:func
 St06_start_scene_actor_mode_12_at_50 = 0x80103EA4; // type:func
 St06_free_contact_actor_and_key_off_12 = 0x80114EE4; // type:func
+St06_set_accel_and_enter_mode_4 = 0x80115670; // type:func
+St06_clear_approach_marker_bit = 0x8011505C; // type:func

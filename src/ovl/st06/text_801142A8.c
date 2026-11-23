@@ -357,7 +357,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
 
     if (rec->fA7 < 0) {
         *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
-        func_8011505C(rec, rec->f0B >> 1);
+        St06_clear_approach_marker_bit(rec, rec->f0B >> 1);
         frames_left = rec->f0B - 1;
         distance = frames_left * 0x32;
         rec->f0B = frames_left;
@@ -423,7 +423,7 @@ void func_80114FA8(StgRec *r, s32 slot) {
 }
 
 /* Clears the mask (1 << bit_idx) in f2C8.f10. */
-void func_8011505C(StgRec *r, s32 bit_idx) {
+void St06_clear_approach_marker_bit(StgRec *r, s32 bit_idx) {
     r->f2C8.f10 &= ~(1 << bit_idx);
 }
 
@@ -635,7 +635,7 @@ void St06_step_actor_forward_motion(StgRec *actor) {
 }
 
 /* Sets f4C = -0x40 and f08 = 4, then calls func_80032488(r). */
-void func_80115670(StgRec *h) {
+void St06_set_accel_and_enter_mode_4(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->f4C = -0x40;
     h->f08 = 4;
