@@ -10233,3 +10233,10 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   proposals (already in their comments as "Proposed name:", which this pass removes). The hold was the cursor that walks
   between `IdxRecord` members; it is tagged `/* PS1-layout */` at both declarations and the probe rename left extentlint
   and devicelint clean. `src/pc/functest/card_pack.c` tests both and follows the rename.
+
+### `game.c`: the thread slot tail clear
+
+- `func_8001319C` -> `Thread_clear_slot_tail`, the m7-mainname2 r1 proposal: it clears the halfwords at +0x60 and the
+  bytes from +0x71 of the running thread's slot. The fields stay unnamed (nothing reads them in C yet), so the name says
+  where, not what. It has no caller in main, LOGO or the overlays. The proposal's layout hold is answered by the
+  `ThreadSlotClear` view (`PS1_LAYOUT`, one byte longer than `ThreadSlot`, documented as such).

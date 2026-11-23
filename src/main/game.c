@@ -762,8 +762,8 @@ typedef struct {
 PS1_LAYOUT(ThreadSlotClear, 0x82);
 
 /* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address D_801F8300 holds (the running thread's). Which fields
- * they are is not known. */
-void func_8001319C(void) {
+ * they are is not known. No caller in main, LOGO or the overlays (no jal and no linked word). */
+void Thread_clear_slot_tail(void) {
     u32 *p, *q;
     s32 i;
 
