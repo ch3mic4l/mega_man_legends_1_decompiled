@@ -1747,7 +1747,7 @@ void func_80102D48(ObjHdr *hdr) {
  * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
 /* Proposed Stg_step_grounded_actor_anim_13. Initializes the grounded actor with animation 0x13, then
  * preserves motion and advances animation; applies radius 0x30. */
-void func_80102D84(ObjHdr *h) {
+void St07_step_grounded_actor_anim_13(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
     s32 y;
@@ -1775,11 +1775,11 @@ void func_80102D84(ObjHdr *h) {
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
 
-/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
+/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as St07_step_grounded_actor_anim_13 with animation 0
  * in place of 0x13 for the first call's func_800322A8. */
 /* Proposed Stg_step_grounded_actor_anim_0. Initializes the grounded actor with animation zero, then
  * preserves motion and advances animation; applies radius 0x30. */
-void func_80102EA8(ObjHdr *h) {
+void St07_step_grounded_actor_anim_0(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
     s32 y;
@@ -2833,7 +2833,7 @@ extern u32 D_80106C24[], D_80106C30[];
 /* Calls D_80106C24[f08] when f03 == 0, otherwise D_80106C30[f08], each with the record. */
 /* Proposed Stg_dispatch_effect_state. Dispatches D_80106C24 or D_80106C30 by f08 according to f03; main
  * calls through ObjCall. */
-void func_80104E10(ObjHdr *h) {
+void St07_effect_0D_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 0) {
         PS1_FN(StgFn, D_80106C24[((StgRec *)h)->f08])((StgRec *)h);
     } else {

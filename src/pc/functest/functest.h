@@ -905,7 +905,7 @@ void functest_st07_Stg_init_scene_actor(void);
 void functest_st07_Stg_step_actor_motion_snapshot(void);
 
 void functest_st07_func_80103EDC(void);
-void functest_st07_func_80102D84(void);
+void functest_st07_St07_step_grounded_actor_anim_13(void);
 void functest_st07_Stg_step_scripted_actor(void);
 void functest_st03_func_8010B63C(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);

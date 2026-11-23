@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st07 func_80102D84 / func_80102EA8 (asm, the same but for the animation of
+ * st07 St07_step_grounded_actor_anim_13 / St07_step_grounded_actor_anim_0 (asm, the same but for the animation of
  * 22A8: 0x13 / 0): byte f08 == 0: f00 |= 2, F9C4(r, 0); words +0x158 =
  * 0x02000200, +0x15C = 0x200, halfword +0x15E = 0x4210, word +0x78 = 0,
  * v = 8E6C(r); +0x16 (reloaded) += v as a halfword, word +0x20 = sum << 16;
@@ -11,8 +11,8 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st07__func_80102D84(StgRec *);
-void st07__func_80102EA8(StgRec *);
+void st07__St07_step_grounded_actor_anim_13(StgRec *);
+void st07__St07_step_grounded_actor_anim_0(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -67,7 +67,7 @@ static void exercise(void (*fn)(StgRec *), unsigned an, u8 f08, u16 h, s32 v, u8
     fn((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == (init ? 4u : 2u) && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st07_func_80102D84(void) {
+void functest_st07_St07_step_grounded_actor_anim_13(void) {
     static const u8 f08s[] = {0, 1, 2, 0x7f, 0x80, 0xff};
     static const u16 hs[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x1234};
     static const s32 vs[] = {0, 1, -1, 0x10000, -0x12345, 0x7fffffff};
@@ -79,7 +79,7 @@ void functest_st07_func_80102D84(void) {
     memcpy(saved, ps1ram + REC, WIN);
     ft_gen_hook = call; ft_hook_func_80048E6C = NULL;
     for (f = 0; f < 2; f++) for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) for (k = 0; k < 4; k++) {
-        exercise(f ? st07__func_80102EA8 : st07__func_80102D84, f ? 0 : 0x13, f08s[i], hs[j], vs[(i + j + k) % 6], sets[k],
+        exercise(f ? st07__St07_step_grounded_actor_anim_0 : st07__St07_step_grounded_actor_anim_13, f ? 0 : 0x13, f08s[i], hs[j], vs[(i + j + k) % 6], sets[k],
                  f * 144 + i * 24 + j * 4 + k);
         cases++;
     }
