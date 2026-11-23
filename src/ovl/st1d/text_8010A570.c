@@ -555,7 +555,7 @@ void func_8010B6BC(StgRec *obj) {
 
 /* When mask 0x04 of f0E is clear, sets fAC = fAD = 5, calls func_80032304(rec, fAC, 0),
  * increments state and returns. Otherwise f09 = 0. */
-void func_8010B6F8(StgRec *rec) {
+void Subcity_start_actor_clip_5_unless_f0E_bit_2(StgRec *rec) {
     if (!(rec->f0E & 4)) {
         rec->fAC = 5;
         rec->fAD = 5;
@@ -1307,7 +1307,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
 }
 
 /* Copies pos to pos2 and fix to fix2, sets f15E = 0x4210, then calls D_80114E2C[f08](h). */
-void func_8010CD64(ObjHdr *h) {
+void Stg_object_with_children_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2487,7 +2487,7 @@ void func_8010F074(StgRec *rec) {
 
 /* When fA7 (as s8) is -1, sets fAC = 1, calls func_800322A8(rec, 1, 0), then f44 = 0x80, f09 = 0,
  * state = 0, f0F = 0, f385 = 0x78, the byte at +0x384 = 0 and fCA &= 0xFC. */
-void func_8010F110(StgRec *rec) {
+void St1d_actor_hop_end_then_patrol(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec; /* PS1-layout byte view */
     /* PS1-layout: bytes at +0x09, +0x0A, +0x0F, +0x384, +0x385, +0xAC, +0xCA and a sign-tested byte at +0xA7, a halfword at +0x44 */
     if ((s8)record_bytes[0xA7] == -1) {

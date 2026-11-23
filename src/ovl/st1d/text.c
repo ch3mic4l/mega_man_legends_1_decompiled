@@ -703,7 +703,7 @@ void Stg_path_step_by_position(StgRec *record) {
 /* PS1-layout: per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at D_80114AB8, the row index is the byte at +0x438) while the
  * angle at +0x428 turns by the rate at +0x426 (always +-4, by the direction halfword at +0x64). The frame counter at +0x42C starts the animation change of the
  * object found by func_80036294 at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
- * row (func_80102EC0, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (St1d_path_step_arc). */
+ * row (Stg_path_load_row_position, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (St1d_path_step_arc). */
 /* Turn at the current route row and advance when its yaw target allows it.
  * The linked actor changes animation at the turn timing marks. */
 void Stg_path_step_by_angle(StgRec *record) {
@@ -747,7 +747,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 + 1;
             *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -756,7 +756,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 + 1;
             *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -765,7 +765,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 + 1;
             *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -774,7 +774,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = 0;
             *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -783,7 +783,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 - 1;
             *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -792,7 +792,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 - 1;
             *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -801,7 +801,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = 0xF;
             *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -810,7 +810,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 - 1;
             *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -822,7 +822,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 - 1;
             *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -831,7 +831,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 - 1;
             *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -840,7 +840,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 - 1;
             *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -849,7 +849,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = 7;
             *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -858,7 +858,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 + 1;
             *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -867,7 +867,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 + 1;
             *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -876,7 +876,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = 8;
             *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -885,7 +885,7 @@ void Stg_path_step_by_angle(StgRec *record) {
                 St1d_path_step_arc(bytes);
                 return;
             }
-            func_80102EC0(bytes);
+            Stg_path_load_row_position(bytes);
             path->f58 = path->f58 + 1;
             *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
             bytes[9] = bytes[9] - 1; /* PS1-layout */
@@ -1315,7 +1315,7 @@ void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
 /* Only when the signed byte at +0xA7 == -1: fAC = 1, func_800322A8(h, 1, 0), f44 = 0xC, state
  * = 0, f0B = 0, byte +0x43B = 0, halfword +0x42E = 0, f0C &= 0x3F, and the signed halfword at
  * +0x426 is halved (rounded toward zero). */
-void func_80102A84(StgRec *h) {
+void St1d_path_wait_fa7_then_reset(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     u32 stored_value;
     u32 shifted_halfword;
@@ -1462,7 +1462,7 @@ void St1d_path_step_arc(u8 *record_bytes) {
 /* With k = byte +0x438: halfword +0x14 = halfword at D_80114AB0 + k * 10, halfword +0x18 =
  * halfword at D_80114AB2 + k * 10, word +0x1C = (s16)(+0x14) << 16, word +0x24 = (s16)(+0x18)
  * << 16. */
-void func_80102EC0(u8 *rec) {
+void Stg_path_load_row_position(u8 *rec) {
     *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */

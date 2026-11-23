@@ -9618,3 +9618,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1d 0x80100554` | `Subcity_area_1_enable_slot_0_until_flag_617` | func | m7-stgsingle24 r1 (docs/naming.md:7218) |
 | `st1d 0x801005E4` | `Subcity_area_2_enable_slot_0_until_flag_618` | func | m7-stgsingle26 r1 (docs/naming.md:7386) |
 | `st1d 0x801029F4` | `St1d_path_step_90_frames_then_anim_4` | func | m7-stgsingle26 r1 (docs/naming.md:7389) |
+| `st1d 0x80102A84` | `St1d_path_wait_fa7_then_reset` | func | m7-stgsingle26 r1 (docs/naming.md:7390) |
+| `st1d 0x8010CD64` | `Stg_object_with_children_run` | func | m7-stgsingle26 r1 (docs/naming.md:7397) |
+| `st1d 0x8010F110` | `St1d_actor_hop_end_then_patrol` | func | m7-stgsingle26 r1 (docs/naming.md:7408) |
+| `st1d 0x80102EC0` | `Stg_path_load_row_position` | func | m7-stgsingle26 r1 (docs/naming.md:7393) |
+| `st1d 0x8010B6F8` | `Subcity_start_actor_clip_5_unless_f0E_bit_2` | func | m7-stgsingle26 r1 (docs/naming.md:7395) |
