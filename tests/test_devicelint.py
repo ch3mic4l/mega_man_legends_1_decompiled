@@ -149,13 +149,43 @@ def test_d5_a_used_local_is_clean():
     assert rules(fn("    s32 t[3];\n    t[0] = 1;\n    a->f00 = t[0];")) == []
 
 
+SIBS = 'INCLUDE_ASM("asm/us/main/nonmatchings/x", func_8002831C);\nINCLUDE_ASM("asm/us/main/nonmatchings/x", func_8002DEEC);\n'
+
+
 def test_d5_siblings_comment_allows_it():
+    """The siblings are defined in the same file (here as INCLUDE_ASM lines; m7-harden8 r1: they must be)."""
     body = "    s32 tv[6]; /* unused: the sibling functions func_8002831C and func_8002DEEC have the same empty slot */\n    a->f00 = 1;"
-    assert rules(fn(body)) == []
+    assert rules(SIBS + fn(body)) == []
 
 
 def test_d5_a_sibling_named_by_its_capcom_style_name_allows_it():
-    assert rules(fn("    s32 pad[2]; /* unused local area, sibling of Logo_scene_movie */\n    a->f00 = 1;")) == []
+    src = "void Logo_scene_movie(void) {\n    func_8002831C();\n}\n\n"
+    assert rules(src + fn("    s32 pad[2]; /* unused local area, sibling of Logo_scene_movie */\n    a->f00 = 1;")) == []
+
+
+# m7-harden8 r1 (stgapply18 review P2 #1; user 2026-11-04 and 2026-11-07): the sibling must be in the same source file
+@pytest.mark.parametrize("comment", [
+    "shared frame slot of the sibling handlers st1e func_80103B84, st17 func_80114B80 (they fill it)",   # the st18 case
+    "unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step",   # own name
+    "unused frame slot shared with the sibling Map_part_collide (in game_800485E4.c)",                  # named, not defined here
+])
+def test_harden8_d5_a_sibling_in_another_file_is_not_accepted_on_the_name(comment):
+    body = f"    u8 slot[8]; /* {comment} */\n    a->f00 = 1;"
+    hits = lint(SIBS + fn(body, header="void Stg_anim_palette_step(StgRec *a)"))
+    assert [h[2] for h in hits] == ["D5"] and "names no sibling this source file defines" in hits[0][3], hits
+
+
+def test_harden8_d5_a_sibling_defined_in_this_file_passes():
+    """Controls: a C sibling, a FUNCTIONAL sibling under `#ifdef NON_MATCHING` and an INCLUDE_ASM sibling of this file."""
+    body = "    u8 slot[8]; /* unused frame slot shared with the sibling {n} (in this file) */\n    a->f00 = 1;"
+    c_sib = "void Map_part_collide(void) {\n    func_8002831C();\n}\n\n"
+    fn_sib = ("#ifdef NON_MATCHING\nvoid Map_part_probe(s32 x) {\n    func_8002831C();\n}\n#else\n"
+              'INCLUDE_ASM("asm/us/main/nonmatchings/x", Map_part_probe);\n#endif\n\n')
+    assert rules(c_sib + fn(body.format(n="Map_part_collide"))) == []
+    assert rules(fn_sib + fn(body.format(n="Map_part_probe"))) == []
+    assert rules(SIBS + fn(body.format(n="func_8002DEEC"))) == []
+    # one sibling here is enough when others are named in other overlays
+    assert rules(SIBS + fn(body.format(n="func_8002DEEC and st17 func_80114B80"))) == []
 
 
 def test_d5_a_sibling_comment_without_the_names_does_not():
@@ -529,7 +559,7 @@ def test_d10_needed_comment_and_formlint_site_pass():
 
 def test_d10_the_sibling_frame_slot_comment_that_d5_allows_is_clean():
     body = "    s32 pad[6]; /* unused frame slot shared by sibling functions func_8002831C and func_8002DEEC */\n    a->f00 = 1;"
-    assert rules(fn(body)) == []
+    assert rules(SIBS + fn(body)) == []
     assert "D10" in rules(fn("    s32 pad[6]; /* unused frame slot: it fixes the frame size */\n    a->f00 = 1;"))   # without the siblings it is still a device
 
 

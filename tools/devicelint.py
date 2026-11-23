@@ -77,7 +77,8 @@ RULES = [
     ("D5", "unused-local",
      "a local (also an array: a pad array) that is declared and never mentioned again",
      "unused pad local = scheduling device (compiler.md s7); lane4jk review P2 (`s32 unused0[10]`, `SVECTOR unused1`)",
-     "an unused frame slot that sibling functions share (compiler.md s7, user 2026-10-25): the comment names the siblings (`func_XXXXXXXX` or a Capcom-style name such as `Logo_scene_wait`) and says `sibling`"),
+     "an unused frame slot that sibling functions share (compiler.md s7, user 2026-10-25): the comment names the siblings (`func_XXXXXXXX` or a Capcom-style name such as `Logo_scene_wait`) and says `sibling`; "
+     "at least one named sibling is defined in the same source file (C or INCLUDE_ASM; user 2026-11-04 and 2026-11-07, m7-harden8 r1)"),
     ("D6", "write-only-local",
      "a local that is written (an initialiser, an assignment) and never read, never address-taken: a dead store",
      "a local only to shape the frame or the allocation (compiler.md s7); a defined but unused memory read is allowed with its reason (2026-10-23)",
@@ -456,6 +457,29 @@ def classify_use(text, name, is_ptr=False):
     return out
 
 
+SIBLING_NAME = re.compile(r"\b(?:func_[0-9A-Fa-f]{8}|[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})\b")
+
+
+def defined_in(src, name):
+    """True when SRC's file defines NAME: a C body (MATCHING, or a FUNCTIONAL one under `#ifdef NON_MATCHING`) or an
+    `INCLUDE_ASM(..., NAME)` line."""
+    return name in src.funcs or bool(re.search(rf"\bINCLUDE_ASM\s*\([^)]*\b{re.escape(name)}\s*\)", src.raw)) or bool(
+        re.search(rf"^[A-Za-z_][\w \t*]*?\b{re.escape(name)}\s*\([^;{{]*\)\s*\{{", src.raw, re.M))
+
+
+def sibling_check(fn, txt):
+    """m7-harden8 r1 (stgapply18 review P2 #1): None when TXT names a sibling that FN's own source file defines, else why not.
+    The frame slot may cite only a sibling in the same source file (user 2026-11-04: never another overlay; 2026-11-07: the
+    same source file), so a sibling named in another file or overlay (`st1e func_80103B84`, `st00:Stg_anim_palette_step`)
+    is not accepted on the name alone; nor is a name no function of this file has."""
+    names = [n for n in dict.fromkeys(SIBLING_NAME.findall(txt)) if n != fn.name]
+    if any(defined_in(fn.src, n) for n in names):
+        return None
+    return ("names no sibling this source file defines (" + (", ".join(names[:4]) + ("..." if len(names) > 4 else "") if names
+            else "only this function's own name, in other files") + "): a frame slot may cite only a sibling in the same file "
+            "(user 2026-11-04, 2026-11-07)")
+
+
 def sibling_comment(txt):
     return bool(ALLOW_D5.search(txt)) and bool(re.search(r"func_[0-9A-Fa-f]{8}|\b[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,}\b", txt))   # a sibling named func_XXXXXXXX or by its Capcom-style name (Logo_scene_wait)
 
@@ -599,9 +623,12 @@ def rule_locals(fn, out):
         line = fn.line_of(lc.stmt_idx)
         near = fn.near_comment(line)
         if not (lc.reads or lc.writes or lc.modifies):
-            if not (sibling_comment(near) or sibling_comment(fn.doc)):
-                kind = "pad array" if lc.is_arr else "unused local"
+            kind = "pad array" if lc.is_arr else "unused local"
+            cited = [t for t in (near, fn.doc) if sibling_comment(t)]
+            if not cited:
                 out.append((line, fn.name, "D5", f"{kind} `{lc.name}` is declared and never used: it only shapes the frame"))
+            elif all(why := sibling_check(fn, t) for t in cited):
+                out.append((line, fn.name, "D5", f"{kind} `{lc.name}` is a frame slot whose sibling comment {why}"))
             continue
         if not lc.reads:
             around = near
