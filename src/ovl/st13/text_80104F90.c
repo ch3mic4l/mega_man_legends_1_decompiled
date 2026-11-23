@@ -37,7 +37,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Stg_actor_enter_phase1_clip_0F(void *arg0);
+void func_80101B84(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031A4C(u8 *arg0);

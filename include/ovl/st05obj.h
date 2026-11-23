@@ -25,7 +25,7 @@ s32 func_80116254(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 and a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by func_801144D4): it returns 1 and the caller ignores it. */
 s32 func_80116380(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
-/* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by Stg_half_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */
+/* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by func_801228EC): returns the object to its pool; StgFn, as the table's dispatch calls it. */
 void func_80122C34(StgRec *obj);
 /* Entry 3 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
 void Stg_turn_shoot_substate(StgRec *obj);
@@ -99,7 +99,7 @@ void func_80112284(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
 void Stg_update_actor_and_companion(ObjHdr *h);
 /* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
-void Stg_half_scale_actor_frame_update(ObjHdr *h);
+void func_801228EC(ObjHdr *h);
 
 /* One row of the st05 stage-entry table D_801379E4 (three rows, 0x34 bytes each, ending at D_80137A80; the index is the object's signed byte f0F).
  * The list and pairs words are addresses read from the overlay's data (rule C1). */

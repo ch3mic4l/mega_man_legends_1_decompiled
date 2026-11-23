@@ -39,7 +39,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void Stg_actor_enter_phase1_clip_0F(void *arg0);
+void func_80101B84(void *arg0);
 
 
 void func_800319F4(u8 *arg0);
@@ -860,11 +860,11 @@ void Stg_actor_charge_until_anim_end(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* When fA7 is nonzero: Stg_actor_enter_phase1_clip_0F(r) and return. Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
+/* When fA7 is nonzero: func_80101B84(r) and return. Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
  * func_80032488(r). */
 void func_801018E4(StgRec *r) {
     if (r->fA7 != 0) {
-        Stg_actor_enter_phase1_clip_0F(r);
+        func_80101B84(r);
         return;
     }
     r->f56 = (u16)((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
@@ -944,7 +944,7 @@ void func_80101B28(StgRec *rec, s32 mode) {
 }
 
 /* func_800322A8(r, 0xF, 0); halfword at +0x514 = 0x3C; f44 = 0x200; f46 = 0; f4E = 0; f09 = 1; state = 0. */
-void Stg_actor_enter_phase1_clip_0F(void *p) {
+void func_80101B84(void *p) {
     StgRec *r = (StgRec *)p;
 
     func_800322A8((u8 *)r, 0xF, 0);
@@ -956,11 +956,11 @@ void Stg_actor_enter_phase1_clip_0F(void *p) {
     r->state = 0;
 }
 
-/* Clears the halfword at +0x516, then calls Stg_actor_enter_phase1_clip_0F(p). */
+/* Clears the halfword at +0x516, then calls func_80101B84(p). */
 void func_80101BD8(u8 *p) {
     /* PS1-layout: halfword at +0x516 of an unidentified record */
     *(s16 *)(p + 0x516) = 0;
-    Stg_actor_enter_phase1_clip_0F(p);
+    func_80101B84(p);
 }
 
 
