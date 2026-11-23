@@ -450,7 +450,7 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 void Stg_walker_run(ObjHdr *h);
 void Stg_walker_init(StgRec *arg0);
 void func_801079A0(StgRec *arg0);
-void func_80107D1C(StgRec *arg0);
+void Stg_walker_wake_when_near(StgRec *arg0);
 void func_80107FA4(StgRec *arg0);
 void func_80108424(StgRec *arg0, u32 arg1);
 s32 func_801084A0(StgRec *arg0);

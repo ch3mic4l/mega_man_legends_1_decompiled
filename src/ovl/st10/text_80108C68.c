@@ -292,7 +292,7 @@ void Stg_walker_step(StgRec *obj) {
 }
 
 /* d = func_80030254(Player_work, obj), stored in the word at 0x350. Switch on f09: case 0, when d (unsigned) < 0x12C: func_800322A8(obj, 4, 0), f0B = 0, f09++. Case 1, when the signed byte fA7 is negative: func_800322A8(obj, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_80108FC4(StgRec *obj) {
+void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 

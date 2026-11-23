@@ -135,7 +135,7 @@ void Stg_walker_step(StgRec *obj) {
 /* d = func_80030254(player, rec); the word at +0x350 = d. Switch on f09.
  0: if d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++.
  1: if fA7 < 0: func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_80107D1C(StgRec *obj) {
+void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 

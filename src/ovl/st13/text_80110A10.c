@@ -342,7 +342,7 @@ void Stg_walker_step(StgRec *obj) {
 /* Stores d = func_80030254(Player_work, record) in the word at +0x350. With f09 0: when d < 0x12C,
  * func_800322A8(record, 4, 0), f0B = 0, f09 += 1. With f09 1: when (s8)fA7 < 0,
  * func_800322A8(record, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_80110D6C(StgRec *rec) {
+void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 v;
 
