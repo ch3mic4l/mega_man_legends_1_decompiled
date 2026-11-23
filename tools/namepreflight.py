@@ -40,20 +40,28 @@ lines under a heading naming deferrals or skipped files (`## Deferrals`, `### Sk
 elsewhere only rows starting `Deferred:`, `Deferral:` or `Skipped:` (as a bullet, a table row's first cell or in bold too)
 or a table row whose whole first cell is that label (`| Skipped | ... |`); a label without a colon or cell end is prose.
 
-`--evidence` (m7-claimevid1): the stale-claim rule (docs/lane-rules.md, "Stale claims", orchestrator 2026-11-22) decided
-and cited by the tool, in place of the disposition table. One row per (renamed file, claim row) pair the rename reached
-(rows as above, judged at the file's earliest rename commit): the file and rename commit, the row as `docs/claims.md:N at
-MASTER` (or at the rename's parent when master no longer has that line), lane / task, the verdict and its citations:
-the task's latest attempt in Servbot (`servbot ls --all --json` through `servbot_tasks()`, which the tests fake; ids
-`[queue-][m7-]NAME[-rN]`), its last review's verdict, the open fix rounds (`NAME` + `fix*`, any state but done or
-cancelled), and the earliest master commit whose subject names NAME as a whole word (`families5` is not `families50`;
-the first-parent one, a merge title, when there is one). Verdicts: `own-lane` (the row's lane is `--lane`; clause (i)
-when its task is done with no open fix round, else this lane's own running work; not counted), `pre-log` (clause ii: the
-task unknown to Servbot or created before 2026-10-23, a master subject names it, and the row says done, merged or
-released), `released` (base rule: done, a master subject, no open fix round, and that master commit is an ancestor of
-the rename commit), `late-release` (only with `--late`, clause iii: the base rule holds now, the master commit is an
-ancestor of TIP, and the range's first merge that brings it in re-merges with no conflict in the file) and `LIVE` (any
-other row: counted, exit 1). A preflight sha is never cited. Last line `namepreflight: OK evidence (...)` or
+`--evidence` (m7-claimevid1, fixed in m7-claimevid1fix): the stale-claim rule (docs/lane-rules.md, "Stale claims",
+orchestrator 2026-11-22) decided and cited by the tool, in place of the disposition table; its verdict is the one that governs
+naming deferrals. One row per (renamed file, claim row) pair the rename reached, each row carried with its own revision, line,
+text and state (never looked up again by lane and scope), judged at the file's earliest rename commit: the file and rename
+commit, the row as `docs/claims.md:N at MASTER` (or at the rename's parent when master no longer has that line), lane / task,
+the verdict and its citations. Servbot is read with `servbot ls --all --json` (servbot_tasks(), which the tests fake; the
+orchestrator accepted it in place of `servbot show`): the task's latest attempt (ids `[mml-][m7-]NAME[-rN]`), its last review's
+verdict, the open fix rounds (`NAME[-]fix*`, every state but done, cancelled included; `--task` itself excepted). The task name
+is a whole token in subjects: `-` belongs to names, so `m7-foo` is not `m7-foo-bar`, `foo-2` is not `foo`, `foo` is not
+`foo50` or `foofix`; around it only `mml-`, `m7-` and `-rN`. The landing: the task's commits are the non-merge commits on master
+or a branch whose subject names it, leaving out claim announcements (`[docs] Claim ...`, `[docs] claims: ...`), commits straight
+on master's first-parent line and the range's own commits; all must be on master, and the landing is the earliest first-parent
+master commit holding them all; with none, the earliest first-parent master merge whose title names it. A landing or task commit
+master reverts is none. Verdicts: `own-lane` (the row's lane is `--lane`: this task's own row, `--task`; or clause (i), an
+earlier own-lane task done with no open fix round), `pre-log` (clause ii: the task unknown to Servbot or created before
+2026-10-23, a landing, and the row's state starts with done, merged or released and holds no negation or waiting word),
+`released` (base rule: done, a landing, no open fix round, and the landing is an ancestor of the rename commit),
+`late-release` (clause iii, only with `--late STEP0 --task ID`: the base rule holds now, the landing is an ancestor of TIP,
+and STEP0 is this fix round's own master merge: on the lane's first-parent line in the range, committed after the task's
+Servbot start, its second parent a first-parent master commit holding the landing, its first parent holding the rename and not
+the landing, its re-merge clean in every path the claim covers) and `LIVE` (any other row, an own-lane row whose clause (i) does
+not hold included: counted, exit 1). A preflight sha is never cited. Last line `namepreflight: OK evidence (...)` or
 `namepreflight: LIVE N claim row(s) ...`; a Servbot error exits 2. Tests: tests/test_namepreflight_evidence.py.
 
 Output: a Markdown table to paste into a naming report (file | rename | claim row | lane/task | disposition), then the
@@ -401,13 +409,21 @@ def merges(repo, base, tip):
 
 SERVBOT_DIR = os.path.expanduser("~/servbot")
 QUEUE_LOG_START = datetime.datetime(2026, 10, 23).timestamp()  # Servbot's queue log starts 2026-10-23 (clause ii)
-ROW_SAYS_DONE = re.compile(r"\b(?:done|merged|released)\b", re.I)
-CLOSED_TASK = ("done", "cancelled")  # a fix round in any other state is open
+# Clause (ii) needs a positive row status (fix round r1, review P2 #7): the state starts with done, merged or released and holds
+# no negation or waiting word anywhere ("not merged", "unreleased", "done? no", "merged, awaiting review" all fail).
+ROW_SAYS_DONE = re.compile(r"^[\s*_`]*(?:done|merged|released)\b", re.I)
+ROW_NEGATED = re.compile(r"\b(?:not|never|no|un\w*|without|awaiting|pending|partly|partial\w*|reverted|reopened|undone|"
+                         r"except|but)\b|\?|n't\b", re.I)
+DONE_TASK = "done"  # a fix round in any other state (queued, ready, running, parked, held, failed, cancelled...) is open (P2 #5)
+# A claim announcement or claim bookkeeping commit (`[docs] Claim ...`, `[docs] claims: ...`) never shows that work landed (P2 #1).
+ANNOUNCE = re.compile(r"^\s*\[docs\]\s+claims?\b", re.I)
+REVERTS = re.compile(r"This reverts commit ([0-9a-f]{7,40})")
 
 
 def servbot_tasks():
-    """Every Servbot task, reviews included (`servbot ls --all --json`: the fields of `servbot show`, for all tasks at
-    once, so fix rounds can be found). The tests replace this function with a fake."""
+    """Every Servbot task, reviews included, read with `servbot ls --all --json` (the fields of `servbot show`, for all
+    tasks at once, so fix rounds and reviews can be found; the orchestrator accepted this in place of `show`, m7-claimevid1fix
+    item 9). The tests replace this function with a fake."""
     env = dict(os.environ)
     env["PYTHONPATH"] = SERVBOT_DIR + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     try:
@@ -439,6 +455,20 @@ def bare_task(scope):
     return name, int(att) if att else None
 
 
+def bare_id(tid):
+    """The bare task name of a Servbot id or a task name: `mml-m7-foo-r2`, `m7-foo r2`, `foo` -> `foo`."""
+    s = re.sub(r"^mml-", "", (tid or "").strip())
+    s = re.sub(r"^m7-", "", s)
+    return re.sub(r"(?:-r\d+| r\d+)$", "", s)
+
+
+def name_rx(bare):
+    """NAME as a whole task token in a commit subject (P2 #3): `-` is part of a task name, so `m7-foo` is not `m7-foo-bar`
+    and `foo-2` is not `foo`; allowed around it are only the `mml-` and `m7-` prefixes and an attempt `-rN` (` rN` follows
+    after a space anyway)."""
+    return re.compile(rf"(?<![\w-])(?:mml-)?(?:m7-)?{re.escape(bare)}(?:-r\d+)?(?![\w-])")
+
+
 def when(ts):
     return datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if ts else "?"
 
@@ -446,33 +476,90 @@ def when(ts):
 class Evidence:
     """The stale-claim rule (docs/lane-rules.md, "Stale claims", orchestrator 2026-11-22) for one claim row."""
 
-    def __init__(self, repo, master, tasks, late, base, tip):
+    def __init__(self, repo, master, tasks, late, base, tip, current=None):
         self.repo, self.master, self.late, self.base, self.tip = repo, master, late, base, tip
         self.tasks = [t for t in tasks if isinstance(t, dict) and isinstance(t.get("id"), str)]
         self.reviews = {}
         for t in self.tasks:
             if t.get("of"):
                 self.reviews.setdefault(t["of"], []).append(t)
-        self._subjects = None
+        self.current = current  # this task's Servbot id or name (`--task`), or None
+        self._log = None
         self._anc = {}
+        self._fpc = {}
 
-    def subjects(self):
-        """[(sha, committer time, subject, first-parent)] of every commit on master, oldest first."""
-        if self._subjects is None:
-            fp = set(git(self.repo, "rev-list", "--first-parent", self.master).split())
-            self._subjects = []
-            for line in git(self.repo, "log", self.master, "--reverse", "--format=%H%x09%ct%x09%s").splitlines():
-                sha, ct, subj = (line.split("\t", 2) + ["", ""])[:3]
-                self._subjects.append((sha, int(ct or 0), subj, sha in fp))
-        return self._subjects
+    def log(self):
+        """Commit facts, read once: {sha: (parents, committer time, subject)} for master and every branch; master's
+        first-parent list (oldest first) and its set; the set of commits on master; the commits master reverts (`This
+        reverts commit X`, a revert that is itself reverted cancels); this range's own commits (BASE..TIP)."""
+        if self._log is None:
+            info = {}
+            for line in git(self.repo, "log", "--branches", self.master, "--format=%H%x09%P%x09%ct%x09%s").splitlines():
+                sha, par, ct, subj = (line.split("\t", 3) + ["", "", ""])[:4]
+                info[sha] = (par.split(), int(ct or 0), subj)
+            fp = git(self.repo, "rev-list", "--first-parent", "--reverse", self.master).split()
+            on = set(git(self.repo, "rev-list", self.master).split())
+            rev = {}
+            out = git(self.repo, "log", self.master, "--grep=This reverts commit", "--reverse", "--format=%H%x00%B%x01")
+            for chunk in out.split("\x01"):
+                if "\x00" not in chunk:
+                    continue
+                sha, body = chunk.strip().split("\x00", 1)
+                for x in REVERTS.findall(body):
+                    full = git(self.repo, "rev-parse", "--verify", "--quiet", x + "^{commit}", check=False).strip()
+                    if full:
+                        rev[sha] = full
+            reverted = {x for r, x in rev.items() if r not in rev.values()}
+            own = set(git(self.repo, "rev-list", f"{self.base}..{self.tip}").split())
+            self._log = (info, fp, set(fp), on, reverted, own)
+        return self._log
 
-    def master_commit(self, bare):
-        """The earliest master commit whose subject names `bare` as a whole word (merge titles count): the earliest
-        first-parent one (the merge onto master) when there is one, else the earliest reachable one."""
-        word = re.compile(rf"(?<![\w]){re.escape(bare)}(?![\w])")
-        hits = [s for s in self.subjects() if word.search(s[2])]
-        fp = [s for s in hits if s[3]]
-        return (fp or hits or [None])[0]
+    def first_fp(self, sha):
+        """The earliest first-parent master commit that contains `sha` (sha on master), by bisection."""
+        if sha not in self._fpc:
+            fp = self.log()[1]
+            lo, hi = 0, len(fp) - 1
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if self.ancestor(sha, fp[mid]):
+                    hi = mid
+                else:
+                    lo = mid + 1
+            self._fpc[sha] = fp[lo]
+        return self._fpc[sha]
+
+    def landing(self, bare):
+        """((landing, subject commit), None) or (None, why): when the task's work reached master (review P2 #1).
+
+        The task's work is every non-merge commit on master or a branch whose subject names NAME as a whole token
+        (name_rx), leaving out claim announcements and bookkeeping (`[docs] Claim ...`, `[docs] claims: ...`), commits made
+        straight on master's first-parent line (the orchestrator's own, never a lane's work) and this range's own commits.
+        With such commits, all of them must be on master; the landing is the earliest first-parent master commit holding them
+        all, and the subject cited is the last one. With none, the landing is the earliest first-parent master merge whose
+        title names NAME (not an announcement). A landing commit or task commit that master reverts is no landing."""
+        info, fp, fpset, on, reverted, own = self.log()
+        rx = name_rx(bare)
+        named = [s for s, (_p, _ct, subj) in info.items() if rx.search(subj) and not ANNOUNCE.match(subj)]
+        work = [s for s in named if len(info[s][0]) < 2 and s not in fpset and s not in own]
+        if work:
+            off = [s for s in work if s not in on]
+            if off:
+                s = max(off, key=lambda x: info[x][1])
+                return None, f"the task's commit {s[:10]} (\"{cell(info[s][2], 60)}\") is not on {self.master}"
+            lands = {s: self.first_fp(s) for s in work}
+            pos = {s: i for i, s in enumerate(fp)}
+            last = max(work, key=lambda s: (pos[lands[s]], info[s][1]))
+            land, subj = lands[last], last
+        else:
+            merges_ = sorted((s for s in named if s in fpset and len(info[s][0]) >= 2),
+                             key=fp.index)
+            if not merges_:
+                return None, f"{self.master}: no landed task commit or merge title names `{bare}` (announcements do not count)"
+            land = subj = merges_[0]
+        bad = [s for s in [land] + work if s in reverted]
+        if bad:
+            return None, f"{bad[0][:10]} is reverted on {self.master}"
+        return (land, subj), None
 
     def ancestor(self, a, b):
         if (a, b) not in self._anc:
@@ -481,8 +568,15 @@ class Evidence:
         return self._anc[(a, b)]
 
     def task_rx(self, bare, fix=False):
-        mid = re.escape(bare) + (r"fix[A-Za-z0-9_]*" if fix else "")
-        return re.compile(rf"^(?:[A-Za-z0-9]+-)?(?:m7-)?{mid}(?:-r(\d+))?$")
+        mid = re.escape(bare) + (r"-?fix[A-Za-z0-9_-]*?" if fix else "")
+        return re.compile(rf"^(?:mml-)?(?:m7-)?{mid}(?:-r(\d+))?$")
+
+    def current_task(self):
+        if not self.current:
+            return None
+        hits = [t for t in self.tasks if not t.get("of") and t["id"] == self.current]
+        hits = hits or [t for t in self.tasks if not t.get("of") and bare_id(t["id"]) == bare_id(self.current)]
+        return max(hits, key=lambda t: t.get("created") or 0) if hits else None
 
     def attempts(self, bare):
         rx = self.task_rx(bare)
@@ -494,30 +588,56 @@ class Evidence:
         return [t for *_k, t in sorted(out, key=lambda x: x[:2])]
 
     def open_fixes(self, bare):
+        """Every fix round of NAME (`NAME[-]fix*`, any spelling of the id) not `done`, but this task itself (P2 #5)."""
         rx = self.task_rx(bare, fix=True)
-        return [t for t in self.tasks if not t.get("of") and rx.match(t["id"]) and t.get("state") not in CLOSED_TASK]
+        cur = self.current_task()
+        return [t for t in self.tasks if not t.get("of") and rx.match(t["id"]) and t.get("state") != DONE_TASK
+                and not (cur is not None and t is cur)]
 
-    def step0(self, sha, path):
-        """The first merge of the range (first parent) that brings master commit `sha` in, and whether that merge was
-        clean in `path` (re-merged with `git merge-tree`): (merge sha or None, clean)."""
-        for m in merges(self.repo, self.base, self.tip):
-            parents = git(self.repo, "rev-list", "--parents", "-n1", m).split()[1:]
-            if len(parents) < 2 or not self.ancestor(sha, m) or self.ancestor(sha, parents[0]):
-                continue
-            p = branchclash.git(self.repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", *parents[:2],
-                                check=False)
-            conflicted = set(p.stdout.splitlines()[1:]) if p.returncode == 1 else set()
-            if p.returncode not in (0, 1):
-                raise Error(f"git merge-tree {m[:10]}: exit {p.returncode}")
-            return m, path not in conflicted
-        return None, False
+    def step0(self, land, rename_commit, paths):
+        """Clause (iii)'s Step 0 merge (P2 #4): `--late STEP0`, checked to be this fix round's own master merge: a merge
+        on the lane's first-parent line in BASE..TIP, committed after `--task`'s Servbot start, whose second parent is a
+        first-parent master commit holding the landing, whose first parent holds the rename and not the landing, and whose
+        re-merge (`git merge-tree`) is clean in every path the claim covers (the file and a moved file's old path).
+        (merge sha or None, why)."""
+        info, _fp, fpset, *_r = self.log()
+        s = git(self.repo, "rev-parse", "--verify", "--quiet", f"{self.late}^{{commit}}", check=False).strip()
+        if not s:
+            return None, f"`--late {self.late}` is not a commit"
+        if s not in git(self.repo, "rev-list", "--first-parent", f"{self.base}..{self.tip}").split():
+            return None, f"{s[:10]} is not on the lane's first-parent line in the range"
+        parents = git(self.repo, "rev-list", "--parents", "-n1", s).split()[1:]
+        if len(parents) != 2 or parents[1] not in fpset:
+            return None, f"{s[:10]} is not a master merge (its second parent is no first-parent {self.master} commit)"
+        cur = self.current_task()
+        if cur is None:
+            return None, "clause (iii) needs `--task` (this fix round's Servbot id) to bind the Step 0 merge to it"
+        ct = int(git(self.repo, "log", "-1", "--format=%ct", s).strip() or 0)
+        start = cur.get("started") or cur.get("created") or 0
+        if ct < start:
+            return None, f"{s[:10]} was committed before `{cur['id']}` started ({when(start)}): not its Step 0 merge"
+        if not self.ancestor(rename_commit, parents[0]):
+            return None, f"{s[:10]} does not come after the rename"
+        if not self.ancestor(land, parents[1]) or self.ancestor(land, parents[0]):
+            return None, f"{s[:10]} does not bring the landing {land[:10]} in"
+        p = branchclash.git(self.repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", *parents,
+                            check=False)
+        if p.returncode not in (0, 1):
+            raise Error(f"git merge-tree {s[:10]}: exit {p.returncode}")
+        conflicted = set(p.stdout.splitlines()[1:]) if p.returncode == 1 else set()
+        bad = [x for x in paths if x in conflicted]
+        if bad:
+            return None, f"Step 0 merge {s[:10]} brings it in, CONFLICT in `{bad[0]}`"
+        return s, f"Step 0 merge {s[:10]} brings it in, clean in " + ", ".join(f"`{x}`" for x in paths)
 
     def verdict(self, own, lane, scope, state, rename_commit, paths):
         """(verdict, [citations]) for one claim row a rename at `rename_commit` reached."""
         bare, att = bare_task(scope)
         cites = []
         if bare is None:
-            return ("own-lane" if own else "LIVE"), ["no `m7-` task name in the row"]
+            return "LIVE", ["no `m7-` task name in the row"]
+        if own and self.current and bare == bare_id(self.current):
+            return "own-lane", [f"this task's own claim (`--task {self.current}`)"]
         tries = self.attempts(bare)
         t = tries[-1] if tries else None
         if t:
@@ -531,39 +651,41 @@ class Evidence:
         fixes = self.open_fixes(bare)
         cites.append("open fix rounds: " + (", ".join(f"`{f['id']}` ({f.get('state')})" for f in fixes) if fixes
                                            else "none"))
-        mc = self.master_commit(bare)
-        if mc:
-            kind = "" if mc[3] else ", not first-parent"
-            cites.append(f"{self.master} {mc[0][:10]} {when(mc[1])[:10]}{kind}: \"{cell(mc[2], 90)}\"")
+        lnd, why = self.landing(bare)
+        info = self.log()[0]
+        if lnd:
+            land, subj = lnd
+            cites.append(f"{self.master} {land[:10]} {when(info[land][1])[:10]}: \"{cell(info[land][2], 90)}\""
+                         + ("" if subj == land else f" (lands {subj[:10]}: \"{cell(info[subj][2], 60)}\")"))
         else:
-            cites.append(f"{self.master}: no commit subject names `{bare}`")
+            cites.append(why)
+        done = t is not None and t.get("state") == DONE_TASK and not fixes
         if own:
-            done = t is not None and t.get("state") == "done" and not fixes
-            cites.append("clause (i): done, no open fix round" if done
-                         else "this lane's own claim (task not done: its own running work)")
-            return "own-lane", cites
-        if t is None or (t.get("created") or 0) < QUEUE_LOG_START:
-            ok = mc is not None and ROW_SAYS_DONE.search(state)
-            cites.append("clause (ii): before the queue log; the row " + ("says done/merged/released" if ROW_SAYS_DONE.search(state)
-                                                                        else "does not say done, merged or released"))
-            return ("pre-log" if ok else "LIVE"), cites
-        if t.get("state") != "done" or mc is None or fixes:
+            if done:
+                cites.append("clause (i): done, no open fix round")
+                return "own-lane", cites
+            cites.append("clause (i) not met: this lane's earlier task is not done or has an open fix round")
             return "LIVE", cites
-        if self.ancestor(mc[0], rename_commit):
+        if t is None or (t.get("created") or 0) < QUEUE_LOG_START:
+            says = bool(ROW_SAYS_DONE.search(state)) and not ROW_NEGATED.search(state) and is_closed(state)
+            if t is not None and fixes:
+                says = False
+            cites.append("clause (ii): before the queue log; the row " + ("says done/merged/released" if says
+                                                                         else "does not say done, merged or released"))
+            return ("pre-log" if says and lnd else "LIVE"), cites
+        if not done or lnd is None:
+            return "LIVE", cites
+        if self.ancestor(lnd[0], rename_commit):
             return "released", cites
         if not self.late:
-            cites.append(f"on {self.master} only after the rename ({rename_commit[:10]}): clause (iii) needs `--late`")
+            cites.append(f"on {self.master} only after the rename ({rename_commit[:10]}): clause (iii) needs `--late STEP0`")
             return "LIVE", cites
-        if not self.ancestor(mc[0], self.tip):
-            cites.append(f"clause (iii): {mc[0][:10]} is not an ancestor of the tip")
+        if not self.ancestor(lnd[0], self.tip):
+            cites.append(f"clause (iii): {lnd[0][:10]} is not an ancestor of the tip")
             return "LIVE", cites
-        m, clean = self.step0(mc[0], paths[0])
-        if m is None:
-            cites.append(f"clause (iii): no merge in the range brings {mc[0][:10]} in")
-            return "LIVE", cites
-        cites.append(f"clause (iii): Step 0 merge {m[:10]} brings it in, " + ("clean in the file" if clean
-                                                                               else "CONFLICT in the file"))
-        return ("late-release" if clean else "LIVE"), cites
+        m, why = self.step0(lnd[0], rename_commit, paths)
+        cites.append("clause (iii): " + why)
+        return ("late-release" if m else "LIVE"), cites
 
 
 def run(a):
@@ -620,13 +742,13 @@ def run(a):
             if any(covers(pats, p) for p in paths):
                 keys.add((CLAIMS, raw.strip()))
                 rows.append((f"{CLAIMS}:{n} at {short(c)}^ ({cell(state.split(':')[0], 24)})", lane, scope,
-                             (f"{c}^", raw, state)))
+                             (f"{c}^", raw, state), (f"{c}^", n, raw, state)))
         for n, lane, scope, state, raw, pats in master_rows:
             if any(covers(pats, p) for p in paths) and (CLAIMS, raw.strip()) not in keys and own not in lane_names(lane):
                 keys.add((CLAIMS, raw.strip()))
-                rows.append((f"{CLAIMS}:{n} on {a.master} (open)", lane, scope, None))
-        for where, lane, scope, at in rows:
-            reach.append((path, paths, c, lane, scope, at, rev_sha or undoes))
+                rows.append((f"{CLAIMS}:{n} on {a.master} (open)", lane, scope, None, (a.master, n, raw, state)))
+        for where, lane, scope, at, ident in rows:
+            reach.append((path, paths, c, lane, scope, ident, rev_sha or undoes))
             state, sha, how = r.release(lane, scope, at)
             if state == "released":
                 if sha:
@@ -715,22 +837,25 @@ def run(a):
 def print_evidence(a, r, base, tip, own, reach, table):
     """The `--evidence` table: one row per (file, claim row) a rename reached, at the file's earliest rename commit.
     Returns (LIVE count, {verdict: count})."""
-    ev = Evidence(a.repo, a.master, servbot_tasks(), a.late, base, tip)
-    at_master = {raw.strip(): n for n, _la, _sc, _st, raw, _p in r.claims_at(a.master)}
+    ev = Evidence(a.repo, a.master, servbot_tasks(), a.late, base, tip, current=a.task)
+    at_master = {}
+    for n, _la, _sc, _st, raw, _p in r.claims_at(a.master):
+        at_master.setdefault(raw.strip(), n)
     seen, out, counts, live = set(), [], {}, 0
-    for path, paths, c, lane, scope, at, reverted in reach:
-        raw = at[1] if at else next((x[4] for x in r.claims_at(a.master) if x[1] == lane and x[2] == scope), "")
+    for path, paths, c, lane, scope, ident, reverted in reach:
+        # Each row keeps its own identity (revision, line, text, state) from collection to print (P2 #2): a row is never
+        # looked up again by lane and scope, so an open row is never shown as another, closed row of the same scope. Only
+        # the same row text over the same file is listed once (at the file's earliest rename): its state is in the text.
+        rev, n0, raw, state = ident
         key = (path, raw.strip())
         if key in seen:
             continue
         seen.add(key)
-        state = at[2] if at else next((x[3] for x in r.claims_at(a.master) if x[4] == raw), "")
-        n = at_master.get(raw.strip())
+        n = n0 if rev == a.master else at_master.get(raw.strip())
         if n:
             where = f"{CLAIMS}:{n} at {a.master}"
         else:
-            pn = next((x[0] for x in r.claims_at(f"{c}^") if x[4] == raw), "?")
-            where = f"{CLAIMS}:{pn} at {c[:10]}^ (not on {a.master})"
+            where = f"{CLAIMS}:{n0} at {c[:10]}^ (not on {a.master})"
         is_own = own in lane_names(lane)
         verdict, cites = ev.verdict(is_own, lane, scope, state, c, paths)
         if reverted:
@@ -763,8 +888,14 @@ def main(argv=None, skipped_text=None):
     ap.add_argument("--all", action="store_true", help="no effect: every row is listed")
     ap.add_argument("--table-only", action="store_true", help="no effect: only the claims table releases a row")
     ap.add_argument("--evidence", action="store_true",
-                    help="the stale-claim rule's verdict and citations per claim row (Servbot + master subjects)")
-    ap.add_argument("--late", action="store_true", help="with --evidence: allow clause (iii), late release")
+                    help="the stale-claim rule's verdict and citations per claim row (Servbot is read with "
+                         "`servbot ls --all --json`; master subjects and landings from git)")
+    ap.add_argument("--late", metavar="STEP0",
+                    help="with --evidence and --task: allow clause (iii), late release, through this fix round's own Step 0 "
+                         "master merge STEP0")
+    ap.add_argument("--task", default=os.environ.get("SERVBOT_TASK") or None,
+                    help="with --evidence: this task's Servbot id (default $SERVBOT_TASK): its own claim rows are not "
+                         "counted, it is no open fix round of its parent, and clause (iii) binds STEP0 to its start")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     a.skipped_text = skipped_text
