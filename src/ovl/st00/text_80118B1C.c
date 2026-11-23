@@ -328,7 +328,7 @@ void func_8010D4F4(StgRec *rec);
 extern u32 D_8011C4A8[];
 void func_8010D4FC(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
-void func_8010D590(StgRec *rec);
+void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
 void func_8010D5A4(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
@@ -473,7 +473,7 @@ void Stg_tile_trigger_wait(StgRec *rec);
 void func_80112B9C(ObjHdr *h);
 void func_80112BDC(StgRec *rec);
 void func_80112C70(StgRec *rec);
-void func_80112C84(StgRec *rec);
+void St00_step_spin_angle(StgRec *rec);
 void St00_step_spin_matrix_about_y(StgRec *rec);
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
@@ -486,7 +486,7 @@ void func_80113010(StgRec *obj);
 void func_8011304C(StgRec *rec);
 void func_80113054(StgRec *rec);
 void St00_init_jitter_base_from_y(StgRec *rec);
-void func_801130A8(StgRec *rec);
+void St00_step_sink_jitter_base(StgRec *rec);
 void St00_step_object_vertical_jitter(StgRec *rec);
 void func_80113130(StgRec *obj);
 void St00_reset_identity_matrix(StgRec *rec);
@@ -514,7 +514,7 @@ extern u32 D_8011CA68[];
 void func_80113564(StgRec *obj);
 void func_801135A0(StgRec *obj);
 void func_801135DC(StgRec *rec);
-void func_801135E4(StgRec *rec);
+void St00_init_fall_velocity(StgRec *rec);
 void func_80113C30(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
@@ -528,7 +528,7 @@ void func_8011372C(StgRec *obj);
 void func_80113768(StgRec *obj);
 void St00_reset_display_matrix(StgRec *rec);
 void func_801137FC(StgRec *rec);
-void func_80113804(StgRec *rec);
+void St00_step_reset_counters(StgRec *rec);
 /* Every third call (fD counts to 3) it takes two 8-byte entries (Model_table_entry with the word at 0x14, x and y) and fills their four (u, v) pairs
  * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
  * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */

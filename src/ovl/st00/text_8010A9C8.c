@@ -1619,7 +1619,7 @@ void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec) {
 }
 
 /* fix.z -= 0x200000. */
-void func_8010D590(StgRec *rec) {
+void St00_step_move_z_minus_20(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x200000;
 }
 

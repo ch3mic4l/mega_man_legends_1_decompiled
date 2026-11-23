@@ -332,7 +332,7 @@ void func_8010D4F4(StgRec *rec);
 extern u32 D_8011C4A8[];
 void func_8010D4FC(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
-void func_8010D590(StgRec *rec);
+void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
 void func_8010D5A4(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
@@ -1163,7 +1163,7 @@ void func_80112C70(StgRec *rec) {
 }
 
 /* The word holding f44 and f46 += 0x91A2B. */
-void func_80112C84(StgRec *rec) {
+void St00_step_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 as one word */
     *(s32 *)&rec->f44 += 0x91A2B;
 }
@@ -1329,7 +1329,7 @@ void St00_init_jitter_base_from_y(StgRec *rec) {
 }
 
 /* The word holding f44 and f46 += 0x1999A. */
-void func_801130A8(StgRec *rec) {
+void St00_step_sink_jitter_base(StgRec *rec) {
     *(s32 *)&rec->f44 += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
 }
 
@@ -1530,7 +1530,7 @@ void func_801135DC(StgRec *rec) {
 }
 
 /* f0C = 0x12, the word at 0x44 = 0, state++. */
-void func_801135E4(StgRec *rec) {
+void St00_init_fall_velocity(StgRec *rec) {
     rec->f0C = 0x12;
     *(s32 *)&rec->f44 = 0; /* PS1-layout: the word at 0x44 */
     rec->state++;
@@ -1618,7 +1618,7 @@ void func_801137FC(StgRec *rec) {
 }
 
 /* f0E = 0, f0D = 0, state++. */
-void func_80113804(StgRec *rec) {
+void St00_step_reset_counters(StgRec *rec) {
     rec->f0E = 0;
     rec->f0D = 0;
     rec->state++;
