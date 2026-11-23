@@ -254,5 +254,4 @@ St0b_place_below_first_spawned_actor = 0x8010B320; // type:func
 St0b_register_homing_trail_near = 0x801131F0; // type:func
 St0b_step_lake_entry_actor_modes = 0x80100FDC; // type:func
 St0b_set_actor_or_parts_tint = 0x8010B8D4; // type:func
-St0b_free_multi_part_actor_and_child = 0x801053B0; // type:func
 St0b_init_vram_strip_scroll = 0x80117F0C; // type:func

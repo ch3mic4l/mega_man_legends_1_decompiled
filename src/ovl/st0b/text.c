@@ -37,7 +37,7 @@ extern s8 D_800C1B10;
 
 void func_8010F34C(void *arg0);
 
-void St0b_free_multi_part_actor_and_child(StgRec *arg0);
+void func_801053B0(StgRec *arg0);
 
 void func_8001F158(void);
 

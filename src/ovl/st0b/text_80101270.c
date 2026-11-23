@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
-void St0b_free_multi_part_actor_and_child(StgRec *arg0);
+void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -2313,7 +2313,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
 void func_8003187C(u8 *arg0);
 
 /* Calls func_8003187C(rec), then func_80031824 on the record whose address is the word at +0x450. */
-void St0b_free_multi_part_actor_and_child(StgRec *rec) {
+void func_801053B0(StgRec *rec) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
     func_8003187C((u8 *)rec);
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
@@ -3254,9 +3254,9 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
-/* One call: St0b_free_multi_part_actor_and_child(rec). */
+/* One call: func_801053B0(rec). */
 void func_801070B0(void *rec) {
-    St0b_free_multi_part_actor_and_child(rec);
+    func_801053B0(rec);
 }
 
 extern u32 D_8011ABEC[];
