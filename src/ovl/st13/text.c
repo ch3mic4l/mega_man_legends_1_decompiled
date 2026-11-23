@@ -1178,7 +1178,7 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->f08++;
 }
 
-void func_80102D70(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 void Stg_integrate_clamped_velocity(StgRec *arg0);
@@ -1225,7 +1225,7 @@ hit:
             rec->f9C = 0;
             hit_effect = (StgFx *)func_80031618();
             if (hit_effect != NULL) {
-                func_80102D70(rec, hit_effect);
+                Stg_throwable_set_break_fx(rec, hit_effect);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -1270,7 +1270,7 @@ hit:
 /* Sets f88 = 0x3D48000E and f8C = 0x2C808080; copies the halfwords at +0x1E, +0x22, +0x26 into pos and into the
  * halfwords at +0x90/+0x92/+0x94. The bytes at +0x96/+0x97 come from D_80117564/D_80117566 when mask 0x80 of f03
  * is set, else from D_8011754C/D_8011754E, indexed by (s8)f0F * 2; the halfword at +0x98 = 0x20. fx =
- * func_80031618(); when non-NULL calls func_80102D70(rec, fx). Then f00 = 0 and func_800318D8(rec).
+ * func_80031618(); when non-NULL calls Stg_throwable_set_break_fx(rec, fx). Then f00 = 0 and func_800318D8(rec).
  * Slot 2 of the throwable's handler row D_8011757C: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
     s32 x, y, z;
@@ -1300,7 +1300,7 @@ void Stg_throwable_break(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        func_80102D70(rec, fx);
+        Stg_throwable_set_break_fx(rec, fx);
     }
     rec->f00 = 0;
     func_800318D8((u8 *)rec);
@@ -1333,7 +1333,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_80102D70(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -1343,7 +1343,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
         rec->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80102D70(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -1387,7 +1387,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80102D70(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -1531,7 +1531,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 }
 
 /* Sets fx kind = 5, f2 = 0x80, f3 = 0x42 when rec state is 0 else 2, and copies rec pos into fx f38. */
-void func_80102D70(StgRec *rec, StgFx *fx) {
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
     fx->kind = 5;
     fx->f2 = 0x80;
     if (rec->state == 0) {

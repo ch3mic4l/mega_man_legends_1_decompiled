@@ -41,7 +41,7 @@ extern u8 D_8010BEC4[];
 extern u8 D_8010BF1C[];
 extern u8 D_8010BF30[];
 void func_80100184(void);
-void func_80100358(void);
+void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010C3FC[];
 extern u8 D_800989F8[];
@@ -2198,7 +2198,7 @@ void func_80108758(StgRec89 *rec, s32 value) {
 
 extern u32 D_8010E490[];
 /* Calls the function at D_8010E490[f03] with (rec, rec + 0x88). */
-void func_80108764(ObjHdr *h) {
+void Stg_spark_class_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn2, D_8010E490[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }
@@ -2210,7 +2210,7 @@ void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2);
  * D_800C1B6C, else 1 or 0 as (q * 3 >= D_800C1B6C). For each i < count: n = (the byte at sub
  * + 4 + i) >> 3; calls func_80108D10(sub, i, j) for j < n; then increments that byte while it
  * is below 0x40. */
-void func_801087A0(StgRec *rec, s32 *sub) {
+void Stg_spark_groups_step_by_health(StgRec *rec, s32 *sub) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
@@ -2403,7 +2403,7 @@ void func_80108A8C(StgRec *rec, s32 *sub) {
 /* The D_8010E490 handler steps all six rows in the block supplied by the dispatcher.
  * Calls func_80108D10 for the entries enabled by each row counter, advances the
  * counters up to 0x40, and increments the word at offset 0x0C. */
-void func_80108C48(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
+void Stg_spark_groups_step_six_always(StgRec *rec, s32 *row_words) { /* the table's type; the bytes are read through byte views */
     u8 row; /* matching: byte-sized row, col and entry_count (widening row/col changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 col; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 entry_count;
@@ -2444,7 +2444,7 @@ void func_80108D10(StgRec *rec, s32 row, s32 col) {
  * 18) & 7), step = 0, fA = src->x - ((t >> 20) & 0x1F), fC = src->y, fE = src->z - ((t >> 22)
  * & 0x1F), with t = (s32)(r << 16); then returns. Otherwise step += 2, life--, f8 += 2, fC -=
  * 8 + (r & 7), fE += 0x10 + ((r >> 2) & 7); when life == 0, phase = 0. */
-void func_80108DBC(StgRec *rec, StgPos *spark) {
+void Stg_spark_step_rise_drift_z(StgRec *rec, StgPos *spark) {
     s32 r;
     s32 t;
 
@@ -2470,8 +2470,8 @@ void func_80108DBC(StgRec *rec, StgPos *spark) {
     }
 }
 
-/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_80108EC4(StgRec *h0, StgPos *h1) {
+/* The same function as st17's Stg_spark_step_rise_drift_neg_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_neg_x_z(StgRec *h0, StgPos *h1) {
     s32 r;
 
     r = rand();
@@ -2497,11 +2497,11 @@ void func_80108EC4(StgRec *h0, StgPos *h1) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of st17's Stg_spark_step_rise_drift_z and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
- * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_80108FEC(StgRec *h0, StgPos *h1) {
+ * The same function as st17's Stg_spark_step_rise_drift_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_x_z(StgRec *h0, StgPos *h1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
@@ -2529,9 +2529,9 @@ void func_80108FEC(StgRec *h0, StgPos *h1) {
     }
 }
 
-/* Like func_80108DBC for phase 0 (r << 16 shifted for the offsets). In the other path step +=
+/* Like Stg_spark_step_rise_drift_z for phase 0 (r << 16 shifted for the offsets). In the other path step +=
  * 2, life--, f8 += 2 and fC = fC - 8 - (r & 7) (fE is not changed); when life == 0, phase = 0. */
-void func_80109114(StgRec *rec, StgPos *spark) {
+void Stg_spark_step_rise(StgRec *rec, StgPos *spark) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
@@ -2561,7 +2561,7 @@ void func_80109114(StgRec *rec, StgPos *spark) {
  * = src->x - ((t >> 20) & 3), fC = src->y - ((t >> 22) & 3), fE = src->z - ((t >> 24) & 3).
  * Phase 1: step++, life--, fC--; when life == 0, phase = 2 if the word at rec + 0xC is >=
  * 0x12D, else phase = 0. */
-void func_80109204(StgRec *rec, StgPos *spark) {
+void Stg_spark_step_slow_rise(StgRec *rec, StgPos *spark) {
     s32 r;
     s32 t;
 
@@ -2634,7 +2634,7 @@ void func_801093C8(StgPos *entry, s32 color) {
  * 0x4E0000. */
 /* Writes a spark quad from the life-indexed UV table and the supplied color.
  * It runs only in the first two phases; the spark family has no established name. */
-void func_80109498(StgPos *rec, s32 color) {
+void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
     StgSpark *spark = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
     s32 uv_left;
     s32 uv_right;

@@ -52,7 +52,7 @@ as appropriate. Random draws are sequenced.
 | `st1a_func_8011BDD8` | 209409 | 8192 fixtures, all byte slots and signed ages, table/source changes, extreme trig, packet aliases. Allocation is non-null where ASM dereferences it. Twenty-three bands instead of 24 killed 5426 checks; restored PASS. |
 | `st1a_func_80121968` | 197632 | 65536 fixtures, all kind/phase bytes, signed products, position copies and setup/random/rotate/scale changes. Kind threshold 2 to 1 killed 640 checks; restored PASS. |
 | `st1a_func_80121C14` | 458752 | All kind bytes, signed height boundary, velocity/scale wrap and clamps, nullable/aliased effects, difficulty/player and helper changes. Changing the ASM boundary from `< -2001` to `< -2000` killed 64 checks; restored PASS. |
-| `st1a_func_8011CB80` | 857143 | 131072 fixtures, all halfword modes, every random nibble, history repeats, sixteen-attempt cap and RNG changes to actor fields. Fifteen attempts instead of 16 killed 10913 checks; restored PASS. |
+| `st1a_Stg_boss_step_select_attack` | 857143 | 131072 fixtures, all halfword modes, every random nibble, history repeats, sixteen-attempt cap and RNG changes to actor fields. Fifteen attempts instead of 16 killed 10913 checks; restored PASS. |
 
 ## Overlap guard
 

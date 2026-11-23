@@ -154,7 +154,7 @@ PS1_LAYOUT(StgChoiceHistory,0xA4);
  * Writes the chosen state and uses signed life versus half-life for next mode.
  * Repeats matching history choices up to sixteen draws, calling the RNG
  * each attempt; runs at the start of the next action. */
-void func_8011CB80(StgRec *record) {
+void Stg_boss_step_select_attack(StgRec *record) {
     StgChoiceHistory *history=(StgChoiceHistory *)((u8 *)record+0x440); /* PS1-layout: mode/history subrecord ends at +0x4E3. */
     u32 attempts=0;
     u32 choice;
@@ -273,7 +273,7 @@ extern s8 D_80132F10[];
  * (func_8001A050(0x1ED)) and spawns a func_80031618 effect at the position at record offset
  * 0x1D8 or 0x1F8 (by mask 0x01 of the scratchpad halfword at +2), with y -0x1F; 5 sets sub
  * fields; 6 lowers pos.y by 0xA (floor -0x33) and turns toward a target built from the pos; 7
- * calls func_8002FEA4(record, -0x1E0, 0, 0) until func_8011EAC0(&pos) is nonzero; 8 sets f09 to 1,
+ * calls func_8002FEA4(record, -0x1E0, 0, 0) until MainGate_pos_in_circle_900_at_z_400(&pos) is nonzero; 8 sets f09 to 1,
  * state to 0, f0B to 0. */
 void Stg_boss_step_charge_attack(StgRec *record) {
     u8 *attack = (u8 *)record + 0x440; /* PS1-layout: the sub-record at record offset 0x440 */
@@ -380,7 +380,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         return;
     case 7:
         func_8002FEA4((u8 *)record, -0x1E0, 0, 0);
-        if (func_8011EAC0((s16 *)&record->pos) != 0) {
+        if (MainGate_pos_in_circle_900_at_z_400((s16 *)&record->pos) != 0) {
             record->state = record->state + 1;
             return;
         }
@@ -393,7 +393,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
     }
 }
 
-s32 func_8011EA54(s16 *);
+s32 St1a_pos_in_octagon_outer(s16 *);
 extern s8 D_80132F20[28];
 
 /* The sub-record at 0x440 of the record, as Stg_boss_step_leap_attack uses it (PS1-layout: offsets from 0x440 in the comments). */
@@ -496,7 +496,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             sub->fC0 = sub->fC0 + 1;
             if (sub->fC0 >= 0x14) {
                 sub->fA4 = sub->fA4 + 1;
-                if (func_8011EAC0((s16 *)&record->pos) != 0) {
+                if (MainGate_pos_in_circle_900_at_z_400((s16 *)&record->pos) != 0) {
                     func_8001A050(0x1F0, &record->pos);
                     sub->f98 = 1;
                     sub->f9A = 0x12;
@@ -535,7 +535,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             record->pos.z = z;
             return;
         }
-        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
+        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
             sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         } else {
             sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
@@ -575,7 +575,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         }
         return;
     case 5:
-        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
+        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
             sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         } else {
             sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
@@ -734,7 +734,7 @@ void func_8011DA38(StgRec *rec) {
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
-void func_8011DCD8(StgRec *record) {
+void Stg_boss_step_release_linked_object(StgRec *record) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
@@ -1117,7 +1117,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
 }
 
 /* Sets f08 to 2, f09 to 0, state to 0 and f0B to 0. */
-void func_8011E9D0(StgRec *record) {
+void Stg_boss_step_enter_defeat(StgRec *record) {
     record->f08 = 2;
     record->f09 = 0;
     record->state = 0;
@@ -1141,7 +1141,7 @@ s32 St1a_pos_in_octagon_inner(StgPos *pos) {
 
 /* The larger twin of St1a_pos_in_octagon_inner: whether the point (pos[0], pos[2] - 0x400) lies inside an octagon
  * centred on the origin, |x| and |z| below 0x59C and |x| + |z| below 0x973. */
-s32 func_8011EA54(s16 *pos) {
+s32 St1a_pos_in_octagon_outer(s16 *pos) {
     s32 x;
     s32 z;
 
@@ -1156,7 +1156,7 @@ s32 func_8011EA54(s16 *pos) {
 
 /* Returns 1 when the squared distance of the s16 pair (pos[0], pos[2] - 0x400) is at most
  * 0xC5C0F, else 0. */
-s32 func_8011EAC0(s16 *pos) {
+s32 MainGate_pos_in_circle_900_at_z_400(s16 *pos) {
     s32 dx = pos[0];
     s32 dy = pos[2] - 0x400;
 
@@ -1173,7 +1173,7 @@ typedef struct {
 } StgJointPt;
 PS1_LAYOUT(StgJointPt, 8);
 
-/* The record as func_8011EAFC walks it (PS1-layout): 16 joint positions at 0x180 (StgRec's f180 declares 11) and 16 joint matrices at 0x240. */
+/* The record as MainGate_queue_kind_16_joint_near_objects walks it (PS1-layout): 16 joint positions at 0x180 (StgRec's f180 declares 11) and 16 joint matrices at 0x240. */
 typedef struct {
     u8 pad000[0x180];
     SVECTOR pos[16]; /* 0x180 */
@@ -1189,7 +1189,7 @@ extern u32 D_80133040[][4];
 /* Fires func_800341BC for the 18 points of D_80132F90: each point's offset is rotated by its joint's matrix (record 0x240 + joint * 32), moved
  * to the joint's position (0x180 + joint * 8) and passed with the point's size and the slot 0x448 + i * 8; the colour word comes from D_80133020
  * (points 0..7) or D_80133040 (points 8..17, last argument 0x80), row = the word at 0x520, column color_index. */
-void func_8011EAFC(StgRec *record, s32 color_index) {
+void MainGate_queue_kind_16_joint_near_objects(StgRec *record, s32 color_index) {
     SVECTOR v;
     s32 i;
     u8 *s = (u8 *)record + 0x440; /* PS1-layout */
@@ -1214,7 +1214,7 @@ void func_8011EAFC(StgRec *record, s32 color_index) {
 }
 
 /* Takes damage for the boss record: copies the life f6E to fB2, takes the first non-zero hit value (low 24 bits) of the 18 hit slots at 0x448 + i * 8 (the
- * slots func_8011EAFC hands to func_800341BC) and clears them all. A hit above the remaining life ends it: with the player still alive (life >= 0) it sets the
+ * slots MainGate_queue_kind_16_joint_near_objects hands to func_800341BC) and clears them all. A hit above the remaining life ends it: with the player still alive (life >= 0) it sets the
  * player's f449, the life to 0, the halfword at 0x4D8 to -1 and the state f09 to 7 (f0A and f0B to 0); otherwise only the life drops to 0. A smaller hit plays
  * sound 0xA0, lights the record (f15E = 0x7FFF) and subtracts it; no hit sets f15E back to 0x4210. When the life changed, it finds the first of the steps
  * 6, 12, 16, 19, 25, 32, 38, 44, 48, 51 and 57 sixty-fourths of the maximum fB0 the life is at or below and, the first time for that step (one bit each in the
@@ -1375,7 +1375,7 @@ s32 func_8011F150(StgRec *record, s32 height_step) {
 
 /* Adds height_step to pos.y (16-bit); when the result is -1 or more sets pos.y to -1 and returns 1,
  * else returns 0. Always sets f1C, f20, f24 to pos.x, pos.y, pos.z shifted left by 16. */
-s32 func_8011F1AC(StgRec *record, s32 height_step) {
+s32 MainGate_add_height_clamp_at_minus_1(StgRec *record, s32 height_step) {
     s16 next_height;
     s32 clamped;
 
@@ -1413,7 +1413,7 @@ void func_8011F208(void) {
  * the D_8009884C entry for f02, shifted left by 8, in f6E, fB0 and fB2, then calls
  * Hud_row_take(r, 0, 0, 0x81, 0x806468) and func_8005D4D4. Returns the record, or NULL when the
  * allocation failed. */
-StgRec *func_8011F27C(void) {
+StgRec *MainGate_spawn_kind_16_hud_actor(void) {
     StgRec *r = (StgRec *)func_80031498();
     s32 v;
 
@@ -1631,8 +1631,8 @@ void Stg_sprite_drop_step(StgRec *record) {
     }
 }
 
-/* Allocates a func_80031618 effect. When non-NULL, fills it with func_8011FA10(rec, fx) if mask
- * 0x01 of f0F is set, else func_8011FA50(rec, fx). In every case it then clears f00 and calls
+/* Allocates a func_80031618 effect. When non-NULL, fills it with Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask
+ * 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). In every case it then clears f00 and calls
  * func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_80133078. */
 void Stg_sprite_drop_end(StgRec *record) {
@@ -1642,10 +1642,10 @@ void Stg_sprite_drop_end(StgRec *record) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (record->f0F & 1) {
-            func_8011FA10(record, fx);
+            Stg_sprite_drop_set_end_fx_kind7(record, fx);
             record->f00 = 0;
         } else {
-            func_8011FA50(record, fx);
+            Stg_sprite_drop_set_end_fx_kind3(record, fx);
             record->f00 = 0;
         }
     } else {
@@ -1655,7 +1655,7 @@ void Stg_sprite_drop_end(StgRec *record) {
 }
 
 /* Sets effect's kind to 7, f2 to 0x80, f3 to 0x42 and f38 to the record's pos. */
-void func_8011FA10(StgRec *record, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *record, StgFx *effect) {
     effect->kind = 7;
     effect->f2 = 0x80;
     effect->f3 = 0x42;
@@ -1663,7 +1663,7 @@ void func_8011FA10(StgRec *record, StgFx *effect) {
 }
 
 /* Sets effect's kind to 3, f2 to 0x83, f3 to 0, f1C to pos.x, f1E to -1 and f20 to pos.z. */
-void func_8011FA50(StgRec *record, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *record, StgFx *effect) {
     effect->kind = 3;
     effect->f2 = 0x83;
     effect->f3 = 0;
@@ -2048,13 +2048,13 @@ void Stg_enemy_shot_release(StgRec *rec) {
 }
 
 /* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is nonzero, else 0. */
-s32 func_80120658(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_nonzero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
 /* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is 0, else 0. */
-s32 func_8012067C(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
@@ -2067,7 +2067,7 @@ s32 func_8012067C(u8 *record_bytes) {
  * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
 /* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
  * The object kind and motion table are unidentified, so their offset names stay. */
-void func_801206A0(StgRec *rec) {
+void Stg_hoverer_init(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
 
@@ -2107,7 +2107,7 @@ void Stg_hoverer_idle(StgRec *r) {
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
-    if (func_80120658((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
         r->f46 = 0;
         r->f66 = r->f56;
@@ -2154,7 +2154,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_8012067C((u8 *)rec) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)rec) != 0) {
         rec->f09 = 0;
     }
     rec->fDC += 0x22;
@@ -2215,8 +2215,8 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
- * The same function as st03's func_801128FC (identical asm: tools/families.py). */
-void func_80120C54(StgRec *r) {
+ * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
+void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
     s32 timer;
 
@@ -2339,10 +2339,10 @@ void func_80120FEC(ObjHdr *hdr) {
 }
 
 /* Sets f08 to 1, clears f09, state, f0B and f0F, sets mask 0x46 of f00, calls
- * func_80121164(rec), sets fB4 to 0x02202020, calls func_8002F9C4(rec, NULL), clears the 16
+ * MainGate_place_along_owner_matrix(rec), sets fB4 to 0x02202020, calls func_8002F9C4(rec, NULL), clears the 16
  * words from record offset 0xCC, sets f78 to the address of D_801330D0 and calls
- * func_80121418(rec). */
-void func_80121028(StgRec *record) {
+ * St1a_register_motion_segments(rec). */
+void MainGate_init_owner_aimed_mover(StgRec *record) {
     s32 i;
 
     record->f08 = 1;
@@ -2351,20 +2351,20 @@ void func_80121028(StgRec *record) {
     record->f0B = 0;
     record->f0F = 0;
     record->f00 |= 0x46;
-    func_80121164(record);
+    MainGate_place_along_owner_matrix(record);
     record->fB4 = 0x02202020;
     func_8002F9C4((u8 *)record, NULL);
     for (i = 15; i >= 0; i--) {
         *(u32 *)((u8 *)record + 0xCC + 4 * i) = 0; /* PS1-layout */
     }
     *(u32 *)&record->f78 = PS1_A(D_801330D0);
-    func_80121418(record);
+    St1a_register_motion_segments(record);
 }
 
 /* Sets f0F (an s8) to 0x40 when it is 0x40 or more, else adds 8. When the s8 f0E is nonzero it
  * calls func_800318D8(rec) and returns. Otherwise: func_80121710(rec) nonzero becomes the new
- * f0F; fB4 is 0x02404040 when func_801218D0(rec) is nonzero, else 0x02202020; then
- * func_80121164(rec) and func_80121418(rec). */
+ * f0F; fB4 is 0x02404040 when MainGate_any_cc_slot_tag_length_set(rec) is nonzero, else 0x02202020; then
+ * MainGate_place_along_owner_matrix(rec) and St1a_register_motion_segments(rec). */
 void func_801210B8(StgRec *record) {
     s8 speed; /* narrow copy of the speed byte: keeps the original's register copy */
     s32 ret;
@@ -2379,13 +2379,13 @@ void func_801210B8(StgRec *record) {
     if (ret != 0) {
         record->f0F = ret;
     }
-    if (func_801218D0(record) != 0) {
+    if (MainGate_any_cc_slot_tag_length_set(record) != 0) {
         record->fB4 = 0x02404040;
     } else {
         record->fB4 = 0x02202020;
     }
-    func_80121164(record);
-    func_80121418(record);
+    MainGate_place_along_owner_matrix(record);
+    St1a_register_motion_segments(record);
 }
 
 /* Gets the record func_80036294(f0C) and copies its matrix at 0x8C and its position. Builds the
@@ -2395,7 +2395,7 @@ void func_801210B8(StgRec *record) {
  * << 16 plus f44, f46, f48 << 8, and pos from the halfwords at 0x1E, 0x22, 0x26 (also stored at
  * 0xAC, fAE, fB0). Then copies fix and pos to fix2 and pos2, resets f44, f46, f48 to the vector
  * times 0x2F >> 1, and ScaleMatrix by (0x1400, 0x1400, the s8 f0F << 6). */
-void func_80121164(StgRec *rec) {
+void MainGate_place_along_owner_matrix(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     MATRIX *mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     u8 *obj;
@@ -2461,7 +2461,7 @@ void func_80121164(StgRec *rec) {
 /* Registers eight-step endpoint pairs along the actor velocity, plus a remainder.
  * Reads signed speed and fixed position, submits each pair to func_8003430C,
  * then clears its two link words; speed and position are reloaded after calls. */
-void func_80121418(StgRec *rec) {
+void St1a_register_motion_segments(StgRec *rec) {
     s32 step[3];
     s16 end[4];
     s16 start[4];
@@ -2547,7 +2547,7 @@ s32 func_80121710(StgRec *record) {
 
 /* Returns 1 when, for any index i below f0F / 8 (f0F is an s8), the word at 0xCC + i * 8 has a
  * nonzero byte at PSX_TAG_LEN_SHIFT; else 0. */
-s32 func_801218D0(StgRec *record) {
+s32 MainGate_any_cc_slot_tag_length_set(StgRec *record) {
     s8 n = record->f0F;
     u8 i; /* matching: a byte index (an s32 i changes 13 lines and the size, though the bound is below 0x100); asm: `andi v1,a1,0xff` narrows the counter (a1) that an addiu steps */
 
@@ -2599,7 +2599,7 @@ void Stg_init_scaled_motion(StgRec *record) {
         RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
         scale.vx=scale.vy=scale.vz=record->f6E;
         ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
-        func_80122000(record);
+        MainGate_queue_scaled_motion_near_object(record);
     } else {
         record->f46=0;
         record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
@@ -2670,7 +2670,7 @@ void Stg_step_scaled_motion(StgRec *record) {
     RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
     scale.vx=scale.vy=scale.vz=record->f6E;
     ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
-    func_80122000(record);
+    MainGate_queue_scaled_motion_near_object(record);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_step_scaled_motion);
@@ -2711,7 +2711,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_step_spinning_fad
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
  * 0x80) and clears fC4. */
-void func_80122000(StgRec *record) {
+void MainGate_queue_scaled_motion_near_object(StgRec *record) {
     func_800341BC((u8 *)&record->pos, 0x40, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x04000040, 0, 0x80);
     record->fC4 = 0;
 }
@@ -2796,7 +2796,7 @@ typedef struct {
 } CopyRec;
 void Fog_get_far_color_and_near(CopyRec *arg0);
 extern u8 D_8013311C[];
-void func_80122CC8(StgRec *arg0);
+void MainGate_set_matrix_from_velocity(StgRec *arg0);
 
 #ifdef NON_MATCHING
 /* Handles four special entry kinds or attaches an actor to its carrier.
@@ -2846,7 +2846,7 @@ void St1a_init_carrier_attachment(StgRec *rec) {
         rec->fB2 = 0;
         rec->f08++;
         rec->f0B++;
-        func_80122CC8(rec);
+        MainGate_set_matrix_from_velocity(rec);
         func_8001A050(0x1F4, &motion->pos);
     }
 }
@@ -2862,8 +2862,8 @@ extern s16 D_8013312C[2];
 /* The step of an object that rides on the record at fD4: saves the motion block (fix2 = fix, pos2 = pos), counts `state` (fB2 grows by 0x10
  * while it is below 0x1E) and f0B up, takes its position from the carrier's point at +0x1F8 (also to fAC..fB0 and, as 16.16, to fix).
  * When f0C is set it lets go: sound 0x1F5, f08 = 5, and a launch along the unit vector towards the player's point at +0x3A8 (kept at
- * 0x44 and copied to 0xCC): velocity f44..f48 = unit * D_80133128 >> 4, f4C..f50 = unit * D_8013312C >> 4. Then func_80122CC8. */
-void func_80122448(StgRec *record) {
+ * 0x44 and copied to 0xCC): velocity f44..f48 = unit * D_80133128 >> 4, f4C..f50 = unit * D_8013312C >> 4. Then MainGate_set_matrix_from_velocity. */
+void St1a_step_carried_shot(StgRec *record) {
     StgMove *m = (StgMove *)record;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *target;
@@ -2906,7 +2906,7 @@ void func_80122448(StgRec *record) {
         record->f4E = (unit.vy * speed) >> 4;
         record->f50 = (unit.vz * speed) >> 4;
     }
-    func_80122CC8(record);
+    MainGate_set_matrix_from_velocity(record);
 }
 
 /* Increments the byte at offset 8 of the record. */
@@ -2930,7 +2930,7 @@ void func_801226D0(StgRec *h) {
     record_bytes[8]++;
 }
 extern s16 D_80133130;
-void func_80122BC8(StgRec *arg0);
+void MainGate_queue_homing_trail_near_object(StgRec *arg0);
 
 /* Handles a hit and saves motion history,
  * periodically spawning a trail record. It steers toward the linked target
@@ -3009,8 +3009,8 @@ void Stg_homing_trail_step(StgRec *obj) {
         obj->f08++;
     }
     obj->f0B++;
-    func_80122CC8(obj);
-    func_80122BC8(obj);
+    MainGate_set_matrix_from_velocity(obj);
+    MainGate_queue_homing_trail_near_object(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_homing_trail_step);
@@ -3061,7 +3061,7 @@ void func_80122A24(StgRec *rec) {
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
-void func_80122BC8(StgRec *record) {
+void MainGate_queue_homing_trail_near_object(StgRec *record) {
     /* One call per arm (a shared flags local is the other spelling). */
     if (D_800C1B6B[0] >= 2) {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
@@ -3089,7 +3089,7 @@ void func_80122C5C(StgRec *record) {
 
 /* Builds the matrix at 0x8C with RotMatrixYXZ of (f0B << 7, ratan2(f44, f48) + 0x800, 0), then
  * ScaleMatrix by fB2 on all three axes. */
-void func_80122CC8(StgRec *record) {
+void MainGate_set_matrix_from_velocity(StgRec *record) {
     SVECTOR sv;
     VECTOR v;
     MATRIX *m;
@@ -3214,7 +3214,7 @@ extern u8 D_8013318C[];
 
 void Stg_step_owner_driven_part(StgRec *part);
 /* Init of a stage object (caller not visible in C): looks up the owner record with func_80036294(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then Stg_step_owner_driven_part. */
-void func_801231A0(StgRec *obj) {
+void Stg_init_owner_driven_part(StgRec *obj) {
     StgRec *p = obj;
     u8 *own;
 
@@ -3468,7 +3468,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
  * Case 2: while the halfword at 0xC0 is nonzero it adds f4E to pos.y, syncs f20 and decrements
  * it and returns; else it sets pos.y from the halfword at the owner + f0D * 8 + 0x182, ORs 0x11
  * into fBC, syncs f20 and ORs 0x10 into the owner's f0F. */
-void func_80123A64(StgRec *part) {
+void MainGate_step_foe_part_drop_and_return(StgRec *part) {
     StgSubBC *s1 = (StgSubBC *)((u8 *)part + 0xBC); /* PS1-layout */
     u32 y;
     s32 idx; /* the row offset is a local so the pointer and the offset load into the original's registers */

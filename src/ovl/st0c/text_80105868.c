@@ -356,7 +356,7 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
 void func_800334C4(u8 *);
 
 /* f46 += 4; f54 += 0x20, set to 0x400 when above 0x400; then func_80032538(rec) and func_800334C4(rec). */
-void func_801061BC(StgRec *rec) {
+void Stg_step_tilt_and_vertical_speed(StgRec *rec) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = rec->f46 + 4;
     s16 ang = rec->f54 + 0x20;
@@ -418,7 +418,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; f15E = 0x4210; calls D_8010D674[f08](rec); then the word at 0x2F0 = 0. */
-void func_801063C8(ObjHdr *h) {
+void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
 
@@ -1465,8 +1465,8 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_launch_from_third_
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
-void func_80108740(StgRec *, s16, s16);
-void func_80108784(StgRec *, s16, s16);
+void Stg_retarget_angle_away(StgRec *, s16, s16);
+void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
@@ -1503,16 +1503,16 @@ void Stg_track_player_pitch(StgRec *r) {
         r->f328 = second;
         if (first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
-                func_80108740(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                func_80108784(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
         if (first >= 0x800 && first < 0xfff) {
             if (second < 0x800) {
-                func_80108740(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                func_80108784(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
     }
@@ -1557,7 +1557,7 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
 }
 
 /* d = |val - ref|; when d >= 0x21, f328 = val + 0x20 if ref < val, else val - 0x20. */
-void func_80108740(StgRec *rec, s16 val, s16 ref) {
+void Stg_retarget_angle_away(StgRec *rec, s16 val, s16 ref) {
     s32 d = val - ref;
 
     if (d < 0) {
@@ -1573,7 +1573,7 @@ void func_80108740(StgRec *rec, s16 val, s16 ref) {
 }
 
 /* d = |val - ref|; when d >= 0x21, f328 = val - 0x20 if val > ref, else val + 0x20. */
-void func_80108784(StgRec *rec, s16 val, s16 ref) {
+void Stg_retarget_angle_toward(StgRec *rec, s16 val, s16 ref) {
     s32 d;
 
     d = val - ref;
@@ -1873,7 +1873,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
 }
 
-/* fx = func_80031618(); when it is non-NULL: func_80109174(rec, fx) if mask 1 of f0F is set, else func_801091B4(rec, fx). f00 = 0 in every case; then func_800318D8(rec).
+/* fx = func_80031618(); when it is non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if mask 1 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case; then func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
@@ -1882,10 +1882,10 @@ void Stg_sprite_drop_end(StgRec *rec) {
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (rec->f0F & 1) {
-            func_80109174(rec, fx);
+            Stg_sprite_drop_set_end_fx_kind7(rec, fx);
             rec->f00 = 0;
         } else {
-            func_801091B4(rec, fx);
+            Stg_sprite_drop_set_end_fx_kind3(rec, fx);
             rec->f00 = 0;
         }
     } else {
@@ -1895,7 +1895,7 @@ void Stg_sprite_drop_end(StgRec *rec) {
 }
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = rec->pos. */
-void func_80109174(StgRec *rec, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *fx) {
     fx->kind = 7;
     fx->f2 = 0x80;
     fx->f3 = 0x42;
@@ -1903,7 +1903,7 @@ void func_80109174(StgRec *rec, StgFx *fx) {
 }
 
 /* fx->kind = 3, f2 = 0x83, f3 = 0, f1C = rec->pos.x, f1E = -1, f20 = rec->pos.z. */
-void func_801091B4(StgRec *rec, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
     fx->kind = 3;
     fx->f2 = 0x83;
     fx->f3 = 0;

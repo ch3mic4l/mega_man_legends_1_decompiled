@@ -39,9 +39,9 @@ extern u8 D_8010F2EC[];
 extern u8 D_8010F2F0[];
 void func_801002EC(void);
 void func_80100838(TitleCtl *h);
-void func_80100840(TitleCtl *h);
-void func_80100894(TitleCtl *h);
-void func_801008E8(TitleCtl *h);
+void St10_spawn_list_005C_once(TitleCtl *h);
+void St10_spawn_list_0084_once(TitleCtl *h);
+void St10_spawn_list_0054_once(TitleCtl *h);
 void func_8010093C(TitleCtl *h);
 extern u8 D_80110064[];
 void func_80100944(TitleCtl *h);
@@ -496,7 +496,7 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
 
 void func_800334C4(u8 *);
 /* f46 += 4; f54 += 0x20, then f54 = 0x400 when it is above 0x400; func_80032538(obj); func_800334C4(obj). */
-void func_80105EE0(StgRec *obj) {
+void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = obj->f46 + 4;
     s16 ang = obj->f54 + 0x20;
@@ -570,7 +570,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 typedef void StgBytesFn(u8 *);
 extern u32 D_801146A4[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2; f15E = 0x4210; calls D_801146A4[f08](obj); the word at 0x2F0 = 0. */
-void func_801060EC(ObjHdr *h) {
+void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -1620,8 +1620,8 @@ void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 #ifdef NON_MATCHING
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
-void func_80108464(StgRec *, s16, s16);
-void func_801084A8(StgRec *, s16, s16);
+void Stg_retarget_angle_away(StgRec *, s16, s16);
+void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
@@ -1658,16 +1658,16 @@ void Stg_track_player_pitch(StgRec *r) {
         r->f328 = second;
         if (first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
-                func_80108464(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                func_801084A8(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
         if (first >= 0x800 && first < 0xfff) {
             if (second < 0x800) {
-                func_80108464(r, first, second);
+                Stg_retarget_angle_away(r, first, second);
             } else {
-                func_801084A8(r, first, second);
+                Stg_retarget_angle_toward(r, first, second);
             }
         }
     }
@@ -1713,7 +1713,7 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
 }
 
 /* When |value - reference| is 0x21 or more: f328 = value + 0x20 if reference is below value, otherwise value - 0x20. */
-void func_80108464(StgRec *obj, s16 value, s16 reference) {
+void Stg_retarget_angle_away(StgRec *obj, s16 value, s16 reference) {
     s32 d = value - reference;
 
     if (d < 0) {
@@ -1729,7 +1729,7 @@ void func_80108464(StgRec *obj, s16 value, s16 reference) {
 }
 
 /* When |value - reference| is 0x21 or more: f328 = value - 0x20 if value is above reference, otherwise value + 0x20. */
-void func_801084A8(StgRec *obj, s16 value, s16 reference) {
+void Stg_retarget_angle_toward(StgRec *obj, s16 value, s16 reference) {
     s32 d;
 
     d = value - reference;

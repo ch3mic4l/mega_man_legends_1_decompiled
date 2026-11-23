@@ -14,7 +14,7 @@
 #include "psyq/libgpu.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
-void func_8010F888(StgRec *arg0);
+void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);

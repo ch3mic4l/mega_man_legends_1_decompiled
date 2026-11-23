@@ -1461,7 +1461,7 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
 
 /* Entry 0 of the mode table D_80114E44: the same set-up as st1d's Stg_actor_variant_init (bank 0x37, draw words 0x180, f78 =
  * D_80114E38, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
- * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step func_8010D424 once. */
+ * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step Stg_actor_variant_step_alt once. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_Stg_actor_variant_init_alt (an asm model, recorded callee calls). */
 void Stg_actor_variant_init_alt(u8 *actor_bytes) {
@@ -1517,7 +1517,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     rec->f4E = 0x60;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     *(u32 *)(tail + 8) = 0; /* PS1-layout: the word at +0x350 */
-    func_8010D424((u8 *)rec);
+    Stg_actor_variant_step_alt((u8 *)rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_actor_variant_init_alt);
@@ -1536,7 +1536,7 @@ void func_8010F890(StgRec *arg0);
  * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, func_8010F890 unless f09
  * is 5, 6 or 7, func_800341BC spawns at f180[0] (two more through ApplyMatrix when mask 0x02 of
  * fCA is set), and func_8002C8CC when f03 != 2 and mask 0x02 of f00 is set. */
-void func_8010D424(u8 *h) {
+void Stg_actor_variant_step_alt(u8 *h) {
     StgRec *rec = (StgRec *)h;
     SVECTOR sv;
     VECTOR out;

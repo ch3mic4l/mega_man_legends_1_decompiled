@@ -24,7 +24,7 @@ Naming passes: `4fa13aab`, `9ccb5c09`, `4aacb317`, `504b430c` (comments, names k
   +0x358 / +0x35C / +0x368 / +0x36C land late, the target has them right after `sh zero,0xB2` and before `sll v0,v0,2` (the per-kind record read comes after them). Forms tried: the stores
   before/after the `u` read, a `rec` pointer local (before/after the `fB2` store: 8 lines / 17 lines), the words grouped. Farm permuter 15 min x 8 cores: 126,000 iterations, nothing under 240.
   The body is in the lane's scratchpad only; the tree has `INCLUDE_ASM`. Next: a FUNCTIONAL with a functest for the family, or the +0x358 words as a struct member run.
-- **`st1a:func_80100DFC`** (456 B, stage 26, 4 seeds). **1 differing line (score 10)**: `addu at,v1,at` against the target's `addu at,at,v1` (operand order of an index add).
+- **`st1a:MainGate_setup_area_1_intro`** (456 B, stage 26, 4 seeds). **1 differing line (score 10)**: `addu at,v1,at` against the target's `addu at,at,v1` (operand order of an index add).
   Many index-expression variants failed; farm permuter 110,000 iterations, nothing better than the start. Needs `typedef struct { u16 y; u8 pad2[10]; } IdxY;` and the externs
   `D_8012F708`, `D_8012EB4C`, `D_8012F580`, `D_801396F8`; the form sets `D_800B51B8 = 3; D_800B51B9 = 0; D_801396F8 = y;` and `pl->f09 = 1` right after `pl->kind = 3`.
   A 1-line near-match with an operand-order difference: a FUNCTIONAL candidate (functest needed).

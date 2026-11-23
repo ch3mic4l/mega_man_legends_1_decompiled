@@ -3636,7 +3636,7 @@ void Stg_text_advance_cursor(StgRec *rec, StgTextCur *cursor) {
 
 /* Calls the entry [f08] of the table D_80132370[f03] with (rec, D_800C4C48, pointer to the group
  * at +0x4E0). */
-void func_8011318C(ObjHdr *h) {
+void MainGate_dispatch_script_actor_variant(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[obj->f03])[obj->f08])(obj, D_800C4C48, (u8 *)obj + 0x4E0 /* PS1-layout */);
 }
