@@ -9384,3 +9384,64 @@ except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac
 - Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
   master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
   rename was reverted.
+## m7-stgsingle24 r1
+
+No renames: 87 proposal rows only (12,664 linked bytes of MATCHING single-overlay functions: st17 30 (4,836 B), st19 35
+(3,696 B), st1a 8 (1,412 B), st14 4 (720 B), st1d 4 (652 B), st10 1 (552 B), st13 2 (508 B), st1b 2 (188 B), st15 1 (100 B)),
+covering every unexamined single above 16 B; the stubs of 16 B or less are left. In `docs/naming.md`
+`### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
+d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
+scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
+match m7-headers1/2; swfix m7-swfix/m7-swfix2). Without those broad rows, 18 files would be free, and their 31 address-named
+singles had nearly all been proposed or kept by earlier passes already.
+Candidates: the 113 C-defined `func_` functions of st10-st1f that `tools/dupes.py --list` puts in no group (cross-unit,
+within-unit, loose or uncertain) and that no `docs/naming*.md` row names, largest first. Left out: st1a `func_80119114`
+(328 B; the same asm as st1a `func_80111C40`: a within-unit pair, for lane3) and st1d `func_8010E838` (340 B; no honest name
+yet: "attack" or "close" would be a guess, and fA7 == -1 as the animation end is unproved). Y words: only st17 `func_8010F520`
+says "descend", which rests on `pos.y += 8` (positive Y is down). st19 `func_80113930` says `slide_z` (Z only), and the
+st1a quad rows name a yaw and a Y scale, which carry no direction. Devicelint: only st10 `func_80100C10` has findings (2
+inherited D16 cast-wide-store), which would also hold a later rename.
+Families found on reading (dupes.py had not grouped them; not proposed here, left for lane6 / lane3): st1a `func_801006F8` and
+st1b `func_801007A8` are the `Stg_install_object_tables` body of st16, st18, st1c and st1e (st1d `func_80100288` too); st10
+`func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4` and st13 `func_801002E8` are one 104 B body (that table install
+without the `D_800B5320` clear), identical apart from the six addresses. Held: st1d `func_8010E0F0` (100 B; probably the
+`_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
+07/08/09, st17 cues 03/07/09, st1d areas 0/1).
+## m7-stgpair7 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds: at BASE `65c1cb42cb` `tools/namepreflight.py`'s own matcher finds another
+lane's claim row on all 178 stage source files (`src/ovl/st*/*.c`), so the pass changes no code. Twenty-seven families
+(74 functions, 5,640 B one copy each, 14,880 B in all) became `(proposed)` rows in `docs/naming.md`, section
+"m7-stgpair7 r1". Five clusters:
+
+- The st09/st0e/st13 leaper (18 families): init, frame update, action pick, wall and ground check, hit-test queue, walk,
+  turn back, wait, turn to the player, approach, leap, rebound, and the one-hit death. Names from the mode table
+  `D_8011E32C` and the bodies.
+- The st0b/st0d owner-tied slot emitter (6 families): the variant dispatcher, the shared init, the spiral, spread and
+  single steps, and the one-packet draw beside `Stg_draw_slot_pair_spread`.
+- st13/st1a: sub-state 0 of the slot-6 sub-table (an arc until f74 clears, then the life check).
+- st02/st17/st1e: the texture record set-up (`Stg_texture_spawn_set`, the name its comment proposed).
+- st05/st06/st08: the release of a record group.
+
+Left: the stgpair6 rows and the families it left (st06 same-unit pairs; the st0b/st0d `D_8011BB84` class); cut-scene
+timeline handlers whose event is not shown (st0b/st0c `func_80118978`, `func_80118B38`, `func_801188B4`); the st05/st06/st08
+`func_8012A83C` speed rule and its loop `func_8012A778` (the record kind is not shown); st03/st1b `func_8010E198` (lane6's
+open naming diff mentions `func_80106F04`).
+
+## m7-stgpair8 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `3c6e5d3787`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. Twenty-one families (44 functions, 2,932 B one copy each, 6,076 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair8 r1". Clusters:
+
+- st0b/st0d `D_8011BB84` class: the variant dispatcher and variant 3, the hovering object that bobs on the sine table.
+- st0b/st0d: the step of the kind-0x1D oscillating actor (beside `St0b_init_oscillating_actor`).
+- st06/st0b: the init and step of a record that follows actor slot 0.
+- st03/st04/st06: the route mode (phase runner and the 0x1E-tick pause beside `Stg_follow_waypoint_route`).
+- st05/st09: the two-block cycle (init and step); st05/st06 the actor step with shadow and hit queue; st09/st14/st1a the
+  near-record queue of `Stg_actor_update`; st05/st08 the window node bound to a fixed tile; st05/st0e the floater's mask 0x02 mode.
+- st13/st1a: mode 0 idle-until-hit and mode 5 turn; st03/st13 the flag 0x1FF table entry with the flag 0x238 spawn; st0b/st0c the
+  Z-turn pair; st0b/st0e the effect lifetime init; st03/st1b the actor set-up on the floor; st14 the actor phase update.
+
+Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
+st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
