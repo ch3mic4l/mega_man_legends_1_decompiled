@@ -1048,8 +1048,8 @@ void func_80107530(StgRec *rec) {
     rec->f02 = 0;
     rec->f03 = 1;
     rec->f04 = 1;
-    *(u32 *)((u8 *)rec + 0x8) = 0; /* PS1-layout; matching: word clears over the eight state/parameter bytes (named byte stores change eight lines and the size) */
-    *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
     rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
     rec->f1C = (u32)(s32)rec->f180[1].vx << 0x10;
     rec->f20 = (u32)(s32)rec->f180[1].vy << 0x10; /* stores in this order (f1C, f20, f24) to match */
