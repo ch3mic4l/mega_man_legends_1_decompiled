@@ -2100,7 +2100,7 @@ void St17_step_entry_actor_right_then_bob(StgRec *obj) {
 
 /* When state is 0, sets f58 = 0, pos.x = 0, pos.y = -0xBB8, pos.z = 0 and state++. Then always
  * subtracts 0x30 from pos.z. */
-void func_8010FAA0(StgRec *obj) {
+void St17_place_above_origin_and_step_negative_z(StgRec *obj) {
     if (obj->state == 0) {
         obj->f58 = 0;
         ((StgMove *)obj)->pos.x = 0;
@@ -3986,7 +3986,7 @@ void St17_step_screen_flash_frames(StgRec *effect) {
 }
 
 /* Decrements f0E; when it reaches 0, calls func_80031988(obj). */
-void func_80113BA4(StgRec *obj) {
+void St17_screen_flash_countdown_free(StgRec *obj) {
     u32 timer;
 
     timer = obj->f0E - 1;

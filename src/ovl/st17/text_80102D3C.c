@@ -384,7 +384,7 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
 void func_80031824(u8 *arg0);
 
 /* Sets bit (1 << f0C) of f0C of the record whose address is the word *sub, then func_80031824(rec). */
-void func_801036B4(StgRec *obj, s32 *link_words) {
+void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
     StgRec *linked_obj;
     s32 bit_index;
 

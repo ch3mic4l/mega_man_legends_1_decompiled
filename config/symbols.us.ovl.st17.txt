@@ -248,3 +248,6 @@ St17_step_entry_actor_right_then_bob = 0x8010FA14; // type:func
 St17_step_entry_actor_x_by_f0C_mode = 0x8010F944; // type:func
 St17_step_entry_actor_right_roll_until_30 = 0x8010F9C8; // type:func
 St17_tick_anim_until_scene_step_1 = 0x8010F4D4; // type:func
+St17_place_above_origin_and_step_negative_z = 0x8010FAA0; // type:func
+St17_screen_flash_countdown_free = 0x80113BA4; // type:func
+St17_set_link_bit_and_release = 0x801036B4; // type:func
