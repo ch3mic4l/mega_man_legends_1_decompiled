@@ -374,10 +374,10 @@ void func_8010E3C8(StgRec *rec) {
     }
 }
 
-/* Type 1 emitter of the puff effect, the longer one: while its age f09 is below 0x30, when (f09 & 0xF) == 0 it starts a type-1 particle living 0x10
- * frames at its position plus 0..3 on each axis, size 2 or 3 (otherwise as the type 0 emitter); the age advances by 0..3 a frame, and once it is 0x30 or more the record
- * frees itself (func_80031988). Same asm as st05's func_8012CEB8. */
-void Stg_puff_emit_long(StgRec *rec) {
+/* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
+ * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
+ * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
+void func_8010E504(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
