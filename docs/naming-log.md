@@ -10862,6 +10862,19 @@ Not changed: st1a `0x801130A8` (`MainGate_start_cursor_script`, proposed): `tool
 D16 store `*(u32 *)((u8 *)cursor + 0x4)` as C-wide-computed over f04..f07, with no ruled macro, so the store and the name
 stay. The record is the `StgTextCur` text cursor (string address at +4), but typing it so would retype `cursor` in about
 20 call sites, which is struct work for its own task. The skipped rows, by reason, are in the task report.
+
+## m7-stgapply18fix r1
+
+Fix round of m7-stgapply18 r1 (review m7-stgapply18-r1):
+
+- P2: st18 `0x80101CE8` reverted to `func_80101CE8` (definition and `config/symbols.us.ovl.st18.txt`); `St18_play_four_frame_uv_anim_once`
+  is now a proposal row in `docs/naming.md`, block "m7-stgapply18 r1". Its unused `u8 slot[8]` keeps the 0x30 frame, and the siblings
+  its comment names (st1e, st17, st02) are in other overlays: under the frame rulings 2026-11-04 and 2026-11-07
+  (`docs/lane-rules-functions.md`) that is no same-file sibling, so the function is not plain MATCHING and the naming pass may not rename it.
+- Count correction: m7-stgapply18 r1 leaves **five** renames applied (st17 80113234 801136C4 8010F41C 801069BC, st1a 80111658) in four
+  `[sym]` commits, not six in five. The six appears in that task's report and in its released claim row in `docs/claims.md`; the
+  historical row text is left as it is and this entry corrects it. The entry above lists the st18 rename as applied; it is reverted.
+- P3: the `MainGate_spawn_kind_5_effect_at_offset` row names its caller `MainGate_cue_two_cursor_scene_actor` (was `func_80111658`).
 ## m7-stgapply13 r1
 
 Stage families of 4 or more copies (ruling 23), continuing m7-stgapply6 r1's inherited-lint rows. Each family was measured whole
