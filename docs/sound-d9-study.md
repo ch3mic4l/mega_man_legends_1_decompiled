@@ -303,7 +303,7 @@ request. Title/menu code requests IDs such as 0x82 and 0x81 (`src/main/game.c:76
 command `Moji_cmd_8E_sound_request` requests the following halfword (`src/main/game_800485E4.c:5213`),
 and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499`.
 
-The main loop `Game_run_frame_loop` calls `func_8001A110` after running the thread slots (`src/main/game.c:179–180`). That sound
+The main loop `Game_run_frame_loop` calls `Sound_frame_step` after running the thread slots (`src/main/game.c:179–180`). That sound
 step updates settings/fades, polls four players, dispatches requests through `Sound_command_handlers` using the top
 two bits of `Sound_command_records[id * 4]`, and empties the queue (S:1536–1554). Its paths are direct SE
 `func_8001A968` → priority/distance check `func_8001A834` → `Sound_voice_start`, SEQ `Sound_command_start_sequence`, and

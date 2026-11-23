@@ -17,3 +17,4 @@ st13_cursor_low          # st13 Stg_script_cursors_advance at a zero cursor
 script_low_cursor        # st17 func_80117B08 and st19 func_80111C6C at a zero cursor
 st05_companion_low_link  # the st05 objects of St05_init_near_object_with_companion with a full companion pool
 stg_ground_obj_mode_starts # st09 and st1a Stg_ground_obj_mode2_after_shot, _mode3_start, _mode6_start (m7-stgpair4fix2 form repairs)
+stgapply12_d16           # the D16 split-macro sites of st06 St06_setup_intro_scene_cues and St06_init_scene_selection_cues (m7-stgapply12 r1)

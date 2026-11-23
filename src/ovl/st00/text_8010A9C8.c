@@ -2942,12 +2942,12 @@ void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx) {
 
 extern u32 D_8011C860[];
 /* Object step: runs the state handler D_8011C860[f08] on obj, then clears fD0. */
-void func_801101F8(ObjHdr *h) {
+void Stg_child_actor_run(ObjHdr *h) {
     PS1_FN(StgFn, D_8011C860[((StgRec *)h)->f08])((StgRec *)h);
     ((StgRec *)h)->fD0 = 0;
 }
 
-void func_80036470(u8 *block);
+void Chase_reset(u8 *block);
 extern u8 D_8011C880[];
 void Stg_child_actor_step(StgRec *obj);
 /* The same function as st09's Stg_child_actor_init (identical asm: tools/families.py). */
@@ -2969,7 +2969,7 @@ void Stg_child_actor_init(StgRec *rec) {
     rec->fC0 = 0;
     rec->fC4 = 0;
     rec->fD0 = 0;
-    func_80036470((u8 *)rec + 0xE0); /* PS1-layout */
+    Chase_reset((u8 *)rec + 0xE0); /* PS1-layout */
     rec->fF4 = 0x1000;
     rec->fF8 = 0x1000;
     *(s32 *)((u8 *)rec + 0xFC) = 0x1000; /* PS1-layout */

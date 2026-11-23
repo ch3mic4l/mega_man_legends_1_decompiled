@@ -1588,7 +1588,7 @@ void func_80019FB4(void) {
 
 extern u8 D_800BE6D8[];
 
-/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. func_8001A110 runs the queue. */
+/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
 void func_8001A008(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, D_80098938);
     u8 *rec;
@@ -1605,7 +1605,7 @@ void func_8001A008(u16 id, s32 word_a, s32 word_b) {
     D_80098938 = PS1_A(rec);
 }
 
-/* Appends a kind-1 command to the sound command queue: command number `id` (+2, stored as a halfword by `sh`: the function never extends it, and callers hand it over as a full word, e.g. st19's func_80108D18 passes an `lhu` result unextended, hence `s32` and not `s16`) and the position `at` (two words, +4 and +8); dropped when the queue is full.
+/* Appends a kind-1 command to the sound command queue: command number `id` (+2, stored as a halfword by `sh`: the function never extends it, and callers hand it over as a full word, e.g. st19's St19_step_sound_script passes an `lhu` result unextended, hence `s32` and not `s16`) and the position `at` (two words, +4 and +8); dropped when the queue is full.
  * Declared s32 because the stage overlays hand its v0 on (st14's St14_spawn_crossing_fx returns the call's result). The original leaves v0 as it happens to be (1 when
  * the queue was full, the address after the new record otherwise) and nothing is known to read it, so no value is returned on purpose: the function ends without a
  * `return`, the same code as a void function (a bare `return;` is an error on the host compiler, `make pc-check`). */
@@ -1652,7 +1652,7 @@ void Sound_mixer_step(void);
 /* When audio is enabled, step the mixer and refresh the four sequence
  * status bytes. The command table's top two bits select the SEQ, SEP or
  * voice handler. Reset the queue tail after dispatching all records. */
-void func_8001A110(void) {
+void Sound_frame_step(void) {
     s32 slot;
     s32 slot_offset;
     u8 *command;

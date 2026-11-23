@@ -31,7 +31,7 @@
 # relocations: unnamed data such as a string literal) that differs from the -G32 object fails `make check`.
 # Once the difference has been settled in docs/compiler.md, list it under the unit's `g_probe_acknowledged` as
 # `{name: <function, symbol or section>, note: <one line>}` to silence it. A function or symbol is named as
-# is (`func_8001FCE4`, `tbl`); a section per file as `<objdiff unit>:<section>` (`main/game:.sdata`). While a
+# is (`Stage_set_city_hall_return_entry_sound_id`, `tbl`); a section per file as `<objdiff unit>:<section>` (`main/game:.sdata`). While a
 # symbol's finding touches a section the section's own line is not printed; once the symbol is acknowledged the
 # section's stands, so acknowledge both.
 
@@ -94,7 +94,7 @@ units:
       src/main/game_8005ECE0.c: {g: 0}
       # Stage_choice_setup reads D_800C1B74/5, D_80089F64.. and D_8015C008 by lui/lw per access, while the functions around it (Stage_choice_set before, func_8003B8B0 after) are neutral and Light_fixed_models and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
       src/main/game_8003B5B4.c: {g: 0}
-      # Debug_text_append (the debug-text formatter) reaches the cursor D_8009893C and the switches D_800987D4/D_800987DC (scalars of the gp window at -G32) by lui/%lo per access, while func_8001FDE4 before it uses $gp: D1 amendment 2026-10-25 (twelfth, user), docs/compiler.md.
+      # Debug_text_append (the debug-text formatter) reaches the cursor D_8009893C and the switches D_800987D4/D_800987DC (scalars of the gp window at -G32) by lui/%lo per access, while Stage_set_cardon_forest_flutter_sound_ids before it uses $gp: D1 amendment 2026-10-25 (twelfth, user), docs/compiler.md.
       src/main/game_8001FE38.c: {g: 0}
       # Debug_clear_text_queue stores D_800987D4/D_800987DC (scalars of the gp window at -G32, lui/sb at -G0) next to the arrays D_800BEAD8 and D_8009893C, while the functions around it use $gp or are neutral: D1 amendment 2026-10-19 (tenth), docs/compiler.md.
       src/main/game_8002037C.c: {g: 0}

@@ -423,8 +423,9 @@ s32 Card_probe(s32 slot) {
 
 /* Polls the software event after _card_info on channel slot << 4.
  * Maps timeout to 0, I/O completion to 1, a new card to 2 and
- * the remaining event to -1. Card_probe merges the two success codes. */
-s32 func_80064BB4(s32 slot) {
+ * the remaining event to -1: Card_probe's twin that keeps a new card (2) apart, where Card_probe merges
+ * the two success codes. Nothing calls it (no jal and no linked word in main). */
+s32 Card_probe_event(s32 slot) {
     s32 event;
 
     _card_info((u32)slot << 4);

@@ -68,7 +68,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_801081AC` | 34 | 34 | FUNCTIONAL unchanged | 276 / 300 | Recorded exclusion: Recorded single-use +0xCC view and toggle scheduling; hard-m7-farmhits24 |
 | `st0e func_8010918C` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st0e func_8010A2A4` | 17 | 17 | FUNCTIONAL unchanged | 820 / 820 | Foreign family: st13, st14 |
-| `st0e func_8010B21C` | 1 | 1 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st13, st14 |
+| `st0e Stg_init_and_set_tile_node` | 1 | 1 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st13, st14 |
 | `st0e func_8010B6D0` | 2 | 2 | FUNCTIONAL unchanged | 208 / 208 | Foreign family: st13, st14 |
 | `st0e Stg_obj_init_child` | 7 | 7 | FUNCTIONAL unchanged | 308 / 308 | Foreign family: st13, st14 |
 | `st0e func_8010B9D0` | 15 | 15 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13, st14 |

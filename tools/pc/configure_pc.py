@@ -207,14 +207,14 @@ FUNCTEST_DOUBLES = [
                     # the four callees of Actor_action_jump_land that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
                     ("src/main/game_8003BE40.c", "Actor_action_flags_reset", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
                     ("src/main/game_8003BE40.c", "Actor_anim_request", "real"), ("src/main/game_8003BE40.c", "Actor_stick_step", "real"),
-                    # Actor_aim_pitch_from_input (m7-userpath30, C now): one of func_8003EEC0's callees in its own unit (wraps.c, FTE_41EF4)
+                    # Actor_aim_pitch_from_input (m7-userpath30, C now): one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_41EF4)
                     ("src/main/game_8003BE40.c", "Actor_aim_pitch_from_input", "real"),
-                    # Actor_aim_turn_step (m7-userpath31, FUNCTIONAL now) is one of func_8003EEC0's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
+                    # Actor_aim_turn_step (m7-userpath31, FUNCTIONAL now) is one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
                     # (a stepping routine of the same unit) is replaced by a hook in that test (wraps.c, ft_hook_Actor_turn_accel)
                     ("src/main/game_8003BE40.c", "Actor_aim_turn_step", "real"), ("src/main/game_8003BE40.c", "Actor_turn_accel", "real"),
                     # func_80042044 (m7-userpath27): observed and optionally skipped in func_8003D6DC's test
                     ("src/main/game_8003BE40.c", "func_80042044", "real"),
-                    # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of func_8003EEC0 in its own unit (m7-userpath26; their hook is ft_hook_func_8003EEC0, wraps.c)
+                    # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of Actor_action_aim_target in its own unit (m7-userpath26; their hook is ft_hook_Actor_action_aim_target, wraps.c)
                     ("src/main/game_8003BE40.c", "Actor_manual_aim_requested", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
                     # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
                     ("src/main/game_800203A8.c", "Model_split_quad", "real"),
@@ -260,7 +260,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_80017618.c", "Cd_flush_marked_image_pages", "real"),
     ("src/main/game_80017618.c", "func_800178FC", "real"),
     ("src/main/game_80017618.c", "Fade_draw_overlay", "real"),
-    ("src/main/game_80017618.c", "func_8001A110", "real"),
+    ("src/main/game_80017618.c", "Sound_frame_step", "real"),
     # Load_screen_spin_step's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/Load_screen_spin_step.c)
     ("src/main/game_80017618.c", "Load_screen_transform_points", "real"),
     ("src/main/game_80017618.c", "Cd_supervise", "real"),
@@ -271,7 +271,7 @@ FUNCTEST_DOUBLES = [
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "Effect_draw_queued_sprites", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "Contact_run_queue", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "Stage_idx_drain_break_cells", "Map_step_stage_marker", "Scene_draw_step", "Backdrop_draw_layers", "Actor_draw_all", "Title_step_scene_objects", "func_80038370", "Model_draw_jointed_pools", "Map_tile_in_stage_rect", "func_80030968", "StgFx_spray", "Map_ground_height", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "Effect_draw_queued_sprites", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "Contact_run_queue", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "Stage_idx_drain_break_cells", "Map_step_stage_marker", "Scene_draw_step", "Backdrop_draw_layers", "Actor_draw_all", "Title_step_scene_objects", "Camera_aim_at_target", "Model_draw_jointed_pools", "Map_tile_in_stage_rect", "func_80030968", "StgFx_spray", "Map_ground_height", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "Map_overlay_select_stage_row", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
@@ -293,7 +293,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80031BEC", "func_80031824", "func_800319F4",
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",
-                        # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
+                        # the five asm callees of Actor_action_aim_target (src/pc/functest/Actor_action_aim_target.c; one hook, ft_hook_Actor_action_aim_target; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
                         # Math_bearing_between_positions and func_8003129C are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
                         "Camera_set_aim_pitch", "Math_bearing_between_positions", "func_8003129C",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
@@ -323,7 +323,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "St
                       # st00 Stg_take_hit_stagger_or_defeat's test (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe
                       "func_80049448",
                       # Game_over_state's test (src/pc/functest/Game_over_state.c)
-                      "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
+                      "Screen_fx_clear_slots", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
                       # st05 Stg_step_intro_player_walk's test (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
                       "Thread_exit",
@@ -339,7 +339,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "St
                       # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
                       "func_8005C224", "func_8004327C",
                       # st05 Stg_turn_shoot_substate's test (src/pc/functest/st05_Stg_turn_shoot_substate.c): the pitch turn and the model-block routine of main (func_80031BEC, func_80031518 and func_8001A050 have their own hooks)
-                      "func_80031CA4", "func_80036470",
+                      "func_80031CA4", "Chase_reset",
                       # st05 St05_actor_shadow_step's test (src/pc/functest/st05_func_8010A9EC.c): the effect starter of main (Stg_actor_shadow_take_hit, asm of the overlay, is a strong stand-in in wraps.c)
                       "func_8002C8CC",
                       # st1a func_80116874's and st13 func_80100CA0's tests (src/pc/functest/st1a_func_80116874.c, st13_func_80100CA0.c): main's block routine
@@ -353,7 +353,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "St
                       # st08 func_801082F0's test (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
                       "Camera_move_start_scene_hold", "Camera_move_start",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
-                      "func_800364B0",
+                      "Chase_step_toward_player_with_yaw",
                       # the second pick-up routine (Game_zenny_add is above), doubled for the Stage_effect_pickup_test fixture
                       "Player_change_life",
                       # Pool_free_below_entry_area's test (src/pc/functest/Pool_free_below_entry_area.c): the holders' reference clear and the five pool releases (ft_hook_pool; func_80031824 has its own hook, above)
@@ -382,7 +382,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "Memory_range_zero", "func_8005D7C0", "St
                       "Stage_choice_setup",
                       # st1d St1d_step_burst_then_fade's test (src/pc/functest/st1d_St1d_step_burst_then_fade.c): the effect-set starter its state 1 calls (asm in game_800485E4.c)
                       "func_8005D6E8",
-                      # func_80062118.c: sprite-table value (actorhelpers.h, cross-object);
+                      # Start_weapon_charge_draw.c: sprite-table value (actorhelpers.h, cross-object);
                       # its digit drawer Start_pair_digits_draw is now a FUNCTEST_DOUBLES entry on master.
                       "func_80037604",
                       # st08 Stg_update_bouncing_actor's test (src/pc/functest/st08_Stg_update_bouncing_actor.c): the stage record's collision step (main, cross-object); its other callees are above or FUNCTEST_OVL_DOUBLES
@@ -446,7 +446,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_throwable_hit_bounce",
                                     "Stg_throwable_set_break_fx",
                                   "Stg_near_actor_step",
-                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "func_8011CF8C", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
+                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "func_8011CF8C", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
@@ -470,11 +470,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_throwable_hit_bounce",
                                   "Stg_throwable_set_break_fx", "Stg_take_hit_mark_children"]),
                         # st13_func_80100CA0.c: actor handlers.
-                        ("st13", ["Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "func_8010103C", "func_80100FA4", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "func_80103A4C", "Stg_interactive_object_setup", "func_8010C46C", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "func_80107640",
+                        ("st13", ["Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "func_8010103C", "Stg_actor_queue_hit_test", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "func_80103A4C", "Stg_interactive_object_setup", "func_8010C46C", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "func_80107640",
                                   "func_80101B28",
                                   "func_80101BF8",
                                   "func_80101C4C",
-                                  "func_80101C94",
+                                  "Stg_actor_start_charge",
                                   "Stg_near_actor_step"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_Stg_route_turn_advance.c, st1b_Stg_route_turn_advance.c, st19_Stg_route_turn_advance.c): the snap and step callees of the walker's heading step
                         ("st15", ["St15_set_stage15_entry_request", "func_80100200"]),
@@ -498,7 +498,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_near_actor_step"]),
                         # st03_Stg_near_mode2_pick.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
                         ("st1b", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "Stg_route_point_event", "func_8010AA54",
-                                  "func_801093EC", "Stg_near_actor_step"]),
+                                  "Flutter_begin_target_actor_talk", "Stg_near_actor_step"]),
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "Stg_route_point_event", "func_8010BD20", "func_80114FC4", "Stg_select_script_pair", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
@@ -509,7 +509,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1a_St1a_init_carrier_attachment.c: attachment; st1a_MainGate_arena_cue_07_draw_red_fan.c: fade;
                         # st1a_MainGate_step_camera_entry.c: camera; st1a_Stg_cutscene_player_track_step.c: track;
                         # st1a_Stg_init_scaled_motion.c and st1a_Stg_step_scaled_motion.c: scaled motion.
-                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "Stg_turn_offset_by_heading", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "Stg_take_hit_knock_back", "func_80116B78", "func_80116C10", "Stg_hoverer_chase_step_zero", "func_80117AB4", "MainGate_step_kind_13_scene_indexed_mode", "func_80117910", "func_80117930", "MainGate_set_matrix_from_velocity", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "MainGate_set_stage1A_entry_request_at", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "MainGate_queue_scaled_motion_near_object", "MainGate_queue_homing_trail_near_object", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "Stg_interactive_object_setup", "func_8010D4B4", "Stg_enemy_hit_step", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010DD24",
+                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "Stg_turn_offset_by_heading", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "Stg_take_hit_knock_back", "Stg_actor_queue_hit_test", "func_80116C10", "Stg_hoverer_chase_step_zero", "func_80117AB4", "MainGate_step_kind_13_scene_indexed_mode", "func_80117910", "func_80117930", "MainGate_set_matrix_from_velocity", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "MainGate_set_stage1A_entry_request_at", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "MainGate_queue_scaled_motion_near_object", "MainGate_queue_homing_trail_near_object", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "Stg_interactive_object_setup", "func_8010D4B4", "Stg_enemy_hit_step", "Stg_take_hit_stun_threshold", "Stg_ground_check_flags", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",
                                     "func_80114B48",
@@ -521,7 +521,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_801144A0",
                                     "func_801144C8",
                                     "func_80117820",
-                                    "func_80117868",
+                                    "Stg_actor_start_charge",
                                     "func_801177CC",
                                     "func_801176FC",
                                     "func_80114B70",
@@ -573,7 +573,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "St14_boss_apply_hits",
                                   "St14_boss_update_near_slots",
                                   "func_8010EFF8",
-                                  "func_801003B0"]),
+                                  "Stg_apply_scene_area_locks"]),
                         # st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["Stg_turn_offset_by_heading", "Stg_interactive_object_setup", "func_80113B18", "Stg_actor_variant_step_alt", "Stg_actor_variant_step", "func_80113ACC", "func_80100460"]),
                         # st08_Stg_update_bouncing_actor.c: move step; st08_Stg_update_score_scene.c: score-scene helpers (same overlay).
@@ -593,11 +593,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80104EC4"]), ("st11", ["Stg_entry_finish_tracking_and_flags", "Stg_turning_actor_check_attack", "Stg_actor_shadow_take_hit", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "Stg_shot_fx_spawn", "Stg_near_obj_register",
                                   "Stg_actor_shadow_step",
                                   "Stg_near_actor_step"]),
-                        ("st17", ["St17_choose_effect_cycle_flags", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",
+                        ("st17", ["St17_choose_effect_cycle_flags", "St17_spawn_kind_07_at_selected_point", "St17_spawn_kind_07_effect_in_row_slot", "func_8010971C", "func_80109744", "func_8010976C",
                                   "func_801098B4", "func_801098D4", "St17_group_0B_step_text_cursors",
                                   "func_80106E94", "func_80106EBC", "func_80106EE4",
                                   "St17_set_point_brightness", "Stg_row_table_alloc",
-                                  "func_80107AEC", "func_8010A3A8", "func_80105A0C", "St17_spawn_flyby_fx_set_18",
+                                  "func_80107AEC", "func_8010A3A8", "St17_alloc_kind_effect", "St17_spawn_flyby_fx_set_18",
                                   "func_80107AA4",
                                   "func_8010919C",
                                   "func_801091C4",

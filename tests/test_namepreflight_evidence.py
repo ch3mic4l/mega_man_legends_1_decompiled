@@ -1136,9 +1136,17 @@ def test_harden3_row3_changes_and_not_merged_is_live_merged_is_historical(tmp_pa
     assert code == 1 and verdicts(table) == ["**LIVE**"] and "a CHANGES review and the work not in master" in table[0], table
     servbot.clear()
     repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"), rev],
-                     on_master="Merge lane1 at abc: lane1 families5")
+                     on_master="Merge lane1 at abc: lane1 families5 r1")
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 0 and verdicts(table) == ["**historical**"] and "(the work is in master)" in table[0], table
+    # m7-harden6 r1 (harden5 review P2 #1): an unnumbered subject cannot tell which round it carries: no landing
+    servbot.clear()
+    e = tmp_path / "e"
+    e.mkdir()
+    repo, base = r23(e, servbot, [task("mml-m7-families5-r1", lane="lane1"), rev],
+                     on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
     # an announcement is no landing; a fix round's own CHANGES review counts too
     servbot.clear()
     frev = task("mml-m7-families5fix-r1-review", of="mml-m7-families5fix-r1", note="VERDICT: CHANGES REQUESTED")
@@ -1331,7 +1339,8 @@ def test_harden4fix_the_reviewed_revision_on_master_is_a_landing(tmp_path, capsy
 
 def test_harden4fix_a_family_subject_counts_only_after_the_review(tmp_path, capsys, servbot):
     """P2 #1: a master subject naming the row's task but committed before the fix round's review finished does not land that
-    review; one committed after it does, and a subject naming the fix round itself does at any time."""
+    review. m7-harden6 r1 (harden5 review P2 #1): neither does one committed after it, nor an unnumbered subject naming the
+    fix round itself (none can tell which round it carries); one naming the fix round's own attempt does."""
     fix2 = "mml-m7-families5fix2-r1"
     later = time.time() + 30 * 86400
     recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, created=later, lane="lane1"),
@@ -1343,11 +1352,184 @@ def test_harden4fix_a_family_subject_counts_only_after_the_review(tmp_path, caps
     recs[2] = task(fix2 + "-review", of=fix2, note=CHG)                   # the review finished before the subject
     repo, base = r23(subdir(tmp_path), servbot, recs, on_master="Merge lane1: m7-families5")
     code, _out, table = check(repo, base, capsys, rule="23")
-    assert code == 0 and verdicts(table) == ["**historical**"] and "after its review" in table[0], table
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # after the review, but unnumbered (harden6)
     servbot.clear()
     recs[2] = task(fix2 + "-review", created=later, of=fix2, note=CHG)
     d = tmp_path / "c"
     d.mkdir()
     repo, base = r23(d, servbot, recs, on_master="Merge lane1: m7-families5fix2")
     code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # the fix round's name, unnumbered (harden6)
+    servbot.clear()
+    d = tmp_path / "d"
+    d.mkdir()
+    repo, base = r23(d, servbot, recs, on_master="Merge lane1: m7-families5fix2 r1")
+    code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+# m7-harden5 r1 row 2 (harden4fix review P2 #1 and #2): a landing is evidence for the reviewed attempt itself
+
+ROW_R2 = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in review")
+
+
+@pytest.mark.parametrize("subject", ["Merge m7-families5-r1", "Merge lane1: m7-families5 r1"])
+def test_harden5_a_subject_naming_another_attempt_does_not_land_a_later_attempt(tmp_path, capsys, servbot, subject):
+    """P2 #1, probe 1: an earlier `Merge m7-families5-r1` on master is evidence for r1 only: r2's CHANGES review stays open."""
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5-r2", lane="lane1"),
+            task("mml-m7-families5-r2-review", of="mml-m7-families5-r2", note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, row=ROW_R2, on_master=subject)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    # the same attempt named, or none, is still a landing when the reviewed revision is unknown
+    servbot.clear()
+    repo, base = r23(subdir(tmp_path), servbot, recs, row=ROW_R2, on_master="Merge m7-families5-r2")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+def test_harden5_a_parent_attempt_merged_after_a_fix_review_does_not_land_the_fix(tmp_path, capsys, servbot):
+    """P2 #1, probe 2: a delayed merge naming `m7-families5 r1` after the fix round's CHANGES review is the original task's
+    landing, not the fix round's: the review stays open (a plain family subject after the review and a merged tip carrying
+    the fix round still land it: test_harden4fix_*)."""
+    fix = "mml-m7-families5fix-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix, lane="lane1"), task(fix + "-review", of=fix, note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, on_master="Merge lane1: m7-families5 r1")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{fix}-review`" in table[0], table
+
+
+def test_harden5_a_known_reviewed_revision_off_master_is_not_landed_by_any_subject(tmp_path, capsys, servbot):
+    """P2 #1: when the review names its reviewed revision, ancestry decides: a master subject naming the task (no attempt)
+    cannot land a reviewed tip master does not hold."""
+    recs = [task("mml-m7-families5-r1", lane="lane1"),
+            task("mml-m7-families5-r1-review", of="mml-m7-families5-r1",
+                 note=f"Reviewed `{'1' * 40}..{'2' * 40}` in the lane.\n{CHG}")]
+    repo, base = r23(tmp_path, servbot, recs, on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+def test_harden5_a_comparison_range_is_not_the_reviewed_revision(tmp_path, capsys, servbot):
+    """P2 #2: a note headed `Reviewed A..B` with B off master that also cites a comparison `A..C` with C on master: C is no
+    reviewed revision; the review stays open and C is never cited. Two different reviewed ranges are ambiguous: unresolved."""
+    repo, base, rev = lane_tip(tmp_path)
+    fix2 = "mml-m7-families5fix2-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, lane="lane1")]
+    note = f"Reviewed `{'1' * 40}..{'2' * 40}`.\nThe known-good comparison `{'1' * 40}..{rev}` passed.\n{CHG}"
+    servbot += recs + [task(fix2 + "-review", of=fix2, note=note)]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and rev[:10] not in table[0], table
+    servbot[:] = recs + [task(fix2 + "-review", of=fix2, note=f"Reviewed `{'1' * 40}..{rev}`.\nReviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    # the reviewed range in the review's report file when the note has none
+    report = tmp_path / "review.md"
+    report.write_text(f"Reviewed `{'1' * 40}..{rev}` in the lane.\nVERDICT: CHANGES REQUESTED\n")
+    servbot[:] = recs + [dict(task(fix2 + "-review", of=fix2, note=CHG), report=str(report))]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "reviewed revision" in table[0], table
+
+
+# --- m7-harden6 r1 (harden5 review, 2 P2): unnumbered subjects and reviewed-range headers ------------------------------------
+ROW_DEMO = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in review")
+
+
+def test_harden6_an_unnumbered_subject_does_not_land_a_later_attempt(tmp_path, capsys, servbot, monkeypatch):
+    """P2 #1, probe 1: `Merge lane1: m7-families5` (no attempt, and before r2's CHANGES review) does not close r2; a merged
+    tip carrying the exact id `mml-m7-families5-r2` does."""
+    r2 = "mml-m7-families5-r2"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(r2, lane="lane1"),
+            task(r2 + "-review", created=time.time() + 86400, of=r2, note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, row=ROW_DEMO, on_master="Merge lane1: m7-families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    rev = run(repo, "rev-parse", "master^2")
+    tips = [{"id": "t9", "lane": "lane1", "rev": rev, "state": "merged", "tasks": [], "fixes": ["mml-m7-families5-r1"]}]
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: list(tips))
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # a tip of r1 is no landing of r2
+    tips[0]["fixes"].append(r2)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "tip `t9`" in table[0], table
+
+
+def test_harden6_an_unnumbered_parent_subject_after_a_fix_review_does_not_land_the_fix(tmp_path, capsys, servbot,
+                                                                                      monkeypatch):
+    """P2 #1, probe 2: the same unnumbered title dated after the fix round's CHANGES review does not close the fix (the
+    parent's landing only); the positive case, a merged tip carrying the fix, stays."""
+    fix = "mml-m7-families5fix-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix, lane="lane1"), task(fix + "-review", of=fix, note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, on_master="Merge lane1: m7-families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{fix}-review`" in table[0], table
+    rev = run(repo, "rev-parse", "master^2")
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: [
+        {"id": "t9", "lane": "lane1", "rev": rev, "state": "merged", "tasks": [], "fixes": [fix]}])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "tip `t9`" in table[0], table
+
+
+def test_harden6_a_comparison_on_a_reviewed_line_supplies_no_revision(tmp_path, capsys, servbot):
+    """P2 #2, probe 1: `Reviewed the known-good comparison A..C` with C on master is no reviewed revision: C is never cited
+    and the review stays open."""
+    repo, base, rev = lane_tip(tmp_path)
+    fix2 = "mml-m7-families5fix2-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, lane="lane1")]
+    servbot += recs + [task(fix2 + "-review", of=fix2, note=f"Reviewed the known-good comparison {'1' * 40}..{rev}.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and rev[:10] not in table[0], table
+
+
+@pytest.mark.parametrize("header", ["Range: {a}..{b}", "Range {a}..{b}", "Range: **{a}..{b}**", "Range: `{a}..{b}` in lane1"])
+def test_harden6_a_range_header_with_an_unmerged_tip_keeps_the_review_open(tmp_path, capsys, servbot, header):
+    """P2 #2, probe 2: a `Range: A..B` header (the form of .team/m7-bigcodegen3b-r1-review.md) names the reviewed revision:
+    B off master keeps the review open even beside a same-attempt subject; B on master lands it."""
+    recs = [task("mml-m7-families5-r1", lane="lane1")]
+    note = header.format(a="1" * 40, b="2" * 40) + "\n" + CHG
+    servbot += recs + [task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=note)]
+    repo, base = r23(tmp_path, [], [], on_master="Merge lane1: m7-families5 r1")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    master = run(repo, "rev-parse", "master")
+    servbot[1] = task("mml-m7-families5-r1-review", of="mml-m7-families5-r1",
+                      note=header.format(a="1" * 40, b=master) + "\n" + CHG)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "reviewed revision" in table[0], table
+
+
+def test_harden6_conflicting_reviewed_headers_do_not_fall_through_to_a_subject(tmp_path, capsys, servbot):
+    """P2 #2, probe 3: two different `Reviewed` headers beside a matching same-attempt subject stay unresolved: LIVE. A short
+    and a full sha of the same tip are one revision, and a note and a report that disagree are ambiguous too."""
+    recs = [task("mml-m7-families5-r1", lane="lane1")]
+    repo, base = r23(tmp_path, [], [], on_master="Merge lane1: m7-families5 r1")
+    master = run(repo, "rev-parse", "master")
+    note = f"Reviewed `{'1' * 40}..{master}`.\nReviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}"
+    servbot += recs + [task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=note)]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    note = f"Reviewed `{'1' * 40}..{master}`.\nRange: {'1' * 12}..{master[:12]}\n{CHG}"
+    servbot[1] = task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=note)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "reviewed revision" in table[0], table
+    report = tmp_path / "review.md"
+    report.write_text(f"Reviewed `{'1' * 40}..{'2' * 40}` in lane1.\n")
+    servbot[1] = dict(task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=f"Reviewed `{'1' * 40}..{master}`.\n{CHG}"),
+                      report=str(report))
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+@pytest.mark.parametrize("line, ok", [
+    ("Reviewed `{a}..{b}` in `/home/x/MML1-lane6`.", True),
+    ("Reviewed exactly `{a}..{b}` in lane3.", True),
+    ("Reviewed `/home/x/MML1-lane4` at immutable range `{a}..{b}`.", True),
+    ("Reviewed lane6's `{a}..{b}` against the coder brief.", True),
+    ("Reviewed swfix `{a}..{b}`.", True),
+    ("Reviewed the known-good comparison `{a}..{b}`.", False),
+    ("Reviewed against base `{a}..{b}`.", False),
+])
+def test_harden6_reviewed_header_forms(line, ok):
+    """The header forms seen in .team/*review*.md give the revision; a line describing another range gives none."""
+    sha, _why = namepreflight.reviewed_tip({"note": line.format(a="a" * 40, b="b" * 40)})
+    assert (sha == "b" * 40) is ok, (line, sha, _why)

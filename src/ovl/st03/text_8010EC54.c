@@ -59,7 +59,7 @@ void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void func_801011F0(TitleCtl *h);
-void func_80101234(TitleCtl *h);
+void Stg_area_spawn_list_18_once(TitleCtl *h);
 void func_80101278(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
 void func_801012C4(TitleCtl *h);
@@ -70,7 +70,7 @@ void func_801013D4(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
-void func_801014E4(TitleCtl *h);
+void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
 void func_8010156C(TitleCtl *h);
 void func_801015B0(TitleCtl *h);
@@ -387,7 +387,7 @@ void Stg_walker_step(StgRec *obj) {
 
 /* Stores d = func_80030254(player, rec) at +0x350. f09 0: when d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++. f09 1: when fA7 is negative:
  * func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_8010EFB0(StgRec *rec) {
+void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 step;
 

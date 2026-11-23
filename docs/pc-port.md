@@ -318,7 +318,7 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    merged into the child's output) on top of functest_par's rules (exit 0, exactly one PASS line for one function with checks, no FAIL line); (d) the sanitized
    timings live in `build/pc-san/functest-times.json`, never in the normal build's file. A UBSan report halts one child, not the run, so the FAIL line is
    `pc-san: pc_functest [f1, f2] FAIL: ...` followed by every failing function's whole output. Measured 2026-10-17 on `c0eb7972`+4 header commits: 234 functions, 12
-   at once, 354 s wall (the longest function, `func_800364B0`, 242 s; the children sum to 3,793 s); three functions fail (findings, not fixed by m7-sanpar):
+   at once, 354 s wall (the longest function, `Chase_step_toward_player_with_yaw`, 242 s; the children sum to 3,793 s); three functions fail (findings, not fixed by m7-sanpar):
    `support_func_801DA7DC` (`support/text.c:1434`, a misaligned `SupDB` access: mml-coder3), `st05_func_8010FE4C` (`src/pc/functest/st05_func_8010FE4C.c:126`, index 64
    out of bounds for `u32 [64]`) and `st05_Stg_turn_shoot_substate` (`st05/text_80111F80.c:662`, index -2 out of bounds for `SVECTOR [11]`).
 3. `pc_gtetest --replay` on `make pc-gte`'s stream (seed 1, 60,000 vectors, 11.7 million operations; `--gte-count N` for fewer; written under `build/pc-san/gte/`), whose
@@ -349,10 +349,12 @@ an INT-ignoring child). A SIGKILL of the runner itself cannot be forwarded.
 The game step nests a second group: the runner starts `game_run.py` (group 1), which starts the game in a session of its own (group 2). The runner's SIGINT reaches
 `game_run.py`'s guard only, so `game_run.py` stops group 2 itself, before it exits, with its own signal-aware deadline (`game_run.stop_group`, `SIGNAL_GRACE` 0.3 s
 from the signal, also when it arrives during the cleanup of `game_run.py`'s own timeout, whose normal grace is 2 s): about 0.4 s in all, inside the runner's 0.75 s, so
-the runner never has to kill a supervisor whose child it cannot reach. Chosen over a shorter caller-supplied grace (a signal during the 2 s cleanup would still
+the runner normally never has to kill a supervisor whose child it cannot reach. On a loaded host `game_run.py` (at nice 10, under the runner's `nice -n 10`) may
+not finish by the runner's deadline; the runner's forced SIGKILL then also takes every descendant of its group, whatever its session (`san_test.descendants`, one
+/proc snapshot read before the kill; m7-harden6 r1: a game left running forever under contention, the cause of a merge-time flake of the test below). Chosen over a shorter caller-supplied grace (a signal during the 2 s cleanup would still
 wait it out) and over the runner supervising the game's group directly (it would have to know the game's pid and `game_run.py`'s argument rules).
 `tests/test_san_test.py` runs the real `run()` around the real `game_run.run()` around a game and a child that ignore SIGTERM, SIGINT and SIGHUP, the signal at the
-start, in the middle and during a timeout cleanup: no survivor 1.5 s later, the runner ended by itself (143); it fails with the old `game_run.py`.
+start, in the middle and during a timeout cleanup: the runner ends by itself (143) and the game's processes then die with no help from the test (each wait on its condition, at most 60 s; m7-harden6 r1, before it a fixed 1.5 s and one instant look, which a loaded host broke); it fails with the old `game_run.py`. `test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own` covers the descendant kill.
 
 **Result (M6 task 12): no finding in any program.** The one thing the sanitizer tree changed was the compiler's `-Wclobbered` analysis of
 `src/pc/cdcheck/cdcheck.c` (setjmp/longjmp): the setjmp part now lives in a helper with `volatile` locals. `-Wextra` already contains `-Wclobbered`

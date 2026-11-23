@@ -56,7 +56,7 @@ extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, a
 extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
-void func_8001F740(void);
+void Stage_refresh_entry_tables(void);
 void Sound_select_reverb_preset(s32 arg0);
 void Memory_range_zero(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
@@ -80,7 +80,7 @@ s32 Stage_main_step(void) {
     u8 mode; /* the mode byte, read once for both tests (as s32 or u32: 15 differing lines, formlint) */
     StepWork *w = &D_800C1B10;
 
-    func_8001F740();
+    Stage_refresh_entry_tables();
     Sound_select_reverb_preset(Stage_reverb_presets[stage]);
     last = D_800C1B10.sound_bank;
     id = PS1_P(s16, D_800893BC[stage])[0];
@@ -134,7 +134,7 @@ s32 Stage_enter_selected_area(void) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id;
 
-    func_8001F740();
+    Stage_refresh_entry_tables();
     if (D_800C356C[0] != -1) {
         sound_id = PS1_P(s16, D_800893BC[stage])[area_index + 1];
         if (sound_id >= 0 && work->sound_entry != sound_id) {
@@ -247,9 +247,10 @@ extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing 
 extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
 void Stage_copy_halfwords(s32 stage);
 
-/* Refreshes the stage's configured halfword lists before running the stage-specific callback in D_8008980C.
+/* Refreshes the stage's configured halfword lists before running the stage-specific callback in D_8008980C
+ * (the Stage_set_*_sound_id(s) setters, or Stage_idle_entry_setup for stages without one).
  * Both variants of the main stage step call this before their scene logic. */
-void func_8001F740(void) {
+void Stage_refresh_entry_tables(void) {
     Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }
@@ -286,7 +287,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
 extern s16 Stage_cardon_forest_bank_id, Stage_cardon_forest_entry_0_sound_id, Stage_cardon_forest_entry_1_sound_id, Stage_cardon_forest_entry_2_sound_id; /* the Cardon Forest bank and first three entry file IDs */
 /* Chooses the Cardon Forest bank and first three entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
  * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
- * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
+ * A switch, as its sibling Stage_set_city_hall_sound_ids (an if-chain lays the arms out in another order: 18 differing lines). */
 void Stage_set_cardon_forest_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
@@ -366,7 +367,7 @@ extern s16 Stage_downtown_entry_0_sound_id;
  * 0x200 is set; else by the s8 D_800C1B62[0]: 0 gives 0x4B when flag 2 is set and flag 1 is clear,
  * otherwise 0x4A; 1 gives 0x4D; 2 to 5 give 0x50; 6 and 7 give 0x51; 11 gives 0x53; any other
  * value gives 0x52. */
-void func_8001F9AC(void) {
+void Stage_set_downtown_entry_sound_id(void) {
     s32 sound_id;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
@@ -411,7 +412,7 @@ void func_8001F9AC(void) {
 extern s16 Stage_city_hall_entry_0_sound_id, Stage_city_hall_entry_2_sound_id; /* the first and third City Hall entry file IDs */
 /* Chooses the first and third City Hall entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x59 in the first and, by scenario flag 0x630, 0x61 or 0x5F in the second; 1 stores 0x5A in the
  * first; 2..5 0x5B; anything else (negative, 6 and up) 0x5C. */
-void func_8001FA94(void) {
+void Stage_set_city_hall_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
         Stage_city_hall_entry_0_sound_id = 0x59;
@@ -441,7 +442,7 @@ extern u16 Stage_attract_demo_entry_5_sound_id, Stage_attract_demo_entry_6_sound
 /* MATCHING (m7-swfix19; was FUNCTIONAL, 6 lines off): each branch stores its own constant four times, and cc1 merges the two tails of stores
  * into one (the value in v0). One value local stored once (a ?:, if/else or a switch) keeps the value in a0 instead: 6 differing lines. */
 /* Sets sound file IDs for attract-demo entry indices 5 through 8 to 0x67 when the saved selector at Game_work +0x52 is 6, else to 0x66. */
-void func_8001FB24(ObjHdr *unused) {
+void Stage_set_attract_demo_sound_ids(ObjHdr *unused) {
     if (D_800C1B62[0] == 6) {
         Stage_attract_demo_entry_8_sound_id = 0x67;
         Stage_attract_demo_entry_7_sound_id = 0x67;
@@ -457,7 +458,7 @@ void func_8001FB24(ObjHdr *unused) {
 
 extern s16 Stage_uptown_entry_0_sound_id;
 /* Chooses Uptown's first entry file ID from the saved selector at Game_work +0x52: 0..5 gives 0x69, 6 and 7 give 0x6A, anything else (negative, 8 and up) 0x6B. */
-void func_8001FB54(ObjHdr *unused) {
+void Stage_set_uptown_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
@@ -482,7 +483,7 @@ void func_8001FB54(ObjHdr *unused) {
 
 extern s16 Stage_clozer_woods_sub_gate_entry_0_sound_id;
 /* Chooses the Clozer Woods sub-gate's first entry file ID from the saved selector at Game_work +0x52: 0 and 1 give 0x76, 2..5 give 0x77, anything else 0x78. */
-void func_8001FB8C(ObjHdr *unused) {
+void Stage_set_clozer_woods_sub_gate_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
@@ -506,7 +507,7 @@ void func_8001FB8C(ObjHdr *unused) {
 extern s16 Stage_lake_jyun_entry_0_sound_id, Stage_lake_jyun_entry_2_sound_id, Stage_lake_jyun_entry_3_sound_id; /* the first, third and fourth Lake Jyun entry file IDs */
 /* Chooses three Lake Jyun entry file IDs by the saved selector at Game_work +0x52 and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
  * three; else flag 0x1B stores -1 in all three; else the last two get 0x7A. Any other byte stores 0x7B in the last two and leaves the first. */
-void func_8001FBC4(void) {
+void Stage_set_lake_jyun_sound_ids(void) {
     s32 sound_id;
 
     if (D_800C1B62[0] == 5) {
@@ -533,7 +534,7 @@ void func_8001FBC4(void) {
 extern s16 Stage_south_cardon_bank_id;
 /* Chooses the South Cardon sound bank by the saved selector at Game_work +0x52: 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
  * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in Music_set_stage1A_sequences: with a separate temporary it takes another register. */
-void func_8001FC50(ObjHdr *unused) {
+void Stage_set_south_cardon_sound_bank(ObjHdr *unused) {
     s32 saved_selector = D_800C1B62[0];
     s32 sound_id;
 
@@ -557,7 +558,7 @@ void func_8001FC50(ObjHdr *unused) {
 
 extern s16 Stage_boat_shop_entry_0_sound_id;
 /* Chooses the Boat Shop's first entry file ID from the saved selector at Game_work +0x52: 0..4 give 0x85, 5 gives 0x86, anything else 0x87. */
-void func_8001FCA4(ObjHdr *unused) {
+void Stage_set_boat_shop_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
@@ -582,7 +583,7 @@ extern s16 Stage_city_hall_return_entry_2_sound_id;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 /* Chooses the third City Hall return entry file ID by the saved selector at Game_work +0x52: 0x8E for 0, 0x8F for 1 to 5, 0x90 for 6 and 7, 0x91 for any other
  * value. The argument is not read. */
-void func_8001FCE4(ObjHdr *unused) {
+void Stage_set_city_hall_return_entry_sound_id(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
@@ -609,7 +610,7 @@ void func_8001FCE4(ObjHdr *unused) {
 
 extern s16 Stage_yass_plateau_bank_id, Stage_yass_plateau_entry_0_sound_id;
 /* Chooses the Yass Plateau bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x93 for 1 and 0x94 otherwise; the second is 0x95 for 0 and 1, 0x96 for 2..4, 0x97 otherwise. */
-void func_8001FD3C(ObjHdr *unused) {
+void Stage_set_yass_plateau_sound_ids(ObjHdr *unused) {
     s32 entry_sound_id;
 
     if (D_800C1B62[0] == 1) {
@@ -636,7 +637,7 @@ void func_8001FD3C(ObjHdr *unused) {
 
 extern s16 Stage_clozer_woods_bank_id, Stage_clozer_woods_entry_0_sound_id;
 /* Chooses the Clozer Woods bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x9D for 1 and 0x9E otherwise; the second is 0x9F for 0 and 1, 0xA0 for 2..4, 0xA1 otherwise. */
-void func_8001FD90(ObjHdr *unused) {
+void Stage_set_clozer_woods_sound_ids(ObjHdr *unused) {
     s32 entry_sound_id;
 
     if (D_800C1B62[0] == 1) {
@@ -663,7 +664,7 @@ void func_8001FD90(ObjHdr *unused) {
 
 extern s16 Stage_cardon_forest_flutter_entry_0_sound_id, Stage_cardon_forest_flutter_entry_1_sound_id, Stage_cardon_forest_flutter_entry_2_sound_id;
 /* Chooses three entry file IDs for Cardon Forest at the Flutter by the saved selector at Game_work +0x52: 0..3 store 0xC3 in all three, 4 and 11 store 0xC4, any other value stores nothing. */
-void func_8001FDE4(ObjHdr *unused) {
+void Stage_set_cardon_forest_flutter_sound_ids(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {

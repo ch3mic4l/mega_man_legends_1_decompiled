@@ -5043,9 +5043,9 @@ void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
 extern u32 D_80132184[];
 
 /* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table D_8012DB2C, an ObjCall; the object that
- * func_80122A9C sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
+ * Stg_eighth_scale_actor_init sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
  * position at +0x1C..+0x28 and the rotation at +0x54 are copied to +0x2C, +0x34 and +0x5C), draws a random halfword into +0xBE,
- * and runs the sub-handler D_80132184[f08] (func_80122A9C is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
+ * and runs the sub-handler D_80132184[f08] (Stg_eighth_scale_actor_init is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
  * the three angles at +0x54 (RotMatrixYXZ) and scales it by 0x200 on every axis. With flag 2 set it calls func_8002C8CC with
  * values derived from the angle at +0x58 (what that call does is not known). With flag 1 and bit 2 of +0xBC set it lowers the
  * position by 0x20, appends a record to the near-object table with func_800341BC (nearobj_table.c) and puts the position back.
@@ -5090,7 +5090,7 @@ extern u8 D_801321A8[];
  * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,
  * points +0x78 at D_801321A8 and leaves the object in sub-handler 1 (f08, f09 = 1) with the colour 0x808080. What D_801321A8
  * holds was not read. */
-void func_80122A9C(StgRec *obj) {
+void Stg_eighth_scale_actor_init(StgRec *obj) {
     s32 scale_words[3];
     MATRIX *mtx;
 
@@ -6544,7 +6544,7 @@ void func_8001E3F0(s32);
 extern u32 D_801323C0[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
-void func_80125FBC(StgRec *);
+void Stg_dispatch_f0B_handler(StgRec *);
 void func_80125FF8(StgRec *);
 typedef void St05HitStep(StgRec *);
 /* The actor's coordinate block at +0x88: a flag word, its matrix and the saved position. */
@@ -6575,7 +6575,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
     player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
-        func_80125FBC(obj);
+        Stg_dispatch_f0B_handler(obj);
         func_80125FF8(obj);
     } else {
         hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
@@ -6771,7 +6771,7 @@ s32 Stg_route_point_reached(StgRec *obj) {
 extern u32 D_801323CC[];
 
 /* Runs the handler that the table D_801323CC holds at f0B. */
-void func_80125FBC(StgRec *obj) {
+void Stg_dispatch_f0B_handler(StgRec *obj) {
     PS1_FN(StgFn, D_801323CC[obj->f0B])(obj);
 }
 
@@ -7339,7 +7339,7 @@ void func_800319F4(u8 *arg0);
 
 /* Looks up func_8003AC24(0x50000). If that is 0, calls func_800319F4(rec). Otherwise adds 1 to f08, takes the node at the returned address (masked with
  * PSX_TAG_ADDR_MASK), stores its two sub words in D_80137F98 and D_80137F9C, and loads the record's f1C and f20 from word 9 of the data each one points at. */
-void func_80127190(StgRec *obj) {
+void Stg_block_pair_cycle_init(StgRec *obj) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
     u32 b;
@@ -7360,7 +7360,7 @@ void func_80127190(StgRec *obj) {
 
 /* Twice over (record words +0x1C and +0x20): takes the 8-word block that the word points at, adds 0x10001 to its words 0 and 1 and, when the first sum exceeds
  * 0xC0C0FEBF, resets them to 0xC080FE80 and 0xC0BFFEBF. The pair is then written to all four word pairs of the block. */
-void func_80127224(StgRec *obj) {
+void Stg_block_pair_cycle_step(StgRec *obj) {
     u8 *p;
     s32 i;
     u32 a;
@@ -7729,7 +7729,7 @@ void func_80127C28(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/* The effect record func_80127C48 starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
+/* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */
 typedef struct {
     u8 pad0;
@@ -7747,7 +7747,7 @@ extern u32 D_80137658[];
 
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
-void func_80127C48(ObjHdr *h) {
+void Stg_step_and_queue_near_entry(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
@@ -8355,7 +8355,7 @@ void Stg_award_a_init(StgRec *obj) {
 
 extern u32 D_8013769C[];
 
-/* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
@@ -8726,7 +8726,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
 
 extern u32 D_801376D0[];
 
-/* Same shape as func_80127C48: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
+/* Same shape as Stg_step_and_queue_near_entry: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
 void Stg_award_b_update(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;

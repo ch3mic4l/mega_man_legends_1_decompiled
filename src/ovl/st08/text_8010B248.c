@@ -1235,7 +1235,7 @@ void func_8010D198(StgRec *r) {}
 extern u32 D_80114128[];
 
 /* Calls func_80051B68(rec, 7, 0, 0) and the handler D_80114128[f08](rec); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x50, calls func_800341BC(&local, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
-void func_8010D1A0(ObjHdr *h) {
+void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u8 buf[8];

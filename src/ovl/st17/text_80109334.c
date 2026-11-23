@@ -19,7 +19,7 @@ void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
-void func_8011058C(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80100704(void);
@@ -1602,10 +1602,10 @@ void func_8010BF20(ObjHdr *h) {
     }
     St17_copy_scene_actor_spark_points(obj, &((St17SceneSparkActor *)obj)->spark);
 }
-s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
+s32 St17_alloc_kind_effect(StgRec *arg0, s32 arg1, void *arg2);
 
 /* State 0 of the st17 scene actor (D_8011BDBC[0]): sets f00 mask 0x02, scale, colour 0x4210 and f44 0x300, clears its motion
- * words, makes its kind-2 glow effect object (func_80105A0C, the handle in work[0]) and moves to the approach state. The
+ * words, makes its kind-2 glow effect object (St17_alloc_kind_effect, the handle in work[0]) and moves to the approach state. The
  * scene record argument is unused. */
 void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
     obj->f00 = obj->f00 | 2;
@@ -1621,7 +1621,7 @@ void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
     obj->f48 = 0;
     obj->f0C = 0;
     obj->f0D = 0;
-    *work = func_80105A0C(obj, 2, work + 1);
+    *work = St17_alloc_kind_effect(obj, 2, work + 1);
     obj->f09 = 0;
     obj->f08 = obj->f08 + 1;
 }

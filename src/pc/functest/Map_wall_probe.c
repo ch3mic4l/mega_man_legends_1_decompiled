@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, record offsets, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_wall_probe` (src/main/game_800485E4.c): the wall probe of a point (the callee of Map_wall_probe_actor, which func_80040818
+/* Equivalence test of the FUNCTIONAL `Map_wall_probe` (src/main/game_800485E4.c): the wall probe of a point (the callee of Map_wall_probe_actor, which Actor_try_ledge_step
  * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
  * func_8002FE74 and Map_part_slope_height, all C. The asm is read from Map_wall_probe.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
  *

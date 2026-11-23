@@ -158,7 +158,7 @@ RETRY33A = """# m7-retry33a r1 report (lane4)
 | st19 `func_80113134`, `func_80113930` | D7 | kept |
 | st19 `func_8011327C` | D7, addr-across-call | kept |
 | st06 `func_8010A020`, st0b `func_80107F78`, st11 `func_801022CC` | countdown-row | kept |
-| main `func_80038370`, st13 `func_80102280`, main `func_80067D10` | frame-pad | kept; `func_80067D10` got a new test |
+| main `Camera_aim_at_target`, st13 `func_80102280`, main `func_80067D10` | frame-pad | kept; `func_80067D10` got a new test |
 | st09 `func_8010E94C`, st1a `func_8010EB74`, st13 `func_8010F4A0` | D7 | restored |
 | st0c `func_801028DC`, st10 `func_80101F5C` | D7 | new tests copied from st05 `func_8010B438` |
 
@@ -167,7 +167,7 @@ RETRY33A = """# m7-retry33a r1 report (lane4)
 | Function | Class | Form |
 |---|---|---|
 | st1d `func_80101DFC` | D7 | `fx->f5A` replaces `((u8 *)rec)[0x43A]` |
-| main `func_80062CF0` | carry-temp | read before the `D_800987D4` store |
+| main `Dbg_menu_step_special_weapon` | carry-temp | read before the `D_800987D4` store |
 | st11 `func_8010011C` | F354 | as in st1e `Stg_entry_setup` |
 | main `func_8001A6DC` | reload-block | restored |
 | main `func_800433FC` | frame-pad | restored |

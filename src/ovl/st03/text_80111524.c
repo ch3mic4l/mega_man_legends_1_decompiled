@@ -58,7 +58,7 @@ void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void func_801011F0(TitleCtl *h);
-void func_80101234(TitleCtl *h);
+void Stg_area_spawn_list_18_once(TitleCtl *h);
 void func_80101278(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
 void func_801012C4(TitleCtl *h);
@@ -69,7 +69,7 @@ void func_801013D4(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
-void func_801014E4(TitleCtl *h);
+void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
 void func_8010156C(TitleCtl *h);
 void func_801015B0(TitleCtl *h);
@@ -1394,7 +1394,7 @@ s32 Stg_anim_advance(StgAnim *a) {
 extern u32 D_8011C8E4[];
 
 /* Calls the handler at index f08 of the word table that D_8011C8E4[f03] points to, with the record. */
-void func_8011379C(ObjHdr *h) {
+void Stg_variant_state_dispatch(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, PS1_P(u32, D_8011C8E4[rec->f03])[rec->f08])(rec);
 }

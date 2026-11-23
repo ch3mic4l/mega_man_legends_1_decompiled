@@ -2662,7 +2662,7 @@ void func_80109714(StgRec *r, StgTabRec *h);
 /* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
  * 0x348), func_800322A8(rec, 0, 0), f08++ and return. Otherwise func_80109714(rec, rec +
  * 0x348) and func_80032488(rec). */
-void func_8010957C(ObjHdr *hdr) {
+void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
     ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
     ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;

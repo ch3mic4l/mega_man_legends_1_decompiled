@@ -867,7 +867,7 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
 - `st02:func_8010348C` (360 B): 33 lines; the original updates `D_8010A610 += d * 4` through an address register with a reload of the pointer and loads `s0` from `a0` earlier.
 - `st02:func_80104AB8` (532 B): 30 lines; the frame is 0x60 against the original 0x58 (an unknown 8-byte local) and the `f22/f0E/f23` load and store order is scheduled differently.
 - `st0a:func_80111FBC` (660 B): 36 lines, all cascading from one register: the original keeps the `f9C` flags in `v1` and builds the 0x1C/0x1A mask in `v0` with a shared `and`.
-- `st17:func_80105A0C` (748 B): 6 instructions off (744 B against 748 B); the original keeps a second register copy of `arg1` (`s1` and `s2`) and `arg0` in `s3`, frame 0x28 against 0x20.
+- `st17:St17_alloc_kind_effect` (748 B): 6 instructions off (744 B against 748 B); the original keeps a second register copy of `arg1` (`s1` and `s2`) and `arg0` in `s3`, frame 0x28 against 0x20.
 - `st0e:func_8010DF54` (864 B): 41 lines, none structural; `i` and `obj` land in `s6`/`s5` against the original's `s6`/`s5` swapped in use, no declaration order or assignment form moves them.
 - `st09:func_801196C0` (924 B, about 126 lines) and `func_8011A09C` (932 B, about 93 lines): spill slots and the table-scan loops match; the early `lb` loads and the pointer copy of the row cursor do not.
 - `st05:Stg_entry_setup`, `func_80103B10`: FUNCTIONAL already (inside `NON_MATCHING`); not retried. Both MATCHING since m7-swfix15 (docs/hard-m7-swfix15.md).

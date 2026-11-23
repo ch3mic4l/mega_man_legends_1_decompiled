@@ -12,7 +12,7 @@
  * Expectations: (1) literal rows (entry fields, the call, the fields that change; hand-derived): the complete image (whole RAM and scratchpad) equals the entry image plus exactly those
  * stores, for the C and for `model()` (the asm in its order of access), and the call log is literal; (2) the model against the C on seeded random cases (images and logs); (3) the far-store
  * controls; (4) the flawed models (`F_*`), each rejected on at least three runs. The cases cover every branch (counted).
- * The domain of turn: its one caller, func_8003EEC0, passes the difference of two halfwords (|turn| <= 0xFFFF), so turn is never -0x80000000. That value is left out:
+ * The domain of turn: its one caller, Actor_action_aim_target, passes the difference of two halfwords (|turn| <= 0xFFFF), so turn is never -0x80000000. That value is left out:
  * the asm's negu leaves it negative (a snap), but the MATCHING C's `turn < 0 ? -turn : turn` is folded to an abs by the host compiler even with -fwrapv, which
  * treats it as large (a move); since m7-swfix21. */
 #include "chain.h"

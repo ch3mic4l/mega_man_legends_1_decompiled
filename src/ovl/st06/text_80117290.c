@@ -2031,7 +2031,7 @@ void func_8011B5B4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8012B22C[obj->f08])(obj);
 }
 
-/* Initialises a record from the 0x2C-byte descriptor row f03 of the table at D_8012B0D8: the words at +0xBC and +0xC8, fC0 and fC4 = 0, f00 |= 6, f78 = the row address in D_8012B0E8. sv = ApplyMatrix(the matrix at +0x8C, (0, 0, -0x1000)) normalised by VectorNormal, saved at +0xCC; f6E = the row halfword at D_8012B0DA; f44/f46/f48 = sv * that halfword >> 4; f4C/f4E/f50 = sv * the row halfword at D_8012B0DC >> 4; f02 = the row byte; func_8002F9C4 on the row's second byte. fAC/fAE/fB0 and f1C/f20/f24 (<< 16) from pos, f02 = 0, fix2 = fix, pos2 = pos, the slots at +0xD4, +0xDC, +0xE4 and +0xEC each copy the one before (first from pos), fB4 = 0x808080, f08 += 1, f0B = the row byte at D_8012B0F8; func_8011BF08(r), then the handler D_8012B20C[the row byte at D_8012B0F4](r).
+/* Initialises a record from the 0x2C-byte descriptor row f03 of the table at D_8012B0D8: the words at +0xBC and +0xC8, fC0 and fC4 = 0, f00 |= 6, f78 = the row address in D_8012B0E8. sv = ApplyMatrix(the matrix at +0x8C, (0, 0, -0x1000)) normalised by VectorNormal, saved at +0xCC; f6E = the row halfword at D_8012B0DA; f44/f46/f48 = sv * that halfword >> 4; f4C/f4E/f50 = sv * the row halfword at D_8012B0DC >> 4; f02 = the row byte; func_8002F9C4 on the row's second byte. fAC/fAE/fB0 and f1C/f20/f24 (<< 16) from pos, f02 = 0, fix2 = fix, pos2 = pos, the slots at +0xD4, +0xDC, +0xE4 and +0xEC each copy the one before (first from pos), fB4 = 0x808080, f08 += 1, f0B = the row byte at D_8012B0F8; Stg_homing_shot_add_near_entry(r), then the handler D_8012B20C[the row byte at D_8012B0F4](r).
  * Slot 0 of the homing projectile's state table (by f08) D_8012B22C. */
 void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
@@ -2087,7 +2087,7 @@ void Stg_homing_shot_init(StgRec *r) {
     r->fB4 = 0x808080;
     r->f08 = r->f08 + 1;
     r->f0B = D_8012B0F8[r->f03 * 0x2C];
-    func_8011BF08(r);
+    Stg_homing_shot_add_near_entry(r);
     PS1_FN(StgFn, D_8012B20C[D_8012B0F4[r->f03 * 0x2C]])(r);
 }
 
@@ -2177,7 +2177,7 @@ done:
         func_800318D8((u8 *)proj);
         return;
     }
-    func_8011BF08(proj);
+    Stg_homing_shot_add_near_entry(proj);
     Stg_homing_shot_draw_quads((u8 *)proj);
     PS1_FN(StgFn, D_8012B214[D_8012B0F4[proj->f03 * 0x2C]])(proj);
 }
@@ -2209,18 +2209,18 @@ void func_8011BE74(StgRec *r) {
     }
 }
 
-/* func_8011C060(r). Same body as func_8011BEE8. */
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEE8. */
 void func_8011BEC8(StgRec *r) {
-    func_8011C060(r);
+    Stg_fx_spawn_kind5_at_pos(r);
 }
 
-/* func_8011C060(r). Same body as func_8011BEC8. */
+/* Stg_fx_spawn_kind5_at_pos(r). Same body as func_8011BEC8. */
 void func_8011BEE8(StgRec *r) {
-    func_8011C060(r);
+    Stg_fx_spawn_kind5_at_pos(r);
 }
 
 /* func_800341BC(pos, the byte at D_8012B0F7 of the row f03 (0x2C bytes), 0, 0x8000, f01, the record's +0xC4, the byte at D_8012B0F9 of that row | 0x040A0000, 0, 0x80); fC4 = 0. */
-void func_8011BF08(StgRec *r) {
+void Stg_homing_shot_add_near_entry(StgRec *r) {
     func_800341BC((u8 *)&r->pos, D_8012B0F7[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout: func_800341BC touches 8 bytes there */, D_8012B0F9[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     r->fC4 = 0;
 }
@@ -2247,7 +2247,7 @@ void func_8011BFB0(StgRec *r) {
 }
 
 /* A record from func_80031618() (when non-NULL) gets kind = 5, f2 = 0x80, f3 = 0x42 and f38 = the position of src. */
-void func_8011C060(void *src) {
+void Stg_fx_spawn_kind5_at_pos(void *src) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

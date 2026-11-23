@@ -143,7 +143,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", Player_step_request);
 extern EffectRec Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Clears the four 12-byte records at Screen_fx_slot. */
-void func_80063EF0(void) {
+void Screen_fx_clear_slots(void) {
     s32 *slot_words = (s32 *)Screen_fx_slot;
     s32 slots_cleared = 0; /* the loop counts up before the stores */
 
@@ -157,7 +157,7 @@ void func_80063EF0(void) {
 }
 
 /* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
- * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
+ * calls func_8002EE90 and Screen_fx_clear_slots; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
 void func_80063F28(s32 slot) {
     s8 *slot_bytes;
     s32 slot_or_started;
@@ -173,7 +173,7 @@ void func_80063F28(s32 slot) {
         if (slot_or_started != 0) {
             func_8002EE90(0x3FF, 2);
         }
-        func_80063EF0();
+        Screen_fx_clear_slots();
         return;
     }
     slot_bytes = (s8 *)Screen_fx_slot + slot * 12;

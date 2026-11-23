@@ -305,9 +305,9 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h);
 void func_80100674(StgRec *arg0);
 void func_8010067C(StgRec *arg0);
 void func_80100684(StgRec *arg0);
-void func_8010068C(ObjHdr *h);
+void St1d_actor_and_child_run(ObjHdr *h);
 void func_80100E38(StgRec *h);
-void func_80100FE0(StgRec *arg0);
+void Stg_dispatch_f0B_handler(StgRec *arg0);
 void Stg_link_wait_step(StgRec *rec);
 void St1d_path_start_anim_by_link_byte(StgRec *h);
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
@@ -315,11 +315,11 @@ void St1d_path_start_anim_by_link_byte(StgRec *h);
 void St1d_path_step_90_frames_then_anim_4(StgRec *h);
 void St1d_path_wait_fa7_then_reset(StgRec *h);
 void St1d_path_wait_fa7_then_anim_2(StgRec *arg0);
-void func_80102864(StgRec *h);
+void St1d_path_wait_link_fa7_then_anim_3(StgRec *h);
 void St1d_step_burst_then_fade(StgRec *h);
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
-void func_80102D5C(u8 *arg0);
+void Stg_path_load_row_and_target(u8 *arg0);
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
  * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
  * at +0x14, +0x16 and +0x18 shifted up by 16. */
@@ -335,16 +335,16 @@ s32 Stg_actor_damage_take(StgRec *arg0);
 void Stg_actor_variant_release(StgRec *arg0);
 void func_8010944C(StgRec *arg0);
 void func_80109590(StgRec *arg0);
-void func_801095C0(StgRec *arg0);
-void func_80109B00(StgRec *);
+void Stg_actor_patrol_turn_back(StgRec *arg0);
+void Stg_actor_approach_give_up(StgRec *);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 void Stg_actor_update_fade(StgRec *);
 void func_80109D7C(StgRec *arg0);
 void func_80109E60(StgRec *arg0);
 void func_80109E7C(StgRec *arg0);
 void func_80109EA4(StgRec *arg0);
-void func_8010A41C(StgRec *arg0);
-void func_8010AA80(StgRec *);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(StgRec *);
 void func_8010B5B4(u8 *arg0);
 void func_8010B6BC(StgRec *arg0);
 void Subcity_start_actor_clip_5_unless_f0E_bit_2(StgRec *arg0);
@@ -362,7 +362,7 @@ void func_8010DD38(u8 *arg0);
 void func_8010E068(StgRec *arg0);
 void func_8010E0F0(StgRec *arg0);
 void func_8010E1AC(StgRec *arg0);
-void func_8010E1DC(StgRec *arg0);
+void St1d_actor_turn_to_f380_then_patrol_walk(StgRec *arg0);
 void St1d_actor_move_on_or_turn_at_wall(StgRec *arg0);
 void St1d_actor_count_f385_then_patrol(StgRec *arg0);
 void Stg_actor_update_fade_alt(StgRec *);
@@ -372,7 +372,7 @@ void func_8010EA8C(StgRec *arg0);
 void func_8010EAB4(StgRec *arg0);
 void St1d_actor_hop_launch_on_fa6(StgRec *arg0);
 void St1d_actor_hop_end_then_patrol(StgRec *arg0);
-void func_8010F690(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint_alt(StgRec *arg0);
 void Subcity_start_actor_anim_02(StgRec *actor);
 void func_8010F918(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);

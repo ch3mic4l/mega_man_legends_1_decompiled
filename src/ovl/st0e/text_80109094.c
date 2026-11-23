@@ -1062,10 +1062,10 @@ void func_8010B1A8(StgFx *h) {
 }
 
 /* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
- * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, pos), key) with a fixed position and
- * key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
-void func_8010B21C(StgRec *rec) {
-    s16 spawn_pos[3];
+ * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, pos), key) with a fixed map coordinate and
+ * HED key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
+void Stg_init_and_set_tile_node(StgRec *rec) {
+    s16 tile_pos[3];
 
     *(s16 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
     *(s16 *)((u8 *)rec + 0x32) = 0; /* PS1-layout */
@@ -1078,15 +1078,15 @@ void func_8010B21C(StgRec *rec) {
     rec->f09 = 0;
     rec->f0E = 0x78;
     if (rec->f0C == 0) {
-        spawn_pos[0] = -0x900;
-        spawn_pos[1] = -0x12B;
-        spawn_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61302);
+        tile_pos[0] = -0x900;
+        tile_pos[1] = -0x12B;
+        tile_pos[2] = -0x2300;
+        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61302);
     } else {
-        spawn_pos[0] = -0x1700;
-        spawn_pos[1] = -0x2AB;
-        spawn_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61402);
+        tile_pos[0] = -0x1700;
+        tile_pos[1] = -0x2AB;
+        tile_pos[2] = -0x2300;
+        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61402);
     }
 }
 
@@ -2296,7 +2296,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_spawn_pass);
 /* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: out = func_8002D464() and stores into it +4 = the word at
  * rec+0x18, +8 = f1C, +0x10 = f20, +0xC = f34, +0x14 = fix2.y, +0x1C = the low 16 bits and +0x24 = the high 16
  * bits of fix2.z, +0x18 = the u16 at rec+0x24. */
-void func_8010D7EC(ObjHdr *h) {
+void Stg_object_step_then_fill_packet(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 zw;
     u8 *out;
@@ -2345,7 +2345,7 @@ void func_8010D8E4(StgRec *r) {
  * writes the record's packet colour word at +0x18 as code 0x2E with the remaining lifetime as a grey level (eight times it in each of the three
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
- * (st0b's func_80114E5C).
+ * (st0b's Stg_object_step_then_fill_packet).
  * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py).
  * State 2 of st0e's effect record table D_80110BF0: the copy of st0b's Stg_effect_fade_step. */
 void Stg_effect_fade_step(StgRec *h) {
@@ -2928,7 +2928,7 @@ s32 func_8010ED60(StgRec *rec) {
 
 /* For i from 0x1F down to 0: p = func_800317AC(i); at the first non-NULL p sets its flag = 1 and kind = 0 and
  * stops. Then func_800319F4(hdr). */
-void func_8010ED68(ObjHdr *hdr) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 

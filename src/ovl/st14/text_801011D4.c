@@ -52,7 +52,7 @@ void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 void func_801010A0(StgHdlRec *h);
-void func_801010A8(StgHdlRec *h);
+void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(ObjHdr *arg0);
 extern u32 D_80115420[];
@@ -315,7 +315,7 @@ u8 *Pool_take_classE0_object(void);
 /* Walks the entry list of the header pointed to by the word at +0x18, until an entry with id == -1.
  * For each entry whose Sce_flag_test(flag) == 0, switch on its cls: 0x20 takes a slot from func_80031418, 0x40 from func_80031498, 0x60 from func_80031518, 0xE0 from Pool_take_classE0_object; when the slot is not NULL it is filled from the entry (the SPAWN_ macros, plus the halfwords at +0x1C, +0x1E, +0x20 for 0xE0).
  * Afterwards the next free pair of D_80116260 (past the pairs written) = -1, 0xFF, the bytes at +0x1C and +0x1D = the header halfword fields h2 and h0, f08 = 1. */
-void func_8010178C(StgRec *rec) {
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout */
@@ -1160,11 +1160,11 @@ void func_801032E8(StgFx *fx) {
 
 s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
 /* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls func_8002F9C4 with &f03, sets f08 = 1, f40 = 0x2C808080,
- * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), key) with a fixed position and key
+ * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), key) with a fixed map coordinate and HED key
  * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
-void func_8010335C(StgFx *h) {
+void Stg_init_and_set_tile_node(StgFx *h) {
     StgRec *rec = (StgRec *)h;
-    s16 spawn_pos[3];
+    s16 tile_pos[3];
 
     *(s16 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
     *(s16 *)((u8 *)rec + 0x32) = 0; /* PS1-layout */
@@ -1177,15 +1177,15 @@ void func_8010335C(StgFx *h) {
     rec->f09 = 0;
     rec->f0E = 0x78;
     if (rec->f0C == 0) {
-        spawn_pos[0] = -0x900;
-        spawn_pos[1] = -0x12B;
-        spawn_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61302);
+        tile_pos[0] = -0x900;
+        tile_pos[1] = -0x12B;
+        tile_pos[2] = -0x2300;
+        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61302);
     } else {
-        spawn_pos[0] = -0x1700;
-        spawn_pos[1] = -0x2AB;
-        spawn_pos[2] = -0x2300;
-        func_8003AC9C(Map_tile_in_stage_rect(2, spawn_pos), 0x61402);
+        tile_pos[0] = -0x1700;
+        tile_pos[1] = -0x2AB;
+        tile_pos[2] = -0x2300;
+        func_8003AC9C(Map_tile_in_stage_rect(2, tile_pos), 0x61402);
     }
 }
 
