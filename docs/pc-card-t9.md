@@ -1322,7 +1322,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | none (mode 1) | `st05:func_8011C5D8` (328 B) | the object's reaction when its damage adds up to the limit (entry 0xA of `D_80131998`) |
 | none (mode 2, start) | `st05:func_80102BDC` (608 B, `src/ovl/st05/text.c`) | the intro scene's phase handler, handed the object when it is defeated |
 | `func_80102BDC` | `st05:func_8010301C` (644 B, called by it) | the scene's script step (seven states) |
-| `func_8010301C` | `st05:func_8012CEB8` (292 B, the pool dispatcher `func_800172F4`) | a spark record's step |
+| `func_8010301C` | `st05:Stg_puff_emit_long` (292 B, the pool dispatcher `func_800172F4`) | a spark record's step |
 | `func_8012CEB8` | `st05:Stg_puff_particle_long` (320 B) | the trail record's step |
 | `func_8012CFDC` | `st05:func_8012CC84` (248 B) | a shorter spark's step |
 | `func_8012CC84` | `st05:Stg_puff_particle_short` (316 B, seeds 0xB60B637 and 0x16C16C3D) | **next stop**, not converted (the limit of six) |
@@ -1332,7 +1332,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | 1 | `st05:func_8011C5D8` | 328 B | MATCHING | none | `void (StgRec *)` | kept |
 | 2 | `st05:func_80102BDC` | 608 B | MATCHING | none | `void (StgRec *)` | kept (locals `scene`, `actor`) |
 | 3 | `st05:func_8010301C` | 644 B | FUNCTIONAL (8 differing lines: `cc1` cross-jumps the three save-position blocks, and every order that keeps them apart schedules the three loads differently; `docs/hard.md`; about 40 min by hand, a 15 min permuter run and 700 statement-order variants) | `src/pc/functest/st05_func_8010301C.c`: 28,547 checks (a grid over states 0 to 8, a seeded sweep, literal rows), 29 flawed models rejected, 25 of 26 hand mutations of the production C rejected (the 26th, a second pad store in state 2, is equivalent: the store is dead) | `void (StgRec *)` | kept |
-| 4 | `st05:func_8012CEB8` | 292 B | MATCHING | none | `void (StgFx *)` | kept |
+| 4 | `st05:Stg_puff_emit_long` | 292 B | MATCHING | none | `void (StgFx *)` | kept |
 | 5 | `st05:Stg_puff_particle_long` | 320 B | MATCHING (the `s8` life local is needed: `s32` gives 304 B, `formlint`) | none | `void (StgFx *)` | kept |
 | 6 | `st05:func_8012CC84` | 248 B | MATCHING | none | `void (StgFx *)` | kept |
 

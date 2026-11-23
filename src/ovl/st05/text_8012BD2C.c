@@ -1399,7 +1399,7 @@ void Stg_puff_particle_short(StgRec *rec) {
 
 /* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame. */
-void func_8012CEB8(StgRec *rec) {
+void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */

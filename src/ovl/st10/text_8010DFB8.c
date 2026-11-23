@@ -378,8 +378,8 @@ void Stg_puff_particle_short(StgRec *rec) {
 /* The same step with a longer life (age f09 below 0x30; each update tests (f09 & 0xF) == 0, and only when that passes and
  * func_80031618 returns a free record is a trail record made): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
- * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
-void func_8010E504(StgRec *rec) {
+ * The same function as st05's Stg_puff_emit_long (identical asm: tools/families.py). */
+void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
