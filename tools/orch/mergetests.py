@@ -10,7 +10,7 @@ Selection, from the paths the merge changes (merge base -> the staged merged tre
       every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only.
 Rule (b) leaves out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
 suites and the pc-san cases); rule (a) takes them (m7-mergetests1fix), test_pc_shutdown.py with the gate's filter `-k 'not san'` in a
-pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 600 s, MERGETESTS_CAP overrides;
+pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 1200 s, MERGETESTS_CAP overrides;
 the cap is also the hard timeout of the whole run): each file costs its seconds in TIMES (.team/orch/pytest-times.tsv, `secs<TAB>file`,
 as the gate records) or 10 s (LONG_SECS for the two long suites). The files run in order: the changed test files first, then the rest,
 each group in stored-time order (cheapest first, then by name). Over the cap, the files are taken in that order while they fit; without
@@ -49,7 +49,7 @@ import sys
 import tempfile
 import time
 
-DEFAULT_CAP = 600.0
+DEFAULT_CAP = 1200.0
 DEFAULT_SECS = 10.0
 EXCLUDED = {"tests/test_team_sh.py", "tests/test_session_cycle.py", "tests/test_pc_shutdown.py"}
 FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run with the gate's -k filter (gate_pytest.sh)

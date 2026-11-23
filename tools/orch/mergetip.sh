@@ -143,7 +143,7 @@ check_failed() {
 nice make pc >> "$L" 2>&1 || check_failed "make pc"
 # the pytest files the merge brings into master (diff of the merged index against master's HEAD, not the merge base: an old-based tip would
 # otherwise select every test master changed since; t194 2026-11-20 timed out that way) (m7-mergetests1, gate 155: two automerged tips broke tests the gate found later): changed test files and
-# the tests naming a changed path or module, capped (MERGETESTS_CAP, default 600 s); a failure aborts the merge (m7-mergetests1fix: the
+# the tests naming a changed path or module, capped (MERGETESTS_CAP, default 1200 s); a failure aborts the merge (m7-mergetests1fix: the
 # tree back to master's HEAD, nothing committed), the failing ids in the log and the wake line; the tip stays open for the orchestrator
 if ! nice .venv/bin/python tools/orch/mergetests.py --base HEAD --failed "$S/mt.failed" >> "$L" 2>&1 < /dev/null; then
   ids=$(tr '\n' ' ' < "$S/mt.failed" 2>/dev/null | cut -c1-300)

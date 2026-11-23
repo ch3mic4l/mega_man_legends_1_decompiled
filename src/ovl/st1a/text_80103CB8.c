@@ -208,7 +208,7 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
     StgFx *effect;
 
     if (scene->f10 == 0) {
-        func_80103B34(2, 0, 0, 0, 0U);
+        MainGate_set_stage1A_entry_request_at(2, 0, 0, 0, 0U);
         func_8001EAE8(D_8012FF78);
         return;
     }
@@ -258,7 +258,7 @@ void MainGate_title_cue_05_start_actor_motion(StgRec *scene) {
 
     actor = PS1_P(MainGateTitleActor, scene->f24);
     if (scene->f10 == 0) {
-        func_80103B34(0xB, 0, 0, 0, 0U);
+        MainGate_set_stage1A_entry_request_at(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_8012FF8C);
         actor->pos.y = -0x64;
@@ -287,7 +287,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         /* f24 is read twice: one cached local is 26 differing lines, 528 B (formlint). */
         *PS1_P(u8, scene->f24) &= lock_clear;
         PS1_P(StgRec, scene->f24)->f46 = 0;
-        func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
+        MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
         D_800B55EA = -0xC1;
@@ -339,7 +339,7 @@ void MainGate_title_cue_07_step_actor_motion(StgRec *scene) {
     switch (scene->f10) {
     case 0:
         scene->f06 = 0;
-        func_80103B34(0xB, 0, 0, 0, 0U);
+        MainGate_set_stage1A_entry_request_at(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         *PS1_P(u8, scene->f28) |= 2;
         actor->pos.y = -0x12C;
@@ -447,7 +447,7 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
     switch (scene->f10) {
     case 0:
         PS1_P(StgRec, scene->f24)->f00 &= 0xFD;
-        func_80103B34(2, 0, -0xC1, 0x898, 0x800U);
+        MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x898, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
         D_800B55EA = -0xC1;
@@ -485,7 +485,7 @@ void MainGate_title_cue_0C_place_actor_and_shift_tiles(StgRec *scene) {
 
     actor = PS1_P(MainGateTitleActor, scene->f24);
     if (scene->f10 == 0) {
-        func_80103B34(0xB, 0, 0, 0, 0U);
+        MainGate_set_stage1A_entry_request_at(0xB, 0, 0, 0, 0U);
         actor->pos.y = -1;
         actor->pos.z = -0x15E;
         actor->f0C = 1;
@@ -526,7 +526,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         player->f00 &= 0xFD;
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
-        func_80103B34(0xF, 0, 0, 0, 0U);
+        MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(D_8012FFB4);
         controller->cb = PS1_A(D_80130000);
         controller->f0C = 0;

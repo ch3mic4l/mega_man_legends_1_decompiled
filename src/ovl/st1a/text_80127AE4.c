@@ -188,13 +188,13 @@ void func_80127EA4(StgFx *h) {
 }
 
 /* The word at +0x48 = (the word at +0x48 + 8) & 0xFFF. */
-void func_80127EE8(StgFx *h) {
+void MainGate_step_kind_37_variant_2_advance_angle(StgFx *h) {
     StgRec *record = (StgRec *)h;
     *(u32 *)((u8 *)record + 0x48) = (*(u32 *)((u8 *)record + 0x48) + 8) & 0xFFF; /* PS1-layout: a word over f48 and pad4A */
 }
 
 /* The word at +0x48 = the word at +0x48 of the record whose address is the word at +0x44. */
-void func_80127F00(StgFx *h) {
+void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
     StgRec *record = (StgRec *)h;
     StgRec *p = PS1_P(StgRec, *(u32 *)((u8 *)record + 0x44)); /* PS1-layout: a word over f44 and f46 */
     *(u32 *)((u8 *)record + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
@@ -213,7 +213,7 @@ void func_80127F1C(StgRec *rec) {
  * +0x18..+0x34). When f03 is 2 or 3: ScaleMatrix with (0x600, 0x600, 0x600), then RotMatrixY(the
  * word at +0x48, m). Otherwise: ScaleMatrix with x = (s8)f0E << 7, y = z = 0x1000, then
  * RotMatrixY(0x800 when f0D != 0 else 0, m). */
-void func_80127F3C(void *record) {
+void MainGate_set_effect_variant_matrix(void *record) {
     VECTOR sc;
     MATRIX *m1;
     MATRIX *m2;
@@ -264,7 +264,7 @@ void func_8012800C(StgRec *record) {
 /* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
  * as s16, f38.y, f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the
  * word at +0x44 of rec = the address of the new record. */
-void func_8012806C(StgRec *rec) {
+void MainGate_spawn_kind_37_variant_1_partner(StgRec *rec) {
     StgRec *new_rec;
     u32 z;
 
@@ -285,7 +285,7 @@ void func_8012806C(StgRec *rec) {
 /* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
  * f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the word at +0x44
  * of rec = the address of the new record. */
-void func_801280DC(StgRec *rec) {
+void MainGate_spawn_kind_37_variant_3_partner(StgRec *rec) {
     StgRec *new_rec;
     u32 z;
 
@@ -306,7 +306,7 @@ void func_801280DC(StgRec *rec) {
 /* Switch on f08. Case 0: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f08++; falls into
  * case 1. Case 1: RotMatrixYXZ with a zero SVECTOR into the matrix at +0x18, then ScaleMatrix with
  * (0x1000, 0x1000, 0x1000). Other values do nothing. */
-void func_8012814C(ObjHdr *h) {
+void MainGate_init_effect_matrix(ObjHdr *h) {
     SVECTOR rotation;
     VECTOR scale;
     MATRIX *matrix;
@@ -383,7 +383,7 @@ void MainGate_init_kind_3B_vertical_actor(StgRec *actor) {
 }
 
 /* Calls D_801336C0[f09](rec, D_800C4C48). */
-void func_8012838C(StgRec *record) {
+void MainGate_run_kind_3B_vertical_phase(StgRec *record) {
     PS1_FN(StgFn2, D_801336C0[record->f09])(record, (s32 *)D_800C4C48);
 }
 
@@ -1137,7 +1137,7 @@ void func_80129A24(StgFx *hdr) {
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls MainGate_place_camera_offset_sprite(rec). */
-void func_80129A60(StgRec *h) {
+void MainGate_init_camera_offset_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
     func_80036294(*(s8 *)&fx->f0C);
@@ -1156,7 +1156,7 @@ void func_80129A60(StgRec *h) {
 /* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
  * Then, separately: when mask 0x01 of obj's f00 is clear: func_80031988(rec); and when obj's f38.y
  * != 0: f08 = 2. */
-void func_80129AE0(StgRec *h) {
+void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
@@ -1221,7 +1221,7 @@ void func_80129D28(StgFx *hdr) {
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * kind |= 0x22; f0F = rand() & 1; calls Stg_place_owner_orbit_sprite(rec). */
-void func_80129D64(StgRec *h) {
+void MainGate_init_owner_orbit_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
     func_80036294(*(s8 *)&fx->f0C);
@@ -1234,10 +1234,10 @@ void func_80129D64(StgRec *h) {
     Stg_place_owner_orbit_sprite((u8 *)fx);
 }
 
-/* Same shape as func_80129AE0 but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
+/* Same shape as MainGate_follow_owner_camera_offset_sprite but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
  * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
-void func_80129DCC(StgRec *h) {
+void MainGate_step_owner_orbit_sprite(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
@@ -1711,7 +1711,7 @@ static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
  * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
  * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
-void func_8012ABE0(StgFx *fx) {
+void MainGate_step_fading_particle(StgFx *fx) {
     s32 shade;
 
     switch (fx->f08) {
@@ -1741,9 +1741,9 @@ void func_8012ABE0(StgFx *fx) {
 
 /* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
- * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
+ * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `MainGate_step_fading_particle` once for each of the emitter's
  * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
-void func_8012AD08(StgFx *emitter) {
+void MainGate_step_particle_emitter(StgFx *emitter) {
     StgFx *fx; /* the new particle */
     s32 i;
 
@@ -1768,7 +1768,7 @@ void func_8012AD08(StgFx *emitter) {
             fx->f28 = emitter->f28;
             fx->f2C = PS1_A(emitter);
             for (i = 0; i < (s32)emitter->f26; i++) {
-                func_8012ABE0(fx);
+                MainGate_step_fading_particle(fx);
             }
             emitter->f26 = 0;
             emitter->f0B = rand() & 3;
@@ -1857,13 +1857,13 @@ void MainGate_dispatch_particle_variant(ObjHdr *header) {
     switch (kind) {                              /* irregular */
     case 0:
         if (particle->f08 != 2) {
-            func_8012AD08(particle);
+            MainGate_step_particle_emitter(particle);
             return;
         }
         func_80031988((u8 *)particle);
         return;
     case 1:
-        func_8012ABE0(particle);
+        MainGate_step_fading_particle(particle);
         return;
     case 2:
         func_8012AE60(particle);
@@ -1898,7 +1898,7 @@ StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f2
         }
         emitter->f28 = vertical_step;
         for (step = 0; step < warmup_steps; step++) {
-            func_8012AD08(emitter);
+            MainGate_step_particle_emitter(emitter);
         }
     }
     return emitter;

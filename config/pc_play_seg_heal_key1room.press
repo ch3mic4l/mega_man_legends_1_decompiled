@@ -4,7 +4,7 @@
 # st1d entry 1: the walk to street 2 is not routed, docs/pc-playthrough.md P-S55, "Two street joins"); starts after roofs1's last press (pass 11310, area 3 at (0, -1, -435), yaw 2048).
 # Replaces config/pc_play_seg_subcity_key1room.press (segroute38): its cd:18+N moments fall inside this chain's roofs run (CD request
 # 18 comes earlier here), so it was walked again: north up the steps to (0, -97, 141), facing yaw 2048, CIRCLE at the chest: its message
-# from pass 12788, closed with CROSS (4-pass holds) by 12824, flag 0x537 by 12990 (gdb); st1d func_80112D3C's key-count message
+# from pass 12788, closed with CROSS (4-pass holds) by 12824, flag 0x537 by 12990 (gdb); st1d Subcity_step_key_count's key-count message
 # (msg 16) from 12848 closes by itself at 12968. Made live (segroute38's waypoint walker, build/pc/segroute38/live4.py, local), each
 # pass moment rewritten as its cd:N+K moment.
 # m7-segroute60-r1: roofs1 now reaches area 3 512 passes earlier after CD request 18 (cd:18+379, not +891), so this file's

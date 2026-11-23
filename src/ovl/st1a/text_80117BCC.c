@@ -21,7 +21,7 @@
 /* Switch on the byte at +9 (f09). Case 0: func_800322A8(rec, 0x11, 0) and f09++. Case 1:
  * func_80032488(rec) and f09++. Case 3: func_80117930(owner, 9), func_80117910(owner, 5), f09++,
  * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
-void func_80117BCC(StgRec *h, StgRec *owner) {
+void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
     switch (record_bytes[9]) { /* PS1-layout: record_bytes is a u8 * view of the record */
     case 0:
@@ -50,7 +50,7 @@ void func_80117BCC(StgRec *h, StgRec *owner) {
  * 0x12, 0), f09++. Cases 1 and 3: func_80032488(rec). Case 2: f56 = 0, func_800322A8(rec, 0x13,
  * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls func_80117930(owner, 4),
  * 0x78 calls func_80117930(owner, 1). */
-void func_80117C8C(StgRec *record, StgRec *owner) {
+void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
     switch (record->f09) {
     case 0:
         func_80117930(owner, 1);
@@ -110,7 +110,7 @@ void func_80117D98(StgRec *rec, StgRec *other) {
 /* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(owner, 1) and
  * func_80117930(owner, 4); 0x82 calls func_80117930(owner, 4); 0x78 and 0xBE call
  * func_80117930(owner, 1). */
-void func_80117E8C(StgRec *record, StgRec *owner) {
+void MainGate_step_kind_13_scene_05_track_cues(StgRec *record, StgRec *owner) {
     func_80032488(record);
     /* matching form: func_80117930 is called in each arm; one call after the switch (the argument chosen per arm) changes 15 lines and shrinks the function from 160 to 140 bytes */
     switch (D_800C4C58) {
@@ -131,7 +131,7 @@ void func_80117E8C(StgRec *record, StgRec *owner) {
 /* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(owner, 1) and
  * func_80117930(owner, 1); 0x28, 0x78 and 0x104 call func_80117930(owner, 4); 0x6E, 0xE6 and 0x17C
  * call func_80117930(owner, 1). */
-void func_80117F2C(StgRec *record, StgRec *owner) {
+void MainGate_step_kind_13_scene_0E_track_cues(StgRec *record, StgRec *owner) {
     func_80032488(record);
     /* matching form: func_80117930 is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
     switch (D_800C4C58) {
@@ -165,7 +165,7 @@ void func_8011801C(StgRec *record, StgRec *unused) {
  * other values do nothing. Then, whatever f09 was, switches on D_800C4C58: 0 calls
  * func_80117910(owner, 3) and func_80117930(owner, 3); 0x14 and 0x3C call func_80117930(owner, 6);
  * 0x28 and 0x91 call func_80117930(owner, 3). */
-void func_8011803C(StgRec *h, StgRec *owner) {
+void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
     s32 s = record_bytes[9]; /* PS1-layout: record_bytes is a u8 * view of the record */
 
@@ -203,8 +203,8 @@ typedef void StgFnRecRec(StgRec *, StgRec *);
 
 /* Handler of the table D_80132C18 (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
  * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
- * then func_80117950, and calls func_8002C8CC with 0x64 and 0x200. */
-void func_80118138(void *h, void *owner) {
+ * then MainGate_step_kind_13_script_pair, and calls func_8002C8CC with 0x64 and 0x200. */
+void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
     StgMove *m = (StgMove *)record;
     u8 *stage_idx = &D_800C4C51;
@@ -214,13 +214,13 @@ void func_80118138(void *h, void *owner) {
         m->fix2 = m->fix;
         m->rot2 = m->rot;
         PS1_FN(StgFnRecRec, D_80132BD4[*stage_idx])(record, (StgRec *)owner);
-        func_80117950(record, PS1_A(owner));
+        MainGate_step_kind_13_script_pair(record, PS1_A(owner));
         func_8002C8CC((u8 *)record, 0x64, 0x200, 0);
     }
 }
 
 /* Calls the function at D_80132C18[f08] with (rec, &rec->f4E0); unused is unused. */
-void func_80118234(void *record, void *unused) {
+void MainGate_step_kind_13_variant_0(void *record, void *unused) {
     StgRec *r = (StgRec *)record;
 
     PS1_FN(StgFnSub, D_80132C18[r->f08])(record, &r->f4E0);
@@ -229,7 +229,7 @@ void func_80118234(void *record, void *unused) {
 /* Initializes the actor, sets the owner's states to 4 and 7, and starts animation 0x16.
  * Advances the actor's f08 phase after the calls. */
 /* FAKEMATCH(F1, edited body): single-statement boundary around the first owner call (ruling 2026-11-18). */
-void func_80118270(void *record, void *owner) {
+void St1a_init_actor_owner_states(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
     func_80117AB4(rec);
@@ -244,7 +244,7 @@ void func_80118270(void *record, void *owner) {
 /* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(owner, 8);
  * 0xAF and 0x64 call func_80117930(owner, 7); 0xE6 increments D_800C4C4E. Always then calls
  * func_80032488(record). */
-void func_801182DC(void *record, void *owner) {
+void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
     if (SCENE_STATE_BYTE == 1) {
         switch (D_800C4C58) {
         case 0x73:
@@ -263,17 +263,17 @@ void func_801182DC(void *record, void *owner) {
     func_80032488(record);
 }
 
-/* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then func_80117950(rec, the PS1
+/* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then MainGate_step_kind_13_script_pair(rec, the PS1
  * address of owner). */
-void func_801183A4(void *h, void *owner) {
+void MainGate_step_kind_13_variant_1(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
 
     PS1_FN(StgFnSub, D_80132C20[record->f08])(record, &record->f4E0);
-    func_80117950(record, PS1_A(owner));
+    MainGate_step_kind_13_script_pair(record, PS1_A(owner));
 }
 
 /* Calls the function at D_80132C28[f03] with (rec, &rec->f4E0). */
-void func_80118404(ObjHdr *h) {
+void MainGate_step_kind_13_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
 
     PS1_FN(StgFnSub, D_80132C28[record->f03])(record, &record->f4E0);
@@ -1390,7 +1390,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
     }
 }
 
-s32 func_8011BD08(StgRec *arg0, s32 arg1);
+s32 Stg_foe_take_kind_30_effect(StgRec *arg0, s32 arg1);
 void Stg_draw_radial_bands(StgRec *arg0, s32 arg1);
 
 /* The record's tail from the flags at 0x440 as this handler sees it (PS1-layout: offsets from 0x440 in the comments). */
@@ -1433,7 +1433,7 @@ STATIC_ASSERT(STG_OFF(StgTail440CMotionArr, fix) == 0x40, stgtail440cmotionarr_f
 /* State switch with the sub-record at +0x440. 0 sets fAC = 6, f50 = 0x60, f08 from byte +0xA of
  * the D_8009884C entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
  * f7A/f78 and plays 0x1E3. 1 aims f56 at the player and bobs (f04 += 2 mod 0x40); on fA7 < 0 it
- * sets fAC = 7, sets masks 0x80/0x100 of f00 by func_8011BD08(rec, 0/1), f64 = +-2 by f02 & 1
+ * sets fAC = 7, sets masks 0x80/0x100 of f00 by Stg_foe_take_kind_30_effect(rec, 0/1), f64 = +-2 by f02 & 1
  * and f0F mask 0x40; every pass of state 1 calls Stg_draw_radial_bands(rec, 0/1) and increments f72 and
  * f73. 2 spins f56, runs Stg_draw_radial_bands while the signed f72/f73 are nonzero (counting them
  * down); on fA7 < 0 sets byte +0xE of the objects at f68/f6C to 1 for the masks set, and f0F =
@@ -1473,10 +1473,10 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
             record->fAC = 7;
             record->state += 1;
             work->f00 &= 0xFE7F;
-            if (func_8011BD08(record, 0) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 0) != 0) {
                 work->f00 |= 0x80;
             }
-            if (func_8011BD08(record, 1) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 1) != 0) {
                 work->f00 |= 0x100;
             }
             if (work->f00 & 0x180) {
@@ -1716,12 +1716,12 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     }
 }
 
-s32 func_8011E9E8(StgPos *);
+s32 St1a_pos_in_octagon_inner(StgPos *);
 
 /*
  * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
  * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
- *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when func_8011E9E8 accepts it, else a point
+ *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when St1a_pos_in_octagon_inner accepts it, else a point
  *      found with func_80030150/func_8002FFC4), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
  *   1  move: step by func_8002FEA4 with a growing speed (obj->f4E) while the 0x444 counter runs down; each time obj->fA7 is
  *      negative, advance obj->fAC up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
@@ -1749,7 +1749,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
         tail->f53 = 0;
         tail->f52 = 0;
-        if (func_8011E9E8((StgPos *)D_800B51C4) != 0) {
+        if (St1a_pos_in_octagon_inner((StgPos *)D_800B51C4) != 0) {
             tail->f38 = *(StgPos *)D_800B51C4;
         } else {
             tail->f40.y = (s32)0xFF3F0000;
@@ -1839,7 +1839,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
  * f08 from byte +0xD of the D_8009884C entry, f0C = 0, and plays 0x1E2 when f7A <= 0. 1 bobs
  * (f04 += 2 mod 0x40) and counts f06 down; at < 0 sets fAC = 9, f04 = 0x15, f06 = 7, plays
  * 0x1D9. 2 and 3 turn f56 toward the player (f66 ramps up to 0x80), run Stg_draw_radial_bands(rec, 0)
- * with f72 counters; 3 on f04 < 0 sets f0E mask 0x02 and mask 0x80 of f00 by func_8011BD08(rec,
+ * with f72 counters; 3 on f04 < 0 sets f0E mask 0x02 and mask 0x80 of f00 by Stg_foe_take_kind_30_effect(rec,
  * 0). 4 waits for f0C == 2. 5 to 7 repeat that for slot 1 (Stg_draw_radial_bands(rec, 1), f73, f0E mask
  * 0x01, mask 0x100 of f00, waits for f0C == 4, then fAC = 0, f0E mask 0x04). 8 counts f04 down;
  * on < 0 clears f0F mask 0x10 and sets mask 0x01 in f00. */
@@ -1917,7 +1917,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             record->state += 1;
             record->f0E |= 2;
             work->f00 &= 0xFF7F;
-            if (func_8011BD08(record, 0) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 0) != 0) {
                 work->f00 |= 0x80;
             }
             if (work->f00 & 0x80) {
@@ -1966,7 +1966,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             record->state += 1;
             record->f0E |= 1;
             work->f00 &= 0xFEFF;
-            if (func_8011BD08(record, 1) != 0) {
+            if (Stg_foe_take_kind_30_effect(record, 1) != 0) {
                 work->f00 |= 0x100;
             }
             if (work->f00 & 0x100) {
@@ -2145,7 +2145,7 @@ typedef struct {
 /* Stores the func_80031518() slot's PS1 address in the sub-record's eff[index] (even when it is
  * NULL). When non-NULL it sets byte 0 = 1, f02 = 0x30, f04 = f03 = 0, fC = byte +1 of entry index
  * (stride 0x10C) of the f4A0 table, fD = index, fE = fF = 0 and returns 1; otherwise returns 0. */
-s32 func_8011BD08(StgRec *rec, s32 index) {
+s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index) {
     StgRecEffs *slot = (StgRecEffs *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *eff;
 
@@ -2371,7 +2371,7 @@ s32 func_8011C260(StgRec *rec) {
 
 /* Calls the function at D_80132EE4[f08] with the record, then func_8002C8CC(rec, 0x100, 0x200,
  * 0). */
-void func_8011C5C4(ObjHdr *h) {
+void MainGate_step_kind_16_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     PS1_FN(StgFn, D_80132EE4[record->f08])(record);
     func_8002C8CC((u8 *)record, 0x100, 0x200, 0);

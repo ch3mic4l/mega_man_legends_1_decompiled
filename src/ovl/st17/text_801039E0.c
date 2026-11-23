@@ -15,7 +15,7 @@ extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
 void func_8010526C(StgRec *);
@@ -712,7 +712,7 @@ void func_80104498(StgRec *obj, s32 *sub_words) {
  * of hit in its top bits (0x18000000: struck by the player's attack). The damage comes off the hit points f6E (the old value
  * goes to fB2); at zero or below the block's flags get the bits 0x11; plays the sound 0xA0 and flashes (f15E = 0x7FFF); other
  * hits play 0xA3. Bit 4 of the block's flag halfword at +4 is set when there was damage and cleared when there was none. */
-void func_8010483C(StgRec *obj, u8 *blk) {
+void St17_apply_hit_damage_and_flash(StgRec *obj, u8 *blk) {
     u32 hit_word;
     u32 damage;
     u16 hp; /* a u16 local: as a u32 or an s32, 1 differing line (formlint) */
@@ -740,7 +740,7 @@ void func_8010483C(StgRec *obj, u8 *blk) {
     *(u16 *)(blk + 4) = flags; /* PS1-layout */
 }
 
-void func_80104B34(s16 *arg0);
+void St17_queue_textured_quad_at_point(s16 *arg0);
 
 /* Rotates the offset (0x600, 0, 0) by the f56 of src (Offset_rotate_y) and rounds it with
  * func_80030150 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
@@ -748,9 +748,9 @@ void func_80104B34(s16 *arg0);
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
  * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
- * func_80104B34(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
+ * St17_queue_textured_quad_at_point(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
  * the second allocation, which is NULL when that one failed. */
-void func_80104900(void *src, void *sub) {
+void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     s32 fix[4];
     s16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
     VECTOR off;
@@ -780,7 +780,7 @@ void func_80104900(void *src, void *sub) {
         o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
         o->f4E = 0;
         o->f4C = 0;
-        func_80104B34((s16 *)&o->pos);
+        St17_queue_textured_quad_at_point((s16 *)&o->pos);
     }
     /* the second spawn repeats the first with the opposite offset (-0x440), written out as the original has it */
     o = (StgRec *)func_80031518();
@@ -803,7 +803,7 @@ void func_80104900(void *src, void *sub) {
         o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
         o->f4E = 0;
         o->f4C = 0;
-        func_80104B34((s16 *)&o->pos);
+        St17_queue_textured_quad_at_point((s16 *)&o->pos);
     }
     if (made != 0) {
         /* o is the second spawn (NULL if only the first succeeded): the original passes o + 0x14 unchecked, so a failed second
@@ -816,7 +816,7 @@ u32 *func_8002D464(void);
 
 /* Gets a GPU packet from func_8002D464() and fills it: word [2] = (u16)pos[0] | pos[1] << 16,
  * word [4] = pos[2], and words [1], [3], [5], [6], [7], [8] and [9] with constants. */
-void func_80104B34(s16 *pos) {
+void St17_queue_textured_quad_at_point(s16 *pos) {
     u32 *packet;
 
     packet = func_8002D464();

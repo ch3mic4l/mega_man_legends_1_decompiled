@@ -2309,7 +2309,7 @@ extern u16 D_80115A54[];
 
 /* Init: f00 |= 2. Halfwords at +0x2C..+0x36: [2] = 0, [0] = D_801159F6[f03 * 4] if f0C has mask 1 else D_801159F4[f03 * 4], [1] = D_80115A0C[f03 * 4], [3] = D_80115A24[f03 * 4], [4] = D_80115A3C[f03 * 4], [5] = 0. func_8002F9C4(rec, &f03).
  * Matrix at +0x18: RotMatrixYXZ with rotation (0, ((f0C << 10) & 0x800) - 0x400, 0), then ScaleMatrix by the halfword [2] on all three axes. f40 = 0x02808080, state = 0x80, f09 = 0, f08++, f0B = D_80115A54[f03]. */
-void func_801053F0(StgRec *r) {
+void St14_init_growing_fading_effect(StgRec *r) {
     s16 *p = (s16 *)((u8 *)r + 0x2C) /* PS1-layout */;
     SVECTOR rot;
     VECTOR scale;
@@ -2341,14 +2341,14 @@ void func_801053F0(StgRec *r) {
     r->f0B = D_80115A54[r->f03];
 }
 
-/* The six halfwords at +0x2C that func_801053F0 seeds from its tables (PS1-layout; meanings not known beyond their use below). */
+/* The six halfwords at +0x2C that St14_init_growing_fading_effect seeds from its tables (PS1-layout; meanings not known beyond their use below). */
 typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
 PS1_LAYOUT(St14Motion, 0x0C);
 
-/* Per-frame step of the effect func_801053F0 sets up: steps the motion halfwords at +0x2C and the colour word f40 (f03 != 0: shade from f0B,
+/* Per-frame step of the effect St14_init_growing_fading_effect sets up: steps the motion halfwords at +0x2C and the colour word f40 (f03 != 0: shade from f0B,
  * counting down; else shade from state, falling by 0x10, after a grow phase whose end spawns one kind-5 effect via func_80031618).
  * Frees the record (func_80031988) when it runs out, else rebuilds the matrix at +0x18 (RotMatrixYXZ, ScaleMatrix). */
-void func_80105578(StgRec *rec) {
+void St14_step_growing_fading_effect(StgRec *rec) {
     St14Motion *motion = (St14Motion *)((u8 *)rec + 0x2C); /* PS1-layout */
     SVECTOR rot;
     VECTOR scale;

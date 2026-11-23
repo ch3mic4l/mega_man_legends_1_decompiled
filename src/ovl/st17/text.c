@@ -18,7 +18,7 @@ extern u8 D_80121AA8[];
 
 void func_800334C4(u8 *arg0);
 
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -299,14 +299,14 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     obj->f08++;
 }
 
-void func_80100D2C(StgRec *arg0, u8 *arg1);
-void func_80100E5C(StgRec *rec, u8 *obj);
+void St17_apply_row_hit_to_stage_health(StgRec *arg0, u8 *arg1);
+void St17_register_row_hit_points(StgRec *rec, u8 *obj);
 
 /* Mode 1 of the row-table actor. Apply the previous hit report to stage
  * health, then register the three row hit points for the next pass. */
 void St17_step_row_table_hits(StgRec *actor, u8 *row_work) {
-    func_80100D2C(actor, row_work);
-    func_80100E5C(actor, row_work);
+    St17_apply_row_hit_to_stage_health(actor, row_work);
+    St17_register_row_hit_points(actor, row_work);
 }
 
 #include "distbyte.h"
@@ -316,7 +316,7 @@ extern u32 D_800C1C84[];
 /* Inspect three sub-record hit words and use the last qualifying word.
  * If enabled and the scene permits it, reduce D_800C1B6C and play the hit sound;
  * otherwise use sound 0xA3. The owning object is not identified. */
-void func_80100D2C(StgRec *obj, u8 *record_bytes) {
+void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
     u16 cur;
     u8 *p;
     u32 v;
@@ -354,9 +354,9 @@ void func_80100D2C(StgRec *obj, u8 *record_bytes) {
 
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-/* Runs after func_80100D2C: for each of the three 8-byte hit entries at +0x3C, calls func_800341BC with the entry's
+/* Runs after St17_apply_row_hit_to_stage_health: for each of the three 8-byte hit entries at +0x3C, calls func_800341BC with the entry's
  * +0x24 slot (arg f01 of rec) and then clears the hit word. */
-void func_80100E5C(StgRec *rec, u8 *obj) {
+void St17_register_row_hit_points(StgRec *rec, u8 *obj) {
     s8 i; /* narrow index: the asm sign-extends it each pass */
     s32 off;
 

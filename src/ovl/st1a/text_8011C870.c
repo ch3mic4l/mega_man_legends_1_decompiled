@@ -261,7 +261,7 @@ void func_8011CB80(StgRec *record) {
     }
 }
 
-s32 func_8011E9E8(StgPos *);
+s32 St1a_pos_in_octagon_inner(StgPos *);
 extern s8 D_80132F10[];
 
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
@@ -269,7 +269,7 @@ extern s8 D_80132F10[];
  * the step is 0, sets sub fields and calls func_8001A050(0x1EB) (plus 0x1FC one time in four by
  * rand() & 3); 2 turns toward the player and adds D_80132F10[fA4] to pos.y; 3 waits for fA7 < 0
  * (func_8001A050(0x1EC)); 4 turns toward the player for the first 9 counts of the halfword at
- * sub+0xC8, calls func_8002FEA4(record, 0x400, 0, 0), ends when func_8011E9E8(&pos) is 0
+ * sub+0xC8, calls func_8002FEA4(record, 0x400, 0, 0), ends when St1a_pos_in_octagon_inner(&pos) is 0
  * (func_8001A050(0x1ED)) and spawns a func_80031618 effect at the position at record offset
  * 0x1D8 or 0x1F8 (by mask 0x01 of the scratchpad halfword at +2), with y -0x1F; 5 sets sub
  * fields; 6 lowers pos.y by 0xA (floor -0x33) and turns toward a target built from the pos; 7
@@ -332,7 +332,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
             record->f56 = record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x20);
         }
         func_8002FEA4((u8 *)record, 0x400, 0, 0);
-        if (func_8011E9E8(&record->pos) == 0) {
+        if (St1a_pos_in_octagon_inner(&record->pos) == 0) {
             func_8001A050(0x1ED, &record->pos);
             record->state = record->state + 1;
         }
@@ -1126,7 +1126,7 @@ void func_8011E9D0(StgRec *record) {
 
 /* Whether the point (x, z - 0x400) lies inside an octagon centred on the origin: |x| and |z| below
  * 0x538 and |x| + |z| below 0x8E5. */
-s32 func_8011E9E8(StgPos *pos) {
+s32 St1a_pos_in_octagon_inner(StgPos *pos) {
     s32 x;
     s32 z;
 
@@ -1139,7 +1139,7 @@ s32 func_8011E9E8(StgPos *pos) {
     return 0;
 }
 
-/* The larger twin of func_8011E9E8: whether the point (pos[0], pos[2] - 0x400) lies inside an octagon
+/* The larger twin of St1a_pos_in_octagon_inner: whether the point (pos[0], pos[2] - 0x400) lies inside an octagon
  * centred on the origin, |x| and |z| below 0x59C and |x| + |z| below 0x973. */
 s32 func_8011EA54(s16 *pos) {
     s32 x;

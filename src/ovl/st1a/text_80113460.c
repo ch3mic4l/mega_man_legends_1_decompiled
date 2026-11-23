@@ -307,7 +307,7 @@ PS1_LAYOUT(StgMsgCur, 0x14);
 /* Init step of an st1a stage object (caller not visible in C): sets the record up (flag 2, func_8002F9C4, the f158 group, f15E = 0x4210, animation 0x1A, f108 and f114),
  * starts the message cursor (f12 = 1, f02 = 0), runs the three sub-record initialisers (func_80114478 with 0xB, func_801144A0 with 0xC, func_801144C8), clears f09, state and f0B,
  * advances f08 and starts the animation at the cursor's f02. */
-void func_80113E04(StgRec *record, void *unused, void *cursor_data) {
+void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
 
     record->f00 |= 2;
@@ -827,7 +827,7 @@ void func_80115828(u8 *rec, void *cur);
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
-void func_80114CB8(ObjHdr *header) {
+void MainGate_step_kind_09_actor(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
     u8 anim; /* NEEDED: unsigned copy of fAC (s8 field, loaded with lbu); u32 and s32 each differ by 1 line. */
@@ -891,7 +891,7 @@ PS1_LAYOUT(StgMsgIn, 0x14);
  * cursor (func_801157D8 / func_80115800), set fAC and cursor's f02 = 0 and advance f09; some set fAD =
  * 0xFF first. Cases 7 to 9 add 0xA to pos.x (f1C = pos.x << 16); case 13 calls func_8002FEA4(rec,
  * 0xA4, 0, 0) when its test fails. */
-/* Scene update for the actor set up by func_80114CB8.
+/* Scene update for the actor set up by MainGate_step_kind_09_actor.
  * Advance animation and cursor cues on the scene tick, then slide the actor
  * along x in the later phases.
  * Keep the address name until the actor's identity is established. */
@@ -1238,7 +1238,7 @@ void func_80115828(u8 *rec, void *cur) {
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
-void func_80115970(ObjHdr *header) {
+void MainGate_step_kind_0B_actor(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
     u8 anim; /* NEEDED: unsigned copy of fAC (s8 field, loaded with lbu); u32 and s32 each differ by 1 line. */
@@ -1291,7 +1291,7 @@ void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
  * cursor (func_801165AC / func_801165D4), set fAC and cursor's f02 = 0, and advance f09. Case 10 (fA4
  * >= 0x25) moves pos.x/z and f1C/f24 by an Offset_rotate_y(0xC00, 0xA4, 0, 0) offset. Cases 11 and
  * 12 add 0xA to pos.x; func_8002FEA4 runs in cases 13, 14, 15 and 18. */
-/* Scene update for the actor set up by func_80115970.
+/* Scene update for the actor set up by MainGate_step_kind_0B_actor.
  * Advance animation and cursor cues on the scene tick. Reposition the actor
  * with a rotated offset before its last scripted movement.
  * Keep the address name until the actor's identity is established. */
@@ -2323,7 +2323,7 @@ typedef struct {
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
 
-/* Starts script track 0 of the owner's track pair (func_80117950 runs it): position and wait 0, script =
+/* Starts script track 0 of the owner's track pair (MainGate_step_kind_13_script_pair runs it): position and wait 0, script =
  * D_80132B2C[script]. Called by the owner's stage handlers. */
 void func_80117910(StgRec *owner, s32 script) {
     StgScriptPair *tracks = (StgScriptPair *)owner;
@@ -2351,7 +2351,7 @@ void func_80117930(void *owner, s32 script) {
  * 0xE000D for track 0 / 0x10000F for track 1, func_8002D404(byte, 0x3E, 0x3A, 4)) is called, the
  * wait becomes the next script byte and the position advances by 2. When the wait is nonzero it is
  * decremented instead. */
-void func_80117950(StgRec *record, s32 cur) {
+void MainGate_step_kind_13_script_pair(StgRec *record, s32 cur) {
     StgScriptPair *tracks = PS1_P(StgScriptPair, cur);
 
     if (tracks->wait0 == 0) {
@@ -2392,7 +2392,7 @@ void func_80117AB4(StgRec *record) {
 }
 
 /* Initializes a record through func_80117AB4, advances its phase byte f08,
- * then passes the record and owner to func_80118138. Used as a two-argument
+ * then passes the record and owner to MainGate_step_kind_13_scene_indexed_mode. Used as a two-argument
  * stage handler; the initializer may change f08 before the increment. */
 #ifdef NON_MATCHING
 void St1a_actor_init_with_owner(void *record, void *owner) {
@@ -2400,7 +2400,7 @@ void St1a_actor_init_with_owner(void *record, void *owner) {
 
     func_80117AB4(rec);
     rec->f08++;
-    func_80118138(rec, owner);
+    MainGate_step_kind_13_scene_indexed_mode(rec, owner);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);

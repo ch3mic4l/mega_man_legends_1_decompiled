@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st19__func_80114DAC(StgRec *);
+void st19__St19_init_group_actor_script_cursors(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x600u
 static u8 expected[SIZE];
@@ -29,7 +29,7 @@ static long long hook(int k, long long a, long long b, long long c) {
     if (calls == 3) { expected[16 + 0xD] = 0; expected[16 + 9]++; expected[16 + 0xA]++; }
     return 0;
 }
-void functest_st19_func_80114DAC(void) {
+void functest_st19_St19_init_group_actor_script_cursors(void) {
     unsigned state, i;
     ft_gen_hook = hook;
     for (value = 0; value < 256; value++) for (state = 0; state < 256; state++) {
@@ -40,7 +40,7 @@ void functest_st19_func_80114DAC(void) {
             half(0x54, 0); half(0x56, 0x400); half(0x58, 0);
             word(0x158, 0x02000200); word(0x15C, 0x42100200); expected[16] |= 2;
         }
-        calls = 0; st19__func_80114DAC((StgRec *)rec());
+        calls = 0; st19__St19_init_group_actor_script_cursors((StgRec *)rec());
         image(); FT_CHECK(calls == (state == 0 ? 3u : 0u));
     }
     ft_gen_hook = NULL;

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
-/* Equivalence test of the FUNCTIONAL `func_8010CF78` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__func_8010CF78): keeps the objects a record names
- * in step with it. The asm (func_8010CF78.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the near-object entry an id names:
+/* Equivalence test of the FUNCTIONAL `Stg_object_with_children_step` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_object_with_children_step): keeps the objects a record names
+ * in step with it. The asm (Stg_object_with_children_step.s of the matching build's split, 268 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the near-object entry an id names:
  *   - m = obj(lb R+0x0C); if (lh m+0x6E < 0) { sb R+0x08 = 2; return }  (nothing else is read or written, no call);
  *   - if (!(lbu m+0x0C & 1)) func_80032488(R) (the generic hook FTG_2488: once, with R);
  *   - if (lb R+0x0D > 0) { s = obj(that); if (lh s+0x6E >= 0) copy the 8 bytes R+0x188..0x18F to s+0x14..0x1B (lwl/lwr, then swl/swr) };
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_8010CF78(u8 *rec);
+void st1d__Stg_object_with_children_step(u8 *rec);
 
 #define O_REC 0x00124000u /* the record: a synthetic offset in ps1ram, clear of every pool */
 #define NFLAW 16
@@ -172,17 +172,17 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     extra = 0;
     call_off = 0;
     ft_gen_hook = gen;
-    st1d__func_8010CF78((u8 *)at(ps1ram, O_REC));
+    st1d__Stg_object_with_children_step((u8 *)at(ps1ram, O_REC));
     ft_gen_hook = NULL;
 
     if (extra != 0 || ncalls != (want_arg != 0) || (ncalls == 1 && call_off != want_arg)) {
-        fprintf(stderr, "st1d func_8010CF78 (%s): func_80032488 called %d times with 0x%X (want %d with 0x%X), %d unexpected hook calls\n", what, ncalls, call_off, want_arg != 0, want_arg, extra);
+        fprintf(stderr, "st1d Stg_object_with_children_step (%s): func_80032488 called %d times with 0x%X (want %d with 0x%X), %d unexpected hook calls\n", what, ncalls, call_off, want_arg != 0, want_arg, extra);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st1d func_8010CF78 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1d Stg_object_with_children_step (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -227,7 +227,7 @@ static u32 rnd_next(u32 *s) {
 
 static const u16 hs[] = {0x0000, 0x0001, 0x7FFF, 0x8000, 0xFFFF, 0x0080, 0x8001, 0x1234, 0xF000};
 
-void functest_st1d_func_8010CF78(void) {
+void functest_st1d_Stg_object_with_children_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 2] = {0};
     u32 k, s = 0x6C3F4E95u;
@@ -245,7 +245,7 @@ void functest_st1d_func_8010CF78(void) {
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, &l->in, NULL));
         if ((o[8] == 2) != l->state || ncalls != l->called) { /* PS1-layout */
-            fprintf(stderr, "st1d func_8010CF78 (%s): by construction: state %u (want 2: %d), calls %d (want %d)\n", name, o[8] /* PS1-layout */, l->state, ncalls, l->called); /* PS1-layout */
+            fprintf(stderr, "st1d Stg_object_with_children_step (%s): by construction: state %u (want 2: %d), calls %d (want %d)\n", name, o[8] /* PS1-layout */, l->state, ncalls, l->called); /* PS1-layout */
             FT_CHECK(0);
         }
         if (!l->state) {
@@ -253,7 +253,7 @@ void functest_st1d_func_8010CF78(void) {
             int c2 = d2 && memcmp(at(ps1ram, d2 + 0x14u), l->in.src + 8, 8) == 0;
 
             if (c1 != l->copy1 || c2 != l->copy2) {
-                fprintf(stderr, "st1d func_8010CF78 (%s): by construction: copies %d %d (want %d %d)\n", name, c1, c2, l->copy1, l->copy2);
+                fprintf(stderr, "st1d Stg_object_with_children_step (%s): by construction: copies %d %d (want %d %d)\n", name, c1, c2, l->copy1, l->copy2);
                 FT_CHECK(0);
             }
         }
@@ -279,7 +279,7 @@ void functest_st1d_func_8010CF78(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d func_8010CF78: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d Stg_object_with_children_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st18 func_801019CC (108 B): func_8002F9C4(rec, 0); words 0x42100200 at +0x15C,
+ * st18 St18_init_object_and_set_y_neg_190 (108 B): func_8002F9C4(rec, 0); words 0x42100200 at +0x15C,
  * 0x02000200 at +0x158 and 0xFE700000 at +0x20, all stored before
  * func_800322A8(rec, 0, 0); f08 reloaded after that call and stored + 1 as a byte.
  * Every f08 value; whole record image at each call and at the return. */
@@ -8,7 +8,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st18__func_801019CC(StgRec *);
+void st18__St18_init_object_and_set_y_neg_190(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -40,10 +40,10 @@ static void exercise(unsigned f08, unsigned seed) {
     expected[8] = (u8)(f08 ^ 0xa7);
     memcpy(ps1ram + REC, expected, WIN);
     phase = 0; after = f08;
-    st18__func_801019CC((StgRec *)(ps1ram + REC));
+    st18__St18_init_object_and_set_y_neg_190((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 2 && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st18_func_801019CC(void) {
+void functest_st18_St18_init_object_and_set_y_neg_190(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned v, cases = 0;
