@@ -8965,3 +8965,21 @@ stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C
 `St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
 `801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
 has a focused functest, `st14_func_80100784`.
+
+## m7-stgpair6 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds for this pass: a rename only in a file no other lane ever claimed. Every
+overlay file is covered by two historical rows that `tools/namepreflight.py` reads as `src/ovl/` (`match` m7-headers1,
+`src/ovl/*/text.c`; `swfix` m7-swfix, `src/ovl/**`), so no 2- or 3-copy family qualified, and this pass changes no code.
+Thirteen families (30 functions, 4,780 B one copy each, 11,380 B in all) became `(proposed)` rows in `docs/naming.md`,
+section "m7-stgpair6 r1". Five clusters:
+
+- The player-hold marker of st0c/st10/st11: its steps 0 and 1 (`Stg_hold_marker_init`, `Stg_hold_marker_wait_interact`),
+  beside the kept step 2 rows.
+- The st04/st10 watcher kind: init and frame update around `Stg_watch_player_fidget` (stgpair5).
+- The st0a/st0b/st0d spark-group class: slots 1 and 2.
+- The two-script model-row steps (st0d/st1a, two variants; st0e/st14, the s16 form).
+- The st00/st09 shootable object (init, frame update, take hit, die). The die state is the 512 B FAKEMATCH pair stgpair5 left.
+
+Same-unit pairs (st06 `801043FC`/`801052F0`, `80104084`/`80104E70`, `8010494C`/`80105840`: script steps of two scenes) were
+left: one name cannot serve two symbols in one overlay, and the bodies do not say which scene each serves.

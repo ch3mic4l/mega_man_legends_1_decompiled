@@ -1795,6 +1795,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle16 r1: st0b text.c 80100FDC Lake entry actor mode cues and its scoped symbol row | released: class-0x40 replacement slot availability remains unproved |
 | farmhits (lane1) | m7-stgsingle16 r1: st06 801031C4 in text_8010246C.c and its scoped symbol row | released: class-0x40 slot availability remains unproved |
 | farmhits (lane1) | m7-stgsingle16 r1: st05 80107CEC Uptown actor pair in text_801060D4.c, its exact declarations in text_8010AECC.c, text_8010C8A0.c, text_80110214.c, text_80110D38.c, text_80111F80.c, text_80113E6C.c, text_80116F7C.c, text_8011A194.c, text_8012AB24.c, text_8012B314.c and text_8012BD2C.c, and scoped symbol row | in review |
+| lane3 | m7-stgpair6 r1 (from 78d5cddb44): naming pass on stage families of 2 or 3 copies; under ruling 21 proposal rows only (`docs/naming.md` section "m7-stgpair6 r1", `docs/naming-log.md`), no code change | in review: 13 families proposed (30 functions); farm test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
