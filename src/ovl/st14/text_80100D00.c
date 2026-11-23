@@ -190,7 +190,7 @@ void func_801010A0(StgHdlRec *h) {}
 
 /* Switch on f10, acting on the object at f24. 0: sets its f09 to 3 and f0E to 0. 0x64: sets its
  * f09 to 4 and f0D to 0. Other values do nothing. */
-void func_801010A8(StgHdlRec *h) {
+void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *obj;
 
