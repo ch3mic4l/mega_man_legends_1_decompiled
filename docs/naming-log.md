@@ -8937,6 +8937,25 @@ commits; their rows in `docs/naming.md` say `(proposed; stays func_...)` and giv
 take formlint's plain forms in st09 and st1a (byte-identical), st1a `Stg_ground_obj_take_push_hit` gets the figure for its NEEDED
 cast, and the st05/st08 track-actor copies get role names (`matrix`, `step_arg`, `motion`).
 
+## m7-stgsingle20fix r1
+
+Review fix of m7-stgsingle20 r1. Six st05 renames go back to their address names and stay proposals (review #1): lane1's
+m7-stgsingle18 claims declarations in `text_80110214.c` and `text_80110D38.c`, and its work is not on master yet. Both files are
+back to their content before m7-stgsingle20 r1 (lane1's own `St05_spawn_uptown_kind_32_pair` declaration stays). Reapply once
+m7-stgsingle18 is merged and its claim row is closed.
+
+| Address | Kept | Proposed |
+|---|---|---|
+| `st05 0x8010BFA4` | `func_8010BFA4` | `St05_step_offset_actor_animation_21` |
+| `st05 0x8010FF58` | `func_8010FF58` | `St05_update_mode_object` |
+| `st05 0x801100FC` | `func_801100FC` | `St05_step_raid_actor_animation_13` |
+| `st05 0x801103D8` | `func_801103D8` | `St05_update_objcall_counter_object` |
+| `st05 0x80110850` | `func_80110850` | `St05_update_objcall_mode_object` |
+| `st05 0x801107D8` | `func_801107D8` | `St05_step_vertical_accelerate` |
+
+The comments and local names of `func_8010BFA4` (`text_8010AECC.c`) and `func_8010FF58` / `func_801100FC` (`text_8010C8A0.c`)
+stay; those of `func_801103D8`, `func_80110850` and `func_801107D8` (`text_80110214.c`, claimed) are back to the earlier ones.
+The effect-spawner comments now name both caller paths (review #5).
 ## m7-stgsingle19fix r1
 
 Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
@@ -9095,3 +9114,17 @@ naming pass renames only functions in files no other lane has ever claimed; a fa
   m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
 - **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
 - **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
+
+## m7-stgsingle20fix2 r1
+
+Review m7-stgsingle20fix r1 (P2 #1, P3 #2), under ruling 21 (user 2026-11-22): every st05 file of the m7-stgsingle20 r1
+pass has other lanes' claim rows, so no rename there stays. The 28 names fix r1 kept (late-release clause (iii) fails: the
+stgsingle16 merge was already in decomp before fix r1's Step 0) go back to their address names, with declarations, callers,
+symbols, the functest double, wraps asserts and `configure_pc.py` entries, and become `proposed` rows in `docs/naming.md`
+("kept by m7-stgsingle20fix2 r1"): the families of 78ef0de347, 0dcba1af57 (+ the func_80116B70 half of abb33c3080),
+77836502a1, c1cb023622, 517a9dc955, 5d2419f1a2, cdf203aa3d and 9b4f8d0a20 (the last also reverted: same files, same rule).
+The pass's comments and local names in the st05 files go too, including the fix r1 effect-spawner comment edits and the
+comments fix r1 had kept on `func_8010BFA4`, `func_8010FF58` and `func_801100FC`; the corrected wording stays in their
+naming rows. The st05 C files, `st05obj.h`, the symbols file, the functests and `configure_pc.py` now equal master's text,
+except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac3b600ee5) and the dropped duplicate
+`func_80120348` declarations (1b82ca39fa).
