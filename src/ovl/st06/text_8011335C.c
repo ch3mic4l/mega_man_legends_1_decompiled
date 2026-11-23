@@ -237,7 +237,7 @@ void func_801139B8(StgRec *r) {
  * &D_80125440, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
  * and fix2 = copies of pos, rot and fix, f78, f44, f46, f48, f4C, f4E, f50 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0),
  * f0D = 0, f08 += 1. */
-void func_80113A1C(StgRec *r) {
+void St06_init_facing_talk_npc(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
