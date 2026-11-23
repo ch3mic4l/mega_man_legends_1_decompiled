@@ -709,3 +709,29 @@ def test_harden2_row3_4_an_embedded_line_separator_reaches_the_byte_comparison(n
     end = real.strip().splitlines()[-1]
     found = [x for _, x in m1(ntree, head, real.replace(end, end + sep))]
     assert any("byte for byte" in x for x in found), found
+
+
+# --- m7-harden2: carried row 4 (2026-11-22 16:28 m7-stgpair5fix2 P3, 17:45 m7-stgsingle22fix P2) ------------------------------
+RL_BRIEF = "# m7-x r1\nChecks: `make check`, `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF` (run last).\n"
+
+
+@pytest.mark.parametrize("line", ["- reportlint: 0 findings (run last)", "- `reportlint`: 0 findings (run last).",
+                                  "- reportlint: exit 0, run last.", "- `tools/reportlint.py`: 0 findings (run last)."])
+def test_harden2_row4_the_reportlint_result_line_counts(tree, line):
+    """Carried row 4: the stgpair5fix2 report's `- reportlint: exit 0, run last.` drew [C1] (the key was `reportlint.py`): a line
+    that gives the result under the tool's own prefix counts, and `reportlint: 0 findings (run last)` is the line to write."""
+    head = git(tree, "rev-parse", "HEAD")
+    p = report(tree, head, checks=f"- make check: OK\n{line}\n")
+    assert [x for r, _, x in rp.lint_text(p.read_text(), RL_BRIEF, tree) if r == "C1"] == []
+
+
+def test_harden2_row4_the_c1_message_names_the_line_to_write(tree):
+    """Carried row 4: the stgsingle22fix report had no reportlint line at all (reportlint runs after the report is written). The
+    message says exactly which line to write and where, and a prose mention of the tool elsewhere does not count."""
+    head = git(tree, "rev-parse", "HEAD")
+    p = report(tree, head, checks="- make check: OK\n- the reportlint run comes later\n")
+    found = [x for r, _, x in rp.lint_text(p.read_text(), RL_BRIEF, tree) if r == "C1"]
+    assert len(found) == 1 and "write `- reportlint: 0 findings (run last)`" in found[0] and "above `Tested:`" in found[0], found
+    brief = "# m7-x r1\nChecks: `.venv/bin/python tools/routelint.py --range BASE HEAD`.\n"
+    found = [x for r, _, x in rp.lint_text(report(tree, head, checks="- make check: OK\n").read_text(), brief, tree) if r == "C1"]
+    assert len(found) == 1 and "write `- routelint: <its result>`" in found[0], found

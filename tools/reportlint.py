@@ -486,6 +486,16 @@ def brief_checks(brief_text):
     return out
 
 
+
+def result_line_for(lines, words):
+    """True when a report line gives a brief script's result under its output name (m7-harden2, carried row 4: lanes write the
+    tool's own prefix, `- reportlint: 0 findings (run last)`, not `tools/reportlint.py`): a line that starts, after a bullet and
+    backticks, with the script's stem and a colon."""
+    if not words[0].endswith(".py"):
+        return False
+    pat = re.compile(rf"^[\s>*_`-]*{re.escape(Path(words[0]).stem)}`?:", re.I)
+    return any(pat.match(x) for x in lines)
+
 def elapsed_hours(lines):
     """Hours between the first two clock times of the `Times` section (or of the first 12 lines); None when there are not two."""
     start = next((i for i, x in enumerate(lines) if re.match(r"#+\s*Times?\b", x)), None)
@@ -609,8 +619,14 @@ def lint_text(text, brief, tree, revision=None):
     if brief is not None:
         low = text.lower()
         for cmd, words in brief_checks(brief):
-            if not all(w.lower() in low for w in words):
-                out.append(("C1", len(lines) or 1, f"the brief's checks name `{cmd}`; the report has no line for it (run it and give its result, or say why not)"))
+            if all(w.lower() in low for w in words) or result_line_for(lines, words):
+                continue
+            stem = Path(words[0]).stem if words[0].endswith(".py") else None
+            want = ("`- reportlint: 0 findings (run last)` (or its real findings) among the checks, above `Tested:` and the "
+                    "STATUS line, then run it once more on the finished report" if stem == "reportlint" else
+                    f"`- {stem}: <its result>`" if stem else f"`- {' '.join(words)}: <its result>`")
+            out.append(("C1", len(lines) or 1, f"the brief's checks name `{cmd}`; the report has no line for it: write {want} "
+                        "(or say why it was not run)"))
         if status and status.group(1) == "DONE":
             box, used = BOX_RE.search(brief), elapsed_hours(lines)
             for line, x in summary_lines(lines):
