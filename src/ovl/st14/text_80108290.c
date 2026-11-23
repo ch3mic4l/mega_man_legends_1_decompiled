@@ -1782,7 +1782,7 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 }
 
 /* func_80109E1C(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
-void func_8010B450(StgRec *h) {
+void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     func_80109E1C(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */

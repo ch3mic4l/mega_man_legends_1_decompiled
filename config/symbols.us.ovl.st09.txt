@@ -190,3 +190,4 @@ Stg_actor_hop_start = 0x8010CC98; // type:func
 Stg_watch_spawn_list = 0x80117E6C; // type:func
 Stg_take_top_classE0_slot_and_free = 0x8011A440; // type:func
 Stg_actor_variant_wait_player_near = 0x8010B9B8; // type:func
+Stg_actor_reaction_turn_hold_tint = 0x8010D2FC; // type:func

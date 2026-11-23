@@ -189,7 +189,7 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 }
 
 /* Calls func_8010944C(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
-void func_8010AA80(StgRec *rec) {
+void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
 
     func_8010944C((StgRec *)rec);

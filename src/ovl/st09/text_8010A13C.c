@@ -1720,7 +1720,7 @@ void Stg_actor_reaction_begin(u8 *obj) {
 }
 
 /* func_8010BCC8(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
-void func_8010D2FC(u8 *rec) {
+void Stg_actor_reaction_turn_hold_tint(u8 *rec) {
     func_8010BCC8((StgRec *)rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     rec[0x387] = 1;
