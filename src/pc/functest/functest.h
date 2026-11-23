@@ -415,7 +415,7 @@ void functest_st05_Stg_route_turn_advance(void);
 void functest_st08_Stg_route_turn_advance(void);
 void functest_st19_St19_step_phase_02_stage_request(void);
 void functest_st10_Stg_near_mode2_pick(void);
-void functest_func_8002DC84(void);
+void functest_Stage_node_pair_read(void);
 void functest_st03_Stg_face_near_obj_step(void);
 void functest_st05_Stg_step_title_continue(void);
 void functest_st05_func_80118DE0(void);

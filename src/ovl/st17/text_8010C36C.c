@@ -4390,10 +4390,10 @@ void func_8011475C(StgRec *obj) {
     func_800319F4((u8 *)obj);
 }
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
+/* Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
  * and with t = (f0C & 0x18) * 8 stores t + 6, t + 1, t + 0x3D and t + 0x3F into the bytes 0, 2, 4
  * and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
 void func_80114854(StgRec *obj) {
@@ -4402,7 +4402,7 @@ void func_80114854(StgRec *obj) {
     u32 timer;
     s32 u_offset;
 
-    func_8002DC84(packet_info, obj->f1C, 0, 4);
+    Stage_node_pair_read(packet_info, obj->f1C, 0, 4);
     Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
@@ -4417,7 +4417,7 @@ void func_80114854(StgRec *obj) {
 extern u8 D_8011C5B8[];
 extern u8 D_8011C5B9[];
 
-/* Calls func_8002DC84(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
+/* Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
  * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
@@ -4427,7 +4427,7 @@ void func_801148E0(StgRec *obj) {
     u32 timer;
     s32 u_offset;
 
-    func_8002DC84(packet_info, obj->f1C, 0, 4);
+    Stage_node_pair_read(packet_info, obj->f1C, 0, 4);
     Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
@@ -4448,7 +4448,7 @@ void func_801148E0(StgRec *obj) {
 
 extern u8 D_8011C5D5[];
 
-/* Like func_801148E0 with the last argument of func_8002DC84 = 5, the compare against
+/* Like func_801148E0 with the last argument of Stage_node_pair_read = 5, the compare against
  * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 0x2E, t
  * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the
  * address packet_info[2], 0 and uvs. */
@@ -4458,7 +4458,7 @@ void func_801149C0(StgRec *obj) {
     u32 timer;
     s32 u_offset;
 
-    func_8002DC84(packet_info, obj->f1C, 0, 5);
+    Stage_node_pair_read(packet_info, obj->f1C, 0, 5);
     Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
@@ -4479,7 +4479,7 @@ void func_801149C0(StgRec *obj) {
 
 extern u8 D_8011C5E1[];
 
-/* Like func_801148E0 with the last argument of func_8002DC84 = 6, the compare against
+/* Like func_801148E0 with the last argument of Stage_node_pair_read = 6, the compare against
  * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = D_8011C5B8[f0D * 2] * 0x30 (kept in a byte)
  * stores t, t + 0x2F, t and t + 0x2F into the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04
  * on the address packet_info[2], 0 and uvs. */
@@ -4492,7 +4492,7 @@ void func_80114AA0(StgRec *obj) {
      */
     u8 u_offset;
 
-    func_8002DC84(packet_info, obj->f1C, 0, 6);
+    Stage_node_pair_read(packet_info, obj->f1C, 0, 6);
     Table_copy_row8(uvs, packet_info[2], 0);
     timer = (u8)obj->f0C + 1;
     obj->f0C = timer;
@@ -4538,7 +4538,7 @@ void func_80114B80(StgRec *obj) {
     cell = D_8011C5F4[obj->f0D * 2];
     x = cell % 6 * 0x28;
     y = cell / 6 * 0x28;
-    func_8002DC84(packet_info, obj->f1C, 0, 7);
+    Stage_node_pair_read(packet_info, obj->f1C, 0, 7);
     Table_copy_row8(uvs, packet_info[2], 0);
     uvs[0] = x + 0x23;
     uvs[2] = x + 0x26;

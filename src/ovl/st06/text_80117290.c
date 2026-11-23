@@ -1792,22 +1792,22 @@ void St06_init_texture_u_scroll(StgRec *rec) {
     rec->f08++;
 }
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Adds 1 to D_8012BB18. With the descriptor func_8002DC84(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
+/* Adds 1 to D_8012BB18. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
  * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (func_8002DE04).
- * Then the same for 4 entries of func_8002DC84(words, f1C, 1, 2), subtracting when the first pass did. */
+ * Then the same for 4 entries of Stage_node_pair_read(words, f1C, 1, 2), subtracting when the first pass did. */
 void St06_step_texture_u_scroll(StgRec *rec) {
     u8 bytes[8];
-    s32 words[4]; /* func_8002DC84 stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
+    s32 words[4]; /* Stage_node_pair_read stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
     s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
     s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 
     shifted = 0;
     D_8012BB18 += 1;
-    func_8002DC84(words, rec->f1C, 0, 2);
+    Stage_node_pair_read(words, rec->f1C, 0, 2);
     for (i = 0; i < 8; i++) {
         Table_copy_row8(bytes, words[2], i);
         if (shifted != 0 || (i == 0 && bytes[0] >= 0xA0)) {
@@ -1824,7 +1824,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
         }
         func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
     }
-    func_8002DC84(words, rec->f1C, 1, 2);
+    Stage_node_pair_read(words, rec->f1C, 1, 2);
     for (i = 0; i < 4; i++) {
         Table_copy_row8(bytes, words[2], i);
         if (shifted != 0) {

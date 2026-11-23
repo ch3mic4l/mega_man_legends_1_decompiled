@@ -684,7 +684,7 @@ static const struct {
     {"st19_St19_step_phase_02_stage_request", functest_st19_St19_step_phase_02_stage_request},
     {"st06_func_801067CC", functest_st06_func_801067CC},
     {"st10_Stg_near_mode2_pick", functest_st10_Stg_near_mode2_pick},
-    {"func_8002DC84", functest_func_8002DC84},
+    {"Stage_node_pair_read", functest_Stage_node_pair_read},
     {"st03_Stg_face_near_obj_step", functest_st03_Stg_face_near_obj_step},
     {"st05_Stg_step_title_continue", functest_st05_Stg_step_title_continue},
     {"st05_func_80118DE0", functest_st05_func_80118DE0},

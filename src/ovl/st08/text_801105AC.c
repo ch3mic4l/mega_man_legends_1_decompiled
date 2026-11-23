@@ -1025,7 +1025,7 @@ extern u8 D_80118468[];
 extern u8 D_80118469[];
 extern u8 D_8011846A[];
 extern u8 D_8011846B[];
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
@@ -1038,7 +1038,7 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
     u8 *slot;
     u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
 
-    func_8002DC84(vec, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
+    Stage_node_pair_read(vec, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
     for (i = 0; i < 5; i++) {
         slot = (u8 *)r + i;
         /* PS1-layout: the five slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x19] the tick counter of slot i */
@@ -1133,7 +1133,7 @@ void Stg_tile_anim_step(StgRec *r) {
                 slot[0x14] = 0; /* PS1-layout */
             }
             slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
-            func_8002DC84(vec, r->f1C, 0, 5);
+            Stage_node_pair_read(vec, r->f1C, 0, 5);
             Table_copy_row8(buf, vec[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */

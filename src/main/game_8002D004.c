@@ -443,7 +443,7 @@ typedef struct {
  * index pair * 2 + 1 past that offset). Stores: the head word, the pair's second word >> 24, the
  * pair's first word masked to an address with the KSEG0 base, and the second word likewise masked
  * with the KSEG0 base. */
-s32 *func_8002DC84(s32 *out, s32 node, s32 sub, s32 pair) {
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair) {
     Word4 sp;
     u32 *rec = PS1_P(u32, *PS1_P(u32, (u32)node + (u32)sub * 4 + 0x18)); /* PS1-layout: the sublist word of the node */
     u32 w;
