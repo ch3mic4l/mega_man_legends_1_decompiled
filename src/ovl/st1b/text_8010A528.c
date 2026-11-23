@@ -653,10 +653,10 @@ void func_8010B998(StgRec *obj) {
 INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/text_8010A528", D_801001D8);
 
 void func_80042314(u8 *);
-void func_8010BB34(StgRec *arg0);
+void Stg_tile_script_step(StgRec *arg0);
 void func_8010BD54(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: func_8010BB34(rec); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: func_8010BD54(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in D_80113CAC[2], f09++. 5: func_80042314(pl); pl f00 |= 2; func_8001DCD0(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in D_80113CAC[1]; f08 = 1. */
 void func_8010B9DC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -684,7 +684,7 @@ void func_8010B9DC(StgRec *obj) {
         return;
     case 1:
     case 4:
-        func_8010BB34(obj);
+        Stg_tile_script_step(obj);
         if (obj->f0D == 4) {
             obj->f09 += 1;
         }
@@ -703,38 +703,40 @@ void func_8010B9DC(StgRec *obj) {
     }
 }
 
-/* Walks a list of byte pairs at the address in D_80113CAC[f0C], entry f0D. If the entry byte at +0 != 0: func_8002DC84(packet_info, f20, 0, D_80113CFC[f03]); f0E -= 1; if that is 0: the entry advances by 2 and f0D++; if the new entry byte at +0 is 0xFF: f0D = 0 and the entry returns to the list start; else if it is 0: return; f0E = the byte at the list start. Then Table_copy_row8(uvs, packet_info[2], 0); uvs[0..7] = D_80113BFC[entry byte at +1][0..7]; func_8002DE04(the table at the address in packet_info[2], 0, uvs). */
-void func_8010BB34(StgRec *obj) {
+/* One tick of a tile script (byte pairs at D_80113CAC[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_80113BFC
+ * into row 0 of pair D_80113CFC[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80113CBC; also steps 1 and 4 of func_8010B9DC. */
+void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
-    s32 packet_info[4];
-    u8 *script_pair;
+    s32 pair_info[4];
+    u8 *entry;
 
-    script_pair = PS1_P(u8, D_80113CAC[obj->f0C]) + obj->f0D * 2;
-    if (*script_pair != 0) {
-        func_8002DC84(packet_info, obj->f20, 0, D_80113CFC[obj->f03]);
-        obj->f0E = obj->f0E - 1;
-        if ((s8)obj->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
-            script_pair += 2;
-            obj->f0D = (u8)obj->f0D + 1;
-            if (*script_pair == 0xFF) {
-                obj->f0D = 0;
-                script_pair = PS1_P(u8, D_80113CAC[obj->f0C]);
-            } else if (*script_pair == 0) {
+    entry = PS1_P(u8, D_80113CAC[rec->f0C]) + rec->f0D * 2;
+    if (*entry != 0) {
+        func_8002DC84(pair_info, rec->f20, 0, D_80113CFC[rec->f03]);
+        rec->f0E = rec->f0E - 1;
+        if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
+            entry += 2;
+            rec->f0D = (u8)rec->f0D + 1;
+            if (*entry == 0xFF) {
+                rec->f0D = 0;
+                entry = PS1_P(u8, D_80113CAC[rec->f0C]);
+            } else if (*entry == 0) {
                 return;
             }
-            obj->f0E = *PS1_P(u8, D_80113CAC[obj->f0C]);
+            rec->f0E = *PS1_P(u8, D_80113CAC[rec->f0C]);
         }
-        Table_copy_row8(uvs, packet_info[2], 0);
-        /* PS1-layout: script_pair walks a script of byte pairs (frame time, tile index); script_pair[1] is the pair's index byte */
-        uvs[0] = D_80113BFC[(s8)script_pair[1]][0];
-        uvs[1] = D_80113BFC[(s8)script_pair[1]][1];
-        uvs[2] = D_80113BFC[(s8)script_pair[1]][2];
-        uvs[3] = D_80113BFC[(s8)script_pair[1]][3];
-        uvs[4] = D_80113BFC[(s8)script_pair[1]][4];
-        uvs[5] = D_80113BFC[(s8)script_pair[1]][5];
-        uvs[6] = D_80113BFC[(s8)script_pair[1]][6];
-        uvs[7] = D_80113BFC[(s8)script_pair[1]][7];
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), 0, (s32 *)uvs);
+        Table_copy_row8(uvs, pair_info[2], 0);
+        /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2; entry[1] (read as s8) is the row of D_80113BFC copied into uvs[0..7] */
+        uvs[0] = D_80113BFC[(s8)entry[1]][0];
+        uvs[1] = D_80113BFC[(s8)entry[1]][1];
+        uvs[2] = D_80113BFC[(s8)entry[1]][2];
+        uvs[3] = D_80113BFC[(s8)entry[1]][3];
+        uvs[4] = D_80113BFC[(s8)entry[1]][4];
+        uvs[5] = D_80113BFC[(s8)entry[1]][5];
+        uvs[6] = D_80113BFC[(s8)entry[1]][6];
+        uvs[7] = D_80113BFC[(s8)entry[1]][7];
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
 
@@ -787,58 +789,62 @@ void func_8010BE80(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80113E48[obj->f08])(obj);
 }
 
-/* f1C = func_8003AC24(0x130000). If f1C == 0, or f20 = func_8003AC24(0x130200) is 0: func_800319F4(rec), return. f0D, f0F, f0E, f0C and the byte at +0x10 = 0; the byte at +0x11 = D_80113D01; the byte at +0x12 = D_80113D3B[f0D * 2]; +0x13 = D_80113D75[f0E * 2]; +0x14 = D_80113DAF[f0F * 2]; +0x15 = D_80113DE9[the byte at +0x10 * 2]; f08++. */
-void func_8010BEBC(StgRec *obj) {
-    u8 *r = (u8 *)obj; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
+/* Mode 0 of the five-tile animation (f08 table D_80113E48): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+ * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
+void Stg_five_tile_anim_init(StgRec *rec) {
+    u8 *record_bytes = (u8 *)rec; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
 
-    obj->f1C = func_8003AC24(0x130000);
-    if ((obj->f1C == 0) || ((obj->f20 = func_8003AC24(0x130200)) == 0)) {
-        func_800319F4((u8 *)obj);
+    rec->f1C = func_8003AC24(0x130000);
+    if ((rec->f1C == 0) || ((rec->f20 = func_8003AC24(0x130200)) == 0)) {
+        func_800319F4((u8 *)rec);
         return;
     }
-    obj->f0D = 0;
-    r[0x10] = 0; /* PS1-layout */
-    obj->f0F = 0;
-    obj->f0E = 0;
-    obj->f0C = 0;
-    r[0x11] = D_80113D01; /* PS1-layout */
-    r[0x12] = D_80113D3B[*(u8 *)&obj->f0D * 2]; /* PS1-layout */
-    r[0x13] = D_80113D75[obj->f0E * 2]; /* PS1-layout */
-    r[0x14] = D_80113DAF[obj->f0F * 2]; /* PS1-layout */
-    r[0x15] = D_80113DE9[r[0x10] * 2]; /* PS1-layout */
-    obj->f08 = obj->f08 + 1;
+    rec->f0D = 0;
+    record_bytes[0x10] = 0; /* PS1-layout */
+    rec->f0F = 0;
+    rec->f0E = 0;
+    rec->f0C = 0;
+    record_bytes[0x11] = D_80113D01; /* PS1-layout */
+    record_bytes[0x12] = D_80113D3B[*(u8 *)&rec->f0D * 2]; /* PS1-layout */
+    record_bytes[0x13] = D_80113D75[rec->f0E * 2]; /* PS1-layout */
+    record_bytes[0x14] = D_80113DAF[rec->f0F * 2]; /* PS1-layout */
+    record_bytes[0x15] = D_80113DE9[record_bytes[0x10] * 2]; /* PS1-layout */
+    rec->f08 = rec->f08 + 1;
 }
 
-/* The same function as st13's func_80114748 (identical asm: tools/families.py). */
-void func_8010BFA8(StgRec *obj) {
+/* Mode 1 of the five-tile animation (f08 table D_80113E48): for each strip i of five, counts its ticks (+0x11 + i) down and
+ * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
+ * in pair 2 of node f1C or f20 as the base U + frame * 64 (func_8002DC84, Table_copy_row8, func_8002DE04). */
+void Stg_five_tile_anim_step(StgRec *rec) {
     u8 uvs[8];
-    s32 packet_info[4];
-    s16 n; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
-    s32 i;
-    u8 *b;
+    s32 pair_info[4];
+    s16 strip_count; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
+    s32 strip;
+    u8 *strip_bytes;
 
-    n = 0; /* narrow s16 counter n with a separate widened copy i, as the original keeps both registers */
+    strip_count = 0; /* narrow s16 counter strip_count with a separate widened copy strip, as the original keeps both registers */
     do {
-        i = n;
-        b = (u8 *)obj + i; /* PS1-layout */
-        /* PS1-layout: b is the byte-strided animation state of sprite i: b[0xC] step index, b[0x11] frame countdown */
-        b[0x11] = b[0x11] - 1;
-        if (b[0x11] == 0) {
-            b[0xC] = b[0xC] + 1; /* PS1-layout */
-            if (D_80113D00[i][b[0xC]].frame == 0xFF) { /* PS1-layout */
-                b[0xC] = 0; /* PS1-layout */
+        strip = strip_count;
+        strip_bytes = (u8 *)rec + strip; /* PS1-layout */
+        /* PS1-layout: strip_bytes is the byte-strided animation state of the strip: strip_bytes[0xC] frame index, strip_bytes[0x11] frame countdown */
+        strip_bytes[0x11] = strip_bytes[0x11] - 1;
+        if (strip_bytes[0x11] == 0) {
+            strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
+            if (D_80113D00[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
+                strip_bytes[0xC] = 0; /* PS1-layout */
             }
-            b[0x11] = D_80113D00[i][b[0xC]].time; /* PS1-layout */
-            func_8002DC84(packet_info, *(s32 *)((u8 *)obj + D_80113E40[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            Table_copy_row8(uvs, packet_info[2], D_80113E38[i]);
-            uvs[0] = D_80113E24[i][0] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
-            uvs[2] = D_80113E24[i][1] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
-            uvs[4] = D_80113E24[i][2] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
-            uvs[6] = D_80113E24[i][3] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)packet_info[2]), D_80113E38[i], (s32 *)uvs);
+            strip_bytes[0x11] = D_80113D00[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            func_8002DC84(pair_info, *(s32 *)((u8 *)rec + D_80113E40[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Table_copy_row8(uvs, pair_info[2], D_80113E38[strip]);
+            uvs[0] = D_80113E24[strip][0] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[2] = D_80113E24[strip][1] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[4] = D_80113E24[strip][2] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[6] = D_80113E24[strip][3] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_80113E38[strip], (s32 *)uvs);
         }
-        n++;
-    } while (n < 5);
+        strip_count++;
+    } while (strip_count < 5);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80113E50 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -852,11 +858,11 @@ void func_8010C1FC(StgRec *obj) {
     obj->f08 = 1;
 }
 
-/* If Sce_flag_test(0x60C) != 0: f08 = 2, f09 = 0. */
-void func_8010C208(StgRec *obj) {
+/* Mode 1 of the life-refill event (f08 table D_80113E50): waits for scene flag 0x60C, then mode 2 from step 0. */
+void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
-        obj->f08 = 2;
-        obj->f09 = 0;
+        rec->f08 = 2;
+        rec->f09 = 0;
     }
 }
 
@@ -865,47 +871,49 @@ s32 func_8005382C(s32, u32, s32);
 extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, the word at +0x0C of pl = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask 0x08000000 is clear: pl f448 = 0x36; func_8005382C(0, D_8008CE04, -1); func_8001A008(0x13F, 0, 0); f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if D_80098A58 mask 0x08000000 is clear: func_8005382C(0, D_8008CE3C, -1); pl f448 = 0x35; f09++. 5: if that mask is clear and pl fA7 < 0: f09++. 6: if func_8003A13C() == 0: func_80042314(D_800B51B0); pl f00 |= 2; pl f184 = 0; f08 = 1, f09 = 0; func_8001DCD0(0x60C). */
-void func_8010C244(StgRec *obj) {
+/* Mode 2 of the life-refill event (f08 table D_80113E50): takes the player into a scripted state (kind 3), plays its animations
+ * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
+ * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
+void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f09) {
+    switch (rec->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 1:
         pl->f448 = 0x30;
-        obj->f09 += 1;
+        rec->f09 += 1;
         return;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A008(0x13F, 0, 0);
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 3:
         if (pl->fA7 < 0) {
             Player_change_life(pl->fB0, 0);
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 5:
         if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
-            obj->f09 += 1;
+            rec->f09 += 1;
         }
         return;
     case 6:
@@ -913,8 +921,8 @@ void func_8010C244(StgRec *obj) {
             func_80042314(D_800B51B0);
             pl->f00 |= 2;
             pl->f184 = 0;
-            obj->f08 = 1;
-            obj->f09 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
             func_8001DCD0(0x60CU);
         }
         return;

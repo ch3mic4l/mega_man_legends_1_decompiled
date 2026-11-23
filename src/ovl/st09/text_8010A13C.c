@@ -3184,7 +3184,7 @@ void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 
-/* The sub-record at 0x4E0 and the two words after it, as func_8010FBB8 keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
+/* The sub-record at 0x4E0 and the two words after it, as Stg_two_child_actor_update keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
  * at 0x14 (0x4F4) and the word func_800341BC reads and writes after it). */
 typedef struct {
     s16 f00;        /* 0x00 */
@@ -3199,22 +3199,25 @@ typedef struct {
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
 
-/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 = pos, fix and rot; the halfword at +0x15E = 0x4210; the halfword at +0x4E2 = rand (); runs the handler D_8011E154[f08]. With mask 0x10 in the flags at +0x4E0: func_800322A8 (record, fAC, 0) when fAD != fAC, else func_80032488; without it: func_80033A28 and func_8003346C. With mask 2 in f00: func_8002C8CC (record, 0x100, 0x200, 0). With mask 1 in f00 and mask 8 in the flags at +0x4E0: the 8 bytes at +0x180 are copied to +0x4EC and func_800341BC (+0x4EC, 0xD0, 0, 0x8000, f01, +0x4F4, the halfword at +0x4E8 | 0x04880008, 0x800000, 0) is called. Last, the word at +0x4F4 = 0. */
-void func_8010FBB8(ObjHdr *h) {
+/* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets the
+ * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011E154[f08]; then animates (func_800322A8 on an fAC
+ * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
+ * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
+void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    StgMove *m = (StgMove *)rec;
-    StgTabLink *t;
+    StgMove *move = (StgMove *)rec;
+    StgTabLink *tail;
     u8 anim; /* u8: widened to s32/u32 the function differs (2 differing lines) */
 
     rec->fAD = rec->fAC;
-    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
-    m->fix2 = m->fix;
-    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+    *(Bytes8 *)&move->pos2 = *(Bytes8 *)&move->pos;
+    move->fix2 = move->fix;
+    *(Bytes8 *)&move->rot2 = *(Bytes8 *)&move->rot;
     *(u16 *)((u8 *)rec + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
-    t = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
-    t->f02 = rand();
+    tail = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
+    tail->f02 = rand();
     PS1_FN(StgFn, D_8011E154[rec->f08])(rec);
-    if (t->f00 & 0x10) {
+    if (tail->f00 & 0x10) {
         anim = rec->fAC;
         if (rec->fAD != anim) {
             func_800322A8((u8 *)rec, anim, 0);
@@ -3228,11 +3231,11 @@ void func_8010FBB8(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x100, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (t->f00 & 8)) {
-        *(Bytes8 *)((u8 *)t + 0xC) = *(Bytes8 *)((u8 *)rec + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
-        func_800341BC((u8 *)t + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, rec->f01, (u8 *)t + 0x14 /* PS1-layout */, (u16)t->f08 | 0x04880008, 0x800000, 0);
+    if ((rec->f00 & 1) && (tail->f00 & 8)) {
+        *(Bytes8 *)((u8 *)tail + 0xC) = *(Bytes8 *)((u8 *)rec + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
+        func_800341BC((u8 *)tail + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, rec->f01, (u8 *)tail + 0x14 /* PS1-layout */, (u16)tail->f08 | 0x04880008, 0x800000, 0);
     }
-    *(u32 *)((u8 *)t + 0x14) = 0; /* PS1-layout: word at 0x4F4 */
+    *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout: word at 0x4F4 */
 }
 
 typedef struct {

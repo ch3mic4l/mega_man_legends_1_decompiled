@@ -51,7 +51,7 @@ void func_80101174(StgRec *);
 void func_801011FC(StgRec *);
 void func_80101134(StgRec *arg0);
 void func_8010127C(StgRec *);
-void func_801012E8(StgRec *);
+void Stg_actor_chase_player(StgRec *);
 void func_8010123C(StgRec *arg0);
 void func_8010160C(StgRec *);
 void func_8010185C(StgRec *);
@@ -236,10 +236,11 @@ void Stg_anim_update(StgRec *arg0);
 s32 func_80042238(u8 *);
 void func_801144F4(void);
 extern u32 D_80118A98[];
-void func_801142D4(StgRec *arg0);
+void Stg_tile_script_step(StgRec *arg0);
 void func_80042314(u8 *);
-/* The same function as st1b's func_8010B9DC (identical asm: tools/families.py). */
-/* Runs the player and actor sequence through func_801142D4 and waits
+/* The same function as st1b's func_8010B9DC and st03's func_801138D8: one masked instruction fingerprint (tools/families.py),
+ * 344 bytes each; not byte-identical (the three raw hashes differ in their call and data addresses). */
+/* Runs the player and actor sequence through Stg_tile_script_step and waits
  * on D_80098A58 before picking a script from D_80118A98. Calls
  * func_80042314 for the player and clears event flag 0x60D at the end. */
 void func_8011417C(StgRec *rec) {
@@ -269,7 +270,7 @@ void func_8011417C(StgRec *rec) {
         return;
     case 1:
     case 4:
-        func_801142D4(rec);
+        Stg_tile_script_step(rec);
         if (rec->f0D == 4) {
             rec->f09 += 1;
         }
@@ -294,45 +295,41 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_80118AE8[];
 extern u8 D_801189E8[][8];
 
-/* Reads the byte pair at D_80118A98[f0C] + f0D * 2 (the table holds the script address). If its
- * first byte is nonzero: func_8002DC84(vec, f20, 0, D_80118AE8[f03]) and f0E is decremented; when
- * (s8)f0E is then 0 the pair pointer moves on by 2 and f0D++, a first byte 0xFF there resets f0D
- * to 0 and the pointer to the script start, a first byte 0 returns, and f0E is reloaded from the
- * first byte of the script. Then Table_copy_row8(buf, vec[2], 0), the 8 bytes
- * D_801189E8[(s8)second byte of the pair] are copied to buf and func_8002DE04(vec[2], 0, buf)
- * is called. */
-void func_801142D4(StgRec *rec) {
-    u8 buf[8];
-    s32 vec[4];
-    u8 *pair;
+/* One tick of a tile script (byte pairs at D_80118A98[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
+ * into row 0 of pair D_80118AE8[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of func_8011417C. */
+void Stg_tile_script_step(StgRec *rec) {
+    u8 uvs[8];
+    s32 pair_info[4];
+    u8 *entry;
 
-    /* PS1-layout: pair walks a script of byte pairs (frame time, tile index): its start, its step by 2 and the pair's index byte pair[1] */
-    pair = PS1_P(u8, D_80118A98[rec->f0C]) + rec->f0D * 2;
-    if (*pair != 0) {
-        func_8002DC84(vec, rec->f20, 0, D_80118AE8[rec->f03]);
+    /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
+    entry = PS1_P(u8, D_80118A98[rec->f0C]) + rec->f0D * 2;
+    if (*entry != 0) {
+        func_8002DC84(pair_info, rec->f20, 0, D_80118AE8[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
-            pair += 2;
+            entry += 2;
             rec->f0D = (u8)rec->f0D + 1;
-            if (*pair == 0xFF) {
+            if (*entry == 0xFF) {
                 rec->f0D = 0;
-                pair = PS1_P(u8, D_80118A98[rec->f0C]);
-            } else if (*pair == 0) {
+                entry = PS1_P(u8, D_80118A98[rec->f0C]);
+            } else if (*entry == 0) {
                 return;
             }
             rec->f0E = *PS1_P(u8, D_80118A98[rec->f0C]);
         }
-        Table_copy_row8(buf, vec[2], 0);
-        /* PS1-layout: pair[1] is the pair's tile index byte (+1, read as s8); it selects the 8-byte row of D_801189E8, copied byte by byte into buf[0..7] */
-        buf[0] = D_801189E8[(s8)pair[1]][0];
-        buf[1] = D_801189E8[(s8)pair[1]][1];
-        buf[2] = D_801189E8[(s8)pair[1]][2];
-        buf[3] = D_801189E8[(s8)pair[1]][3];
-        buf[4] = D_801189E8[(s8)pair[1]][4];
-        buf[5] = D_801189E8[(s8)pair[1]][5];
-        buf[6] = D_801189E8[(s8)pair[1]][6];
-        buf[7] = D_801189E8[(s8)pair[1]][7];
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)vec[2]), 0, (s32 *)buf);
+        Table_copy_row8(uvs, pair_info[2], 0);
+        /* PS1-layout: entry[1] is the tile index (read as s8), the row of D_801189E8 copied into uvs[0..7] */
+        uvs[0] = D_801189E8[(s8)entry[1]][0];
+        uvs[1] = D_801189E8[(s8)entry[1]][1];
+        uvs[2] = D_801189E8[(s8)entry[1]][2];
+        uvs[3] = D_801189E8[(s8)entry[1]][3];
+        uvs[4] = D_801189E8[(s8)entry[1]][4];
+        uvs[5] = D_801189E8[(s8)entry[1]][5];
+        uvs[6] = D_801189E8[(s8)entry[1]][6];
+        uvs[7] = D_801189E8[(s8)entry[1]][7];
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
 
@@ -404,10 +401,10 @@ extern u8 D_80118B61[];
 extern u8 D_80118B9B[];
 extern u8 D_80118BD5[];
 
-/* Loads two HED nodes for this animation record, freeing it if either lookup fails.
- * On success resets five row counters, seeds their countdowns and advances the step.
- * The stage object kind is unknown. */
-void func_8011465C(StgRec *rec) {
+/* Mode 0 of the five-tile animation (f08 table D_80118C34): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
+ * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
+void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes;
     s32 first_node;
     s32 second_node;
@@ -444,41 +441,38 @@ extern u8 D_80118C10[][4];
 extern u8 D_80118C24[];
 extern u8 D_80118C2C[];
 
-/* For i = 0 to 4 (byte i + 0x0C of the record is a step index, byte i + 0x11 a countdown):
- * decrements the countdown; when it reaches 0: the step index++ (reset to 0 when
- * D_80118AEC[i][index].frame == 0xFF), the countdown = that entry's time, func_8002DC84(vec, the
- * word at rec + D_80118C2C[i] * 4 + 0x1C, 0, 2), Table_copy_row8(buf, vec[2], D_80118C24[i]), the
- * bytes 0, 2, 4, 6 of buf = D_80118C10[i][0..3] + (frame << 6), func_8002DE04(vec[2],
- * D_80118C24[i], buf). */
-void func_80114748(StgRec *rec) {
-    u8 buf[8];
-    s32 vec[4];
-    s16 n; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
-    s32 i;
-    u8 *b;
+/* Mode 1 of the five-tile animation (f08 table D_80118C34): for each strip i of five, counts its ticks (+0x11 + i) down and
+ * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
+ * in pair 2 of node f1C or f20 as the base U + frame * 64 (func_8002DC84, Table_copy_row8, func_8002DE04). */
+void Stg_five_tile_anim_step(StgRec *rec) {
+    u8 uvs[8];
+    s32 pair_info[4];
+    s16 strip_count; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
+    s32 strip;
+    u8 *strip_bytes;
 
-    n = 0; /* narrow s16 counter n with a separate widened copy i, as the original keeps both registers */
+    strip_count = 0; /* narrow s16 counter strip_count with a separate widened copy strip, as the original keeps both registers */
     do {
-        i = n;
-        b = (u8 *)rec + i; /* PS1-layout */
-        /* PS1-layout: b is the byte-strided animation state of sprite i: b[0xC] step index, b[0x11] frame countdown */
-        b[0x11] = b[0x11] - 1;
-        if (b[0x11] == 0) {
-            b[0xC] = b[0xC] + 1; /* PS1-layout */
-            if (D_80118AEC[i][b[0xC]].frame == 0xFF) { /* PS1-layout */
-                b[0xC] = 0; /* PS1-layout */
+        strip = strip_count;
+        strip_bytes = (u8 *)rec + strip; /* PS1-layout */
+        /* PS1-layout: strip_bytes is the byte-strided animation state of the strip: strip_bytes[0xC] frame index, strip_bytes[0x11] frame countdown */
+        strip_bytes[0x11] = strip_bytes[0x11] - 1;
+        if (strip_bytes[0x11] == 0) {
+            strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
+            if (D_80118AEC[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
+                strip_bytes[0xC] = 0; /* PS1-layout */
             }
-            b[0x11] = D_80118AEC[i][b[0xC]].time; /* PS1-layout */
-            func_8002DC84(vec, *(s32 *)((u8 *)rec + D_80118C2C[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            Table_copy_row8(buf, vec[2], D_80118C24[i]);
-            buf[0] = D_80118C10[i][0] + ((u32)D_80118AEC[i][b[0xC]].frame << 6); /* PS1-layout */
-            buf[2] = D_80118C10[i][1] + ((u32)D_80118AEC[i][b[0xC]].frame << 6); /* PS1-layout */
-            buf[4] = D_80118C10[i][2] + ((u32)D_80118AEC[i][b[0xC]].frame << 6); /* PS1-layout */
-            buf[6] = D_80118C10[i][3] + ((u32)D_80118AEC[i][b[0xC]].frame << 6); /* PS1-layout */
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)vec[2]), D_80118C24[i], (s32 *)buf);
+            strip_bytes[0x11] = D_80118AEC[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            func_8002DC84(pair_info, *(s32 *)((u8 *)rec + D_80118C2C[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Table_copy_row8(uvs, pair_info[2], D_80118C24[strip]);
+            uvs[0] = D_80118C10[strip][0] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[2] = D_80118C10[strip][1] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[4] = D_80118C10[strip][2] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[6] = D_80118C10[strip][3] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_80118C24[strip], (s32 *)uvs);
         }
-        n++;
-    } while (n < 5);
+        strip_count++;
+    } while (strip_count < 5);
 }
 
 extern u32 D_80118C3C[];
@@ -494,8 +488,8 @@ void func_8011499C(StgRec *rec) {
     rec->f08 = 1;
 }
 
-/* If Sce_flag_test(0x60C) != 0: f08 = 2, f09 = 0. */
-void func_801149A8(StgRec *rec) {
+/* Mode 1 of the life-refill event (f08 table D_80118C3C): waits for scene flag 0x60C, then mode 2 from step 0. */
+void Stg_life_refill_wait_flag(StgRec *rec) {
     if (Sce_flag_test(0x60CU) != 0) {
         rec->f08 = 2;
         rec->f09 = 0;
@@ -508,14 +502,10 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
-/* Switch on f09 (pl = the player work D_800B51B0). 0: if func_80042238(pl) != 0: pl kind = 3, pl
- * f09 = 0, the word at pl + 0xC = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask
- * 0x08000000 is clear: pl f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0,
- * 0), f09++. 3: if pl fA7 < 0: Player_change_life(pl fB0, 0), f09++. 4: if the mask is clear:
- * func_8005382C(0, D_8008CE3C, -1), pl f448 = 0x35, f09++. 5: if the mask is clear and pl fA7 < 0:
- * f09++. 6: if func_8003A13C() == 0: func_80042314(pl), pl f184 = 0, pl f00 |= 2, f08 = 1, f09 =
- * 0, func_8001DCD0(0x60C). */
-void func_801149E4(StgRec *rec) {
+/* Mode 2 of the life-refill event (f08 table D_80118C3C): takes the player into a scripted state (kind 3), plays its animations
+ * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
+ * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
+void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {
