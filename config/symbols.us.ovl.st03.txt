@@ -228,3 +228,4 @@ Stg_walker_wake_when_near = 0x8010EFB0; // type:func
 Stg_particle_fade_step = 0x8010FA58; // type:func
 St03_spawn_actor_lists_13_25_4F7C_1 = 0x801010C8; // type:func
 St03_spawn_actor_lists_13_25_4FA0_1 = 0x80101160; // type:func
+Stg_talk_object_step = 0x8010E198; // type:func

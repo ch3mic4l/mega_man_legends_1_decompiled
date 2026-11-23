@@ -254,11 +254,11 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
 void func_8010E300(StgRec *rec);
 s32 func_8010E3A8(StgRec *);
 
-/* State machine on f09; func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010E300(rec), f09++. 1: f09++ once func_8010E3A8(rec) returns non-zero.
- * 2: when func_8003A13C() == 0: func_80063BC8 on the vector at +0x14 with (5, 0, f0C), f09++. 3: when mask 0x08000000 of D_80098A58 is clear:
- * Camera_move_end_scene_restore(), f09++. 4: when func_8003A13C() == 0: if the low byte of D_80098A58 is 0, f09++, D_800989F8.state = 0 and func_8001DCD0(0x1FF);
- * otherwise the player's fBD loses mask 0x40 and f09 = 0; either way the player's f00 |= 2. */
-void func_8010E198(StgRec *rec) {
+/* The talk object's step, the only f08 state (D_80117168[0]) of the object a class-0x20 kind-57 row runs. On f09: the set-up,
+ * the wait for the player's pick (func_8010E3A8), message f0C posted once the camera is idle (func_80063BC8), the camera
+ * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
+ * test when f00 bit 0 or 1 is set. Twin: st1b Stg_talk_object_step. */
+void Stg_talk_object_step(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {

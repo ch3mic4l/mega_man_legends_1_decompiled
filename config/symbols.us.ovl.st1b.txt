@@ -197,3 +197,4 @@ Stg_variant_state_dispatch = 0x8010B8A0; // type:func
 Stg_run_area_scene_handler = 0x80100A6C; // type:func
 Flutter_init_actor_model_a = 0x80106228; // type:func
 Flutter_init_actor_model_b = 0x80106A54; // type:func
+Stg_talk_object_step = 0x80106F04; // type:func

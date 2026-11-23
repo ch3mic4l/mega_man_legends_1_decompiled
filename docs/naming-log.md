@@ -10944,3 +10944,11 @@ merged); `tools/namepreflight.py --evidence`: 42 renames in 2 files, 52 historic
   `Stg_interactive_object_state` copies st0e/st13/st14 (st13 `text_80104F90.c`, m7-d16sweep4 r1/fix).
 - **Not reached (orchestrator stop 10:35):** the 4+-copy families held only by unresolved asm pieces (24 B x 12, 84 B x 5,
   136/44/40 B st09/st1d, 40 B st02 x 4) and the inherited-lint pool rows (item 3).
+
+## m7-stgapply22 r1
+
+BASE 79bb74938b (Step 0 master merge). Reviewed 2- and 3-copy stage family proposals applied as renames, and new families named,
+under ruling 23 (live claims only). Every family's copies were checked by the full-ELF-extent masked hash (`dupes.mask_function`
+over every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): no other copy. Each rename is
+byte-identical (`make check`), every copy of a family in one commit.
+- `Stg_talk_object_step` (st03 8010E198, st1b 80106F04; 360 B; the m7-stgpair9 r1 proposal).

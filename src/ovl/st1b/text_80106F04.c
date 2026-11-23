@@ -18,12 +18,11 @@
 
 s32 func_80107114(StgRec *);
 
-/* Switch on f09. 0: func_8010706C(rec), f09++. 1: if func_80107114(rec) != 0: f09++.
- 2: if func_8003A13C() == 0: func_80063BC8(rec pos, 5, 0, f0C), f09++.
- 3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f09++.
- 4: if func_8003A13C() == 0: if the low byte of D_80098A58 == 0: f09++, a byte of D_800989FC = 0, func_8001DCD0(0x1FF); else player fBD &= 0xBF, f09 = 0; then player f00 |= 2.
- After the switch: func_80051B68(rec, 1, -1, 0). */
-void func_80106F04(StgRec *obj) {
+/* The talk object's step, the only f08 state (D_8010E7B0[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
+ * the wait for the player's pick (func_80107114), message f0C posted once the camera is idle (func_80063BC8), the camera
+ * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
+ * test when f00 bit 0 or 1 is set. */
+void Stg_talk_object_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {
