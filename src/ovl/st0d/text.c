@@ -2580,7 +2580,8 @@ extern u32 D_8010DBF0[];
  * runs the state handler D_8010DBF0[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
  * taken from D_800BBCF8 indexed by the 6-bit counter in bob's first halfword (times 5, shifted right 12), counts that counter
  * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
- * from +0x14 to +0xAC and draws with func_80051B68 (1, -1, 0). */
+ * from +0x14 to +0xAC and calls func_80051B68 (1, -1, 0), which queues a hit test only when bit 0 or 1 of the
+ * object's first byte is set. */
 void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     StgMove *m = (StgMove *)obj;
     VECTOR scale;
