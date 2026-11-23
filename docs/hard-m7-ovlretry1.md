@@ -336,3 +336,9 @@ So the byte is signed in some kinds and bodies and unsigned in others, sometimes
 families). Neither type is consistent with every use, so StgRec `f0E` stays `u8` and st1d `St1d_init_actor_and_child` stays
 FUNCTIONAL (its MATCH needs the `s8` store view `*(s8 *)&h->f0E = -1`, a cast view the brief does not allow). The lever is the
 post-1.0 per-kind record types (`docs/PLAN.md`, M12 note): a kind whose every use is signed can declare its own `s8` byte.
+
+### Item 3: type-blocked census rows
+
+| Function | Size | Result |
+| --- | ---: | --- |
+| st1d `Stg_actor_variant_init_alt` | 424 B | FAKEMATCH(D7, edited body), MATCH (`tools/diff.py`), `make check` green: the "overlap view" was only raw word and byte casts over fields StgRec and `StgVariantRec` now declare (f70..f77 bytes, 11-10; colour and sound bytes at 0x64..0x67; f384/f386; the u16 `descriptor_flags` at 0xC8), now `STG_SET_SCALEZ_COLOUR`, `STG_SET_BYTE_QUAD` and plain field stores, as in `Stg_actor_variant_init`. Its descriptor byte 0xB was already the plain store ahead (no temp). The one device left is the D7 hit pointer across `func_800322A8`. Functest `st1d_Stg_actor_variant_init_alt` kept (PASS 8800 checks). |
