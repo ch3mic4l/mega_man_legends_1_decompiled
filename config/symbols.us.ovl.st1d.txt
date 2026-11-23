@@ -177,4 +177,3 @@ Stg_actor_variant_wait_player_near = 0x8010913C; // type:func
 Stg_actor_variant_step_alt = 0x8010D424; // type:func
 Stg_actor_reaction_turn_hold_tint = 0x8010AA80; // type:func
 Stg_actor_reaction_turn_hold_tint_alt = 0x8010F690; // type:func
-Stg_actor_wander_walk = 0x80105DF4; // type:func

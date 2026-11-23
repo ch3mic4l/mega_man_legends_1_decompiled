@@ -462,4 +462,3 @@ MainGate_any_cc_slot_tag_length_set = 0x801218D0; // type:func
 MainGate_dispatch_script_actor_variant = 0x8011318C; // type:func
 MainGate_pos_in_circle_900_at_z_400 = 0x8011EAC0; // type:func
 Stg_boss_step_enter_defeat = 0x8011E9D0; // type:func
-Stg_actor_wander_walk = 0x80107BAC; // type:func
