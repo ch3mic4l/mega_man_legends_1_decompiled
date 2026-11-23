@@ -10068,3 +10068,20 @@ addresses claims those functions, not the whole file).
   its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-stgapply7fix r1
+
+Fix round of m7-stgapply7 r1 (review P2 #2). Four applied st00 names mixed decimal and hexadecimal animation and mode IDs.
+They now use bare hex, which is the majority form of the st00 rows in `docs/naming.md` (`St00_start_anim_1A`,
+`St00_start_anim_1C_once`, `St00_cue_main_object_mode_A`, `..._on_pose_3D`):
+- `0x8010CA18` `St00_start_anim_16` -> `St00_start_anim_10` (starts animation 0x10).
+- `0x8010D2EC` `St00_start_anim_28` -> `St00_start_anim_1C` (starts animation 0x1C unconditionally; `St00_start_anim_1C_once`
+  is the state-0-only variant).
+- `0x8010EEE0` `St00_start_anim_18` -> `St00_start_anim_12_keep_fAC` (starts animation 0x12 without writing fAC;
+  `St00_start_anim_12` at 0x8010DDA4 also sets fAC and runs func_80030150).
+- `0x80101764` `St00_cue_child_mode_10` -> `St00_cue_child_mode_A` (sets the child's mode 0xA).
+`St00_play_anim_16` (0x8010F200, animation 0x16) was already correct and keeps its name. Each function was lint-clean at BASE
+(formlint 0 variants or a commented NEEDED cast; devicelint and extentlint no finding), no live claim of another lane names
+these functions (lane3 m7-stgapply8 r1 names `text_8010A9C8.c` 801101F8 and `text_80111718.c` 80118560/80118190, lane6
+m7-stgapply6 r1 names `text_80118B1C.c` 80119BE8; the hunks here are other functions and declaration lines), and
+`tools/branchclash.py` is clean on every open branch.
