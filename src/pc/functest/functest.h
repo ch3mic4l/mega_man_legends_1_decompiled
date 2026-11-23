@@ -154,7 +154,7 @@ void functest_func_8004B414(void);
 void functest_Shadow_queue_actor_unclamped(void);
 void functest_Mesh_draw_gouraud_tris(void);
 void functest_Mesh_draw_gouraud_quads(void);
-void functest_func_8002786C(void);
+void functest_Player_draw_mesh_parts(void);
 void functest_Player_draw_prepare(void);
 void functest_Music_request_area_sequence_change(void);
 void functest_fntwins(void);

@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, matrix entries (0x1000 = 1.0), screen words, depths and masks of the truth table;
  * the three tables the function reads are synthetic (formula of ours), written to the symbols' addresses in `ps1ram`. */
-/* Equivalence test of the FUNCTIONAL `func_8002786C` (src/main/game_800203A8.c): draws the parts of one player record into the ordering table: per part the matrix at
+/* Equivalence test of the FUNCTIONAL `Player_draw_mesh_parts` (src/main/game_800203A8.c): draws the parts of one player record into the ordering table: per part the matrix at
  * scratchpad 0xC0 is the parent's (scratchpad 0x08) times the part's matrix, its translation the parent's plus the parent's rotation applied to the part's short vector, then
  * the two mesh functions Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads (the production C, tested by their own tests, not faked) draw the part's mesh. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339).
  *
- * From the original asm, read instruction by instruction (func_8002786C.s of the matching build's split):
+ * From the original asm, read instruction by instruction (Player_draw_mesh_parts.s of the matching build's split):
  *   - the row is 0 when the signed byte +0x171 of the record is zero, else 1 when the signed byte +0x170 is nonzero, else 2; five groups k of the row; the group sets the word at
  *     scratchpad 0xE8 to D_800898EC[row * 5 + k] (also when its count D_80089928[row * 5 + k] is 0), then runs its count of parts;
  *   - a part (the running index j counts across all groups into D_80089938): control registers 0..4 from the five words of the parent matrix; per column c of the part's matrix
@@ -89,7 +89,7 @@ static const char *sx_diff(const SImg *a, const SImg *b, int mem_only_lists) {
     return NULL;
 }
 
-/* ---- the asm of func_8002786C ---- */
+/* ---- the asm of Player_draw_mesh_parts ---- */
 typedef struct {
     u32 parts, rows[3], zero_groups, drawn;
 } SxPath;
@@ -444,7 +444,7 @@ static int sx_run(const char *what, const SImg *want) {
     sx_model(ps1ram + S_PL, (u32 *)(ps1ram + MT_OT), &sx_path);
     sx_grab(&via_model);
     sx_put(&before);
-    func_8002786C(ps1ram + S_PL, (u32 *)(ps1ram + MT_OT));
+    Player_draw_mesh_parts(ps1ram + S_PL, (u32 *)(ps1ram + MT_OT));
     sx_grab(&via_c);
     d = sx_diff(&via_c, &via_model, 0);
     if (d != NULL)
@@ -607,7 +607,7 @@ static void sx_random(void) {
     sx_run("random scene", NULL);
 }
 
-void functest_func_8002786C(void) {
+void functest_Player_draw_mesh_parts(void) {
     static SImg saved, before, want;
     static SFx fx;
     unsigned i;

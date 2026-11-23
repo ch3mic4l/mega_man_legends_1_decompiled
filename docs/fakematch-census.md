@@ -41,7 +41,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 | # | function | file | class(es) | bytes | body | how | promoted in | task |
 |---:|---|---|---|---:|---|---|---|---|
 | 1 | `func_8001A6DC` | main/game_80017618.c | reload-block | 104 | changed | `do { } while (0)` added round the second lookup and the difference (the m7-farmperm3 form) | ab95814e4 | m7-retry33a |
-| 2 | `func_8002786C` | main/game_800203A8.c | frame-pad | 884 | changed | `s32 pad[4]` added | c150dee7c | m7-retry33b |
+| 2 | `Player_draw_mesh_parts` | main/game_800203A8.c | frame-pad | 884 | changed | `s32 pad[4]` added | c150dee7c | m7-retry33b |
 | 3 | `func_80035C90` | main/game_800358F0.c | frame-pad | 988 | changed | `s32 pad[10]` and `SVECTOR pad2` added; the winner's position read through a new `won_pos` pointer, `best` formed again from the index (both arms) | 4015dabc8 | m7-retry33b |
 | 4 | `func_800433FC` | main/game_800426F8.c | frame-pad | 244 | changed | `s32 frame_gap[6]` added | 99fcba484 | m7-retry33a |
 | 5 | `func_8004E750` | main/game_800485E4.c | D7 | 704 | changed | one-use pointer `point_x` to scratchpad 0xC0 added before the left-edge clamp; `xl`/`yt` renamed `edge_x`/`edge_y` and reused for the second test | 6cae71d50 | m7-retry33b |
@@ -152,7 +152,7 @@ The wider list of forms a ruling could admit (identical arms, the in-loop temp, 
 22 functions (11,364 B) go back to FUNCTIONAL: revert their promotion commit, keep every functest. One revert commit per promotion
 commit (`d5b87519a` holds two functions), then `make check`, `make pc-check` and `build/pc/pc_functest --only NAME` per function.
 
-- **Reverse-apply cleanly at BASE (13 commits, 13 functions):** `ab95814e4` (`func_8001A6DC`), `c150dee7c` (`func_8002786C`),
+- **Reverse-apply cleanly at BASE (13 commits, 13 functions):** `ab95814e4` (`func_8001A6DC`), `c150dee7c` (`Player_draw_mesh_parts`),
   `4015dabc8` (`func_80035C90`), `99fcba484` (`func_800433FC`), `6cae71d50` (`func_8004E750`), `4ed8f95d8` (`func_8004ECD0`),
   `1bb1a4744` (`func_80062CF0`; keep HEAD's `src/pc/functest/main.c`: the commit renamed the registry key), `318daacc1`
   (`func_800D8AE4`), `6944dd5a3` (`func_8010469C`), `8ba7b8bae` (`func_801019EC`), `b537cec18` (`func_80101DFC`), `d9cd66a0d`

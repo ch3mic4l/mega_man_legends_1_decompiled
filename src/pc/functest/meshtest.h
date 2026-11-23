@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, GTE command words, scratchpad offsets and masks of the asm.
  * Shared by the equivalence tests of the mesh drawing functions of src/main/game_8001F23C.c: Mesh_draw_gouraud_tris (triangles), Mesh_draw_gouraud_quads (quads) and
- * func_8002786C (their caller). The model below is the asm of the two callees, instruction by instruction, over `ps1ram` and the GTE register interface
+ * Player_draw_mesh_parts (their caller). The model below is the asm of the two callees, instruction by instruction, over `ps1ram` and the GTE register interface
  * (the same `pc_gte_*` calls the game's compiled code reaches through include/gte.h), read from Mesh_draw_gouraud_tris.s / Mesh_draw_gouraud_quads.s of the matching build's split. */
 #ifndef MESHTEST_H
 #define MESHTEST_H

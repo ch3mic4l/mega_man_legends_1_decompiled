@@ -9743,3 +9743,9 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
 - `func_8003B140` -> `Stage_idx_save_choices`. The earlier proposal (`Stage_idx_choices_set`, the address table of
   `docs/naming.md`) describes the same body; the new name pairs it with `Stage_idx_apply_choices`, the walk that reads the same
   words back into the records. The fixture moved to `src/pc/functest/Stage_idx_save_choices.c`; the Jev and card comments follow.
+
+### `game_800203A8.c`: the player's part-mesh draw
+
+- `func_8002786C` -> `Player_draw_mesh_parts` (FAKEMATCH, identifier rename only; the `frame-pad` device is unchanged). Its two
+  linked calls are in `Actor_draw_all`, one per player record, and its callees are the two named mesh drawers. The fixture moved
+  to `src/pc/functest/Player_draw_mesh_parts.c`.

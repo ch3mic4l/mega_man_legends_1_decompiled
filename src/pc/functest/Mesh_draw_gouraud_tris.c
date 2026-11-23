@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, screen words, depths and masks of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Mesh_draw_gouraud_tris` (src/main/game_800203A8.c): queues the Gouraud triangles of one mesh (a header of counts and three addresses, a
- * list of 0x44-byte records, a vertex table of 8-byte entries) into an ordering table. Stage rung of `build/pc/fncov/default.json`, the callee of `func_8002786C`.
+ * list of 0x44-byte records, a vertex table of 8-byte entries) into an ordering table. Stage rung of `build/pc/fncov/default.json`, the callee of `Player_draw_mesh_parts`.
  * The GTE is the PC's (`src/pc/gte`, tested by its own programs); the asm model and the C run the same commands through the same register interface.
  *
  * The expectation comes from the original asm, read instruction by instruction (Mesh_draw_gouraud_tris.s of the matching build's split):

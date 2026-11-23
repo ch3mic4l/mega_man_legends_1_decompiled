@@ -90,13 +90,13 @@ Library functions are linked objects, not game code; every game function named h
 routines, apparently a timing harness) does nothing if `D_80098824` (a four-byte word of main's data) is non-zero. Otherwise, for two work records (`Player_work`,
 `0x800B51B0`, and the record at `0x800B57A4`, `0x5F4` bytes after it), when `(byte +0) & (byte +6) & 2` it calls
 `Player_draw_prepare(record, table)` with table = `0x8009BF88` (record 1) or `0x8009AE48` (record 2) + (scratch byte << 11), and if that
-returns non-zero `func_8002786C(record, table)`.
+returns non-zero `Player_draw_mesh_parts(record, table)`.
 
 - `Player_draw_prepare` runs the record's position through the GTE with the scratchpad matrix (`0x1F800008`), derives a depth, and returns 0
   if it is beyond the limit in scratch `0x1F800006`. Otherwise it stores the depth base in the gp-relative word at gp + `0xCEC`
   (`3308(gp)`) and **splices the table into the big OT**: for a run of entries it re-points big-OT entry (`0x800A4D40` + (scratch byte
   << 14) + 4k) at the table's entry and gives the table entry the big-OT entry's old link (open-coded `0x00FFFFFF`/`0xFF000000` math).
-- `func_8002786C(record, table)` walks the record's model lists and, per list, calls `Mesh_draw_gouraud_tris` (tag length 7; a count byte at
+- `Player_draw_mesh_parts(record, table)` walks the record's model lists and, per list, calls `Mesh_draw_gouraud_tris` (tag length 7; a count byte at
   +0 and the block pointer at +4 of the list entry) and `Mesh_draw_gouraud_quads` (tag length 9; count at +1, pointer at +8) with `a1 = table`.
   Each polygon is one record of the block: `0x44` bytes (two `0x20`-byte primitive slots, one per double-buffer index, and a 4-byte
   vertex-index word) or `0x54` bytes (two `0x28` slots and the word). The function builds the primitive in the slot of the current
@@ -252,7 +252,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
   `Moji_run_windows`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `Hud_draw_sprite_coloured`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `Start_bar_draw`, `func_80061C50`, `Start_status_strip_draw`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
-  `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `func_8002786C` and `Actor_draw_all` call
+  `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `Player_draw_mesh_parts` and `Actor_draw_all` call
   them (flow above).
 - **Main, static packets:** `func_80019210`, `Load_screen_step_grey_overlay` (consumers of `D_80098160`; `Load_screen_step_grey_overlay` also of `D_80098178`; with
   `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).

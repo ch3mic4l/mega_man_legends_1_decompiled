@@ -247,7 +247,7 @@ static const struct {
     {"Shadow_queue_actor_unclamped", functest_Shadow_queue_actor_unclamped},
     {"Mesh_draw_gouraud_tris", functest_Mesh_draw_gouraud_tris},
     {"Mesh_draw_gouraud_quads", functest_Mesh_draw_gouraud_quads},
-    {"func_8002786C", functest_func_8002786C},
+    {"Player_draw_mesh_parts", functest_Player_draw_mesh_parts},
     {"Player_draw_prepare", functest_Player_draw_prepare},
     {"Music_request_area_sequence_change", functest_Music_request_area_sequence_change},
     {"fntwins", functest_fntwins},

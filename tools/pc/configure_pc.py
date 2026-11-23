@@ -170,7 +170,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "Tile_draw", "real"),
                     ("src/main/game_800203A8.c", "Tile_draw_subdivided", "real"), # Map_draw_queued_tiles's callee: src/pc/functest/Map_draw_queued_tiles.c logs its calls
                     ("src/main/game_800203A8.c", "Player_draw_prepare", "real"),
-                    ("src/main/game_800203A8.c", "func_8002786C", "real"),
+                    ("src/main/game_800203A8.c", "Player_draw_mesh_parts", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pools_10C", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pool_48", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
