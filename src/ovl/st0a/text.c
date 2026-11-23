@@ -1594,7 +1594,7 @@ typedef void StgFnScene(StgRec *, u8 *, s16 *);
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler D_80115938[f03] with the scene record D_800C4C48 and the
  * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488). */
-void func_80102DA8(ObjHdr *h) {
+void St0a_step_woods_scene_actor(ObjHdr *h) {
     u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;

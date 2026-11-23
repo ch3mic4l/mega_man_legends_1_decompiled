@@ -190,3 +190,4 @@ St0a_servbot_damage_take = 0x8010490C; // type:func
 St0a_step_homing_object_fall = 0x80111680; // type:func
 St0a_woods_boss_step_pick_side_anim = 0x8010E164; // type:func
 St0a_update_scaled_model = 0x80114580; // type:func
+St0a_step_woods_scene_actor = 0x80102DA8; // type:func
