@@ -683,11 +683,11 @@ void St13_activate_boss_actor_trio(StgRec *controller) {
 }
 void func_8001D854(u8 arg0);
 void func_8005D4E8(void);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
- * func_8005D4E8(), func_80053A08(0, 0x15), func_8001E460(0xC, 0, 3), func_8005D7C0(); f09++. */
+ * func_8005D4E8(), func_80053A08(0, 0x15), func_8001E460(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
     u32 acc;
@@ -712,7 +712,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
         func_8005D4E8();
         func_80053A08(0, 0x15);
         func_8001E460(0xC, 0, 3);
-        func_8005D7C0();
+        Hud_rows_clear();
         rec->f09++;
     }
 }

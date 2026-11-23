@@ -601,7 +601,7 @@ u8 __real_st05__St05_test_gate_crossed(StgRec *p);
 u8 st05__St05_test_gate_crossed(StgRec *p) {
     return ft_gen_hook != NULL ? (u8)ft_gen_hook(FTG_ST05_B788, FTG_ARG(p), 0, 0) : __real_st05__St05_test_gate_crossed(p);
 }
-FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
+FTG_V(FTG_5D7C0, Hud_rows_clear, (void), (), 0, 0, 0)
 FTG_D(FTG_SHL02_8F08, shl_02__Stg_shot_fx_spawn, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
 FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(shl_02__Stg_shot_fx_spawn, __real_shl_02__Stg_shot_fx_spawn), "projectile setup signature");

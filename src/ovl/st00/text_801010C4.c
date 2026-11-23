@@ -827,10 +827,10 @@ void func_80102018(TitleCtl *c) {
     }
 }
 
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 void Player_refill_life(void);
 
-/* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
+/* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls Hud_rows_clear
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
@@ -842,7 +842,7 @@ void Player_refill_life(void);
 void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
-        func_8005D7C0();
+        Hud_rows_clear();
         if (func_80042238(D_800B51B0) != 0) {
             ctl->state++;
         }

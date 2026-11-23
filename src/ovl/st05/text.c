@@ -1394,7 +1394,7 @@ extern u8 D_8012F3B8[];
 void Stg_step_intro_player_walk(StgRec *scene);
 void Stg_step_intro_actor_motion(StgRec *record);
 void func_8001F1DC(void);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 
 /* Coordinates the intro player walk and actor motion. The late phase
  * restores both poses and waits on the next scene callback. */
@@ -1412,7 +1412,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         scene->f05 += 1;
         break;
     case 1:
-        func_8005D7C0();
+        Hud_rows_clear();
         player->fBD |= 0x20;
         scene->f06 = 0;
         scene->state = 0;
@@ -1884,7 +1884,7 @@ void Stg_step_attack_item_scene(TitleCtl *scene) {
             func_8001DCD0(0x60A);
             scene->f0C = 0x2D;
             scene->f06 += 1;
-            func_8005D7C0();
+            Hud_rows_clear();
             func_80053A08(0, 0x28);
             return;
         }

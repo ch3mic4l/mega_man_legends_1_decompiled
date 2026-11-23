@@ -9485,13 +9485,13 @@ found:
     D_800BBD78[0].row[row_index + 2].bD = 1;
 }
 
-extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) */
+extern s32 D_800BBDC0[]; /* the words of rows 2..4 (Hud_rows_clear clears them) */
 
 /* Takes a free row of rows 2..4 of the HUD block D_800BBD78 (a row is free while its mode byte is 0; nothing happens when D_80098AF0, the count of rows
  * taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to bC, its halfwords
  * +0x18 / +0x1A to h18 / h1A, its word +0x10 to w10 and its word +0x20 to the address of obj (an object; the callers are the stage overlays' spawn
- * code). func_8005D7C0 clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
- * func_8005D7C0 writes it: as D_800BBD78[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
+ * code). Hud_rows_clear clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
+ * Hud_rows_clear writes it: as D_800BBD78[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
  * against 200 B; m7-swfix24). */
 void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
     u32 i;
@@ -9543,7 +9543,7 @@ extern s32 D_800BBDC0[];
 /* Reset the HUD object count and clear the first eight words of rows 2..4,
  * keeping their object words. Stage scene entry uses this before taking rows.
  * Codegen: indexing the word view by row_index * 9 keeps the reduced loop. */
-void func_8005D7C0(void) {
+void Hud_rows_clear(void) {
     u32 row_index;
 
     D_80098AF0 = 0;
