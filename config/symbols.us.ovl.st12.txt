@@ -125,3 +125,6 @@ Stg_walker_slide_on_player_heading = 0x80105F88; // type:func
 Stg_walker_appear_at_player = 0x801061B4; // type:func
 Stg_route_actor_request_stage_change = 0x80106C1C; // type:func
 Stg_walker_check_player_behind = 0x80106628; // type:func
+Stg_step_request_2_linked_group = 0x80100910; // type:func
+St12_init_entry_scene_records = 0x80100CC4; // type:func
+St12_set_stage0C_entry_request = 0x80100828; // type:func
