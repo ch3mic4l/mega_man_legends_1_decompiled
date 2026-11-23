@@ -199,3 +199,4 @@ St03_step_skippable_scene_skip_flag_52A = 0x80104FF4; // type:func
 St03_step_skippable_scene_end_flag_45 = 0x80104B80; // type:func
 Stg_step_forest_script_waypoint = 0x80110284; // type:func
 St03_post_player_request_when_bound = 0x80112240; // type:func
+St03_init_pool_object_eighth_scale = 0x801132F8; // type:func

@@ -1248,7 +1248,7 @@ void func_801132BC(ObjHdr *hdr) {
 /* The first-state handler of the D_8011748C pool: mark the slot (f00 |= 6), register it with func_8002F9C4, set its matrix at 0x18 to the
  * identity word-wise (the original stores the eight words), scale it by 0x200 (half size) and turn it by f0C * 32 about Y, then the
  * colour word 0x808080 and cleared 0x48..0x4F; then state 1. */
-void func_801132F8(StgRec *rec) {
+void St03_init_pool_object_eighth_scale(StgRec *rec) {
     MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
     VECTOR v;
 
