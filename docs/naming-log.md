@@ -9037,6 +9037,14 @@ without the `D_800B5320` clear), identical apart from the six addresses. Held: s
 `_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
 07/08/09, st17 cues 03/07/09, st1d areas 0/1).
 
+## m7-ovlretry2 r1
+
+- st19 `St19_choose_direction` (0x80106238) went FUNCTIONAL -> MATCHING; its name was applied by m7-stgfn1 r1, its locals were
+  already named. The naming pass gives it a short comment. `D_80117B04` gets the proposal `St19_direction_table` in
+  `docs/naming.md` only: st19/text.c has claim rows of other lanes, so ruling 21 (2026-11-22) leaves every rename there a proposal.
+- The new kind view `St19DirKindRec` names its two members `probe` (+0xC4, the copy of pos, as `StgProbeRec`) and `dir` (+0x2E8).
+- m7-ovlretry2fix r1 (review P2 #2): the promotion is undone, `St19_choose_direction` is FUNCTIONAL again with `u8 choice`
+  (`docs/hard-m7-ovlretry2.md`); its name, comment, locals and the `St19DirKindRec` view stay.
 ## m7-stgsingle19fix r1
 
 Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
