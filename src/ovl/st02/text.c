@@ -1371,9 +1371,10 @@ void func_80102244(StgRec *rec) {
     rec->state = (u8) (rec->state + 1);
 }
 
-/* f24 += 0xFFF36886. */
-/* Proposed: Stg_scene_move_actor_back. */
-void func_80102258(StgRec *rec) {
+/* State handler D_801074CC[1]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
+ * which the dispatcher copies to pos, so the actor slides about 12.6 units toward -Z per call (no end test). Same family
+ * as st1e Stg_scene_actor_slide_neg_z. */
+void Stg_scene_actor_slide_neg_z(StgRec *rec) {
     rec->f24 += 0xFFF36886;
 }
 
