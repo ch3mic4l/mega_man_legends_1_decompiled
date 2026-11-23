@@ -162,7 +162,7 @@ void func_8010102C(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
  * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
-void St00_step_cd_scene_3_then_request_stage00_entry1(TitleCtl *ctl) {
+void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (D_80098A72 == 0) {

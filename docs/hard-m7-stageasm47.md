@@ -7,7 +7,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | Function | Start | End | Form | Bytes / expected | Eligibility / remaining difference |
 |---|---:|---:|---|---:|---|
 | `st00 Stg_entry_setup` | 0 | 0 | FUNCTIONAL unchanged | 524 / 524 | Recorded exclusion: rectangle read/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st00 St00_step_cd_scene_3_then_request_stage00_entry1` | 0 | 0 | FUNCTIONAL unchanged | 672 / 672 | Recorded exclusion: initialization store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st00 func_801010C4` | 0 | 0 | FUNCTIONAL unchanged | 672 / 672 | Recorded exclusion: initialization store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 Stg_bounce_update` | 14 | 14 | FUNCTIONAL unchanged | 764 / 776 | Foreign family: st09, st14, st1a, st1d |
 | `st00 func_80104A08` | 74 | 74 | FUNCTIONAL unchanged | 492 / 476 | Foreign family: st09 |
 | `st00 func_80105DEC` | 0 | 0 | FUNCTIONAL unchanged | 576 / 576 | Foreign family: st09; Recorded exclusion: early saved origin pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |

@@ -164,7 +164,7 @@ void func_80100ECC(TitleCtl *c);
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
-void St00_step_cd_scene_3_then_request_stage00_entry1(TitleCtl *c);
+void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
