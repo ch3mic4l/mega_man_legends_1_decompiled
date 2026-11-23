@@ -49,13 +49,13 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
-void func_80100578(void);
+void St08_setup_area_locks(void);
 extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void func_80100690(StgRec *arg0);
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -85,7 +85,7 @@ extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
-void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
     u8 pad1;

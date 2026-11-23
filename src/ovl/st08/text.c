@@ -67,12 +67,12 @@ extern s8 D_800C1B62[];
 extern s8 D_800C356D;
 extern s8 D_800B55FE[];
 extern u8 D_800B5320[], D_800B5321[];
-void func_80100578(void);
+void St08_setup_area_locks(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_80112434, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
  * from scene D_800C1B62 = 5 on, hands func_8003AC9C the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
- * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100578. */
+ * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step St08_setup_area_locks. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -118,7 +118,7 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0(&D_801128E4[D_8011295C[rec] * 8], &D_801127F4[rec * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100578();
+    St08_setup_area_locks();
 }
 
 void func_8001DCD0(u32);
@@ -133,7 +133,7 @@ extern StgEnt8 D_80113130[];
 /* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and scene flags 0x604/0x605, applies
  * the scene's lock row D_80113130[D_800C1B62] (func_8001E4C4) and, once flag 0x37 is set, unlocks slot 4, the museum door
  * (func_8001E460(4, 0, 0); docs in config/pc_play_museum_open.press). Clears D_800989FC. */
-void func_80100578(void) {
+void St08_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     func_8001DCD0(0x604);
     func_8001DCD0(0x605);
@@ -162,8 +162,8 @@ void Stg_area_handler_run(void) {
 }
 
 /* Area 0 of the area table D_80112FC8: after one step it waits for scene flag 0x225 or 0x37, then unlocks slot 4, the museum door
- * (func_8001E460(4, 0, 0), as func_80100578 does on flag 0x37), and ends (f04 = 0xFF). */
-void func_80100690(StgRec *r) {
+ * (func_8001E460(4, 0, 0), as St08_setup_area_locks does on flag 0x37), and ends (f04 = 0xFF). */
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *r) {
     s32 v;
     /* u8 kept: widening `next` to u32/s32 gives 5 differing lines (formlint) */
     u8 next;
@@ -736,7 +736,7 @@ s32 St08_insert_score_rank(u8 *ranks, u32 score) {
 
 /* Writes a mode-1 stage request into the Stg_req record at D_800C3558: stage 8 (Uptown), entry 2, the given destination and
  * heading, b19 = 0xA and b18 = 2. The score scene (Stg_update_score_scene state 13) calls it to hand the player back. */
-void func_8010159C(s16 x, s16 y, s16 z, s16 heading) {
+void St08_set_uptown_entry_request(s16 x, s16 y, s16 z, s16 heading) {
     D_800C356C = 1;
     D_800C356E = 8;
     D_800C356F = 2;
@@ -840,7 +840,7 @@ extern u8 D_80113224;
 /* Sets the number the next score-scene message prints (func_8005C224 -> D_80098AF4), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
  * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7. */
-void func_80101858(void) {
+void St08_set_message_value_by_count(void) {
     s32 excess;
     s32 value;
 
@@ -949,12 +949,12 @@ void Stg_update_score_scene(void *record) {
                 if (D_80118510 == 0) {
                     if (!flag && D_800C1C30 == 3) {
                         func_8005C218(100); func_80053A08(0, 7); func_8001DA8C(0x314);
-                    } else { func_80101858(); func_80053A08(0, 6); }
+                    } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
                     func_8001A008(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
                 } else {
                     if (!flag && D_800C1C30 == 3) {
                         func_8005C218(100); func_8001DA8C(0x314); func_80053A08(0, 5);
-                    } else { func_80101858(); func_80053A08(0, 4); }
+                    } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
                     func_8001A008(0x1B, 1, 0);
                 }
                 if ((u32)D_800C1C30 < 3) ++D_800C1C30;
@@ -980,7 +980,7 @@ void Stg_update_score_scene(void *record) {
     case 12: if (D_80098A72 == 0) controller->f04 = 3; break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8010159C(-190, -65, 662, 0x800); controller->f04 = 14;
+            St08_set_uptown_entry_request(-190, -65, 662, 0x800); controller->f04 = 14;
         }
         break;
     case 14:
