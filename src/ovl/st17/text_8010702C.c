@@ -946,10 +946,10 @@ void func_80108A28(ObjHdr *h) {
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* An init step of an st17 scripted actor: marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
+/* D_8011B844[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
  * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts
  * (func_8010919C index 6, func_801091C4 index 9), then moves to step 1 (f08++, f09 = 0). */
-void func_80108B28(StgRec *rec, void *unused, void *cursor_arg) {
+void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_arg) {
     StgInit *cursor = cursor_arg;
 
     rec->f00 |= 0x2;
