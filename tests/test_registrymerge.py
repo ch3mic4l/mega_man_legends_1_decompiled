@@ -48,6 +48,21 @@ def test_d16grab_restore_is_moved_last():
     assert rm.merge(base, ours, theirs) == table("a1", "o1", "t1")
 
 
+@pytest.mark.parametrize("note", ["", "    /* stage 2 */", "    // stage 2"])
+def test_d16grab_restore_stays_last_across_blank_and_comment_lines(note):
+    """m7-harden8fix r1 (harden8 review P2 #1): THEIRS's entry after d16grab_restore with a blank or comment line between them
+    is moved before it too (the list runs to `};`); OURS's addition goes before it as well. The note line stays after it."""
+    base = table("a1")
+    ours = table("a1", "o1")
+    theirs = TOP + [row("a1"), LAST, note, row("t1")] + END
+    assert rm.merge(base, ours, theirs) == TOP + [row("a1"), row("o1"), row("t1"), LAST, note] + END
+    # control: a note at the end of the list with nothing after it stays where it is
+    theirs = TOP + [row("a1"), LAST, note] + END
+    assert rm.merge(base, ours, theirs) == TOP + [row("a1"), row("o1"), LAST, note] + END
+    # control: an entry after the list's end (another list) is not moved
+    assert rm.keep_last([LAST, "};", "", row("x")]) == [LAST, "};", "", row("x")]
+
+
 def test_a_rename_on_one_side_reaches_the_other_sides_entries():
     """`st1b_func_80106A54` -> `st1b_Flutter_init_actor_model_b` on OURS (symbols); THEIRS added the old name's entry: it is
     renamed (string and identifier) and kept once; a NAME that only begins with the old one is left alone."""
@@ -67,6 +82,27 @@ def test_a_rename_on_one_side_reaches_the_other_sides_entries():
 def test_entry_removed_on_one_side_stays_removed():
     base = table("a1", "gone", "b1")
     assert rm.merge(base, table("a1", "b1", "o1"), table("a1", "gone", "b1", "t1")) == table("a1", "b1", "t1", "o1")
+
+
+@pytest.mark.parametrize("swap", [False, True])
+def test_a_removal_against_an_edit_of_the_same_entry_is_refused(swap):
+    """m7-harden8fix r1 (harden8 review P2 #2): BASE has `alpha`; one side appends a trailing comment to its row, the other
+    removes it: refused (either side), never kept as an addition."""
+    base = table("a1", "alpha", "b1")
+    edited = [*TOP, row("a1"), row("alpha", "kept for st05"), row("b1"), LAST, *END]
+    removed = table("a1", "b1")
+    ours, theirs = (removed, edited) if swap else (edited, removed)
+    with pytest.raises(rm.Refused, match="alpha removed on one side and edited on the other"):
+        rm.merge(base, ours, theirs)
+
+
+@pytest.mark.parametrize("swap", [False, True])
+def test_an_edit_on_one_side_only_is_kept(swap):
+    """Control for P2 #2: an entry one side edits and the other leaves as BASE has it takes the edit (matched by NAME)."""
+    base = table("a1", "alpha", "b1")
+    edited = [*TOP, row("a1"), row("alpha", "kept for st05"), row("b1"), LAST, *END]
+    ours, theirs = (base, edited) if swap else (edited, base)
+    assert rm.merge(base, ours, theirs) == edited
 
 
 @pytest.mark.parametrize("ours, theirs, maps, why", [

@@ -15,11 +15,12 @@ sides conflict on adjacent added lines (t299-t303, 2026-11-23: four hand merges)
    THEIRS line found once in the result (else before the next one). When only THEIRS changed the other (non-entry) lines,
    THEIRS's lines are the skeleton and OURS's changes are applied to them.
 3. `d16grab_restore` stays last in its list: it runs after every d16grab.h user (its comment in main.c), so entries placed
-   after it are moved before it.
+   after it are moved before it, also across blank and comment lines (m7-harden8fix r1).
 
 Refused (exit 1, the reason on stdout, nothing written; mergetip.sh leaves the conflict open for the orchestrator): several
 merge bases; the two sides rename one function to different names, or two functions to one name; a side repeats an entry; both
-sides changed the non-entry lines differently; an entry line changed on both sides differently, or any NAME on two different
+sides changed the non-entry lines differently; an entry removed on one side and edited on the other (entries are matched by
+NAME, m7-harden8fix r1); an entry line changed on both sides differently, or any NAME on two different
 lines of the result; a THEIRS entry with no line of its side in the result to place it by. An entry either side removed stays
 removed. Exit 2: usage or a git failure.
 """
@@ -89,13 +90,32 @@ def skeleton(lines):
 
 
 def union(primary, other, base):
-    """PRIMARY less OTHER's removed entries, plus OTHER's added entries placed by OTHER's neighbours."""
-    bset = {x for x in base if name(x) is not None}
-    removed = bset - set(other)
-    result = [x for x in primary if x not in removed]
+    """PRIMARY less OTHER's removed entries, plus OTHER's added entries placed by OTHER's neighbours. Entries are matched by
+    NAME (m7-harden8fix r1, harden8 review P2 #2): a deletion on one side against an edit of the same entry on the other is
+    refused; an entry only OTHER edited takes OTHER's line."""
+    bmap = {name(x): x for x in base if name(x) is not None}
+    pmap = {name(x): x for x in primary if name(x) is not None}
+    omap = {name(x): x for x in other if name(x) is not None}
+    result = []
+    for line in primary:
+        n = name(line)
+        if n is None or n not in bmap:
+            result.append(line)
+        elif n not in omap:  # OTHER removed it
+            if line != bmap[n]:
+                raise Refused(f"{n} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
+        elif line == bmap[n] and omap[n] != line:  # only OTHER edited it
+            result.append(omap[n])
+        else:
+            result.append(line)
     for i, line in enumerate(other):
-        if name(line) is None or line in bset or line in result:
+        n = name(line)
+        if n is None or line in result:
             continue
+        if n in bmap:
+            if n not in pmap and line != bmap[n]:  # PRIMARY removed it, OTHER edited it
+                raise Refused(f"{n} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
+            continue  # unchanged on OTHER, removed on PRIMARY, or edited on both sides (the NAME check below)
 
         def anchor(x):
             return x.strip() and result.count(x) == 1
@@ -108,16 +128,23 @@ def union(primary, other, base):
     return result
 
 
+NOTE = re.compile(r"^\s*(?:/\*.*\*/|//.*)?\s*$")  # a blank or comment-only line inside a list
+
+
 def keep_last(result):
-    """Entries after the d16grab_restore entry in its run of entries are moved before it."""
+    """Entries after the d16grab_restore entry in its list are moved before it: the list runs on across blank and comment-only
+    lines (m7-harden8fix r1, harden8 review P2 #1) to its first other line (`};`, `#endif`, ...) or the end of the file."""
     for i, line in enumerate(result):
         if name(line) != LAST:
             continue
         j = i + 1
-        while j < len(result) and name(result[j]) is not None:
+        while j < len(result) and (name(result[j]) is not None or NOTE.match(result[j])):
             j += 1
-        if j > i + 1:
-            result[i:j] = result[i + 1:j] + [line]
+        while j > i + 1 and name(result[j - 1]) is None:  # trailing notes stay after the list
+            j -= 1
+        moved = [x for x in result[i + 1:j] if name(x) is not None]
+        if moved:
+            result[i:j] = moved + [line] + [x for x in result[i + 1:j] if name(x) is None]
         break
     return result
 
