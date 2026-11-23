@@ -55,7 +55,16 @@ if ! git merge --no-ff --no-commit $SHA >> $L 2>&1; then
         cp $S/mt.u $f; git add $f
         note="$note
 $f: both sides' rows kept (union)." ;;
-      src/pc/functest/functest.h|src/pc/functest/main.c|src/pc/functest/wraps.c)
+      src/pc/functest/functest.h|src/pc/functest/main.c)
+        # the functest registries (m7-harden8 r1; t299-t303: four hand merges): both sides' added entries, a rename from either
+        # side's symbols files applied to the other side's entries, d16grab_restore kept last; anything else refused
+        stages "$f"
+        .venv/bin/python tools/orch/registrymerge.py --ours HEAD --theirs "$SHA" $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out >> $L 2>&1 \
+          || { echo "MERGE CONFLICT in $LANE: $f (registrymerge refused; see $L; merge left open for the orchestrator)"; exit 1; }
+        cp $S/mt.out $f; git add $f
+        note="$note
+$f: registry merged (registrymerge.py: both sides' entries, renames applied, d16grab_restore last)." ;;
+      src/pc/functest/wraps.c)
         stages "$f"
         .venv/bin/python tools/orch/regmerge.py $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out \
           || { echo "MERGE CONFLICT in $LANE: $f (regmerge refused; merge left open for the orchestrator)"; exit 1; }
