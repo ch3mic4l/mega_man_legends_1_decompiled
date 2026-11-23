@@ -1169,3 +1169,4 @@ Math_aim_at_target_with_lead = 0x80030968; // type:func
 Math_aim_at_target = 0x80030934; // type:func
 Stage_choice_get_for_stage = 0x8003B2D4; // type:func
 Hud_rows_clear = 0x8005D7C0; // type:func
+Actor_probe_player_direction = 0x80030628; // type:func

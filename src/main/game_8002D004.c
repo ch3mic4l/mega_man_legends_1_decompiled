@@ -1710,7 +1710,7 @@ s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag);
 
 /* Rotate the target's offset into the stage object's local axes using its heading.
  * Store the rotated offset and return its component signs and relative magnitude tests.
- * Each halfword in scales controls one magnitude test, as in func_80030628. */
+ * Each halfword in scales controls one magnitude test, as in Actor_probe_player_direction. */
 s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
     MATRIX rotation;
     SVECTOR delta;
@@ -1778,9 +1778,9 @@ s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
 
 /* Probes from the actor toward the player using the actor's yaw
  * halfword at +0x56. The caller supplies the axis scales and receives
- * the rotated offset and the probe flags from func_80030628. */
+ * the rotated offset and the probe flags from Actor_probe_player_direction. */
 s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECTOR *offset) {
-    return func_80030628(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
+    return Actor_probe_player_direction(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
 }
 
 /* Writes the player offset in the actor's view at 0x800 - yaw.
@@ -1788,7 +1788,7 @@ s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECT
  * the magnitude of each axis, scaled by 9 minus its scale halfword,
  * against forward Z, absolute Z and absolute X, respectively.
  * The K&R definition narrows the word yaw argument in the callee. */
-s32 func_80030628(actor, player, scales, offset, yaw)
+s32 Actor_probe_player_direction(actor, player, scales, offset, yaw)
 u8 *actor;
 u8 *player;
 SVECTOR *scales;

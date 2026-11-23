@@ -406,17 +406,17 @@ m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`fun
 `st00:func_80102600` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
 and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
 
-m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `func_8003648C` and `func_80030628`
-matched, `Chase_step_toward_player_with_yaw` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `func_80030628`, `Math_steer_direction` and `func_80049C54` by recording
+m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `func_8003648C` and `Actor_probe_player_direction`
+matched, `Chase_step_toward_player_with_yaw` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `Actor_probe_player_direction`, `Math_steer_direction` and `func_80049C54` by recording
 doubles through linker `--wrap` hooks (`src/pc/functest/wraps.{h,c}`; the hooks forward to the real function when unset; `Chase_step_toward_object`'s test uses them
 too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `Debug_text_format_number` does). The doubles record both vectors
 of the probe and whether it is called with one object twice, and the memory the record shows at entry (the flag byte `func_8005D4C0` stores before
-`func_80030628`); the record and the actor record are parameters of a case, with the placements that overlap the helpers' storage (timer byte =
+`Actor_probe_player_direction`); the record and the actor record are parameters of a case, with the placements that overlap the helpers' storage (timer byte =
 `Hud_life_gauge_blink`, timer/height bytes = `Player_camouflage_timer`); the model follows the asm's access order; scripted callee writes are in both expected images. 65 literal
 rows; 8,000 baseline cases; all 50 flawed models rejected by the rows and by 800 cases per flawed model; 50 of 51 selected-set mutants of the production C
 killed (the survivor, `(s16)` to `(u16)` into an `s16` parameter, is equivalent). `st00:func_80102600` has its own test (`st00_func_80102600`: the word at
 actor record +0x368 is a 4-byte PS1 address, `func_80047228` is hooked; r1's host-pointer store fails it). With lane 3's T9a: 148 entries / 24,207,098
-checks. The play path now stops at `pc_missing_lib: SetRotMatrix` (9 of 21 presses down): `func_80030628` calls `SetRotMatrix`, `SetTransMatrix` and
+checks. The play path now stops at `pc_missing_lib: SetRotMatrix` (9 of 21 presses down): `Actor_probe_player_direction` calls `SetRotMatrix`, `SetTransMatrix` and
 `RotTrans`, which had no HLE; the user, scripted and Continue paths still reach `frames 40000`.
 
 m7-gtemat2 (decomp lane, r1): HLEs for `SetRotMatrix`, `SetTransMatrix`, `RotTrans` and `OuterProduct12`, measured with `make pc-gtemat` (1,955 cases of
