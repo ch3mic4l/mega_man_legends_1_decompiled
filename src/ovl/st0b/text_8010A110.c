@@ -148,7 +148,7 @@ void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80103C10(void *, void *);
 extern u32 D_8011A75C[];
 void func_8010355C(ObjHdr *h);
-void func_80103724(StgRec *arg0);
+void St0b_step_animation_8_script_rows_1_0(StgRec *arg0);
 void func_80103858(StgRec *arg0);
 void St0b_step_animation_B_script_rows_4_5(StgRec *arg0);
 void Stg_step_lake_actor_timed_cues(StgRec *arg0);
@@ -161,14 +161,14 @@ extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 void func_80103D5C(ObjHdr *h);
 void St0b_step_animation_1_script_cues(StgRec *arg0);
-void func_80103F3C(StgRec *arg0);
+void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80103FC4(StgRec *arg0);
 void func_8010403C(StgRec *arg0);
 void St0b_step_animation_4_script_cues(StgRec *arg0);
 void St0b_step_animation_5_script_cues(StgRec *arg0);
-void func_80104254(StgRec *arg0);
-void func_801042DC(StgRec *arg0);
+void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
+void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
 void func_8002F9EC(u8 *rec, u8 *key);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
@@ -846,7 +846,7 @@ void func_8010B394(ObjHdr *h) {
 /* Init step of a stage object: sets mask 0x02 of f00, calls func_8002F9C4, sets the scale to 0x200
  * on each axis and the colour to 0x4210, calls func_800322A8(rec, 1, 0), then f09 = 1, state = 0
  * and f0D++. Object kind unknown, so func_ stays. */
-void func_8010B3F4(StgRec *rec) {
+void St0b_init_actor_anim_1_mode_1(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;

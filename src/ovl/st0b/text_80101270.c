@@ -1372,7 +1372,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
 /* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80103BC8(rec, tab,
  * 0). */
-void func_80103724(StgRec *rec) {
+void St0b_step_animation_8_script_rows_1_0(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1628,7 +1628,7 @@ void func_80104404(void *, StgTabRec *, s32);
 /* When state is 0, calls func_800322A8(rec, 2, 0) and func_80104404(rec, tab, 3) (tab is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x28, calls func_80104404(rec, tab,
  * 2). */
-void func_80103F3C(StgRec *rec) {
+void St0b_step_animation_2_script_rows_3_2(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1730,7 +1730,7 @@ void St0b_step_animation_5_script_cues(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 6, 0) and func_80104404(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0xDC, calls
  * func_80104404(rec, tab, 0xA). */
-void func_80104254(StgRec *rec) {
+void St0b_step_animation_6_script_rows_9_A(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1748,7 +1748,7 @@ void func_80104254(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 7, 0) and func_80104404(rec, tab, 9) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then, when D_800C4C58 is 0x127, calls
  * func_80104404(rec, tab, 0xB). */
-void func_801042DC(StgRec *rec) {
+void St0b_step_animation_7_script_rows_9_B(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
