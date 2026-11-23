@@ -9684,8 +9684,6 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st17 0x80100828` | `St17_init_and_step_model_clip` | func | m7-stgsingle26 r1 (docs/naming.md:7290) |
 | `st17 0x8010C880` | `St17_step_point_actor_state_and_clip` | func | m7-stgsingle26 r1 (docs/naming.md:7296) |
 | `st17 0x8010EBC0` | `St17_set_point_brightness` | func | m7-stgsingle26 r1 (docs/naming.md:7297) |
-| `st17 0x801062CC` | `St17_step_glow_spark_rise_neg_x` | func | m7-stgsingle19 r1 (docs/naming.md:6921) |
-| `st17 0x801063D8` | `St17_step_glow_spark_rise_pos_x` | func | m7-stgsingle19 r1 (docs/naming.md:6922) |
 | `st17 0x8010BF20` | `St17_step_scene_actor` | func | m7-stgsingle19 r1 (docs/naming.md:6926) |
 | `st17 0x8010483C` | `St17_apply_hit_damage_and_flash` | func | m7-stgsingle26 r1 (docs/naming.md:7293) |
 | `st17 0x8010F35C` | `St17_step_state_and_transform_points` | func | m7-stgsingle26 r1 (docs/naming.md:7300) |

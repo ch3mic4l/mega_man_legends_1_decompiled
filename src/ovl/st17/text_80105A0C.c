@@ -391,7 +391,7 @@ void St17_step_slow_growing_glow_spark(StgRec *unused, s32 *spark_words) {
  * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
  * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC +
  * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0. */
-void St17_step_glow_spark_rise_neg_x(StgRec *unused, s32 *spark_bytes) {
+void func_801062CC(StgRec *unused, s32 *spark_bytes) {
     u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
@@ -422,8 +422,8 @@ void St17_step_glow_spark_rise_neg_x(StgRec *unused, s32 *spark_bytes) {
  * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
  * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA += 0xC + (r & 7), fC -= 0xC +
  * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0
- * (like St17_step_glow_spark_rise_neg_x, but fA moves up instead of down). */
-void St17_step_glow_spark_rise_pos_x(StgRec *unused, s32 *spark_bytes) {
+ * (like func_801062CC, but fA moves up instead of down). */
+void func_801063D8(StgRec *unused, s32 *spark_bytes) {
     u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
