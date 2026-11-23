@@ -1183,12 +1183,12 @@ void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 void Stg_integrate_clamped_velocity(StgRec *arg0);
 
-/* Slot 1 of a throwable object's handler row (D_8011757C), the flight after
- * Stg_throwable_launch: contact flags kick it again along the player's yaw or
- * end it with its effect. Otherwise saves and advances its motion, selects
- * frame-table bytes and updates the screen position; a bounce or age selects state 3. */
+/* Steps a stage actor whose kind is unknown: contact flags start recoil from
+ * the player's yaw or release it with an optional hit effect. Otherwise saves
+ * and advances its motion, selects frame-table bytes and updates the screen
+ * position; collision or age selects state 3. */
 /* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 Stg_throwable_fly (refused 2026-11-04 / 11-07) */
-void Stg_throwable_fly(StgRec *rec) {
+void func_80102280(StgRec *rec) {
     StgFx *hit_effect;
     s32 player_yaw;
     u32 contact_flags;
