@@ -178,4 +178,3 @@ Stg_actor_variant_step_alt = 0x8010D424; // type:func
 Stg_actor_reaction_turn_hold_tint = 0x8010AA80; // type:func
 Stg_actor_reaction_turn_hold_tint_alt = 0x8010F690; // type:func
 Stg_actor_wander_walk = 0x80105DF4; // type:func
-Stg_actor_wait_or_wake = 0x80105B98; // type:func

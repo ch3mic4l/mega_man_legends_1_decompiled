@@ -187,4 +187,3 @@ Stg_particle_fade_step = 0x80116A9C; // type:func
 Stg_colour_pulse_emit_step = 0x80117970; // type:func
 Stg_colour_pulse_step = 0x80117A94; // type:func
 Stg_actor_wander_walk = 0x80102AE0; // type:func
-Stg_actor_wait_or_wake = 0x80102884; // type:func

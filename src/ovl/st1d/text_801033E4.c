@@ -1315,7 +1315,7 @@ void func_80105B78(StgRec *h) {
 }
 
 /* Switch on state. 0: state = 1 (2 when f03 has mask 0x80), fAC = 0, f32C = 0x1E, f330 = 0, clears mask 0x80 of f03, then falls into 1. 1: decrements f04 of the group at +0x328 and sets mask 1 in its f00 when it goes negative. 2: sets mask 0x20 in f328. Then sets f09 = 3 and clears the state/f0B halfword when: f03 has mask 0x20 and Sce_flag_test(f362) is nonzero; or f03 lacks mask 0x20 and either f80 (unsigned) is <= 0x31FFFF or the masked address bits of f33C are nonzero. */
-void Stg_actor_wait_or_wake(StgRec *rec) {
+void func_80105B98(StgRec *rec) {
     s32 test_result;
     /* u16 kept: widening `remaining` to u32/s32 gives 1 differing line (formlint) */
     u16 remaining;
