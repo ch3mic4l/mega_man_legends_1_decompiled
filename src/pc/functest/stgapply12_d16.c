@@ -6,8 +6,10 @@
  *   - st00 St00_set_paired_effect_timer: f0C = 0xF4, f0D = 1 (STG_SET_BYTE_PAIR, the halfword 0x01F4), state + 1.
  *   - st00 St00_init_rise_set_scene_obj_mode_1: f0C..f0F = 0 (STG_SET_BYTE_QUAD), state + 1; the record at D_800C4C94 gets f09 = 1, state = 0.
  *   - st06 St06_setup_intro_scene_cues: f0B = state = 0, f0C..f0F = 0, fA4 written; func_8001E6C0(0, 0, 0) then func_8002EE90(0x56, 0x80).
- *   - st06 St06_init_scene_selection_cues: fA4 written, f0B = state = f07 = 0, f0C..f0F = 0, f06 from the flag search, then
- *     St06_collect_flags_243_to_245_mask (the record's bytes it writes are excluded from the unchanged check); func_8002EE90(0x56, 5).
+ *   - st06 St06_init_scene_selection_cues: fA4 written, f0B = state = f07 = 0, f0C..f0F = 0, f06 = the flag search's index, then
+ *     St06_collect_flags_243_to_245_mask ORs f05 with the mask of flags 0x243..0x245; func_8002EE90(0x56, 5). Each pass sets its
+ *     own flag state through ft_hook_Sce_flag_test (none, each single flag, two, all three), restored afterwards.
+ * The intro case writes the script global D_800BC7F0 (checked nonzero from a zero start); both st06 cases save and restore it.
  * The callees func_8001E6C0 and func_8002EE90 are the generic doubles (ft_gen_hook), which log their kind and arguments. */
 #include "functest.h"
 #include "wraps.h"
@@ -21,6 +23,7 @@ void st00__St00_init_rise_set_scene_obj_mode_1(StgRec *rec);
 void __real_st06__St06_setup_intro_scene_cues(StgRec *r);
 void st06__St06_init_scene_selection_cues(StgRec *r);
 extern u32 D_800C4C94;
+extern u32 D_800BC7F0;
 
 #define REC 0x1c0000u
 #define OTHER 0x1c0200u
@@ -37,6 +40,16 @@ static long long logger(int kind, long long a, long long b, long long c) {
         args[ncall][2] = c;
     }
     ncall++;
+    return 0;
+}
+
+/* the scene flags 0x243..0x245 of the selection case: bit 0, 1, 2 of flag_mask; every other flag reads clear */
+static unsigned flag_mask;
+
+static s32 flag_query(u32 n) {
+    if (n >= 0x243 && n <= 0x245) {
+        return (flag_mask >> (n - 0x243)) & 1;
+    }
     return 0;
 }
 
@@ -117,9 +130,13 @@ static void case_intro_cues(unsigned s) {
     seed(REC, s * 7 + 3);
     memcpy(before, ps1ram + REC, RSIZE);
     ncall = 0;
+    u32 saved_script = D_800BC7F0;
+    D_800BC7F0 = 0;
     ft_gen_hook = logger;
     __real_st06__St06_setup_intro_scene_cues((StgRec *)(ps1ram + REC));
     ft_gen_hook = old;
+    FT_CHECK(D_800BC7F0 != 0); /* the intro script pointer was stored */
+    D_800BC7F0 = saved_script;
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 0x0B] == 0); /* PS1-layout: state, f0B */
     FT_CHECK(ps1ram[REC + 0x0C] == 0 && ps1ram[REC + 0x0D] == 0 && ps1ram[REC + 0x0E] == 0 && ps1ram[REC + 0x0F] == 0); /* PS1-layout */
     FT_CHECK(ncall == 2 && kinds[0] == FTG_E6C0 && args[0][0] == 0 && args[0][1] == 0 && args[0][2] == 0);
@@ -130,20 +147,32 @@ static void case_intro_cues(unsigned s) {
 
 static void case_selection_cues(unsigned s) {
     static const u8 vals[4] = {0, 0, 0, 0};
-    /* state..f0F, f06, f07 and fA4; St06_collect_flags_243_to_245_mask writes the record's mask byte(s) too: everything from 0x10 on but
-     * fA4 is left to that callee and not compared */
-    static const unsigned skip[][2] = {{0x06, 0x08}, {0x0A, 0x10}, {0x10, RSIZE}};
+    /* the masks of passes 0..7: none, each single flag, two, all three (and two again) */
+    static const unsigned masks[8] = {0, 1, 2, 4, 3, 6, 7, 5};
+    /* the bytes the function and its two callees write: f05 (the flag mask OR), f06 (flag search), f07, state..f0F, fA4 */
+    static const unsigned skip[][2] = {{0x05, 0x08}, {0x0A, 0x10}, {0xA4, 0xA8}};
+    unsigned m = masks[s & 7];
+    int want_f06 = (m & 1) ? 0 : (m & 2) ? 1 : (m & 4) ? 2 : -1;
     u8 before[RSIZE];
     FtGenHook *old = ft_gen_hook;
+    FtFlagQuery *old_flag = ft_hook_Sce_flag_test;
+    u32 saved_script = D_800BC7F0;
     seed(REC, s * 19 + 1);
     memcpy(before, ps1ram + REC, RSIZE);
     ncall = 0;
+    flag_mask = m;
     ft_gen_hook = logger;
+    ft_hook_Sce_flag_test = flag_query;
     st06__St06_init_scene_selection_cues((StgRec *)(ps1ram + REC));
+    ft_hook_Sce_flag_test = old_flag;
     ft_gen_hook = old;
+    FT_CHECK(D_800BC7F0 == saved_script); /* this case does not write the script global */
+    D_800BC7F0 = saved_script;
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 0x0B] == 0 && ps1ram[REC + 0x07] == 0); /* PS1-layout: state, f0B, f07 */
     FT_CHECK(ps1ram[REC + 0x0C] == 0 && ps1ram[REC + 0x0D] == 0 && ps1ram[REC + 0x0E] == 0 && ps1ram[REC + 0x0F] == 0); /* PS1-layout */
-    FT_CHECK(ncall >= 1 && kinds[0] == FTG_EE90 && args[0][0] == 0x56 && args[0][1] == 5);
+    FT_CHECK(ps1ram[REC + 0x05] == (u8)(before[0x05] | m)); /* PS1-layout: f05, the expected mask byte */
+    FT_CHECK(ps1ram[REC + 0x06] == (u8)want_f06); /* PS1-layout: f06, the first set flag's index or -1 */
+    FT_CHECK(ncall == 1 && kinds[0] == FTG_EE90 && args[0][0] == 0x56 && args[0][1] == 5);
     FT_CHECK(unchanged_except(before, REC, skip, 3));
     FT_CHECK(half_model_differs(before, 0x0C, 4, vals));
 }
@@ -156,6 +185,8 @@ void functest_stgapply12_d16(void) {
         case_paired_timer(s);
         case_rise_mode_1(s);
         case_intro_cues(s);
+    }
+    for (s = 0; s < 8; s++) {
         case_selection_cues(s);
     }
     memcpy(ps1ram + REC, saved, sizeof saved);
