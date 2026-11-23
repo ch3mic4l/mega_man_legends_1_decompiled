@@ -1490,3 +1490,76 @@ def test_run_decodes_bytes_that_are_no_utf8(monkeypatch):
         return sp.CompletedProcess(cmd, p.returncode, out, err)
     monkeypatch.setattr(fr.subprocess, "run", real)
     assert fr._run(["printf", r"a\377b"]) == (0, "a\ufffdb", "")
+
+
+# ---- m7-harden3: carried row 2 (orchestrator 2026-11-22): a carried CHANGES review is handled ---------------------------------
+def local(stamp):
+    """Epoch seconds of a local `YYYY-MM-DD HH:MM` (the carried-findings table's time column)."""
+    return time.mktime(time.strptime(stamp, "%Y-%m-%d %H:%M"))
+
+
+CARRIED_HEAD = "# Carried findings\n\n| time | review | disposition | status |\n|---|---|---|---|\n"
+
+
+def carried_row(when, subject, status="carried"):
+    return f"| {time.strftime('%Y-%m-%d %H:%M', time.localtime(when))} | {subject} | text | {status} |\n"
+
+
+def test_harden3_row2_carried_reviews_from_the_table():
+    """Row 2: a CHANGES review is carried when `.team/orch/carried-findings.md` has a row for it with status `carried` (its task's
+    bare name as a whole token, an attempt when the row names one, the row written after the review finished, and the latest
+    such review of that task); a `fix round` or `closed` row, a sibling name and a row before the review do not count."""
+    r1, _ = review("mml-m7-harden2-r1-review", "mml-m7-harden2-r1", "changes", NOW - 2 * H)
+    r2, _ = review("mml-m7-stgname13-r1-review", "mml-m7-stgname13-r1", "changes", NOW - 2 * H)
+    r3, _ = review("mml-m7-ovlretry2-r1-review", "mml-m7-ovlretry2-r1", "changes", NOW - 2 * H)
+    r4, _ = review("mml-m7-fnname8-r1-review", "mml-m7-fnname8-r1", "changes", NOW - 2 * H)
+    r5, _ = review("mml-m7-harden20-r1-review", "mml-m7-harden20-r1", "changes", NOW - 2 * H)
+    r6, _ = review("mml-m7-late1-r1-review", "mml-m7-late1-r1", "changes", NOW - 2 * H)
+    text = (CARRIED_HEAD + carried_row(NOW - H, "harden2 review: 3 P2 + P3")
+            + carried_row(NOW - H, "lane6 stgname13, lane4 stgsingle24 reviews")
+            + carried_row(NOW - H, "ovlretry2 review 2 P2", status="fix round")
+            + carried_row(NOW - H, "fnname8 r2 review P2")                        # another attempt than the review's
+            + carried_row(NOW - 3 * H, "late1 review P3"))                        # written before this review finished
+    tasks = [r1, r2, r3, r4, r5, r6]
+    assert fr.carried_reviews(tasks, text, {}) == {r1["id"], r2["id"]}
+    # a later CHANGES review of the same task, after the row, is not carried by it
+    r1b, _ = review("mml-m7-harden2-r1-review2", "mml-m7-harden2-r1", "changes", NOW - 0.5 * H)
+    assert fr.carried_reviews(tasks + [r1b], text, {}) == {r1["id"], r2["id"]}
+    assert fr.carried_reviews(tasks, None, {}) == set()                           # no table: nothing carried
+
+
+def test_harden3_row2_carried_reviews_from_the_next_brief():
+    """Row 2: or the next task's brief (created after the review finished) has an `Also first (carried P3s from X's review` item."""
+    r, _ = review("mml-m7-fnname8fix-r1-review", "mml-m7-fnname8fix-r1", "changes", NOW - 2 * H)
+    nxt = dict(task("mml-m7-harden3-r1", state="queued"), created=NOW - H, brief="/b/harden3.md")
+    old = dict(task("mml-m7-old-r1", state="done"), created=NOW - 3 * H, brief="/b/old.md")
+    item = "**Also first (carried P3s from fnname8fix's review, `/x/m7-fnname8fix-r1-review.md`, own commit):** fix them."
+    assert fr.carried_reviews([r, nxt], None, {"/b/harden3.md": item}) == {r["id"]}
+    assert fr.carried_reviews([r, old], None, {"/b/old.md": item}) == set()                    # a brief before the review
+    sib = item.replace("fnname8fix's", "fnname8fix2's")
+    assert fr.carried_reviews([r, nxt], None, {"/b/harden3.md": sib}) == set()                 # another task's review
+
+
+def test_harden3_row2_alerts_skip_carried_reviews():
+    """Row 2: lane_changes_in_a_row and changes_rate_last10 skip a carried CHANGES review; review_changes_unhandled treats it
+    as handled."""
+    ts = chain(["changes", "changes", "changes"])
+    assert "lane_changes_in_a_row" in keys(run(data(tasks=ts))[1])
+    f, a = run(data(tasks=ts, carried_reviews={"c2-rev"}))
+    assert f["lanes"]["laneA"]["changes_in_a_row"] == 2 and "lane_changes_in_a_row" not in keys(a)
+    rs = rate_tasks(9, n=11)                                      # last 10: r1..r10, 8 changes
+    assert "changes_rate_last10" in keys(run(data(tasks=rs))[1])
+    f, a = run(data(tasks=rs, carried_reviews={"r3", "r4", "r5"}))  # 8 reviews left, fewer than 10
+    assert "changes_rate_last10" not in keys(a) and f["reviews"]["carried_skipped"] == 3
+    r, _ = review("r", "code", "changes", NOW - H)
+    assert fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"]) == [r]
+    assert fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"],
+                                carried={"r"}) == []
+
+
+def test_harden3_row2_collect_reads_the_table_and_briefs(tmp_path, monkeypatch):
+    """Row 2: collect() reads `<orch>/carried-findings.md` and the briefs of tasks created after a CHANGES review."""
+    r, _ = review("mml-m7-harden2-r1-review", "mml-m7-harden2-r1", "changes", NOW - 2 * H)
+    (tmp_path / "carried-findings.md").write_text(CARRIED_HEAD + carried_row(NOW - H, "harden2 review"))
+    got = fr.read_carried(tmp_path, [r])
+    assert got == {r["id"]}
