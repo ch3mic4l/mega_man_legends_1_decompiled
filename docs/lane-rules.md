@@ -34,6 +34,20 @@ file and branch in your report. Conflicts it lists as "not counted" (docs, regis
 sides at merge time. Put the last `branchclash:` line in your report. A brief that still says "skip a function whose file another branch
 changed" means this rule.
 
+**Stale claims: when a claim row is released (orchestrator 2026-11-22).** For a rename into a file a `docs/claims.md` row covers:
+- **Base rule (10:40):** a claim row is released when its task is `done` in Servbot, its bare task name appears as a whole word in a
+  master commit subject (merge titles count), and no fix round of it (`<task>fix*`) is open.
+- **(i) Own lane (12:22):** a row of this lane's own earlier task does not block a rename on the same branch once that task is `done` in
+  Servbot with no open fix round (the work is already on the branch; claims guard against other lanes). Cite the task and its state.
+- **(ii) Before the queue log (12:22):** a row of a task from before Servbot's queue log (created before 2026-10-23) counts as released
+  when its bare name appears in a master commit subject and the row itself says done, merged or released. Cite the subject and the row line.
+- **(iii) Late release (13:05):** a rename made while another lane's claim on its file was still live is reverted, unless at the fix
+  round both hold: that claim's task now meets the base rule, and the fix round's own Step 0 master merge brought the claiming lane's merge
+  in with no conflict in those files. Then the rename stays (it equals reverting and reapplying after release). Cite per file: the claim
+  row, the task's done state, the master merge sha and subject, and the clean Step 0 merge. A rename whose claiming task is not yet on
+  master is reverted to a proposal.
+- Never edit the text of historical claim rows. Never cite a preflight sha as release evidence.
+
 **Naming tasks: preflight (retro 2026-11-21).** At Tested, run `.venv/bin/python tools/namepreflight.py BASE..<tip>` (add `--skipped <your report>`
 once it lists the deferrals) and paste its table, skipped-file list and last line into the report; an `UNRELEASED` row is a deferral (a task merge is no release:
 only a `docs/claims.md` row closed at or before the rename's parent releases it).
