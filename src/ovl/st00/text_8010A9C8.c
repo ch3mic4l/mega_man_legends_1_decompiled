@@ -1541,7 +1541,7 @@ void St00_start_anim_28(StgRec *rec) {
 }
 
 /* When the record at f98 has f00 == 9: state++. */
-void func_8010D334(StgRec *rec) {
+void St00_wait_anim_frame_9(StgRec *rec) {
     if (PS1_P(StgRec, rec->f98)->f00 == 9) {
         rec->state++;
     }
@@ -1659,7 +1659,7 @@ void St00_step_move_z_minus_until_frame_3C(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x3F: state++. */
-void func_8010D6E8(StgRec *rec) {
+void St00_wait_pose_3F(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x3F) {
         rec->state++;
     }

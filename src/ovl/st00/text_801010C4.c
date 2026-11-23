@@ -350,7 +350,7 @@ void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
 
 
 /* Title controller: at its counter 0 the object takes f09 = 6 and state 0. */
-void func_80101598(TitleCtl *c) {
+void St00_cue_actor_mode_6(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 6;
@@ -417,7 +417,7 @@ void func_80101678(void) {
 }
 
 /* Title controller: at its counter 0x1E the object takes f09 = 9 and state 0. */
-void func_80101680(TitleCtl *c) {
+void St00_cue_main_object_mode_9_at_1E(TitleCtl *c) {
     if (c->f10 == 0x1E) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->obj)->f09 = 9;
@@ -641,7 +641,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
 }
 
 /* Title controller: at its counter 0xF the record f28 takes f09 = 1 and state 0. */
-void func_80101B6C(TitleCtl *c) {
+void St00_cue_set_actor_mode_1(TitleCtl *c) {
     if (c->f10 == 0xF) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->f28)->f09 = 1;
