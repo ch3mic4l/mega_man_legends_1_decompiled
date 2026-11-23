@@ -2610,7 +2610,7 @@ extern u8 D_80117645[];
  * & 3, f38/f3A/f3C = f1C/f1E/f20. f14 = 0x3D08002E, f18 = 0x2E000000 with f40 in each colour byte, f22/f23 from
  * D_80117644/D_80117645[f41 * 2], f24 = 0x20; calls func_800341BC(rec+0x1C, 0x20, 0, 0xA000, f01, rec+0x30,
  * 0x68000010, 0, 0x80). */
-void func_80104B68(StgRec *h) {
+void Stg_fx_spark_init(StgRec *h) {
     StgFxSparkInit *init = (StgFxSparkInit *)h;
     u32 shade;
 

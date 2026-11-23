@@ -666,8 +666,8 @@ typedef struct {
 PS1_LAYOUT(StgFxSparkInit, 0x48);
 /* Effect handler: resets a freshly made spark record (state 1, shade 0x80, random f41 0..3 picking the f22/f23
  * pair from the D_80138CDC table, f24 = 0x20), copies f1C/f1E/f20 to f38/f3A/f3C, and starts the 0x20-frame
- * motion via func_800341BC. Same asm as st13's func_80104B68 (tools/families.py). */
-void func_801289F4(StgRec *h) {
+ * motion via func_800341BC. Same asm as st13's Stg_fx_spark_init (tools/families.py). */
+void Stg_fx_spark_init(StgRec *h) {
     StgFxSparkInit *fx = (StgFxSparkInit *)h;
     u32 shade;
 
