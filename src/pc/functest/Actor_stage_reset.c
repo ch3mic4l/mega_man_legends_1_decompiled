@@ -1,7 +1,7 @@
 /* Equivalence test of `Actor_stage_reset` (MATCHING since m7-solsw50) (src/main/game_8003BE40.c), mode 0 (arg1 == 0): resets an actor record from defaults.
  * The expectation comes from the original asm (Actor_stage_reset.s of the matching build's split), the mode-0 path, call by call:
  *
- *   - `func_800177CC(rec+0x454, rec+0x458)` then `func_800177CC(rec+0x474, rec+0x4B0)`: the callee clears first..last INCLUDE-
+ *   - `Memory_range_zero(rec+0x454, rec+0x458)` then `Memory_range_zero(rec+0x474, rec+0x4B0)`: the callee clears first..last INCLUDE-
  *     SIVE (its own test), so the asm clears the two words at 0x454/0x458 and the sixteen words 0x474..0x4B0, and the word at
  *     **0x4B4 is not touched** (the pre-fix C passed `+0x4B4`, one word too far: on the player's record that is 0x800B5664);
  *   - `Actor_pad_masks_load(rec, D_800C1B64[0])` (the real C callee) copies the 16 halfwords of row `D_800C1B64[0]` of Actor_pad_mask_rows to +0x124 and
@@ -115,7 +115,7 @@ static void construct(u8 *img, int is_player, int bit80) {
     r[0x44C] = 0; /* PS1-layout */
     r[0x44E] = 0; /* PS1-layout */
     put32(r + 0x450, 0); /* PS1-layout */
-    /* func_800177CC(+0x454, +0x458): both ends; func_800177CC(+0x474, +0x4B0): both ends, the word at +0x4B4 stays */
+    /* Memory_range_zero(+0x454, +0x458): both ends; Memory_range_zero(+0x474, +0x4B0): both ends, the word at +0x4B4 stays */
     put32(r + 0x454, 0); /* PS1-layout */
     put32(r + 0x458, 0); /* PS1-layout */
     for (i = 0; i < 16; i++)

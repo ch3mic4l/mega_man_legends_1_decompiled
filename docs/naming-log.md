@@ -9721,3 +9721,12 @@ addresses claims those functions, not the whole file).
   its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-fnname9 r1
+
+Applies main renames that m7-fnname8 r2 and m7-fnname8fix r1 left as proposals over claims then live, now that those claims are
+historical under ruling 23 (live claims only; decomp's m7-mainretry7 r1 and its two fix rounds are done and merged, e4527ee227).
+Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/rename.py` with its declarations, callers, functest,
+`tools/pc/configure_pc.py` and symbol row; historical claim rows and hard logs are left as written. No codegen change.
+
+- `src/main/game_80017618.c`: `func_800177CC` -> `Memory_range_zero` (proposal pass m7-fnname5 r1).

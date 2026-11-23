@@ -60,7 +60,7 @@ void functest_Map_draw_tiles(void);
 void functest_Fade_build_darkened_palettes(void);
 void functest_Stage_copy_halfwords(void);
 void functest_Memory_copy_blocks16(void);
-void functest_func_800177CC(void);
+void functest_Memory_range_zero(void);
 void functest_Memory_range_clear(void);
 void functest_Table_copy_row8(void);
 void functest_Hud_row_take(void);

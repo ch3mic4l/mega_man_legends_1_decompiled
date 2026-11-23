@@ -150,7 +150,7 @@ static const struct {
     {"Fade_build_darkened_palettes", functest_Fade_build_darkened_palettes},
     {"Stage_copy_halfwords", functest_Stage_copy_halfwords},
     {"Memory_copy_blocks16", functest_Memory_copy_blocks16},
-    {"func_800177CC", functest_func_800177CC},
+    {"Memory_range_zero", functest_Memory_range_zero},
     {"Memory_range_clear", functest_Memory_range_clear},
     {"Table_copy_row8", functest_Table_copy_row8},
     {"Hud_row_take", functest_Hud_row_take},
