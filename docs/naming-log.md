@@ -11176,3 +11176,5 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   list 0x16: st03 80100ECC `St03_spawn_actor_list_16_4F58_0`, st04 801014A4 `St04_spawn_actor_list_16_AE5C_4`, st04 8010130C `St04_spawn_actor_list_16_AE44_4`
   list 0x17: st03 801011F0 `St03_spawn_actor_list_17_4FC4_0`, st04 80101240 `St04_spawn_actor_list_17_AE44_1`, st04 801013D8 `St04_spawn_actor_list_17_AE5C_1`
   list 0x13: st03 801012C4 `St03_spawn_actor_list_13_4FE8_1`, st04 80100E34 `St04_spawn_actor_list_13_ADFC_4`, st04 80100C94 `St04_spawn_actor_list_13_ADE4_4`
+  list 0x31: st04 801011B8 `St04_spawn_actor_list_31_AE2C_5`, st04 80101018 `St04_spawn_actor_list_31_AE14_5`
+  list 0x32: st04 801014E8 `St04_spawn_actor_list_32_AE5C_5`, st04 80101350 `St04_spawn_actor_list_32_AE44_5`
