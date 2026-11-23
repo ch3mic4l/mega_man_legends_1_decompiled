@@ -498,7 +498,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_near_actor_step"]),
                         # st03_Stg_near_mode2_pick.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
                         ("st1b", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "Stg_route_point_event", "func_8010AA54",
-                                  "func_801093EC", "Stg_near_actor_step"]),
+                                  "Flutter_begin_target_actor_talk", "Stg_near_actor_step"]),
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "Stg_route_point_event", "func_8010BD20", "func_80114FC4", "Stg_select_script_pair", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
@@ -593,11 +593,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80104EC4"]), ("st11", ["Stg_entry_finish_tracking_and_flags", "Stg_turning_actor_check_attack", "Stg_actor_shadow_take_hit", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "Stg_shot_fx_spawn", "Stg_near_obj_register",
                                   "Stg_actor_shadow_step",
                                   "Stg_near_actor_step"]),
-                        ("st17", ["St17_choose_effect_cycle_flags", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",
+                        ("st17", ["St17_choose_effect_cycle_flags", "St17_spawn_kind_07_at_selected_point", "St17_spawn_kind_07_effect_in_row_slot", "func_8010971C", "func_80109744", "func_8010976C",
                                   "func_801098B4", "func_801098D4", "St17_group_0B_step_text_cursors",
                                   "func_80106E94", "func_80106EBC", "func_80106EE4",
                                   "St17_set_point_brightness", "Stg_row_table_alloc",
-                                  "func_80107AEC", "func_8010A3A8", "func_80105A0C", "St17_spawn_flyby_fx_set_18",
+                                  "func_80107AEC", "func_8010A3A8", "St17_alloc_kind_effect", "St17_spawn_flyby_fx_set_18",
                                   "func_80107AA4",
                                   "func_8010919C",
                                   "func_801091C4",

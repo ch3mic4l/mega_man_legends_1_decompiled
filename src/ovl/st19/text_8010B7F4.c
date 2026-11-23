@@ -80,7 +80,7 @@ extern u8 D_80117198[];
 void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
-extern u8 D_801171C0;
+extern u8 D_801171C0[];
 void func_80100CD0(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
@@ -174,7 +174,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010373C(s32 arg0);
 extern u8 D_80117718[];
 void func_80104104(u8 *arg0);
-void func_801044B4(u8 *arg0);
+void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
     s16 f16;
@@ -188,7 +188,7 @@ typedef struct {
     u8 f34F;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
-void func_8010464C(St19Rec344 *arg0);
+void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void func_80104E94(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
@@ -200,22 +200,22 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(u8 *);
-void func_801052E8(StgRec *arg0);
+void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
-void func_801066C0(StgRec *arg0);
+void St19_walk_and_snap_to_waypoint(StgRec *arg0);
 void func_80032304(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
-void func_801070FC(StgRec *arg0);
-void func_8010714C(StgRec *arg0);
+void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
+void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void func_8005D6E8(u8 *);
-void func_80107178(StgRec *arg0);
+void St19_step_move_reverse_heading(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
 void func_801073CC(ObjHdr *h);
@@ -227,9 +227,9 @@ void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
 void func_80108038(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
-void func_80108D18();
+void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
-void func_801086F0(StgRec *arg0);
+void St19_turn_to_player_then_state_1(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
@@ -817,7 +817,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *r) {
     }
 }
 
-/* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
+/* The fade-in twin of St19_step_sound_script: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
  * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1.
  * The same function as st04's Stg_tile_cube_restore (identical asm: tools/families.py).
  * Slot 4 of the tile cube's handler table D_8011822C: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
@@ -825,12 +825,12 @@ void Stg_tile_cube_restore(StgRec *r) {
     s32 i;
     s32 tab;
     s32 ent;
-    /* unused frame slot shared with the sibling functions func_80108D18 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions St19_step_sound_script (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (r->f0B < 0x18) {
         r->f0B++;
-        /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
+        /* raw word stores for the matrix, as in the original (St19_step_sound_script has the same form) */
         *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
         *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);

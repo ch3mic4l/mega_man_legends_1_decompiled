@@ -159,12 +159,12 @@ void func_8010067C(StgRec *unused) {}
 void func_80100684(StgRec *unused) {}
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
-void func_8010068C(ObjHdr *h) {
+void St1d_actor_and_child_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     rec->f15E = 0x4210;
-    *(s16 *)&((u8 *)rec)[0x432] = (s16)rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
+    *(s16 *)&((u8 *)rec)[0x432] = rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
     PS1_FN(StgFn, D_80114A68[rec->f08])(rec);
 }
 
@@ -442,7 +442,7 @@ extern u8 D_80114AB8[];
 /* PS1-layout: per-frame step of the same kind of stage object as Stg_path_step_by_angle, walking the table rows by position (+0x14/+0x18 against the row's halfwords
  * at D_80114AB0 and D_80114AB2) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
  * +0x42C reaches 0x140 (counting from 0x100 to 0x140 otherwise), and, by the direction halfword at +0x64, takes the row's kind (byte 0, mode 0 or 1): once the
- * position has reached the row's, func_80102D5C loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
+ * position has reached the row's, Stg_path_load_row_and_target loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
  * are set, while the flag at +0x52 of the group may instead flip the direction or move the row index to a fixed row. */
 /* Move along the current route row and advance at its X or Z target.
  * The row kind and direction determine the next row, yaw and animation. */
@@ -475,7 +475,7 @@ void Stg_path_step_by_position(StgRec *record) {
             }
             if (path->f432 & 1) {
                 path->f58 = 0x8;
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 + 1;
                 *(s16 *)&bytes[0x64] = 1; /* PS1-layout */
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
@@ -483,7 +483,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 animated_actor[0xAC] = 4; /* PS1-layout */
                 func_800322A8(animated_actor, 4, 0);
             } else {
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 + 1;
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
                 path->f428 = 0xC00;
@@ -494,7 +494,7 @@ void Stg_path_step_by_position(StgRec *record) {
             if (*(s16 *)&bytes[0x14] < *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(bytes);
+            Stg_path_load_row_and_target(bytes);
             path->f58 = path->f58 + 1;
             bytes[9] = bytes[9] + 1; /* PS1-layout */
             path->f428 = 0;
@@ -504,7 +504,7 @@ void Stg_path_step_by_position(StgRec *record) {
             if (*(s16 *)&bytes[0x18] > *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(bytes);
+            Stg_path_load_row_and_target(bytes);
             path->f58 = path->f58 + 1;
             bytes[9] = bytes[9] + 1; /* PS1-layout */
             path->f428 = 0x400;
@@ -515,7 +515,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 path->f58 = 0xD;
                 return;
             }
-            func_80102D5C(bytes);
+            Stg_path_load_row_and_target(bytes);
             path->f58 = path->f58 + 1;
             bytes[9] = bytes[9] + 1; /* PS1-layout */
             path->f428 = 0x800;
@@ -528,7 +528,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 if (*(s16 *)&bytes[0x14] > *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
                     return;
                 }
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 - 1;
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
                 path->f428 = 0x800;
@@ -538,7 +538,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 if (*(s16 *)&bytes[0x18] < *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
                     return;
                 }
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 - 1;
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
                 path->f428 = 0xC00;
@@ -549,7 +549,7 @@ void Stg_path_step_by_position(StgRec *record) {
                     return;
                 }
                 if (path->f432 & 1) {
-                    func_80102D5C(bytes);
+                    Stg_path_load_row_and_target(bytes);
                     path->f58 = path->f58 - 1;
                     bytes[9] = bytes[9] + 1; /* PS1-layout */
                     path->f428 = 0;
@@ -565,7 +565,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 }
                 if (path->f432 & 1) {
                     path->f58 = 0x7;
-                    func_80102D5C(bytes);
+                    Stg_path_load_row_and_target(bytes);
                     path->f58 = path->f58 - 1;
                     *(s16 *)&bytes[0x64] = 1; /* PS1-layout */
                     bytes[9] = bytes[9] + 1; /* PS1-layout */
@@ -573,7 +573,7 @@ void Stg_path_step_by_position(StgRec *record) {
                     animated_actor[0xAC] = 4; /* PS1-layout */
                     func_800322A8(animated_actor, 4, 0);
                 } else {
-                    func_80102D5C(bytes);
+                    Stg_path_load_row_and_target(bytes);
                     path->f58 = path->f58 - 1;
                     bytes[9] = bytes[9] + 1; /* PS1-layout */
                     path->f428 = 0x400;
@@ -591,7 +591,7 @@ void Stg_path_step_by_position(StgRec *record) {
             }
             if (path->f432 & 1) {
                 path->f58 = 0xF;
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 - 1;
                 *(s16 *)&bytes[0x64] = 0; /* PS1-layout */
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
@@ -599,7 +599,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 animated_actor[0xAC] = 1; /* PS1-layout */
                 func_800322A8(animated_actor, 1, 0);
             } else {
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 - 1;
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
                 path->f428 = 0xC00;
@@ -610,7 +610,7 @@ void Stg_path_step_by_position(StgRec *record) {
             if (*(s16 *)&bytes[0x14] < *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(bytes);
+            Stg_path_load_row_and_target(bytes);
             path->f58 = path->f58 - 1;
             bytes[9] = bytes[9] + 1; /* PS1-layout */
             path->f428 = 0x800;
@@ -620,7 +620,7 @@ void Stg_path_step_by_position(StgRec *record) {
             if (*(s16 *)&bytes[0x18] < *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(bytes);
+            Stg_path_load_row_and_target(bytes);
             path->f58 = path->f58 - 1;
             bytes[9] = bytes[9] + 1; /* PS1-layout */
             path->f428 = 0x400;
@@ -631,7 +631,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 return;
             }
             if (path->f432 & 1) {
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 - 1;
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
                 path->f428 = 0;
@@ -645,7 +645,7 @@ void Stg_path_step_by_position(StgRec *record) {
             if (*(s16 *)&bytes[0x14] > *(s16 *)&D_80114AB0[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(bytes);
+            Stg_path_load_row_and_target(bytes);
             path->f58 = path->f58 + 1;
             bytes[9] = bytes[9] + 1; /* PS1-layout */
             path->f428 = 0;
@@ -655,7 +655,7 @@ void Stg_path_step_by_position(StgRec *record) {
             if (*(s16 *)&bytes[0x18] > *(s16 *)&D_80114AB2[path->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(bytes);
+            Stg_path_load_row_and_target(bytes);
             path->f58 = path->f58 + 1;
             bytes[9] = bytes[9] + 1; /* PS1-layout */
             path->f428 = 0xC00;
@@ -666,7 +666,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 return;
             }
             if (path->f432 & 1) {
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 + 1;
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
                 path->f428 = 0x800;
@@ -682,7 +682,7 @@ void Stg_path_step_by_position(StgRec *record) {
             }
             if (path->f432 & 1) {
                 path->f58 = 0x0;
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 + 1;
                 *(s16 *)&bytes[0x64] = 0; /* PS1-layout */
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
@@ -690,7 +690,7 @@ void Stg_path_step_by_position(StgRec *record) {
                 animated_actor[0xAC] = 1; /* PS1-layout */
                 func_800322A8(animated_actor, 1, 0);
             } else {
-                func_80102D5C(bytes);
+                Stg_path_load_row_and_target(bytes);
                 path->f58 = path->f58 + 1;
                 bytes[9] = bytes[9] + 1; /* PS1-layout */
                 path->f428 = 0x400;
@@ -893,7 +893,7 @@ void Stg_path_step_by_angle(StgRec *record) {
     }
 }
 
-/* Entry step for the object-waiting step func_80101F08. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
+/* Entry step for the object-waiting step St1d_path_wait_link_fa7_then_advance. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
  * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte st1dFx.f5A (+0x43A) and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
 /* FAKEMATCH(D7): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
@@ -928,7 +928,7 @@ void func_80101DFC(StgRec *rec) {
  * (func_800322A8) and advances its state. With one that is also the object bytes f0E / f0D name, the same flags are handled on that object
  * (func_80036294 looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
  * With any other object the state just advances. What the object is is not read yet. */
-void func_80101F08(StgRec *rec) {
+void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     StgRec *target;
     u32 id;
 
@@ -1254,7 +1254,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
 /* On the fA7 completion marker, checks a linked record and selects
  * animation 3, changes motion values and advances f0B. Sound 0x1C5 follows
  * mask 0x08 in each checked record; the actor identities are unknown. */
-void func_80102864(StgRec *rec) {
+void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     u8 *linked_record;
     s32 completion_marker;
 
@@ -1432,13 +1432,13 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
-void func_80102D5C(u8 *rec) {
+void Stg_path_load_row_and_target(u8 *rec) {
     *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x420] = (s16)(*(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x424] = (s16)(*(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x424] = *(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424

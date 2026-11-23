@@ -46,7 +46,7 @@ void func_8003187C(u8 *arg0);
  * and the mode bytes of the sub-record at +0x88, then fills that sub-record's rows (row count at sub f02, 9 for every kind) of 8 entries
  * of 16 bytes: each entry's word is an address in the table base. Kind 0 gives every row its own offset into base, the other kinds give row i
  * base + i * 8. Returns the object's PS1 address. */
-s32 func_80105A0C(StgRec *record, s32 kind, void *base) {
+s32 St17_alloc_kind_effect(StgRec *record, s32 kind, void *base) {
     StgRec *obj;
     StgRec *sub;
     u8 i; /* stays u8 (the asm masks it with andi 0xFF at each use): u32 or s32 changes 106-108 lines, 748 -> 712 B */
@@ -62,7 +62,7 @@ s32 func_80105A0C(StgRec *record, s32 kind, void *base) {
     obj->f02 = 3;
     obj->f04 = 0;
     obj->f03 = type;
-    *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
     obj->f10 = 0;
     obj->f06 |= 0x20;
     sub = (StgRec *)((u8 *)obj + 0x88); /* PS1-layout */
@@ -170,7 +170,7 @@ void St17_effect_rows_run(ObjHdr *h) {
 
 void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
 
-/* The 9-row work record installed at +0x88 by func_80105A0C. */
+/* The 9-row work record installed at +0x88 by St17_alloc_kind_effect. */
 typedef struct {
     u8 mode;
     u8 pad01[2];
