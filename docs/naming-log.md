@@ -9628,3 +9628,4 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1d 0x8010F02C` | `St1d_actor_hop_launch_on_fa6` | func | m7-stgsingle26 r1 (docs/naming.md:7407) |
 | `st1d 0x8010E804` | `St1d_actor_count_f385_then_patrol` | func | m7-stgsingle26 r1 (docs/naming.md:7405) |
 | `st1d 0x8010B75C` | `Subcity_wait_actor_fa7_then_mode_0` | func | m7-stgsingle26 r1 (docs/naming.md:7396) |
+| `st1a 0x80117E8C` | `MainGate_step_kind_13_scene_05_track_cues` | func | m7-stgsingle26 r1 (docs/naming.md:7342) |
