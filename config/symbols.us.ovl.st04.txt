@@ -136,3 +136,5 @@ St04_spawn_area_list_1E_and_run_slot_3 = 0x801016DC; // type:func
 St04_spawn_area_list_09_to_step_1 = 0x80100D1C; // type:func
 St04_spawn_actor_list_15_AE44_0 = 0x801011FC; // type:func
 St04_spawn_actor_list_15_AE5C_0 = 0x80101394; // type:func
+St04_spawn_actor_list_1A_AE14_2 = 0x80100F4C; // type:func
+St04_spawn_actor_list_1A_AE2C_2 = 0x801010EC; // type:func

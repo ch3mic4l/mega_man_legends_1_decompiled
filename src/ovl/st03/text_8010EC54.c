@@ -64,7 +64,7 @@ void func_80101278(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
 void func_801012C4(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
-void func_8010134C(TitleCtl *h);
+void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
 void func_80101390(TitleCtl *h);
 void func_801013D4(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
