@@ -624,13 +624,13 @@ void func_801011FC(StgRec *rec) {
     func_80032488(rec);
 }
 
-void func_8010127C(StgRec *);
+void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 
-/* Calls func_8010127C(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
+/* Calls Stg_actor_chase_lead_in(rec) when state is 0, otherwise Stg_actor_chase_player(rec). */
 void func_8010123C(StgRec *rec) {
     if (rec->state == 0) {
-        func_8010127C(rec);
+        Stg_actor_chase_lead_in(rec);
     } else {
         Stg_actor_chase_player(rec);
     }
@@ -638,7 +638,7 @@ void func_8010123C(StgRec *rec) {
 
 /* When fA7 is nonzero: func_800322A8(rec, 2, 0), state += 1 and return. Otherwise func_80032488(rec) and
  * func_8002FEA4(rec, f44, f46, f48). */
-void func_8010127C(StgRec *rec) {
+void Stg_actor_chase_lead_in(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 2, 0);
         rec->state += 1;
@@ -652,11 +652,11 @@ extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 void func_80101B28(StgRec *arg0, s32 arg1);
 void func_80101BF8(StgRec *arg0);
-void func_80101C94(StgRec *r);
+void Stg_actor_start_charge(StgRec *r);
 
-/* State 1 of a stage actor (state 0 func_8010127C waits for fA7): turns toward the player and tests it against
+/* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
  * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
- * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or func_80101C94);
+ * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or Stg_actor_start_charge);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
@@ -692,7 +692,7 @@ void Stg_actor_chase_player(StgRec *rec) {
             func_80101C4C(rec);
             return;
         }
-        func_80101C94(rec);
+        Stg_actor_start_charge(rec);
         return;
     }
     step_wait = tail->f34 - 1;
@@ -989,7 +989,7 @@ void func_80101C4C(StgRec *rec) {
 
 /* func_800322A8(r, 9, 0); halfword at +0x516 = 0x3C; f44 = 0x400; f46 = 0; f4E = 0; the word at +0x510 = (byte
  * +0xA of the entry-f02 record of D_8009884C) | 0x01000000; func_8001A050(0x1B9, &pos); f09 = 5; state = 0. */
-void func_80101C94(StgRec *r) {
+void Stg_actor_start_charge(StgRec *r) {
     s32 flags;
 
     func_800322A8((u8 *)r, 9, 0);
@@ -1080,7 +1080,7 @@ void func_80101E4C(StgRec *rec) {
 }
 
 /* When the s8 at +0xC is 0, calls func_800318D8(rec). */
-void func_80101F30(StgRec *rec) {
+void Stg_spark_emitter_release_when_idle(StgRec *rec) {
     if (*(s8 *)((u8 *)rec + 0xC) == 0) { /* PS1-layout */
         func_800318D8((u8 *)rec);
     }

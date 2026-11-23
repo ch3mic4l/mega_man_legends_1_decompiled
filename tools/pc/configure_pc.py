@@ -474,7 +474,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101B28",
                                   "func_80101BF8",
                                   "func_80101C4C",
-                                  "func_80101C94",
+                                  "Stg_actor_start_charge",
                                   "Stg_near_actor_step"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_Stg_route_turn_advance.c, st1b_Stg_route_turn_advance.c, st19_Stg_route_turn_advance.c): the snap and step callees of the walker's heading step
                         ("st15", ["St15_set_stage15_entry_request", "func_80100200"]),
@@ -521,7 +521,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_801144A0",
                                     "func_801144C8",
                                     "func_80117820",
-                                    "func_80117868",
+                                    "Stg_actor_start_charge",
                                     "func_801177CC",
                                     "func_801176FC",
                                     "func_80114B70",
