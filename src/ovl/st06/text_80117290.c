@@ -435,7 +435,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 #define RAY_HIT(rec, pl) St06_test_heading_ray_hit((rec), (u8 *)(pl))
 #endif
 
-/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and func_801187D4(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
+/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void func_801180F8(StgRec *r) {
     StgTail440 *t = (StgTail440 *)((u8 *)r + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -462,7 +462,7 @@ void func_801180F8(StgRec *r) {
             }
             func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
             func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
-            func_801187D4(r);
+            St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
     case 2:
@@ -476,7 +476,7 @@ void func_801180F8(StgRec *r) {
             }
             func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
             func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
-            func_801187D4(r);
+            St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
     case 3:
@@ -644,7 +644,7 @@ s32 St06_test_heading_ray_hit(StgRec *rec) {
 }
 
 /* A record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x42, f0C = 1, f0D = 1 and f38 = the StgPos at f180[5] when fA6 is 1, else f180[10]. Returns 0 either way. */
-s32 func_801187D4(StgRec *r) {
+s32 St06_spawn_fx_at_point_5_or_10(StgRec *r) {
     StgFx *fx_rec;
 
     fx_rec = (StgFx *)func_80031618();

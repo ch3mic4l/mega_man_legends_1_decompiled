@@ -243,3 +243,4 @@ St06_step_model_byte_cycle = 0x80118D9C; // type:func
 St06_step_timed_actor_pickup_drop = 0x8010F53C; // type:func
 St06_update_raid_progress_effects = 0x8011B4E0; // type:func
 St06_test_heading_ray_hit = 0x80118708; // type:func
+St06_spawn_fx_at_point_5_or_10 = 0x801187D4; // type:func
