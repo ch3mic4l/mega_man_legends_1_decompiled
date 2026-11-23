@@ -638,8 +638,8 @@ extern u8 D_800987B5;
 extern u8 D_80111CE0[];
 
 /* When D_800987B0[0] != 0 and D_800987B5 < 0x10: f0C = D_80111CE0[D_800987B5]; if that is non-zero: f08 = 2, f09 = 0, f0F = 0. */
-void func_80109FE8(StgRec *obj) {
-    u8 selection;
+void St04_read_request_selection(StgRec *obj) {
+    u32 selection;
 
     if ((D_800987B0[0] != 0) && (D_800987B5 < 0x10U)) {
         selection = D_80111CE0[D_800987B5];

@@ -275,7 +275,7 @@ void St06_step_timed_actor_pickup_drop(StgRec *r) {
     }
 }
 
-void func_80110498(StgRec *);
+void St06_copy_pose_from_linked_record(StgRec *);
 
 /* Updates the actor by variant and advances the shared frame counter.
  * One variant walks across X, turns for a timed interval and resumes walking.
@@ -318,7 +318,7 @@ void St06_step_timed_actor_motion(StgRec *actor) {
         }
         break;
     case 2:
-        func_80110498(actor);
+        St06_copy_pose_from_linked_record(actor);
         frame = actor->f332;
         if (frame == 0 || frame == 0x578) {
             actor->f00 &= 0xFD;

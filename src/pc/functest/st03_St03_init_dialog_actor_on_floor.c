@@ -5,7 +5,7 @@
 #include "ftcov.h"
 #include "ovl/stgrec.h"
 #include "memmap.h"
-void __real_st03__func_8010B2CC(StgRec *);
+void __real_st03__St03_init_dialog_actor_on_floor(StgRec *);
 #define REC 0x140010u
 #define START (REC - 16u)
 #define WIN 0x400u
@@ -39,7 +39,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     step++;
     return kind == FTG_8E6C ? height : 0;
 }
-void functest_st03_func_8010B2CC(void) {
+void functest_st03_St03_init_dialog_actor_on_floor(void) {
     static const u32 heights[] = {0, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, 0xFFFF8001};
     u8 saved[WIN];
     FtGenHook *saved_hook = ft_gen_hook;
@@ -50,7 +50,7 @@ void functest_st03_func_8010B2CC(void) {
         memcpy(ps1ram + START, expected, WIN);
         put16(0x64, 0x80);
         expected[16] |= 2; step = 0;
-        __real_st03__func_8010B2CC((StgRec *)(ps1ram + REC));
+        __real_st03__St03_init_dialog_actor_on_floor((StgRec *)(ps1ram + REC));
         FT_CHECK(step == 3);
         FT_CHECK(memcmp(expected, ps1ram + START, WIN) == 0);
     }

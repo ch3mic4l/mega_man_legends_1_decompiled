@@ -279,13 +279,12 @@ void St0b_step_phase_and_animate_a(ObjHdr *h);
 void func_8010B288(StgRec *arg0);
 void St0b_start_anim_3_once(StgRec *arg0);
 extern u32 D_800C4C6C[];
-void func_8010B320(StgRec *arg0);
+void St0b_place_below_first_spawned_actor(StgRec *arg0);
 extern u32 D_8011B3FC[];
 void St0b_step_phase_and_animate_b(ObjHdr *h);
 void St0b_init_actor_anim_1_mode_1(StgRec *arg0);
 void func_8010B470(StgRec *arg0);
-void func_8010B8D4(StgRec *arg0, s16 arg1);
-void func_8010BE88();
+void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
 s32 func_8003648C(void *arg0, u8 *arg1);
 void func_8010C060(StgRec *arg0, s32 *arg1);
 void func_8010C264(u8 *arg0, u8 *arg1);
@@ -307,8 +306,8 @@ void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
-void func_8010CEE0(ObjHdr *h);
-void func_8010DC28(StgRec *arg0, u8 *arg1);
+void St0b_step_ground_probe_actor_dispatch(ObjHdr *h);
+void St0b_step_lake_advance_and_turn_flags(StgRec *arg0, u8 *arg1);
 void func_8010E34C(StgRec *arg0, s32 *arg1);
 void Stg_init_lake_scene_sway(StgRec *arg0);
 extern u8 D_800C4C48[];
@@ -348,12 +347,10 @@ void func_80111970(StgRec *arg0, s32 *arg1);
 void func_8011250C(StgRec *, s32 *);
 extern u32 D_8011BBA0[];
 void func_80111D44(StgRec *arg0, s32 *arg1);
-void func_80113120();
-void func_801131F0(StgRec *);
+void St0b_register_homing_trail_near(StgRec *);
 extern u32 D_8011BC58[];
 void St0b_homing_trail_obj_call(ObjHdr *h);
 extern u32 D_80098928;
-void func_801131F0(StgRec *arg0);
 void Stg_particle_start(StgRec *arg0);
 void func_801134D0(StgRec *arg0);
 extern u32 D_8011BC60[];
@@ -1177,13 +1174,13 @@ void func_80117ED0(ObjHdr *hdr) {
 }
 
 /* f09, state, f0B, f0C and f0D = 0, f08++. */
-void func_80117F0C(StgRec *rec) {
+void St0b_init_vram_strip_scroll(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
     rec->f0C = 0;
     rec->f0D = 0;
-    rec->f08 = (u8) (rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
 
 /* Builds and links the four wrapping VRAM strips from the object's scroll bytes,

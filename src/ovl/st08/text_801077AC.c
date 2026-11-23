@@ -109,7 +109,7 @@ void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
-void func_80102328(StgRec *arg0);
+void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
@@ -237,9 +237,8 @@ void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 extern u32 D_80113AE0[];
 void Stg_npc_rise_away_run(StgRec *arg0);
-void func_80107620(StgRec *);
-void func_80107560(StgRec *arg0);
-void func_80107620(StgRec *arg0);
+void St08_init_fade_message_actor(StgRec *);
+void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
@@ -734,9 +733,9 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 
 /* Per-frame: when f44 is non-zero, func_8002FEA4(rec, f44, 0, 0) moves the record and pos.y is reloaded from func_80048E6C (f20 is the same value shifted up 16). Then, if the signed byte f0E is 0, func_80032488; otherwise func_800322A8(rec, f0D, 0) and f0E = 0. */
-void func_801084C0(StgRec *r) {
-    s16 move;
-    s16 h;
+void St08_step_painter_move_and_anim(StgRec *r) {
+    s32 move;
+    s32 h;
 
     move = r->f44;
     if (move != 0) {

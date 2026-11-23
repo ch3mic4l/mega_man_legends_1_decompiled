@@ -9,7 +9,7 @@ passes, fire / jump / menu taps, menu bursts; the seed replays the walk, `docs/c
 | stage | seeds 1-4 | stop function (size, tier) |
 |---|---|---|
 | 1-8, 10-13, 15-19, 21-25, 27-30 | **30,000 frames reached** in all four seeds (exit 0) | |
-| 9 | seed 1 stopped | `st09:func_80105658` (536 B asm) -> MATCHING (`e9e99528`) |
+| 9 | seed 1 stopped | `st09:St09_step_ground_offset_actor` (536 B asm) -> MATCHING (`e9e99528`) |
 | 9 | seed 4 stopped | `st09:func_80107334` (968 B asm) -> MATCHING (`d483a0b0`.. `a87e61bb`) |
 | 9 | seeds 2, 3 | 30,000 frames reached |
 
@@ -26,7 +26,7 @@ So 106 of the 108 walks reach 30,000 frames; the fixed-input sweeps never reache
 
 ## Conversions
 
-- `st09:func_80105658` (536 B, MATCHING): an actor slot's per-frame wrapper, the `func_801062EC` shape (st00) with three matrices; master's own conversion
+- `st09:St09_step_ground_offset_actor` (536 B, MATCHING): an actor slot's per-frame wrapper, the `func_801062EC` shape (st00) with three matrices; master's own conversion
   of the same function (the `ObjHdr *` version, the table's call type) replaced it in the merge with master (Addendum 2).
 - `st09:func_80107334` (968 B, MATCHING): an actor's set-up: four child records and a table-filled fifth, the hit points from the per-kind record.
   Needed the permuter (`farm` job timed out in the queue, the local permuter found: the hit-point byte read into a local before the `f78` store, the `o` local split

@@ -247,7 +247,7 @@ void func_80109FA0(ObjHdr *arg0);
 void func_80109FDC(StgRec *arg0);
 extern u8 D_800987B5;
 extern u8 D_80111CE0[];
-void func_80109FE8(StgRec *arg0);
+void St04_read_request_selection(StgRec *arg0);
 extern u32 D_80111D20[];
 void func_8010A248(ObjHdr *arg0);
 u8 *func_8001EAE8(u8 *arg0);
