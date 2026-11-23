@@ -79,6 +79,7 @@ static int model_emit(u8 *m, unsigned ctl) {
         return 0;
     if (allocate) {
         u32 hi = rd16(e + (ctl == 2 ? 0x1C : 0x1E));
+        u32 f40;
 
         ch[0x00] = 1; /* PS1-layout */
         ch[0x02] = 0x0E; /* PS1-layout */
@@ -89,7 +90,8 @@ static int model_emit(u8 *m, unsigned ctl) {
         ch[0x06] |= 0x20; /* PS1-layout */
         ch[0x3E] = (u8)(rand_ret & 0xFF); /* PS1-layout */
         ch[0x3F] = (u8)((rand_ret >> 8) & 0x0F); /* PS1-layout */
-        wr32(ch + 0x40, (u32)(s32)(s16)rd16(e + 0x28) << 16); /* PS1-layout */
+        f40 = (u32)(s32)(s16)rd16(e + 0x28) << 16; /* PS1-layout */
+        wr32(ch + 0x40, f40); /* PS1-layout */
         wr32(ch + 0x30, hi << 16); /* PS1-layout */
     }
     if (ctl != 1 || allocate)
