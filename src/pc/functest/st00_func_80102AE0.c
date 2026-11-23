@@ -1,7 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks, the sound id and the walk step derived by hand from the asm. */
 /* Equivalence test of the MATCHING `func_80102AE0(rec)` of the st00 overlay (src/ovl/st00/text_801010C4.c) and of its masked-hash copy `func_80103CC4(rec)` of st09 (src/ovl/st09/text.c)
  * (the C symbols of the PC build are st00__func_80102AE0 and st09__func_80103CC4): entry 2 of the +0x328 actor's f09 table, the wander walk. It drives the two halfword clears of
- * +0xA (the state byte and f0B) that the C writes through STG_SET_BYTE_PAIR (m7-stgapply16 r1, D16), on the height-jump arm and on the wall arm, and checks both bytes.
+ * +0xA (the state byte and f0B), on the height-jump arm and on the wall arm, and checks both bytes. Both tested bodies still write each clear as one cast halfword
+ * store to +0xA (a u16 cast over the two byte fields: a D16 site tagged PS1-layout); the same checks cover the proposed STG_SET_BYTE_PAIR conversion (m7-stgapply16 r1's trial patch).
  * The asm, on the record r (r+N = the byte offset N) and the group flags G := the halfword r+0x328:
  *   - the state byte r+0xA: 0 and 1 run, any other value leaves;
  *   - 0: r+0xA := 1, r+0xAC := 1, the halfword r+0x330 := 0; then block 1;
