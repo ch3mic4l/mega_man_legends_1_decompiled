@@ -354,8 +354,10 @@ void Stg_watch_spawn_list(StgRec *record) {
     record->f08 = 1;
 }
 
-/* Calls D_80133234[f08](rec, D_800C4C48, rec + 0x48), then MainGate_apply_actor_scale_and_rotation(rec, rec + 0x48). */
-void func_80124AB4(ObjHdr *h) {
+/* Step of the kind-0x26 quad actor (D_8012DA0C[0x26]): runs its f08 state from D_80133234 (0 is
+ * MainGate_init_quad_actor_transform) with the scene work and the halfwords at +0x48, then
+ * MainGate_apply_actor_scale_and_rotation. Same family as MainGate_step_kind_31_vertical_effect. */
+void MainGate_step_kind_26_quad_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     void *sub;
 
@@ -364,7 +366,7 @@ void func_80124AB4(ObjHdr *h) {
     MainGate_apply_actor_scale_and_rotation(record, sub);
 }
 
-/* Four-halfword state passed from actor +0x48 by func_80124AB4. */
+/* Four-halfword state passed from actor +0x48 by MainGate_step_kind_26_quad_actor. */
 typedef struct {
     s16 f00;
     s16 scale_y;

@@ -518,3 +518,4 @@ MainGate_init_kind_09_actor = 0x80114DD8; // type:func
 MainGate_init_kind_0B_actor = 0x80115A90; // type:func
 MainGate_init_kind_36_common = 0x8012742C; // type:func
 MainGate_init_kind_37_common = 0x8012800C; // type:func
+MainGate_step_kind_26_quad_actor = 0x80124AB4; // type:func
