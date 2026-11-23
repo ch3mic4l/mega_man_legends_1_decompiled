@@ -508,8 +508,8 @@ void Stg_spark_step_rise_drift_neg_x_z(StgRec *unused_owner, s32 spark_address) 
 /* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
- * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_8010A834(StgRec *h0, s32 h1) {
+ * The same function as st17's Stg_spark_step_rise_drift_x_z (identical asm: tools/families.py). */
+void Stg_spark_step_rise_drift_x_z(StgRec *h0, s32 h1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 

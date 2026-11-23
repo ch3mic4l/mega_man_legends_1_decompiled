@@ -180,3 +180,4 @@ Stg_particle_emitter_step = 0x80113AA4; // type:func
 Stg_particle_emitter_spawn_warmed = 0x80113C4C; // type:func
 Stg_spark_groups_step_by_health = 0x8010866C; // type:func
 Stg_spark_step_rise_drift_neg_x_z = 0x80108D90; // type:func
+Stg_spark_step_rise_drift_x_z = 0x80108EB8; // type:func
