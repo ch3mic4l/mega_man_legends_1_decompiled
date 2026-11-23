@@ -749,7 +749,7 @@ s32 func_8011B444(void);
 void func_8011B4E0(s32 arg0);
 void func_8011B5B4(ObjHdr *arg0);
 void func_8011BE10(StgRec *arg0);
-void func_8011BE18(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
 void func_8011BE3C(StgRec *arg0);
 void func_8011BE6C(StgRec *arg0);
 void func_8011BE74(StgRec *arg0);
