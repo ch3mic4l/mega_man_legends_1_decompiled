@@ -3192,7 +3192,7 @@ void func_80116A9C(StgRec *rec) {
 }
 
 /* Sets mask 0x02 of f00, f08++, then calls func_80116A9C(arg0). */
-void func_80116B28(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_80116A9C(rec);

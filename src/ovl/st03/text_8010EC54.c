@@ -758,7 +758,7 @@ void func_8010FA58(StgRec *rec) {
 }
 
 /* Sets mask 0x02 of f00, f08++, then calls func_8010FA58(rec). */
-void func_8010FAE4(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_8010FA58(rec);

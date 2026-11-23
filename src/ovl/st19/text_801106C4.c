@@ -268,7 +268,7 @@ extern u32 D_801182A8[];
 void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
-void func_8010E764(StgRec *arg0);
+void Stg_particle_start(StgRec *arg0);
 void func_8010E798(StgRec *arg0);
 extern u32 D_801182EC[];
 void func_8010E7B8(StgRec *arg0);

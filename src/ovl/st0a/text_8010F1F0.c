@@ -2364,7 +2364,7 @@ void func_80113988(StgRec *r) {
 }
 
 /* Mask 2 set in f00; f08 advances; func_80113988 (record). */
-void func_80113A14(StgRec *r) {
+void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
     func_80113988(r);

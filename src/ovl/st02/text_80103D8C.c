@@ -368,7 +368,7 @@ void func_80104184(StgRec *rec) {
 
 /* Begins a child from Stg_particle_emitter_step by setting mask 0x02 and advancing f08,
  * then runs its fade step. The effect identity is unknown. */
-void func_80104210(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_80104184(rec);

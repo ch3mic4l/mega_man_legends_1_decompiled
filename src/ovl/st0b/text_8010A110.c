@@ -4727,7 +4727,7 @@ void func_80113410(StgRec *rec) {
 }
 
 /* f00 |= 2; f08++; calls func_80113410(rec). */
-void func_8011349C(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_80113410(rec);

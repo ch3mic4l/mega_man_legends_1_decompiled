@@ -2016,7 +2016,7 @@ void func_8010E6D8(StgRec *r) {
 }
 
 /* f00 |= 2, f08++, func_8010E6D8(rec). */
-void func_8010E764(StgRec *r) {
+void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
     func_8010E6D8(r);

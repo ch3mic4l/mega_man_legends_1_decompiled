@@ -1065,7 +1065,7 @@ void func_8010526C(StgRec *obj) {
 }
 
 /* Sets the mask 0x02 in f00, increments f08 and calls func_8010526C(obj). */
-void func_801052F8(StgRec *obj) {
+void Stg_particle_start(StgRec *obj) {
     obj->f00 |= 2;
     obj->f08++;
     func_8010526C(obj);

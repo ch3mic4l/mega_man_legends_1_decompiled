@@ -313,7 +313,7 @@ void Stg_enemy_shot_release(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
-void func_80113A14(StgRec *arg0);
+void Stg_particle_start(StgRec *arg0);
 void func_80113A48(StgRec *arg0);
 extern u32 D_80116574[];
 void func_80113A68(StgRec *arg0);

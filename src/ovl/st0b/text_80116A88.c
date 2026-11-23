@@ -354,7 +354,7 @@ extern u32 D_8011BC58[];
 void func_80112CA8(ObjHdr *h);
 extern u32 D_80098928;
 void func_801131F0(StgRec *arg0);
-void func_8011349C(StgRec *arg0);
+void Stg_particle_start(StgRec *arg0);
 void func_801134D0(StgRec *arg0);
 extern u32 D_8011BC60[];
 void func_801134F0(StgRec *arg0);
