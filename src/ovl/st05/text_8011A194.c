@@ -2861,12 +2861,11 @@ void func_8011E490(StgRec *obj) {
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Mode D_80131A5C[4] (the table func_8011DDF8 runs by f08): starts animation 2 (func_800322A8) on its first frame, counting
- * f0F up so that it runs once. */
-void St05_start_animation_2_once(StgRec *rec) {
-    if (*(s8 *)&rec->f0F == 0) {
-        func_800322A8((u8 *)rec, 2, 0);
-        *(s8 *)&rec->f0F = *(s8 *)&rec->f0F + 1;
+/* When f0F is 0, starts the animation 2 (func_800322A8) and adds 1 to f0F. */
+void func_8011E704(StgRec *obj) {
+    if (*(s8 *)&obj->f0F == 0) {
+        func_800322A8((u8 *)obj, 2, 0);
+        *(s8 *)&obj->f0F = *(s8 *)&obj->f0F + 1;
     }
 }
 
@@ -3008,7 +3007,7 @@ void Stg_step_animation_block(ObjHdr *header) {
     }
 }
 
-void St05_update_animation_block_actor(StgRec *arg0);
+void func_8011EBAC(StgRec *arg0);
 
 /* Initializes the actor's movement and animation block, then starts its first
  * state handler. The block's current and previous flags start at 1; its frame
@@ -3031,7 +3030,7 @@ void Stg_init_animation_block(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
-    St05_update_animation_block_actor(rec);
+    func_8011EBAC(rec);
 }
 
 void St05_step_animation_block_cue(StgRec *arg0);
@@ -3039,7 +3038,7 @@ extern u32 D_80131B1C[];
 
 /* Step D_80131B10[1], after Stg_init_animation_block: runs the state D_80131B1C[f09] (Stg_step_actor_anim_timeline or
  * Stg_step_animation_state), then St05_step_animation_block_cue. */
-void St05_update_animation_block_actor(StgRec *rec) {
+void func_8011EBAC(StgRec *rec) {
     PS1_FN(StgFn, D_80131B1C[rec->f09])(rec);
     St05_step_animation_block_cue(rec);
 }

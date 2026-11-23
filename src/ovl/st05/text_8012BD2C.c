@@ -623,10 +623,10 @@ void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
-void St05_start_animation_2_once(StgRec *arg0);
+void func_8011E704(StgRec *arg0);
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
-void St05_update_animation_block_actor(StgRec *arg0);
+void func_8011EBAC(StgRec *arg0);
 void func_8011EBFC(StgRec *arg0);
 void func_80120120(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
@@ -836,10 +836,10 @@ void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
 void St05_wait_object_interaction_target(StgRec *arg0);
-void St05_scale_model_matrix_0x200(StgRec *arg0);
+void func_8012B44C(StgRec *arg0);
 void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
-void St05_end_message_step(StgRec *arg0);
+void func_8012B8FC(StgRec *arg0);
 void func_8001D854(u8);
 void func_8012BB3C(void);
 extern u8 D_80098788;
@@ -1024,11 +1024,11 @@ void St05_step_timed_trial(StgRec *obj) {
 }
 
 /* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
- * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then St05_end_message_step resets the record. */
+ * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
 s32 func_8001A0A8(s32 idx);
 
 /* Switch on f0B: 0: when func_80042238(player) is nonzero, func_80053A08(0, 0x32) and f0B += 1; 1: when mask 0x08000000 of D_80098A58 is
- * clear and func_8001A0A8(0) is 0, calls St05_end_message_step(record). */
+ * clear and func_8001A0A8(0) is 0, calls func_8012B8FC(record). */
 void St05_step_message_32(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
@@ -1039,13 +1039,13 @@ void St05_step_message_32(StgRec *obj) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            St05_end_message_step(obj);
+            func_8012B8FC(obj);
         }
         return;
     }
 }
 
-/* Same step as St05_step_message_32 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then St05_end_message_step resets the record. */
+/* Same step as St05_step_message_32 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then func_8012B8FC resets the record. */
 void St05_step_message_34(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
@@ -1056,7 +1056,7 @@ void St05_step_message_34(StgRec *obj) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            St05_end_message_step(obj);
+            func_8012B8FC(obj);
         }
         return;
     }
@@ -1072,7 +1072,7 @@ void St05_set_message_value_by_count(StgRec *);
 /* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
  * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
  * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
- * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record.
+ * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
 void St05_step_message_35(StgRec *rec) {
@@ -1112,7 +1112,7 @@ void St05_step_message_35(StgRec *rec) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            St05_end_message_step(rec);
+            func_8012B8FC(rec);
         }
         break;
     }
@@ -1160,7 +1160,7 @@ void St05_step_message_36(StgRec *trial) {
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
-            St05_end_message_step(trial);
+            func_8012B8FC(trial);
         }
         break;
     }
@@ -1204,7 +1204,7 @@ void St05_step_message_37(StgRec *obj) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            St05_end_message_step(obj);
+            func_8012B8FC(obj);
         }
         break;
     }
@@ -1244,7 +1244,7 @@ void St05_step_message_4D(StgRec *trial) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            St05_end_message_step(trial);
+            func_8012B8FC(trial);
         }
         break;
     }
