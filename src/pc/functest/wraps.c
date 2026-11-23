@@ -284,7 +284,7 @@ FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
 
-/* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real func_80104078) */
+/* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
 FtMove *ft_hook_func_8002FEA4;
 FtPosMove *ft_hook_func_8002FFC4;
 FtProbeRec *ft_hook_func_8004B414;

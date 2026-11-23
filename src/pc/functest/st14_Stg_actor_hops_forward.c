@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record, step tables and descriptor rows; no game data.
- * PS1-layout: assembly model of the four-state step mover shared by st14 func_80107440,
- * st1a func_80108958, st1d func_80106BA0 and st09 func_80104A70
+ * PS1-layout: assembly model of the four-state step mover shared by st14 Stg_actor_hops_forward,
+ * st1a Stg_actor_hops_forward, st1d Stg_actor_hops_forward and st09 Stg_actor_hops_forward
  * (byte-identical asm apart from the two table addresses, each copy called directly).
  * Every state, both 0x40 table choices, the f6E/f04/f32C sign tests, each probe mask and the
  * u8 wrap of f0B; each call is checked against the full pre-call record image, and callees
@@ -13,10 +13,10 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_80107440(StgRec *);
-void st1a__func_80108958(StgRec *);
-void st1d__func_80106BA0(StgRec *);
-void st09__func_80104A70(StgRec *);
+void st14__Stg_actor_hops_forward(StgRec *);
+void st1a__Stg_actor_hops_forward(StgRec *);
+void st1d__Stg_actor_hops_forward(StgRec *);
+void st09__Stg_actor_hops_forward(StgRec *);
 extern u8 D_80115ADC[], D_80115AD0[], D_8013161C[], D_80131610[], D_80114C64[], D_80114C58[];
 extern u8 D_8011DE98[], D_8011DE8C[];
 extern u32 D_80098844;
@@ -114,13 +114,13 @@ static void model(void) {
 static void run(void) {
     StgRec *rec = (StgRec *)(ps1ram + BASE);
     switch (which) {
-    case 0: st14__func_80107440(rec); break;
-    case 1: st1a__func_80108958(rec); break;
-    case 2: st1d__func_80106BA0(rec); break;
-    default: st09__func_80104A70(rec); break;
+    case 0: st14__Stg_actor_hops_forward(rec); break;
+    case 1: st1a__Stg_actor_hops_forward(rec); break;
+    case 2: st1d__Stg_actor_hops_forward(rec); break;
+    default: st09__Stg_actor_hops_forward(rec); break;
     }
 }
-void functest_st14_func_80107440(void) {
+void functest_st14_Stg_actor_hops_forward(void) {
     static const u8 states[] = {0, 1, 2, 3, 4, 0xFF};
     static const u8 f0b[] = {0, 5, 6, 7, 8, 0xFD, 0xFE, 0xFF};
     static const u16 f04[] = {0, 1, 0x12, 0x7FFF, 0x8000, 0x8001, 0xFFFF};

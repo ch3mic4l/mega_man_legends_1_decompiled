@@ -271,7 +271,7 @@ void func_80100784(StgRec *rec) {
             func_8002EE90(0x28, 0x80);
             func_8001E6C0(0, 0, 0);
             rec->state = 2;
-            *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_801150BC);
             *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115214); /* PS1-layout */
             func_8001EAE8(D_80115094);
@@ -352,14 +352,14 @@ extern u8 D_800A395C;
 
 /* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); func_8001E3F0(0xE); func_8001D854(0x20); f00 = 0; func_80017C30(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100A54(StgRec *rec) {
-    u8 step;
+    s32 step;
 
     if (D_80098A72[0] == 0) {
         step = rec->f05;
         switch (step) {
         case 0:
             func_8003187C(PS1_P(u8, rec->f24));
-            rec->f05 = (u8)(rec->f05 + 1);
+            rec->f05 = rec->f05 + 1;
             break;
         case 1:
             Cd_enqueue_2(0, 1, 0);
@@ -368,7 +368,7 @@ void func_80100A54(StgRec *rec) {
             func_80039820();
             func_80042314(D_800B51B0);
             ((PL_WORK *)D_800B51B0)->f00 |= 3;
-            rec->f05 = (u8)(rec->f05 + 1);
+            rec->f05 = rec->f05 + 1;
             break;
         case 2:
             func_8002EE90(0x56, 0xA);
