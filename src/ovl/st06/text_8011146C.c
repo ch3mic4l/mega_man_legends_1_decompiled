@@ -337,9 +337,10 @@ void func_80111CF8(StgRec *r) {
     }
 }
 
+/* Appends the actor's point f180[0] to the near-object table (func_800341BC); St06_actor_append_near_object_a is the same function. */
 /* Returns 1. f334 = byte +0x0A of the entry D_80098844[f02] (read through PS1_P); copies 8 bytes of f180[0] to +0x338;
  * func_800341BC(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
-s32 func_80111D54(StgRec *r) {
+s32 St06_actor_append_near_object_b(StgRec *r) {
     Bytes8 *d = (Bytes8 *)((u8 *)r + 0x338); /* PS1-layout */
 
     r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
@@ -1033,8 +1034,9 @@ void func_8011320C(ObjHdr *h) {
     stg->fAD = stg->fAC;
 }
 
+/* Slot 0 of the two-entry handler table D_80125404 (slot 1 is St06_step_talk_npc_message_13); St06_talk_npc_14_init_mode is the same function. */
 /* When f08 is 0: St06_talk_npc_13_setup(record), f08 += 1. */
-void func_80113310(StgRec *r) {
+void St06_talk_npc_13_init_mode(StgRec *r) {
     if (r->f08 == 0) {
         St06_talk_npc_13_setup(r);
         r->f08 = r->f08 + 1;

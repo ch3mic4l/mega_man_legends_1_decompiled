@@ -656,7 +656,7 @@ void func_80111A30(StgRec *);
 void func_80111AFC(StgRec *);
 void St06_spawn_kind_6_at_point_0(StgRec *arg0);
 void func_80111CF8(StgRec *);
-s32 func_80111D54(StgRec *);
+s32 St06_actor_append_near_object_b(StgRec *);
 s32 func_80111DF0(StgRec *);
 void func_80111EA8(ObjHdr *arg0);
 void St06_init_offset_waypoint_actor(StgRec *r);
