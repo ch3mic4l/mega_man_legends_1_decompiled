@@ -110,9 +110,8 @@ extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s32 D_800989FC;
 
-/* Calls func_8001E4C4(&D_8010AF44, &D_8010AF4C[D_800C1B62[0]]); when D_800C1B62[0] == 0 it calls it again with
- * entry 13 if Sce_flag_test(2) is nonzero, else with entry 12 if Sce_flag_test(0x46) is nonzero. Always sets
- * D_800989FC to 0. */
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (func_8001E4C4); in
+ * scene 0 flag 2 (else flag 0x46) applies the override row 13 (else 12). Clears D_800989FC. */
 void func_8010044C(void) {
     StgEnt8 *entry;
 
