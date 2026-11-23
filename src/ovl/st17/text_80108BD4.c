@@ -14,7 +14,7 @@ extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-void func_8010B7A4(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void func_8010526C(StgRec *);
@@ -83,7 +83,7 @@ PS1_LAYOUT(StgMsgCur, 0x14);
  * 10: fA4 == 0x20: fAD = 0xFF, f02 = 0x20, step.
  * 11: fAD = 0xFF; scene f10 0xAA: A(5) B(7); 0xC8: A(7) B(0xD) step.
  * 12: scene f10 == 0xF3: A(5), B(8). */
-void func_80108BD4(StgRec *obj, void *scene, void *cur) {
+void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
     StgRec *scene_rec = (StgRec *)scene; /* main's scene record, read through the record view */
     StgMsgCur *cursor = (StgMsgCur *)cur;
     /* unused frame slot shared with the sibling functions func_80106EE4, func_80107330, func_801074B8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */

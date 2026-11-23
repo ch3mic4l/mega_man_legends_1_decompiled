@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers and values read by hand from the asm. */
-/* Equivalence test of `func_801006A8(h)` (MATCHING since m7-stagesingle3 r4) of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__func_801006A8): the state machine of a
+/* Equivalence test of `Stg_step_first_flight_scene_transition(h)` (MATCHING since m7-stagesingle3 r4) of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__Stg_step_first_flight_scene_transition): the state machine of a
  * stage record, a switch on the byte at +4 (a jump table of 11 entries; 7, 8, 9 and every value above 10 only return). The asm, per state:
  *   0: if func_80042238(&Player_work) == 0 return; func_8001E6C0(0,0,0); +4 += 1;
  *   1: func_8001B33C(); halfword D_8010E050 = (rand() >> 8) & 3; byte D_800C4C48[0xA] = 0; by that value Cd_enqueue_4_id(0x20010010 / 0x20010011 / 0x20010012 (and D_800C4C48[0xA]
@@ -7,13 +7,13 @@
  *   2: if func_8001D878() == 0 return (bit 0x20 of the byte D_80098AB8); word +0xC = 2; +4 += 1;
  *   3: word +0xC -= 1; if it is not 0 return; +4 += 1;
  *   4: func_80017C30(2); +4 += 1, then the code of state 5;
- *   5: func_801005E4(h) (func_8001E6C0(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; func_8001EAE8 on the three 0x14-byte records from D_801036FC);
+ *   5: St16_start_camera_script_and_spawn_3_records(h) (func_8001E6C0(0,0,0); D_800BC7F0 = the address of D_80103738; word +0xA4 = the address of D_801038C8; func_8001EAE8 on the three 0x14-byte records from D_801036FC);
  *      +4 += 1, then the code of state 6;
  *   6: if D_80098A72[0] == 0 and (the byte at the address in +0xA4 is 0xFF or func_8001DE84() != 0): func_80017C30(0xA); +4 = 0xA; func_8001DA8C(0x25); then the code of state 10;
  *  10: if byte +8 != 0xFF the handler at word 1 of the table at the address in +0xA4 is called with h; func_8001EC0C(); func_8001F070(); if +4 == 0xA and D_80098A72[0] == 0:
  *      the block at 0x800C3560 (bytes 0xE, 0xF, 0x70, 0x71, 0x6C, 0x6D and halfwords 0, 2, 4, 0xA), byte +0 = 0, D_800C1B8B = 1, Cd_enqueue_2(0,1,0), func_80042314(&Player_work).
  * The main-file callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, with `ft_st1a_wrap` set for the three it gates; test doubles of pc_functest only): each logs
- * (kind, arguments) and returns a scripted value. func_801005E4 and func_80100668 are local C and run for real; the handler is called through the R4 table (a private table with two
+ * (kind, arguments) and returns a scripted value. St16_start_camera_script_and_spawn_3_records and func_80100668 are local C and run for real; the handler is called through the R4 table (a private table with two
  * adapters of the table's exact type, `void(StgStepHdl *)`: the right handler and a decoy for the words 0 and 2 of the table). The expectation is `model()`, the asm in its order, on a copy
  * of the whole of ps1ram; the C's whole image, its call log and the scratchpad must equal it. Independent of the model: `lit_row`, the path 5 -> 6 -> 10 written out by hand.
  * Flawed models (each state's constants, conditions and orders altered) run on the same cases and each must differ from the asm model on at least three cases. */
@@ -32,7 +32,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st16__func_801006A8(StgStepHdl *h);
+void st16__Stg_step_first_flight_scene_transition(StgStepHdl *h);
 
 #define REC 0x001F0000u
 #define O_TBLA 0x001F2000u /* a handler table the record's own +0xA4 points to */
@@ -333,7 +333,7 @@ static void call_fn(void) {
     ft_st1a_wrap = 1;
     ft_gen_hook = gen;
     pc_r4_install(&r4_t);
-    st16__func_801006A8((StgStepHdl *)(ps1ram + REC));
+    st16__Stg_step_first_flight_scene_transition((StgStepHdl *)(ps1ram + REC));
     pc_r4_install(NULL);
     ft_gen_hook = NULL;
     ft_st1a_wrap = old;
@@ -352,13 +352,13 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     model(exp_ram, &want_log, 0);
     call_fn();
     if (unexpected != 0) {
-        fprintf(stderr, "st16 func_801006A8(%s): %u calls to a callee the test does not script\n", what, unexpected);
+        fprintf(stderr, "st16 Stg_step_first_flight_scene_transition(%s): %u calls to a callee the test does not script\n", what, unexpected);
         ok = 0;
     }
     if (!same_log(&want_log, &got)) {
         unsigned i;
 
-        fprintf(stderr, "st16 func_801006A8(%s): call log differs: model %u calls, got %u calls, f04 %02X\n", what, want_log.n, got.n, pat_ram[REC + 4]);
+        fprintf(stderr, "st16 Stg_step_first_flight_scene_transition(%s): call log differs: model %u calls, got %u calls, f04 %02X\n", what, want_log.n, got.n, pat_ram[REC + 4]);
         for (i = 0; i < want_log.n && i < got.n && i < MAXEV; i++)
             if (want_log.e[i].kind != got.e[i].kind || want_log.e[i].a != got.e[i].a || want_log.e[i].b != got.e[i].b || want_log.e[i].c != got.e[i].c) {
                 fprintf(stderr, "  first at %u: model kind %d (%llX %llX %llX), got kind %d (%llX %llX %llX)\n", i, want_log.e[i].kind, want_log.e[i].a, want_log.e[i].b,
@@ -372,13 +372,13 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (exp_ram[k] != ps1ram[k]) {
-                fprintf(stderr, "st16 func_801006A8(%s): first difference at %X: got %02X, model %02X\n", what, k, ps1ram[k], exp_ram[k]);
+                fprintf(stderr, "st16 Stg_step_first_flight_scene_transition(%s): first difference at %X: got %02X, model %02X\n", what, k, ps1ram[k], exp_ram[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st16 func_801006A8(%s): the scratchpad changed\n", what);
+        fprintf(stderr, "st16 Stg_step_first_flight_scene_transition(%s): the scratchpad changed\n", what);
         ok = 0;
     }
     if (seen)
@@ -424,7 +424,7 @@ static int lit_row(void) {
     memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
     call_fn();
     if (!same_log(&lw, &got) || unexpected != 0) {
-        fprintf(stderr, "st16 func_801006A8 literal row: call log differs (%u calls, want %u)\n", got.n, lw.n);
+        fprintf(stderr, "st16 Stg_step_first_flight_scene_transition literal row: call log differs (%u calls, want %u)\n", got.n, lw.n);
         ok = 0;
     }
     if (memcmp(want, ps1ram, PS1_RAM_SIZE) != 0) {
@@ -432,7 +432,7 @@ static int lit_row(void) {
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (want[k] != ps1ram[k]) {
-                fprintf(stderr, "st16 func_801006A8 literal row: first difference at %X: got %02X, want %02X\n", k, ps1ram[k], want[k]);
+                fprintf(stderr, "st16 Stg_step_first_flight_scene_transition literal row: first difference at %X: got %02X, want %02X\n", k, ps1ram[k], want[k]);
                 break;
             }
         ok = 0;
@@ -440,7 +440,7 @@ static int lit_row(void) {
     return ok;
 }
 
-void functest_st16_func_801006A8(void) {
+void functest_st16_Stg_step_first_flight_scene_transition(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -512,7 +512,7 @@ void functest_st16_func_801006A8(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st16 func_801006A8: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st16 Stg_step_first_flight_scene_transition: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

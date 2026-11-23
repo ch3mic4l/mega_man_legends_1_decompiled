@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st17__func_8010B7A4(u8 *);
+void st17__St17_step_cursor_effect_group(u8 *);
 #define REC 0x140000u
 #define FX 0x150000u
 #define SPAWN 0x151000u
@@ -34,7 +34,7 @@ static void move(u8 *p, s32 x, s32 y, s32 z) {
 }
 static void put16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static void put32(u8 *p, u32 v) { memcpy(p, &v, 4); }
-void functest_st17_func_8010B7A4(void) {
+void functest_st17_St17_step_cursor_effect_group(void) {
     static u8 saved_rec[SIZE], saved_fx[0x200], saved_spawn[0x180], saved_table[0xA0];
     u8 expected_rec[SIZE], expected_fx[0x200], expected_spawn[0x180];
     unsigned s, i;
@@ -73,7 +73,7 @@ void functest_st17_func_8010B7A4(void) {
         }
         nr = na = nm = 0; scenario = s;
         ft_gen_hook = gen; ft_hook_debris = alloc_hook; ft_hook_func_8002FEA4 = move;
-        st17__func_8010B7A4(r);
+        st17__St17_step_cursor_effect_group(r);
         FT_CHECK(nm == 1 && nr == (s < 2 ? 4u : 0u) && na == (s < 2 ? 3u : 0u));
         FT_CHECK(memcmp(r, expected_rec, SIZE) == 0);
         FT_CHECK(memcmp(ps1ram + FX, expected_fx, 0x200) == 0);

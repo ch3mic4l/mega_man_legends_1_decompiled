@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st1d__func_8010253C(StgRec *);
+void st1d__Stg_link_wait_step(StgRec *);
 #define BASE 0x140000u
 #define OTHER 0x142000u
 #define SIZE (sizeof(StgRec) + 32)
@@ -31,7 +31,7 @@ static long long animation(int kind, long long a, long long b, long long c) {
     }
     return 0;
 }
-void functest_st1d_func_8010253C(void) {
+void functest_st1d_Stg_link_wait_step(void) {
     static const s16 timers[] = {-32768, -1, 0, 58, 59, 60, 61, 32767};
     static const u8 ids[] = {0, 1, 2, 0x7F, 0x80, 0xFE, 0xFF};
     u8 saved[SIZE], target_saved[64];
@@ -53,7 +53,7 @@ void functest_st1d_func_8010253C(void) {
         memcpy(ps1ram+BASE, expected, SIZE); memcpy(ps1ram+OTHER, target_expected, sizeof(target_expected));
         if (timer>=60 && ids[target]==255) expected[16+0xAC]=7;
         target_id=ids[target]; calls=0;
-        st1d__func_8010253C((StgRec *)(ps1ram+BASE+16));
+        st1d__Stg_link_wait_step((StgRec *)(ps1ram+BASE+16));
         if (timer<60) timer++;
         else {
             timer=0; expected[16+0xA]++;

@@ -159,7 +159,7 @@ extern u8 D_80114FF8[];
 extern u8 D_80115064[];
 extern u8 D_8011506C[];
 extern u8 D_80115074[];
-s32 func_801006DC(u8 *);
+s32 St14_test_player_in_cell_box(u8 *);
 u8 *func_8001EAE8(u8 *rec);
 
 /* Starts the scene record and waits for the two stage events that enter scenes 0x25 and 0x28.
@@ -185,7 +185,7 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
         }
         break;
     case 2:
-        if (func_801006DC(D_80114FF8) != 0) {
+        if (St14_test_player_in_cell_box(D_80114FF8) != 0) {
             func_8001DA8C(0x41);
             func_8001DDE4(0x28);
             func_8001E4C4(D_80114FFC, D_80115064);
@@ -213,7 +213,7 @@ typedef struct {
 PS1_LAYOUT(StgCellCoord, 2);
 
 /* Is the player inside the box of cells (bytes x, z as signed origin, then width and depth) that box points to? */
-s32 func_801006DC(u8 *box) {
+s32 St14_test_player_in_cell_box(u8 *box) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgCellCoord *px = (StgCellCoord *)((u8 *)pl + 0x14); /* PS1-layout: pl->pos.x */
     StgCellCoord *pz = (StgCellCoord *)((u8 *)pl + 0x18); /* PS1-layout: pl->pos.z */

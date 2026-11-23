@@ -8,13 +8,13 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st17__func_8010F600(StgRec *obj, u8 *record_bytes);
+void st17__St17_transform_18_model_points(StgRec *obj, u8 *record_bytes);
 #define REC 0x1a0000u     /* the object (a0) */
 #define RB 0x1a0400u      /* record_bytes (a1), apart from the object */
 #define SCALE 0x1003B0u   /* D_801003B0: 16 bytes copied to the stack */
 #define SRC 0x11BEE8u     /* D_8011BEE8: 18 SVECTORs of 8 bytes */
 #define NLOG 24u
-/* Instruction-derived model (func_8010F600.s, 292 B; the one branch is the loop's). The 16 bytes of D_801003B0 are copied to the stack
+/* Instruction-derived model (St17_transform_18_model_points.s, 292 B; the one branch is the loop's). The 16 bytes of D_801003B0 are copied to the stack
  * (sp+0x30) first. The matrix sp+0x10 gets the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 (the m[2][2] word also writes the padding
  * halfword +0x12), then RotMatrixYXZ(a0 + 0x54, m) and ScaleMatrix(m, the stack copy). For i = 0 .. 17 (an s8 counter): ApplyMatrixSV(m,
  * D_8011BEE8 + i * 8, a1 + i * 8 + 8); then, after the call, per halfword in this order: lhu a1+i*8+8 and lhu a0+0x14, sum, sh; the same
@@ -92,7 +92,7 @@ static void model(u8 *image) {
         wr16(image + p + 0xC, (u16)(rd16(image + p + 0xC) + rd16(image + obj_off + 0x18)));
     }
 }
-void functest_st17_func_8010F600(void) {
+void functest_st17_St17_transform_18_model_points(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *image = malloc(PS1_RAM_SIZE);
     FtRotYXZ *old_rot = ft_hook_RotMatrixYXZ; FtScaleMat *old_scale = ft_hook_ScaleMatrix; FtApplySV *old_apply = ft_hook_ApplyMatrixSV;
     FT_CHECK(saved != NULL && image != NULL); if (!saved || !image) { free(saved); free(image); return; }
@@ -109,7 +109,7 @@ void functest_st17_func_8010F600(void) {
         memcpy(image, ps1ram, PS1_RAM_SIZE);
         n_actual = n_expected = 0; first_m = NULL;
         model(image);
-        st17__func_8010F600((StgRec *)(ps1ram + obj_off), ps1ram + rb_off);
+        st17__St17_transform_18_model_points((StgRec *)(ps1ram + obj_off), ps1ram + rb_off);
         FT_CHECK(n_actual == 20 && n_expected == 20);
         FT_CHECK(memcmp(actual, expected, sizeof actual) == 0);
         FT_CHECK(memcmp(ps1ram, image, PS1_RAM_SIZE) == 0); /* the stores of the model and nothing else */

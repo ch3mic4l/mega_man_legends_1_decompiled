@@ -1564,7 +1564,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
  * and sets its f09 = 1 and the word at +0x48 = 0, sets D_800BBAC8 = 3 and zeroes D_800BBAD4,
  * D_800BBAD6, D_800BBACC and D_800BBAD0, and returns. Otherwise adds 0x30 to the word at +0x48
  * of the object at f28. */
-void func_80102F20(StgRec *rec) {
+void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
     StgRec *linked_record;
     StgRec *spawned_record;
 
@@ -1591,7 +1591,7 @@ void func_80102F20(StgRec *rec) {
  * calls func_8001EAE8(D_8012F7F4) and sets its f09 = 2 and the word at +0x48 = 0, sets
  * D_800BBAC8 = 0, D_800BBB00 = 3 and zeroes D_800BBB0C, D_800BBB0E, D_800BBB04 and D_800BBB08,
  * and returns. Otherwise adds 8 to the word at +0x48 of the object at f28. */
-void func_80102FEC(StgRec *rec) {
+void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
     StgRec *spawned_record;
     StgRec *linked_record;
 
@@ -1655,7 +1655,7 @@ extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer decl
  * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
  * byte +9 cleared, its y position -0x15) and calls func_80017C30(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
-void func_801031C8(StgRec *rec) {
+void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     StgRec *cam_obj;
 
     switch (rec->f10) {
@@ -1954,7 +1954,7 @@ void func_80103A4C(void) {
 /* Sets D_800C356C = -1, D_800C356E = 0x1A, D_800C356F = event_index, D_800C3560 = field_3560, D_800C3562 =
  * field_3562, D_800C3564 = field_3564, D_800C356A = field_356a, D_800C356D = 0 and D_800C3571 and D_800C3570 =
  * 0xFF. */
-void func_80103B34(s8 event_index, s16 field_3560, s16 field_3562, s16 field_3564, u16 field_356a) {
+void MainGate_set_stage1A_entry_request_at(s8 event_index, s16 field_3560, s16 field_3562, s16 field_3564, u16 field_356a) {
     D_800C356C = -1;
     D_800C356E = 0x1A;
     D_800C356F = event_index;

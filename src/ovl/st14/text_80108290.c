@@ -2613,7 +2613,7 @@ void func_8010D890(StgPos *);
 /* Snapshot state 2 starts animation 4 and accelerates the actor downward
  * (positive Y through Offset_rotate_y). At y >= -1 it spawns effects at
  * model points 0, 1, 7 and 8, requests the pickup drop and releases the actor. */
-void func_8010C9CC(StgRec *actor) {
+void Stg_step_lake_group_actor_fall(StgRec *actor) {
     switch (actor->f0B) {
     case 0:
         actor->f44 = 0;

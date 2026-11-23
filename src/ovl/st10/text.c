@@ -289,7 +289,7 @@ extern u8 D_801149C0[];
 
 /* When the low byte of D_800989FC is 0, scene flag 0x21B is set and flag 0x229 is clear:
  * func_8001EB98(D_801149C0). Always sets scene flag 0x1FF, returns 0. */
-s32 func_80100ADC(TitleCtl *h) {
+s32 St10_flag_1FF_set_with_flag_21B_spawn(TitleCtl *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
         func_8001EB98(D_801149C0);
     }
@@ -517,7 +517,7 @@ extern u8 D_801101C8[];
 /* func_8001E6C0(0, 0, 0), D_800BC7F0 = the address of D_80110174, the word at +0xA4 = the address
  * of D_801101C8; clears mask 0x20 of byte +6 of the records func_8001EAE8 returns for D_801101A0
  * and D_801101A0 + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
-void func_801010C8(void *obj) {
+void Stg_init_yass_scene_controller(void *obj) {
     u8 *base;
     u8 *linked_record;
 
@@ -547,18 +547,18 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
-/* Switch on f04. 0: once func_80042238(player) is nonzero, func_801010C8, func_8001EC0C, f04 += 1.
+/* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, func_8001EC0C, f04 += 1.
  * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
  * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), func_8001EC0C,
  * func_8001F070; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
  * func_80042314(player), D_800A395C = 1, sets mask 0x02 of the player f00, Camera_reset_behind_player, then the
  * record's own f00 = 0. */
-void func_801011B8(StgRec *r) {
+void St10_step_yass_scene_controller(StgRec *r) {
     switch (r->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_801010C8(r);
+            Stg_init_yass_scene_controller(r);
             func_8001EC0C();
             r->f04 += 1;
         }

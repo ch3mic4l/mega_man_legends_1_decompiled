@@ -254,7 +254,7 @@ extern u8 D_801038C8[];
 /* func_8001E6C0(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
  * D_801038C8; then three times func_8001EAE8(rec) with rec starting at D_801036FC and advancing by
  * 0x14 each time. */
-void func_801005E4(StgStepHdl *h) {
+void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     s32 i;
     u8 *rec;
 
@@ -299,7 +299,7 @@ extern s16 D_8010E050;
  * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for func_8001D878, counts two frames, then
  * each frame runs func_80100668 and the main updates; in state 0xA with D_80098A72 clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
-void func_801006A8(StgStepHdl *h) {
+void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     u8 *scene = D_800C4C48;
 
     switch (h->f04) {
@@ -349,7 +349,7 @@ void func_801006A8(StgStepHdl *h) {
         func_80017C30(2);
         h->f04 += 1;
     case 5:
-        func_801005E4(h);
+        St16_start_camera_script_and_spawn_3_records(h);
         h->f04 += 1;
     case 6:
         if (D_80098A72[0] == 0) {

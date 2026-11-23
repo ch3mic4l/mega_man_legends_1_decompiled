@@ -293,12 +293,12 @@ void func_8010FBF4(StgRec *arg0);
 extern u32 D_80118494[];
 void func_8010FE88(StgFx *arg0);
 extern u16 D_80118370[];
-void func_8010FFB0(StgRec *arg0);
+void St19_table_model_wait_scene_key_then_step_2(StgRec *arg0);
 extern u8 D_80118371[];
-void func_8010FFF8(StgRec *arg0);
+void St19_table_model_release_at_scene_key(StgRec *arg0);
 extern u32 D_801184A0[];
 extern u32 D_801184A8[];
-void func_80110040(ObjHdr *h);
+void St19_step_kind_03_emitter_or_particle(ObjHdr *h);
 void func_80110200(StgRec *h);
 void func_80110380(StgRec *h);
 extern u32 D_80118510[];
@@ -332,13 +332,13 @@ extern s32 D_8011856C[0x14]; /* a camera script */
 extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
-void func_801103DC(StgRec *arg0);
+void St19_start_cd_scene(StgRec *arg0);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-void func_80111D50(void);
+void St19_spawn_kind_41_actor(void);
 
 s32 Cd_is_busy(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -411,7 +411,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         func_8003786C(0x25);
         func_8003786C(0x26);
         func_8003786C(0x27);
-        func_80111D50();
+        St19_spawn_kind_41_actor();
         func_8001A008(0x26, 0, 0);
         func_80017C30(2U);
         scene->f00 = 0;
@@ -571,7 +571,7 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
 /* D_80118DA8 phase 0 cue 05: on its first tick sets the saved player Y to -5 (savedPos and its 16.16
  * copy savedFix) and restarts the actor linked at f24 in mode 2 (f09 = 2, state = 0). Unlike most cues
  * of the table it does not step the player script cursor (func_80111C6C). */
-void func_80110C88(StgHdlRec *h) {
+void St19_phase_00_cue_05_set_saved_y_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.y = -5;
@@ -584,7 +584,7 @@ void func_80110C88(StgHdlRec *h) {
 }
 
 /* When f10 is 0: D_800B55F8 = 0x83 and Stg_select_script_pair(0xA). Then func_80111C6C. */
-void func_80110CCC(StgHdlRec *h) {
+void St19_phase_00_cue_06_select_player_script_0A(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55F8 = 0x83;
@@ -595,7 +595,7 @@ void func_80110CCC(StgHdlRec *h) {
 
 /* Switch on f10. Case 0: the record at f24 gets f09 = 3 and state = 0, Stg_select_script_pair(0xA).
  * Case 10: D_800B55F8 = 0x84, Stg_select_script_pair(0xB). Case 0x14: Stg_select_script_pair(0xC). Then func_80111C6C. */
-void func_80110D14(StgHdlRec *h) {
+void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 v;
 
@@ -621,7 +621,7 @@ void func_80110D14(StgHdlRec *h) {
 /* D_80118DA8 phase 0 cue 08: on its first tick sets the saved player X to -0x12C (savedPos and its
  * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 4 (f09 = 4, state = 0). It does not
  * step the player script cursor. */
-void func_80110DAC(StgHdlRec *h) {
+void St19_phase_00_cue_08_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
@@ -635,7 +635,7 @@ void func_80110DAC(StgHdlRec *h) {
 
 /* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, Stg_select_script_pair(0xE). Then
  * func_80111C6C. */
-void func_80110DF0(StgHdlRec *h) {
+void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55E8 = -0xB4;
@@ -675,7 +675,7 @@ void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
 /* D_80118DA8 phase 0 cue 0B: on its first tick sets the saved player X to -0x12C (savedPos and its
  * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 6 (f09 = 6, state = 0). It does not
  * step the player script cursor. */
-void func_80110F00(StgHdlRec *h) {
+void St19_phase_00_cue_0B_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
@@ -690,7 +690,7 @@ void func_80110F00(StgHdlRec *h) {
 /* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, D_800B55F8 = 0x86,
  * Stg_select_script_pair(0x11), and the record at f24 gets f09 = 7 and state = 0. When f10 is 0x14:
  * Stg_select_script_pair(0x12). Then func_80111C6C. */
-void func_80110F44(StgHdlRec *h) {
+void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         D_800B55E8 = -0xB4;
         D_800B55D8 = 0xFF4C0000;
@@ -708,7 +708,7 @@ void func_80110F44(StgHdlRec *h) {
 /* D_80118DA8 phase 0 cue 0D: on its first tick sets the saved player X to -0x12C (savedPos and its
  * 16.16 copy savedFix) and restarts the actor linked at f24 in mode 8 (f09 = 8, state = 0). It does not
  * step the player script cursor. */
-void func_80110FE0(StgHdlRec *h) {
+void St19_phase_00_cue_0D_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
@@ -726,7 +726,7 @@ extern u8 D_80118530[0x14];
 /* D_80118DA8 phase 0 cue 0E: on its first tick sets the saved player Z to 0x12C (savedPos and savedFix),
  * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry D_80118530
  * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (func_8003187C). */
-void func_80111024(StgHdlRec *h) {
+void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.z = 0x12C;
@@ -748,7 +748,7 @@ extern s32 D_800B55E0;
 /* When f10 is 0: D_800B55E8 = -0xF0, D_800B55EC = 0x64, D_800B55D8 = -0xF00000, D_800B55E0 =
  * 0x640000, Stg_select_script_pair(0), and the record at f24 gets f09 = 0xA and state = 0. Then
  * func_80111C6C. */
-void func_801110B4(StgHdlRec *h) {
+void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55E8 = -0xF0;
@@ -765,7 +765,7 @@ void func_801110B4(StgHdlRec *h) {
 
 /* When f10 is 0: the record at f24 gets f09 = 0xB and state = 0. When f10 is 0x82: the record at
  * f24 gets f09 = 0xC and state = 0. */
-void func_80111144(StgHdlRec *h) {
+void St19_phase_00_cue_10_restart_actor_modes_0B_and_0C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 0xB;
         PS1_P(StgRec, ((StgRec *)h)->f24)->state = 0;
@@ -778,7 +778,7 @@ void func_80111144(StgHdlRec *h) {
 
 /* Switch on f10. Case 0: D_800B55F8 = 0x87, Stg_select_script_pair(0x14). Case 0x18: Stg_select_script_pair(0x19).
  * Cases 0x4A and 0x64: Stg_select_script_pair(0x15). Then func_80111C6C. */
-void func_8011119C(StgHdlRec *h) {
+void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 step;
 
@@ -800,7 +800,7 @@ void func_8011119C(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 0xD and state = 0. */
-void func_8011122C(StgHdlRec *h) {
+void St19_phase_00_cue_12_set_linked_actor_state_0D(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         /* NEEDED: r->f24 is read twice; caching it in a local instead changes 6 lines and the size, 48 -> 40 B. */
@@ -866,7 +866,7 @@ void St19_load_stage_request(s32, s32);
  * of the actors linked at f2C and f30 (phase 3 sets it again) and requests stage 0x19 data row 0, entry 0
  * (St19_load_stage_request). Every tick it sets D_800BC7D4 from D_80118E88, indexed by the scratchpad
  * halfword at 0x2 & 3, << 17. */
-void func_801113C4(StgHdlRec *h) {
+void St19_step_phase_01_clear_actor_bits_and_request_stage(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         s32 mask = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
@@ -930,10 +930,10 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 
 /* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
  * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
- * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in func_801113C4 (<< 17). When
+ * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
-void func_80111634(StgHdlRec *h) {
+void St19_step_phase_04_stage_request(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (((StgRec *)h)->f10) {
@@ -1029,8 +1029,8 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
 }
 
 /* When f10 is 1: St19_spawn_kind_1F_pair(1), and the records at f2C and f30 get f09 = 5 and state = 0. In
- * every case: D_800BC7D4 is set from D_80118E88 as in func_801113C4 (<< 17). */
-void func_801119DC(StgHdlRec *h) {
+ * every case: D_800BC7D4 is set from D_80118E88 as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). */
+void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 1) {
         St19_spawn_kind_1F_pair(1);
@@ -1046,9 +1046,9 @@ void func_801119DC(StgHdlRec *h) {
 }
 
 /* When f10 is 0: func_8002EE90(0x60, 0x80) and St19_spawn_kind_1F_pair(2). When f10 is 0x46: f06 = 0 and
- * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from D_80118E88 as in func_801113C4 but
+ * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from D_80118E88 as in St19_step_phase_01_clear_actor_bits_and_request_stage but
  * << 15. */
-void func_80111A78(StgHdlRec *h) {
+void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8002EE90(0x60, 0x80);
         St19_spawn_kind_1F_pair(2);
@@ -1178,7 +1178,7 @@ u8 *func_80031418(void);
 /* Calls func_80031418; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
  * halfwords at +0x14 = -0x3E8, +0x16 = -1, +0x18 = -0x99C, +0x56 = 0x400; clears bytes 4, 3 and
  * 0xC to 0xF; sets the words at 0x1C, 0x20 and 0x24 from those three halfwords << 16. */
-void func_80111D50(void) {
+void St19_spawn_kind_41_actor(void) {
     u8 *rec;
 
     rec = func_80031418();
@@ -1472,7 +1472,7 @@ void St19_actor_cue_01_restart_single_actor(StgHdlRec *cue) {
 }
 
 /* When f10 is 0 or 0x1E: func_80111E84(0) and func_80111EC0(0). In every case Stg_script_cursors_advance. */
-void func_801123F8(StgHdlRec *h) {
+void St19_actor_cue_02_select_scripts(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80111E84(0);
         func_80111EC0(0);
@@ -1520,7 +1520,7 @@ void func_8011251C(StgHdlRec *h) {
 
 /* When f10 is 0xA: func_80111E84(2). When f10 is 0x19: func_80111EC0(2) and D_800B55F8 = 0x83. In
  * every case Stg_script_cursors_advance. */
-void func_80112544(StgHdlRec *h) {
+void St19_actor_cue_05_select_scripts(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0xA) {
         func_80111E84(2);
@@ -1600,7 +1600,7 @@ void func_801126CC(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 0xB and state = 0. When f10 is 0xA: it gets state = 2. */
-void func_80112738(StgHdlRec *h) {
+void St19_actor_cue_08_set_linked_actor_state(StgHdlRec *h) {
     StgRec *dst;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -1708,7 +1708,7 @@ void St19_actor_cue_0A_select_scripts_and_set_linked_actor_states(StgHdlRec *hea
 }
 
 /* When f10 is 0: the records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. */
-void func_801129C8(StgHdlRec *h) {
+void St19_actor_cue_0B_set_linked_actor_states(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *rec28;
     StgRec *rec2C;
@@ -1728,7 +1728,7 @@ void func_801129C8(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f2C gets f09 = 8 and state = 0. */
-void func_80112A10(StgHdlRec *h) {
+void St19_actor_cue_0C_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1740,7 +1740,7 @@ void func_80112A10(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 0x10 and state = 0. */
-void func_80112A38(StgHdlRec *h) {
+void St19_actor_cue_0D_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1752,7 +1752,7 @@ void func_80112A38(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f2C gets f09 = 9 and state = 0. */
-void func_80112A60(StgHdlRec *h) {
+void St19_actor_cue_0E_set_linked_actor_state_09(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1765,7 +1765,7 @@ void func_80112A60(StgHdlRec *h) {
 
 /* When f10 is 0: the record at f28 gets f09 = 0x11 and state = 0, the record at f30 gets f09 = 4
  * and state = 0. When f10 is 0x6E: the record at f30 gets state = 2. */
-void func_80112A88(StgHdlRec *h) {
+void St19_actor_cue_0F_set_linked_actor_states(StgHdlRec *h) {
     StgRec *rec28;
     StgRec *rec30;
 
@@ -1783,7 +1783,7 @@ void func_80112A88(StgHdlRec *h) {
 }
 
 /* When f10 is 0: the record at f2C gets f09 = 0xA and state = 0. */
-void func_80112ADC(StgHdlRec *h) {
+void St19_actor_cue_10_set_linked_actor_state(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *dst;
 
@@ -1836,7 +1836,7 @@ extern u8 D_8011909C[];
 /* Sets D_800BC7F0 = &D_801190D8 and h->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
  * calls func_80031618 and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
  * (second loop), f0C = i. Then three func_8001EAE8 calls on D_8011909C with stride 0x14. */
-void func_80112BD8(StgHdlRec *h) {
+void St19_setup_actor_cue_table(StgHdlRec *h) {
     s32 i;
     StgRec *p;
     u8 *s;
