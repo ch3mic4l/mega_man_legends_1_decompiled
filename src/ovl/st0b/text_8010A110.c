@@ -1314,7 +1314,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
 
     func_8010BE88(obj, sub);
     if (obj->state == 0) {
-        u32 heading = (u16)obj->f56;
+        u32 heading = (u16)obj->f56; /* the (u16) cast is needed: without it 1 differing line (formlint) */
         *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
         *(s16 *)((u8 *)sub + 0x1A) = (heading + 0x800) & 0xFFF; /* PS1-layout */
         obj->state = obj->state + 1;
