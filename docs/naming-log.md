@@ -10336,3 +10336,30 @@ Lane4, BASE `1da66799db` (Step 0 merge of master). Review fixes of m7-stgapply9 
   `st1d_St1d_path_wait_link_fa7_then_anim_3` is a retained equivalence test. `docs/naming.md`, the test's header comment and
   `docs/hard-m7-stageasm7.md` (historical FUNCTIONAL result marked superseded) now say so.
 - **Claim:** this round's row in `docs/claims.md` was added before the first code edit and is released in the last commit.
+
+## m7-stgapply11 r1
+
+Lane4 applied reviewed single-copy proposals in st10-st1f (ruling 23: only live claims block) and named some new functions:
+16 renames, 2,880 B (st16 3 / 252 B, st17 2 / 528 B, st18 2 / 324 B, st19 5 / 744 B, st1a 4 / 1,032 B).
+
+- **Item 1 (stgapply9's branchclash rows):** all three were clean on retry and are applied: st19 `0x80100AD0`
+  `St19_spawn_scene_actors_release_0A_0B`, `0x80100CD0` `St19_spawn_scene_actors_by_flag_52`, st1a `0x8012748C`
+  `MainGate_spawn_companion_kind_36`.
+- **Item 2 (inherited-lint rows):** the st16 formlint rows (`0x801002D4`, `0x80100328`: plain `+ 1` form) and the st18 byte-pair row
+  (`0x80101C08`: `STG_SET_BYTE_PAIR` / `STG_GET_BYTE_PAIR_HALF`) were fixed in their own commits and then renamed; the FAKEMATCH row st19
+  `0x80113930` (`St19_step_actor_clip_01_slide_z`) was applied with its body unchanged. The three D16 compound-store rows (st10
+  `0x80100C10`, st16 `0x80101804`, st1a `0x801130A8`) have no ruled form and the three extentlint scalar-extern-by-address rows (st17
+  `0x80114DD0`, st19 `0x80113548`, st17 `0x80118BB4`) are not cleared by a PS1-layout tag: these stay proposals.
+- **Item 3 (new names):** st17 `St17_orbit_actor_append_near_points`, `St17_step_orbit_actor_defeated`; st16 `Stg_request_0A`,
+  `Stg_begin_transition_31`/`_32`; st18 `Stg_build_object_matrix`, `St18_step_phase_and_transform`; st19 `St19_track_target_and_turn`,
+  `St19_start_clip_01_with_sound_1B4`; st1a `Stg_object_matrix_step` (m7-swfixst1b r1's older-format proposal),
+  `Stg_scene_synced_actor_init`, `MainGate_spawn_kind_13_actor`. The behaviour names replace earlier "keep `func_`, identity unknown"
+  decisions where a slot or kind index names the function honestly.
+- **Reverted in the round:** st17 `0x80113234` `St17_emit_sparks_below`, `0x801136C4` `St17_emit_sparks_negative_z` and `0x8011696C`
+  `St17_step_record_scroll` touched files that lane3's running m7-stgapply10 r1 claims; the renames were reverted and the names stay as
+  proposals in `docs/naming.md`.
+- **Skipped:** faulted rows of stgapply9's review; family rows (masked-hash twins, `dupes.py --list`), among them st1a `0x8012369C`
+  (the 313-copy empty handler); rows in files live-claimed by m7-stgapply10 r1 (lane3) or m7-stgapply6fix r1 (lane6); st17
+  `0x801069BC` (the draw twin of `func_801068EC`, to be named with it); st1d `0x8010ADCC` (live claim, kind unknown).
+- **Claim:** this round's row in `docs/claims.md` was added before the first code edit, extended before each batch, and is released in
+  the last commit.
