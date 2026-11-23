@@ -4272,7 +4272,7 @@ milestones:
   start: card-road-stage10
   frames: 43716
   cd_timing: cpu
-  evidence: 'docs/pc-playthrough.md, Milestones row 37 (m7-pcplay46: now from the earned road card, after route-woods_after_boss''s Woods boss win by inputs, flag 0x604 earned; m7-pcplay27''s presses after 8490 shifted by +28216; was from the forged card-woods-boss-604): out of the boss pit by ledge hangs on its east stairs, st0a Stg_step_woods_return_to_stage7 at x -1999 or more, the Bonnes'' scene (stage 7), City Hall area 4 and the Mayor: flag 0x52B at 41625, the chapter increment and 0x39A at 43016 on this replay (m7-pcplay27''s historical 13409 and 14800 from the forged card, +28216; config/pc_play_woods_exit_license.press header)'
+  evidence: 'docs/pc-playthrough.md, Milestones row 37 (m7-pcplay46: now from the earned road card, after route-woods_after_boss''s Woods boss win by inputs, flag 0x604 earned; m7-pcplay27''s presses after 8490 shifted by +28216; was from the forged card-woods-boss-604): out of the boss pit by ledge hangs on its east stairs, st0a func_801143F8 at x -1999 or more, the Bonnes'' scene (stage 7), City Hall area 4 and the Mayor: flag 0x52B at 41625, the chapter increment and 0x39A at 43016 on this replay (m7-pcplay27''s historical 13409 and 14800 from the forged card, +28216; config/pc_play_woods_exit_license.press header)'
   press_file: config/pc_play_woods_exit_license.press
   checks:
   - facts:

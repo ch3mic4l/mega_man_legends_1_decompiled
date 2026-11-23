@@ -2,7 +2,7 @@
 # for pc_game --press-file with --card1 NAME --card1-scratch. config/pc_play_woods_after_boss.press's presses (the Woods boss won by
 # inputs, the post-defeat scene's message answered at 36706), then m7-pcplay27's presses after 8490 shifted by +28216: out of the
 # boss pit by the four ledge hangs of its east stairs (top (-3424, -1537, 9248) at 37526), the walk east along z 9440 to x -1999
-# (st0a Stg_step_woods_return_to_stage7), the Bonnes' scene (stage 7), City Hall area 4 and the Mayor (flag 0x52B, the chapter increment, 0x39A).
+# (st0a func_801143F8), the Bonnes' scene (stage 7), City Hall area 4 and the Mayor (flag 0x52B, the chapter increment, 0x39A).
 # End: pass 43716, stage 6 area 4, chapter 1, pending chapter 2, hp 33, no message. Button timings only; no game data.
 cd:9+400 START,6
 cd:9+700 DOWN,6
