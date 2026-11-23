@@ -5609,6 +5609,7 @@ s32 Moji_cmd_98_clear_bit27(MojiSlot *slot) {
 s32 Moji_cmd_99_text_request(MojiSlot *slot) {
     s32 pos = slot->w6C;
     u8 *script = PS1_P(u8, pos);
+    /* PS1-layout: script (the command bytes [cmd, slot_no, entry] at the parse position) */
     u32 slot_no = script[1];
     u32 entry = script[2];
     u32 text = slot->w44;
