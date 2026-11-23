@@ -286,9 +286,9 @@ s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
     u32 d = (func_8003129C(a, b) - base) & 0xFFF;
 
-    if (d < 0x800 && d < (u32)(lim << 1)) {
+    if (d < 0x800 && d < ((u32)(s32)lim << 1)) {
         step = d;
-    } else if (d >= 0x800 && 0x1000 - d < (u32)(step << 1)) {
+    } else if (d >= 0x800 && 0x1000 - d < ((u32)(s32)step << 1)) {
         step = 0x1000 - d;
     }
     if (d < 0x801) {
