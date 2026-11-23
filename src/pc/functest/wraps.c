@@ -2877,7 +2877,7 @@ s32 st14__Stg_throwable_hit_bounce(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hoo
 void st14__func_801108A0(StgRec *a, StgFx *b) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_0164, FTG_ARG(a), FTG_ARG(b), 0); else __real_st14__func_801108A0(a, b); }
 
 /* st14_St14_boss_step_close_turn.c: the guard and its three early-exit handlers. */
-FTG_DR(FTG_ST14_F934, st14__func_8010F934, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST14_F934, st14__St14_boss_test_hit_and_enter_state_4_or_5, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F900, st14__func_8010F900, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F8E4, st14__func_8010F8E4, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F8B8, st14__func_8010F8B8, (StgRec *a), (a), a, 0, 0)
