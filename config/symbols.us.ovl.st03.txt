@@ -230,3 +230,5 @@ St03_spawn_actor_lists_13_25_4F7C_1 = 0x801010C8; // type:func
 St03_spawn_actor_lists_13_25_4FA0_1 = 0x80101160; // type:func
 Stg_talk_object_step = 0x8010E198; // type:func
 Stg_actor_init_on_floor = 0x8010E300; // type:func
+St03_spawn_area_list_22_a = 0x8010156C; // type:func
+St03_spawn_area_list_22_b = 0x80101638; // type:func

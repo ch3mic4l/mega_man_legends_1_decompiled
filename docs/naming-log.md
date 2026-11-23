@@ -10955,3 +10955,4 @@ byte-identical (`make check`), every copy of a family in one commit.
 - `Stg_actor_init_on_floor` (st03 8010E300, st1b 8010706C; 168 B; the m7-stgpair8 r1 proposal); functests renamed with them (`src/pc/functest/st03_Stg_actor_init_on_floor.c`, `st1b_Stg_actor_init_on_floor.c`, both PASS).
 - `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0; 108 B; the m7-stgpair10 r1 proposal); the local `kind` (it holds f09, the phase) is `phase`.
 - `MainGate_init_kind_36_common`, `MainGate_init_kind_37_common` (st1a 8012742C, 8012800C; 96 B; new family, named here).
+- `St03_spawn_area_list_22_a`, `St03_spawn_area_list_22_b` (st03 8010156C, 80101638; 68 B; new family, named here; 9 declaration files of st03 follow).
