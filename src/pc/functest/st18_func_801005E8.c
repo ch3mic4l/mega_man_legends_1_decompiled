@@ -182,7 +182,8 @@ void functest_st18_func_801005E8(void) {
             pat[k] = (u8)NEXT();
         pat[0x0D] = (u8)(i < 0x200 ? i : (NEXT() % 3u == 0 ? 1 : NEXT()));
         allocate = (int)((i >> 8) & 1) ^ (int)(NEXT() & 1);
-        rand_ret = (s32)(NEXT() | (NEXT() << 24));
+        rand_ret = (s32)NEXT();
+        rand_ret |= (s32)(NEXT() << 24);
         if (rd16(pat + 0x1C) == rd16(pat + 0x1E))
             pat[0x1C] ^= 0xA5; /* the two halfwords of f1C differ, so the wrong-lane control shows */
         if (pat[0x03] == pat[CHILD - EMIT + 0x03])
