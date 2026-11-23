@@ -9035,3 +9035,19 @@ entries. The lane report records the proposal and claim holds and the shared fam
 - Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
   master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
   rename was reverted.
+## m7-stgsingle24 r1
+
+No renames: 28 proposal rows only (7,236 linked bytes of MATCHING single-overlay functions: st17 9 (2,728 B), st19 8
+(1,436 B), st1a 5 (1,128 B), st14 2 (604 B), st10 1 (552 B), st13 1 (424 B), st1d 2 (364 B)), in `docs/naming.md`
+`### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
+d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
+scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
+match m7-headers1/2; swfix m7-swfix/m7-swfix2). Without those broad rows, 18 files would be free, and their 31 address-named
+singles had nearly all been proposed or kept by earlier passes already.
+Candidates: the 113 C-defined `func_` functions of st10-st1f that `tools/dupes.py --list` puts in no group (cross-unit,
+within-unit, loose or uncertain) and that no `docs/naming*.md` row names, largest first. Left out: st1a `func_80119114`
+(328 B; the same asm as st1a `func_80111C40`: a within-unit pair, for lane3) and st1d `func_8010E838` (340 B; no honest name
+yet: "attack" or "close" would be a guess, and fA7 == -1 as the animation end is unproved). Y words: only st17 `func_8010F520`
+says "descend", which rests on `pos.y += 8` (positive Y is down). st19 `func_80113930` says `slide_z` (Z only), and the
+st1a quad rows name a yaw and a Y scale, which carry no direction. Devicelint: only st10 `func_80100C10` has findings (2
+inherited D16 cast-wide-store), which would also hold a later rename.
