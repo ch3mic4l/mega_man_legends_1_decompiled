@@ -10472,3 +10472,44 @@ rows of master, every open lane branch and their working copies. Servbot was rea
 - m7-fnname9 r1's rows: `Score_records_init` (decomp's m7-mainname13 r1 claims `game_800155A4.c`; its fix round was parked when
   this pass started), `Stage_spawn_entry_list` (conflicts with lane3 st13/st14 and lane6), `Sound_stop_used_slots` (conflict
   `src/pc/functest/wraps.c` with decomp), `Memory_copy_blocks32` (formlint PLAIN MATCHES at st05 `text.c:1336`, still there).
+
+## m7-mainname15 r1
+
+Main naming pass under ruling 23 (live claims only), largest first, from BASE 71a0404860. Each rename went through `tools/rename.py
+func OLD NEW --unit main`, `make check`, `devicelint`/`extentlint --range`, `formlint --range` and `tools/branchclash.py`; each changed
+caller was checked against the live claim rows (servbot read 2026-11-23 06:15-07:50). **30 functions named (3,624 B)**:
+
+- `game_800485E4.c`: `func_80053158` -> `Contact_carry_actor_pose` (the live-pose twin of `Contact_carry_actor_saved_pose`; an earlier
+  proposal); `func_8005D844` -> `Hud_row5_setup`, `func_8005D87C` -> `Hud_row5_clear`, `func_8005D97C` -> `Hud_row1_reset_refill_counter`,
+  `func_8005D9C4` -> `Hud_life_gauge_force_close`, `func_8005C978` -> `Hud_row_update`, `func_8005D7C0` -> `Hud_rows_clear` (an earlier
+  proposal); `func_80050B74`/`80050BB4`/`80050BF4` -> `Map_record_move_x`/`_z`/`_y` (one prototype each kept above `Map_edge_move`'s
+  `#ifdef`: extentlint found two of each); `func_80057DF4` -> `Moji_cmd_CC_copy_name_glyphs` (opcode 0xCC, table entry 0x8008AC4C).
+- `game_8002D004.c`: `func_800301A8` -> `Math_rotate_point_about_pivot` (the mainname14 proposal `Math_rotate_about_pivot`, respelt);
+  `func_80030374` -> `Math_horizontal_distance` (deltas read into `s32` locals, formlint PLAIN); `func_800303CC` ->
+  `Math_horizontal_distance_squared`; `func_80030EE8` -> `Effect_set_velocity_toward_point`; `func_8002FF34` -> `Player_move_saved_position`
+  (an earlier proposal); `func_800310CC` -> `Bearing_between_vec`; `func_80030968` -> `Math_aim_at_target_with_lead`; `func_80030934` ->
+  `Math_aim_at_target` (the needed halfword locals commented).
+- `game_80031618.c`: `func_80031CA4` -> `Bearing_step_pitch` (the m7-mainname2 r1 proposal; its shifts written on u32 as in
+  `func_80031BEC`, the needed `(s16)` cast commented); `func_80031EF0` -> `Bearing_in_opposed_windows`.
+- `game_80017618.c`: `func_800178FC` -> `Stage_image_upload`, `func_80017944` -> `Stage_image_set_stp_bits`, `func_80019FB4` ->
+  `Music_request_area_sequence` (a proposal), `func_8001D928` -> `Scene_transition_reset`.
+- `game_80037534.c`: `func_80037604` -> `Weapon_get_slot_max_charge` (a proposal), `func_80039CEC` -> `Camera_set_move_destination`,
+  `func_8003B2D4` -> `Stage_choice_get_for_stage` (an earlier proposal).
+- `game_8002C794.c`: `func_8002CB18` -> `Shadow_draw_queue`. `actor_anim.c`: `func_80033500` -> `Actor_reset_24_joint_scales`.
+
+Findings the renames exposed and resolved in the range: formlint PLAIN MATCHES in st0b `func_80105790`, `func_801170A8`, `func_80105404`,
+`func_8010552C` and st1d `Stg_gunner_fire_shot` (byte-identical local types or dropped casts).
+
+**Proposals left** (applied, then reverted with `git revert`, since `tools/rename.py` will not rename back to a `func_` name):
+`func_8005D298` `Hud_draw_sprite` (inherited D16, no ruled macro of its shape), `func_800665FC` `Card_screen_step` (inherited D15 and an
+extentlint view of a scalar), `func_80042044` `Actor_turn_accel_from_input` (inherited D12 in `func_8003D6DC`), `func_8004B3C0`
+`Map_set_probe_vector` (branchclash CONFLICT with swfix in `src/pc/functest/Map_wall_probe.c`).
+
+**Skipped:** mainname14's chase pair (0x8003648C/0x80036478, about 30 overlay files of running stage lanes), `Map_clip_box` (0x8004E304)
+and `Math_pitch_between_positions` (0x8003129C), which reach fixtures and bodies that swfix's m7-fnname11fix claims; 0x80039CA0,
+0x80037C14 and 0x8001DD88 (roles unresolved); 0x8005D96C/0x8005D974 (empty).
+
+**Branchclash skip by section:** three comment lines that lane1's running m7-stgapply12 also edits keep their base text, so they still
+show the old names: st06 `text_80117290.c` (`func_80030374`), st0b `text_80101270.c` (`func_80031EF0`) and st0b `text_80116A88.c`
+(`func_8005D87C`); they get the new names after the merge. `src/pc/functest/wraps.c` keeps an adjacent-line conflict with farmhits (the
+`FTG_DIST303CC` line, next to farmhits' `St0b_spawn_burst_near_player` line): a merge that takes both lines resolves it.
