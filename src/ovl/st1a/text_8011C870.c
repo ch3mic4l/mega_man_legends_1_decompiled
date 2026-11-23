@@ -393,7 +393,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
     }
 }
 
-s32 func_8011EA54(s16 *);
+s32 St1a_pos_in_octagon_outer(s16 *);
 extern s8 D_80132F20[28];
 
 /* The sub-record at 0x440 of the record, as Stg_boss_step_leap_attack uses it (PS1-layout: offsets from 0x440 in the comments). */
@@ -535,7 +535,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             record->pos.z = z;
             return;
         }
-        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
+        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
             sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         } else {
             sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
@@ -575,7 +575,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         }
         return;
     case 5:
-        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
+        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
             sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         } else {
             sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
@@ -1141,7 +1141,7 @@ s32 St1a_pos_in_octagon_inner(StgPos *pos) {
 
 /* The larger twin of St1a_pos_in_octagon_inner: whether the point (pos[0], pos[2] - 0x400) lies inside an octagon
  * centred on the origin, |x| and |z| below 0x59C and |x| + |z| below 0x973. */
-s32 func_8011EA54(s16 *pos) {
+s32 St1a_pos_in_octagon_outer(s16 *pos) {
     s32 x;
     s32 z;
 
@@ -2342,7 +2342,7 @@ void func_80120FEC(ObjHdr *hdr) {
  * MainGate_place_along_owner_matrix(rec), sets fB4 to 0x02202020, calls func_8002F9C4(rec, NULL), clears the 16
  * words from record offset 0xCC, sets f78 to the address of D_801330D0 and calls
  * St1a_register_motion_segments(rec). */
-void func_80121028(StgRec *record) {
+void MainGate_init_owner_aimed_mover(StgRec *record) {
     s32 i;
 
     record->f08 = 1;
@@ -2599,7 +2599,7 @@ void Stg_init_scaled_motion(StgRec *record) {
         RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
         scale.vx=scale.vy=scale.vz=record->f6E;
         ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
-        func_80122000(record);
+        MainGate_queue_scaled_motion_near_object(record);
     } else {
         record->f46=0;
         record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
@@ -2670,7 +2670,7 @@ void Stg_step_scaled_motion(StgRec *record) {
     RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
     scale.vx=scale.vy=scale.vz=record->f6E;
     ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
-    func_80122000(record);
+    MainGate_queue_scaled_motion_near_object(record);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_step_scaled_motion);
@@ -2711,7 +2711,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_step_spinning_fad
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
  * 0x80) and clears fC4. */
-void func_80122000(StgRec *record) {
+void MainGate_queue_scaled_motion_near_object(StgRec *record) {
     func_800341BC((u8 *)&record->pos, 0x40, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x04000040, 0, 0x80);
     record->fC4 = 0;
 }
@@ -2796,7 +2796,7 @@ typedef struct {
 } CopyRec;
 void Fog_get_far_color_and_near(CopyRec *arg0);
 extern u8 D_8013311C[];
-void func_80122CC8(StgRec *arg0);
+void MainGate_set_matrix_from_velocity(StgRec *arg0);
 
 #ifdef NON_MATCHING
 /* Handles four special entry kinds or attaches an actor to its carrier.
@@ -2846,7 +2846,7 @@ void St1a_init_carrier_attachment(StgRec *rec) {
         rec->fB2 = 0;
         rec->f08++;
         rec->f0B++;
-        func_80122CC8(rec);
+        MainGate_set_matrix_from_velocity(rec);
         func_8001A050(0x1F4, &motion->pos);
     }
 }
@@ -2862,7 +2862,7 @@ extern s16 D_8013312C[2];
 /* The step of an object that rides on the record at fD4: saves the motion block (fix2 = fix, pos2 = pos), counts `state` (fB2 grows by 0x10
  * while it is below 0x1E) and f0B up, takes its position from the carrier's point at +0x1F8 (also to fAC..fB0 and, as 16.16, to fix).
  * When f0C is set it lets go: sound 0x1F5, f08 = 5, and a launch along the unit vector towards the player's point at +0x3A8 (kept at
- * 0x44 and copied to 0xCC): velocity f44..f48 = unit * D_80133128 >> 4, f4C..f50 = unit * D_8013312C >> 4. Then func_80122CC8. */
+ * 0x44 and copied to 0xCC): velocity f44..f48 = unit * D_80133128 >> 4, f4C..f50 = unit * D_8013312C >> 4. Then MainGate_set_matrix_from_velocity. */
 void St1a_step_carried_shot(StgRec *record) {
     StgMove *m = (StgMove *)record;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2906,7 +2906,7 @@ void St1a_step_carried_shot(StgRec *record) {
         record->f4E = (unit.vy * speed) >> 4;
         record->f50 = (unit.vz * speed) >> 4;
     }
-    func_80122CC8(record);
+    MainGate_set_matrix_from_velocity(record);
 }
 
 /* Increments the byte at offset 8 of the record. */
@@ -2930,7 +2930,7 @@ void func_801226D0(StgRec *h) {
     record_bytes[8]++;
 }
 extern s16 D_80133130;
-void func_80122BC8(StgRec *arg0);
+void MainGate_queue_homing_trail_near_object(StgRec *arg0);
 
 /* Handles a hit and saves motion history,
  * periodically spawning a trail record. It steers toward the linked target
@@ -3009,8 +3009,8 @@ void Stg_homing_trail_step(StgRec *obj) {
         obj->f08++;
     }
     obj->f0B++;
-    func_80122CC8(obj);
-    func_80122BC8(obj);
+    MainGate_set_matrix_from_velocity(obj);
+    MainGate_queue_homing_trail_near_object(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_homing_trail_step);
@@ -3061,7 +3061,7 @@ void func_80122A24(StgRec *rec) {
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
-void func_80122BC8(StgRec *record) {
+void MainGate_queue_homing_trail_near_object(StgRec *record) {
     /* One call per arm (a shared flags local is the other spelling). */
     if (D_800C1B6B[0] >= 2) {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
@@ -3089,7 +3089,7 @@ void func_80122C5C(StgRec *record) {
 
 /* Builds the matrix at 0x8C with RotMatrixYXZ of (f0B << 7, ratan2(f44, f48) + 0x800, 0), then
  * ScaleMatrix by fB2 on all three axes. */
-void func_80122CC8(StgRec *record) {
+void MainGate_set_matrix_from_velocity(StgRec *record) {
     SVECTOR sv;
     VECTOR v;
     MATRIX *m;

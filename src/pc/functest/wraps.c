@@ -2045,7 +2045,7 @@ FTG_D(FTG_ST1A_8138, st1a__MainGate_step_kind_13_scene_indexed_mode, (void *a, v
 FTG_D(FTG_ST1A_7910, st1a__func_80117910, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_2CC8, st1a__MainGate_set_matrix_from_velocity, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_282C, st1a__MainGate_spawn_arena_effect, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
 
@@ -2077,7 +2077,7 @@ u32 *__wrap_func_8002D464(void) {
 }
 
 /* st1a initializer: preserve the production StgFn entry type. */
-FTG_D(FTG_ST1A_2000, st1a__func_80122000, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST1A_2000, st1a__MainGate_queue_scaled_motion_near_object, (StgRec *a), (a), a,0,0)
 /* m7-ovlbig2: exact-type doubles for the +308 actor dispatcher. */
 /* Cone probe for the st19 body-part test. */
 FtCone *ft_hook_func_80031DCC;
@@ -2152,7 +2152,7 @@ StgFx *st1a__MainGate_spawn_spinning_particle(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f
 }
 
 /* st1a homing trail: hit/normalization and the two tail helpers. */
-FTG_D(FTG_ST1A_22BC8, st1a__func_80122BC8, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST1A_22BC8, st1a__MainGate_queue_homing_trail_near_object, (StgRec *a), (a), a,0,0)
 FtHit37694 *ft_hook_hit37694;
 FtVectorNormalS *ft_hook_VectorNormalS;
 s32 __real_func_80037694(u8 *, s32);
