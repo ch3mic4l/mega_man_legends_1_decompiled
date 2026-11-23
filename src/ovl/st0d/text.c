@@ -127,8 +127,9 @@ void Stg_area_row_handler_run(void) {
 extern u8 D_8010C770[];
 void Stg_configure_boat_shop_tile(s32);
 
+/* Slot 0 of the area handler table D_8010C30C (slot 0 of D_8010C324 is the copy St0d_spawn_area_list_and_boat_shop_mode_0_once_b, identical asm). */
 /* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
-void func_801003F8(StgRec *rec) {
+void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         Stg_configure_boat_shop_tile(0);
@@ -154,8 +155,9 @@ void func_80100454(StgRec *rec) {
     }
 }
 
+/* Slot 0 of the area handler table D_8010C324; the same function as St0d_spawn_area_list_and_boat_shop_mode_0_once_a. */
 /* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
-void func_801004D8(StgRec *rec) {
+void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         Stg_configure_boat_shop_tile(0);
