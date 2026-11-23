@@ -22,7 +22,7 @@ void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);

@@ -222,7 +222,7 @@ void func_80105794(StgRec *arg0);
 void func_80106568(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
@@ -264,7 +264,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 20:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         *(s32 *)(camera + 0x10) = 0xF2180000; /* PS1-layout */
         *(s32 *)(camera + 0x14) = 0xFF380000; /* PS1-layout */
         *(s32 *)(camera + 0x18) = 0x0BDB0000; /* PS1-layout */

@@ -720,7 +720,7 @@ void Ending_step_script_close(StgRec *rec) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
@@ -736,7 +736,7 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
     s32 i;
     u8 *fx;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     Scene_start_script(D_8010496C, D_8010444C);
     spawn_row = D_8010487C;

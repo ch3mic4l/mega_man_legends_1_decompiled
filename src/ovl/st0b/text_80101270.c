@@ -34,7 +34,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -58,7 +58,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -107,14 +107,14 @@ extern u8 D_8011A238[];
 extern u8 D_8011A248[];
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void func_8001F1DC(void);
 void func_80017C30(u32);
 void Cd_enqueue_4_id(u32);
 void St0b_load_lake_stage_request(s8 arg0);
 s32 func_80042238(u8 *);
 
-/* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0,
+/* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and Camera_init_scene_motion(0, 0,
  * 0), sets state to 0x80, clears the word at +0x0C, points D_800BC7F0 and fA4 at D_80119DDC and
  * D_8011A238, calls St0b_load_lake_stage_request(4) and Cd_enqueue_6(0x7F). Case 1 waits for
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
@@ -132,7 +132,7 @@ void func_80101270(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80119DDC);
@@ -456,7 +456,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
     case 3:
         if (r->f10 == 0x1F4) {
             r->f05 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
             for (i = 0; i < 4; i++) {
                 func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
             }
@@ -709,7 +709,7 @@ extern u8 D_8011A410[];
 /* Switch on f05. Case 0 waits for func_80042238(player) to be nonzero, then sets the player kind
  * to 3, f09 to 0, clears mask 0x02 of its f00, increments f05 and sets D_8012034C to 0x190. Case 1
  * calls func_8002EE90(0x56, 0x80), func_8001EAE8(D_8011A2F8) (clearing mask 0x20 of byte 6 of the
- * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls func_8001E6C0(0, 0,
+ * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls Camera_init_scene_motion(0, 0,
  * 0), clears the word at +0x0C, points D_800BC7F0 and fA4 at D_8011A3C4 and D_8011A410, calls
  * func_80017C30(2), func_8001EC0C and func_8001F070, increments f05 and runs on into case 3. Case
  * 3 calls func_8001EC0C and func_8001F070 and, when D_80098A72 is 0, points D_800BC7F0 and fA4 at
@@ -737,7 +737,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         r->f05++;
         break;
     case 2:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011A3C4);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A410); /* PS1-layout */
@@ -813,7 +813,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
             if (scene->state & 1) {
                 func_8003697C();
             }
-            func_8001F158();
+            Scene_advance_script_record();
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
@@ -844,9 +844,9 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
     }
 }
 
-/* Calls func_8001F158. */
+/* Calls Scene_advance_script_record. */
 void func_801026E4(StgHdlRec *handler) {
-    func_8001F158();
+    Scene_advance_script_record();
 }
 
 
@@ -900,7 +900,7 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
         break;
     case 3:
         if (D_80098A72 == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

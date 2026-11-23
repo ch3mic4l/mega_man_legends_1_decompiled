@@ -150,7 +150,7 @@ void func_80104A74(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -158,10 +158,10 @@ extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
 extern u8 D_80116768[];
 
-/* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at D_80116768, then sets
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at D_80116768, then sets
  * D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_801166C0);
     scene->fA4 = PS1_A(D_80116768);
     D_800B51B8 = 3;
@@ -242,7 +242,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
 /* No-op handler; leaves the supplied record unchanged. */
 void func_80104CFC(StgHdlRec *scene) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
 extern u32 D_80098A58;
@@ -294,7 +294,7 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             player->f0D++;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -315,13 +315,13 @@ extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];
 
-/* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
  * mask 0x20 of byte 6 of the record returned by func_8001EAE8(D_801167E8), calls
  * func_8001EAE8(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
     u8 *rec;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80116794);
     scene->fA4 = PS1_A(D_80116810);
     rec = func_8001EAE8(D_801167E8);

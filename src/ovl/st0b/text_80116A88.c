@@ -32,7 +32,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -56,7 +56,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -1652,20 +1652,20 @@ void func_80118B38(StgHdlRec *h) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 extern u32 D_800BC7F0;
 extern u8 D_80120214[];
 extern u8 D_80120114[];
 extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
-/* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = D_80120214 if *Game_stage is 0xB, else D_80120114; fA4 = D_80120324.
+/* Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = D_80120214 if *Game_stage is 0xB, else D_80120114; fA4 = D_80120324.
  * func_8001EAE8 on each of the 10 records of 0x14 bytes at D_801200D8. The player's kind = 3, f09 = 1, and the word at 0x0C = 0. */
 void func_80118C34(StgHdlRec *handler) {
     PL_WORK *pl;
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     func_8002EE90(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_80120214);

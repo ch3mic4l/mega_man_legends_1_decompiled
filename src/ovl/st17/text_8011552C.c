@@ -914,7 +914,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 extern u32 D_800BC7F0;
 void Cd_enqueue_4_id(u32);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
 extern u8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -944,7 +944,7 @@ void St17_start_cd_scene(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121318);
@@ -1587,7 +1587,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121ABC);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_80121B08);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -1895,7 +1895,7 @@ void func_8011864C(StgRec *unused_0) {}
 /* Empty handler; the argument is unused. */
 void func_80118654(StgRec *unused_0) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
 /* Releases two linked records, then queues CD cue 0xB0 on tick 0x14.
  * Later queues CD data 0x20010004 and waits for completion. */
@@ -1949,7 +1949,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
             func_8001A008(0x182, 0, 0);
             func_8001A008(0x184, 0, 0);
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -2171,7 +2171,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122088);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_801220D4);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);

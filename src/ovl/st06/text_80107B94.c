@@ -126,17 +126,17 @@ void St06_collect_flags_243_to_245_mask(StgRec *r) {
     }
 }
 
-/* For each of the masks 1, 2 and 4 set in the byte f05, calls func_8001E3F0 with D_8012462C,
+/* For each of the masks 1, 2 and 4 set in the byte f05, calls Scene_add_fade_step with D_8012462C,
  * D_8012462E and D_80124630 respectively. */
 void St06_apply_scene_palette_fade_steps(StgRec *r) {
     if (r->f05 & 1) {
-        func_8001E3F0(D_8012462C);
+        Scene_add_fade_step(D_8012462C);
     }
     if (r->f05 & 2) {
-        func_8001E3F0(D_8012462E);
+        Scene_add_fade_step(D_8012462E);
     }
     if (r->f05 & 4) {
-        func_8001E3F0(D_80124630);
+        Scene_add_fade_step(D_80124630);
     }
 }
 
@@ -184,7 +184,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
     case 4:
         /* the timer is tested as a signed byte (sll 24 / bnez in the original) */
         if (--*(s8 *)&player->f0E == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
             PL(player)->f0D++;
         }
         break;
@@ -202,11 +202,11 @@ void func_80108074(u8 *h) {
     func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
 }
 
-/* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
+/* Calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
  * of D_80124934, calls func_8001EAE8 on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
  * D_800B51B8 to 3 and D_800B51B9 and D_800B51BC to 0. */
 void St06_setup_scene_actors(StgHdlRec *h) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124824);
     h->fA4 = PS1_A(D_80124934);
     func_8001EAE8(D_801248E4);

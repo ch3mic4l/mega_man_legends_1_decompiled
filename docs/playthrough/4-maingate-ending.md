@@ -241,7 +241,7 @@ bytes do not change (plain casts there). Found with `tools/pc/nullslot.py` (prin
 a named table or global) some other function does test for 0, the code's own sign that the slot can be empty. Scene slots
 were checked by a scratch pass (not committed: it reads the split data) that pairs each overlay's scene scripts (8-byte
 records: step, frames, handler) with the slots their starters and handlers spawn (0x14-byte spawn records, byte 0 = the
-slot, through `func_8001EAE8` / `func_8001DF10` / `Scene_spawn_list_entry` / `Scene_alloc_actor_for_slot`).
+slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / `Scene_alloc_actor_for_slot`).
 
 | Site | 0 in play? | Verdict | Evidence |
 | --- | --- | --- | --- |

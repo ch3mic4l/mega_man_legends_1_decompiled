@@ -49,7 +49,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         break;
     case 3:
         if (func_8001D878() != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_80130674);
             controller->cb = PS1_A(D_80131270);
             controller->f0C = 0;
@@ -184,7 +184,7 @@ void MainGate_cue_00_start_intro_actors(StgRec *scene) {
         if (scene->f10 >= 0x78) {
             func_8001EAE8(D_80130520);
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -571,7 +571,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
         if (func_8001D878() != 0) {
             rec->f05 = 2;
             rec->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

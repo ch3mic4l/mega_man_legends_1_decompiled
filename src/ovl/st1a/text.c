@@ -171,7 +171,7 @@ void MainGate_step_area_02_intro(StgRec *area) {
     switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
-            func_8001DF10(&D_8012E944);
+            Scene_spawn_list(&D_8012E944);
             area->f04 = 1;
         } else {
             area->f04 = 0xFF;
@@ -294,7 +294,7 @@ extern u16 D_801396F8;
  * 0x80), sets state = 0x80, D_801396F4 = Map_cell_tile(D_8012F708), D_801396F8 = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
- * func_8001E6C0(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
+ * Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0, fA4 and the word at +0xC, sets the player's kind =
  * 3, f09 = 1, saved position, fix and rotation fields and f448 = 0x30, ORs fBD with 0x10,
  * calls func_8001EAE8(D_8012E958), sets f04 = 1, f05, f06 and f07 = 0, and calls
  * func_8001EC0C() and func_8001F070(). */
@@ -323,7 +323,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 2:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8012EB4C);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012F580);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -466,7 +466,7 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
             scene->f05 = 1;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -884,7 +884,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
             scene->f05 = 3;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1373,7 +1373,7 @@ void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
             D_801396FC &= ~0x80;
             scene->f06 = 0;
             scene->f05 = scene->f05 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1743,7 +1743,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         func_8001A008(0x2E, 1, 0);
         player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request(2);
         func_8001F1DC();
         D_800BC7F0 = PS1_A(D_8012F894);

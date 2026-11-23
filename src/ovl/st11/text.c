@@ -30,7 +30,7 @@ extern u8 D_80109B9C[];
 
 extern u8 D_80109B94[];
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80109B8C[];
 
 void func_80031988(u8 *arg0);
@@ -127,11 +127,11 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* When obj->f04 is 0, calls func_8001DF10(D_80109B8C) and does f04 += 1, so the call is made
+/* When obj->f04 is 0, calls Scene_spawn_list(D_80109B8C) and does f04 += 1, so the call is made
  * once. */
 void St11_spawn_list_9B8C_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80109B8C);
+        Scene_spawn_list(D_80109B8C);
         obj->f04++;
     }
 }
@@ -142,46 +142,46 @@ void Scene_release_spawned_actor(s32);
  * Releases tracked actor slots 0 and 1, then advances the controller. */
 void Stg_setup_clozer_entry_and_release_pair(StgRec *controller) {
     if (controller->f04 == 0) {
-        func_8001DF10(D_80109B94);
+        Scene_spawn_list(D_80109B94);
         Scene_release_spawned_actor(0);
         Scene_release_spawned_actor(1);
         controller->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls func_8001DF10(D_80109B94) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(D_80109B94) and does f04 += 1. */
 void St11_spawn_list_9B94_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80109B94);
+        Scene_spawn_list(D_80109B94);
         obj->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls func_8001DF10(D_80109B9C) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(D_80109B9C) and does f04 += 1. */
 void St11_spawn_list_9B9C_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80109B9C);
+        Scene_spawn_list(D_80109B9C);
         obj->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls func_8001DF10(D_80109BA4) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(D_80109BA4) and does f04 += 1. */
 void St11_spawn_list_9BA4_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80109BA4);
+        Scene_spawn_list(D_80109BA4);
         obj->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls func_8001DF10(D_80109BAC) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(D_80109BAC) and does f04 += 1. */
 void St11_spawn_list_9BAC_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80109BAC);
+        Scene_spawn_list(D_80109BAC);
         obj->f04++;
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_8010E1B8[];
 extern u8 D_8010E1CC[];
 
@@ -190,10 +190,10 @@ extern u8 D_8010E1CC[];
 s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
     if (*(u8 *)&D_800989FC == 0) {
         if ((Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x22BU) == 0)) {
-            func_8001EB98(D_8010E1B8);
+            Scene_spawn_preserving_slot(D_8010E1B8);
         }
         if (Sce_flag_test(0x23CU) == 0) {
-            func_8001EB98(D_8010E1CC);
+            Scene_spawn_preserving_slot(D_8010E1CC);
         }
     }
     func_8001DA8C(0x1FFU);

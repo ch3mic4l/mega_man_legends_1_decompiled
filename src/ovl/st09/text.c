@@ -196,7 +196,7 @@ void func_8010074C(StgRec *r) {
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 void func_8001B314(void);
 s32 func_8001DE84(void);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 void func_8001F1DC(void);
 void func_80100BF0(void);
 void Player_clear_request(void);
@@ -243,7 +243,7 @@ void func_80100788(StgRec *h) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011DD8C);
             cut->fA4 = PS1_A(D_8011DD7C);
             pl->kind = 3;

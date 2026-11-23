@@ -80,7 +80,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
@@ -193,7 +193,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -6537,7 +6537,7 @@ void func_80125724(StgRec *obj) {
 }
 
 
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 /* Dispatches the actor's mode, consumes hit status
  * and updates its life, cooldown and spin. It moves the actor, rebuilds its
  * matrix and emits a collision effect after drawing. The actor identity and
@@ -6599,7 +6599,7 @@ void Stg_hit_spin_step(StgRec *obj) {
                     phase = (s8)obj->f0F;
                     sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
                     obj->f0F = (phase + 1) % 4;
-                    func_8001E3F0(0x1C);
+                    Scene_add_fade_step(0x1C);
                 }
                 if (sound != 0) func_80053A08(0, sound);
             }
@@ -6833,7 +6833,7 @@ void func_801260D0(StgRec *rec) {
 }
 
 extern u8 D_80132354[];
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 
 /* Handles the Downtown object's burst phase. Turns and drains f44 until a hit or the cutoff, then
  * spawns fragments and a marker, links the effect and advances. */
@@ -6843,22 +6843,22 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
     StgRec *effect;
 
     if (obj->f44 < 0x20 || func_8004B414((u8 *)obj) != 0) {
-        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        marker = (StgRec *)func_8001EB98(D_80132354 + 0x14);
+        marker = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x14);
         marker->f38 = obj->pos;
         marker->f0F = (u8)obj->f56 >> 6;
-        fragment = (StgRec *)func_8001EB98(D_80132354 + 0x28);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x28);
         fragment->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
@@ -7020,7 +7020,7 @@ extern s32 D_800BC778[];
 void St05_step_actor_camera_cut(StgRec *actor) {
     s32 yaw;
     if (actor->f0B >= 4U) {
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC740[0] = (u32)(s32)actor->pos.x << 0x10;
         D_800BC744[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10;
         D_800BC748[0] = (u32)(s32)actor->pos.z << 0x10;
@@ -8112,7 +8112,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001E3F0(0);
+            Scene_add_fade_step(0);
             obj->state++;
         }
         break;
@@ -8206,7 +8206,7 @@ void Stg_chance_event_step(StgRec *obj) {
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            func_8001E3F0(1);
+            Scene_add_fade_step(1);
             obj->f0C |= 4;
             Stg_flag_681_set(obj->f0D, 0);
             obj->state++;

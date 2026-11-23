@@ -80,7 +80,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         D_800C0F96[0] = 0;
         pl->fBD |= 0x20;
         rec->state = 1;
-        func_8001F158();
+        Scene_advance_script_record();
         rec->f04 += 1;
         func_8001EC0C();
         func_8001F070();
@@ -113,9 +113,9 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 6:
         if (D_800C356C == 0) {
             func_80017C30(2);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             rec->f04 += 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
@@ -123,13 +123,13 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 7:
         rec->f04 += 1;
-        func_8001F158();
+        Scene_advance_script_record();
         return;
     case 8:
         if (D_80098A72 == 0) {
             rec->state = 1;
             rec->f04 += 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();

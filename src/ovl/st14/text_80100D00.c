@@ -36,7 +36,7 @@ void func_80100CC4(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void func_8001D854(u8);
 s32 func_8001D878(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
 void func_8001F1DC(void);
 s32 func_80042238(u8 *);
@@ -73,7 +73,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             func_8002EE90(0x10, 0x80);
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_80115264);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153E4);

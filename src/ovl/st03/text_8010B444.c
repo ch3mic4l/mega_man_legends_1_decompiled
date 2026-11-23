@@ -85,7 +85,7 @@ void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void func_80104A74(StgRec *rec);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -214,7 +214,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
@@ -272,7 +272,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        func_8001F158();
+        Scene_advance_script_record();
         obj->f08 += 1;
         break;
     case 8:

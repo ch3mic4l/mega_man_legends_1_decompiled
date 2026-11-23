@@ -98,7 +98,7 @@ extern s8 D_800C356C[]; /* the request record's bytes mode, b18 and b19, by name
 extern u8 D_800C3571[];
 extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
 void Scene_door_wait_fade(u8 *rec);
-void func_8001E6C0(s32 x, s32 y, s32 z);
+void Camera_init_scene_motion(s32 x, s32 y, s32 z);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
@@ -113,7 +113,7 @@ void Scene_door_phase1(u8 *rec) {
 
     switch (rec[5]) {  /* PS1-layout: the step byte +5 */
     case 0:
-        func_8001E6C0(req->pos[0], req->pos[1], req->pos[2]);
+        Camera_init_scene_motion(req->pos[0], req->pos[1], req->pos[2]);
         pl->kind = 3;
         pl->f09 = 1;
         pl->savedPos.x = req->pos[0] + (rsin((s16)req->h10) * 64 >> 12);
@@ -158,7 +158,7 @@ void Scene_door_phase1(u8 *rec) {
     case 8:
         if (D_800C356C[0] == 0) {
             *(u32 *)(D_800BC730 + 0xC0) = D_8008A9E4[(s16)req->ang >> 10]; /* PS1-layout: D_800BC7F0 */
-            func_8001E6C0(req->dst[0], req->dst[1], req->dst[2]);
+            Camera_init_scene_motion(req->dst[0], req->dst[1], req->dst[2]);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedPos.x = req->dst[0] + (rsin((s16)req->ang) * 64 >> 12);

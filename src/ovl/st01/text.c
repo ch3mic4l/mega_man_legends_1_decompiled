@@ -41,7 +41,7 @@ extern u32 D_80098934[];
 
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);
 void Cd_enqueue_4_id(u32);
@@ -176,10 +176,10 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
     }
 }
 
-/* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
+/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
  * controller's callback field cb, then calls func_8001EAE8 with D_80100F1C. */
 void St01_start_scene_script(TitleCtl *c) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
     c->cb = PS1_A(D_80100F7C);
     func_8001EAE8((u8 *)D_80100F1C);
@@ -201,7 +201,7 @@ void func_8010049C(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             ctl->state++;
         }
         return;
