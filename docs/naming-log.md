@@ -10952,3 +10952,4 @@ under ruling 23 (live claims only). Every family's copies were checked by the fu
 over every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): no other copy. Each rename is
 byte-identical (`make check`), every copy of a family in one commit.
 - `Stg_talk_object_step` (st03 8010E198, st1b 80106F04; 360 B; the m7-stgpair9 r1 proposal).
+- `Stg_actor_init_on_floor` (st03 8010E300, st1b 8010706C; 168 B; the m7-stgpair8 r1 proposal); functests renamed with them (`src/pc/functest/st03_Stg_actor_init_on_floor.c`, `st1b_Stg_actor_init_on_floor.c`, both PASS).

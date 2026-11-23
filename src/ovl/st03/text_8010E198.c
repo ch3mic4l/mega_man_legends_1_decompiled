@@ -251,7 +251,7 @@ void func_8010DAE8(StgRec *rec);
 void func_8010DC34(StgRec *rec);
 void func_8010DC54(StgRec *rec);
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec);
-void func_8010E300(StgRec *rec);
+void Stg_actor_init_on_floor(StgRec *rec);
 s32 func_8010E3A8(StgRec *);
 
 /* The talk object's step, the only f08 state (D_80117168[0]) of the object a class-0x20 kind-57 row runs. On f09: the set-up,
@@ -263,7 +263,7 @@ void Stg_talk_object_step(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        func_8010E300(rec);
+        Stg_actor_init_on_floor(rec);
         rec->f09 = rec->f09 + 1;
         break;
     case 1:
@@ -301,9 +301,10 @@ void Stg_talk_object_step(StgRec *rec) {
 }
 
 extern u8 D_8011716C[];
-/* Set-up: f54, f58 = 0, f64 = 0x80, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0;
- * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = the PS1 address of D_8011716C; func_800322A8(rec, 3, 0); state = 0. */
-void func_8010E300(StgRec *rec) {
+/* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
+ * (func_8002F9C4), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
+ * f10 at D_8011716C and starts animation 3 with state 0. Twin: st1b Stg_actor_init_on_floor. */
+void Stg_actor_init_on_floor(StgRec *rec) {
     s32 py;
 
     rec->f54 = 0;

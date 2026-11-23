@@ -439,7 +439,7 @@ void func_80106D08(StgRec *arg0);
 void func_80106D54(StgRec *arg0);
 void func_80106DBC(ObjHdr *h);
 void func_80106E14(ObjHdr *h);
-void func_8010706C(StgRec *arg0);
+void Stg_actor_init_on_floor(StgRec *arg0);
 void Stg_leash_obj_run(ObjHdr *h);
 void Stg_leash_obj_init(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);

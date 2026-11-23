@@ -16,7 +16,7 @@ void functest_main_func_80063BC8(void);
 void functest_st1a_MainGate_step_object_kind_5a(void);
 void functest_st1b_Flutter_init_actor_vertex_cues(void);
 void functest_st1b_Flutter_init_talk_actor(void);
-void functest_st1b_func_8010706C(void);
+void functest_st1b_Stg_actor_init_on_floor(void);
 void functest_st1b_Stg_leash_obj_init(void);
 void functest_st1b_Flutter_init_facing_dialogue_actor(void);
 void functest_st1b_func_80105108(void);
@@ -86,7 +86,7 @@ static const struct {
 
     {"st1b_Flutter_init_actor_vertex_cues", functest_st1b_Flutter_init_actor_vertex_cues},
     {"st1b_Flutter_init_talk_actor", functest_st1b_Flutter_init_talk_actor},
-    {"st1b_func_8010706C", functest_st1b_func_8010706C},
+    {"st1b_Stg_actor_init_on_floor", functest_st1b_Stg_actor_init_on_floor},
     {"st1b_Stg_leash_obj_init", functest_st1b_Stg_leash_obj_init},
     {"st1b_Flutter_init_facing_dialogue_actor", functest_st1b_Flutter_init_facing_dialogue_actor},
 
@@ -981,7 +981,7 @@ static const struct {
     {"st1d_St1d_init_actor_and_child", functest_st1d_St1d_init_actor_and_child},
     {"st09_Stg_step_launched_object_blink_out", functest_st09_Stg_step_launched_object_blink_out},
 
-    {"st03_func_8010E300", functest_st03_func_8010E300},
+    {"st03_Stg_actor_init_on_floor", functest_st03_Stg_actor_init_on_floor},
     {"st03_Stg_leash_obj_init", functest_st03_Stg_leash_obj_init},
     {"st05_func_8011A87C", functest_st05_func_8011A87C},
     {"st05_St05_init_kind9_scene_actor", functest_st05_St05_init_kind9_scene_actor},

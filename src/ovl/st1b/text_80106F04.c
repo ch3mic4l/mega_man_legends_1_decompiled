@@ -27,7 +27,7 @@ void Stg_talk_object_step(StgRec *obj) {
 
     switch (obj->f09) {
     case 0:
-        func_8010706C(obj);
+        Stg_actor_init_on_floor(obj);
         obj->f09++;
         break;
     case 1:
@@ -64,8 +64,10 @@ void Stg_talk_object_step(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* Init: f54, f58 = 0; f64 = 0x80; f00 |= 2; func_8002F9C4(rec, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec), f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = D_8010E7B4; func_800322A8(rec, 3, 0); state = 0. */
-void func_8010706C(StgRec *obj) {
+/* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
+ * (func_8002F9C4), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
+ * f10 at D_8010E7B4 and starts animation 3 with state 0. Same family as st03 Stg_actor_init_on_floor. */
+void Stg_actor_init_on_floor(StgRec *obj) {
     s32 pos_y;
 
     obj->f54 = 0;
