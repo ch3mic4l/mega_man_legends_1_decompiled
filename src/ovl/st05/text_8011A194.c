@@ -8250,9 +8250,9 @@ void Stg_chance_event_step(StgRec *obj) {
     }
 }
 
-/* Is the player (arg1, a record with the same layout) within reach of the stage object obj's position (+0x38) in the direction its byte +3 gives (Bearing_in_opposed_windows, limits 0x1FF)? */
+/* Is the player (arg1, a record with the same layout) within reach of the stage object obj's position (+0x38) in the direction its byte +3 gives (func_80031EF0, limits 0x1FF)? */
 u8 Stg_player_in_reach(StgRec *obj, StgRec *pl) {
-    return Bearing_in_opposed_windows((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+    return func_80031EF0((SVECTOR *)&obj->f38, ((obj->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,

@@ -2134,7 +2134,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     func_8005D4C0();
     if (tail->flags & 0x40) func_80106550((StgRec *)actor);
     if ((tail->flags & 0x1000) &&
-        Bearing_in_opposed_windows((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
+        func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
                       (SVECTOR *)&player->pos, player->rot.y, 0x800))
         tail->flags = (tail->flags & 0xEFFF) | 2;
     actor->rot.y = (actor->rot.y - 2) & 0xFFF;
@@ -2329,15 +2329,15 @@ void func_801053E4(StgRec *rec) {
 
 /* Switch on state. State 0 increments state, sets fAC to 3 and sets mask 0x200 and clears mask
  * 0x400 of f380, then falls into state 1. State 1: when mask 0xC of f380 is set, sets mask 1 if
- * Bearing_in_opposed_windows (pos, f56, 0x100, player pos, player rot.y, 0x800) is nonzero; else when mask 0x3C
+ * func_80031EF0 (pos, f56, 0x100, player pos, player rot.y, 0x800) is nonzero; else when mask 0x3C
  * is clear, sets mask 0x400. After the switch, in every state, calls func_8001A050(0x143, pos)
  * when mask 4 of f380 is set and fA6 is 1, and func_8001A050(0x146, pos) when mask 8 is set and
  * fA6 is 2. */
 void func_80105404(StgRec *rec) {
     u16 *flags = (u16 *)&rec->f380;
-    u32 v;
+    u16 v;
     PL_WORK *pl;
-    u32 st = rec->state;
+    u8 st = rec->state;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
@@ -2349,7 +2349,7 @@ void func_80105404(StgRec *rec) {
     case 1:
         v = *flags;
         if (v & 0xC) {
-            if (Bearing_in_opposed_windows((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
+            if (func_80031EF0((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
                 *flags = *flags | 1;
             }
         } else if (!(v & 0x3C)) {
@@ -2379,7 +2379,7 @@ void func_80106C90(StgRec *);
  * func_8001A050(0x153, pos) when it is 2. */
 void func_8010552C(StgRec *rec) {
     u8 *t = (u8 *)rec + 0x380; /* PS1-layout: the flag halfword f380 and the toggle byte at 0x38F */
-    u32 fl;
+    u16 fl;
     s32 hi;
     s32 idx;
     StgFx *fx;
@@ -2423,7 +2423,7 @@ void func_8010552C(StgRec *rec) {
         break;
     case 3:
         if (rec->fA7 < 0) {
-            if (Bearing_in_opposed_windows((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) == 0) {
+            if (func_80031EF0((SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) == 0) {
                 rec->f380 |= 1;
             } else {
                 rec->state = 1;
@@ -2854,7 +2854,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
         seq->f02 = 0;
         /* fallthrough */
     case 1:
-        if (Bearing_in_opposed_windows((SVECTOR *)(PS1_P(u8, sub->fD0) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
+        if (func_80031EF0((SVECTOR *)(PS1_P(u8, sub->fD0) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
             spawned = (StgRec *)func_80031518();
             sub->f60 = PS1_A(spawned);
             if (spawned != NULL) {
