@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
-/* Equivalence test of the FUNCTIONAL `St1d_path_wait_link_fa7_then_anim_3` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_path_wait_link_fa7_then_anim_3): the "partner stops" step of an
+/* Retained equivalence test of `St1d_path_wait_link_fa7_then_anim_3` (MATCHING since 8f0b88b2e7; the test was written when it was FUNCTIONAL) of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_path_wait_link_fa7_then_anim_3): the "partner stops" step of an
  * st1d record. The asm (St1d_path_wait_link_fa7_then_anim_3.s of the matching build's split, 400 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the near-object entry an id names; "sound(p)" =
  * func_8001A050(0x1C5, p); "gen(R)" = func_800322A8(R, 3, 0) (the generic hook FTG_22A8):
  *   - if (lb R+0xA6 & 8) sound(R+0x14);
