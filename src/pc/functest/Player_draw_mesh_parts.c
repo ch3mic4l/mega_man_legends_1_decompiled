@@ -112,7 +112,7 @@ static void sx_load_parent(void) {
 }
 
 static void sx_model(u8 *pl, u32 *ot, SxPath *sp) {
-    u32 row = pl[0x171] == 0 ? 0u : (pl[0x170] != 0 ? 1u : 2u);
+    u32 row = pl[0x171] == 0 ? 0u : (pl[0x170] != 0 ? 1u : 2u); /* PS1-layout */
     u32 j = 0, k, i, n, c, w;
 
     sp->rows[row]++;
@@ -129,10 +129,10 @@ static void sx_model(u8 *pl, u32 *ot, SxPath *sp) {
                 const u8 *pm;
 
                 ix = ps1ram[S_TBL + S_IDX + j];
-                pm = pl + 0x1C8 + ix * 32 + c * 2;
+                pm = pl + 0x1C8 + ix * 32 + c * 2; /* PS1-layout */
                 pc_gte_mtc2(9, sx_h(pm + 0));
-                pc_gte_mtc2(10, sx_h(pm + 6));
-                pc_gte_mtc2(11, sx_h(pm + 0xC));
+                pc_gte_mtc2(10, sx_h(pm + 6)); /* PS1-layout */
+                pc_gte_mtc2(11, sx_h(pm + 0xC)); /* PS1-layout */
                 pc_gte_cmd(SX_MVMVA_ROT_IR);
                 {
                     u16 r0 = (u16)pc_gte_mfc2(9), r1 = (u16)pc_gte_mfc2(10), r2 = (u16)pc_gte_mfc2(11);
@@ -144,8 +144,8 @@ static void sx_model(u8 *pl, u32 *ot, SxPath *sp) {
             }
             sx_load_parent();
             ix = ps1ram[S_TBL + S_IDX + j];
-            pc_gte_lwc2(0, pl + 0x3A8 + ix * 8);
-            pc_gte_lwc2(1, pl + 0x3A8 + ix * 8 + 4);
+            pc_gte_lwc2(0, pl + 0x3A8 + ix * 8); /* PS1-layout */
+            pc_gte_lwc2(1, pl + 0x3A8 + ix * 8 + 4); /* PS1-layout */
             pc_gte_cmd(SX_MVMVA_ROT_V0);
             pc_gte_swc2(25, &v[0]);
             pc_gte_swc2(26, &v[1]);
@@ -240,8 +240,8 @@ static void sx_memory(const SFx *x) {
         for (i = 0; i < 16; i++) {
             u8 *h = ps1ram + S_BUF + g * 0x100 + i * 0x10;
 
-            h[0] = 1;
-            h[1] = 1;
+            h[0] = 1; /* PS1-layout */
+            h[1] = 1; /* PS1-layout */
             mt_wr32(h, 4, MT_ADDR(S_LIST + 7 * 0x200));
             mt_wr32(h, 8, MT_ADDR(S_LIST + 7 * 0x200 + 0x100));
             mt_wr32(h, 0xC, MT_ADDR(MT_VT));
@@ -250,8 +250,8 @@ static void sx_memory(const SFx *x) {
         for (i = 0; i < x->cnt[k]; i++, j++) {
             u8 *h = ps1ram + S_BUF + (row * 5 + k) * 0x100 + i * 0x10;
 
-            h[0] = x->ntri[j];
-            h[1] = x->nquad[j];
+            h[0] = x->ntri[j]; /* PS1-layout */
+            h[1] = x->nquad[j]; /* PS1-layout */
             mt_wr32(h, 4, MT_ADDR(S_LIST + j * 0x200));
             mt_wr32(h, 8, MT_ADDR(S_LIST + j * 0x200 + 0x100));
             mt_wr32(h, 0xC, MT_ADDR(MT_VT));
@@ -345,7 +345,7 @@ static int sx_spec_gte(const SFx *x, const SImg *before, u32 *out) {
                 sp.rt[a] = M[a];
             for (a = 0; a < 3; a++)
                 sp.tr[a] = t[a];
-            if (mt_rd32(hd + 0xC) != MT_ADDR(MT_VT))
+            if (mt_rd32(hd + 0xC) != MT_ADDR(MT_VT)) /* PS1-layout */
                 mt_sp_fail(&sp, "a mesh header's vertex table is not the shared one");
             for (kind = 3; kind <= 4; kind++) {
                 u32 stride = kind == 3 ? 0x44u : 0x54u;
@@ -356,7 +356,7 @@ static int sx_spec_gte(const SFx *x, const SImg *before, u32 *out) {
                 const MtRec *rc = kind == 3 ? x->tri[j] : x->quad[j];
 
                 (void)stride;
-                mt_sp_mesh(&sp, kind, count, list, before->vt, mt_rd32(list + 2 * prim), rc);
+                mt_sp_mesh(&sp, kind, count, list, before->vt, mt_rd32(list + 2 * prim), rc); /* PS1-layout */
             }
         }
     }
