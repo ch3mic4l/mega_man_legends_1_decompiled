@@ -32,7 +32,7 @@ extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[],
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];

@@ -32,7 +32,7 @@ extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[],
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
@@ -682,7 +682,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
  * then steps its animation. Stg_init_bobbing_object loads the base height and wave parameters. */
 void Stg_step_bobbing_object(StgRec *rec) {
     StgWave *wave = (StgWave *)rec->pad1E0;
-    /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions St00_clamp_point_to_actor_height (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
 
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);

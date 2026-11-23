@@ -34,7 +34,7 @@ extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[],
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
@@ -275,7 +275,7 @@ void func_8010C644(StgRec *rec, s32 table_index);
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void func_8010C820(StgRec *a);
-void func_8010C930(StgRec *rec);
+void St00_init_published_scene_actor(StgRec *rec);
 void St00_start_anim_0(StgRec *rec);
 void St00_start_anim_10(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
@@ -303,7 +303,7 @@ void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
-void func_8010CF60(StgRec *rec);
+void St00_step_pose_linked_actor_transition(StgRec *rec);
 void func_8010CF0C(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
@@ -1125,12 +1125,12 @@ void func_80112B9C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80113EA4((StgRec *)h);
     } else {
-        func_80112BDC((StgRec *)h);
+        St00_init_object_unit_scale((StgRec *)h);
     }
 }
 
 /* f00 |= 6 (|= 0xE when f03 is 0 or 0xA); when f03 is 8, func_8002F9C4(rec, 0); the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f08++. */
-void func_80112BDC(StgRec *rec) {
+void St00_init_object_unit_scale(StgRec *rec) {
     u32 f = rec->f00;
     u32 t = rec->f03;
     s32 *w;
@@ -1384,7 +1384,7 @@ extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a 
 
 /* With a = the record at D_800C4C6C[0], k = its signed byte f0E, h = its halfword at 0x1BA and d = the byte at address D_8011C9FC[k] + (the byte a->f98 points to):
  * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls func_80113E10(rec). */
-void func_801131D8(StgRec *rec) {
+void St00_clamp_point_to_actor_height(StgRec *rec) {
     StgRec *a = PS1_P(StgRec, D_800C4C6C[0]);
     s8 k = a->f0E; /* formlint: local `k`: s8 -> s32 would give 1 differing line */
     u32 l = a->f98;

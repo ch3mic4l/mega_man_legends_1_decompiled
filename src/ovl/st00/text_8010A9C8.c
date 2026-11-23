@@ -30,7 +30,7 @@ extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[],
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
@@ -1241,7 +1241,7 @@ void func_8010C820(StgRec *a) {
 
 /* f00 |= 2, calls func_8002F9C4(rec, 0), sets the three halfwords from 0x158 to 0x200, fAC = f78 = 0, f56 = 0x8A5, calls
  * func_800322A8(rec, 0, 0), sets D_80122470 = D_8011C338 and D_80122474 = D_8011C3A4 (addresses), f08++. */
-void func_8010C930(StgRec *rec) {
+void St00_init_published_scene_actor(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     /* PS1-layout: three halfwords at 0x158..0x15C */
@@ -1432,7 +1432,7 @@ extern u32 D_800C4CAC;
 
 /* With *f98 (the byte at the address in f98) == 0x78: the records at D_800C4C70 and D_800C4CA8 get f09 = 1 and func_80031988 is called on D_800C4CAC.
  * With *f98 == 0x7F: fAC = 0x18, func_800322A8(rec, 0x18, 0). */
-void func_8010CF60(StgRec *rec) {
+void St00_step_pose_linked_actor_transition(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x78) {
         PS1_P(StgRec, D_800C4C70)->f09 = 1;
         PS1_P(StgRec, D_800C4CA8)->f09 = 1;
@@ -1445,14 +1445,14 @@ void func_8010CF60(StgRec *rec) {
 }
 
 void func_8010CF0C(StgRec *);
-void func_8010CF60(StgRec *);
+void St00_step_pose_linked_actor_transition(StgRec *);
 
-/* State 0 calls func_8010CF0C(rec), any other state func_8010CF60(rec). */
+/* State 0 calls func_8010CF0C(rec), any other state St00_step_pose_linked_actor_transition(rec). */
 void func_8010CFF8(StgRec *rec) {
     if (rec->state == 0) {
         func_8010CF0C(rec);
     } else {
-        func_8010CF60(rec);
+        St00_step_pose_linked_actor_transition(rec);
     }
 }
 
@@ -1703,7 +1703,7 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
         St00_step_published_scene_actor_mode((StgRec *)h);
         func_8010C820((StgRec *)h);
     } else {
-        func_8010C930((StgRec *)h);
+        St00_init_published_scene_actor((StgRec *)h);
     }
     D_800B51C4[0] = ((StgRec *)h)->pos.x;
     D_800B51C6[0] = ((StgRec *)h)->pos.y;
@@ -1805,7 +1805,7 @@ extern u32 D_8011C630[], D_8011C684[];
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), sets fAC = 0 and calls func_800322A8(obj, 0, 0),
  * sets the three scale halfwords to 0x200 and f15E to 0x2108, points D_80122488 / D_8012248C at D_8011C630 / D_8011C684, clears f78 and
  * advances f08. */
-void func_8010DBF0(StgRec *obj) {
+void St00_init_actor_trigger_cursors(StgRec *obj) {
     StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
 
     obj->f00 |= 2;
@@ -2078,7 +2078,7 @@ void func_8010E474(StgRec *obj) {
 
 /* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
  * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (func_8010E474 + func_8010DAE0 once
- * the record has a state, func_8010DBF0 while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
+ * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
  * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
  * meaning are not known, so the name stays. */
 void func_8010E500(ObjHdr *h) {
@@ -2092,7 +2092,7 @@ void func_8010E500(ObjHdr *h) {
         func_8010E474(rec);
         func_8010DAE0(rec);
     } else {
-        func_8010DBF0(rec);
+        St00_init_actor_trigger_cursors(rec);
     }
     f0B_value = rec->f0B;
     if (f0B_value != 0 && f0B_value == 1) { /* both tests are in the asm (beqz, then bne against 1) */

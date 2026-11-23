@@ -29,7 +29,7 @@ extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[],
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
@@ -271,7 +271,7 @@ void func_8010C644(StgRec *rec, s32 table_index);
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void func_8010C820(StgRec *a);
-void func_8010C930(StgRec *rec);
+void St00_init_published_scene_actor(StgRec *rec);
 void St00_start_anim_0(StgRec *rec);
 void St00_start_anim_10(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
@@ -299,7 +299,7 @@ void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
-void func_8010CF60(StgRec *rec);
+void St00_step_pose_linked_actor_transition(StgRec *rec);
 void func_8010CF0C(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
@@ -489,7 +489,7 @@ void func_80113130(StgRec *obj);
 void St00_reset_identity_matrix(StgRec *rec);
 void St00_init_identity_matrix_at_actor_height(StgRec *rec);
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
-void func_801131D8(StgRec *rec);
+void St00_clamp_point_to_actor_height(StgRec *rec);
 extern u32 D_8011CA34[];
 void func_80113280(StgRec *obj);
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
