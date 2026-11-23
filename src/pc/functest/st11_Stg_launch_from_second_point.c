@@ -108,7 +108,7 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         log_call(l, K_HAND, REC, REC + (flaw == 6 ? 0x188u : 0x180u), 0, 0);
     }
     if (flaw != 7) {
-        log_call(l, K_REF, (s32)(0x80000000u | REC), 0, 0, 0);
+        log_call(l, K_REF, (s32)PS1_A(ps1ram + REC), 0, 0, 0);
     }
     r[0] = 1; /* PS1-layout */
     r[2] = flaw == 8 ? 1 : 0; /* PS1-layout */
