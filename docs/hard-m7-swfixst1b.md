@@ -46,7 +46,7 @@ as appropriate. Random draws are sequenced.
 | `st1a_func_8011BA74` | 16212 | 3072 fixtures, every 6-bit index, states, extreme heights, child aliases and helper events. Index mask 0x3F to 0x3E killed 396 checks; restored PASS. |
 | `st1a_func_80103CB8` | 238356 | 73984 fixtures, all frame values, phases/counts/ages, nullable allocation and coordinate aliases at 0/+4/-4. Age 201 to 202 killed 32776 checks; restored PASS. |
 | `st1a_func_8010441C` | 417792 | 139264 fixtures, accumulator/phase/age boundaries and helper-clobbered player/child records. Age 28 to 29 killed 32772 checks; restored PASS. |
-| `st1a_func_80125628` | 45152 | 16384 fixtures, substates/IDs, partial matrix overlap, extreme angles and callback changes. Dropping substate 2 killed 72 checks; restored PASS. |
+| `st1a_Stg_object_matrix_step` | 45152 | 16384 fixtures, substates/IDs, partial matrix overlap, extreme angles and callback changes. Dropping substate 2 killed 72 checks; restored PASS. |
 | `st1a_func_80129EC4` | 262144 | 65536 signed-selector, scene, owner/player/record alias and extreme-trig fixtures. Shifting the scene interval by one killed 10912 checks; restored PASS. |
 | `st1a_func_801066A0` | 394992 | 131664 fixtures, all 65536 ages twice plus edge/callback/alias cases. Age 0xFA to 0xFB killed 36 checks; restored PASS. |
 | `st1a_func_8011BDD8` | 209409 | 8192 fixtures, all byte slots and signed ages, table/source changes, extreme trig, packet aliases. Allocation is non-null where ASM dereferences it. Twenty-three bands instead of 24 killed 5426 checks; restored PASS. |

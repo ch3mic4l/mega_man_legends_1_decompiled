@@ -427,7 +427,7 @@ void functest_st05_func_801157E4(void);
 void functest_st05_Stg_init_support_choice_actor(void);
 void functest_st05_Stg_landing_sequence_step(void);
 void functest_st17_St17_apply_first_hit(void);
-void functest_st17_func_8010A884(void);
+void functest_st17_St17_orbit_actor_append_near_points(void);
 void functest_st17_func_80113234(void);
 void functest_st17_St17_draw_sphere_quads(void);
 void functest_st17_St17_init_random_drift_motion(void);
@@ -609,7 +609,7 @@ void functest_st19_St19_step_aim_release_child(void);
 void functest_st19_St19_choose_direction(void);
 void functest_st06_St06_step_intro(void);
 void functest_st06_func_80114F48(void);
-void functest_st19_func_80104E94(void);
+void functest_st19_St19_start_clip_01_with_sound_1B4(void);
 void functest_st06_func_80115F34(void);
 void functest_st06_Stg_child_refresh_or_release(void);
 void functest_st06_Stg_step_saved_path_return(void);
@@ -686,7 +686,7 @@ void functest_st11_Stg_shot_init(void);
 
 #endif
 
-void functest_st19_func_80104548(void);
+void functest_st19_St19_track_target_and_turn(void);
 
 void functest_st0e_Stg_reset_cardon_spinning_object(void);
 
@@ -1009,7 +1009,7 @@ void functest_st05_St05_init_landing_actor(void);
 
 
 
-void functest_st17_func_8010B458(void);
+void functest_st17_St17_step_orbit_actor_defeated(void);
 void functest_st17_St17_transform_18_model_points(void);
 
 

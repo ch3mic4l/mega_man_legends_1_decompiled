@@ -45,3 +45,5 @@ St18_emit_type_0E_child_every_5_ticks = 0x801005E8; // type:func
 St18_init_object_and_set_y_neg_190 = 0x801019CC; // type:func
 St18_begin_type_0E_emission = 0x801005D0; // type:func
 St18_run_type_0E_object = 0x801006C0; // type:func
+Stg_build_object_matrix = 0x80101C08; // type:func
+St18_step_phase_and_transform = 0x80101B60; // type:func
