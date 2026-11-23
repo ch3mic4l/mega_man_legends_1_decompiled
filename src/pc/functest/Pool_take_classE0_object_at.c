@@ -126,6 +126,7 @@ static void run_case(u32 in_use, s32 arg, u32 tag) {
         u8 *s = want_hi + (POOL_OFF + STRIDE * (u32)want_slot - AREA_HI);
 
         put32(want_lo, INUSE_OFF - AREA_LO, in_use | ((1u << 31) >> want_slot));
+        /* PS1-layout: the slot header the function clears and sets (+0x10, +2, +4, +0xC, +8, +6) */
         memset(s + 0x10, 0, 4);
         memset(s + 2, 0, 2);
         memset(s + 4, 0, 4);
