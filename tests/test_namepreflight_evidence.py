@@ -16,9 +16,9 @@ OLD = datetime.datetime(2026, 10, 10).timestamp()  # before it
 ROW = ("lane1", "m7-families5 r1: st05/text_80110D38.c 80111898 actor", "in review")
 
 
-def task(tid, state="done", created=NEW, of=None, note=None):
+def task(tid, state="done", created=NEW, of=None, note=None, lane=None):
     return {"id": tid, "state": state, "created": created, "started": created + 60, "finished": created + 3600, "of": of,
-            "note": note}
+            "note": note, "lane": lane}
 
 
 def subdir(tmp_path):
@@ -234,11 +234,11 @@ def test_own_lane(tmp_path, capsys, servbot):
 def test_own_lane_current_task_is_not_counted(tmp_path, capsys, servbot):
     # this task's own claim row, named by --task (P2 #6: an explicit task identity), is its licence to rename there
     repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/text_80110D38.c", "in progress"))
-    servbot.append(task("mml-m7-namesw2-r1", "running"))
+    servbot.append(task("mml-m7-namesw2-r1", "running", lane="swfix"))
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw2-r1")
     assert code == 0 and verdicts(table) == ["**own-lane**"]
-    assert "this task's own claim (`--task mml-m7-namesw2-r1`)" in table[0]
+    assert "this task's own claim (`--task mml-m7-namesw2-r1`, lane `swfix`)" in table[0]
 
 
 FIXTASK = "mml-m7-namesw9fix-r1"  # the fix round that relies on clause (iii)
@@ -246,7 +246,7 @@ FIXTASK = "mml-m7-namesw9fix-r1"  # the fix round that relies on clause (iii)
 
 def late_repo(tmp_path, servbot, conflict=False):
     repo, base = make_repo(tmp_path, ROW)
-    servbot += [task("mml-m7-families5-r1"), task(FIXTASK, "running")]
+    servbot += [task("mml-m7-families5-r1"), task(FIXTASK, "running", lane="swfix")]
     rename(repo)  # the rename while lane1's claim is live
     if conflict:
         run(repo, "checkout", "-q", "master")
@@ -422,7 +422,7 @@ def test_p2_3_task_token_spellings_count(tmp_path, capsys, servbot, title):
 def test_p2_4_step0_must_be_this_fix_rounds_master_merge(tmp_path, capsys, servbot):
     # review P2 #4: the fix round's Step 0 merge lacks the landing; a later topic merge imports it
     repo, base = make_repo(tmp_path, ROW)
-    servbot += [task("mml-m7-families5-r1"), task(FIXTASK, "running")]
+    servbot += [task("mml-m7-families5-r1"), task(FIXTASK, "running", lane="swfix")]
     rename(repo)
     master_commit(repo, "[docs] progress: unrelated")
     step = step0(repo)  # Step 0 of the fix round: master without lane1's landing
@@ -442,7 +442,7 @@ def test_p2_4_step0_must_be_this_fix_rounds_master_merge(tmp_path, capsys, servb
 
 def test_p2_4_step0_before_the_fix_round_started_is_live(tmp_path, capsys, servbot):
     repo, base = late_repo(tmp_path, servbot)
-    servbot[:] = [task("mml-m7-families5-r1"), task(FIXTASK, "running", created=datetime.datetime(2030, 1, 1).timestamp())]
+    servbot[:] = [task("mml-m7-families5-r1"), task(FIXTASK, "running", created=datetime.datetime(2030, 1, 1).timestamp(), lane="swfix")]
     code, _out, table = check(repo, base, capsys, "--late", "HEAD", "--task", FIXTASK)
     assert code == 1 and f"was committed before `{FIXTASK}` started" in table[0]
 
@@ -477,7 +477,7 @@ def test_p2_6_own_lane_needs_done_and_no_open_fix(tmp_path, capsys, servbot, tas
 def test_p2_6_own_fix_round_is_not_its_own_open_fix(tmp_path, capsys, servbot):
     # the fix round running now (--task) does not hold its own parent's clause (i) open
     repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
-    servbot += [task("mml-m7-namesw1-r1"), task("mml-m7-namesw1fix-r1", "running")]
+    servbot += [task("mml-m7-namesw1-r1"), task("mml-m7-namesw1fix-r1", "running", lane="swfix")]
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw1fix-r1")
     assert code == 0 and verdicts(table) == ["**own-lane**"] and "open fix rounds: none" in table[0]
@@ -565,3 +565,218 @@ def test_s6_only_a_fix_rounds_merge_on_master(tmp_path, capsys, servbot):
     rename(repo)
     code, _out, table = check(repo, base, capsys)
     assert code == 1 and verdicts(table) == ["**LIVE**"]
+
+
+# --- m7-claimevid1fix2: the round-2 review's five P2s (each reproduces the reviewer's probe) and five self-attack probes ---
+
+def dated(monkeypatch, day):
+    """Commits made from here on carry committer and author date DAY (YYYY-MM-DD), or the real time with None."""
+    for var in ("GIT_COMMITTER_DATE", "GIT_AUTHOR_DATE"):
+        if day:
+            monkeypatch.setenv(var, f"{day}T12:00:00")
+        else:
+            monkeypatch.delenv(var, raising=False)
+
+
+def test_fix2_p2_1_a_later_master_merge_is_not_step0(tmp_path, capsys, servbot):
+    # the fix round's first master merge S1 lacks the landing; its second master merge S2 brings it in cleanly
+    repo, base = make_repo(tmp_path, ROW)
+    servbot += [task("mml-m7-families5-r1"), task(FIXTASK, "running", lane="swfix")]
+    rename(repo)
+    master_commit(repo, "[docs] progress: unrelated")
+    s1 = step0(repo)
+    master_commit(repo, "Merge lane1 at abc: lane1 families5", merge=True)
+    s2 = step0(repo)
+    code, _out, table = check(repo, base, capsys, "--late", s2, "--task", FIXTASK)
+    assert code == 1 and verdicts(table) == ["**LIVE**"]
+    assert f"{s2[:10]} is not `{FIXTASK}`'s Step 0 merge: its first master merge since it started is {s1[:10]}" in table[0]
+    code, _out, table = check(repo, base, capsys, "--late", s1, "--task", FIXTASK)
+    assert code == 1 and f"{s1[:10]} does not bring the landing" in table[0]
+
+
+def test_fix2_p2_2_imported_task_work_is_not_the_lanes_own(tmp_path, capsys, servbot):
+    # an unrelated early master merge mentions m7-families5; the rename follows; the real m7-families5 work lands on master
+    # and enters the lane only after the rename: never `released` on the early merge
+    repo, _ = make_repo(tmp_path, ROW)
+    servbot.append(task("mml-m7-families5-r1"))
+    master_commit(repo, "Merge lane3 at abc: lane3 notes (see m7-families5)", merge=True)
+    base = step0(repo)
+    rename(repo)
+    lane_commit(repo, "lane1", "[sym] m7-families5 r1: names")
+    land = merge_into_master(repo, "lane1", "Merge lane1 at def: lane1 names")
+    step0(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"]
+    assert f"master {land[:10]}" in table[0] and "clause (iii) needs `--late STEP0`" in table[0]
+
+
+def test_fix2_p2_2_task_commit_straight_on_master_lands(tmp_path, capsys, servbot):
+    # the brief's first-parent landing case: the task's own commit made straight on master's first-parent line
+    repo, _ = make_repo(tmp_path, ROW)
+    servbot.append(task("mml-m7-families5-r1"))
+    sha = master_commit(repo, "[sym] m7-families5 r1: names")
+    base = step0(repo)
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 0, out
+    assert verdicts(table) == ["**released**"] and f"master {sha[:10]}" in table[0]
+
+
+def test_fix2_p2_3_another_lanes_fix_round_as_task_still_blocks(tmp_path, capsys, servbot):
+    # the other lane's base task done and landed, its fix round running: naming that fix round as --task clears nothing
+    repo, _ = make_repo(tmp_path, ROW)
+    fix = "mml-m7-families5fix-r1"
+    servbot += [task("mml-m7-families5-r1", lane="lane1"), task(fix, "running", lane="lane1")]
+    master_commit(repo, "Merge lane1 at abc: lane1 families5", merge=True)
+    base = step0(repo)
+    rename(repo)
+    for extra in ((), ("--task", fix)):
+        code, _out, table = check(repo, base, capsys, *extra)
+        assert code == 1 and verdicts(table) == ["**LIVE**"], extra
+        assert f"`{fix}` (running)" in table[0]
+
+
+def test_fix2_p2_3_open_fix_blocks_pre_log(tmp_path, capsys, servbot):
+    # no base task record, an affirmatively closed old row, a running fix round of it: never pre-log
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "done 2026-10-11 (merged)"))
+    servbot.append(task("mml-m7-card-t9mfix-r1", "running", lane="lane3"))
+    master_commit(repo, "Merge lane3 at abc: m7-card-t9m (the slot-2 path)", merge=True)
+    base = step0(repo)
+    rename(repo)
+    for extra in ((), ("--task", "mml-m7-card-t9mfix-r1")):
+        code, _out, table = check(repo, base, capsys, *extra)
+        assert code == 1 and verdicts(table) == ["**LIVE**"], extra
+        assert "`mml-m7-card-t9mfix-r1` (running)" in table[0] and "clause (ii) not met: an open fix round" in table[0]
+
+
+@pytest.mark.parametrize("r1,ok", [("running", False), ("queued", False), ("done", True)])
+def test_fix2_p2_4_later_attempt_gets_no_exemption_for_r1(tmp_path, capsys, servbot, r1, ok):
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    servbot += [task("mml-m7-namesw1-r1", r1, lane="swfix"), task("mml-m7-namesw1-r2", "running", lane="swfix")]
+    rename(repo)
+    code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw1-r2")
+    assert verdicts(table) == (["**own-lane**"] if ok else ["**LIVE**"]) and code == (0 if ok else 1)
+    assert "this task's own claim" not in table[0]
+    if ok:
+        assert "clause (i): done, no open fix round" in table[0]
+
+
+@pytest.mark.parametrize("state", ["done 2026-11-20", "merged 2026-10-30", "released 2026-10-23"])
+def test_fix2_p2_5_row_dated_after_the_log_is_not_pre_log(tmp_path, capsys, servbot, state):
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", state))
+    master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
+    base = step0(repo)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"], state
+    assert "on or after the queue log start 2026-10-23" in table[0]
+
+
+@pytest.mark.parametrize("state", ["done (in review)", "done 2026-10-11 (in review)", "merged (open fix)",
+                                   "done; running", "released (queued fix round)"])
+def test_fix2_p2_5_qualified_done_is_not_pre_log(tmp_path, capsys, servbot, state):
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", state))
+    master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
+    base = step0(repo)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"], state
+
+
+def test_fix2_p2_5_missing_queue_record_is_no_proof(tmp_path, capsys, servbot, monkeypatch):
+    # an undated closed row and an unknown task: a recent master subject proves nothing, an old one does
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "merged"))
+    master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
+    base = step0(repo)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no proof the task predates 2026-10-23" in table[0]
+    repo2, _ = make_repo(subdir(tmp_path), ("3", "m7-card-t9m: st05/text_80110D38.c path", "merged"))
+    dated(monkeypatch, "2026-10-10")
+    old = master_commit(repo2, "Merge lane3 at abc: m7-card-t9m", merge=True)
+    dated(monkeypatch, None)
+    base2 = step0(repo2)
+    rename(repo2)
+    code, out, table = check(repo2, base2, capsys)
+    assert code == 0, out
+    assert verdicts(table) == ["**pre-log**"] and f"the first master subject naming it, {old[:10]} 2026-10-10" in table[0]
+
+
+def test_fix2_sa1_merge_order_step0_before_start_or_without_landing(tmp_path, capsys, servbot, monkeypatch):
+    # self-attack (merge order): S1, dated before the fix round started, brings the landing in; the fix round's own Step 0
+    # S2 then brings nothing new. Neither clears clause (iii).
+    repo, base = make_repo(tmp_path, ROW)
+    servbot += [task("mml-m7-families5-r1"), task(FIXTASK, "running", lane="swfix")]
+    rename(repo)
+    master_commit(repo, "Merge lane1 at abc: lane1 families5", merge=True)
+    dated(monkeypatch, "2026-11-19")
+    s1 = step0(repo)
+    dated(monkeypatch, None)
+    master_commit(repo, "[docs] progress: later")
+    s2 = step0(repo)
+    code, _out, table = check(repo, base, capsys, "--late", s1, "--task", FIXTASK)
+    assert code == 1 and f"{s1[:10]} was committed before `{FIXTASK}` started" in table[0]
+    code, _out, table = check(repo, base, capsys, "--late", s2, "--task", FIXTASK)
+    assert code == 1 and f"{s2[:10]} does not bring the landing" in table[0]
+
+
+@pytest.mark.parametrize("r1,cur,want", [("done", "mml-m7-namesw1-r2", "**own-lane**"),
+                                         ("running", "mml-m7-namesw1-r2", "**LIVE**"),
+                                         ("running", "mml-m7-namesw1-r1", "**own-lane**")])
+def test_fix2_sa2_attempts_unnumbered_row_is_r1(tmp_path, capsys, servbot, r1, cur, want):
+    # self-attack (attempts): a row without an attempt is r1's; r2 running now gets no exemption for it
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1: st05/text_80110D38.c", "in progress"))
+    servbot += [task("mml-m7-namesw1-r1", r1, lane="swfix"), task("mml-m7-namesw1-r2", "running", lane="swfix")]
+    rename(repo)
+    _code, _out, table = check(repo, base, capsys, "--task", cur)
+    assert verdicts(table) == [want]
+    assert ("this task's own claim" in table[0]) == (cur.endswith("-r1"))
+
+
+def test_fix2_sa3_fix_round_spellings_and_lane(tmp_path, capsys, servbot):
+    # self-attack (fix-round spellings): a hyphenated fix id of another lane's task, given as --task with lane swfix,
+    # still blocks the cross-lane row; an own-lane fix round that Servbot puts in another lane is no exemption either
+    repo, _ = make_repo(tmp_path, ROW)
+    fix = "mml-m7-families5-fix-r1"
+    servbot += [task("mml-m7-families5-r1"), task(fix, "running", lane="swfix")]
+    master_commit(repo, "Merge lane1 at abc: lane1 families5", merge=True)
+    base = step0(repo)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys, "--task", fix)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{fix}` (running)" in table[0]
+    repo2, base2 = make_repo(subdir(tmp_path), ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    servbot[:] = [task("mml-m7-namesw1-r1"), task("mml-m7-namesw1fix-r1", "running", lane="lane3")]
+    rename(repo2)
+    code, _out, table = check(repo2, base2, capsys, "--task", "mml-m7-namesw1fix-r1")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "`mml-m7-namesw1fix-r1` (running)" in table[0]
+
+
+@pytest.mark.parametrize("scope,state,want", [
+    ("m7-card-t9m: st05/text_80110D38.c path", "done 2026-10-22 (merged)", "**pre-log**"),
+    ("m7-card-t9m: st05/text_80110D38.c path", "done 2026-10-23 (merged)", "**LIVE**"),
+    ("m7-card-t9m 2026-10-30: st05/text_80110D38.c path", "done 2026-10-11", "**LIVE**"),
+])
+def test_fix2_sa4_dates_at_the_boundary(tmp_path, capsys, servbot, scope, state, want):
+    # self-attack (dates at the boundary): the day before the queue log is pre-log, the day itself and any later date
+    # in the row (scope too) are not
+    repo, _ = make_repo(tmp_path, ("3", scope, state))
+    master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
+    base = step0(repo)
+    rename(repo)
+    _code, _out, table = check(repo, base, capsys)
+    assert verdicts(table) == [want], (scope, state)
+
+
+def test_fix2_sa5_imported_commit_off_master_still_counts(tmp_path, capsys, servbot):
+    # self-attack (imported commits): the task's first commit landed on master; a later one reached swfix straight from
+    # lane1 (inside BASE..TIP) and never master. It stays the task's work, so the work is not all on master.
+    repo, _ = make_repo(tmp_path, ROW)
+    servbot.append(task("mml-m7-families5-r1"))
+    lane_commit(repo, "lane1", "[sym] m7-families5 r1: first names")
+    merge_into_master(repo, "lane1", "Merge lane1 at abc: lane1 families5")
+    base = step0(repo)
+    late = lane_commit(repo, "lane1", "[sym] m7-families5 r1: last names", path="docs/lane2.txt")
+    run(repo, "merge", "-q", "--no-ff", "-m", "Merge lane1 (m7-families5)", "lane1")
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"the task's commit {late[:10]}" in table[0]
