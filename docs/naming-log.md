@@ -9705,6 +9705,89 @@ The pool after the family guard (relocation-masked hash of each full ELF extent 
 - `Stg_spark_emitter_release_when_idle` (48 B x 2; m7-stgpair10 r1): st13 `func_80101F30`, st1a `func_8011FC74`
 - `Stg_actor_move_forward_fast` (40 B x 2; m7-stgpair10 r1): st15 `func_80101B64`, st1e `func_80101B84`
 - `Stg_actor_enter_idle` (24 B x 3; m7-stgpair10 r1): st09 `func_8010E3B8`, st14 `func_8010C50C`, st1a `func_8010E5E0`
+Review m7-stgsingle21 r1 (P2 #1 to #3, P3 #6, #7). Under ruling 21 (user 2026-11-22: until swfix m7-claimevid1 merges, a
+naming pass renames only in files no other lane has ever claimed), every one of the 21 names m7-stgsingle21 r1 kept goes back
+to its address name: each defining unit (st03 `text.c`, st04 `text.c`, st06 `text.c` and `text_80106618.c`, st08 `text.c`,
+`text_8010B248.c` and `text_801105AC.c`, st0f `text.c`) carries claim rows of lanes 3, 4, 6, match or swfix. The reverts are
+rename-only, one commit per original rename commit, newest first; the comments, local names and form of the pass stay. The 21
+names are `(proposed)` rows in the [Names table](naming.md#names) and can be reapplied by hand from those rows once the ruling
+is lifted, with `tools/namepreflight.py` rerun. st0a `func_801004E4` keeps its address name (proposal `St0a_setup_area_locks`,
+lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `func_8010031C` is one of 22 linked copies (st00
+to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
+what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
+round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
+
+## m7-stgpair9 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `7cd94d88e4`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. Twenty-four families (54 functions, 7,824 B one copy each, 17,688 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair9 r1". Clusters:
+
+- st0b/st0d `D_8011BB84` class: variant 0 (the bob that accelerates away) with its init and step, variant 4 (the bob without a
+  hit test), variants 1/2 (the aim object's frame and its two near records). With stgpair8's dispatcher and variant 3, the class is
+  fully proposed.
+- st03/st04/st06: the waypoint actor's run and init around stgpair8's route phase.
+- st0b/st0c: the Z-turn class-21 update and two cue entries that request a stage entry; st0e/st14: the title controller's phase 5
+  and the cue entry that drives the linked actor's phases 1 to 3.
+- st09/st13/st14/st1a: the dash until blocked, the ground object's shot, the walk toward the player; st0e/st13/st14 the flag
+  tally that spawns rows; st0e/st14/st1a the spark init; st13/st1a the spark wander step; st0e/st14 the spinning object's init.
+- st00/st09 the kind actor's per-frame step; st03/st1b the talk object's step; st04/st10 the watcher's turn to its home facing;
+  st05/st06 the init beside the shadow-and-hit actor step.
+
+Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
+the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
+
+## m7-fnname8fix r1
+
+Fix round of m7-fnname8 r2 (review `m7-fnname8-r2`, ruling 23 as clarified 2026-11-22 21:35: a claim row that lists function
+addresses claims those functions, not the whole file).
+
+- The two `func_8004F150` comment hunks that the `Map_clip_diamond` rename had changed (`src/main/game_800485E4.c`, the octagon's
+  behaviour comment, and `src/pc/functest/func_8004F150.c`) are back to their earlier text: decomp's m7-mainretry7 r1 claim covers
+  `8004F150` and its fix round m7-mainretry7fix r1 is running. `Map_clip_diamond` stays (`make check` green without them).
+- `func_80031AA4` -> `Pool_flush_pending_frees` (`src/main/game_80031618.c`): every rename hunk was mapped to its enclosing
+  function; none lies in a function that a live claim row lists (farmhits m7-stgapply1 r1, lane4 m7-stgapply2 r1, lane3
+  m7-stgapply3 r1, lane6 m7-stgapply4 r1, decomp m7-mainretry7 r1 / m7-mainretry7fix r1). The overlay hunks are the behaviour
+  comments of the release helpers that follow a claimed function, and extern declarations. Branchclash OK on every open branch,
+  devicelint 0, formlint clean, extentlint 0.
+- Still proposals: `Stage_spawn_entry_list` (`func_8002EA50`: branchclash conflicts with lane6 m7-stgapply4 r1, which renames
+  the `Stg_entry_setup` neighbour family on the same and adjacent lines in st0c/st0d/st0f/st19/st1b `text.c` and
+  `src/pc/functest/st11_Stg_entry_setup.c`), `Memory_copy_blocks32` (`func_800176DC`: its caller lines in `Scene_draw_step`,
+  `0x800238B4`, are in decomp's live m7-mainretry7 r1 row; and with the rename applied formlint finds a PLAIN MATCHES form in
+  its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
+  line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
+  `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-fnname9 r1
+
+Applies main renames that m7-fnname8 r2 and m7-fnname8fix r1 left as proposals over claims then live, now that those claims are
+historical under ruling 23 (live claims only; decomp's m7-mainretry7 r1 and its two fix rounds are done and merged, e4527ee227).
+Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/rename.py` with its declarations, callers, functest,
+`tools/pc/configure_pc.py` and symbol row; historical claim rows and hard logs are left as written. No codegen change.
+
+- `src/main/game_80017618.c`: `func_800177CC` -> `Memory_range_zero` (proposal pass m7-fnname5 r1).
+- `src/main/game_800485E4.c`: `func_8004F150` -> `Map_clip_octagon` (proposal pass m7-fnname5 r1), with the two octagon comment hunks
+  (its behaviour comment and its functest's header now name `Map_clip_diamond`, which m7-fnname8fix r1 had kept at `func_8004EF90`).
+
+Kept as proposals by m7-fnname9 r1 (each tried alone with `tools/rename.py` on a scratch branch from 148e7da515; blocker measured there):
+- Live claim or branchclash: `func_80067E6C` `Score_records_init` (`src/main/game_800155A4.c` conflicts with decomp, whose m7-mainname13 r1
+  is running), `func_8002EA50` `Stage_spawn_entry_list` (lane6, m7-stgapply4fix r1 running: st0c/st0d/st0f/st19/st1b `text.c` and
+  `st11_Stg_entry_setup.c`), `func_8001B33C` `Sound_stop_used_slots` (decomp: `src/pc/functest/func_80016798.c`; callers in
+  m7-stgapply1 r1 functions, whose fix round runs), `func_80063F28` `Screen_fx_stop` and `func_80063EF0` `Screen_fx_clear_slots`
+  (decomp), `func_800398E0` `Camera_set_shake_offset` (decomp: st00 `text_8010A9C8.c`, st09 `text_80115014.c`).
+- Inherited lint the rename brings into its range: `func_800176DC` `Memory_copy_blocks32` (formlint PLAIN MATCHES in st05
+  `func_80102944`, `src/ovl/st05/text.c:1336`), `func_80031EF0` `Bearing_in_opposed_windows_svec` (formlint PLAIN MATCHES in st0b
+  `func_80105404` and `func_8010552C`, `src/ovl/st0b/text_80101270.c:2338/2340/2382`; applied, then reverted), the ten rows of
+  m7-fnname8 r1 (`Actor_try_ledge_step`, `Map_probe_floor`, `Map_probe_trigger_part`, `Moji_start_slot_message`,
+  `Map_probe_move_blocked`, `Actor_action_aim_target`, `Pool_apply_flags`, `Shadow_queue_actor`, `Contact_reflect_speed`,
+  `Contact_move_actor`: their devicelint/extentlint findings are still there), and `Nearobj_append_single`, `Bearing_turn_quadrant`,
+  `Stage_pickup_drop_row`, `Stage_pickup_drop_first`, `Bearing_step_yaw`, `Bearing_step_toward_angle`, `Bearing_in_opposed_windows_vec`,
+  `Actor_work_clear`, the `Pool_take_*` / `Pool_defer_*` / `Pool_release_small_effect` / `Pool_take_small_effect` rows (devicelint D16/D7/D12
+  or extentlint findings in callers or moved fixtures; several also clash with decomp, farmhits, lane4 or lane6).
+- Not tried, held for a reason other than claims (a table view, a layout ruling or a typed dispatch review): the `StgFx_*` sprite
+  phases, the `Stage_set_*_sound_ids` setters, `Stage_refresh_entry_tables`, `Stage_count_tagged_records`, `Stage_reset_tagged_counter`,
+  `Bearing_step_pitch`, `Thread_clear_slot_tail`, `Camera_set_shake_from_distance`, `StgFx_dispatch_effect`; and decomp's live
+  m7-mainname13 r1 addresses.
 ## m7-stgapply2 r1
 
 Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by

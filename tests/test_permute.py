@@ -774,20 +774,38 @@ def test_real_logo_function_prepares_whatever_asm_holds(tmp_path, func):
 
 
 @needs_game
-def test_real_asm_function_is_refused(capsys, monkeypatch):
+def test_real_asm_function_is_refused(capsys, monkeypatch, tmp_path):
     import re
-    text = (ROOT / "src/main/game.c").read_text()
-    # a live INCLUDE_ASM: not the asm branch of a FUNCTIONAL function (`#ifdef NON_MATCHING` C, which permute imports as C)
-    names = [n for n in re.findall(r'^INCLUDE_ASM\("[^"]+", (func_\w+)\);', text, re.M)
-             if any(not f[2] for f in permute.decompile.find_include_asm(text, n))]
-    if not names:
-        pytest.skip("no function of game.c is still INCLUDE_ASM")
+    # m7-harden4 row 4: any INCLUDE_ASM name, named functions too (game.c has no `func_` left, so the old `func_` pattern
+    # skipped). A live INCLUDE_ASM is one outside a FUNCTIONAL function's `#ifdef NON_MATCHING` group (that C is imported as C);
+    # main's game.c first, then any other unit. When none is left (every function is C), a real FUNCTIONAL function of game.c
+    # stands in: its real unit is resolved, and the source read is a copy with its INCLUDE_ASM line made live.
+    found = guarded = None
+    for path in [ROOT / "src/main/game.c"] + sorted(p for p in (ROOT / "src").rglob("*.c") if p != ROOT / "src/main/game.c"):
+        text = path.read_text(errors="replace")
+        for m in re.finditer(r'^(INCLUDE_ASM\("[^"]+", (\w+)\);)', text, re.M):
+            live = any(not f[2] for f in permute.decompile.find_include_asm(text, m.group(2)))
+            if live and found is None:
+                found = m.group(2)
+            if not live and guarded is None:
+                guarded = (path, m.group(2), m.group(1))
+        if found:
+            break
+    if found is None:
+        if guarded is None:
+            pytest.skip("no INCLUDE_ASM in src/ at all")
+        path, found, line = guarded
+        copy = tmp_path / path.name
+        copy.write_text(path.read_text(errors="replace") + "\n" + line + "\n")
+        real_resolve = permute.diff.resolve
+        monkeypatch.setattr(permute.diff, "resolve",
+                            lambda root, func, unit=None: dict(real_resolve(root, func, unit), source=str(copy)))
     # `--prepare` and a fail-fast `run_permuter`: were the refusal to stop firing, this cannot start a real search
     def no_search(*a, **k):
         raise AssertionError("the permuter would have been run: the refusal did not fire")
     monkeypatch.setattr(permute, "run_permuter", no_search)
-    assert permute.main([names[0], "--prepare"]) == 2
-    assert "INCLUDE_ASM" in capsys.readouterr().err
+    assert permute.main([found, "--prepare"]) == 2
+    assert f"{found} is still INCLUDE_ASM" in capsys.readouterr().err
 
 
 # --- stopping the permuter and its workers --------------------------------------------------------------

@@ -217,9 +217,9 @@ void Game_system_init(void) {
     InitGeom();
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(0x180);
-    func_800177CC(D_800C0C00, D_800C0C00 + 0x4C8);
-    func_800177CC(D_800C0D68, D_800C0D68 + 0x4C8);
-    func_800177CC(D_800C0FC0, D_800C0FC0 + 0x4C8);
+    Memory_range_zero(D_800C0C00, D_800C0C00 + 0x4C8);
+    Memory_range_zero(D_800C0D68, D_800C0D68 + 0x4C8);
+    Memory_range_zero(D_800C0FC0, D_800C0FC0 + 0x4C8);
     InitPAD(D_800C0C00, 8, D_800C0D68, 8);
     D_800C0C34[0] = 0x4001;
     D_800C0D9C[0] = 0x4001;

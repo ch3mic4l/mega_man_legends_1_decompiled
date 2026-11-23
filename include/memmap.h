@@ -111,7 +111,7 @@
  * deliberate crash. The native port's ps1_to_host aborts on it, which is the same loud stop. */
 #define ENTRY_NOT_FOUND_TRAP 0x87654321
 
-/* The block (inclusive last byte) of main RAM the stage main step clears with func_800177CC when it loads a new sound bank
+/* The block (inclusive last byte) of main RAM the stage main step clears with Memory_range_zero when it loads a new sound bank
  * (a 0x6000-byte work area inside the stage overlay window; its contents are not identified). */
 #define STAGE_CLEAR_FIRST 0x8015C000
 #define STAGE_CLEAR_LAST 0x80161FFC
