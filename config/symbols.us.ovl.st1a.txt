@@ -487,3 +487,4 @@ MainGate_dispatch_script_actor_variant = 0x8011318C; // type:func
 MainGate_pos_in_circle_900_at_z_400 = 0x8011EAC0; // type:func
 Stg_boss_step_enter_defeat = 0x8011E9D0; // type:func
 Stg_actor_hit_hop_launch = 0x8010E470; // type:func
+Stg_actor_enter_phase1_clip_0F = 0x80117758; // type:func
