@@ -111,11 +111,11 @@ static void run_case(u32 dsrc, const char *what) {
         memcpy(&h, sh + off + 6, 2);
         put16(sh + 0x56, h);
         memcpy(&h, sh + off, 2);
-        put32(sh + 0x1C, (u32)((s32)(s16)h << 16));
+        put32(sh + 0x1C, (u32)(s32)(s16)h << 16);
         memcpy(&h, sh + off + 2, 2);
-        put32(sh + 0x20, (u32)((s32)(s16)h << 16));
+        put32(sh + 0x20, (u32)(s32)(s16)h << 16);
         memcpy(&h, sh + off + 4, 2);
-        put32(sh + 0x24, (u32)((s32)(s16)h << 16));
+        put32(sh + 0x24, (u32)(s32)(s16)h << 16);
         memcpy(want, sh, SLOT);
     }
 
