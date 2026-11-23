@@ -1533,3 +1533,55 @@ def test_harden6_reviewed_header_forms(line, ok):
     """The header forms seen in .team/*review*.md give the revision; a line describing another range gives none."""
     sha, _why = namepreflight.reviewed_tip({"note": line.format(a="a" * 40, b="b" * 40)})
     assert (sha == "b" * 40) is ok, (line, sha, _why)
+
+
+@pytest.mark.parametrize("line, ok", [
+    ("Reviewed `known-good comparison` `{a}..{b}`", False),
+    ("Reviewed `{a}..{b}` only as the known-good comparison.", False),
+    ("Reviewed `{a}..{b}` for comparison.", False),
+    ("Range: **{a}..{b}** (the baseline range)", False),
+    ("Reviewed `{a}..{b}` in `/home/x/MML1-swfix`. BASE is the Step 0 merge, compared with master.", True),
+    ("Reviewed `{a}..{b}` in `/home/x/MML1-decomp` against the fix brief and the prior P2.", True),
+    ("Reviewed `/home/x/MML1-decomp` at `{b}`, exactly `{a}..{b}`.", True),
+    ("Range: `{a}..{b}` in `~/MML1-lane3` (HEAD = tip).", True),
+    ("Reviewed `{a}..{b}` on the clean, stationary `lane3` checkout. Findings follow.", True),
+])
+def test_harden7_comparison_label_or_qualifier_gives_no_revision(line, ok):
+    """harden6 review P2 #1: a backticked comparison label before the range, or a comparison qualifier in the first sentence
+    after it, makes the line no reviewed-range header; the forms of .team/*review*.md (a place, `against the fix brief`, a
+    later sentence) still give the revision."""
+    sha, why = namepreflight.reviewed_tip({"note": line.format(a="a" * 40, b="b" * 40)})
+    assert (sha == "b" * 40) is ok, (line, sha, why)
+
+
+@pytest.mark.parametrize("header", [
+    "Reviewed `known-good comparison` `{a}..{b}`",
+    "Reviewed `{a}..{b}` only as the known-good comparison.",
+])
+def test_harden7_comparison_tip_on_master_does_not_close_a_changes_review(tmp_path, capsys, servbot, header):
+    """harden6 review P2 #1 probes: the only master revision is the comparison's tip; the CHANGES review is not closed by it:
+    LIVE, never historical."""
+    recs = [task("mml-m7-families5-r2", lane="lane1")]
+    repo, base = r23(tmp_path, [], [], row=ROW_R2)
+    master = run(repo, "rev-parse", "master")
+    servbot += recs + [task("mml-m7-families5-r2-review", of="mml-m7-families5-r2",
+                            note=header.format(a="1" * 40, b=master) + "\n" + CHG)]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+def test_harden7_conflicting_reviewed_ranges_are_shown(tmp_path, capsys, servbot):
+    """harden6 review P3 #3: the LIVE row names the conflict (two reviewed ranges), not only the generic refusal; a reviewed
+    revision off master is named too."""
+    recs = [task("mml-m7-families5-r1", lane="lane1")]
+    repo, base = r23(tmp_path, [], [], on_master="Merge lane1: m7-families5 r1")
+    master = run(repo, "rev-parse", "master")
+    note = f"Reviewed `{'1' * 40}..{master}`.\nReviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}"
+    servbot += recs + [task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=note)]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    assert "ambiguous: 2 reviewed ranges in its note" in table[0], table
+    servbot[1] = task("mml-m7-families5-r1-review", of="mml-m7-families5-r1",
+                      note=f"Reviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and "its reviewed revision 2222222222 (from its note) is not on master" in table[0], table
