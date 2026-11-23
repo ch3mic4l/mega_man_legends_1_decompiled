@@ -175,3 +175,4 @@ Stg_spawn_lake_encounter_actor = 0x80117C50; // type:func
 Stg_spawn_lake_actor_forward_burst = 0x80106F6C; // type:func
 St0b_step_lake_stage_reload_request = 0x80100AF8; // type:func
 St0b_step_child_spawn_bursts = 0x801060F8; // type:func
+St0b_step_scene_cue_color_flash = 0x801016A4; // type:func

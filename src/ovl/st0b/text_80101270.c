@@ -270,7 +270,7 @@ void Stg_draw_color_overlay_b(u8 r, u8 g, u8 b, u16 t);
  * While f06 is nonzero it sets D_800BC7D4 to the halfword of D_8011A2C0 indexed by the low two
  * bits of the scratchpad halfword at +2, shifted left 16. While f07 is nonzero it calls
  * Stg_draw_color_overlay_b(0x80, 0x80, 0x80, 2). */
-void func_801016A4(StgHdlRec *h) {
+void St0b_step_scene_cue_color_flash(StgHdlRec *h) {
     switch (((StgRec *)h)->f10) {
     case 0x1E:
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 0;
