@@ -9013,6 +9013,29 @@ entries. The lane report records the proposal and claim holds and the shared fam
 - Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
   master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
   rename was reverted.
+## m7-stgsingle24 r1
+
+No renames: 87 proposal rows only (12,664 linked bytes of MATCHING single-overlay functions: st17 30 (4,836 B), st19 35
+(3,696 B), st1a 8 (1,412 B), st14 4 (720 B), st1d 4 (652 B), st10 1 (552 B), st13 2 (508 B), st1b 2 (188 B), st15 1 (100 B)),
+covering every unexamined single above 16 B except three (addendum, m7-stgsingle26 r1: st1a `func_80119114`, a within-unit pair; st1d `func_8010E838`, no honest name; st1d `func_8010E0F0`, held as a likely `_alt` twin; the two st1d functions gain proposals below, `Stg_actor_update_fade_alt` and `Stg_actor_countdown_reset_speed_alt`, and the st1a pair stays deferred to lane3 (corrected in m7-stgsingle26fix r1)); the stubs of 16 B or less are left. In `docs/naming.md`
+`### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
+d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
+scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
+match m7-headers1/2; swfix m7-swfix/m7-swfix2). Without those broad rows, 18 files would be free, and their 31 address-named
+singles had nearly all been proposed or kept by earlier passes already.
+Candidates: the 113 C-defined `func_` functions of st10-st1f that `tools/dupes.py --list` puts in no group (cross-unit,
+within-unit, loose or uncertain) and that no `docs/naming*.md` row names, largest first. Left out: st1a `func_80119114`
+(328 B; the same asm as st1a `func_80111C40`: a within-unit pair, for lane3) and st1d `func_8010E838` (340 B; no honest name
+yet: "attack" or "close" would be a guess, and fA7 == -1 as the animation end is unproved). Y words: only st17 `func_8010F520`
+says "descend", which rests on `pos.y += 8` (positive Y is down); st14 `func_8010E934` says "down", resting on `pos.y += 3` (positive Y is down), and st19 `func_8010464C` says "not below", resting on the tested comparison player pos.y <= record pos.y (negative Y is up, so the player is level or above; addendum, m7-stgsingle26 r1). st19 `func_80113930` says `slide_z` (Z only), and the
+st1a quad rows name a yaw and a Y scale, which carry no direction. Devicelint: only st10 `func_80100C10` has findings (2
+inherited D16 cast-wide-store), which would also hold a later rename.
+Families found on reading (dupes.py had not grouped them; not proposed here, left for lane6 / lane3): st1a `func_801006F8` and
+st1b `func_801007A8` are the `Stg_install_object_tables` body of st16, st18, st1c and st1e (st1d `func_80100288` too); st10
+`func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4` and st13 `func_801002E8` are one 104 B body (that table install
+without the `D_800B5320` clear), identical apart from the six addresses. Held: st1d `func_8010E0F0` (100 B; probably the
+`_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
+07/08/09, st17 cues 03/07/09, st1d areas 0/1).
 
 ## m7-stgsingle19fix r1
 
@@ -9077,6 +9100,42 @@ to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), 
 what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
 round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
 
+## m7-stgsingle26 r1
+
+No renames: 146 proposal rows only (25,280 linked bytes of single-overlay functions: st1a 52 (9,492 B), st1d 23 (5,788 B),
+st17 19 (4,248 B), st14 20 (2,368 B), st19 22 (2,056 B), st10 2 (476 B), st16 2 (224 B), st18 2 (216 B),
+st12 2 (212 B), st15 1 (124 B), st1b 1 (76 B)), in `docs/naming.md` `### m7-stgsingle26 r1`. Ruling 21 (user 2026-11-22):
+at BASE cd24918339 all 83 C files of `src/ovl/st10`..`st1f` still have another lane's claim row by namepreflight's matcher.
+Candidates: earlier passes (stgsingle24 and before) skipped every function any `docs/naming*.md` line mentioned, so functions
+named there only in local-rename or comment rows never got a name row. This pass keys on `docs/naming.md` rows by address
+instead: 178 such functions above 16 B; 14 whose source comment already says the identity is unknown were left; the rest
+were read (body, table slot or callers, callees). Cross-overlay check: opcodes compared over every overlay ELF with
+`jal`/`lui` targets and `%lo` offsets masked (a copy differing only in constants stays a single).
+Families found (left to lane6 / lane3): st14 `func_801001E8` (the 104 B table install of st00-st15 without the
+`D_800B5320` clear), st19 `func_8010055C` (the `Stg_install_object_tables` body), st17 `func_80107AEC` (also st0b
+`func_80102DD8`/`func_80103410`, st19 `func_80113A2C`), st1b `func_8010157C` (st03 `func_80101B70`), st15 `func_80100A84`
+(st1b `func_80101C00`), st1a `func_801177CC` (st13 `func_80101BF8`), st1d `func_801094D4` (st09/st0e/st13/st14: the 5-copy
+base of the proposed `_alt` row st1d `func_8010E0F0`). Already proposed earlier, not repeated: st16 `func_80100970`,
+`func_80100328`, `func_801002D4`, st18 `func_80101C08`, `func_80101D94`. Kept: st17 `func_801069BC` (glow-packet filler;
+the effect is not proved). The 16 B-and-under stubs left by stgsingle24 are all cross-overlay copies (`D_800989FC = 0` in
+8 overlays, `f08 = 1; f09 = 0` in 3, `(v & 0xFF) == 0x11` in 3, `f08 = 1` in 2) or `return 1`: none is a single.
+Y words cite their sign in each row (negative Y is up): st14 `func_8010E8A0` (up, pos.y -= 6), `func_8010E95C` (pos.y += 5
+down, -= 1 up), st1a `func_8011F208` (above the player, pos.y -= 0x3E8), `func_8011F150`/`func_8011F1AC` (height clamps),
+st1d `func_8010F02C` (f46 = -0x300, upward launch), st17 `func_8010FAA0` (y = -0xBB8, above the origin), st19
+`func_80107560`/`func_801052E8` (above zero) and `func_8010533C` (below zero); st18 `func_801019CC` claims no direction.
+## m7-stgsingle26fix r1
+
+Review m7-stgsingle26 r1 (P2 #1, P3 #2, P3 #3); docs only. The st13 proposal `St13_sprite_fx_init` (`func_80104654`) is
+removed from `### m7-stgsingle26 r1`: its whole 656 B linked extent equals the 11 named `Stg_sprite_fx_init` copies (st00,
+st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d) once `tools/dupes.py`'s relocation mask is applied (they differ only in jump
+targets and the jump-table and lookup-table addresses), so it is a family member, deferred to lane6. The stgname5 family row's "st13's slot 0
+differs" does not hold under that mask; lane6 owns the row. Totals: 147 rows, 25,936 linked bytes before; 146 rows, 25,280
+bytes after (st13 1, 656 B, gone). Guard: `tools/dupes.py --list` (every group, cross-unit, within-unit and uncertain) and
+`tools/families.py` hold none of the 146 remaining proposals; a full-extent comparison of each over every linked overlay
+ELF and `main.elf` (symbol extents, the same mask) matched only st13 `func_80104654`, so nothing else is deferred. The
+m7-stgsingle24 r1 exceptions line now says that the two st1d functions gained proposals and st1a `func_80119114` stays a
+within-unit pair for lane3.
+
 ## m7-stgsingle22 r1
 
 Named 8 single-overlay functions (772 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
@@ -9112,6 +9171,9 @@ naming pass renames only functions in files no other lane has ever claimed; a fa
   `src/ovl/st19/text_801106C4.c` and declared in **both** `src/ovl/st19/text_80112D00.c` (lines 347-362) and
   `src/ovl/st19/text_801141F4.c` (lines 346-361): a later rename covers all three files. Owners: `text_80112D00.c` farmhits (lane1)
   m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
+- **Skipped-file owners** (addendum, m7-stgsingle24 r1; claims lines at its BASE d19aff71c2): `text_801106C4.c` lane3 m7-retry8b
+  (`docs/claims.md:536`) and lane6 m7-padb3 (:690); `text_80112D00.c` farmhits (lane1) m7-stgsingle1 (:1068, :1172, released) and swfix
+  m7-retry9c (:518); `text_801141F4.c` lane4 only (:1081, :1086, :1177, :1810-1811); `src/pc/functest/wraps.c` not touched, not deferred.
 - **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
 - **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
 
@@ -9269,6 +9331,28 @@ except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac
 - Candidates: plain C (MATCHING or FAKEMATCH, outside `#ifdef NON_MATCHING`), still `func_`, whose address appears nowhere in
   `docs/naming.md` or `docs/naming-log.md` (so no earlier proposal, keep decision or deferral is re-picked), and in no multi-member
   `tools/families.py` family: 194 functions, 18,528 B. All 194 were examined: 173 proposals (17,248 B), 21 deferred.
+  - **Census correction (m7-stgsingle27 r1, stgsingle25 review P3 #3):** the bare-address filter above also dropped functions
+    whose address is named only for another overlay (st00 `func_80100D34` and `func_801016B0` share their addresses with
+    st19 and st16 rows) or only inside another row's text, so "every remaining single has been looked at" was wrong. Keyed by
+    overlay and address instead (a decision is a table row whose first cell names that overlay's address, directly or under a
+    table or line scoped to that overlay, or a `- stXX 0xADDR (N B): ...` not-proposed or deferral line), and with a family
+    being a multi-member `tools/families.py` family or a body (jal targets, `lui` and `lui`/`$gp`-based offsets masked) that
+    also occurs in another built unit, the BASE `dfabb1ae1f` census of st00-st04 and st06-st0f is: 2,298 plain-C `func_`
+    functions (347,332 B); 1,537 family members (200,476 B); 761 singles (146,856 B), of which 559 (123,552 B) carry a
+    decision (418 proposal rows, 35 kept rows, 89 not-proposed or deferral lines, 17 other keep or local dispositions) and
+    **202 (23,304 B) none** (135 never mentioned in a decision, 67 with only a locals-rename row). Those 202 are the
+    candidates of [m7-stgsingle27 r1](#m7-stgsingle27-r1). The stgsingle23 and stgsingle25 passes together hold 266 proposals
+    (93 + 173), not about 360.
+  - **Size-less lines (m7-stgsingle27fix r1, stgsingle27 review P2):** the count above read only `- stXX 0xADDR (N B): ...` lines
+    and missed the three size-less disposition lines under [m7-stgsingle23 r1](#m7-stgsingle23-r1) (`- stXX 0xADDR: ...`). st03
+    0x8010D268 also has a kept row, so it was counted already; st00 0x80117640 (224 B, dropped at review) and st06 0x8010214C
+    (236 B, left to lane6 as the spawn-list template of st03, st04 and st05) were not. With them the BASE `dfabb1ae1f` census
+    is: 761 singles (146,856 B), 561 (124,012 B) with a decision (418 proposal rows, 35 kept rows, 91 not-proposed, deferral or
+    disposition lines, 17 other keep or local dispositions) and **200 (22,844 B) none**. A wider scan of prose (lines that
+    name the overlay and the address outside a table) found five more notes, all from conversion passes that left a name
+    "until the actor is identified": st00 0x80115DF4 (m7-userpath57), 0x80115BD8 (m7-userpath59), 0x80115C4C (m7-userpath60),
+    0x80115CA4 (m7-userpath61) and 0x8010148C (m7-sweep92). They are not decisions under the key above, and m7-stgsingle27's
+    behaviour names do not name the actor, so their proposals stay; the orchestrator may defer them instead.
 - Hex numbers in names (animation, pose, frame, kind) are upper-case digits without `0x`, as in earlier `_pose_1A` names; stage ids
   are lower-case (`stage0b`). Negative Y is up throughout.
 
@@ -9310,3 +9394,187 @@ except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac
   - st0b 0x80106228 (80 B): meaning unread: sets f15E 0x4210, steps the byte +0x43C and f0D, clears f440/+0x442/+0x45E, clears f380 mask 0x4000 and sets mask 0x02 on the byte at the +0x450 pointer; the unnamed +0x43C..+0x45E block is not read
   - st0b 0x80105DC8 (44 B): meaning unread: clears two halfwords and steps the first byte of the 8-byte entry f38E of an unnamed array at +0x424; what the array holds is not read
   - st0b 0x801060E0 (24 B): meaning unread: clears the halfwords +0x438/+0x43A and steps the byte +0x434 of an unnamed block; no caller in C
+- Review fixes for m7-stgpair5 r1 (from the master merge d69331e5de). 12 families (30 functions) keep their names.
+- `Stg_tile_script_event_run` (st03 func_801138D8, st13 func_8011417C, st1b func_8010B9DC) is back to its address
+  names and is a proposal in `docs/naming.md`. All three copies keep the inherited D16 word store at PL_WORK +0xC, and
+  that store waits for a form repair.
+- st09 `Stg_two_child_actor_update` has its original cast halfword store at +0x15E again. A typed access is form work
+  for a task of its own.
+- Comment fixes: the chase pair's `tail->f36 == 0` attack cooldown gate, and the spawn walkers' selective spawning
+  (kinds 0x20 / 0xE0 only when the pool hands out a record). The st0e floater's s16 evidence was measured on the st0e
+  copy itself.
+- Claims: every row the preflight lists as UNRELEASED belongs to a task that is done in Servbot, whose bare name is in a
+  master commit subject, and that has no open fix round. The stale-claim rule (2026-11-22) releases them, so no other
+  rename was reverted.
+## m7-stgsingle24 r1
+
+Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
+restored as a family; they go back to address names and become `(proposed)` rows in `docs/naming.md` for the family lanes:
+
+- st14 `80100784`, `8010098C`, `80100A54` (m7-stgsingle10 r1: st0e `801005A0`; m7-stgsingle15 r1: lane3, st0e counterparts).
+- st17 `80105EC8`, `80105F90`, `80106058`, `80106120`, `801062CC`, `801063D8` (m7-stgsingle13 r1 and m7-stgsingle15 r1:
+  lane6, the st0d/st0b/st0a row-step and drift-mode copies).
+- st17 `80109F28`, `80109FD4` (m7-stgsingle15 r1: lane3, st0b/st06 paired-script rows) and `8010BF20` (m7-stgsingle13 r1:
+  lane6, the Flutter handler and st06/st1a copies).
+- st19 `80114BDC` (m7-stgsingle5 r1 `145caf8a40`; st17 `80100828`, st0d `80109834`).
+- st15 `80100264`, `80100534`, `801007B8` (m7-stgsingle10 r1 and m7-stgsingle15 r1: the shared scene entry and the cue
+  callbacks of st16/st18/st1e/st04 and st19/st0b/st07).
+
+The form commits on them (formlint plain matches, the PS1-layout tag, the st14 `STG_SET_BYTE_QUAD` clear) stay. Seven names
+stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C014`, state 0 beside the named states 1 and 2),
+`St17_step_clip_00_actor` (`80108998`), `St17_init_timed_paired_script_actor` (`801078F0`), and the st19 group 0B clip rows
+`St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
+`801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
+has a focused functest, `st14_func_80100784`.
+
+## m7-stgpair6 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds for this pass: a rename only in a file no other lane ever claimed. Two
+historical rows are read by `tools/namepreflight.py` as covering all of `src/ovl/` (`match` m7-headers1; `swfix` m7-swfix).
+Their own scope is narrower: m7-headers1 claimed only the `src/ovl/*/text.c` renames that its new header names forced
+(`docs/claims.md:166`), and m7-swfix claimed `src/ovl/**` except `st00/` and `st05/` (`docs/claims.md:225`). The pass keeps
+the parser's broad reading as the conservative one, so no 2- or 3-copy family qualified and it changes no code (wording
+fixed in m7-stgpair6fix r1, review #2).
+Thirteen families (30 functions, 4,780 B one copy each, 11,380 B in all) became `(proposed)` rows in `docs/naming.md`,
+section "m7-stgpair6 r1". Five clusters:
+
+- The player-hold marker of st0c/st10/st11: its steps 0 and 1 (`Stg_hold_marker_init`, `Stg_hold_marker_wait_interact`),
+  beside the kept step 2 rows.
+- The st04/st10 watcher kind: init and frame update around `Stg_watch_player_fidget` (stgpair5).
+- The st0a/st0b/st0d spark-group class: slots 1 and 2.
+- The two-script model-row steps (st0d/st1a, two variants; st0e/st14, the s16 form).
+- The st00/st09 shootable object (init, frame update, take hit, die). The die state is the 512 B FAKEMATCH pair stgpair5 left.
+
+Same-unit pairs (st06 `801043FC`/`801052F0`, `80104084`/`80104E70`, `8010494C`/`80105840`: script steps of two scenes) were
+left: one name cannot serve two symbols in one overlay, and the bodies do not say which scene each serves.
+
+m7-stgpair6fix r1 (review of m7-stgpair6 r1): the three stgfn2 leftovers got a disposition. st03 `func_8010D3E4`, slot 0
+of `D_80117110` (first call: state 1, animation 0; then nothing), is proposed as `St03_step_idle`. st13 and st14
+`func_8010D9F8` keep their address names: each is the tail of a different parent (`Stg_chase_player_timed`,
+`St14_spawn_crossing_fx`), not a function. The review's notes on the call sites (one call each, two cursors per call), the
+spark reset (bytes 4-7), the spark switch (groups 0-5 only), the live-bit guard and the hit branch were corrected in
+`docs/naming.md`.
+
+## m7-stgsingle21fix r1
+
+Review m7-stgsingle21 r1 (P2 #1 to #3, P3 #6, #7). Under ruling 21 (user 2026-11-22: until swfix m7-claimevid1 merges, a
+naming pass renames only in files no other lane has ever claimed), every one of the 21 names m7-stgsingle21 r1 kept goes back
+to its address name: each defining unit (st03 `text.c`, st04 `text.c`, st06 `text.c` and `text_80106618.c`, st08 `text.c`,
+`text_8010B248.c` and `text_801105AC.c`, st0f `text.c`) carries claim rows of lanes 3, 4, 6, match or swfix. The reverts are
+rename-only, one commit per original rename commit, newest first; the comments, local names and form of the pass stay. The 21
+names are `(proposed)` rows in the [Names table](naming.md#names) and can be reapplied by hand from those rows once the ruling
+is lifted, with `tools/namepreflight.py` rerun. st0a `func_801004E4` keeps its address name (proposal `St0a_setup_area_locks`,
+lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `func_8010031C` is one of 22 linked copies (st00
+to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
+what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
+round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
+
+## m7-stgsingle27 r1
+
+- Naming pass on the one-copy (single) stage-overlay functions still called `func_` in st00-st04 and st06-st0f (st05 is decomp's)
+  that no earlier pass decided under an overlay-scoped key, from BASE `dfabb1ae1f` (the census is in the correction under
+  [m7-stgsingle25 r1](#m7-stgsingle25-r1): 202 functions, 23,304 B; 200 functions, 22,844 B once the size-less lines are read,
+  see its "Size-less lines" bullet). **Proposals only, no code change:** at BASE ruling 21 (user 2026-11-22, narrow scope) was in
+  force and every C file in `src/ovl/st00`..`st0f` carries other lanes' claim rows, so each name waits as a row in
+  `docs/naming.md`. (Corrected in m7-stgsingle27fix r1: merging swfix m7-claimevid1 does not lift ruling 21 or allow a rename.
+  Its `namepreflight --evidence` output is advisory only (ruling 22). Whether a proposal may later be applied is decided per file
+  by ruling 23: no live claim of another lane, the function's range lint-clean at BASE, `tools/branchclash.py` clean and an own
+  claim row first.)
+
+- Candidates are keyed by overlay and address (see the census correction); the family test is a multi-member
+  `tools/families.py` family or a masked body that also occurs in another built unit. All 202 were examined: 199 proposals
+  (22,976 B), 3 deferred. After m7-stgsingle27fix r1: 198 proposals (22,740 B), 3 deferred (328 B), 1 removed (see below). Four read-only helper agents drafted the rows from the body,
+  the callers and the callees; each name is unique and unused in `src/ include/ config/ docs/naming*.md` (grep -w).
+  Name style follows m7-stgsingle25 r1 (upper-case hex digits without `0x`, negative Y is up).
+
+| Overlay | Proposals | Bytes |
+| --- | ---: | ---: |
+| st00 | 57 | 4,752 |
+| st02 | 2 | 132 |
+| st03 | 3 | 384 |
+| st04 | 4 | 412 |
+| st06 | 43 | 4,168 |
+| st08 | 15 | 2,564 |
+| st09 | 1 | 84 |
+| st0a | 12 | 2,372 |
+| st0b | 30 | 3,192 |
+| st0d | 13 | 2,112 |
+| st0e | 16 | 2,196 |
+| st0f | 2 | 372 |
+| **Total** | **198** | **22,740** |
+
+- Fix round m7-stgsingle27fix r1 (stgsingle27 review; the table above is after it):
+  - Removed: st06 0x8010214C (236 B). Its proposal row `St06_spawn_area_list_and_flag_slots` is gone; the function stays left
+    to lane6 as the 0.975 spawn-list template with copies in st03, st04 and st05 ([m7-stgsingle23 r1](#m7-stgsingle23-r1)).
+  - Re-proposed: st00 0x80117640 (224 B), dropped at review in m7-stgsingle23 r1 because the drafted name only spelled its
+    row-table address. Its row now proposes `St00_step_effect_motion_rows` (was `St00_step_effect_by_row_table`), a name for what
+    the rows do. Of the 198 proposals, 197 (22,516 B) are the census's undecided functions and this one is a re-proposal; with the
+    3 deferrals (328 B) that covers the 200 undecided functions (22,844 B).
+  - Corrected: st0e 0x801052EC (the ceiling rise) calls func_8010571C, which only sets the timer and selects substate 1; the
+    countdown is St0e_step_child_turn_countdown (func_80105344), which runs that substate afterwards.
+  - Guard: `tools/dupes.py --list` (BASE `289a45cfae`) puts none of the 198 in any group (cross-unit, within-unit, loose or
+    uncertain), keyed by overlay and address; nothing else was removed.
+
+- Deferred (meaning unread):
+  - st00 0x801066D8 (100 B): meaning unread: D_8011C00C[0] of func_80106584; state 0 sets state 1 and clears fAC and f350, then sets bit 0 of the +0x348 group flags while the word +0x80 is at most 0x4E200; what +0x80 holds (a distance or a timer) and what the flag triggers are not identified.
+  - st0b 0x80103D5C (132 B): meaning unread: per-frame ObjCall (D_801190B4 entry 6) that runs the mode table D_8011A938[f09], steps the animation while f0D is 0 and calls func_8010444C on the +0x4E0 block while Scene_work byte 7 is 0; the actor and func_8010444C are unidentified.
+  - st0b 0x801070D0 (96 B): meaning unread: ObjCall (D_801190D0 entry 2) that runs the mode table D_8011ABEC[f09] (init, a drift of x + 2 and y - 1, a row-table init, func_80107298) with the +0x380 block and steps the animation while f0D is 0; the actor is unidentified.
+No renames: 87 proposal rows only (12,664 linked bytes of MATCHING single-overlay functions: st17 30 (4,836 B), st19 35
+(3,696 B), st1a 8 (1,412 B), st14 4 (720 B), st1d 4 (652 B), st10 1 (552 B), st13 2 (508 B), st1b 2 (188 B), st15 1 (100 B)),
+covering every unexamined single above 16 B; the stubs of 16 B or less are left. In `docs/naming.md`
+`### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
+d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
+scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
+match m7-headers1/2; swfix m7-swfix/m7-swfix2). Without those broad rows, 18 files would be free, and their 31 address-named
+singles had nearly all been proposed or kept by earlier passes already.
+Candidates: the 113 C-defined `func_` functions of st10-st1f that `tools/dupes.py --list` puts in no group (cross-unit,
+within-unit, loose or uncertain) and that no `docs/naming*.md` row names, largest first. Left out: st1a `func_80119114`
+(328 B; the same asm as st1a `func_80111C40`: a within-unit pair, for lane3) and st1d `func_8010E838` (340 B; no honest name
+yet: "attack" or "close" would be a guess, and fA7 == -1 as the animation end is unproved). Y words: only st17 `func_8010F520`
+says "descend", which rests on `pos.y += 8` (positive Y is down). st19 `func_80113930` says `slide_z` (Z only), and the
+st1a quad rows name a yaw and a Y scale, which carry no direction. Devicelint: only st10 `func_80100C10` has findings (2
+inherited D16 cast-wide-store), which would also hold a later rename.
+Families found on reading (dupes.py had not grouped them; not proposed here, left for lane6 / lane3): st1a `func_801006F8` and
+st1b `func_801007A8` are the `Stg_install_object_tables` body of st16, st18, st1c and st1e (st1d `func_80100288` too); st10
+`func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4` and st13 `func_801002E8` are one 104 B body (that table install
+without the `D_800B5320` clear), identical apart from the six addresses. Held: st1d `func_8010E0F0` (100 B; probably the
+`_alt` twin of `func_801094D4`, unchecked). Near-copies that differ only in constants stay singles (st19 group 09 clips
+07/08/09, st17 cues 03/07/09, st1d areas 0/1).
+## m7-stgpair7 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) holds: at BASE `65c1cb42cb` `tools/namepreflight.py`'s own matcher finds another
+lane's claim row on all 178 stage source files (`src/ovl/st*/*.c`), so the pass changes no code. Twenty-seven families
+(74 functions, 5,640 B one copy each, 14,880 B in all) became `(proposed)` rows in `docs/naming.md`, section
+"m7-stgpair7 r1". Five clusters:
+
+- The st09/st0e/st13 leaper (18 families): init, frame update, action pick, wall and ground check, hit-test queue, walk,
+  turn back, wait, turn to the player, approach, leap, rebound, and the one-hit death. Names from the mode table
+  `D_8011E32C` and the bodies.
+- The st0b/st0d owner-tied slot emitter (6 families): the variant dispatcher, the shared init, the spiral, spread and
+  single steps, and the one-packet draw beside `Stg_draw_slot_pair_spread`.
+- st13/st1a: sub-state 0 of the slot-6 sub-table (an arc until f74 clears, then the life check).
+- st02/st17/st1e: the texture record set-up (`Stg_texture_spawn_set`, the name its comment proposed).
+- st05/st06/st08: the release of a record group.
+
+Left: the stgpair6 rows and the families it left (st06 same-unit pairs; the st0b/st0d `D_8011BB84` class); cut-scene
+timeline handlers whose event is not shown (st0b/st0c `func_80118978`, `func_80118B38`, `func_801188B4`); the st05/st06/st08
+`func_8012A83C` speed rule and its loop `func_8012A778` (the record kind is not shown); st03/st1b `func_8010E198` (lane6's
+open naming diff mentions `func_80106F04`).
+
+## m7-stgpair8 r1
+
+Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `3c6e5d3787`: every one of the 178 stage source files has another
+lane's claim row, so the pass changes no code. Twenty-one families (44 functions, 2,932 B one copy each, 6,076 B in all) became
+`(proposed)` rows in `docs/naming.md`, section "m7-stgpair8 r1". Clusters:
+
+- st0b/st0d `D_8011BB84` class: the variant dispatcher and variant 3, the hovering object that bobs on the sine table.
+- st0b/st0d: the step of the kind-0x1D oscillating actor (beside `St0b_init_oscillating_actor`).
+- st06/st0b: the init and step of a record that follows actor slot 0.
+- st03/st04/st06: the route mode (phase runner and the 0x1E-tick pause beside `Stg_follow_waypoint_route`).
+- st05/st09: the two-block cycle (init and step); st05/st06 the actor step with shadow and hit queue; st09/st14/st1a the
+  near-record queue of `Stg_actor_update`; st05/st08 the window node bound to a fixed tile; st05/st0e the floater's mask 0x02 mode.
+- st13/st1a: mode 0 idle-until-hit and mode 5 turn; st03/st13 the flag 0x1FF table entry with the flag 0x238 spawn; st0b/st0c the
+  Z-turn pair; st0b/st0e the effect lifetime init; st03/st1b the actor set-up on the floor; st14 the actor phase update.
+
+Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
+st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
