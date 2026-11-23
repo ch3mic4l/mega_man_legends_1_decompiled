@@ -10954,3 +10954,13 @@ merged); `tools/namepreflight.py --evidence`: 42 renames in 2 files, 52 historic
   `Stg_interactive_object_state` copies st0e/st13/st14 (st13 `text_80104F90.c`, m7-d16sweep4 r1/fix).
 - **Not reached (orchestrator stop 10:35):** the 4+-copy families held only by unresolved asm pieces (24 B x 12, 84 B x 5,
   136/44/40 B st09/st1d, 40 B st02 x 4) and the inherited-lint pool rows (item 3).
+
+## m7-stgapply20fix r1
+
+Fix round of review m7-stgapply20-r1 (lane4, 2026-11-23).
+- **P2 (item 3):** reverted, the brief's default. st1a `func_801130A8` goes back to its BASE form (the cursor parameter, its
+  declaration and the PC double as before m7-stgapply20 r1); its `docs/naming.md` row is back to the D16 classification (the
+  word store over f04..f07 has no ruled form). `MainGate_start_cursor_script` stays a proposal. A typed `StgTextCur *`
+  boundary needs its own task with a fixture driving the real helper (idx, cur, prev, str, neighbouring fields preserved).
+- **P2 timing (P3):** moot, item 3 was not kept.
+- **P3 (docs):** the st1a `0x80117AB4` row lists both callers of `St1a_init_record_eighth_scale`.
