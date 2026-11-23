@@ -227,7 +227,7 @@ s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80100BB0(void);
-void func_80100DE8(void);
+void Stg_entry_finish_tracking_and_flags(void);
 void Stg_area_handler_run(void);
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *arg0);
 void func_80100F58(StgRec *arg0);

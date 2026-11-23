@@ -1492,9 +1492,9 @@ void Stg_throwable_launch(StgRec *r) {
 }
 
 void Stg_integrate_clamped_velocity(StgRec *arg0);
-void func_8011272C(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 /* The per-frame step of a thrown piece (stage 0a; the object is unknown). Bit 0x20000000 of the hit word f9C launches it (velocity f44/f48 from the player heading, f46 = -0x1000, state 1); a hit
- * word with 0x1C000000 (state 1) or 0x1A000000 (state 0), or the flag f7C, makes it spawn an effect (func_8011272C) and removes it (func_800318D8). Otherwise it saves its
+ * word with 0x1C000000 (state 1) or 0x1A000000 (state 0), or the flag f7C, makes it spawn an effect (Stg_throwable_set_break_fx) and removes it (func_800318D8). Otherwise it saves its
  * positions, sets the colour word 0x2C808080 and the two colour bytes from a table by the signed f0F (bit 0x80 of f03 picks the table), steps the motion (Stg_integrate_clamped_velocity,
  * func_80030150 for both positions), ends after 0x96 frames or on a hit (state 3) and saves its rounded position at 0x90..0x94 (y raised by 0x10). The matching form keeps
  * the gotos (the spawn block sits before the step body), an unused 0x18-byte frame local and the permuter's empty loop. */
@@ -1533,7 +1533,7 @@ hit:
             r->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
-                func_8011272C(r, fx);
+                Stg_throwable_set_break_fx(r, fx);
             }
             r->f00 = 0;
             func_800318D8((u8 *)r);
@@ -1575,7 +1575,7 @@ hit:
 
 /* Copies the halfwords at +0x1E/+0x22/+0x26 to pos and to the view's f90/f92/f94; sets f88 = 0x3D48000E, view f8C =
  * 0x2C808080 and f98 = 0x20; view f96/f97 = D_80116518/D_8011651A (f03 mask 0x80 set) or D_80116500/D_80116502, at
- * (s8)f0F * 2. A record from func_80031618, when it returns one, goes to func_8011272C; then f00 = 0 and
+ * (s8)f0F * 2. A record from func_80031618, when it returns one, goes to Stg_throwable_set_break_fx; then f00 = 0 and
  * func_800318D8(r). */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout
  * Slot 2 of the throwable's handler row D_80116530: ends the object with its break effect and frees the record. */
@@ -1609,7 +1609,7 @@ void Stg_throwable_break(StgRec *r) {
     FX(r)->f98 = 0x20;
     spawned = (StgFx *)func_80031618();
     if (spawned != NULL) {
-        func_8011272C(r, spawned);
+        Stg_throwable_set_break_fx(r, spawned);
     }
     r->f00 = 0;
     func_800318D8((u8 *)r);
@@ -1642,7 +1642,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
             r->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_8011272C(r, fx);
+                Stg_throwable_set_break_fx(r, fx);
             }
             r->f00 = 0;
             func_800318D8((u8 *)r);
@@ -1652,7 +1652,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
         r->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011272C(r, fx);
+            Stg_throwable_set_break_fx(r, fx);
         }
         r->f00 = 0;
         func_800318D8((u8 *)r);
@@ -1695,7 +1695,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_8011272C(r, fx);
+            Stg_throwable_set_break_fx(r, fx);
         }
         r->f00 = 0;
         func_800318D8((u8 *)r);
@@ -1836,7 +1836,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* Fills the effect record effect: kind = 5, f2 = 0x80, f3 = 0x42 if r state == 0 else 2, f38 =
  * the position of r. */
-void func_8011272C(StgRec *r, StgFx *effect) {
+void Stg_throwable_set_break_fx(StgRec *r, StgFx *effect) {
     effect->kind = 5;
     effect->f2 = 0x80;
     if (r->state == 0) {

@@ -68,7 +68,7 @@ extern u32 D_80109820[];
 extern u8 D_80109824[];
 extern u32 D_801098E4[];
 extern u8 D_8010984C[];
-void func_80100284(void);
+void Stg_entry_finish_tracking_and_flags(void);
 /* Copies the selected entry's rectangle and table words to scratchpad 0x40..0x53,
  * enables player entry, then starts its spawn list, block, record and controller.
  * The copy of Stg_entry_setup (st0a, st17, st1d). */
@@ -101,12 +101,12 @@ void Stg_entry_setup(void) {
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010984C[D_801098E4[entry] * 8], &D_80109824[entry * 40]);
     Map_overlay_select_stage_row(0);
-    func_80100284();
+    Stg_entry_finish_tracking_and_flags();
 }
 
 /* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
-void func_80100284(void) {
+void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
     func_8001E4C4((u8 *)&D_80109BB4, (u8 *)&D_80109BBC[D_800C1B62[0]]);
     D_800989FC = 0;

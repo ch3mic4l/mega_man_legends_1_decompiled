@@ -36,7 +36,7 @@ extern u8 D_80109644[];
 extern u8 D_80109684[];
 extern u8 D_801096C4[];
 void func_801000B4(void);
-void func_80100284(void);
+void Stg_entry_finish_tracking_and_flags(void);
 void func_80100370(StgRec *arg0);
 void func_80100428(StgRec *arg0);
 void func_8010047C(StgRec *arg0);
