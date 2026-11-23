@@ -2373,7 +2373,7 @@ void func_80106C90(StgRec *);
  * effect from
  * func_80031618 (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
  * 8-byte entry that nibble selects, when non-NULL), calls func_80106C90, increments state and
- * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if Bearing_in_opposed_windows (pos,
+ * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if func_80031EF0 (pos,
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
  * func_8001A050(0x153, pos) when it is 2. */
