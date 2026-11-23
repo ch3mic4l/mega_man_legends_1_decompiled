@@ -10951,3 +10951,23 @@ Fix round of m7-stgapply14 r1 (lane4; review `m7-stgapply14-r1-review.md`, CHANG
   f7acd5ac9c and 68ce1151e0, were missed). The seven appears in that task's report (line 4) and in its released claim row in
   `docs/claims.md`; the historical row text is left as it is and this entry corrects it. With the st17 revert, 16 renames
   of that task remain applied.
+
+## m7-mainname16 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+Each rename went through `tools/rename.py`, `make check`, formlint, extentlint, devicelint and `tools/branchclash.py`; a rename that
+exposed a lint in a caller had the fix in its own commit.
+- **Named (14 functions, 2,520 B):** `Actor_probe_player_direction`, `Math_compute_launch_pitch` (FAKEMATCH, identifiers only),
+  `Map_clip_box`, `Screen_fx_stop`, `Stage_node_pair_read`, `Pool_take_classE0_object_at`, `Math_pitch_between_positions`,
+  `Sound_seq_slot_is_playing`, `Map_set_probe_vector` (the m7-mainname15 r1 proposal, its swfix conflict gone), `Map_test_point_outside`,
+  `Effect_take_sprite_primitive` (the earlier `Effect_take_prim28` proposal, respelt after `Effect_take_line_primitive`),
+  `Contact_probe_and_damage`, `Weapon_get_slot_hit_value`, `Map_probe_record_ceiling`. Rows in `docs/naming.md`.
+- **Lint fixes the renames exposed:** formlint NEEDED comments in `Moji_cmd_A7_screen_fx`; the formlint PLAIN forms of five st17 timer
+  locals and one st1e count local (`u32`); `(u32)` left shifts in the `Map_clip_box` and `Stage_trigger_test` functests; PS1-layout tags in
+  the `Pool_take_classE0_object_at` functest and at `Actor_action_aim_target`'s pitch call; `(u8 *)obj` for `&obj->f00` in the st10/st11/st12
+  `Stg_npc_move_or_free` copies.
+- **Reverted to a proposal:** `Cd_enqueue_7_id` (`func_8001D648`): branchclash CONFLICT in st00 `text_80111718.c` / `text_80118B1C.c`
+  with master, farmhits, lane3 and lane4 at its call sites.
+- **Still proposals or kept:** `func_80031CA4` (fakematch findings in a FAKEMATCH caller), `func_800355F0` (the copy form needs a
+  ruling), `func_8005D298` (D16 sites), `func_8003D6DC` (D12); `func_80037BB4`, `func_80037634`, `func_800424D4` kept (role not certain);
+  `func_80037738`, `func_80049C24`, `func_80051BAC`, `func_8003697C` skipped (open lanes change lines at their call sites).
