@@ -120,7 +120,7 @@ void Stg_area_row_handler_run(void) {
 void func_8001DDE4(s32 arg0);
 
 /* If f04 == 0: func_8001DDE4(0x4A), f04++. */
-void St15_start_scene_4A(StgRec *r) {
+void func_80100264(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x4A);
         r->f04 = r->f04 + 1;
