@@ -14,7 +14,7 @@
  *   - st09 St09_mode_actor_run: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
  *     is the stand-in.
  *   - st0b func_80101270 step 0, St0b_step_entry_scene_table_switch step 2 (f0C..f0F) and St0b_step_timed_matrix_spin (f20 = 0x1000, f22 = f23 = 0; f20 is checked
- *     where no later store replaces it, f3 4 and 5); st0d func_80100DF0 step 0 and func_80101644 step 3 (f0C..f0F).
+ *     where no later store replaces it, f3 4 and 5); st0d St0d_step_boat_repair_scene_start step 0 and func_80101644 step 3 (f0C..f0F).
  * The generic callees are the logged doubles (ft_gen_hook with ft_st1a_wrap); func_80042238 and func_8001D878 answer as each case
  * needs. ps1ram, the player record and the script globals are saved first and restored at the end. */
 #include "functest.h"
@@ -40,7 +40,7 @@ void st09__St09_mode_actor_run(StgRec *r);
 void st0b__func_80101270(StgRec *r);
 void st0b__St0b_step_entry_scene_table_switch(StgRec *r);
 void st0b__St0b_step_timed_matrix_spin(StgRec *rec);
-void st0d__func_80100DF0(StgRec *rec);
+void st0d__St0d_step_boat_repair_scene_start(StgRec *rec);
 void st0d__func_80101644(StgRec *rec);
 extern u32 D_800BC7F0[];
 extern s16 D_80098A72;
@@ -380,7 +380,7 @@ static void case_st0d_shop(unsigned s) {
     ps1ram[REC + 5] = 0;
     memcpy(seedrec, ps1ram + REC, RSIZE);
     ft_st1a_tone_wrap = 1; /* func_8001D854 goes to the logger only with this switch */
-    st0d__func_80100DF0((StgRec *)(ps1ram + REC));
+    st0d__St0d_step_boat_repair_scene_start((StgRec *)(ps1ram + REC));
     ft_st1a_tone_wrap = 0;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 5] == 1);
