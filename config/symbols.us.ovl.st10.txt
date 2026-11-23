@@ -195,3 +195,4 @@ St10_spawn_list_0054_once = 0x801008E8; // type:func
 St10_step_yass_scene_controller = 0x801011B8; // type:func
 Stg_init_yass_scene_controller = 0x801010C8; // type:func
 St10_flag_1FF_set_with_flag_21B_spawn = 0x80100ADC; // type:func
+Stg_puff_particle_long = 0x8010E628; // type:func

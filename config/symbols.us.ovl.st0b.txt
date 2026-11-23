@@ -197,3 +197,4 @@ St0b_step_animation_1_script_cues = 0x80103E68; // type:func
 St0b_init_actor_rowtab_mode_3 = 0x801071D0; // type:func
 St0b_step_animation_4_script_cues = 0x801040E8; // type:func
 St0b_step_animation_C_script_cues = 0x8010395C; // type:func
+Stg_puff_particle_long = 0x80113E24; // type:func

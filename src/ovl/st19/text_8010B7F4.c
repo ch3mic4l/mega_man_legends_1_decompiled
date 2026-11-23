@@ -2322,8 +2322,8 @@ void func_8010EFC8(StgRec *rec) {
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
  * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
- * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
-void func_8010F0EC(StgRec *rec) {
+ * The same function as st05's Stg_puff_particle_long (identical asm: tools/families.py). */
+void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
 
     if (life > 0) {
