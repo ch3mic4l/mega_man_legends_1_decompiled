@@ -547,7 +547,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010288C",
                                   "func_801036E0",
                                   "Stg_step_scene_animation",
-                                  "func_80103CB8",
+                                  "St0d_step_model_row_script_7E",
                                   "func_80103C90",
                                   "Stg_near_actor_step", "Stg_entry_finish_tracking_and_flags"]),
                         # st0b_Stg_waypoint_component_step.c: waypoint steps; st0b_Stg_update_multi_part_actor.c: component steps; st0b_Stg_init_lake_multipart_actor.c: its component-step callee Stg_update_multi_part_actor.
