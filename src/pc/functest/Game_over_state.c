@@ -83,6 +83,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 static int record_ok(const u8 *q) {
     u32 i;
 
+    /* PS1-layout: the queue record's command bytes +0..+3 */
     if (q[0] != 0 || q[2] != 0x41 || q[3] != 0) {
         return 0;
     }
@@ -91,7 +92,7 @@ static int record_ok(const u8 *q) {
             return 0;
         }
     }
-    if (q[1] != JUNK) {
+    if (q[1] != JUNK) { /* PS1-layout */
         return 0;
     }
     for (i = 12; i < 0x14; i++) {
