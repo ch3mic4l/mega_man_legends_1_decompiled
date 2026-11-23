@@ -1001,7 +1001,7 @@ extern u32 D_80122454;
 
 /* Decrements the halfword at offset 0xC; when it reaches 0 it is set to 0x80, the results of func_801185BC(record, +-0x14A, 0xA, 0x244, 0)
  * are stored (as addresses) in D_80122450 and D_80122454, and state is incremented. Every call adds 0xFFFCF8B0 to f20. */
-void func_80104544(StgRec *rec) {
+void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
     s32 t;
 
     t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */

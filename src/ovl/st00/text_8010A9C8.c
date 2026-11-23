@@ -1695,7 +1695,7 @@ void func_8010D7A4(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011A5B0[5][1], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010D824(ObjHdr *h) {
+void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
     D_800B51DC[0] = ((StgRec *)h)->pos.x;
     D_800B51DE[0] = ((StgRec *)h)->pos.y;
     D_800B51E0[0] = ((StgRec *)h)->pos.z;
