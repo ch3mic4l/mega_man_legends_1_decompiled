@@ -545,7 +545,7 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
     *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
 }
 
-/* The record handed to St17_step_part_velocity_moves, St17_run_part_velocity_script_0 and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to func_80104498, St17_run_part_velocity_script_0 and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -596,7 +596,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
  * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
  * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
-void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
+void func_80104498(StgRec *obj, s32 *sub_words) {
     StgStepRec *st = (StgStepRec *)sub_words;
     s32 step;
 

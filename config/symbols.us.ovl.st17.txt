@@ -233,7 +233,6 @@ St17_cue_timeline_03_mask_80_and_request_0A = 0x8011892C; // type:func
 St17_cue_0A_01_clear_titles_set_link_mode_5 = 0x801177F0; // type:func
 St17_cue_timeline_03_release_link_f38 = 0x801188F8; // type:func
 St17_cue_timeline_06_advance_link_f08 = 0x80119444; // type:func
-St17_step_part_velocity_moves = 0x80104498; // type:func
 St17_alloc_kind_effect = 0x80105A0C; // type:func
 St17_activate_delayed_random_effect = 0x80113C84; // type:func
 St17_run_part_velocity_script_1 = 0x80104D78; // type:func
