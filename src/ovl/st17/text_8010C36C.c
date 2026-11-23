@@ -1468,8 +1468,8 @@ void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
  * when f09 is 2, else 1, and f4E = 1) and the counter is incremented. From 0x1BC on it is set to 0,
  * the halfword at +0x14 is ORed with 5 and f4C, f4E, f50 are zeroed. */
 void func_8010E7F8(StgRec *obj, s32 *sub_words) {
-    s16 t = *(s16 *)((u8 *)sub_words + 0x18); /* PS1-layout */
-    s16 v;
+    s32 t = *(s16 *)((u8 *)sub_words + 0x18); /* PS1-layout */
+    s32 v;
 
     if (t < 0x1BC) {
         switch (t) {
@@ -1731,7 +1731,7 @@ void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
  * &o->pos) and adds 1 to the word at source + 0x144 (these two run whenever o was allocated). */
 void func_8010EE0C(StgRec *obj, StgRec *source, s32 index) {
     s32 idx;
-    s16 t;
+    s32 t;
     StgRec *o;
     StgFx *fx;
 
@@ -1796,7 +1796,7 @@ void func_8010EFC8(StgRec *obj, StgRec *source, s32 index) {
         o->f02 = 7;
         o->f03 = 2;
         o->f0C = index;
-        o->f0D = (s8)(((u16)source->pos.y >> 2) & 1);
+        o->f0D = ((u16)source->pos.y >> 2) & 1;
         o->f0E = 1;
         o->f0F = *(u8 *)((u8 *)source + 0x1E); /* PS1-layout */
         o->fCC = (s32)PS1_A(D_800B5558);
@@ -1920,7 +1920,7 @@ extern u8 D_800C4C51;
 void func_8010F4D4(StgRec *obj, s32 *unused_1) {
     func_80032488(obj);
     if (D_800C4C51 == 1) {
-        obj->f08 = (u8) (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
 }
 
@@ -1932,15 +1932,15 @@ void func_8010F520(StgRec *obj, s32 *unused_1) {
 
     if (D_800C4C51 == 1 || D_800C4C51 == 3) {
         if (obj->f0C < 0x78) {
-            obj->f54 = (s16) (obj->f54 + 1);
-            obj->f0C = (s8) (obj->f0C + 1);
+            obj->f54 = obj->f54 + 1;
+            obj->f0C = obj->f0C + 1;
         }
         pos_y = obj->pos.y + 8;
         obj->pos.y = pos_y;
         obj->f20 = (u32) pos_y << 0x10;
     } else if (D_800C4C51 == 4) {
         obj->f0C = 0;
-        obj->f08 = (u8) (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
     func_80032538(obj);
     func_800334C4((u8 *) obj);
@@ -2055,30 +2055,31 @@ extern s32 D_800C4C58;
  * - 0x186) / 20) * 0xF and returns; when it is 2, adds 8 to the halfword at +0x14 and subtracts 1
  * from the halfword at +0x58. */
 void func_8010F944(StgRec *h) {
-    s8 mode;
+    s32 mode;
     s32 pos;
 
+    /* the (s8) cast is kept: formlint's variant without it gives 1 differing line */
     mode = (s8) ((u8 *)h)[0xC]; /* PS1-layout */
     if (mode == 1) {
         pos = *(u16 *)((u8 *)h + 0x14) + 0x6E; /* PS1-layout */
         pos = pos - (((D_800C4C58 - 0x186) / 20) * 0xF);
-        *(u16 *)((u8 *)h + 0x14) = (u16) pos; /* PS1-layout */
+        *(u16 *)((u8 *)h + 0x14) = pos; /* PS1-layout */
         return;
     }
     if (mode == 2) {
-        *(u16 *)((u8 *)h + 0x14) = (u16) (*(u16 *)((u8 *)h + 0x14) + 8); /* PS1-layout */
-        *(u16 *)((u8 *)h + 0x58) = (u16) (*(u16 *)((u8 *)h + 0x58) - 1); /* PS1-layout */
+        *(u16 *)((u8 *)h + 0x14) = *(u16 *)((u8 *)h + 0x14) + 8; /* PS1-layout */
+        *(u16 *)((u8 *)h + 0x58) = *(u16 *)((u8 *)h + 0x58) - 1; /* PS1-layout */
     }
 }
 
 /* When D_800C4C58 < 0x30 (signed), adds 2 to f58 and 5 to pos.x; otherwise adds 0x18 to pos.x. */
 void func_8010F9C8(StgRec *obj) {
     if (D_800C4C58 < 0x30) {
-        *(u16 *)&obj->f58 = (u16) (*(u16 *)&obj->f58 + 2);
-        *(u16 *)&((StgMove *)obj)->pos.x = (u16) (*(u16 *)&((StgMove *)obj)->pos.x + 5);
+        *(u16 *)&obj->f58 = *(u16 *)&obj->f58 + 2;
+        *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 5;
         return;
     }
-    *(u16 *)&((StgMove *)obj)->pos.x = (u16) (*(u16 *)&((StgMove *)obj)->pos.x + 0x18);
+    *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 0x18;
 }
 
 /* By D_800C4C58 (signed). Below 0x64 adds 0x28 to pos.x. Below 0x8C subtracts 2 from f58 and adds
@@ -2086,15 +2087,15 @@ void func_8010F9C8(StgRec *obj) {
  * pos.y. */
 void func_8010FA14(StgRec *obj) {
     if (D_800C4C58 < 0x64) {
-        *(u16 *)&((StgMove *)obj)->pos.x = (u16) (*(u16 *)&((StgMove *)obj)->pos.x + 0x28);
+        *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 0x28;
         return;
     }
     if (D_800C4C58 < 0x8C) {
-        *(u16 *)&obj->f58 = (u16) (*(u16 *)&obj->f58 - 2);
-        *(u16 *)&((StgMove *)obj)->pos.x = (u16) (*(u16 *)&((StgMove *)obj)->pos.x + 0xC);
+        *(u16 *)&obj->f58 = *(u16 *)&obj->f58 - 2;
+        *(u16 *)&((StgMove *)obj)->pos.x = *(u16 *)&((StgMove *)obj)->pos.x + 0xC;
         return;
     }
-    *(u16 *)&((StgMove *)obj)->pos.y = (u16) (*(u16 *)&((StgMove *)obj)->pos.y + (((s32) ((u32) (u16) D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] << 0x10)) >> 0x1B));
+    *(u16 *)&((StgMove *)obj)->pos.y = *(u16 *)&((StgMove *)obj)->pos.y + (((s32) ((u32) (u16) D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] << 0x10)) >> 0x1B);
 }
 
 /* When state is 0, sets f58 = 0, pos.x = 0, pos.y = -0xBB8, pos.z = 0 and state++. Then always
@@ -2105,9 +2106,9 @@ void func_8010FAA0(StgRec *obj) {
         ((StgMove *)obj)->pos.x = 0;
         ((StgMove *)obj)->pos.y = -0xBB8;
         ((StgMove *)obj)->pos.z = 0;
-        obj->state = (u8) (obj->state + 1);
+        obj->state = obj->state + 1;
     }
-    *(u16 *)&((StgMove *)obj)->pos.z = (u16) (*(u16 *)&((StgMove *)obj)->pos.z - 0x30);
+    *(u16 *)&((StgMove *)obj)->pos.z = *(u16 *)&((StgMove *)obj)->pos.z - 0x30;
 }
 
 extern u32 D_8011C0E0[];
@@ -3356,7 +3357,7 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
 void func_80112748(StgRec *obj, u8 *sub_bytes) {
     u8 *effect_word_bytes;
     s32 shape_flag; /* computed up front, as the original does, as a local so cc1 keeps the sltu/sll pair */
-    s8 side;
+    s32 side;
     s32 kind;
 
     if (*(u32 *)((u8 *)obj + 0xBC) & 0x0A000000) { /* PS1-layout: a word over fBC and fBE */
@@ -3986,7 +3987,7 @@ void St17_step_screen_flash_frames(StgRec *effect) {
 
 /* Decrements f0E; when it reaches 0, calls func_80031988(obj). */
 void func_80113BA4(StgRec *obj) {
-    u8 timer;
+    u32 timer;
 
     timer = obj->f0E - 1;
     obj->f0E = timer;
@@ -4043,7 +4044,7 @@ void func_80113C84(StgRec *rec) {
     u32 i;
     s32 ang;
     u32 dy;
-    u8 cnt;
+    u32 cnt;
     u32 h; /* one variable for the angle and then the horizontal radius, built in steps: a single expression takes the value through v0 first */
 
     slot = (Stg113C84Slot *)((u8 *)fx + 0x28); /* PS1-layout */
@@ -4596,7 +4597,7 @@ void func_80114DD0(StgRec *obj) {
             return;
         }
         *(s16 *)D_800C1C84 = 0;
-        obj->f06 = (u8) (obj->f06 | 0x20);
+        obj->f06 = obj->f06 | 0x20;
         switch (*(u8 *)&D_800989FC) {
         case 1:
             obj->f03 = 0;
@@ -4614,7 +4615,7 @@ void func_80114DD0(StgRec *obj) {
         obj->f1C = 0;
         obj->state = 0;
         obj->f0B = 0;
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
     }
     PS1_FN(StgFn, D_8011C630[obj->f03])(obj);
 }

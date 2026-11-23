@@ -598,6 +598,7 @@ void func_80104D78(StgRec *arg0, s32 *arg1);
  * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
 void func_80104498(StgRec *obj, s32 *sub_words) {
     StgStepRec *st = (StgStepRec *)sub_words;
+    s32 step;
 
     switch (obj->f0B) {
     case 0:
@@ -625,8 +626,9 @@ void func_80104498(StgRec *obj, s32 *sub_words) {
         }
         break;
     case 2:
-        if (st->fE < 0x50) {
-            switch (st->fE) {
+        step = st->fE;
+        if (step < 0x50) {
+            switch (step) {
             case 0x0:
                 if (obj->pos.x < 0) {
                     st->f12 = 1;

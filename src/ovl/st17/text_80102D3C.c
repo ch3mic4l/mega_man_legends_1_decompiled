@@ -390,7 +390,7 @@ void func_801036B4(StgRec *obj, s32 *link_words) {
 
     linked_obj = PS1_P(StgRec, (u32)*link_words);
     bit_index = obj->f0C;
-    linked_obj->f0C = (s8) (linked_obj->f0C | ((u32)1 << bit_index));
+    linked_obj->f0C = linked_obj->f0C | ((u32)1 << bit_index);
     func_80031824((u8 *) obj);
 }
 

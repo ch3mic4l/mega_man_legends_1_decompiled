@@ -62,7 +62,7 @@ s32 func_80105A0C(StgRec *record, s32 kind, void *base) {
     obj->f02 = 3;
     obj->f04 = 0;
     obj->f03 = type;
-    *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
     obj->f10 = 0;
     obj->f06 |= 0x20;
     sub = (StgRec *)((u8 *)obj + 0x88); /* PS1-layout */

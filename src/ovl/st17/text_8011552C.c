@@ -2039,7 +2039,7 @@ void func_801189F0(StgRec *obj) {
     StgDB *db;
     /* NEEDED (formlint plain variants): local lvl: u8 -> s32: 1 differing lines.
      */
-    u8 lvl;
+    u32 lvl;
     u8 *base;
 
     tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
