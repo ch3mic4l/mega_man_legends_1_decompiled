@@ -965,7 +965,7 @@ static const struct {
 
     {"st0d_St0d_init_boat_shop_actor_scripts", functest_st0d_St0d_init_boat_shop_actor_scripts},
     {"st0d_func_80102B14", functest_st0d_func_80102B14},
-    {"st00_func_8010648C", functest_st00_func_8010648C},
+    {"st00_St00_matrix_actor_setup", functest_st00_St00_matrix_actor_setup},
     {"st03_St03_init_dialog_actor_on_floor", functest_st03_St03_init_dialog_actor_on_floor},
     {"st0f_func_80103C28", functest_st0f_func_80103C28},
     {"st13_func_8010103C", functest_st13_func_8010103C},

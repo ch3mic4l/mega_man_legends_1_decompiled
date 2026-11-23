@@ -986,7 +986,7 @@ void functest_st14_Stg_actor_hops_forward(void);
 
 void functest_st0d_St0d_init_boat_shop_actor_scripts(void);
 void functest_st0d_func_80102B14(void);
-void functest_st00_func_8010648C(void);
+void functest_st00_St00_matrix_actor_setup(void);
 void functest_st03_St03_init_dialog_actor_on_floor(void);
 void functest_st0f_func_80103C28(void);
 void functest_st13_func_8010103C(void);

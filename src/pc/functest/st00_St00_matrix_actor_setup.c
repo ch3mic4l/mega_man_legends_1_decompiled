@@ -10,7 +10,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st00__func_8010648C(StgRec *);
+void st00__St00_matrix_actor_setup(StgRec *);
 extern u32 D_80098844;
 extern u8 D_8011C014[];
 #define REC 0x140000u
@@ -48,7 +48,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     step++;
     return 0;
 }
-void functest_st00_func_8010648C(void) {
+void functest_st00_St00_matrix_actor_setup(void) {
     u8 saved[WIN];
     u32 saved_root = D_80098844;
     FtGenHook *oldhook = ft_gen_hook;
@@ -66,7 +66,7 @@ void functest_st00_func_8010648C(void) {
         D_80098844 = PS1_KSEG0_BASE | (REC + 0x800);
         memcpy(ps1ram + REC, expected, WIN);
         put16(0x54, 0); put16(0x58, 0); put32(0x64, 0); expected[0] |= 2; step = 0;
-        st00__func_8010648C((StgRec *)(ps1ram + REC));
+        st00__St00_matrix_actor_setup((StgRec *)(ps1ram + REC));
         FT_CHECK(step == 3 && memcmp(expected, ps1ram + REC, WIN) == 0);
     }
     ft_gen_hook = oldhook; D_80098844 = saved_root;
