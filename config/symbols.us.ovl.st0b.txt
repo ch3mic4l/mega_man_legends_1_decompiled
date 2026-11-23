@@ -176,3 +176,4 @@ Stg_spark_groups_step_six_always = 0x8010A490; // type:func
 Stg_throwable_set_break_fx = 0x8011164C; // type:func
 Stg_particle_emitter_run = 0x80113674; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x8010F9CC; // type:func
+Stg_sprite_drop_set_end_fx_kind3 = 0x8010FA0C; // type:func

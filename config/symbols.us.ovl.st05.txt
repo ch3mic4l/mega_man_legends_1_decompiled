@@ -369,3 +369,4 @@ Stg_route_actor_hit_on_contact = 0x80123F4C; // type:func
 Stg_event_object_wait_trigger = 0x80127E64; // type:func
 Stg_throwable_set_break_fx = 0x80122858; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x801209F8; // type:func
+Stg_sprite_drop_set_end_fx_kind3 = 0x80120A38; // type:func

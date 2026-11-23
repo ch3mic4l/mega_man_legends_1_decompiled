@@ -3022,9 +3022,9 @@ void Stg_sprite_drop_step(StgRec *rec) {
 }
 
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void func_8010FA0C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 /* fx = func_80031618(). When non-NULL: Stg_sprite_drop_set_end_fx_kind7(rec, fx) if f0F mask 0x01 is set, else
- * func_8010FA0C(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
+ * Stg_sprite_drop_set_end_fx_kind3(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
  * Slot 2 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
@@ -3036,7 +3036,7 @@ void Stg_sprite_drop_end(StgRec *rec) {
             Stg_sprite_drop_set_end_fx_kind7(rec, fx);
             rec->f00 = 0;
         } else {
-            func_8010FA0C(rec, fx);
+            Stg_sprite_drop_set_end_fx_kind3(rec, fx);
             rec->f00 = 0;
         }
     } else {
@@ -3055,7 +3055,7 @@ void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *effect) {
 
 /* Fills the effect: kind = 3, f2 = 0x83, f3 = 0, f1C = the record's pos.x, f1E = -1, f20 =
  * pos.z. */
-void func_8010FA0C(StgRec *rec, StgFx *effect) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *effect) {
     effect->kind = 3;
     effect->f2 = 0x83;
     effect->f3 = 0;

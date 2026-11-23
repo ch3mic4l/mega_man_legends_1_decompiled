@@ -1855,8 +1855,8 @@ void Stg_sprite_drop_step(StgRec *obj) {
 }
 
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void func_80107678(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(); when it is non-null: calls Stg_sprite_drop_set_end_fx_kind7(obj, fx) when f0F mask 1 is set, else func_80107678(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+/* fx = func_80031618(); when it is non-null: calls Stg_sprite_drop_set_end_fx_kind7(obj, fx) when f0F mask 1 is set, else Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
  * Slot 2 of the sprite drop's state table (by f08) D_8010A478. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
@@ -1868,7 +1868,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
             Stg_sprite_drop_set_end_fx_kind7(obj, fx);
             obj->f00 = 0;
         } else {
-            func_80107678(obj, fx);
+            Stg_sprite_drop_set_end_fx_kind3(obj, fx);
             obj->f00 = 0;
         }
     } else {
@@ -1886,7 +1886,7 @@ void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
 }
 
 /* fx->kind = 3, f2 = 0x83, f3 = 0, f1C = obj->pos.x, f1E = -1, f20 = obj->pos.z. */
-void func_80107678(StgRec *obj, StgFx *fx) {
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->kind = 3;
     fx->f2 = 0x83;
     fx->f3 = 0;

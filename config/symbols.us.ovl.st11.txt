@@ -131,3 +131,4 @@ Stg_actor_shadow_step = 0x801007CC; // type:func
 Stg_step_tilt_and_vertical_speed = 0x80104AF8; // type:func
 Stg_turning_actor_run = 0x80104D04; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x80107638; // type:func
+Stg_sprite_drop_set_end_fx_kind3 = 0x80107678; // type:func

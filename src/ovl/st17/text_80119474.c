@@ -89,7 +89,7 @@ void func_80110414(StgRec *arg0);
 extern u32 D_8011C104[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void func_80110C4C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
 void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];

@@ -292,7 +292,7 @@ void func_8010F0D4(void *arg0);
 extern u32 D_801163EC[];
 void func_8010FCB8(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void func_8011022C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116410[];
 void func_8011025C(ObjHdr *arg0);
 void func_8002CA10(void *, s32, s32, s32);
