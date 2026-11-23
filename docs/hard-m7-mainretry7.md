@@ -48,9 +48,9 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `Moji_sub_03_frame_place` | 304 | game_800485E4.c | State and cursor reloads plus corner load/store interleaving. Separate use required by D7 is absent. | stays | farm run recorded: permsweep1 best 10; 585 |
 | `Moji_frame_step` | 304 | game_800485E4.c | Frame state dispatch and register allocation. Latest farm sweep missed. | stays | farm run recorded: permsweep1 best 590; 620 |
 | `func_80031F84` | 308 | game_80031618.c | The callers supply a full-width argument. Early u16 narrowing is refused. | stays | R3 narrow-param (callers pass a full word; ruling 6 u16 flag) |
-| `Shadow_queue_actor_unclamped` | 312 | game_8002C794.c | Height store and probe/branch scheduling. Allowed control flow still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm: failed before submit (2026-11-22 21:34): not run: the permuter cannot parse the file's `extern s32 D_800987D8_view[] __asm__("D_800987D8");` alias (import.py "Syntax error in base.c"); lever: a parseable alias in the permuter context |
+| `Shadow_queue_actor_unclamped` | 312 | game_8002C794.c | Height store and probe/branch scheduling. Allowed control flow still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm (m7-mainretry7fix r1, scratch package with the alias as a plain array extern of the same symbol, see below): `sxf15ab0` (started 2026-11-23 07:10:26 UTC), base 1745, best 835: no hit, stays FUNCTIONAL |
 | `Screen_curtain_draw` | 324 | game_800155A4.c | Height and packet-store scheduling. Volatile trial misses. | stays | farm run recorded: permsweep1 best 2645; 2675 |
-| `func_8002C8CC` | 324 | game_8002C794.c | Post-probe height-store schedule. F1 trial still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm: failed before submit (2026-11-22 21:34): not run: same `D_800987D8_view` `__asm__` alias parse error as Shadow_queue_actor_unclamped |
+| `func_8002C8CC` | 324 | game_8002C794.c | Post-probe height-store schedule. F1 trial still differs. | run | codegen; no farm permuter run recorded for its form (permsweep1 rows failed before the run: stale expected asm); farm (m7-mainretry7fix r1, same scratch package fix): `sxf1173h` (started 2026-11-23 07:10:26 UTC), base 1720, best 510: no hit, stays FUNCTIONAL |
 | `func_80031AA4` | 328 | game_80031618.c | Load/store sequence spans separate globals. R3 covers the load. swfix has an active naming claim. | stays | R3 scalar-extern (10-28) |
 | `Cd_supervise` | 336 | game_80017618.c | CD result-buffer address held across multiple library calls plus D1 allocation. | stays | D7 address across several calls (refused 11-11 11:25) plus D1 allocation |
 | `func_8001E550` | 368 | game_8001DDE4.c | Unset locals are now eligible for a split, and swfix claims this function in m7-fnname5. | stays | farm run recorded: permsweep1 best 1185; 1510 |
@@ -162,7 +162,21 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `Cd_state_read_chunks` | 3,236 | game_80017618.c | Typed ring indexing and cursor reuse do not close the header and destination scheduling gap. | stays | over 1,000 B |
 | `Map_part_collide` | 9,532 | game_800485E4.c | Handwritten GTE and the large collision walk need independent codegen work. | stays | over 1,000 B |
 
-Farm runs (item 2): `tools/permute_sweep.py --jobs 24 --seeds 1 --where any --time 25m --deadline 1800 --cores 8`, ledger in the task scratch (not committed), all 24 rows started 2026-11-22 21:33-21:35. 22 ran (2 hits, 20 no hit), 2 failed before submitting.
+Farm runs (item 2): `tools/permute_sweep.py --jobs 24 --seeds 1 --where any --time 25m --deadline 1800 --cores 8`, ledger in the task scratch (not committed), all 24 rows started 2026-11-22 21:33-21:35. 22 ran (2 hits, 20 no hit), 2 failed before submitting. Those 2 (`Shadow_queue_actor_unclamped`, `func_8002C8CC`) ran in the fix round m7-mainretry7fix r1 (below).
+
+### The `__asm__` alias rows (m7-mainretry7fix r1, 2026-11-22)
+
+import.py's C parser (pycparser) refuses `extern s32 D_800987D8_view[] __asm__("D_800987D8");` in `game_8002C794.c`. The tree's
+source is unchanged. A scratch wrapper (task scratch, not committed) gives import.py a copy of the file, under the gitignored
+`build/us/permute/`, where the alias line is `#define D_800987D8_view D_800987D8`, the scalar `extern s32 D_800987D8;` is
+`extern s32 D_800987D8[];` and the other functions' scalar uses read `D_800987D8[0]`. So the view and the count are still one symbol.
+Check: each package's `base.o` has the same instructions and relocations for the function as the tree's `-DNON_MATCHING` object built
+by the unit's pipeline, after normalising offsets and labels (0 differing lines of 94 and 98; the count is relocated against
+`D_800987D8`, with no `_view` symbol). Scored with `tools/diff.py`'s asm-differ scorer against the package's `target.o`, the package
+`base.o` gives 1995 and 1803, and the tree object 1995 and 1808. `tools/diff.py --nonmatching` gives 2170 and 1858, because it compares
+against the expected unit object, which is a different reference. Both runs: `tools/permute_farm.py`'s main through the wrapper,
+`--time 25m --deadline 1800 --cores 8 --where any`, keys `@mml-m7-mainretry7fix-r1`. Both ended at the 1500 s permuter timeout
+(rc 124). No hit, so item 3 has nothing to convert for these rows.
 
 Counts: run 24, stays 122.
 
