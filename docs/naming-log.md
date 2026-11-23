@@ -10040,3 +10040,40 @@ addresses claims those functions, not the whole file).
   its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
   line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
   `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).
+
+## m7-stgapply9 r1
+
+Lane4, BASE `50c7e06a4b` (Step 0 merge of master: already up to date). Follow-up of m7-stgapply5 r1's skipped rows in
+st10-st1f, then new names. **67 renames, 14,340 B** (linked `nm -S` sizes) in 21 `[sym]` commits, plus 3 revert commits
+(branchclash) and 10 lint-fix commits that `make check` proved byte-identical.
+
+- **Item 1 (the 3 branchclash rows):** still conflict on retry, so they stay proposals. st19 `func_80100AD0`
+  (`St19_spawn_scene_actors_release_0A_0B`) and `func_80100CD0` (`St19_spawn_scene_actors_by_flag_52`) conflict with decomp's
+  branch in the st19 declaration blocks (`text.c`; six files for 80100CD0). st1a `func_8012748C`
+  (`MainGate_spawn_companion_kind_36`) conflicts with lane6's branch in `text_80124060.c`. A per-rename three-way merge
+  test showed the other renames in the two reverted st19 chunks and the reverted st1a chunk were clean; those 12 were applied
+  in three retry commits.
+- **Item 2 (the 70 inherited-lint rows), by class:**
+
+| class | rows | bytes | applied (rows / B) | fix |
+|---|---:|---:|---|---|
+| formlint (PLAIN MATCHES / NEEDED without a comment) | 57 | 11,280 | 55 / 10,856 | plain forms applied, NEEDED sites commented with their figures |
+| formlint in a caller | 5 | 1,216 | 5 / 1,216 | the caller's formlint fixed |
+| devicelint D16 (cast-wide store) | 4 | 2,136 | 1 / 748 | `STG_SET_BYTE_QUAD` (st17 `80105A0C`); the other 3 have no allowed form |
+| devicelint D16 + formlint | 1 | 324 | 1 / 324 | `STG_SET_BYTE_PAIR` (st14 `8010DEF8`) + formlint |
+| extentlint | 2 | 380 | 1 / 156 | prototype `void func_80108D18(StgRec *r)` in 5 st19 files, `extern u8 D_801171C0[]` |
+| fakematch (edited FAKEMATCH body) | 1 | 180 | 0 / 0 | no fix: a FAKEMATCH body may change identifiers only |
+
+  Left as proposals: st10 `80100C10`, st16 `80101804`, st1a `801130A8` (D16 with no allowed form: `devicelint --classify`
+  says "by hand"); st17 `80118BB4` (`D_80122B78` read through a `StgVoicePair` view); st17 `80114DD0` (scalar extern
+  `D_800989FC`, declared `s32` in 30+ files); st19 `80113548` (scalar extern `D_800C4C58`, its address taken in a FAKEMATCH
+  body); st19 `80113930` (fakematch: its FAKEMATCH body would have to change). The 17 faulted family deferrals stay with the family lanes.
+- **Item 3 (new names, MATCHING single copies, largest first that passed every check):**
+  st1d `func_80102864` -> `St1d_path_wait_link_fa7_then_anim_3` (400 B; its FUNCTIONAL test renamed with it),
+  st1d `func_80101F08` -> `St1d_path_wait_link_fa7_then_advance` (360 B), st1a `func_801210B8` ->
+  `MainGate_step_owner_aimed_mover` (172 B), st19 `func_801126CC` -> `St19_actor_cue_07_set_linked_actor_states` (108 B; a
+  formlint PLAIN MATCHES cast dropped first in its own commit). Not taken: rows whose log entry kept the address name (st19
+  `80104548`, st17 `801069BC`, `8010F41C`, st14 `8010E800`, st1a `80118560`, `8011BC80`, `80117AB4`, st18 `80101B60`, and st1a
+  `80115B48`, `80113460`, `80114E90`, `80111658`, `80113EE8`), rows with an older-format proposal (st1a `80125628`, `8011BA74`),
+  a same-unit pair (st1a `80119114` / `80111C40`) and family members (st17 `80107AEC`, st1d `8010F738`).
+Left: the 10 rows above; about 20 older-format proposal rows (`` `0x...` `` form from earlier passes) were outside this pool.
