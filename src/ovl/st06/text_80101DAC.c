@@ -50,7 +50,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
     case 3:
         timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
-        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
+        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as St06_step_timed_actor_mode_flag_609 does */
             pl->f448 = 0xD;
             STG_SET_BYTE_PAIR(r->f08, r->f09, 0x10, 0);
             r->f02++;
@@ -59,7 +59,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
     case 4:
         timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
-        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
+        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as St06_step_timed_actor_mode_flag_609 does */
             pl->f448 = 0x30;
             func_8001DCD0(0x608);
             r->f02++;
@@ -128,7 +128,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
  * counter with 0x258 and falls into step 1, which counts it down each call; at zero it sets the record's f09 (+0x09) to 2,
  * zeroes its state halfword (+0x0A..0x0B) and advances; step 2 waits for Sce_flag_test(0x609), clears that flag
  * (func_8001DCD0) and advances. */
-void func_8010205C(StgRec *r) {
+void St06_step_timed_actor_mode_flag_609(StgRec *r) {
     s32 phase;
     u32 remaining;
     StgRec *d;

@@ -499,7 +499,7 @@ void func_801121E8(StgRec *r) {
 
 /* State 0: state = 1, fAC = 0, f64 = 0x20, then as state 1; states 2 and up return. State 1: t = func_80031BEC(pos, &D_801253AC,
  * (f56 + f352) & 0xFFF, f64); f352 = (f352 + t) & 0xFFF; once the low halfword of t is 0: fAC = 0, state += 1, func_8001DA8C(0x609). */
-void func_8011227C(StgRec *r) {
+void St06_step_turn_to_point_flag_609(StgRec *r) {
     s32 t;
     s32 st;
     s32 base;

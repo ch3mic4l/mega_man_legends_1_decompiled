@@ -41,7 +41,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     switch (rec->f04) {
     case 0:
         func_80017C30(2);
-        func_80105C3C(rec);
+        St06_select_scene_script_by_flag_629(rec);
         rec->f04 += 1;
         pl->f00 |= 3;
         /* Matching form: the tail (func_8001EC0C, func_8001F070, return) is written in each arm; cc1 cross-jumps it, which keeps every arm's own

@@ -1118,7 +1118,7 @@ void func_801055D0(StgHdlRec *h) {
 /* Timed script on f10 (+0x10): at 1 ORs 2 into Player_work f00; at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C
  * (+0x2C) and calls func_80053A08(0, 0x41); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
  * func_8001F158(). */
-void func_80105680(StgRec *r) {
+void St06_step_message_41_cue(StgRec *r) {
     if (r->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
     }
@@ -1265,7 +1265,7 @@ void func_80105C34(void) {}
 /* Calls func_8001E6C0(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
  * (+0xA4) = &D_80124374 and func_8001E390(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
  * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
-void func_80105C3C(StgRec *r) {
+void St06_select_scene_script_by_flag_629(StgRec *r) {
     func_8001E6C0(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&D_8012411C);

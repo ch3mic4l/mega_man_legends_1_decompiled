@@ -295,7 +295,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     u32 step;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    func_80114FA8(rec, (s32) rec->f0B);
+    St06_spawn_approach_marker(rec, (s32) rec->f0B);
     step = rec->f0B + 1;
     distance = (step & 0xFF) * 0x64;
     rec->f0B = step;
@@ -407,7 +407,7 @@ void func_80114F48(StgRec *owner) {
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
  * from this record to c, sets fB4 = 0x808080, and sets the mask (1 << slot) in the word f10 of
  * this record's f2C8 record. */
-void func_80114FA8(StgRec *r, s32 slot) {
+void St06_spawn_approach_marker(StgRec *r, s32 slot) {
     StgRec *c = (StgRec *)func_80031518();
 
     if (c != 0) {
