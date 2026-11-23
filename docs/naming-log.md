@@ -9732,3 +9732,23 @@ Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/r
 - `src/main/game_80017618.c`: `func_800177CC` -> `Memory_range_zero` (proposal pass m7-fnname5 r1).
 - `src/main/game_800485E4.c`: `func_8004F150` -> `Map_clip_octagon` (proposal pass m7-fnname5 r1), with the two octagon comment hunks
   (its behaviour comment and its functest's header now name `Map_clip_diamond`, which m7-fnname8fix r1 had kept at `func_8004EF90`).
+
+Kept as proposals by m7-fnname9 r1 (each tried alone with `tools/rename.py` on a scratch branch from 148e7da515; blocker measured there):
+- Live claim or branchclash: `func_80067E6C` `Score_records_init` (`src/main/game_800155A4.c` conflicts with decomp, whose m7-mainname13 r1
+  is running), `func_8002EA50` `Stage_spawn_entry_list` (lane6, m7-stgapply4fix r1 running: st0c/st0d/st0f/st19/st1b `text.c` and
+  `st11_Stg_entry_setup.c`), `func_8001B33C` `Sound_stop_used_slots` (decomp: `src/pc/functest/func_80016798.c`; callers in
+  m7-stgapply1 r1 functions, whose fix round runs), `func_80063F28` `Screen_fx_stop` and `func_80063EF0` `Screen_fx_clear_slots`
+  (decomp), `func_800398E0` `Camera_set_shake_offset` (decomp: st00 `text_8010A9C8.c`, st09 `text_80115014.c`).
+- Inherited lint the rename brings into its range: `func_800176DC` `Memory_copy_blocks32` (formlint PLAIN MATCHES in st05
+  `func_80102944`, `src/ovl/st05/text.c:1336`), `func_80031EF0` `Bearing_in_opposed_windows_svec` (formlint PLAIN MATCHES in st0b
+  `func_80105404` and `func_8010552C`, `src/ovl/st0b/text_80101270.c:2338/2340/2382`; applied, then reverted), the ten rows of
+  m7-fnname8 r1 (`Actor_try_ledge_step`, `Map_probe_floor`, `Map_probe_trigger_part`, `Moji_start_slot_message`,
+  `Map_probe_move_blocked`, `Actor_action_aim_target`, `Pool_apply_flags`, `Shadow_queue_actor`, `Contact_reflect_speed`,
+  `Contact_move_actor`: their devicelint/extentlint findings are still there), and `Nearobj_append_single`, `Bearing_turn_quadrant`,
+  `Stage_pickup_drop_row`, `Stage_pickup_drop_first`, `Bearing_step_yaw`, `Bearing_step_toward_angle`, `Bearing_in_opposed_windows_vec`,
+  `Actor_work_clear`, the `Pool_take_*` / `Pool_defer_*` / `Pool_release_small_effect` / `Pool_take_small_effect` rows (devicelint D16/D7/D12
+  or extentlint findings in callers or moved fixtures; several also clash with decomp, farmhits, lane4 or lane6).
+- Not tried, held for a reason other than claims (a table view, a layout ruling or a typed dispatch review): the `StgFx_*` sprite
+  phases, the `Stage_set_*_sound_ids` setters, `Stage_refresh_entry_tables`, `Stage_count_tagged_records`, `Stage_reset_tagged_counter`,
+  `Bearing_step_pitch`, `Thread_clear_slot_tail`, `Camera_set_shake_from_distance`, `StgFx_dispatch_effect`; and decomp's live
+  m7-mainname13 r1 addresses.
