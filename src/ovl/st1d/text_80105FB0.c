@@ -1744,7 +1744,7 @@ void func_80109878(StgRec *rec) {
 }
 
 /* Sets f387 = 1. While f385 is non-zero: decrements it, f56 = (f56 + func_80031BEC(pos, the player pos, f56, 0x80)) & 0xFFF, return. When it is 0: fAC = 2 with func_800322A8(rec, 2, 0); if f03 is 2, f387 = 7 and the bytes at +0x64 to +0x66 are cleared; f44 = 0x1E0, state = 2, f382 = 0x10. */
-void func_801098C8(StgRec *rec) {
+void Stg_actor_approach_aim(StgRec *rec) {
     s8 t;
 
     rec->f387 = 1;

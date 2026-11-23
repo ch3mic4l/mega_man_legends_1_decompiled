@@ -4881,7 +4881,7 @@ void func_8010DB44(StgRec *rec) {
 /* Sets f387 = 1. When f385 is nonzero: decrements it, adds func_80031BEC(pos, player pos, f56,
  * 0x80) to f56 (& 0xFFF) and returns. Otherwise: fAC = 2, func_800322A8(r, 2, 0); when f03 == 2
  * f387 = 7 and the bytes at +0x64..+0x66 = 0; then f44 = 0x1E0, state = 2, f382 = 0x10. */
-void func_8010DB94(StgRec *rec) {
+void Stg_actor_approach_aim(StgRec *rec) {
     s8 t;
 
     rec->f387 = 1;

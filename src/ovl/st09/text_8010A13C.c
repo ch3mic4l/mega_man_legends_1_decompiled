@@ -1136,7 +1136,7 @@ void func_8010C0F4(StgRec *r) {
 }
 
 /* f387 = 1. While f385 is nonzero it counts down and f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF and the call returns. Otherwise fAC = 2, func_800322A8 (record, 2, 0); with f03 == 2, f387 = 7 and the bytes at +0x64..+0x66 = 0; f44 = 0x1E0, state = 2, f382 = 0x10. */
-void func_8010C144(StgRec *r) {
+void Stg_actor_approach_aim(StgRec *r) {
     s8 t;
 
     r->f387 = 1;
