@@ -198,7 +198,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
 extern u32 D_8011BE00[];
 
 /* Calls D_8011BE00[f03] with obj and the address obj + 0x3C0. */
-void func_8010C6A0(ObjHdr *h) {
+void St17_group_12_dispatch_f03_variant(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn2, D_8011BE00[obj->f03])(obj, (s32 *)((u8 *)obj + 0x3C0) /* PS1-layout */);
@@ -2960,7 +2960,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_ring_rows_emit_fad
 extern u32 D_8011C1F8[];
 
 /* Calls the handler D_8011C1F8[f08] with the record and the address of the record plus 0xD0. */
-void func_80111A7C(ObjHdr *h) {
+void St17_run_kind_07_drift_state(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     PS1_FN(StgFn2, D_8011C1F8[obj->f08])(obj, (s32 *)((u8 *)obj + 0xD0) /* PS1-layout */);

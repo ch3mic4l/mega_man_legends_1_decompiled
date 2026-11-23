@@ -130,7 +130,7 @@ void func_80102FD8(ObjHdr *hdr) {
 }
 
 /* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
-void func_80103014(StgRec *rec) {
+void St17_init_timed_model_animation(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 = rec->f00 | 2;

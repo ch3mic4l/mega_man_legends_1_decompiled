@@ -520,7 +520,7 @@ void St17_group_0B_cue_script_pairs_03_to_05(StgRec *obj) {
 
 /* On entry reset f0D and select paired script 6; select script 7 when
  * D_800C4C58 reaches 0x37. The object and scripts are not identified. */
-void func_80109FD4(StgRec *obj) {
+void St17_group_0B_cue_script_pairs_06_and_07(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)obj->f4E0;
 
     if (obj->state == 0) {

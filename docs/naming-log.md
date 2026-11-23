@@ -9499,3 +9499,7 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st17 0x80109F28` | `St17_group_0B_cue_script_pairs_03_to_05` | func | m7-stgsingle19 r1 (docs/naming.md:6924) |
 | `st17 0x80104B34` | `St17_queue_textured_quad_at_point` | func | m7-stgsingle26 r1 (docs/naming.md:7295) |
 | `st17 0x80101990` | `St17_spawn_flyby_fx_set_18` | func | m7-stgsingle24 r1 (docs/naming.md:7202) |
+| `st17 0x80109FD4` | `St17_group_0B_cue_script_pairs_06_and_07` | func | m7-stgsingle19 r1 (docs/naming.md:6925) |
+| `st17 0x80103014` | `St17_init_timed_model_animation` | func | m7-stgsingle26 r1 (docs/naming.md:7291) |
+| `st17 0x80111A7C` | `St17_run_kind_07_drift_state` | func | m7-stgsingle24 r1 (docs/naming.md:7251) |
+| `st17 0x8010C6A0` | `St17_group_12_dispatch_f03_variant` | func | m7-stgsingle24 r1 (docs/naming.md:7252) |
