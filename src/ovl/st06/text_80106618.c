@@ -543,7 +543,7 @@ void func_801074F0(StgRec *obj) {
 
 /* At f10 (+0x10) == 0: func_8001DCD0(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
  * func_80017C30(9), clears the state byte (+0x0A) and calls func_8001F158(). */
-void func_8010752C(StgHdlRec *h) {
+void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8001DCD0(((StgRec *)h)->f06 + 0x243);
         func_80053A08(0, 0x49);

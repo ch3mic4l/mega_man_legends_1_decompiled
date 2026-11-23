@@ -522,7 +522,7 @@ void St06_step_follow_lead_actor(StgRec *r) {
  * position, 8 units in the 16.16 position word), then calls func_80030150 with the words at +0x1C and the halfwords at +0x14
  * and finishes with func_80032488(obj). Argument: obj, the stage object record. No return value. What the record at
  * D_800C4C6C[0] is and what the two callees do is not read here, so the name stays func_. */
-void func_80115330(StgRec *obj) {
+void St06_step_jitter_at_lead_actor(StgRec *obj) {
     StgRec *src = PS1_P(StgRec, D_800C4C6C[0]);
 
     obj->f1C = src->f1C;

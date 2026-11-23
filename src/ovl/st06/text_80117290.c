@@ -1230,7 +1230,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
 }
 
 /* When f09 is 0: D_800AD146 = 0x7F, func_8001D854(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), func_80031A4C(r). */
-void func_80119AF8(StgRec *r) {
+void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     s32 count;
 
     if (r->f09 == 0) {

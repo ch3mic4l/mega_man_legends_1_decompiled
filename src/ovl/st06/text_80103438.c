@@ -479,7 +479,7 @@ void func_80103F3C(StgHdlRec *h) {
 
 /* Timed script on f10 (+0x10): at 0x1F calls func_80053A08(0, 5); at 0x29 sets D_800B55F8 = 0x2D; from 0x34 on calls
  * func_8001F158(). */
-void func_80103F98(StgHdlRec *h) {
+void St06_cue_message_05_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         func_80053A08(0, 5);
     }

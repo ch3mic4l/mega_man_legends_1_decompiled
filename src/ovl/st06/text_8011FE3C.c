@@ -374,7 +374,7 @@ void func_801208B0(ObjHdr *hdr) {
 }
 
 /* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200; f90, f98 = 0; then f9C's low halfword = 0x400; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
-void func_801208EC(StgRec *r) {
+void St06_init_child_scale_matrix(StgRec *r) {
     MATRIX rot;
 
     r->f00 |= 6;
