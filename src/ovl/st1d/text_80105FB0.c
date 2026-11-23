@@ -1922,8 +1922,8 @@ void func_80109E7C(StgRec *rec) {
     }
 }
 
-/* State 3 of the foe's close-range mode (table D_80114D14): lowers f395 by 8 a frame; below 0x21 it goes to state 4 and clears fCA bit 1. */
-void Stg_actor_close_ramp_down(StgRec *rec) {
+/* f395 -= 8; once f395 is below 0x21: state = 4 and clears mask 2 of fCA. */
+void func_80109EA4(StgRec *rec) {
     rec->f395 -= 8;
     if (rec->f395 < 0x21) {
         rec->state = 4;

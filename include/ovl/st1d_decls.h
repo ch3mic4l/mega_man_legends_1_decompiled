@@ -342,7 +342,7 @@ void Stg_actor_update_fade(StgRec *);
 void func_80109D7C(StgRec *arg0);
 void func_80109E60(StgRec *arg0);
 void func_80109E7C(StgRec *arg0);
-void Stg_actor_close_ramp_down(StgRec *arg0);
+void func_80109EA4(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void func_8010AA80(StgRec *);
 void func_8010B5B4(u8 *arg0);
