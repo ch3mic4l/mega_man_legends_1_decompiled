@@ -9717,3 +9717,8 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
   the second would rename `Player_step_request` too, which is outside this pass. The rename reaches 15 stage callers in st03,
   st05, st06 and st09 (none in a live claim's section), `include/ovl/st06_decls.h` and the fixture
   `src/pc/functest/main_Player_clear_request.c`.
+
+### `game_8002D004.c`: the joint record's initializer
+
+- `func_80031324` -> `Model_init_joint_record` (the earlier proposal). The body was reread at this BASE: it copies the joint matrix
+  and position and moves the owner's joint byte into the record. Its only references are in its own file; no live claim covers it.
