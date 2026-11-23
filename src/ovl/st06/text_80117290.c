@@ -1917,7 +1917,7 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     s32 progress;
 
     progress = func_8011B444();
-    func_8011B4E0(progress);
+    St06_update_raid_progress_effects(progress);
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
             if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
@@ -1998,7 +1998,7 @@ s32 func_8011B444(void) {
 }
 
 /* Sets f0F = 1 on the records D_8012BB20[0] (when value < 0x9C), D_8012BB24 (< 0x7D), D_8012BB28 (< 0x5E), D_8012BB2C (< 0x3E), D_8012BB30 (< 0x1F) and, when value is 0, D_8012BB34, along with f26 = 1 on each of the six records at D_8012BB20[0..5]. */
-void func_8011B4E0(s32 value) {
+void St06_update_raid_progress_effects(s32 value) {
     s32 i;
 
     if (value < 0x9C) {

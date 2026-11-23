@@ -241,3 +241,4 @@ St06_step_talk_npc_message_14 = 0x8010EE38; // type:func
 St06_step_flag_608_actor_modes = 0x80101F1C; // type:func
 St06_step_model_byte_cycle = 0x80118D9C; // type:func
 St06_step_timed_actor_pickup_drop = 0x8010F53C; // type:func
+St06_update_raid_progress_effects = 0x8011B4E0; // type:func
