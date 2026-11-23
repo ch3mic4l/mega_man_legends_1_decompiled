@@ -217,4 +217,3 @@ Stg_route_actor_hit_on_contact = 0x8010BD20; // type:func
 Stg_event_object_wait_trigger = 0x8010CAAC; // type:func
 Stg_particle_emitter_run = 0x8010E93C; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x8010A04C; // type:func
-Stg_fx_spawn_kind5_at_pos = 0x801099CC; // type:func

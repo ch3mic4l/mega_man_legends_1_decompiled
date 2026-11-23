@@ -36,7 +36,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
+void func_801099CC(void *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -1046,14 +1046,14 @@ void func_801097E0(StgRec *r) {
     }
 }
 
-/* One-line wrapper for Stg_fx_spawn_kind5_at_pos(rec). */
+/* One-line wrapper for func_801099CC(rec). */
 void func_80109834(StgRec *r) {
-    Stg_fx_spawn_kind5_at_pos(r);
+    func_801099CC(r);
 }
 
-/* One-line wrapper for Stg_fx_spawn_kind5_at_pos(rec). */
+/* One-line wrapper for func_801099CC(rec). */
 void func_80109854(StgRec *r) {
-    Stg_fx_spawn_kind5_at_pos(r);
+    func_801099CC(r);
 }
 
 extern u8 D_80117F17[];
@@ -1092,7 +1092,7 @@ void func_8010991C(StgRec *r) {
 u8 *func_80031618(void);
 /* Takes a record from func_80031618. When one comes back, sets its kind to 5, f2 to 0x80, f3 to
  * 0x42 and copies the position of this record into its f38. */
-void Stg_fx_spawn_kind5_at_pos(void *self) {
+void func_801099CC(void *self) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

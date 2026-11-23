@@ -237,4 +237,3 @@ Stg_homing_shot_draw_quads = 0x8011C0CC; // type:func
 Stg_step_tilt_and_vertical_speed = 0x8010CFEC; // type:func
 Stg_route_actor_hit_on_contact = 0x80120368; // type:func
 Stg_throwable_set_break_fx = 0x8011DF9C; // type:func
-Stg_fx_spawn_kind5_at_pos = 0x8011C060; // type:func
