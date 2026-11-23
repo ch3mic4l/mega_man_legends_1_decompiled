@@ -392,7 +392,7 @@ void func_80100BF0(void) {
 
 
 /* If the flag (0x80000000 >> slot) is set in D_8011DD60: takes the record D_8011EA60[slot], and if func_8002FE74(f01) returns 0x20 or 0x60 sets f08 = 2 and calls the handler tab[f04], where tab = the table at word f02 of the table whose address is in scratchpad 0x58. Then clears the flag. */
-void Stg_release_spawned_actor_slot(s8 slot) {
+void func_80100D14(s8 slot) {
     s32 kind;
     StgRec *rec;
     u32 *disp;
