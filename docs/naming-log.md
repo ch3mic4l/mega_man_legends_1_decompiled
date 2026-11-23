@@ -9588,3 +9588,5 @@ functest, `tools/pc/configure_pc.py` and symbol row; historical claim rows and h
 
 - `src/main/game_80037534.c`: `func_80037FB4` -> `Camera_build_orbit_matrix`, `func_80037CD8` -> `Stage_idx_break_cell_step`,
   `func_80038648` -> `Camera_scene_reset` (proposal pass m7-fnname5 r1).
+- `src/main/game_800485E4.c`: `func_8004EF90` -> `Map_clip_diamond`, `func_8004E490` -> `Map_clip_wall_right_top`,
+  `func_8004EA10` -> `Map_clip_wall_right_bottom` (proposal pass m7-fnname5 r1).

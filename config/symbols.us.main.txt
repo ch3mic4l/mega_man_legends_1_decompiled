@@ -1061,3 +1061,6 @@ Projectile_homing_setup_nop = 0x80043DF8; // type:func
 Camera_build_orbit_matrix = 0x80037FB4; // type:func
 Stage_idx_break_cell_step = 0x80037CD8; // type:func
 Camera_scene_reset = 0x80038648; // type:func
+Map_clip_diamond = 0x8004EF90; // type:func
+Map_clip_wall_right_top = 0x8004E490; // type:func
+Map_clip_wall_right_bottom = 0x8004EA10; // type:func
