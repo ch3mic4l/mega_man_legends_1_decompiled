@@ -126,7 +126,7 @@ void Shl03_update_shot(u8 *record) {
     u32 x, y, z;
     s32 previous_age;
 
-    if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
+    if (Contact_probe_and_damage(record, 0x20) != 0 || shot->f7C != 0) {
         Shl03_spawn_impact(record);
         func_800398F8(0x14, 0x64, 0xFA0, ((ShlFlightHead *)record)->position.coords); /* a real s16[4]: the callee indexes pos[1] and pos[2] */
         Pool_defer_child_effect_free(record);
@@ -212,14 +212,14 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
 }
 
 /* Registers the shell record in the near-object table (Nearobj_append_pair) with its position +0x14 and its copy +0x2C, the halfword +0x98 for
- * both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0), the byte +1, the area +0xC4 and the player's table value (func_800375D4,
+ * both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0), the byte +1, the area +0xC4 and the player's table value (Weapon_get_slot_hit_value,
  * slot 3) | 0x88000000 (PS1-layout record offsets). */
 /* Registers the current and previous shot positions with the player-selected extent.
  * The player's slot-3 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at initialization and after each live flight step. */
 void Shl03_register_collision(StgRec *obj) {
     s32 extent = *(u16 *)&obj->f98;
-    s32 contact_value = func_800375D4(D_800B51B0, 3);
+    s32 contact_value = Weapon_get_slot_hit_value(D_800B51B0, 3);
 
     if (obj->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
         Nearobj_append_pair((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);

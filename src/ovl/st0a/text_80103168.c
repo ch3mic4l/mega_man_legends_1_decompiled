@@ -112,7 +112,7 @@ extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;

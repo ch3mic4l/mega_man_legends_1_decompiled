@@ -114,8 +114,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classE0_object);
 #endif
 
 /* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.
- * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/func_800317AC.c. */
-u8 *func_800317AC(s32 slot_index) {
+ * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/Pool_take_classE0_object_at.c. */
+u8 *Pool_take_classE0_object_at(s32 slot_index) {
     extern u32 D_800989CC;
     u8 *rec;
 
@@ -284,7 +284,7 @@ s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) 
  * A half-turn residual takes the reverse test and keeps the positive sign. */
 s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
-    u32 d = (func_8003129C(a, b) - base) & 0xFFF;
+    u32 d = (Math_pitch_between_positions(a, b) - base) & 0xFFF;
 
     if (d < 0x800 && d < ((u32)(s32)lim << 1)) {
         step = d;

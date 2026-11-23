@@ -215,7 +215,7 @@ void St17_step_air_battle_605(StgFx *header) {
     }
 }
 
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 
 /* Runs air-battle variant 1, waits for the linked record and restores the player.
  * Completes by cleaning up the linked record and setting scene event 0x606. */
@@ -272,7 +272,7 @@ void St17_step_air_battle_606(StgFx *header) {
         if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
             if (D_80098A58 & 0x08000000) {
                 func_80053AA4(0);
-                func_80063F28(-1);
+                Screen_fx_stop(-1);
             }
             player->kind = 3;
             player->f09 = 0;

@@ -748,7 +748,7 @@ void func_80121560(ObjHdr *h) {
     }
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 extern StgPos D_8012B954[6];
 extern s16 D_8012B984[6];
 extern StgPos D_8012BB88[6][16];
@@ -800,7 +800,7 @@ void Stg_step_jittered_quad_effect(StgRec *record) {
             } else {
                 shade_index = point + phase + effect->f0A * 8;
             }
-            packet = func_8002D464();
+            packet = Effect_take_sprite_primitive();
             if (!(effect->f09 & 1)) {
                 D_8012BB88[*(s8 *)&effect->f0E][point].x -= rand() & 7;
                 D_8012BB88[*(s8 *)&effect->f0E][point].z -= rand() & 3;

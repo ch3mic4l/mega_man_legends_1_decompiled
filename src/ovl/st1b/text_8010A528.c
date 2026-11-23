@@ -705,7 +705,7 @@ void func_8010B9DC(StgRec *obj) {
 
 /* One tick of a tile script (byte pairs at D_80113CAC[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_80113BFC
- * into row 0 of pair D_80113CFC[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80113CBC; also steps 1 and 4 of func_8010B9DC. */
+ * into row 0 of pair D_80113CFC[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_80113CBC; also steps 1 and 4 of func_8010B9DC. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -713,7 +713,7 @@ void Stg_tile_script_step(StgRec *rec) {
 
     entry = PS1_P(u8, D_80113CAC[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
-        func_8002DC84(pair_info, rec->f20, 0, D_80113CFC[rec->f03]);
+        Stage_node_pair_read(pair_info, rec->f20, 0, D_80113CFC[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             entry += 2;
@@ -815,7 +815,7 @@ void Stg_five_tile_anim_init(StgRec *rec) {
 
 /* Mode 1 of the five-tile animation (f08 table D_80113E48): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
- * in pair 2 of node f1C or f20 as the base U + frame * 64 (func_8002DC84, Table_copy_row8, func_8002DE04). */
+ * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). */
 void Stg_five_tile_anim_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -835,7 +835,7 @@ void Stg_five_tile_anim_step(StgRec *rec) {
                 strip_bytes[0xC] = 0; /* PS1-layout */
             }
             strip_bytes[0x11] = D_80113D00[strip][strip_bytes[0xC]].time; /* PS1-layout */
-            func_8002DC84(pair_info, *(s32 *)((u8 *)rec + D_80113E40[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + D_80113E40[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
             Table_copy_row8(uvs, pair_info[2], D_80113E38[strip]);
             uvs[0] = D_80113E24[strip][0] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
             uvs[2] = D_80113E24[strip][1] + ((u32)D_80113D00[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */

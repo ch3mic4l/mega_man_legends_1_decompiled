@@ -472,7 +472,7 @@ void Stg_shot_init(StgRec *r) {
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When func_80037694(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
+ * When Contact_probe_and_damage(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and return.
  * Otherwise f34 = f1C, the words at 0x38 and 0x3C = f20 and f24, f40 = f28, the position at 0x2C = pos. When f0B was non-zero (it is decremented either way): f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8,
  * pos.x, pos.y and pos.z = the halfwords at 0x1E, 0x22 and 0x26 (the high halves of those words), copied to the halfwords at 0xAC, 0xAE and 0xB0, then Stg_near_obj_register(r).
  * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else Pool_defer_child_effect_free(r), and return without registering. */
@@ -481,7 +481,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     u32 y;
     u32 z;
 
-    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+    if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
@@ -522,14 +522,14 @@ void Stg_update_aimed_shot(StgRec *r) {
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
- * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
+ * value (Weapon_get_slot_hit_value(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 void Stg_near_obj_register(StgRec *obj) {
     s16 rel_pos[4]; /* Nearobj_append_pair copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = func_800375D4(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
     rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
     rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */

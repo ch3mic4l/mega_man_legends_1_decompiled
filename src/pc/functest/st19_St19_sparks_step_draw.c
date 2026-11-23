@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `St19_sparks_step_draw(rec)` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is st19__St19_sparks_step_draw): sixteen iterations
- * i = 0..15 over the counter bytes rec[0x28 + 2i]. Each steps its counter (b < 0x80 ? b + 1 : 0 = nb, stored back), then takes a primitive p = func_8002D464() (the real one: the cursor at
+ * i = 0..15 over the counter bytes rec[0x28 + 2i]. Each steps its counter (b < 0x80 ? b + 1 : 0 = nb, stored back), then takes a primitive p = Effect_take_sprite_primitive() (the real one: the cursor at
  * scratchpad 0x70, the count D_800988FC, the list D_800BE6D8; with the queue full it returns the RAM address 0) and stores, in the asm's order:
  *   c = (0x40 - (nb >> 3 << 2)) & 0xFF;  r = (rsin((rec[0x0E] & 0x7F) << 5) * 0x3C >> 12) + 0x50;
  *   p[1] = 0x2E000000 | c << 16 | c << 8 | c;  p[2] = x | y << 16 with x = lhu rec+0x1C + (rsin(nb << 3) * r >> 12) and y = lhu rec+0x1E - (nb << 2) (both low halfwords);
  *   p[3] = 0x3D480040;  p[4] = lhu rec+0x20 (its high half, p + 0x12, is stack residue on the PS1; the PC build zeroes it with PS1_RESIDUE, so the model expects 0 there);  p[5] = 0x2E005F;
  *   p[6] = (nb >> 1) + 0x14;  p[7] = 0x1F40;  p[8] = 0;  p[9] = 0x1F5F. p[0] is not written.
  *
- * Expectations. `model()` replays that on the synthetic image as a log of writes (the queue bookkeeping of func_8002D464 included: list[count] = cursor, count + 1, cursor + 0x28, unless
+ * Expectations. `model()` replays that on the synthetic image as a log of writes (the queue bookkeeping of Effect_take_sprite_primitive included: list[count] = cursor, count + 1, cursor + 0x28, unless
  * count >= 0x100 unsigned, then p = 0), calling the real rsin on a quarter-wave table the test fills with a ramp plus noise; the log is applied to a copy of ps1ram and the whole of ps1ram
  * and the scratchpad must equal the C's afterwards, the residue half included. Model-only controls (each must differ from the asm model on at least three cases): the counter
  * threshold 0x81, the reset value 1, c from nb >> 2, c from 0x48, the first rsin angle << 4, 0x3D for 0x3C, 0x4F for 0x50, x shifted by 11, x from rsin(nb << 2), y from

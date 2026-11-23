@@ -66,7 +66,7 @@ s32 Map_probe_trigger_part(SVECTOR *pos);
 s32 func_8004B414(u8 *rec);
 void Actor_anim_request(void *, u8, s16, u8);
 void func_80051BAC(u8 *rec);
-s32 func_8004E304(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 void func_8003FFA8(void);
@@ -158,7 +158,7 @@ static void r4_build(void) {
     static R4Src src[48];
     int n = 0, i, j, id = 0;
 
-    src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304, "func_8004E304"};
+    src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box, "Map_clip_box"};
     src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top, "Map_clip_wall_right_top"};
     src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top, "Map_clip_wall_left_top"};
     src[n++] = (R4Src){HB_ADDR, (void (*)(void))h_before, "h_before"};
@@ -240,8 +240,8 @@ static void h_after_odd(u8 *rec) {
 }
 
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(func_8004E304);
-    s->table[1] = PS1_FN_ADDR(func_8004E304);
+    s->table[0] = PS1_FN_ADDR(Map_clip_box);
+    s->table[1] = PS1_FN_ADDR(Map_clip_box);
     s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;

@@ -2949,7 +2949,7 @@ void Stg_homing_trail_step(StgRec *obj) {
     s32 speed;
     s32 nextSpeed;
 
-    hit = func_80037694((u8 *)obj, 0);
+    hit = Contact_probe_and_damage((u8 *)obj, 0);
     if (hit != 0 && (hit != 0x7FFF || ((u32)obj->fC4 >> 24) != 0)) {
         obj->f09 = 0;
         obj->state = 0;

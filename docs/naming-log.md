@@ -11122,3 +11122,22 @@ Stage families of 4+ copies, under ruling 23 (live claims only); a second master
 - **Skipped (live claims):** `Stg_throwable_fly` (st09, st13: renamed, then reverted in 7b8cc29de1, because both copies are FAKEMATCH and their registry rows in `src/pc/functest/main.c` are under m7-stgapply18 / m7-stgapply20 / m7-d16sweep5); item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 text_801010C4.c under m7-stgapply12 / m7-stgapply17, st09 text.c under m7-d16sweep5); row 8040; the 96 B st03/st1b flag-set (m7-stgapply19, m7-mainname15fix); `Stg_interactive_object_state` (m7-d16sweep5); `Stg_roaming_npc_step` (m7-stgapply19, m7-stgapply12).
 - **Skipped (need a name per copy):** st1d func_8010965C (st1d already has `Stg_chase_player_timed`); the two-per-overlay copies of `Stg_step_scheduled_animation` (st15, st1b, st1e), `Stg_start_animation_17` / `_19` (st1b) and the 88 B st1b/st1e group.
 - **Review notes on m7-stgapply16 r1:** addendum in `.team/m7-stgapply16-r1-report.md`; the st00 functest headers now describe the D16 store (0497013997, 007af749ac).
+## m7-mainname16 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+Each rename went through `tools/rename.py`, `make check`, formlint, extentlint, devicelint and `tools/branchclash.py`; a rename that
+exposed a lint in a caller had the fix in its own commit.
+- **Named (14 functions, 2,520 B):** `Actor_probe_player_direction`, `Math_compute_launch_pitch` (FAKEMATCH, identifiers only),
+  `Map_clip_box`, `Screen_fx_stop`, `Stage_node_pair_read`, `Pool_take_classE0_object_at`, `Math_pitch_between_positions`,
+  `Sound_seq_slot_is_playing`, `Map_set_probe_vector` (the m7-mainname15 r1 proposal, its swfix conflict gone), `Map_test_point_outside`,
+  `Effect_take_sprite_primitive` (the earlier `Effect_take_prim28` proposal, respelt after `Effect_take_line_primitive`),
+  `Contact_probe_and_damage`, `Weapon_get_slot_hit_value`, `Map_probe_record_ceiling`. Rows in `docs/naming.md`.
+- **Lint fixes the renames exposed:** formlint NEEDED comments in `Moji_cmd_A7_screen_fx`; the formlint PLAIN forms of five st17 timer
+  locals and one st1e count local (`u32`); `(u32)` left shifts in the `Map_clip_box` and `Stage_trigger_test` functests; PS1-layout tags in
+  the `Pool_take_classE0_object_at` functest and at `Actor_action_aim_target`'s pitch call; `(u8 *)obj` for `&obj->f00` in the st10/st11/st12
+  `Stg_npc_move_or_free` copies.
+- **Reverted to a proposal:** `Cd_enqueue_7_id` (`func_8001D648`): branchclash CONFLICT in st00 `text_80111718.c` / `text_80118B1C.c`
+  with master, farmhits, lane3 and lane4 at its call sites.
+- **Still proposals or kept:** `func_80031CA4` (fakematch findings in a FAKEMATCH caller), `func_800355F0` (the copy form needs a
+  ruling), `func_8005D298` (D16 sites), `func_8003D6DC` (D12); `func_80037BB4`, `func_80037634`, `func_800424D4` kept (role not certain);
+  `func_80037738`, `func_80049C24`, `func_80051BAC`, `func_8003697C` skipped (open lanes change lines at their call sites).

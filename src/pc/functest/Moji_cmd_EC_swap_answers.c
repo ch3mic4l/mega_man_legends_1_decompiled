@@ -4,7 +4,7 @@
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79, Moji_answer_marked_index (the marked entry) = 0xFF;
  *   - the word +0 &= 0xFFBFFFFF; the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
- *   - else func_80063F28(0), func_80063F28(1), THEN the word +0xB8 is read:
+ *   - else Screen_fx_stop(0), Screen_fx_stop(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): func_8001A008(0x83, 1, 0), then text = the word +0x44, the byte +0x79 = the byte +0x71 (read now), the word +0 &= 0xFEFFFFFF, p = the word +0x6C,
  *       func_8005382C(p[1], text, p[2]) (bytes), Moji_answer_marked_index = 0xFF, returns 0;
  *       else if the halfword +0xBA & 0x4000: func_8001A008(0x82, 1, 0), THEN m = Moji_answer_marked_index is read:
@@ -56,7 +56,7 @@ enum {
     F_PAD_MASK_1000,  /* only bit 0x1000 */
     F_SND_83_82,      /* the first pad branch sounds 0x82 */
     F_B4000_ON_B8,    /* 0x4000 tested on +0xB8 */
-    F_CALLS_SWAPPED,  /* func_80063F28(1) first */
+    F_CALLS_SWAPPED,  /* Screen_fx_stop(1) first */
     F_TEXT_EARLY,     /* +0x44 read before the sound */
     F_B79_NONE,       /* +0x79 not stored */
     F_B79_EARLY,      /* +0x79 gets +0x71 as read before the sound */

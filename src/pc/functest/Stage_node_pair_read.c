@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, packed words and masks derived by hand from the asm. */
-/* Equivalence test of `func_8002DC84` (MATCHING since m7-swfix26) (src/main/game_8002D004.c): reads the pair a3 of the sublist a2 of a stage node (a1) and writes four words to a0.
- * The asm (func_8002DC84.s of the matching build's split), step by step, with a0 = out, a1 = node, a2 = sublist index, a3 = pair index:
+/* Equivalence test of `Stage_node_pair_read` (MATCHING since m7-swfix26) (src/main/game_8002D004.c): reads the pair a3 of the sublist a2 of a stage node (a1) and writes four words to a0.
+ * The asm (Stage_node_pair_read.s of the matching build's split), step by step, with a0 = out, a1 = node, a2 = sublist index, a3 = pair index:
  *   - a2 = (a2 << 2) + a1; t0 = lw 0x18(a2) [the sublist address: the word at node + 0x18 + 4 * a2]; a2 = lw 0(t0) [the head word];
  *   - v1 = ((a2 & 0xFF) << 2) + t0 [the header words that follow the head word]; a3 = (a3 << 3) + 4; t0 = v1 + a3 [the pair: 8 * a3 bytes further, one word on];
  *   - sp[0] = a2; v1 = lw 0(t0); sp[2] = (v1 & 0xFFFFFF) | 0x80000000; a2 = lw 4(t0); sp[1] = a2 >> 24; sp[3] = (a2 & 0xFFFFFF) | 0x80000000;
@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 #define O_NODE 0x00100000u
 #define O_SUB 0x00101000u
@@ -135,25 +135,25 @@ static int dc_run_one(const char *what, u32 head, u32 w0, u32 w1, unsigned sub, 
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     want = dc_model(PS1_KSEG0_BASE + O_NODE, sub, pair);
     if (lit && memcmp(lit, &want, sizeof want) != 0) {
-        fprintf(stderr, "func_8002DC84(%s): the literal row differs from the asm dc_model\n", what);
+        fprintf(stderr, "Stage_node_pair_read(%s): the literal row differs from the asm dc_model\n", what);
         ok = 0;
     }
-    if (func_8002DC84((s32 *)(ps1ram + O_OUT), (s32)(PS1_KSEG0_BASE + O_NODE), (s32)sub, (s32)pair) != (s32 *)(ps1ram + O_OUT)) {
-        fprintf(stderr, "func_8002DC84(%s): v0 is not arg0\n", what);
+    if (Stage_node_pair_read((s32 *)(ps1ram + O_OUT), (s32)(PS1_KSEG0_BASE + O_NODE), (s32)sub, (s32)pair) != (s32 *)(ps1ram + O_OUT)) {
+        fprintf(stderr, "Stage_node_pair_read(%s): v0 is not arg0\n", what);
         ok = 0;
     }
     memcpy(&got, ps1ram + O_OUT, sizeof got);
     if (!dc_same(got, want)) {
-        fprintf(stderr, "func_8002DC84(%s): got %08X %08X %08X %08X want %08X %08X %08X %08X\n", what, got.w[0], got.w[1], got.w[2], got.w[3], want.w[0], want.w[1], want.w[2], want.w[3]);
+        fprintf(stderr, "Stage_node_pair_read(%s): got %08X %08X %08X %08X want %08X %08X %08X %08X\n", what, got.w[0], got.w[1], got.w[2], got.w[3], want.w[0], want.w[1], want.w[2], want.w[3]);
         ok = 0;
     }
     if (memcmp(keep_ram, ps1ram + O_NODE, SPAN) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "func_8002DC84(%s): a store outside the four words\n", what);
+        fprintf(stderr, "Stage_node_pair_read(%s): a store outside the four words\n", what);
         ok = 0;
     }
     for (k = 0; k < 0x40 - 16; k++)
         if (ps1ram[O_OUT + 16 + k] != 0xCD) {
-            fprintf(stderr, "func_8002DC84(%s): a store past the four words (+0x%X)\n", what, 16 + k);
+            fprintf(stderr, "Stage_node_pair_read(%s): a store past the four words (+0x%X)\n", what, 16 + k);
             ok = 0;
             break;
         }
@@ -163,7 +163,7 @@ static int dc_run_one(const char *what, u32 head, u32 w0, u32 w1, unsigned sub, 
     return ok;
 }
 
-void functest_func_8002DC84(void) {
+void functest_Stage_node_pair_read(void) {
     unsigned i;
     int ctl[7] = {0, 0, 0, 0, 0, 0, 0}; /* per control: the cases where it agrees with the model */
     int cases = 0, k;

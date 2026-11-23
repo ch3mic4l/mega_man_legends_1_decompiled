@@ -1,4 +1,4 @@
-/* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
+/* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), Actor_probe_player_direction (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
  * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
@@ -148,7 +148,7 @@ typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
 extern FtBearingW *ft_hook_Bearing_between_vec;
 
 extern FtMoveProbe *ft_hook_func_80049C54;
-extern FtObjProbe *ft_hook_func_80030628;
+extern FtObjProbe *ft_hook_Actor_probe_player_direction;
 extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
 extern FtFx47228 *ft_hook_func_80047228;
@@ -285,7 +285,7 @@ enum {
     FTG_ST05_D6F8,
     /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
-    /* st00_Stg_take_hit_stagger_or_defeat.c (the damage step of an actor slot, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
+    /* st00_Stg_take_hit_stagger_or_defeat.c (the damage step of an actor slot, group at +0x4E0): the height probe Map_probe_record_ceiling (main, asm, called across objects from the overlay) */
     FTG_49448,
     /* Stage_idx_break_record.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
     FTG_37890,
@@ -612,7 +612,7 @@ extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
- * generic hook (FTG_30150); Contact_read_part_positions (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
+ * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
 typedef s32 FtHitMove(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */

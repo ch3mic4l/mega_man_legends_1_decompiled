@@ -75,7 +75,7 @@ voices and bank replacement. Do not promote the current stub's assumed play/stop
 
 **The game-over jingle plays and the screen leaves its wait when it ends, without Start.** The short
 `GAMEOVER.BIN` bank/SEP set in the data inventory provides a bounded case. The setup loads file 0x19, requests sound
-0x41, then waits on `func_8001A0A8(0)` (`src/main/game_800155A4.c:802–825`). This proves more than an
+0x41, then waits on `Sound_seq_slot_is_playing(0)` (`src/main/game_800155A4.c:802–825`). This proves more than an
 arbitrary music file sounding plausible: transfer completion, parsing, voices and game-visible EOS
 must agree. The recorded title phase makes no sound calls (`docs/pc-port.md:1219`), so “title music”
 is not a demonstrated sequencer workload. Menu cursor SEs are the accompanying raw-voice smoke test.
@@ -273,7 +273,7 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `Sound_command_start_sequence`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
 | SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `Sound_command_start_sequence`, S:1854 |
 | Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `Sound_command_start_sequence`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
-| Playback status | `SsIsEos` 1 | `func_8001A0A8`, S:1518–1526 |
+| Playback status | `SsIsEos` 1 | `Sound_seq_slot_is_playing`, S:1518–1526 |
 | Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `Sound_voice_start`, S:1733–1746 |
 | Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
 | Main/player volume | `SsSetMVol` 1; `func_80070634` 1; `func_80070694` 1 | `Sound_mixer_step`, S:2027, :2054, :2056 (SEQ/SEP player volumes respectively) |
@@ -637,7 +637,7 @@ Other result-bearing contracts matter beyond boot:
 | Contract | Evidence and consequence |
 |---|---|
 | SEQ/SEP access number; -1 means failed open | Stored in player halfwords; -1 skips play and fade/command updates (S:1857–1868, :1930–1940). One recorded `SsSepOpen(0x8013B000, 4, 2)` returned 0. Lowest-free allocation/shared SEQ table is still an assumption (`docs/pc-port.md:1253–1262`). |
-| `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `func_8001A0A8`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path (`docs/pc-port.md:1253–1254`, `:1264`); natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_800155A4.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
+| `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `Sound_seq_slot_is_playing`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path (`docs/pc-port.md:1253–1254`, `:1264`); natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_800155A4.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
 | `SpuGetKeyStatus(mask)` | Compared specifically with 1 to protect a higher-priority voice (S:1763, :1778). Recorded scripted values include 0, 1 and 3; a last-key-on bit alone cannot model all of them (`docs/pc-port.md:1241`, `:1268–1270`). Define key/release/envelope status from probes, not just whether PCM is nonzero. S19 (R2 `r2_ks`): the written key × ENVX, 1/3/2/0, the mask's lowest voice, -1 for 0 ("R2 fixture observations"). |
 | `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). All 92 calls (4 plain + 88 scripted) in `build/pc/d9-baseline-a/libsnd.json` and `build/pc/d9-sep-cadence/libsnd.json` equal `requested_base + 8 * sum(size_table[0 .. sample_number-1])`, for observed sample numbers 8, 9, 10, 11 and 25. The argument is the VAG number from tone +0x16, not a tone-record index; results are SPU byte addresses. First/last and invalid-index cases still need fixtures. |
 | Volume, reverb, reserved voices | Side effects matter; most results are ignored. Reservation request is 15, returned 15, not a polled success flag. Reverb type returns were 0 and 2 (`docs/pc-port.md:1233–1235`). Preserve the game's reservation partition for its direct SE voices. |

@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic vectors, residuals and limits; the expected steps are worked out by hand from the asm. */
 /* Test of main `func_80031CA4` (src/main/game_80031618.c, MATCHING; the pitch step, proposed `Bearing_step_pitch`), written for
  * m7-mainname15fix r1, where its two compares were rewritten on u32 (`(u32)(s32)lim << 1`, `(u32)(s32)step << 1`, extentlint).
- * The asm: d = (func_8003129C(a, b) - base) & 0xFFF (the elevation, game_8002D004.c, called for real here: the test fixes a and b,
+ * The asm: d = (Math_pitch_between_positions(a, b) - base) & 0xFFF (the elevation, game_8002D004.c, called for real here: the test fixes a and b,
  * reads the elevation E once and picks base = E - d for each residual d); step = lim; d < 0x800 and d < (lim << 1) as an unsigned
  * word (sltu: a negative lim gives a huge bound): step = d; else d >= 0x800 and 0x1000 - d < (step << 1) unsigned: step = 0x1000 - d;
  * d < 0x801 returns step sign-extended from a halfword, else -step sign-extended from a halfword. Every residual at and around
@@ -11,7 +11,7 @@
 #include "psyq/libgte.h"
 
 s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
-s32 func_8003129C(void *from, void *to);
+s32 Math_pitch_between_positions(void *from, void *to);
 
 static s32 expect(u32 d, s16 lim) {
     s16 step = lim;
@@ -30,7 +30,7 @@ void functest_func_80031CA4(void) {
     static const u32 fixed[] = {0, 1, 0x3F, 0x40, 0x41, 0x7F, 0x80, 0x81, 0x7FE, 0x7FF, 0x800, 0x801, 0x802, 0xBFF, 0xC00,
                                 0xF7F, 0xF80, 0xF81, 0xFBF, 0xFC0, 0xFC1, 0xFFE, 0xFFF};
     SVECTOR a = {0x100, -0x80, 0x200, 0}, b = {-0x300, 0x500, 0x700, 0};
-    s32 e = func_8003129C(&a, &b);
+    s32 e = Math_pitch_between_positions(&a, &b);
     unsigned li, di, k;
     unsigned taken_d = 0, taken_rev = 0, kept = 0, negated = 0;
     for (li = 0; li < sizeof(lims) / sizeof(lims[0]); li++) {
