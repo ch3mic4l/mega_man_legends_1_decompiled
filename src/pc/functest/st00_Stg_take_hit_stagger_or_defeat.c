@@ -12,7 +12,7 @@
  * The callees (func_8001A050, func_80048E6C, func_80049448, func_8003187C, func_80047228) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
  * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm; and what the real callee
- * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which func_8004B3C0 copies), for func_80047228 the class func_8002FE74 gives the byte +1, the class-selected table's stored address
+ * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which Map_set_probe_vector copies), for func_80047228 the class func_8002FE74 gives the byte +1, the class-selected table's stored address
  * (D_80098844 / D_8009884C / D_80098928 / D_8009892C), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to Stage_pickup_spray (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
  * All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
@@ -117,7 +117,7 @@ static void put32(Ev *e, u32 v) {
         e->in[e->nin++] = (u8)(v >> (8 * j));
     }
 }
-/* the vector whose address is the word at +0x78 (zero: none): the three words func_8004B3C0 copies */
+/* the vector whose address is the word at +0x78 (zero: none): the three words Map_set_probe_vector copies */
 static void put_vec(Ev *e, SfImg *w, u32 rec) {
     u32 v = rd32(w, rec + 0x78);
 
@@ -128,7 +128,7 @@ static void put_vec(Ev *e, SfImg *w, u32 rec) {
 
 /* The memory each real callee reads at its entry and follows, taken at the call: from ps1ram in the doubles (w == NULL), from the model's image in the model, so the same moment of the asm:
  * the sound copies the eight position bytes (func_8001A050(id, pos)); func_80048E6C and func_80049448 read the animation-set byte +1, the position +0x14..+0x1B and the vector
- * word +0x78 (func_80048E6C also the halfword +0x2E) and, through func_8004B3C0, the vector's three words; func_80047228 reads the bytes +1 and +2 and the position, and follows the table
+ * word +0x78 (func_80048E6C also the halfword +0x2E) and, through Map_set_probe_vector, the vector's three words; func_80047228 reads the bytes +1 and +2 and the position, and follows the table
  * the class of byte +1 selects: the table's stored address, the entry [byte +2 * 4] and the row's first word [row * 16]; func_8003187C reads the slot address only. */
 static void ev_inputs(Ev *e, SfImg *w) {
     e->nin = 0;

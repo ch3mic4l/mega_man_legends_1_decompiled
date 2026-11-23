@@ -1177,3 +1177,4 @@ Stage_node_pair_read = 0x8002DC84; // type:func
 Pool_take_classE0_object_at = 0x800317AC; // type:func
 Math_pitch_between_positions = 0x8003129C; // type:func
 Sound_seq_slot_is_playing = 0x8001A0A8; // type:func
+Map_set_probe_vector = 0x8004B3C0; // type:func
