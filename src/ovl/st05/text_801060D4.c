@@ -572,7 +572,7 @@ typedef s32 TitleFnR(TitleCtl *);
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
-void Stg_run_area_scene_handler(void) {
+void func_80106C08(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         if (D_800C1B62[0] != 0xB) {
             PS1_FN(TitleFnR, D_80130970[D_800C1B61[0]])(&D_800989F8);
