@@ -305,7 +305,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_801118B4(StgRec *arg0);
-void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
+void func_8011272C(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116544[];
 void func_801127C0(ObjHdr *arg0);

@@ -271,7 +271,7 @@ s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801007A8(void);
-void Stg_entry_finish_tracking_and_flags(void);
+void func_80100A20(void);
 void func_80100A6C(void);
 void func_80100B30(StgRec *arg0);
 void Flutter_step_area_1_story(StgRec *arg0);

@@ -767,7 +767,7 @@ void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 void Stg_cell_select_next(StgRec *);
 s32 Stg_throwable_hit_bounce(StgRec *arg0);
 void Stg_integrate_clamped_velocity(StgRec *arg0);
-void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
+void func_8011DF9C(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 void func_8011E228(StgRec *r);
 void func_8011E2D8(StgRec *);

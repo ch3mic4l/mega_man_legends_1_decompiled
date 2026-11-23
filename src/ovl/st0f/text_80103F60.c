@@ -28,7 +28,7 @@ extern s32 D_80104A24;
 extern s32 D_80104A28;
 extern s32 D_80104A2C;
 void func_8010005C(void);
-void Stg_entry_finish_tracking_and_flags(void);
+void func_80100210(void);
 s32 Sce_flag_test(u32 flag);
 typedef void StgArgFn(s32 *);
 typedef s32 StgArgFnR(s32 *);

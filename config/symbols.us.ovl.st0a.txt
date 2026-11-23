@@ -187,7 +187,6 @@ Stg_step_tilt_and_vertical_speed = 0x80108128; // type:func
 Stg_spark_step_rise = 0x80108FE0; // type:func
 Stg_spark_write_aged_sprite_packet_early = 0x80109364; // type:func
 Stg_spark_groups_step_six_always = 0x80108B14; // type:func
-Stg_throwable_set_break_fx = 0x8011272C; // type:func
 Stg_turning_actor_run = 0x80109448; // type:func
 Stg_particle_emitter_run = 0x80113BEC; // type:func
 Stg_sprite_drop_set_end_fx_kind7 = 0x801101EC; // type:func
