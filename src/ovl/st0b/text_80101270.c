@@ -86,7 +86,7 @@ extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
 void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h);
-void func_80100F84(StgHdlRec *h);
+void St0b_cue_clear_f0D_at_0A(StgHdlRec *h);
 void St0b_cue_set_two_actor_modes(StgHdlRec *h);
 void St0b_cue_child_mode_5(StgHdlRec *h);
 extern s16 D_800C3560;
@@ -989,7 +989,7 @@ extern s32 D_800C4C58;
 /* When state is 0, calls func_800322A8(rec, 9, 0) and func_80102D90(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then calls func_80102D90 with 2 when D_800C4C58 is 0x19 and
  * with 5 when it is 0x91. */
-void func_80102B30(StgRec *rec) {
+void St0b_step_animation_9_script_rows_1_2_5(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1389,7 +1389,7 @@ void St0b_step_animation_8_script_rows_1_0(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 9, 0) and func_80103BC8(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then calls func_80103BC8 with 2 when D_800C4C58 is 0xA and with
  * 1 when it is 0x23. */
-void func_801037AC(StgRec *rec) {
+void St0b_step_animation_9_script_rows_1_2_1(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1661,7 +1661,7 @@ void St0b_start_mode_4_anim_3(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 3, 0) and func_80104404(rec, tab, 4) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 5 at 0x14 and with 4 at 0xC3. */
-void func_8010403C(StgRec *rec) {
+void St0b_step_animation_3_script_rows_4_5_4(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -2674,7 +2674,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_waypoint_component
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
-void func_80105DC8(StgRec *rec) {
+void St0b_init_turret_sweep(StgRec *rec) {
     u8 *ent = (u8 *)rec + rec->f38E * 8; /* PS1-layout */
 
     ent += 0x424; /* separate add: folded into the three accesses (offsets 0x424/0x428/0x42A) cc1 drops the addiu and the function is 40 B, not 44 */

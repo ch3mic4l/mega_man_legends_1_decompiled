@@ -503,7 +503,7 @@ void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
 }
 
 /* When f10 is 0xA: f0D of the record at f28 = 0. */
-void func_80100F84(StgHdlRec *h) {
+void St0b_cue_clear_f0D_at_0A(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0xA) {
         PS1_P(StgRec, rec->f28)->f0D = 0;
