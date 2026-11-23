@@ -1109,9 +1109,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = obj->f180[D_80113EC4[i]].vx;
+                    fx->f1C = (u16)obj->f180[D_80113EC4[i]].vx;
                     fx->f1E = (u16)obj->f180[D_80113EC4[i]].vy - i * 0xC;
-                    fx->f20 = obj->f180[D_80113EC4[i]].vz;
+                    fx->f20 = (u16)obj->f180[D_80113EC4[i]].vz;
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
