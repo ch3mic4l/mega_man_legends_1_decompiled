@@ -841,19 +841,18 @@ void St05_step_offset_actor_animation_13(StgRec *actor) {
     }
 }
 
-/* Mode D_80130B08[3] of the offset actor (beside St05_step_offset_actor_animation_13): on its first frame starts animation
- * 0x21, plays sound 0xDA at its position (func_8001A050) and sets f110 to 7; later frames do nothing. */
-void func_8010BFA4(StgRec *actor) {
+/* State 0: state = 1, fAC = 0x21, func_8001A050(0xDA, pos), f110 = 7. */
+void func_8010BFA4(StgRec *obj) {
     /* NEEDED (formlint): local `state`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `state`: u8 -> s32: 1 differing line. */
     u8 state;
 
-    state = actor->state;
+    state = obj->state;
     if (state == 0) {
-        actor->state = state + 1;
-        actor->fAC = 0x21;
-        func_8001A050(0xDA, &((StgMove *)actor)->pos);
-        actor->f110 = 7;
+        obj->state = state + 1;
+        obj->fAC = 0x21;
+        func_8001A050(0xDA, &((StgMove *)obj)->pos);
+        obj->f110 = 7;
     }
 }
 

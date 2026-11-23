@@ -3036,11 +3036,10 @@ void Stg_init_animation_block(StgRec *rec) {
 void St05_step_animation_block_cue(StgRec *arg0);
 extern u32 D_80131B1C[];
 
-/* Step D_80131B10[1], after Stg_init_animation_block: runs the state D_80131B1C[f09] (Stg_step_actor_anim_timeline or
- * Stg_step_animation_state), then St05_step_animation_block_cue. */
-void func_8011EBAC(StgRec *rec) {
-    PS1_FN(StgFn, D_80131B1C[rec->f09])(rec);
-    St05_step_animation_block_cue(rec);
+/* Calls the handler that the table D_80131B1C holds at the byte f09 with the record, then St05_step_animation_block_cue(rec). */
+void func_8011EBAC(StgRec *obj) {
+    PS1_FN(StgFn, D_80131B1C[obj->f09])(obj);
+    St05_step_animation_block_cue(obj);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

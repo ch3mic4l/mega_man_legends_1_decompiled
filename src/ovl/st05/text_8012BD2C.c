@@ -835,7 +835,7 @@ void func_8012A920(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
-void St05_wait_object_interaction_target(StgRec *arg0);
+void func_8012B298(StgRec *arg0);
 void func_8012B44C(StgRec *arg0);
 void St05_set_trial_player_start_pose(StgRec *arg0);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -1260,11 +1260,10 @@ void func_8012C9B0(StgRec *obj) {
 void func_8005C230(s32);
 extern u32 D_80137A98[];
 
-/* Step D_80137AA4[1] (run by func_8012CBA8): runs the timed-trial state D_80137A98[f09] (St05_step_timed_trial_setup,
- * St05_step_timed_trial, ...), then func_8005C230 with the word at f48. */
-void St05_update_timed_trial(StgRec *rec) {
-    PS1_FN(StgFn, D_80137A98[rec->f09])(rec);
-    func_8005C230(*(s32 *)&rec->f48); /* PS1-layout */
+/* Calls the function in D_80137A98 at index f09 with the record, then func_8005C230 with the word at f48. */
+void func_8012C9EC(StgRec *obj) {
+    PS1_FN(StgFn, D_80137A98[obj->f09])(obj);
+    func_8005C230(*(s32 *)&obj->f48); /* PS1-layout */
 }
 
 extern s8 D_800C1B88;
