@@ -419,7 +419,7 @@ void func_80117248(StgRec *r) {
 s32 Map_cell_tile(s16 *);
 
 /* When Map_cell_tile at the player's pos equals the halfword at +0xC, f04 += 1. */
-void func_80117300(StgRec *r) {
+void St09_wait_player_on_trigger_tile(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Map_cell_tile((s16 *)&pl->pos) == *(u16 *)((u8 *)r + 0xC) /* PS1-layout */) {

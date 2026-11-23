@@ -1436,11 +1436,11 @@ void func_8010BCA0(StgFx *hdr) {
     PS1_FN(StgFn, D_801106B0[obj->f08])(obj);
 }
 
-void func_8010BD90(StgRec *arg0);
+void St0e_step_eighth_scale_actor(StgRec *arg0);
 
 /* Init: matrix at +0x18 with diagonal 0x1000, halfwords at +0x2C, +0x2E, +0x30 = 0, f00 |= 6, func_8002F9C4(rec,
  * NULL), f08 = 1, f09 = 0, state = 0, f0B = 0, f40 = 0x2C808080; the halfword at +0x34 = 0x605, 0x606 or 0x604 for
- * f05 = 0, 1 or otherwise; then func_8010BD90(rec). */
+ * f05 = 0, 1 or otherwise; then St0e_step_eighth_scale_actor(rec). */
 void St0e_init_eighth_scale_actor(StgRec *rec) {
     u32 kind;
 
@@ -1473,12 +1473,12 @@ void St0e_init_eighth_scale_actor(StgRec *rec) {
     } else {
         *(s16 *)((u8 *)rec + 0x34) = 0x604; /* PS1-layout */
     }
-    func_8010BD90(rec);
+    St0e_step_eighth_scale_actor(rec);
 }
 
 /* Calls D_801106BC[f09](rec) as a StgFn, RotMatrixYXZ(SVECTOR at +0x2C, MATRIX at +0x18), then ScaleMatrix with a
  * vector of three 0x200. */
-void func_8010BD90(StgRec *rec) {
+void St0e_step_eighth_scale_actor(StgRec *rec) {
     s32 scale[3];
     u8 *m;
 
@@ -1537,7 +1537,7 @@ void Stg_step_cardon_flagged_colour_pulse(StgRec *rec) {
 }
 
 /* When Sce_flag_test(halfword at +0x34) == 0: f09 = 0, state = 0, f0B = 0. */
-void func_8010BF34(StgRec *rec) {
+void St0e_reset_when_flag_clear(StgRec *rec) {
     if (Sce_flag_test(*(u16 *)&rec->f34) == 0) {
         rec->f09 = 0;
         rec->state = 0;
@@ -2910,7 +2910,7 @@ s32 func_8010ECB0(void *obj, void *ent) {
 }
 
 /* Returns 0 when Sce_flag_test of 0x604, 0x605 and 0x606 are all nonzero, else 1. */
-s32 func_8010ED14(StgRec *rec) {
+s32 St0e_trigger_unless_flags_604_to_606(StgRec *rec) {
     if (Sce_flag_test(0x604U) != 0) {
         if (Sce_flag_test(0x605U) != 0) {
             if (Sce_flag_test(0x606U) != 0) {

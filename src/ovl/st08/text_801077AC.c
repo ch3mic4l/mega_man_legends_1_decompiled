@@ -50,13 +50,13 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
-void func_80100578(void);
+void St08_setup_area_locks(void);
 extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void func_80100690(StgRec *arg0);
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -66,7 +66,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
-void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
+void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
 void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
@@ -75,7 +75,7 @@ void func_80100B48(StgRec *arg0);
 void func_80100C48(StgRec *arg0);
 void func_80100D48(StgRec *arg0);
 void func_80100E48(StgRec *arg0);
-s32 func_80101228(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *func_8001EB98(u8 *);
@@ -84,9 +84,9 @@ void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
-s32 func_80101360(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
-void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
     u8 pad1;
@@ -105,7 +105,7 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
-void func_801020C4(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
@@ -217,7 +217,7 @@ void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
+void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -564,7 +564,7 @@ PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 
 /* The first slot in use with the marker 0x50; one past the pool's end when there is none. */
-StgPoolSlot0 *func_80107FF8(void) {
+StgPoolSlot0 *St08_find_actor_kind_50(void) {
     StgPoolSlot0 *p;
     s32 i;
 
@@ -651,7 +651,7 @@ void Stg_step_painter_talk(StgRec *painter) {
         if (Sce_flag_test(0x549U) != 0) {
             func_8001DDE4(0x57);
             D_800C4C6C[0] = PS1_A(painter);
-            D_800C4C70 = PS1_A(func_80107FF8());
+            D_800C4C70 = PS1_A(St08_find_actor_kind_50());
             painter->f09 = 2;
             return;
         }
@@ -691,7 +691,7 @@ void func_801082F0(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        target = (StgRec *)func_80107FF8();
+        target = (StgRec *)St08_find_actor_kind_50();
         cam[0] = target->pos.x + 0x20;
         cam[1] = target->pos.y - 0x79;
         cam[2] = target->pos.z + 0x18;

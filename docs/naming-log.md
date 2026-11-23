@@ -10308,6 +10308,17 @@ rows of master, every open lane branch and their working copies. Servbot was rea
   review (the mainname13 review at 02:18 and its fix review at 03:21 both returned CHANGES), and branchclash conflicts in
   `Game_init_state`, where the decomp tip changes the call right after `func_80067E6C`), `Stage_spawn_entry_list` (conflicts with lane3 st13/st14 and lane6), `Sound_stop_used_slots` (conflict
   `src/pc/functest/wraps.c` with decomp), `Memory_copy_blocks32` (formlint PLAIN MATCHES at st05 `text.c:1336`, still there).
+## m7-stgapply7 r1
+- **Applied (ruling 23):** 292 reviewed single-copy `(proposed)` rows in st00-st0f except st05, 28,936 B, the rows m7-stgapply1 r1 left,
+  largest first; each row reads "Applied by m7-stgapply7 r1 (ruling 23; the <pass> proposal)". Per overlay: st00 108, st01 1, st02 4,
+  st03 4, st04 6, st06 62, st08 19, st09 1, st0a 5, st0b 42, st0d 11, st0e 28, st0f 1.
+- **Left proposals:** 153 rows of the 445 single-copy candidates, by rule: inherited lint (37 at BASE by tree devicelint/extentlint,
+  40 from m7-stgapply1 r1, 53 exposed by a whole-pool trial rename here, 1 found by the final formlint: st07 0x80104B34
+  `Stg_step_bobbing_effect`, whose caller func_80104AB4 carries a PLAIN MATCHES), branchclash with lane6 (st0a 0x801034B4, 0x801118B4,
+  0x80100E80), orchestrator holds (5), earlier keep-`func_` entries (6), not honest (2), faulted (1), conflicting (1), still
+  `INCLUDE_ASM` (st03 0x8010D3E4), remains FUNCTIONAL (st02 0x80103F08), a row that names its own precondition (st01 0x80100A70),
+  a ruled extentlint site (st0e 0x801021D4). The full list is in the task report (`.team/m7-stgapply7-r1-report.md`).
+- st0e 0x801077E8 and st09 0x80117300 (freed by m7-stgapply1fix r1) are applied.
 Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
 the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
 
@@ -10592,3 +10603,28 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   The third argument is not the player's yaw: it is a heading the caller passes (the actor's halfword +0x56, in some stage
   actors plus a turret offset) and only feeds the start probe `func_80030628`; the chase itself steers toward the player's
   position (`D_800B51C4`, state 1). `with_yaw` names the input; the target stays the player.
+## m7-stgapply7fix r1
+
+Fix round of m7-stgapply7 r1 (review P2 #2). Four applied st00 names mixed decimal and hexadecimal animation and mode IDs.
+They now use bare hex, which is the majority form of the st00 rows in `docs/naming.md` (`St00_start_anim_1A`,
+`St00_start_anim_1C_once`, `St00_cue_main_object_mode_A`, `..._on_pose_3D`):
+- `0x8010CA18` `St00_start_anim_16` -> `St00_start_anim_10` (starts animation 0x10).
+- `0x8010D2EC` `St00_start_anim_28` -> `St00_start_anim_1C` (starts animation 0x1C unconditionally; `St00_start_anim_1C_once`
+  is the state-0-only variant).
+- `0x8010EEE0` `St00_start_anim_18` -> `St00_start_anim_12_keep_fAC` (starts animation 0x12; `St00_start_anim_12`
+  at 0x8010DDA4 runs func_80030150 first. The "keeps fAC" reading was wrong: corrected in m7-stgapply7fix2 r1).
+- `0x80101764` `St00_cue_child_mode_10` -> `St00_cue_child_mode_A` (sets the child's mode 0xA).
+`St00_play_anim_16` (0x8010F200, animation 0x16) was already correct and keeps its name. Each function was lint-clean at BASE
+(formlint 0 variants or a commented NEEDED cast; devicelint and extentlint no finding), no live claim of another lane names
+these functions (lane3 m7-stgapply8 r1 names `text_8010A9C8.c` 801101F8 and `text_80111718.c` 80118560/80118190, lane6
+m7-stgapply6 r1 names `text_80118B1C.c` 80119BE8; the hunks here are other functions and declaration lines), and
+`tools/branchclash.py` is clean on every open branch.
+
+## m7-stgapply7fix2 r1
+Fix round of m7-stgapply7fix r1 (review P2): `0x8010EEE0` `St00_start_anim_12_keep_fAC` -> `St00_start_anim_12_step`. Its
+callee func_800322A8 (`src/main/actor_anim.c`) stores the animation ID at offset 0xAC (fAC, `include/ovl/stgrec.h`), so the
+old name's promise was false. The real difference from `St00_start_anim_12` (0x8010DDA4) is that that one runs func_80030150
+before starting the animation; this one only starts animation 0x12 and steps the state (the reviewer's suggested name). The
+neighbouring `St00_start_anim_14_on_frame_77` (0x8010EF20) kept its name; its comment and naming row no longer say it leaves
+fAC untouched. Lint-clean at BASE, no live claim of another lane on `text_8010A9C8.c` (live test of ruling 23), branchclash
+clean; own claim row added before the edit and released in the last commit.

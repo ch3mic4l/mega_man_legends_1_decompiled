@@ -728,11 +728,11 @@ FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_7938, st0b__St0b_spawn_kind_12_actor, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST0B_7A74, st0b__func_80117A74, (StgRec *p), (p), 0, 0, 0)
+FTG_D(FTG_ST0B_7A74, st0b__St0b_spawn_kind_C_actor, (StgRec *p), (p), 0, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_50A0, st0e__St0e_apply_child_hit_damage, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_5148, st0e__St0e_update_move_contact_flags, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_51B0, st0e__St0e_add_actor_near_entry, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__St05_step_actor_response_transition, (StgRec * a), (a), a, 0, 0)
 /* st1d_Stg_actor_variant_init_alt.c: the colour-table reset of main and the overlay's step Stg_actor_variant_step_alt (C, in the function's own unit) */
@@ -1005,7 +1005,7 @@ FTG_V(FTG_1E550, Camera_build_eye, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
+FTG_D(FTG_ST08_5B9C, st08__St08_add_actor_near_entry_raised, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
 
 /* Support_draw_weapon_list's callees (support_Support_draw_weapon_list.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__Support_draw_weapon_gauge, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
@@ -1917,7 +1917,7 @@ FTG_D(FTG_ST1A_69B0, st1a__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_4154, st0a__St0a_servbot_run, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0A_FA0C, st0a__St0a_reset_timer_from_table, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_020C, st07__func_8010020C, (void), (), 0, 0, 0)
@@ -2107,11 +2107,11 @@ FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0
 FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
-FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
-FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
+FTG_DR(FTG_ST08_1508, st08__St08_insert_score_rank, (u8 *a, u32 b), (a,b), a, b, 0)
+FTG_D(FTG_ST08_159C, st08__St08_set_uptown_entry_request, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
 FTG_D(FTG_ST08_1604, st08__Stg_step_score_round, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST08_1798, st08__Stg_spawn_score_scene_objects, (void), (), 0, 0, 0)
-FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
+FTG_D(FTG_ST08_1858, st08__St08_set_message_value_by_count, (void), (), 0, 0, 0)
 
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */

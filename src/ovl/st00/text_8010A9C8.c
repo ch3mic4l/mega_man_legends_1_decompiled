@@ -150,12 +150,12 @@ void func_801008D4(TitleCtl *c);
 void func_80100920(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
-void func_80100A3C(TitleCtl *c);
+void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
 void func_80100BE8(TitleCtl *c);
 void func_80100C30(TitleCtl *c);
-void func_80100D34(TitleCtl *c);
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
 void func_80100ECC(TitleCtl *c);
@@ -163,7 +163,7 @@ void func_80100ECC(TitleCtl *c);
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void St00_init_title_scene_records(TitleCtl *c);
-void func_8010102C(TitleCtl *c);
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -1258,7 +1258,7 @@ void func_8010C930(StgRec *rec) {
 }
 
 /* When state is 0: fAC = 0, func_800322A8(rec, 0, 0), state++. */
-void func_8010C9C8(StgRec *rec) {
+void St00_start_anim_0(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0;
         func_800322A8((u8 *)rec, 0, 0);
@@ -1267,7 +1267,7 @@ void func_8010C9C8(StgRec *rec) {
 }
 
 /* fAC = 0x10, f0E = 0, func_800322A8(rec, 0x10, 0), state++. */
-void func_8010CA18(StgRec *rec) {
+void St00_start_anim_10(StgRec *rec) {
     rec->fAC = 0x10;
     rec->f0E = 0;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -1277,7 +1277,7 @@ void func_8010CA18(StgRec *rec) {
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
 
 /* With *f98 (the byte at the address in f98) == 0x32 the record at D_800C4C78 gets f09 = 1 and state = 0; with *f98 == 0x3D, state++. */
-void func_8010CA64(StgRec *rec) {
+void St00_cue_slot3_actor_on_frame(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x32) {
         PS1_P(StgRec, D_800C4C78)->f09 = 1;
         PS1_P(StgRec, D_800C4C78)->state = 0;
@@ -1288,14 +1288,14 @@ void func_8010CA64(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x3D: state++. */
-void func_8010CACC(StgRec *rec) {
+void St00_wait_anim_frame_3D(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x3D) {
         rec->state++;
     }
 }
 
 /* fAC = 0x11, f0E = 1, func_800322A8(rec, 0x11, 0), state++. */
-void func_8010CAFC(StgRec *rec) {
+void St00_start_anim_11(StgRec *rec) {
     rec->fAC = 0x11;
     rec->f0E = 1;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -1303,7 +1303,7 @@ void func_8010CAFC(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x17: f0C = 0x1E, state++. */
-void func_8010CB4C(StgRec *rec) {
+void St00_wait_anim_frame_17_arm_timer_1E(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x17) {
         rec->f0C = 0x1E;
         rec->state++;
@@ -1318,7 +1318,7 @@ void func_8010CB7C(StgRec *rec) {
 }
 
 /* fix.z += 0x15D17; when *f98 (the byte at the address in f98) == 0x2C: state++. */
-void func_8010CBB0(StgRec *rec) {
+void St00_step_move_z_until_frame_2C(StgRec *rec) {
     ((StgMove *)rec)->fix.z += 0x15D17;
     if (*PS1_P(u8, rec->f98) == 0x2C) {
         rec->state++;
@@ -1326,7 +1326,7 @@ void func_8010CBB0(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x3D: fAC = 0x12, f0E = 2, func_800322A8(rec, 0x12, 0), state++. */
-void func_8010CBF4(StgRec *rec) {
+void St00_start_anim_12_on_pose_3D(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x3D) {
         rec->fAC = 0x12;
         rec->f0E = 2;
@@ -1336,7 +1336,7 @@ void func_8010CBF4(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x20: f0D = 0x1E, state++. */
-void func_8010CC58(StgRec *rec) {
+void St00_wait_anim_frame_20_arm_timer_1E(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x20) {
         rec->f0D = 0x1E;
         rec->state++;
@@ -1344,7 +1344,7 @@ void func_8010CC58(StgRec *rec) {
 }
 
 /* f0D -= 1; at 0 the record at D_800C4C78 gets f09 = 0 and state = 0, then fAC = 0x13, func_800322A8(rec, 0x13, 0), state++. */
-void func_8010CC88(StgRec *rec) {
+void St00_countdown_reset_slot3_actor(StgRec *rec) {
     if (--rec->f0D == 0) {
         PS1_P(StgRec, D_800C4C78)->f09 = 0;
         PS1_P(StgRec, D_800C4C78)->state = 0;
@@ -1355,7 +1355,7 @@ void func_8010CC88(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x2D: fAC = 0x14, func_800322A8(rec, 0x14, 0), state++. */
-void func_8010CD04(StgRec *rec) {
+void St00_start_anim_14_after_frame_2D(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x2D) {
         rec->fAC = 0x14;
         func_800322A8((u8 *)rec, 0x14, 0);
@@ -1364,7 +1364,7 @@ void func_8010CD04(StgRec *rec) {
 }
 
 /* fix.z += 0x30000; when *f98 (the byte at the address in f98) == 0x3B: state++. */
-void func_8010CD60(StgRec *rec) {
+void St00_step_move_z_until_frame_3B(StgRec *rec) {
     ((StgMove *)rec)->fix.z += 0x30000;
     if (*PS1_P(u8, rec->f98) == 0x3B) {
         rec->state++;
@@ -1383,14 +1383,14 @@ void func_8010CDA8(StgRec *obj) {
 }
 
 /* fAC = 0x15, func_800322A8(rec, 0x15, 0), state++. */
-void func_8010CDE4(StgRec *rec) {
+void St00_start_anim_15_before_move_z(StgRec *rec) {
     rec->fAC = 0x15;
     func_800322A8((u8 *)rec, 0x15, 0);
     rec->state++;
 }
 
 /* fix.z += 0x50000. */
-void func_8010CE2C(StgRec *rec) {
+void St00_step_actor_move_z(StgRec *rec) {
     ((StgMove *)rec)->fix.z += 0x50000;
 }
 
@@ -1457,7 +1457,7 @@ void func_8010CFF8(StgRec *rec) {
 }
 
 /* When state is 0: fAC = 0x19, func_800322A8(rec, 0x19, 0), the record at D_800C4C70 gets f09 = 2, state++. */
-void func_8010D038(StgRec *rec) {
+void St00_start_anim_19_and_set_other_mode(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x19;
         func_800322A8((u8 *)rec, 0x19, 0);
@@ -1467,14 +1467,14 @@ void func_8010D038(StgRec *rec) {
 }
 
 /* fAC = 0x30, func_800322A8(rec, 0x30, 0), state++. */
-void func_8010D09C(StgRec *rec) {
+void St00_start_anim_30(StgRec *rec) {
     rec->fAC = 0x30;
     func_800322A8((u8 *)rec, 0x30, 0);
     rec->state++;
 }
 
 /* When *f98 (the byte at the address in f98) == 0x26: fAC = 0x22, func_800322A8(rec, 0x22, 0), f0D = 0x2F, state++. */
-void func_8010D0E4(StgRec *rec) {
+void St00_wait_frame_26_start_anim_22(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x26) {
         rec->fAC = 0x22;
         func_800322A8((u8 *)rec, 0x22, 0);
@@ -1484,7 +1484,7 @@ void func_8010D0E4(StgRec *rec) {
 }
 
 /* f0D -= 1; at 0 state++; fix.x += -0x1B3BE in either case. */
-void func_8010D144(StgRec *rec) {
+void St00_move_x_minus_timed(StgRec *rec) {
     if (--rec->f0D == 0) {
         rec->state++;
     }
@@ -1501,14 +1501,14 @@ void func_8010D18C(StgRec *obj) {
 }
 
 /* fAC = 0x1A, func_800322A8(rec, 0x1A, 0), state++. */
-void func_8010D1C8(StgRec *rec) {
+void St00_start_anim_1A(StgRec *rec) {
     rec->fAC = 0x1A;
     func_800322A8((u8 *)rec, 0x1A, 0);
     rec->state++;
 }
 
 /* fix.z -= 0x72492; when *f98 (the byte at the address in f98) == 0x15: state++. */
-void func_8010D210(StgRec *rec) {
+void St00_move_z_minus_until_frame(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x72492; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, rec->f98) == 0x15) {
         rec->state++;
@@ -1525,7 +1525,7 @@ void func_8010D25C(StgRec *obj) {
 }
 
 /* When state is 0: fAC = 0x1B, func_800322A8(rec, 0x1B, 0), state++. */
-void func_8010D298(StgRec *rec) {
+void St00_start_anim_1B_once(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x1B;
         func_800322A8((u8 *)rec, 0x1B, 0);
@@ -1534,21 +1534,21 @@ void func_8010D298(StgRec *rec) {
 }
 
 /* fAC = 0x1C, func_800322A8(rec, 0x1C, 0), state++. */
-void func_8010D2EC(StgRec *rec) {
+void St00_start_anim_1C(StgRec *rec) {
     rec->fAC = 0x1C;
     func_800322A8((u8 *)rec, 0x1C, 0);
     rec->state++;
 }
 
 /* When the record at f98 has f00 == 9: state++. */
-void func_8010D334(StgRec *rec) {
+void St00_wait_anim_frame_9(StgRec *rec) {
     if (PS1_P(StgRec, rec->f98)->f00 == 9) {
         rec->state++;
     }
 }
 
 /* fix.x goes down by 0x28000 each call; when the object at f98 has f00 == 0x20 the step is taken back and state++. */
-void func_8010D364(StgRec *rec) {
+void St00_step_move_x_until_pose_20(StgRec *rec) {
     s32 x = ((StgMove *)rec)->fix.x;
     ((StgMove *)rec)->fix.x = x - 0x28000;
     if (PS1_P(StgRec, rec->f98)->f00 == 0x20) {
@@ -1569,21 +1569,21 @@ void func_8010D3AC(StgRec *obj) {
 }
 
 /* fAC = 0x1D, func_800322A8(rec, 0x1D, 0), state++. */
-void func_8010D3E8(StgRec *rec) {
+void St00_start_anim_1D(StgRec *rec) {
     rec->fAC = 0x1D;
     func_800322A8((u8 *)rec, 0x1D, 0);
     rec->state++;
 }
 
 /* When the record at f98 has f00 == 8: state++. */
-void func_8010D430(StgRec *rec) {
+void St00_wait_anim_frame_8(StgRec *rec) {
     if (PS1_P(StgRec, rec->f98)->f00 == 8) {
         rec->state++;
     }
 }
 
 /* fix.z -= 0x90000; when the record at f98 has f00 == 0xD: state++. */
-void func_8010D460(StgRec *rec) {
+void St00_step_actor_z_minus_until_frame_0D(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x90000;
     if (PS1_P(StgRec, rec->f98)->f00 == 0xD) {
         rec->state++;
@@ -1591,7 +1591,7 @@ void func_8010D460(StgRec *rec) {
 }
 
 /* fix.z -= 0x90000 and fix.y += 0x73333; when the record at f98 has f00 == 0x26: state++. */
-void func_8010D4A0(StgRec *rec) {
+void St00_move_down_until_frame(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x90000;
     ((StgMove *)rec)->fix.y += 0x73333;
     if (PS1_P(StgRec, rec->f98)->f00 == 0x26) {
@@ -1610,8 +1610,8 @@ void func_8010D4FC(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4A8[obj->state])(obj);
 }
 
-/* The sibling of func_8010D3E8 with 0x1E: fAC = 0x1E, func_800322A8((u8 *)rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
-void func_8010D538(StgRec *rec) {
+/* The sibling of St00_start_anim_1D with 0x1E: fAC = 0x1E, func_800322A8((u8 *)rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
+void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec) {
     rec->fAC = 0x1E;
     func_800322A8((u8 *)rec, 0x1E, 0);
     rec->state++;
@@ -1619,7 +1619,7 @@ void func_8010D538(StgRec *rec) {
 }
 
 /* fix.z -= 0x200000. */
-void func_8010D590(StgRec *rec) {
+void St00_step_move_z_minus_20(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x200000;
 }
 
@@ -1636,14 +1636,14 @@ void func_8010D5A4(StgRec *rec) {
 }
 
 /* fAC = 0x1F, func_800322A8(rec, 0x1F, 0), state++. */
-void func_8010D61C(StgRec *rec) {
+void St00_start_anim_1F(StgRec *rec) {
     rec->fAC = 0x1F;
     func_800322A8((u8 *)rec, 0x1F, 0);
     rec->state++;
 }
 
 /* fix.z -= 0x208000; when *f98 (the byte at the address in f98) == 0x28: state++. */
-void func_8010D664(StgRec *rec) {
+void St00_step_move_z_until_pose_28(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x208000; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, rec->f98) == 0x28) {
         rec->state++;
@@ -1651,7 +1651,7 @@ void func_8010D664(StgRec *rec) {
 }
 
 /* fix.z -= 0x140000; when *f98 (the byte at the address in f98) == 0x3C: state++. */
-void func_8010D6A8(StgRec *rec) {
+void St00_step_move_z_minus_until_frame_3C(StgRec *rec) {
     ((StgMove *)rec)->fix.z -= 0x140000; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, rec->f98) == 0x3C) {
         rec->state++;
@@ -1659,14 +1659,14 @@ void func_8010D6A8(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x3F: state++. */
-void func_8010D6E8(StgRec *rec) {
+void St00_wait_pose_3F(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x3F) {
         rec->state++;
     }
 }
 
 /* fAC = 0x20, func_800322A8(rec, 0x20, 0), state++. */
-void func_8010D718(StgRec *rec) {
+void St00_start_anim_20(StgRec *rec) {
     rec->fAC = 0x20;
     func_800322A8((u8 *)rec, 0x20, 0);
     rec->state++;
@@ -1685,7 +1685,7 @@ void func_8010D768(StgRec *obj) {
 
 /* Calls the handler D_8011C4DC[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
  * ends with func_8002C8CC(rec, 0x32, 0x2AB, 0). */
-void func_8010D7A4(StgRec *rec) {
+void St00_step_published_scene_actor_mode(StgRec *rec) {
     PS1_FN(StgFn, D_8011C4DC[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
     if (rec->f0C == 0) {
@@ -1695,12 +1695,12 @@ void func_8010D7A4(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011A5B0[5][1], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010D824(ObjHdr *h) {
+void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
     D_800B51DC[0] = ((StgRec *)h)->pos.x;
     D_800B51DE[0] = ((StgRec *)h)->pos.y;
     D_800B51E0[0] = ((StgRec *)h)->pos.z;
     if (((StgRec *)h)->f08 != 0) {
-        func_8010D7A4((StgRec *)h);
+        St00_step_published_scene_actor_mode((StgRec *)h);
         func_8010C820((StgRec *)h);
     } else {
         func_8010C930((StgRec *)h);
@@ -1832,7 +1832,7 @@ void func_8010DC84(StgRec *rec) {
 
 /* State step: sets the animation fAC to 2 and starts it, runs the position/motion update func_80030150 on obj, advances state.
  * Caller is not visible in C (state table). */
-void func_8010DCAC(StgRec *obj) {
+void St00_start_anim_2_at_rounded_pos(StgRec *obj) {
     obj->fAC = 2;
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
@@ -1840,14 +1840,14 @@ void func_8010DCAC(StgRec *obj) {
 }
 
 /* State step: func_8002FEA4 moves obj by 0x50 along its heading. */
-void func_8010DD04(StgRec *obj) {
+void St00_step_move_forward_50(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x50, 0, 0);
 }
 
 extern u32 D_8011C6EC[];
 /* Object step: runs the state handler D_8011C6EC[state] on obj, then plays sound effect 0x90 when the byte pointed to by f98 is 6 or
  * 0x16 (likely an animation frame marker; exact meaning unknown). */
-void func_8010DD2C(StgRec *obj) {
+void St00_step_states_with_cue_sound(StgRec *obj) {
     u32 v;
 
     PS1_FN(StgFn, D_8011C6EC[obj->state])(obj);
@@ -1858,7 +1858,7 @@ void func_8010DD2C(StgRec *obj) {
 }
 
 /* State step: sets the animation fAC to 0x12 and starts it, runs func_80030150 on obj, advances state. */
-void func_8010DDA4(StgRec *obj) {
+void St00_start_anim_12(StgRec *obj) {
     obj->fAC = 0x12;
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
@@ -1867,7 +1867,7 @@ void func_8010DDA4(StgRec *obj) {
 
 /* State step: waits until the byte pointed to by f98 equals 5, then resets the animation to 0 and advances state. Runs func_80030150
  * on obj every call. */
-void func_8010DDFC(StgRec *obj) {
+void St00_wait_frame_5_start_anim_0(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 5) {
         obj->fAC = 0;
         func_800322A8((u8 *)obj, 0, 0);
@@ -1886,7 +1886,7 @@ void func_8010DE68(StgRec *obj) {
 }
 
 /* State step: starts animation 0x13 and advances state. */
-void func_8010DEA4(StgRec *obj) {
+void St00_start_anim_13(StgRec *obj) {
     obj->fAC = 0x13;
     func_800322A8((u8 *)obj, 0x13, 0);
     obj->state++;
@@ -1894,7 +1894,7 @@ void func_8010DEA4(StgRec *obj) {
 
 /* State step: once the byte pointed to by f98 equals 0x59, starts animation 0x14, sets f0E to 9 and f0F to 5 (meaning unknown) and
  * advances state. */
-void func_8010DEEC(StgRec *obj) {
+void St00_start_anim_14_on_pose_59(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x59) {
         obj->fAC = 0x14;
         func_800322A8((u8 *)obj, 0x14, 0);
@@ -1915,7 +1915,7 @@ void func_8010DF5C(StgRec *obj) {
 }
 
 /* State step: on state 0 starts animation 0x15 and advances state. */
-void func_8010DFB0(StgRec *obj) {
+void St00_start_anim_15(StgRec *obj) {
     if (obj->state == 0) {
         obj->fAC = 0x15;
         func_800322A8((u8 *)obj, 0x15, 0);
@@ -1935,7 +1935,7 @@ void func_8010E004(StgRec *rec) {
 }
 
 /* State step: on state 0 starts animation 0x17 and advances state. */
-void func_8010E058(StgRec *obj) {
+void St00_start_anim_17_once(StgRec *obj) {
     if (obj->state == 0) {
         obj->fAC = 0x17;
         func_800322A8((u8 *)obj, 0x17, 0);
@@ -1961,7 +1961,7 @@ void St00_step_actor_recede_with_pose_sound(StgRec *actor) {
 }
 
 /* State step: starts animation 0x19, runs func_80030150 on obj and advances state. */
-void func_8010E144(StgRec *obj) {
+void St00_start_anim_19(StgRec *obj) {
     obj->fAC = 0x19;
     func_800322A8((u8 *)obj, 0x19, 0);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
@@ -1992,7 +1992,7 @@ void func_8010E20C(StgRec *obj) {
 }
 
 /* State step: at state 0 starts animation 0x1C and advances the state. */
-void func_8010E248(StgRec *obj) {
+void St00_start_anim_1C_once(StgRec *obj) {
     if (obj->state == 0) {
         obj->fAC = 0x1C;
         func_800322A8((u8 *)obj, 0x1C, 0);
@@ -2001,7 +2001,7 @@ void func_8010E248(StgRec *obj) {
 }
 
 /* State step: starts animation 0x1A, sets f0C to 0x2C (meaning unknown) and advances state. */
-void func_8010E29C(StgRec *obj) {
+void St00_start_anim_1A_and_timer_2C(StgRec *obj) {
     obj->fAC = 0x1A;
     func_800322A8((u8 *)obj, 0x1A, 0);
     obj->f0C = 0x2C;
@@ -2017,7 +2017,7 @@ void func_8010E2E8(StgRec *rec) {
 }
 
 /* State step: advances state once the byte pointed to by f98 equals 0xF. */
-void func_8010E31C(StgRec *obj) {
+void St00_wait_anim_frame_F(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0xF) {
         obj->state++;
     }
@@ -2034,7 +2034,7 @@ void St00_step_actor_recede_and_shift_y_on_pose_1A(StgRec *actor) {
 }
 
 /* State step: adds 0x300000 to the word at f20. */
-void func_8010E394(StgRec *obj) {
+void St00_step_move_down(StgRec *obj) {
     obj->f20 += 0x300000;
 }
 
@@ -2201,7 +2201,7 @@ void func_8010E818(StgRec *a) {
 extern u32 D_8011C798[], D_8011C7B0[];
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
  * +0x15C = 0x42100200, calls func_800322A8(obj, 0, 0), points D_801224A0 / D_801224A4 at D_8011C798 / D_8011C7B0 and advances f08. */
-void func_8010E928(StgRec *obj) {
+void St00_init_tracked_scene_actor(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f78 = 0;
@@ -2224,7 +2224,7 @@ void func_8010E9C4(StgRec *rec) {
 }
 
 /* State step: advances state once the byte pointed to by f98 equals 0x18. */
-void func_8010EA04(StgRec *obj) {
+void St00_wait_anim_frame_18(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x18) {
         obj->state++;
     }
@@ -2243,7 +2243,7 @@ void St00_step_actor_move_and_turn_on_pose_36(StgRec *actor) {
 }
 
 /* State step: adds 0x50000 to the word at f24, and advances state once the byte pointed to by f98 equals 0xE. */
-void func_8010EAA0(StgRec *obj) {
+void St00_step_move_z_until_frame_E(StgRec *obj) {
     obj->f24 += 0x50000;
     if (*PS1_P(u8, obj->f98) == 0xE) {
         obj->state++;
@@ -2251,7 +2251,7 @@ void func_8010EAA0(StgRec *obj) {
 }
 
 /* State step: adds 0x200000 to f24 each call; when the byte pointed to by f98 equals 0x1C starts animation 1 and advances state. */
-void func_8010EAE0(StgRec *obj) {
+void St00_move_z_plus_until_frame(StgRec *obj) {
     obj->f24 += 0x200000;
     if (*PS1_P(u8, obj->f98) == 0x1C) {
         func_800322A8((u8 *)obj, 1, 0);
@@ -2277,7 +2277,7 @@ void func_8010EBA8(StgRec *obj) {
 
 extern u32 D_8011C7DC[];
 /* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
-void func_8010EBE4(StgRec *obj) {
+void St00_step_tracked_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7DC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_80032488(obj);
@@ -2293,9 +2293,9 @@ void St00_step_scene_actor_and_track_position(ObjHdr *actor_header) {
     D_800B51DE[0] = actor->pos.y;
     D_800B51E0[0] = actor->pos.z;
     if (actor->f08 != 0) {
-        func_8010EBE4(actor);
+        St00_step_tracked_scene_actor_mode(actor);
     } else {
-        func_8010E928(actor);
+        St00_init_tracked_scene_actor(actor);
     }
     func_8010E818(actor);
     D_800B51C4[0] = actor->pos.x;
@@ -2344,7 +2344,7 @@ void func_8010EDD4(StgRec *rec) {
 
 /* State step: when the byte pointed to by f98 equals 0x12 starts animation 0x11 and advances state; every call runs func_8002FEA4
  * on obj with 0x17. */
-void func_8010EE14(StgRec *obj) {
+void St00_walk_until_frame_12_then_anim_11(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x12) {
         func_800322A8((u8 *)obj, 0x11, 0);
         obj->state++;
@@ -2353,7 +2353,7 @@ void func_8010EE14(StgRec *obj) {
 }
 
 /* State step: func_8002FEA4 moves obj by 0x17 along its heading. */
-void func_8010EE7C(StgRec *obj) {
+void St00_step_move_forward_17(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 
@@ -2363,14 +2363,16 @@ void func_8010EEA4(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
 }
 
-/* State step: starts animation 0x12 and advances state. */
-void func_8010EEE0(StgRec *obj) {
+/* State step: starts animation 0x12 (func_800322A8 also stores the ID in fAC) and advances state; unlike St00_start_anim_12 it
+ * runs no func_80030150 first. */
+void St00_start_anim_12_step(StgRec *obj) {
     func_800322A8((u8 *)obj, 0x12, 0);
     obj->state++;
 }
 
-/* State step: once the byte pointed to by f98 equals 0x77, starts animation 0x14 (without setting fAC) and advances state. */
-void func_8010EF20(StgRec *obj) {
+/* State step: once the byte pointed to by f98 equals 0x77, starts animation 0x14 (func_800322A8 stores it in fAC) and advances
+ * state. */
+void St00_start_anim_14_on_frame_77(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 0x77) {
         func_800322A8((u8 *)obj, 0x14, 0);
         obj->state++;
@@ -2398,20 +2400,20 @@ void Stg_start_animation_13(StgRec *rec) {
 extern u32 D_8011C7FC[];
 /* Object step (f08 != 0): runs the handler D_8011C7FC[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
  * func_80032488. Called by func_8010F074. */
-void func_8010F004(StgRec *obj) {
+void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
     func_80032488(obj);
 }
 
-void func_8010F004(StgRec *obj);
+void St00_step_fixed_pose_scene_actor_mode(StgRec *obj);
 void St00_init_fixed_pose_scene_actor(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Dispatches this object's record to St00_init_fixed_pose_scene_actor or func_8010F004 using f08. */
+/* Dispatches this object's record to St00_init_fixed_pose_scene_actor or St00_step_fixed_pose_scene_actor_mode using f08. */
 void func_8010F074(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_8010F004((StgRec *)h);
+        St00_step_fixed_pose_scene_actor_mode((StgRec *)h);
         return;
     }
     St00_init_fixed_pose_scene_actor((StgRec *)h);
@@ -2435,7 +2437,7 @@ void func_8010F0B4(StgRec *obj) {
 
 void func_800334C4(u8 *);
 /* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
-void func_8010F140(StgRec *obj) {
+void St00_step_anim_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x0, 0);
         obj->state++;
@@ -2446,7 +2448,7 @@ void func_8010F140(StgRec *obj) {
 }
 
 /* State step: on state 0 starts animation 0x15 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
-void func_8010F1A0(StgRec *obj) {
+void St00_start_anim_15_then_step_pose(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x15, 0);
         obj->state++;
@@ -2457,7 +2459,7 @@ void func_8010F1A0(StgRec *obj) {
 }
 
 /* State step: on state 0 starts animation 0x16 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
-void func_8010F200(StgRec *obj) {
+void St00_play_anim_16(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x16, 0);
         obj->state++;
@@ -2478,19 +2480,19 @@ void func_8010F260(StgRec *rec) {
 extern u32 D_8011C80C[];
 /* Object step (f08 != 0): runs func_80030150 on obj, then the handler D_8011C80C[f09], then func_8002C8CC (0x190, 0x200).
  * Called by func_8010F314. */
-void func_8010F2AC(StgRec *obj) {
+void St00_step_object_with_shadow(StgRec *obj) {
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     PS1_FN(StgFn, D_8011C80C[obj->f09])(obj);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
 }
 
-void func_8010F2AC(StgRec *obj);
+void St00_step_object_with_shadow(StgRec *obj);
 void func_8010F0B4(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Dispatches this object's record to func_8010F0B4 or func_8010F2AC using f08. */
+/* Dispatches this object's record to func_8010F0B4 or St00_step_object_with_shadow using f08. */
 void func_8010F314(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_8010F2AC((StgRec *)h);
+        St00_step_object_with_shadow((StgRec *)h);
         return;
     }
     func_8010F0B4((StgRec *)h);
