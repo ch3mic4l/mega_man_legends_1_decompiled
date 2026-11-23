@@ -1156,7 +1156,7 @@ void func_80129A60(StgRec *h) {
 /* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
  * Then, separately: when mask 0x01 of obj's f00 is clear: func_80031988(rec); and when obj's f38.y
  * != 0: f08 = 2. */
-void func_80129AE0(StgRec *h) {
+void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
@@ -1234,10 +1234,10 @@ void func_80129D64(StgRec *h) {
     Stg_place_owner_orbit_sprite((u8 *)fx);
 }
 
-/* Same shape as func_80129AE0 but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
+/* Same shape as MainGate_follow_owner_camera_offset_sprite but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
  * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
-void func_80129DCC(StgRec *h) {
+void MainGate_step_owner_orbit_sprite(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
