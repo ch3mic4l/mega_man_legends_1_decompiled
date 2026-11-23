@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Shadow_queue_actor_unclamped` (src/main/game_8002C794.c): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40)
  * for the drawing pass, from an actor record. Stage rung of `build/pc/fncov/default.json` (the stop after func_8004B414). The whole callee chain runs for real:
- * func_80048E6C (the height probe's wrapper) with func_80048EA4, Map_set_probe_vector, func_8002FE74, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
+ * func_80048E6C (the height probe's wrapper) with func_80048EA4, func_8004B3C0, func_8002FE74, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * func_8004E304/E490/E750 through the table D_8008AA24 and Map_part_slope_height (all C; no asm function is reached). The expectation comes from the original asm, read
  * instruction by instruction (Shadow_queue_actor_unclamped.s of the matching build's split), A the actor record (a byte pointer), n the word at D_800987D8, Q = D_800ACE00 + n * 12:
  *
@@ -459,7 +459,7 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b76, s16 *pos, int *vec, u32 *vecw,
     {
         s32 lo = rng() % 3 ? rnd(-0x30, 0x30) : rnd(-0x500, 0x500), hi = rng() % 3 ? rnd(-0x30, 0x30) : rnd(-0x500, 0x500);
 
-        vecw[0] = (u32)(u16)rnd(-2, 2) | ((u32)(u16)rnd(-2, 2) << 16); /* the box offsets S+0x124..0x12A (Map_set_probe_vector copies the three words): small */
+        vecw[0] = (u32)(u16)rnd(-2, 2) | ((u32)(u16)rnd(-2, 2) << 16); /* the box offsets S+0x124..0x12A (func_8004B3C0 copies the three words): small */
         vecw[1] = (u32)(u16)rnd(-2, 2) | ((u32)(u16)rnd(-2, 2) << 16);
         vecw[2] = (u32)(u16)lo | ((u32)(u16)hi << 16);
     }

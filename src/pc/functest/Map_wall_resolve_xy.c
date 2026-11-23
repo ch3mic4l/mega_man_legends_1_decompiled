@@ -1,7 +1,7 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
 /* Equivalence test of Map_wall_resolve_xy (src/main/game_800485E4.c; FUNCTIONAL until m7-lane6big16, MATCHING since; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_xy.s): the x-axis twin of
  * Map_wall_resolve_yz: moves the position arg0 (and, when no wall is touched, arg1) along x or y against the contact edges of the scratchpad. The harness is wmtest.h (literal
- * images, the model, the collateral-store control, sweeps, the model-only control); the callees run for real (Map_wall_probe_side_x, Map_wall_probe_side_y, Map_record_move_x/BF4 are C): the
+ * images, the model, the collateral-store control, sweeps, the model-only control); the callees run for real (Map_wall_probe_side_x, Map_wall_probe_side_y, func_80050B74/BF4 are C): the
  * function does not reach the asm functions Map_edge_move or Map_edge_move_nearer, so no path is uncovered for that reason. Paths the random cases must reach (model path id):
  * 0 x wall without the y probe, 1 x wall with the y probe set but |e1| >= |e0|, 2 y wall, 3 no wall, y move, 4 no wall, x move. arg0 and arg1 are never the same record.
  * Hand mutations of the C this test fails are listed in the commit. */
