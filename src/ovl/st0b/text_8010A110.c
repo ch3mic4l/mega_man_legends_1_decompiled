@@ -435,8 +435,9 @@ void func_8010A558(StgRec *rec, s32 row, s32 slot) {
     u8 *entry;
     u8 *row_base;
 
+    /* & 0xFF kept: without it 1 differing line (formlint) */
     row_idx = row & 0xFF;
-    row_base = (u8 *)rec + ((row_idx << 7) + 0x14);
+    row_base = (u8 *)rec + (((u32)row_idx << 7) + 0x14);
     slot_off = (slot & 0xFF) * 0x10;
     entry = row_base + slot_off;
     PS1_FN(StgSubFn, D_8011B3B8[(s8)rec->f00])(rec, (s32)PS1_A(entry));
