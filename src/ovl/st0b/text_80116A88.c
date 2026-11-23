@@ -71,7 +71,7 @@ void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 extern s16 D_80098A72;
-void func_80101E2C_placed(s32, s32);
+void St0b_load_lake_stage_request_placed(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void St0b_step_lake_stage_reload_request(StgRec *arg0);
