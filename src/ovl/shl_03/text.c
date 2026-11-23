@@ -211,7 +211,7 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
     }
 }
 
-/* Registers the shell record in the near-object table (func_8003430C) with its position +0x14 and its copy +0x2C, the halfword +0x98 for
+/* Registers the shell record in the near-object table (Nearobj_append_pair) with its position +0x14 and its copy +0x2C, the halfword +0x98 for
  * both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0), the byte +1, the area +0xC4 and the player's table value (func_800375D4,
  * slot 3) | 0x88000000 (PS1-layout record offsets). */
 /* Registers the current and previous shot positions with the player-selected extent.
@@ -221,9 +221,9 @@ void Shl03_register_collision(StgRec *obj) {
     s32 extent = *(u16 *)&obj->f98;
     s32 contact_value = func_800375D4(D_800B51B0, 3);
 
-    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
+    if (obj->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
+        Nearobj_append_pair((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     }
 }

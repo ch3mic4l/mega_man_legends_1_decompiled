@@ -298,7 +298,7 @@ extern ShlScaleRow Shl09_attachment_scales[8];
 
 /* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
  * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
- * halves); the matrix is then scaled by the row Shl09_attachment_scales[level] + 0x1000, and the record is registered in the near-object table (func_8003430C) with
+ * halves); the matrix is then scaled by the row Shl09_attachment_scales[level] + 0x1000, and the record is registered in the near-object table (Nearobj_append_pair) with
  * that position and its own (+0x14), the radius Shl09_attachment_radii[level], the flag 0x4000 and the player's table value (slot 9) | 0x28000000; the words
  * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
@@ -359,7 +359,7 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     vector.vz = Shl09_attachment_scales[level].xz + 0x1000;
     vector.vy = Shl09_attachment_scales[level].y + 0x1000;
     ScaleMatrix(effect_matrix, &vector);
-    func_8003430C((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)&rec->pos, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout: the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
+    Nearobj_append_pair((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)&rec->pos, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout: the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }
@@ -370,7 +370,7 @@ INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matri
 extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
 
-/* Registers the record in the near-object table (func_8003430C) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
+/* Registers the record in the near-object table (Nearobj_append_pair) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
  * facing step of Shl09_calculate_forward_step (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
  * Shl09_forward_radii picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (func_800375D4, slot 9) | 0x28000000.
  * Then clears the words +0xC4 and +0xC8. */
@@ -388,7 +388,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
     s32 contact_value;
     s32 x, y, z;
 
-    PS1_RESIDUE(far_pos.w);  /* func_8003430C copies 8 bytes from each position: the fourth halfword is never written (stack residue on the PS1) */
+    PS1_RESIDUE(far_pos.w);  /* Nearobj_append_pair copies 8 bytes from each position: the fourth halfword is never written (stack residue on the PS1) */
     PS1_RESIDUE(near_pos.w);
     /* matching: the copy through the field's address, straight from the symbol; a plain `pl->fix` (or a `PL_WORK *pl` local) makes cc1
      * copy the words 3+1 and reload the record address for the call below instead of deriving it from the field's */
@@ -406,13 +406,13 @@ void Shl09_register_forward_span(ShlSrc *src) {
     near_pos.x = (x + (s32)((u32)forward_step[0] << 8)) >> 16;
     near_pos.y = (y + (s32)((u32)forward_step[1] << 8)) >> 16;
     near_pos.z = (z + (s32)((u32)forward_step[2] << 8)) >> 16;
-    func_8003430C((u8 *)&far_pos, radius, (u8 *)&near_pos, radius, 0x200, 0x4000, effect->f01, (u8 *)effect + 0xC4 /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
+    Nearobj_append_pair((u8 *)&far_pos, radius, (u8 *)&near_pos, radius, 0x200, 0x4000, effect->f01, (u8 *)effect + 0xC4 /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
     effect->fC4 = 0;
     *(s32 *)((u8 *)effect + 0xC8) = 0; /* PS1-layout */
 }
 
 
-/* Registers the record in the near-object table (func_8003430C): its position +0x14 with radius 8, its copy +0x2C with radius 0x5C, the flag 0x4000,
+/* Registers the record in the near-object table (Nearobj_append_pair): its position +0x14 with radius 8, its copy +0x2C with radius 0x5C, the flag 0x4000,
  * and the range from Shl09_flying_contact_values picked by the signed byte D_800B56EC; then clears the words +0xC4 and +0xC8. */
 /* Registers the flying effect's current and previous positions with radii 8 and 0x5C.
  * Player byte +0x53C selects Shl09_flying_contact_values's contact value; clears the contact-result words.
@@ -420,7 +420,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
 void Shl09_register_flying_collision(StgRec *rec) {
     s32 level = *((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout; the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
 
-    func_8003430C((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, Shl09_flying_contact_values[(s8)level] | 0x08000000, 0, 0x80);
+    Nearobj_append_pair((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, Shl09_flying_contact_values[(s8)level] | 0x08000000, 0, 0x80);
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }

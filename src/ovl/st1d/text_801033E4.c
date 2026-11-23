@@ -315,7 +315,7 @@ void Stg_walk_chase_player(StgRec *rec) {
 }
 
 extern u32 D_80098844;
-s32 func_80031E60(VECTOR *a, s32 angA, s32 limA, VECTOR *b, s32 angB, s32 limB);
+s32 Bearing_in_windows_vec(VECTOR *a, s32 angA, s32 limA, VECTOR *b, s32 angB, s32 limB);
 /* Entry 3 of the f09 table of the linked-object actor (st1d D_80114BB4): charges forward. Animation 2 with the attack value f330 (byte
  * 0xA of the kind record D_80098844[f02]); while group flag 0x100 holds it moves 0x200 a frame on the ground, a height step of 0x21 or
  * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
@@ -357,7 +357,7 @@ void Stg_obj_links_charge_forward(StgRec *rec) {
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         } else if ((u32)rec->f80 > 0x480000U) {
             target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
-            if (func_80031E60((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400) != 0) {
+            if (Bearing_in_windows_vec((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400) != 0) {
                 rec->f09 = 0xD;
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 if (rec->fA6 == 1) {

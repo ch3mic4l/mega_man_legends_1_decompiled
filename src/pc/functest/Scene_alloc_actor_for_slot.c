@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `func_8001E968` (src/main/game_8001DDE4.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
+/* Equivalence test of the FUNCTIONAL `Scene_alloc_actor_for_slot` (src/main/game_8001DDE4.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
  * Classes 0x20 (its allocator func_80031418 is the real C function: pool D_8009F108, in-use word D_800987E8 = 0, so slot 0 at 0x9F108 comes back) and 0xE0
  * (run_e0), the full pools and the classes without one (run_none; m7-swfix25, for the per-class form).
- * The expectation comes from the original asm (func_8001E968.s of the matching build's split), by construction, act the slot, d the block:
+ * The expectation comes from the original asm (Scene_alloc_actor_for_slot.s of the matching build's split), by construction, act the slot, d the block:
  *
  *   - the allocator clears +0x10, +0x78, +4, +0xC, +8, +0x74 (words), +2 (halfword) and sets byte +6 to 3; then act[0] = 1, act[2] = b, act[6] |= 0x20 (so 0x23);
  *   - the word at d+0 goes to act+0x14; **the halfword d+4 is loaded next, before the stores of zero to act+0x54 and act+0x58** (the pre-fix C read it after them: with d =
@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
+u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d);
 
 #define POOL 0x0009F108u /* slot 0 of the class 0x20 pool */
 #define SLOT 0x3C0u
@@ -84,9 +84,9 @@ static void run_case(u32 dsrc, const char *what) {
     put16(r + 0x58, 0);
     put16(r + 0x18, w4);
     put16(r + 0x56, w6);
-    put32(r + 0x1C, (u32)((s32)(s16)w0 << 16));
-    put32(r + 0x20, (u32)((s32)(s16)w2 << 16));
-    put32(r + 0x24, (u32)((s32)(s16)w4 << 16));
+    put32(r + 0x1C, (u32)(s16)w0 << 16);
+    put32(r + 0x20, (u32)(s16)w2 << 16);
+    put32(r + 0x24, (u32)(s16)w4 << 16);
     if (dsrc >= POOL && dsrc < POOL + SLOT) {
         /* inside the slot the later reads see what the stores before them left: d+6 is read after the zeros and the +0x18 store, d+0..d+4 after the word store at +0x14;
          * the asm's reads are modelled on a shadow image instead (below) */
@@ -111,19 +111,19 @@ static void run_case(u32 dsrc, const char *what) {
         memcpy(&h, sh + off + 6, 2);
         put16(sh + 0x56, h);
         memcpy(&h, sh + off, 2);
-        put32(sh + 0x1C, (u32)((s32)(s16)h << 16));
+        put32(sh + 0x1C, (u32)(s16)h << 16);
         memcpy(&h, sh + off + 2, 2);
-        put32(sh + 0x20, (u32)((s32)(s16)h << 16));
+        put32(sh + 0x20, (u32)(s16)h << 16);
         memcpy(&h, sh + off + 4, 2);
-        put32(sh + 0x24, (u32)((s32)(s16)h << 16));
+        put32(sh + 0x24, (u32)(s16)h << 16);
         memcpy(want, sh, SLOT);
     }
 
-    r = func_8001E968((s32)slot_a, 9, 0x20, d);
+    r = Scene_alloc_actor_for_slot((s32)slot_a, 9, 0x20, d);
     ok = r == act && memcmp(act, want, SLOT) == 0 && get32(ps1ram + TAB + 4 * slot_a) == PS1_KSEG0_BASE + POOL
          && get32(ps1ram + INUSE) == (1u << 31);
     if (!ok) {
-        fprintf(stderr, "func_8001E968(%s): ret %p want %p, table 0x%X\n", what, (void *)r, (void *)act, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
+        fprintf(stderr, "Scene_alloc_actor_for_slot(%s): ret %p want %p, table 0x%X\n", what, (void *)r, (void *)act, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
         for (k = 0; k < SLOT; k++)
             if (act[k] != want[k]) {
                 fprintf(stderr, "  slot byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)k, act[k], want[k]);
@@ -164,11 +164,11 @@ static void run_e0(void) {
     want[6] |= 0x20;
     put32(want + 0x38, 0x11223344u);
     put32(want + 0x3C, 0x55667788u);
-    r = func_8001E968((s32)slot_a, 7, 0xE0, d);
+    r = Scene_alloc_actor_for_slot((s32)slot_a, 7, 0xE0, d);
     ok = r == act && memcmp(act, want, SLOT_E0) == 0 && get32(ps1ram + TAB + 4 * slot_a) == PS1_KSEG0_BASE + POOL_E0
          && get32(ps1ram + INUSE_E0) == (1u << 31);
     if (!ok)
-        fprintf(stderr, "func_8001E968(class 0xE0): ret %p want %p, table 0x%X\n", (void *)r, (void *)act, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
+        fprintf(stderr, "Scene_alloc_actor_for_slot(class 0xE0): ret %p want %p, table 0x%X\n", (void *)r, (void *)act, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
     FT_CHECK(ok);
     memset(act, 0, SLOT_E0);
     put32(ps1ram + INUSE_E0, 0);
@@ -196,12 +196,12 @@ static void run_none(s32 c, u32 inuse20, u32 inuse_e0, const char *what) {
     for (k = 0; k < 8; k++)
         blk[k] = (u8)(0xA0u + k);
     memcpy(ps1ram + BLK, blk, 8);
-    r = func_8001E968((s32)slot_a, 9, c, ps1ram + BLK);
+    r = Scene_alloc_actor_for_slot((s32)slot_a, 9, c, ps1ram + BLK);
     ok = r == 0 && get32(ps1ram + TAB + 4 * slot_a) == 0xDEADBEEFu && memcmp(ps1ram + POOL, pool20, SLOT) == 0
          && memcmp(ps1ram + POOL_E0, poole0, SLOT_E0) == 0 && get32(ps1ram + INUSE) == inuse20 && get32(ps1ram + INUSE_E0) == inuse_e0
          && memcmp(ps1ram + BLK, blk, 8) == 0;
     if (!ok)
-        fprintf(stderr, "func_8001E968(%s): ret %p, table 0x%X\n", what, (void *)r, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
+        fprintf(stderr, "Scene_alloc_actor_for_slot(%s): ret %p, table 0x%X\n", what, (void *)r, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
     FT_CHECK(ok);
     memset(ps1ram + POOL, 0, SLOT);
     memset(ps1ram + POOL_E0, 0, SLOT_E0);
@@ -210,7 +210,7 @@ static void run_none(s32 c, u32 inuse20, u32 inuse_e0, const char *what) {
     put32(ps1ram + TAB + 4 * slot_a, 0);
 }
 
-void functest_func_8001E968(void) {
+void functest_Scene_alloc_actor_for_slot(void) {
     run_case(BLK, "block outside the slot");
     run_case(POOL + 0x50, "block at act+0x50: d+4 is act+0x54");
     run_case(POOL + 0x54, "block at act+0x54: d+4 is act+0x58");

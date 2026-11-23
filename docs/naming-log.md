@@ -9788,6 +9788,127 @@ Kept as proposals by m7-fnname9 r1 (each tried alone with `tools/rename.py` on a
   phases, the `Stage_set_*_sound_ids` setters, `Stage_refresh_entry_tables`, `Stage_count_tagged_records`, `Stage_reset_tagged_counter`,
   `Bearing_step_pitch`, `Thread_clear_slot_tail`, `Camera_set_shake_from_distance`, `StgFx_dispatch_effect`; and decomp's live
   m7-mainname13 r1 addresses.
+## m7-mainname13 r1
+
+Main naming pass under ruling 23 (user 2026-11-22: only a live claim of another lane blocks a rename). Each name applies an
+earlier pass's proposal whose evidence was rechecked against the linked ELF at this pass's BASE.
+
+### `game_80043F34.c`: the shot effect's sprite states and two empty effect states
+
+- `func_8004559C` -> `StgFx_begin_shot_sprite`, `func_80045608` -> `StgFx_advance_shot_sprite`, `func_80045650` ->
+  `StgFx_finish_shot_sprite` (m7-mainname11 r1 proposals). `StgFx_shot_effect_handlers` (0x8008A290) holds them at words
+  0x8008A2A4, 0x8008A2A8 and 0x8008A2AC, states 5, 6 and 7. Each loads the texture origin of row (state - 5) into +0x22/+0x23;
+  state 5 plays sound 0x121 at +0x1C, state 7 selects state 4 (`StgFx_free_shot_effect`).
+- `func_8004492C` -> `StgFx_idle_effect_substate_1`, `func_80044934` -> `StgFx_idle_effect_substate_2` (m7-mainname4 r1
+  proposals). Words 0x8008A218 and 0x8008A21C of `D_8008A214`, the per-state table the stage effect step calls by byte +9,
+  hold them; both bodies are empty. Comments now say so.
+
+### `game_80064060.c`, `game.c`, `game_8001F23C.c`: the screen effect step, the thread exit and an empty stage routine
+
+- `func_80064060` -> `Screen_fx_step` (m7-mainname11 r1 proposal). The main loop `func_80011C90` calls it at 0x80011E98 before
+  DrawSync; it steps the four `Screen_fx_slot` records through `Screen_fx_handlers`. The call in the FAKEMATCH loop body is an
+  identifier rename only.
+- `func_80012ECC` -> `Thread_exit` (m7-mainname4 r1 proposal). Clears the running slot's state, `CloseTh` on its handle in a
+  critical section, `ChangeTh` to thread 0. The rename also reaches the thread test, the libkernel HLE comment and the
+  `Load_screen_end_step` fixture.
+- `func_8001F820` -> `Stage_idle_entry_setup` (m7-mainname4 r1 proposal). Linked words: stages 0-2 of `D_8008980C` and kinds 4,
+  9 and 13 of `D_80089820` (0x80089830, 0x80089844, 0x80089854); the body is empty. (Fix round m7-mainname13fix r1: kinds 9 and 13 added.)
+- Skipped: `func_8001DD88` has two conflicting proposals (`Load_read_stream_halfword`, m7-mainname4 r1, and
+  `Scene_stream_read_s16`), and an earlier pass left it unnamed because the stream's owner is unknown. It stays `func_`.
+
+### `game_800155A4.c`: three pool steppers
+
+- `func_80016FD4` -> `Actor_step_pool_20`, `func_80017094` -> `Actor_step_pool_40`, `func_800172F4` -> `Effect_step_stage_pool`
+  (m7-mainname11 r1 proposals). They sit beside `Actor_step_pool_10`, `Actor_step_pool_60` and `Effect_step_main_pool` and
+  share their loop: a cursor over a fixed pool, a slot runs when its flag and mask both have bit 0, and a table picks the handler
+  (scratchpad +0x58 by kind and subkind, +0x5C by kind and subkind, +0x64 by kind below 0x80). The rename reaches only comments
+  in the stage overlays, the PC stubs of the `Game_step_frame` and `Title_update_scene_frame` fixtures and `jev_foe.h`.
+
+### `game_8001DDE4.c`: scene actor release, script start and slot allocation
+
+- `func_8001E068` -> `Scene_release_spawned_actors` (m7-mainname11 r1), `func_8001E20C` -> `Scene_release_spawned_actor`,
+  `func_8001F20C` -> `Scene_start_script`, `func_8001E968` -> `Scene_alloc_actor_for_slot` (m7-mainname4 r1). The bodies were
+  rechecked: the two release functions share the class dispatch over `Scene_spawned_actor_mask` (all slots, one slot);
+  `Scene_start_script` stores the first record and the stop-word address that `func_8001EC0C` tests; the allocator fills and
+  publishes a pool actor in `D_800C4C6C[a]`. Its fixture moved with it (`src/pc/functest/Scene_alloc_actor_for_slot.c`). No
+  caller sits in a section a live claim covers; the other scene-script functions of this file (`func_8001EC0C`,
+  `func_8001F070`, `func_8001EAE8`, `func_8001DF10`, `func_8001DDE4`, ...) stay proposals: their callers include sections
+  the running stgapply tasks claim.
+
+### `game_80017618.c`: the stack-limit test and the break trap
+
+- `func_80017820` -> `Stack_test_below_limit`, `func_80017860` -> `Cpu_break_1_6` (m7-mainname12 r1 proposals). The bodies are
+  the two architectural macros of the 2026-11-07 ruling (`sltu v0, sp, a0`; `break 1,6`). Their address-named fixtures moved
+  with them. The text of that ruling in `docs/lane-rules-functions.md` keeps the old names (a ruling's record).
+
+### `game_80047318.c`: two empty scale-effect states
+
+- `func_80047BC8` -> `Effect_scale_noop_substate_1`, `func_80047BD0` -> `Effect_scale_noop_substate_2` (m7-mainname12 r1
+  proposals). Linked words 0x8008A71C and 0x8008A720 of `D_8008A718` (read at this BASE: `0x80047BC8`, `0x80047BD0`);
+  both bodies are empty. The `u8 *effect` signature trial of m7-mainname12 is not applied (identifiers and comments only).
+
+### `game_80063BA8.c`: the request record's clear
+
+- `func_80063BA8` -> `Player_clear_request`. Its body clears all 12 bytes of `D_800987B0` through the named field macros. The
+  record is the one `func_80063BC8` posts while Game_work's state byte is 3 and `Player_step_request` steps, so the name follows
+  that named sibling. Two earlier proposals differ (`Scene_clear_player_request`, m7-mainname4 r1; `Req_clear`, m7-ubfree2 r1);
+  the second would rename `Player_step_request` too, which is outside this pass. The rename reaches 15 stage callers in st03,
+  st05, st06 and st09 (none in a live claim's section), `include/ovl/st06_decls.h` and the fixture
+  `src/pc/functest/main_Player_clear_request.c`.
+
+### `game_8002D004.c`: the joint record's initializer
+
+- `func_80031324` -> `Model_init_joint_record` (the earlier proposal). The body was reread at this BASE: it copies the joint matrix
+  and position and moves the owner's joint byte into the record. Its only references are in its own file; no live claim covers it.
+
+### `game_80031618.c`: the two-window bearing test on word positions
+
+- `func_80031E60` -> `Bearing_in_windows_vec` (m7-mainname2 r1 proposal). Body reread at this BASE: `func_800310CC`'s bearing,
+  two windows, no half-turn offset on the second center (the difference from `func_80031DCC`). The rename reaches ten stage files
+  (st00, st03, st05, st09, st1d); none of those call sites sits in a live claim's function.
+- Left a proposal: `func_800355F0` (`Player_build_view_matrix`). Its proposal row asks for a ruling on the `Words32` copy over a
+  `MATRIX` before the rename, and there is no such ruling yet.
+
+### `nearobj_table.c`: the near-object pair append
+
+- `func_8003430C` -> `Nearobj_append_pair` (m7-mainname2 r1 proposal). The rename reaches main, eight shell overlays, eleven
+  stage files, the fixture (moved to `src/pc/functest/Nearobj_append_pair.c`), `config/compilers.yaml`, the split comment and the
+  `tools/extentlint.py` extent table. No call site sits in a live claim's function. Its one-entry sibling `func_800341BC` stays a
+  `func_` (callers inside live claims).
+
+### `game_80037534.c`: the stage choices' save walk
+
+- `func_8003B140` -> `Stage_idx_save_choices`. The earlier proposal (`Stage_idx_choices_set`, the address table of
+  `docs/naming.md`) describes the same body; the new name pairs it with `Stage_idx_apply_choices`, the walk that reads the same
+  words back into the records. The fixture moved to `src/pc/functest/Stage_idx_save_choices.c`; the Jev and card comments follow.
+
+### `game_800203A8.c`: the player's part-mesh draw
+
+- `func_8002786C` -> `Player_draw_mesh_parts` (FAKEMATCH, identifier rename only; the `frame-pad` device is unchanged). Its two
+  linked calls are in `Actor_draw_all`, one per player record, and its callees are the two named mesh drawers. The fixture moved
+  to `src/pc/functest/Player_draw_mesh_parts.c`.
+
+### `game_800155A4.c`: main states 9 and 10, the game-over screen
+
+- `func_80016798` -> `Game_over_state`, `func_800169AC` -> `Game_over_alt_state` (earlier proposals). Linked words 9 and 10 of
+  `D_80082114`; both load and show the screen that `Game_over_draw` draws and both end in `Thread_request_reopen(Title_run_task)`.
+  The proposal's caveat (the sound call that leaves two queued words undefined) is about the call, not the state, and is already
+  commented at both sites. "alt" keeps the second name neutral: what reaches state 10 rather than 9 is not read in this pass.
+  The fixture moved to `src/pc/functest/Game_over_state.c`.
+
+### `game.c`: the game's `main`
+
+- `func_80011C90` -> `Game_run_frame_loop` (m7-mainname6 r1 proposal; FAKEMATCH, identifier rename only). The name is an ELF
+  symbol for the Redux probes and tools (`tools/smoke.py`, `tools/pc/redux_*.py`, `tools/pc/closure.py`, the two Lua probes) and
+  their tests; the rename rewrote all of them together, so each still resolves the same address. The fixture moved to
+  `src/pc/functest/Game_run_frame_loop.c`.
+
+### `game_80063058.c`: the debug menu's SMALL / BIG row
+
+- `func_800638D8` -> `Dbg_menu_step_size_choice` (m7-mainname4 r1 proposal). The proposal's caveat was a callback-type mismatch
+  between the dispatcher and the definition; at this BASE the declaration in `include/dbgmenu.h` and the three named siblings
+  all take `DbgMenuRec *`. The rename reaches the -G0 block's comments in `config/compilers.yaml`, the split comment,
+  `config/xdecl_exceptions.yaml` and the shared fixture `src/pc/functest/Dbg_menu_step.c`.
 ## m7-stgapply2 r1
 
 Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
@@ -10197,3 +10318,29 @@ before starting the animation; this one only starts animation 0x12 and steps the
 neighbouring `St00_start_anim_14_on_frame_77` (0x8010EF20) kept its name; its comment and naming row no longer say it leaves
 fAC untouched. Lint-clean at BASE, no live claim of another lane on `text_8010A9C8.c` (live test of ruling 23), branchclash
 clean; own claim row added before the edit and released in the last commit.
+## m7-fnname10 r1
+
+Main FUNCTIONAL naming under ruling 23 (live claims only): the rows m7-fnname9 r1 left, then every address-named main FUNCTIONAL
+function with a proposal, largest first. **No rename applied**; every row stays `(proposed)`. Each rename was tried alone on a scratch
+branch from BASE b67174e377 (`tools/rename.py func OLD NEW --unit main --allow-asm`), then checked with `tools/branchclash.py`,
+`devicelint`/`extentlint --range`, and a section test: each changed hunk was mapped to its enclosing function and checked against the claim
+rows of master, every open lane branch and their working copies. Servbot was read at 2026-11-23 ~03:30.
+- Live claim of another lane on a changed caller (skip):
+  - `Hud_row_remove_object` (main 0x8005D6E8, 216 B): st19 `func_80107178` (`text.c`), lane4's m7-stgapply9 r1 (running). Otherwise clean
+    (branchclash OK, 0 devicelint, 0 extentlint).
+  - `Map_probe_move_blocked` (0x80049C54, 1,036 B): main `func_800364B0`, decomp's m7-mainname14 r1 (running); also 21 extentlint.
+  - `Map_probe_floor` (0x80048EA4, 872 B): st1a `func_801220D0`, lane4's m7-stgapply9 r1 (running) and m7-stgapply5 r1 (CHANGES, not merged).
+  - `Pool_apply_flags` (0x8002EE90, 1,304 B), `Contact_move_actor` (0x8004B414, 440 B), `Shadow_queue_actor` (0x8002C8CC, 324 B),
+    `Bearing_turn_quadrant` (0x80031F84, 308 B): live rows of m7-stgapply4fix/5/7/8/9 r1 and m7-stageasm27 r3, plus branchclash
+    conflicts and inherited devicelint findings (D16 cast-wide-store, D7 early-address).
+- Inherited lint only (no live claim, branchclash OK): **extentlint** `PS1-layout` byte-view findings that already exist at BASE come into
+  the range with the rename (the moved functest file, or a caller line):
+  `Actor_try_ledge_step` (0x80040818, 724 B, 35 in `func_80040818.c`), `Actor_action_aim_target` (0x8003EEC0, 712 B, 15 in
+  `func_8003EEC0.c`), `Map_probe_trigger_part` (0x8004AF28, 696 B, 8 in `func_8004AF28.c`), `Moji_start_slot_message` (0x8005382C,
+  476 B, 2 at its callers `game_800485E4.c:5980`, `:5985`, `d[4]`).
+- Branchclash conflict: `Contact_reflect_speed` (0x8004AC8C, 508 B; farmhits, `st08_Stg_step_trial_thrown_object.c`; also 3 extentlint);
+  `Bearing_step_toward_angle` (0x80031D5C, 112 B: OK, but devicelint D7 in st0f `Stg_step_player_turn_sequence` and a duplicate
+  declaration in st1c `text.c`).
+- m7-fnname9 r1's rows: `Score_records_init` (decomp's m7-mainname13 r1 claims `game_800155A4.c`; its fix round was parked when
+  this pass started), `Stage_spawn_entry_list` (conflicts with lane3 st13/st14 and lane6), `Sound_stop_used_slots` (conflict
+  `src/pc/functest/wraps.c` with decomp), `Memory_copy_blocks32` (formlint PLAIN MATCHES at st05 `text.c:1336`, still there).

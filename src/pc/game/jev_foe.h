@@ -10,7 +10,7 @@
 /* --jev-foe-sel (jev_link.h; m7-pcplay11, P18): the enemy the route walker hunts when no HUD row names one. The robots of st05 area 1's
  * attack (selector 0x1C) are records of the pool D_8009F108 (16 records of 0x3C0 bytes, the spawn list's kind-0x20 entries; in-use bits
  * D_800987E8, bit 31 - n for record n; src/main/pool_alloc.c) with no HUD life bar. This picks, among the records of that pool that are
- * in use, run (flag & mask & 1, as func_80016FD4 runs them), have a selector (ObjHdr kind, byte +2) of the set and a life (+0x6E, as
+ * in use, run (flag & mask & 1, as Actor_step_pool_20 runs them), have a selector (ObjHdr kind, byte +2) of the set and a life (+0x6E, as
  * PL_WORK) above 0, the one nearest to the player in x/z. Header-only, so that pc_selftest checks it on a synthetic pool. */
 
 #define JEV_FOE_POOL_RECORDS 16
@@ -77,7 +77,7 @@ static inline int jev_foe_pick(const u8 *pool, u32 inuse, const u32 *sel, s32 px
 }
 
 /* --jev-recs (m7-segroute60): every record of a pool whose in-use bit is set, whatever its flag, selector or life, appended to buf as
- * `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` items separated by ',' (run = flag & mask & 1, the bit func_80016FD4
+ * `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` items separated by ',' (run = flag & mask & 1, the bit Actor_step_pool_20
  * runs a record by). The route walker's live legs (tools/pc/livewalk.py) read them: st1d street 1's roof records 0x0E and their 0x02
  * parts, which the picker above leaves out while they sleep. Returns the number of items written; stops at the first one that does not
  * fit (buf stays a terminated string). */

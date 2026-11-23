@@ -22,7 +22,7 @@ extern s32 Shl09_attachment_scales[16]; /* 8 rows of (y, xz) */
  * also clears the padding halfword +0x9E), then ScaleMatrix(rec+0x8C, {0x1000 x3}), MulMatrix2(stack copy, rec+0x8C), ApplyMatrix(
  * rec+0x8C, {0, 0x1000, 0}, out). Per axis: a = (out * 0x50) >> 4 (32-bit, sra), b = (a << 16) >> 8, sum = (pos << 16) + b *
  * offsets[level], the s16 sent on = sum >> 16. ScaleMatrix(rec+0x8C, {xz + 0x1000, y + 0x1000, xz + 0x1000}) with the scale row of
- * level; func_8003430C(&s16 triple, radius, rec+0x14, radius, 0x200, 0x4000, lbu rec+1, rec+0xBC, contact | 0x28000000, 0, 0x80) with
+ * level; Nearobj_append_pair(&s16 triple, radius, rec+0x14, radius, 0x200, 0x4000, lbu rec+1, rec+0xBC, contact | 0x28000000, 0, 0x80) with
  * radius = radii[level]; then the words +0xBC and +0xC0 are cleared. Nothing else in the record or the player is written. */
 static unsigned step, seed;
 static s32 out[3], want_off[3], want_scale[3], want_radius, want_contact;
@@ -75,7 +75,7 @@ void functest_shl_09_Shl09_update_attachment_matrix(void) {
     u32 slot9 = D_80089EAC[9];
     u8 want[RECSIZE];
     FtScaleMat *old_scale = ft_hook_ScaleMatrix; FtMulMatrix *old_mul = ft_hook_MulMatrix2;
-    FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtEffect430C *old_near = ft_hook_func_8003430C;
+    FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtEffect430C *old_near = ft_hook_Nearobj_append_pair;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     unsigned i;
     FT_CHECK(saved != NULL && initial != NULL); if (!saved || !initial) { free(saved); free(initial); return; }
@@ -83,7 +83,7 @@ void functest_shl_09_Shl09_update_attachment_matrix(void) {
     memcpy(offs, Shl09_attachment_offsets, sizeof offs); memcpy(radii, Shl09_attachment_radii, sizeof radii);
     memcpy(scales, Shl09_attachment_scales, sizeof scales);
     rec = ps1ram + REC;
-    ft_hook_ScaleMatrix = scale; ft_hook_MulMatrix2 = mul; ft_hook_ApplyMatrix = apply; ft_hook_func_8003430C = near;
+    ft_hook_ScaleMatrix = scale; ft_hook_MulMatrix2 = mul; ft_hook_ApplyMatrix = apply; ft_hook_Nearobj_append_pair = near;
     for (seed = 0; seed < 512; seed++) {
         s8 level = (s8)(seed & 7);
         s16 pos[3], contact;
@@ -125,7 +125,7 @@ void functest_shl_09_Shl09_update_attachment_matrix(void) {
         memcpy(rec, initial + REC, RECSIZE);
         FT_CHECK(memcmp(ps1ram, initial, PS1_RAM_SIZE) == 0); /* the player, the slot table and its row are only read */
     }
-    ft_hook_ScaleMatrix = old_scale; ft_hook_MulMatrix2 = old_mul; ft_hook_ApplyMatrix = old_apply; ft_hook_func_8003430C = old_near;
+    ft_hook_ScaleMatrix = old_scale; ft_hook_MulMatrix2 = old_mul; ft_hook_ApplyMatrix = old_apply; ft_hook_Nearobj_append_pair = old_near;
     memcpy(Shl09_attachment_offsets, offs, sizeof offs); memcpy(Shl09_attachment_radii, radii, sizeof radii);
     memcpy(Shl09_attachment_scales, scales, sizeof scales);
     memcpy(ps1ram, saved, PS1_RAM_SIZE); D_80089EAC[9] = slot9; free(saved); free(initial);

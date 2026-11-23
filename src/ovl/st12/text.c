@@ -137,7 +137,7 @@ void St12_spawn_list_87A0_once(StgRec *obj) {
 
 s32 Sce_flag_test(u32 arg0);
 void func_8001DDE4(s32 arg0);
-void func_8001E20C(s32);
+void Scene_release_spawned_actor(s32);
 
 /* Spawns the scene actors on entry. When flag 0x21 is set and 0x6A is clear,
  * releases actor slot 0, starts transition 0x33 and sets flag 0x6A. */
@@ -156,7 +156,7 @@ void St12_step_transition_33(StgRec *scene) {
         return;
     }
     if (Sce_flag_test(0x21) != 0 && Sce_flag_test(0x6A) == 0) {
-        func_8001E20C(0);
+        Scene_release_spawned_actor(0);
         func_8001DDE4(0x33);
         scene->f04++;
         func_8001DA8C(0x6A);

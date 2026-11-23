@@ -3071,7 +3071,7 @@ void Stg_child_actor_step(StgRec *obj) {
         tail->f0C = *(Bytes8 *)&((StgMove *)obj)->pos;
         ((StgMove *)obj)->pos = D_801224AC[0];
         ((StgMove *)obj)->fix = D_801224B4[0];
-        func_8003430C((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
+        Nearobj_append_pair((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
     }
 }
 
@@ -3280,7 +3280,7 @@ typedef struct {
 } StgBlkBC;
 PS1_LAYOUT(StgBlkBC, 0x38);
 void func_800398E0(s32 arg0);
-s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 /* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
  * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
  * glides back to its slot (sound 0xC7) and sets its done flags. Kind 9 trail effects while state < 5. A table handler (st00 and
@@ -3357,7 +3357,7 @@ void Stg_child_dash_and_return(StgRec *rec) {
                 func_8001A050(0xC6, &rec->pos);
             }
         }
-        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400) != 0) {
             rec->state = 4;
         }
         break;

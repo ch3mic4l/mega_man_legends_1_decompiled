@@ -86,11 +86,11 @@ def test_a_missing_symbol_is_an_error_not_a_default(elf, tmp_path):
     assert not out.exists()
     with pytest.raises(smoke.SetupError, match="Game_stage"):
         smoke.smoke_syms([("Zz_func", 0x80010000, 4, "func"), ("Frame_vsync_count", 0x80098888, 4, "data"),
-            ("func_80011C90", 0x80011C90, 0x274, "func")])
+            ("Game_run_frame_loop", 0x80011C90, 0x274, "func")])
 
 
 def test_ranges_become_lo_hi_pairs_from_the_symbol_size(elf, tmp_path):
-    assert smoke.SMOKE_RANGES == {"Main_loop": "func_80011C90"}
+    assert smoke.SMOKE_RANGES == {"Main_loop": "Game_run_frame_loop"}
     assert smoke.smoke_ranges(smoke.elf_symbols(elf), {"Zz": "Zz_func"}) == {"Zz_lo": 0x80010000, "Zz_hi": 0x80010010}
     out = tmp_path / "smoke_syms.lua"
     syms = smoke.write_syms(elf, out, ("Zz_flag",), {"Zz": "Zz_func"})
@@ -346,7 +346,7 @@ def fake_env(tmp_path, monkeypatch):
     elfp.write_bytes(b"")
     monkeypatch.setattr(smoke, "elf_symbols", lambda e: SYMBOLS + [("Game_stage", 0x800C1B60, 1, "data"),
                                                                     ("Frame_vsync_count", 0x80098888, 4, "data"),
-            ("func_80011C90", 0x80011C90, 0x274, "func")])
+            ("Game_run_frame_loop", 0x80011C90, 0x274, "func")])
     return cue, elfp
 
 
@@ -463,7 +463,7 @@ WRAPPER = """
     import smoke
     from pathlib import Path
     smoke.elf_symbols = lambda e: [("Game_stage", 0x800C1B60, 1, "data"), ("Frame_vsync_count", 0x80098888, 4, "data"),
-            ("func_80011C90", 0x80011C90, 0x274, "func")]
+            ("Game_run_frame_loop", 0x80011C90, 0x274, "func")]
     tmp = Path({tmp!r})
     status = smoke.main(["--cue", str(tmp / "x.cue"), "--elf", str(tmp / "main.elf"), "--redux", str(tmp / "fake-redux"),
                          "--timeout", "120", "--grace", "1"])

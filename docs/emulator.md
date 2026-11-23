@@ -229,7 +229,7 @@ and they are never committed. An `MML_SMOKE_SHOTS` in the caller's environment i
 
 `tools/smoke.py` writes `smoke_syms.lua` next to the ELF (the addresses of the symbols in `SMOKE_SYMBOLS`, today
 `Game_stage`, a signed byte at `Game_work+0x50`, and `Frame_vsync_count`; plus `Main_loop_lo`/`Main_loop_hi`, the extent of
-the function in `SMOKE_RANGES`, today `func_80011C90`) and starts `bin/pcsx-redux/pcsx-redux -no-ui -lua_stdout -interpreter
+the function in `SMOKE_RANGES`, today `Game_run_frame_loop`) and starts `bin/pcsx-redux/pcsx-redux -no-ui -lua_stdout -interpreter
 -debugger -iso <cue> -run -dofile redux/boot_smoke.lua` under `nice -n 10`, in a process group of its own, in a scratch
 directory with fresh memory cards (the real cards under `bin/pcsx-redux/` are never touched; the directory is deleted
 afterwards). `-interpreter` because of the dynarec hang (Known issues above); `-debugger` so CPU exceptions are reported.
@@ -252,7 +252,7 @@ each state has a deadline in frames spent in it. A FAIL names the state whose st
 | `LIVE` | `--frames` (450) more frames: window word unchanged, the main loop's heartbeat in every window of 60 vsyncs (below), a screenshot that is not (nearly) one colour | none | n/a |
 
 The heartbeat is the main loop's frame-end store to `Frame_vsync_count` (`0x80098888`): the VSync callback adds 1 per vsync
-(an interrupt), the main loop (`func_80011C90`) stores 0 once per game frame. The word's value cannot tell them apart (a hang
+(an interrupt), the main loop (`Game_run_frame_loop`) stores 0 once per game frame. The word's value cannot tell them apart (a hang
 with interrupts disabled leaves it constant, a hang with interrupts on keeps it rising by 1, and at 60 fps a repeated value is
 legitimate), so the script puts a Write breakpoint (`PCSX.addBreakpoint(addr, "Write", 4, ...)`) on the word and counts the
 stores whose `pc` lies inside the main loop's function (`Main_loop_lo` < pc <= `Main_loop_hi`, from the ELF; Redux calls the
@@ -264,9 +264,9 @@ removes the breakpoint). Not the RAM checksum or the vsync counter: the emulator
 same callback, BIOS and library counters, stacks) keep changing RAM, while the guest's main loop is hung. Measured on the
 original disc: a beat every 1-2 vsyncs in the first stage, worst gap 14 vsyncs in 300 LIVE frames (stage opening); a guest
 looped on `j .` in the pacing wait, or with interrupts disabled, gives no beat. Blind spots: a hang that begins in the last 60
-frames of `LIVE`; and the check assumes the frame-end store stays in `func_80011C90` (if a decompilation moves it into a
+frames of `LIVE`; and the check assumes the frame-end store stays in `Game_run_frame_loop` (if a decompilation moves it into a
 helper the smoke fails with `main loop stopped` from the first frame, and `SMOKE_RANGES` in `tools/smoke.py` is the one place
-to point at the new function; a rename of `func_80011C90` is a setup error, not a silent pass).
+to point at the new function; a rename of `Game_run_frame_loop` is a setup error, not a silent pass).
 
 On the original disc (interpreter): title at about frame 1,800 from boot, menu about 500 frames later, stage 50 after that.
 The window word is a property of the overlay loaded at `0x80100000`, which does not move in a shifted build; `Game_stage`
@@ -338,7 +338,7 @@ EXE; needs `make redux` and `make`; not part of `make`, `make check` or `tools/c
 probe: one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -iso <cue> -exe <built EXE> -run
 -dofile redux/libcd_probe.lua`) in its own process group, a scratch directory under `build/pc/libcd-work`, a timeout (default 900 s), SIGINT to the group, never `pkill`. The
 **disc image is in the drive** (`-iso`, default `build/us/MML.cue`, only read): the library's reads need a real disc. It boots the built `ROCK_NEO.EXE` or `SLUS_006.03`
-(`--exe main|logo`), lets the EXE's crt0 run, and at the function crt0 calls (an Exec breakpoint, `func_80011C90` / `Logo_main`) loads our stub (`tools/pc/redux/libcd_stub.{S,ld}`,
+(`--exe main|logo`), lets the EXE's crt0 run, and at the function crt0 calls (an Exec breakpoint, `Game_run_frame_loop` / `Logo_main`) loads our stub (`tools/pc/redux/libcd_stub.{S,ld}`,
 assembled under `build/`, at 0x801E0000) and points pc at it. The stub loops over a mailbox (function address, four arguments, a repeat count and delays) and calls one **library
 function** per step (`CdInit`, `CdReset`, `CdControl`, `CdControlB`, `CdSync`, `CdMix`, the two callback setters, `ResetGraph`, and the library's `CdStatus`/`CdLastCom`/`CdMode`/`CdLastPos`
 getters); the library's callbacks are two small entries of the stub that report to Lua (`cb_sync_entry`, `cb_ready_entry`), and the ready one can take sectors with `CdGetSector`
@@ -486,7 +486,7 @@ found). `--delay N` spins N iterations before the first `rand` (the start value 
 
 `tools/pc/redux_gtemat.py` measures the libgte matrix and light calls (`docs/pc-port.md`, "libgte set-up and libsys"). It is an **active**
 probe in the style of the libgpu one: Redux boots the built `ROCK_NEO.EXE` (`-exe`, `-interpreter -softgpu`, `nice -n 10`, own process
-group, timeout), its crt0 runs, and at `main`'s entry (`func_80011C90`) `redux/gtemat_probe.lua` copies the stub `tools/pc/redux/gtemat_stub.S`
+group, timeout), its crt0 runs, and at `main`'s entry (`Game_run_frame_loop`) `redux/gtemat_probe.lua` copies the stub `tools/pc/redux/gtemat_stub.S`
 (assembled under `build/`, load address 0x801E0000) into RAM and points `pc` at it. The stub runs one **library function** per step: the Lua
 side writes the step's mailbox (function address, `a0..a3`, the 64 GTE register values to load, by default a fixed formula
 `i * 0x9E3779B1 + 0x7F4A7C15`) and its input buffers (0x801C0000.., our own data), the stub loads the registers (interrupts off, COP2 on; data
@@ -544,7 +544,7 @@ registers, no writes) and gets its address list from `MML_FNCOV_LIST`, `Game_sta
 `tools/pc/redux_ramhash.py` takes the Redux side of the boot-rung RAM comparison (`docs/pc-port.md`, "Boot-rung RAM comparison"). Like the
 OT map and function-coverage probes it runs `redux/boot_smoke.lua` with `MML_SMOKE_PROBE` set, here to `redux/ramhash_probe.lua`,
 which is passive (Exec breakpoints, reads of RAM and registers, no writes). Its addresses come from a generated `ramhash_syms.lua`
-(`MML_RAMHASH_SYMS`: `Game_stage`, `Main_entry` = `func_80011C90`, `Cd_request_finish`, `Main_gp` = the ELF's `_gp`), the hash module from
+(`MML_RAMHASH_SYMS`: `Game_stage`, `Main_entry` = `Game_run_frame_loop`, `Cd_request_finish`, `Main_gp` = the ELF's `_gp`), the hash module from
 `MML_RAMHASH_FNV` (`redux/ramhash_fnv.lua`), the log from `MML_RAMHASH_LOG`, the selection from `MML_RAMHASH_MAX` and `MML_RAMHASH_MARGIN`.
 
 - **Checkpoints.** One Exec breakpoint on `main`'s entry (the first time, gp ROCK_NEO's) and one on `Cd_request_finish` (every entry with
