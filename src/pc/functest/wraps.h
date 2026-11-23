@@ -309,7 +309,7 @@ enum {
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
-    /* st0e_func_80104F10.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
+    /* st0e_St0e_update_animation.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
     /* st19_Stg_route_turn_advance.c (a record's turn step): the overlay's two routines (C, FTG_D) */
     FTG_ST19_B7F4, FTG_ST19_BD20,

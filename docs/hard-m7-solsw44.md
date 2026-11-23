@@ -72,7 +72,7 @@ The callee func_8003648C delegates to func_800364B0, whose actual byte/halfword 
 that 0x10-byte chase object. The caller stores the result in the following word at +0x4F0.
 Passing `sub->chase` uses a real array field with no cast at the pass; storing `sub->hit` uses a second
 field. This follows the 10-26 real sub-record/two-distinct-field ruling and has the same pattern as
-existing StgChase348 in st0e func_80104F10. No callee prototype or outside-pool source was changed.
+existing StgChase348 in st0e St0e_update_animation. No callee prototype or outside-pool source was changed.
 
 | Isolated form | Lines | Score | C / target B |
 | --- | ---: | ---: | --- |

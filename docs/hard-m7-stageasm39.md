@@ -39,7 +39,7 @@ The five store-width candidates started from their historical 1-line independent
 | `st06 func_80105D20` | 0 | 16 | FUNCTIONAL (unchanged) | 2296 / 2296 | Removing the forbidden private pad leaves frame/register differences; production guard retained. |
 | `st19 func_801046A0` | 16 | 16 | FUNCTIONAL (unchanged) | 692 / 692 | Field-interior byte access and store ordering remain disallowed in guarded C; not retried. |
 | `st0e func_80102104` | 17 | 17 | FUNCTIONAL (unchanged) | 216 / 208 | Zero argument and constant scheduling; two extra instructions. |
-| `st0e func_80104F10` | 20 | 20 | FUNCTIONAL (unchanged) | 400 / 400 | Constant materialization and position-word argument register allocation. |
+| `st0e St0e_update_animation` | 20 | 20 | FUNCTIONAL (unchanged) | 400 / 400 | Constant materialization and position-word argument register allocation. |
 | `st19 func_80111B1C` | 23 | 23 | FUNCTIONAL (unchanged) | 236 / 236 | Stack-index and output-byte register allocation. |
 | `st19 func_80106238` | 26 | 26 | FUNCTIONAL (unchanged) | 612 / 616 | Selector-byte and call argument register allocation. |
 | `st19 St19_fire_muzzle` | 28 | 28 | FUNCTIONAL (unchanged) | 544 / 540 | Player address hoisting and helper/branch register allocation. |

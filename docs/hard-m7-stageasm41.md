@@ -20,7 +20,7 @@ Start and end are **production** lines off, freshly compiled with the unit compi
 | `st06 func_80105234` | 14 | 14 | FUNCTIONAL, unchanged | 180 / 180 | Inline player view and equivalent unsigned addition stay 14. Constant placement and caller register allocation differ. |
 | `st19 func_801046A0` | 16 | 16 | FUNCTIONAL, unchanged | 692 / 692 | Not retried: existing field-interior view and store-order device. Measured only; guarded form retained. |
 | `st0e func_80102104` | 17 | 17 | FUNCTIONAL, unchanged | 216 / 208 | Signed/unsigned kind locals stay 17; byte local is worse. Callee really has three arguments; do not omit the zero arguments to copy the target delay slots. |
-| `st0e func_80104F10` | 20 | 20 | FUNCTIONAL, unchanged | 400 / 400 | Typed multi-use hit-work view stays 20. Whole fixed-position copy: 19 lines but 408 B; not adopted. Reversed gate: 21 lines, 396 B. |
+| `st0e St0e_update_animation` | 20 | 20 | FUNCTIONAL, unchanged | 400 / 400 | Typed multi-use hit-work view stays 20. Whole fixed-position copy: 19 lines but 408 B; not adopted. Reversed gate: 21 lines, 396 B. |
 | `st19 func_80111B1C` | 23 | 23 | FUNCTIONAL, unchanged | 236 / 236 | Typed table row: 25 lines, 236 B; array view stays 23. Stack-index/output-byte register allocation differs. |
 | `st19 func_80106238` | 26 | 26 | FUNCTIONAL, unchanged | 612 / 616 | Signed halfword selector probe: 25 lines, 612 B (input comes from an unsigned byte). Other widths/typed direction rows do not match. Scratch improvement only; production unchanged. |
 | `st19 St19_fire_muzzle` | 28 | 28 | FUNCTIONAL, unchanged | 544 / 540 | Typed shot-work view: 32 lines, 544 B; late/inline player views worse. Player address hoisting and branch/helper registers differ. |

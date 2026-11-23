@@ -1908,7 +1908,7 @@ void func_80104DBC(ObjHdr *hdr) {
 /* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); func_80036478(the block at 0x348, 9, -0x60);
  * f78 = the address of D_801103A4; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
  * fB0 and f6E = byte 8 of the record D_80098844[f02] points to, shifted left by 4; func_800322A8(rec, 3, 0); f08 = 1; func_801056B8(rec). */
-void func_80104DF8(StgRec *rec) {
+void St0e_init_spawned_child_actor(StgRec *rec) {
     s32 m;
 
     *(u16 *)&rec->f158 = 0x200;
@@ -1948,7 +1948,7 @@ void func_80104DF8(StgRec *rec) {
  * ends the object (state 2) when its word f80 passes 0x5F5E0F (6,249,999) unless flag 0x80 holds, else runs the
  * chase step func_8003648C on the record at +0x348 into the word +0x358 after it, the handler D_801103B0[f09], the animation step
  * and the effect calls. Which object it is is not known. */
-void func_80104F10(StgRec *obj) {
+void St0e_update_animation(StgRec *obj) {
     u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
     StgChase348 *chase; /* the chase record and its result word (D7: a typed sub-record, two field uses) */
 

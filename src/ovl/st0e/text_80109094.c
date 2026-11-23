@@ -1500,7 +1500,7 @@ void func_8010BE04(StgRec *h) {
 /* When Sce_flag_test(halfword at +0x34) == 0: if state != 0, then when f0B == 0 f40 = 0x2C808080, state = 0, f0B =
  * 0x80, else f0B--; if state == 0, then when f0B == 0 f40 = a colour chosen by f05, state = 1, f0B = 2, else
  * f0B--. When the flag is set: f09 = 1 and f40 = the same colour by f05. */
-void func_8010BE24(StgRec *rec) {
+void Stg_step_cardon_flagged_colour_pulse(StgRec *rec) {
     if (Sce_flag_test(*(u16 *)((u8 *)rec + 0x34) /* PS1-layout */) == 0) {
         if (rec->state != 0) {
             if (rec->f0B == 0) {
