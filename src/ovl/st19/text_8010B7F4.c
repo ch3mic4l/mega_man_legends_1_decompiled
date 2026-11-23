@@ -230,7 +230,7 @@ void func_80108038(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
-void func_801086F0(StgRec *arg0);
+void St19_turn_to_player_then_state_1(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);

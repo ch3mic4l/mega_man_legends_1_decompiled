@@ -224,7 +224,7 @@ void func_80108038(StgRec *arg0);
 void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void St19_step_sound_script(StgRec *r);
 void St19_step_sound_script_after_first_tick(StgRec *arg0);
-void func_801086F0(StgRec *arg0);
+void St19_turn_to_player_then_state_1(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
@@ -525,7 +525,7 @@ extern u8 D_8011835C[];
 
 /* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set; sets f08 = 2 when D_8011835C[f0C * 2] is at most
  * D_800C4C50. */
-void func_8010FBF4(StgRec *r) {
+void St19_sparks_wait_scene_byte(StgRec *r) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         r->f0E = r->f0E + 1;
     }
