@@ -30,8 +30,8 @@
  *
  * Map_part_collide (9,532 bytes, FUNCTIONAL C with its own test Map_part_collide.c) is the production callee here: a box test's nonzero answer hands every sub-part that is not skipped
  * to it (the box words, box[4] = org y + that sub-part's y0, box[5] = org y + its y1, the sub-part's type halfword, the test's result), and its result is `moved`. The box tests of
- * the table are the real func_8004E304 behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has func_8004E490, E750 and the FUNCTIONAL
- * callees func_8004EA10, ECD0, EF90, F150 there; the scenes do not exercise indices 4..7: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and
+ * the table are the real func_8004E304 behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has Map_clip_wall_right_top, E750 and the FUNCTIONAL
+ * callees Map_clip_wall_right_bottom, ECD0, EF90, F150 there; the scenes do not exercise indices 4..7: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and
  * returns 0, so a wrong index shows as a failed check, not as a call to address 0; the real table is in func_8004B414.c). The later sub-parts of a box carry any type, so BDC8's
  * whole jump table is reachable.
  * Covered: BDC8's arguments, its nonzero result (the walk goes to the adjustment at once), the adjustment's additions of S+0x106/0x108/0x10A and the shifts S+0x100.. -> S+0x106.. and

@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_80102F58(StgRec *, u8 *, s16 *);
+void st0a__St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *, u8 *, s16 *);
 #define REC 0x140000u
 #define WIN 0x600u
 static u8 expected[WIN], saved[WIN], *mem;
@@ -53,7 +53,7 @@ static void model(void) {
     }
     event(FTG_C8CC,ptr(0),0x28,0x200);
 }
-void functest_st0a_func_80102F58(void) {
+void functest_st0a_St0a_set_woods_actor_anim_9_move_on_scene_5(void) {
     FtGenHook *old=ft_gen_hook;
     FtMove *oldmove=ft_hook_func_8002FEA4;
     unsigned state,other,i,m;
@@ -64,7 +64,7 @@ void functest_st0a_func_80102F58(void) {
         memcpy(ps1ram+REC,expected,WIN);
         mode=m; count=cursor=0; modeling=1; mem=expected; model();
         modeling=0; mem=ps1ram+REC;
-        st0a__func_80102F58((StgRec *)mem,mem+0x400,(s16 *)(mem+0x440));
+        st0a__St0a_set_woods_actor_anim_9_move_on_scene_5((StgRec *)mem,mem+0x400,(s16 *)(mem+0x440));
         FT_CHECK(cursor==count && memcmp(mem,expected,WIN)==0);
     }
     ft_gen_hook=old; ft_hook_func_8002FEA4=oldmove; memcpy(ps1ram+REC,saved,WIN);

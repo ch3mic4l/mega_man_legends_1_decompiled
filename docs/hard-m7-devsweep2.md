@@ -610,7 +610,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 
 - main: Moji_cmd_A9_clear_bit16, Moji_draw_E3_scenario_text_request, Music_start_area_sequence, Weapon_refill_normal_row_one, func_80063EF0, func_80065AA8
 - st02: func_80101500
-- st03: func_80104B80, func_801089C8, func_8010E4D8
+- st03: St03_step_skippable_scene_end_flag_45, func_801089C8, func_8010E4D8
 - st04: func_8010528C
 - st05: func_8010BE64, func_8010BFF8, func_80112284, func_80116578, func_801171D0, func_8012B15C
 - st06: func_8010A18C, func_8010CDD8, func_8010D8A4, func_80112A60

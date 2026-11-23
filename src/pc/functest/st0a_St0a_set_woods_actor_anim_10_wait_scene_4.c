@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st0a func_80103098 (asm). f09 0: f00 |= 2; F9C4(r, 0); word +0x158 = 0x02000200, word +0x15C = 0x200, halfword
+ * st0a St0a_set_woods_actor_anim_10_wait_scene_4 (asm). f09 0: f00 |= 2; F9C4(r, 0); word +0x158 = 0x02000200, word +0x15C = 0x200, halfword
  * +0x15E = 0x4210, fAC = 0x10, word +0x78 = 0, fAD = 0xFF, arg2[1] = 0, f09 = (f09 reread after F9C4) + 1.
  * f09 1: when arg1[6] == 4, f09 = 0 and f08 + 1. Other f09: nothing. No other call. Complete images at every call. */
 #include "functest.h"
@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_80103098(StgRec *, u8 *, s16 *);
+void st0a__St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *, u8 *, s16 *);
 #define REC 0x140000u
 #define WIN 0x600u
 #define ARG1 0x400u
@@ -45,10 +45,10 @@ static void exercise(unsigned f09, unsigned a6, unsigned seed) {
         expected[9] = 0;
         expected[8]++;
     }
-    st0a__func_80103098((StgRec *)(ps1ram + REC), ps1ram + REC + ARG1, (s16 *)(ps1ram + REC + ARG2));
+    st0a__St0a_set_woods_actor_anim_10_wait_scene_4((StgRec *)(ps1ram + REC), ps1ram + REC + ARG1, (s16 *)(ps1ram + REC + ARG2));
     FT_CHECK(phase == 1 && image_ok());
 }
-void functest_st0a_func_80103098(void) {
+void functest_st0a_St0a_set_woods_actor_anim_10_wait_scene_4(void) {
     static const u8 a6s[] = {0, 3, 4, 5, 0x84, 0xFF};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;

@@ -127,7 +127,7 @@ callee that reads it. The value depends on what an earlier call left there. This
 have no functest). The arms keep a reload boundary. Style only: a FAKEMATCH candidate. Two more rows hold D12 next to a UB form
 (shl_0a `func_800D8A88`, st09 `func_801131FC`), and st06 `func_8011D4AC` does not match.
 
-**8. In-loop temp (Frame R3, 11-11).** main `func_80037CD8` recomputes `roff = rec * 12` inside the loop. Style only.
+**8. In-loop temp (Frame R3, 11-11).** main `Stage_idx_break_cell_step` recomputes `roff = rec * 12` inside the loop. Style only.
 
 **9. Unused local (swfix fakematch6fix question).** st0c `Stg_entry_setup` (464 B) matches with and without its never-used local
 `entry`. Its other devices are the allowed F354 pointer and a D10 comment. It is the only FUNCTIONAL row that holds D5 plus allowed
@@ -161,7 +161,7 @@ defines union punning, so this is milder than the casts, but it is still a layou
 - **Q1** (farmhits retry32a): main `func_80012A5C`, 360 B. Its new body on farmhits is 5 lines. It fails `make check` only because
   the format literal lands ahead of the `Debug_exception_name_table` blob, which is still-asm `Debug_draw_crash_screen`'s `names[16]` initializer. Option (a)
   splits the blob (tooling plus `INCLUDE_RODATA`). Option (b) waits for `Debug_draw_crash_screen`, which measures 201 lines today.
-- **Q2**: main `func_8002E7A8`, 680 B (116 lines as written here). The swfix23 probe matches with the seven pools typed as record
+- **Q2**: main `Pool_reset_actor_pools`, 680 B (116 lines as written here). The swfix23 probe matches with the seven pools typed as record
   arrays and the eight counters declared `[]`. The counters are scalars in `game_80031618.c`, so the probe needs an `xdecl_exceptions`
   entry and about 8 files of struct work. It is one function, and the probe is not on master.
 - **Q3**: main `Screen_curtain_draw` (324 B) and `Start_status_strip_draw` (540 B) reload a global before each use. Only `volatile` reproduces the

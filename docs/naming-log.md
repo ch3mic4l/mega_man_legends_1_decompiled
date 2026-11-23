@@ -9650,6 +9650,25 @@ lane's claim row, so the pass changes no code. Twenty-one families (44 functions
 Left: the st19 copies of the st14 phase update (two copies in one overlay need two names); the same-overlay pairs (st06, st05,
 st00, st04, st15, st19, st1b); the `UNKNOWN` pieces `tools/families.py` lists (no source function names them); the stgpair6/7 rows.
 
+## m7-fnname8 r2
+
+Applies main renames that m7-fnname5 r1 proposed (m7-fnname5fix r1 reverted them over claims then open; m7-fnname6/7 kept them as
+proposals under ruling 21), now that ruling 23 (live claims only) allows a rename where no live claim of another lane covers its
+files. Each is a FUNCTIONAL function (PS1 side `INCLUDE_ASM`), renamed through `tools/rename.py` with its declarations, callers,
+functest, `tools/pc/configure_pc.py` and symbol row; historical claim rows and hard logs are left as written. No codegen change.
+
+- `src/main/game_80037534.c`: `func_80037FB4` -> `Camera_build_orbit_matrix`, `func_80037CD8` -> `Stage_idx_break_cell_step`,
+  `func_80038648` -> `Camera_scene_reset` (proposal pass m7-fnname5 r1).
+- `src/main/game_800485E4.c`: `func_8004EF90` -> `Map_clip_diamond`, `func_8004E490` -> `Map_clip_wall_right_top`,
+  `func_8004EA10` -> `Map_clip_wall_right_bottom` (proposal pass m7-fnname5 r1).
+- `src/main/game_8005ECE0.c`: `func_80061C50` -> `Start_buster_bar_draw`, `func_80060DB8` -> `Start_reset_player_if_changed`
+  (proposal pass m7-fnname5 r1).
+- `src/main/game_8001DDE4.c`: `func_8001E550` -> `Camera_build_eye` (proposal pass m7-fnname5 r1).
+- `src/main/game_8002D004.c`: `func_8002E7A8` -> `Pool_reset_actor_pools` (proposal pass m7-fnname5 r1).
+- `src/main/game_8003BE40.c`: `func_80042094` -> `Actor_aim_turn_step` (proposal pass m7-fnname5 r1, first proposed by m7-namesmain1 r1;
+  the comment drops its "Proposed name" sentence).
+## m7-stgsingle21fix r1
+
 ## m7-stgapply2 r1
 
 Ruling 23 (user 2026-11-22 21:15, live claims only): reviewed single-copy proposal rows of st10-st1f applied as renames by
@@ -9941,3 +9960,83 @@ lane4. Each row in `docs/naming.md` now says `(applied in m7-stgapply5 r1)` in p
 | `st1a 0x8011EAC0` | `MainGate_pos_in_circle_900_at_z_400` | func | m7-stgsingle26 r1 (docs/naming.md:8110); `func_8011EAC0`, 60 B, `st1a/text_8011C870.c`, 0ca4b075ce |
 | `st1a 0x8011E9D0` | `Stg_boss_step_enter_defeat` | func | m7-stgsingle17 r1 (docs/naming.md:7068); `func_8011E9D0`, 24 B, `st1a/text_8011C870.c`, 0ca4b075ce |
 | `st1d 0x8010D424` | `Stg_actor_variant_step_alt` | func | m7-stgsingle26 r1 (docs/naming.md:8156); `func_8010D424`, 2324 B, `st1d/text_8010A570.c`, 2411ce5786 |
+## m7-stgapply1 r1: five per-task sections moved here from docs/naming.md (2026-11-22)
+
+docs/naming.md had reached 2,104,178 bytes at this task's BASE, past the 2 MiB limit of `tools/check_hygiene.py`, so no commit could change a row there. These five per-task prose sections (no table rows) belong here by the split rule (docs/naming.md holds the rules and the `## Names` table); they are moved verbatim, with their headings one level down.
+
+#### Leave and Enhance Weapon (m7-card-t9zd r1, 2026-10-15; naming pass in r2)
+
+See [historical naming note 1](naming-log.md#historical-naming-note-1) in the naming log.
+
+See [historical naming note 2](naming-log.md#historical-naming-note-2) in the naming log.
+
+`main:Moji_cmd_A7_screen_fx` (was `func_80055B14`; MATCHING, m7-card-t9zd; 156 B, `game_800485E4.c`) **renamed** with `tools/rename.py` (m7-card-t9zd r2): opcode 0xA7 of the message command table `D_8008A91C` ((0x8008ABB8 − 0x8008A91C) / 4 = 0xA7, between `Moji_cmd_A6_stage_jump` and `func_80055BB0`), the scheme `Moji_cmd_XX_what`: the screen effect command; a nonzero halfword at +1 stops the screen effect slot named at +3 (`func_80063F28`, a negative slot stops all four), else it starts the effect with the slot (unsigned) and the word at +5 (`Screen_fx_start`); the parse position steps by 9.
+
+`main:Moji_sub_01_frame_anim` (was `func_8005B454`; MATCHING, m7-card-t9zd; 388 B, `game_800485E4.c`) **renamed** with `tools/rename.py` (m7-card-t9zd r2): the draw handler `D_8008AAC0[1]` (0x8008AAC4), the handlers of this table are indexed from 1 by the sub-opcode byte that `Moji_cmd_93_sub` and `Moji_cmd_84_wait_stop` pass (`slot->endIdx`), hence `Moji_sub_NN_what`, NN the sub-opcode in hex; behaviour: the open/close animation of a window frame: phase `b7D` 0 sets the whole-screen frame and flags, phase 1 grows the three bytes at +0xB0 by 8 up to 0x80, phase 2 shrinks them. Parameter `m`.
+
+See [historical naming note 3](naming-log.md#historical-naming-note-3) in the naming log.
+
+`main:func_8005B5D8` (FUNCTIONAL with test, m7-card-t9zd; 644 B, `game_800485E4.c`) keeps its name (**proposed** `Moji_sub_0A_frame_flash`: sub-opcode 10 of the same table, as `Moji_sub_01_frame_anim` is 1; the C keeps `func_` until it matches): the draw handler `D_8008AAC0[10]` (0x8008AAE8), the flash of a window frame: one semi-transparent flat quad from the colour bytes +0xB0..+0xB2 and the corners `quad[0..7]` between two DR_MODEs. Parameter `r`, locals `prim_ptr`, `q`, `p`, `mode`, `db`. The `MojiDB` type is the display buffer's ordering-table window as the message windows use it.
+
+#### The T9zw conversions (m7-card-t9zw r1, 2026-10-22)
+
+Four functions have a header comment and role names; one is renamed (r2), the others stay `func_` (no honest name yet). `st03:func_80102224(ctl)` (the title controller's intro scene handler: a `TitleScn` view, new in `include/ovl/titlectl.h`, with the player `pl`, the record `r`, `turn`); `st03:func_8010D7C4(obj)` (a three-state actor handler: `pl`, `turn`); `st03:func_80108EC0(obj)` (an idle-choice step: tables `pick` / `calm` / `wait`, the table byte `action`, the box test `dx` / `dz` / `w` / `h`); `main:func_80039D38` -> **`Camera_translate(disp)`** (r2, `tools/rename.py func`, six consumers; evidence: the body adds the same three-halfword displacement to the camera position `D_800A39C0` and to the target `D_800A39E0`, i.e. moves the whole camera rigidly; its one caller `game_800155A4.c:274` passes a scene vector; no Capcom name is attested, so Capcom style `Subsys_verb_noun`) (adds the three-halfword displacement `disp` to the camera's two triples). **One new type**: `CamPos` in `src/main/game_80037534.c` (the camera block at `D_800A39C0`: position `x`/`y`/`z`, the target triple `tx`/`ty`/`tz` 0x20 further; `D_800A39E0`, `D_800A39C4` .. `D_800A39E8` are its fields now). **Proposal, not applied**: `func_80108EC0` -> an `Actor_idle_choose` name when the owner of the tables (the kind 0x2A actor of stage 3) is known. (r2 review: the earlier `Camera_shift` proposal needed no second camera function; applied as `Camera_translate`.)
+
+#### The T9zx conversions (m7-card-t9zx r1, 2026-10-22)
+
+`st03:func_80100BF8` (FUNCTIONAL, with a functest) has a header comment and role names: the parameter `ctl` (the `TitleCtl`, whose state byte `ctl->state` the switch reads), `spawned` (the object `func_8001EAE8` returns for the table at `D_80116754`) and `val` (the saved first actor slot in state 4, otherwise the argument of `func_8001DA8C`; one local because the FUNCTIONAL form shares it). The function keeps its `func_` name: its states are chosen by flag queries whose meaning is not read (0 picks the next screen from the flags 6, 0x17, 1+2, 0x1A, 0xC, 0xE, 0xD, 4; 2 and 3 wait for 6, 0x604 or 0x1A; 4 and 5 save and free slot 0 of `D_800C4C6C`), so no honest name yet. Source of the structure: the asm and the functest rows (`docs/pc-card-t9.md`, "T9zx").
+
+The five MATCHING functions of the task have a header comment each and keep their `func_` names: `func_80111F98` and `func_8010FE24` (a stage object's spawn setup: the copies of position, vector and angles, the matrix from the angles at a scale of 0x200, the first handler through a table; parameter `ObjHdr *arg0` because the table `D_801144E8` is called with it), `func_80112098` and `func_8010FF4C` (the same setup; `func_8010FF4C` picks the step and phase bytes from the kind byte f03), `func_80112240` (the three-state handler of an object that binds the player, the twin of `func_80111EBC`). No name is honest yet: what the objects are is not read from the routes. Parameter and local names (r2 review, `[sym]`): the stage object in all five is `obj` (`func_80111F98`, `func_80112098`, `func_8010FE24`, `func_8010FF4C`, `func_80112240`; `func_80111F98`'s byte view of it stays `r`), and `func_80112240`'s `temp_a0` is `state` (the object's state byte); types and order unchanged.
+
+#### m7-lane4d r1 (2026-10-23): names kept
+Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comments and readable locals and parameters in the conversion commits (or in a `[sym]` commit after them); **none is renamed**. The stage-effect record steps (`StgFx_spray_move`, `Effect_scale_draw_step`, `func_80030CB8`, `func_80030CF0`) and the model-block draws (`Model_draw_sections_mode0`, `Model_draw_sections_mode1`, `Model_draw_sections_mode2`, `Model_draw_sections_mode3`, `func_80026A78`) work on records and blocks whose kind is not identified, and the HUD bar and menu helpers (`Hud_draw_stage_health_bar`, `Moji_cmd_E6_build_stock_choices`) and the Moji helpers have no certain Capcom names in the sources read; any `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comments and readable locals and parameters in the conversion commits (or in a `[sym]` commit after them); **none is renamed**. The stage-effect record steps (`func_80045750`, `Effect_scale_draw_step`, `func_80030CB8`, `func_80030CF0`) and the model-block draws (`Model_draw_sections_mode0`, `Model_draw_sections_mode1`, `Model_draw_sections_mode2`, `Model_draw_sections_mode3`, `func_80026A78`) work on records and blocks whose kind is not identified, and the HUD bar and menu helpers (`Hud_draw_stage_health_bar`, `Moji_cmd_E6_build_stock_choices`) and the Moji helpers have no certain Capcom names in the sources read; any `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comments and readable locals and parameters in the conversion commits (or in a `[sym]` commit after them); **none is renamed**. The stage-effect record steps (`StgFx_spray_move`, `Effect_scale_draw_step`, `func_80030CB8`, `func_80030CF0`) and the model-block draws (`Model_draw_sections_mode0`, `Model_draw_sections_mode1`, `Model_draw_sections_mode2`, `Model_draw_sections_mode3`, `func_80026A78`) work on records and blocks whose kind is not identified, and the HUD bar and menu helpers (`Hud_draw_stage_health_bar`, `Moji_cmd_E6_build_stock_choices`) and the Moji helpers have no certain Capcom names in the sources read; any `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+#### m7-lane4g r1 (2026-10-24): names kept
+Two main functions converted to MATCHING (`Moji_draw_CD_write_number_glyphs`, `Thread_load_slot_program`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `Moji_draw_CD_write_number_glyphs` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `Thread_load_slot_program` is the development loader for a slot, the twin of `Thread_reload_current_program`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+Two main functions converted to MATCHING (`Moji_draw_CD_write_number_glyphs`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `Moji_draw_CD_write_number_glyphs` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+## m7-stgapply1 r1
+
+Reviewed single-copy `(proposed)` rows of st00-st0f (not st05) applied as renames under ruling 23 (live claims only), largest first: **103 renames, 34,740 B** (st00 12 / 5,052 B, st01 1 / 516 B, st02 1 / 252 B, st03 6 / 1,924 B, st04 1 / 104 B, st06 10 / 2,996 B, st07 4 / 1,528 B, st08 8 / 2,772 B, st09 10 / 3,172 B, st0a 20 / 6,220 B, st0b 16 / 6,404 B, st0d 5 / 1,444 B, st0e 8 / 1,968 B, st0f 1 / 388 B). Each row now reads "Applied by m7-stgapply1 r1 (ruling 23; the <pass> proposal)". Skipped (rows stay proposals): cross-overlay family members (`tools/dupes.py --list` plus the full-extent `dupes.mask_function` hash), two rows deferred over m7-stgapply3 r1 / m7-stgapply4 r1 claims (st0e 0x801077E8, st09 0x80117300: a misreading, corrected in m7-stgapply1fix r1 below), conflicting proposals, the orchestrator's five st00 holds, faulted rows, and every row whose function, or whose rename's reach, holds a devicelint, extentlint or formlint finding at BASE. Rows behind m7-segroute49 r1, m7-headers3 r1 and m7-ovlretry2 r1 claims were taken in a second claim row once the 21:35 clarification made those claims historical; st09 0x80105D40 (`Stg_step_actor_rise`, pos.y grows: down) and 0x80105F58 (`Stg_step_actor_lower`, pos.y shrinks: up) stay proposals, their names reversed under the negative-Y-up rule. Two renames went back to proposals in the task: st06 0x80118708 (an unprototyped declaration in `include/ovl/st06_decls.h`) and st0b 0x80106C90 (its caller func_8010552C has a formlint PLAIN MATCHES). The overlay `include/ovl/*_decls.h` headers are on `tools/rename.py`'s review list, not its rewrite: check them by hand after a batch. Five per-task sections moved here first, to bring `docs/naming.md` back under the 2 MiB hygiene limit.
+
+## m7-stgapply1fix r1
+
+Review fixes of m7-stgapply1 r1. **Four renames went back to proposals** (the review's P2 and the same pattern found by a sweep of the
+other 102: an earlier log entry kept the address name for a reason that still holds); the rows read `(proposed)` again with that source:
+- st0e `0x80104F10` (`St0e_update_animation`, 400 B): m7-stageasm27 r2 kept `func_80104F10`, the object it steps is not known; the
+  body also ends the object past its lifetime word and runs the +0x348 chase step, which the name leaves out. Twin: st05 `func_8010C37C`.
+- st0e `0x80105228` (`St0e_start_child_move_substate_3`, 196 B): m7-stageasm39 kept it, object identity unknown.
+- st00 `0x801010C4` (`St00_step_cd_scene_3_then_request_stage00_entry1`, 672 B) and st01 `0x8010049C`
+  (`St01_step_cd_scene_1E_then_reopen_title`, 516 B): m7-stagesingle1-r3 kept the title controllers by address, the screen is not identified.
+- Kept: st0a `0x8010E8A0` (`St0a_woods_boss_update_turn_from_player`). m7-stagesingle2 r1 kept `func_` because the object could not be
+  told; m7-stgsingle23 r1 later found its only caller, `Stg_woods_boss_step` (four calls), which identifies it.
+- m7-stgapply1 r1 now stands at **99 renames, 32,956 B** (st00 11 / 4,380 B, st01 0, st0e 6 / 1,372 B; the other stages unchanged).
+- **Claim-based deferrals corrected.** st0e 0x801077E8 (`St0e_step_object_save_prev_state`, `text_8010148C.c`) and st09 0x80117300
+  (`St09_wait_player_on_trigger_tile`, `text_80116C14.c`) were deferred as if lane6's m7-stgapply4 r1 and lane3's m7-stgapply3 r1 claimed
+  those files. Their rows list addresses: m7-stgapply4 r1 claims st0e `text_8010148C.c` 80103CA8, 80106E54, 80106E78, 80106E9C, 80107450;
+  m7-stgapply3 r1 claims st09 `text_80116C14.c` 801170EC, 80117180. A row that lists addresses claims those functions (orchestrator
+  2026-11-23 00:55), so neither row was claimed; both go to m7-stgapply7 for its other eligibility checks.
+Left: the next families by size in `tools/families.py --min-copies 2` (112 of the 136 still unproposed after this pass);
+the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
+
+## m7-fnname8fix r1
+
+Fix round of m7-fnname8 r2 (review `m7-fnname8-r2`, ruling 23 as clarified 2026-11-22 21:35: a claim row that lists function
+addresses claims those functions, not the whole file).
+
+- The two `func_8004F150` comment hunks that the `Map_clip_diamond` rename had changed (`src/main/game_800485E4.c`, the octagon's
+  behaviour comment, and `src/pc/functest/func_8004F150.c`) are back to their earlier text: decomp's m7-mainretry7 r1 claim covers
+  `8004F150` and its fix round m7-mainretry7fix r1 is running. `Map_clip_diamond` stays (`make check` green without them).
+- `func_80031AA4` -> `Pool_flush_pending_frees` (`src/main/game_80031618.c`): every rename hunk was mapped to its enclosing
+  function; none lies in a function that a live claim row lists (farmhits m7-stgapply1 r1, lane4 m7-stgapply2 r1, lane3
+  m7-stgapply3 r1, lane6 m7-stgapply4 r1, decomp m7-mainretry7 r1 / m7-mainretry7fix r1). The overlay hunks are the behaviour
+  comments of the release helpers that follow a claimed function, and extern declarations. Branchclash OK on every open branch,
+  devicelint 0, formlint clean, extentlint 0.
+- Still proposals: `Stage_spawn_entry_list` (`func_8002EA50`: branchclash conflicts with lane6 m7-stgapply4 r1, which renames
+  the `Stg_entry_setup` neighbour family on the same and adjacent lines in st0c/st0d/st0f/st19/st1b `text.c` and
+  `src/pc/functest/st11_Stg_entry_setup.c`), `Memory_copy_blocks32` (`func_800176DC`: its caller lines in `Scene_draw_step`,
+  `0x800238B4`, are in decomp's live m7-mainretry7 r1 row; and with the rename applied formlint finds a PLAIN MATCHES form in
+  its MATCHING caller `func_80102944`, `src/ovl/st05/text.c:1336`, mask `& 0xFFFF` removable: an inherited form finding; the call is at
+  line 1333), `Sound_stop_used_slots` (`func_8001B33C`: caller bodies in claimed st00 `func_801010C4`,
+  `func_8010194C`, `func_80102058`, st01 `func_8010049C` (stgapply1) and st16 `func_801006A8` (stgapply2)).

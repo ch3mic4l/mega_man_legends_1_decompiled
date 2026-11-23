@@ -77,7 +77,7 @@ void func_80101DAC(StgRec *r) {
  * zero its state halfword (+0x0A..0x0B) and move to the next step (step 1 also calls func_8001DA8C(0x607) and sets f0D = 0,
  * step 2 clears 0x607 and sets f0D = 1, f56 = 0, step 3 sets f09 = 1 and calls func_80053A08(0, 0xB));
  * step 4 waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001DA8C(0x604) and advances. */
-void func_80101F1C(StgRec *r) {
+void St06_step_flag_608_actor_modes(StgRec *r) {
     StgRec *s = PS1_P(StgRec, D_8012BE94);
 
     switch ((s8)r->f02) {
