@@ -502,7 +502,7 @@ extern u32 D_8011CA3C[];
 void St00_dispatch_state(StgRec *rec);
 void St00_init_descent_from_y(StgRec *rec);
 void St00_step_descend_to_y0_with_random_fx(StgRec *rec);
-void func_8011344C(StgRec *rec);
+void St00_step_y_shake_countdown_a(StgRec *rec);
 void func_801134A0(StgRec *rec);
 void func_801134A8(StgRec *obj);
 void func_801134E4(StgRec *obj);
@@ -519,8 +519,8 @@ void St00_spawn_fx_at_random_side(StgRec *rec);
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec);
-void func_801136A4(StgRec *rec);
-void func_801136D0(StgRec *rec);
+void St00_scroll_back_16_and_advance_a(StgRec *rec);
+void St00_step_y_shake_countdown_b(StgRec *rec);
 void func_80113724(StgRec *rec);
 extern u32 D_8011CA78[];
 void func_8011372C(StgRec *obj);
@@ -536,7 +536,7 @@ void St00_spawn_effect_beside_source(StgRec *rec);
 /* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
 void func_80113A6C(StgRec *rec);
-void func_80113B00(StgRec *rec);
+void St00_scroll_back_16_and_advance_b(StgRec *rec);
 void St00_step_move_z_two_frames(StgRec *rec);
 void func_80113B70(StgRec *rec);
 void func_80113B78(StgRec *obj);
