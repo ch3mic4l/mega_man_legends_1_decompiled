@@ -76,7 +76,6 @@ void func_8001DA8C(u32 arg0);
 void func_80100C6C(StgRec *arg0);
 extern u8 D_801171C0;
 void func_80100CD0(StgRec *arg0);
-void Scene_release_spawned_actor(s32);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
 void func_80100DDC(StgRec *arg0);

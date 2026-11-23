@@ -325,7 +325,6 @@ void func_80100CD0(StgRec *r) {
 }
 
 void func_8001DF10(void *);
-void Scene_release_spawned_actor(s32);
 
 /* Sets up D_80117198 and releases the tracked actor slots selected by scene flag 0x52.
  * Sets f04 to 0xFF after the one-shot release. */
