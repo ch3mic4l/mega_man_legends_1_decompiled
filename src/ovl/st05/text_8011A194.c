@@ -5053,7 +5053,7 @@ extern u32 D_80132184[];
  * codegen: the slot is viewed through a cast at each use; a local StgRec * copy of the slot takes a second register (the original has one). */
 #define OBJ ((StgRec *)obj)
 #define MOVE ((StgMove *)obj)
-void func_801228EC(ObjHdr *obj) {
+void Stg_half_scale_actor_frame_update(ObjHdr *obj) {
     s32 scale_words[3];
     MATRIX *mtx;
 
@@ -5084,7 +5084,7 @@ void func_801228EC(ObjHdr *obj) {
 
 extern u8 D_801321A8[];
 
-/* Entry 0 of the sub-handler table D_80132184 (called by func_801228EC through the record's byte +8): the set-up of the stage object func_801228EC runs
+/* Entry 0 of the sub-handler table D_80132184 (called by Stg_half_scale_actor_frame_update through the record's byte +8): the set-up of the stage object Stg_half_scale_actor_frame_update runs
  * object. Argument: the object record. It stores the starting position at +0xAC, clears the motion words (+0x44, +0x48, +0x54,
  * +0x58, +0x64, +0x70, +0x74), sets the angle +0x54 to 0x400 and the heading +0x56 from the low three bits of f0C, turns flags 2 and 4
  * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,

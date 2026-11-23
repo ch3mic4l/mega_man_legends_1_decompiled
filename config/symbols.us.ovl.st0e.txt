@@ -70,3 +70,4 @@ Stg_hoverer_step = 0x8010753C; // type:func
 Stg_hoverer_idle = 0x80106F9C; // type:func
 Stg_floater_rise_and_bob = 0x80105B60; // type:func
 Stg_row_spawn_walk_all = 0x8010CC24; // type:func
+Stg_half_scale_actor_frame_update = 0x801057F8; // type:func
