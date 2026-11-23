@@ -1604,10 +1604,10 @@ void func_8010BF20(ObjHdr *h) {
 }
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
-/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, fAD = 0xFF,
- * f44 = 0x300, the work fields cleared; stores what func_80105A0C(obj, 2, sub + 1) returns in sub[0], then f09 = 0 and advances
- * f08. The second argument is unused. */
-void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
+/* State 0 of the st17 scene actor (D_8011BDBC[0]): sets f00 mask 0x02, scale, colour 0x4210 and f44 0x300, clears its motion
+ * words, makes its kind-2 glow effect object (func_80105A0C, the handle in work[0]) and moves to the approach state. The
+ * scene record argument is unused. */
+void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
     obj->f00 = obj->f00 | 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -1621,7 +1621,7 @@ void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f48 = 0;
     obj->f0C = 0;
     obj->f0D = 0;
-    *sub = func_80105A0C(obj, 2, sub + 1);
+    *work = func_80105A0C(obj, 2, work + 1);
     obj->f09 = 0;
     obj->f08 = obj->f08 + 1;
 }

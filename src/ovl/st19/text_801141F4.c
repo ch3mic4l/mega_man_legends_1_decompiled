@@ -902,16 +902,17 @@ void func_80115008(void *rec, void *tab) {
     t->f08 = (s16)t->f06;
 }
 
-/* When state is 0: f56 = -0x380, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
- * and func_8003346C. */
-void func_80115154(StgRec *r) {
-    if (r->state == 0) {
-        r->f56 = -0x380;
-        func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+/* Group 0B actor mode 0 (D_8011A3A8[0]): on entry sets the heading f56 to -0x380 and selects clip 1 (func_800322A8);
+ * every frame it only unpacks and poses the current frame (func_80033A28, func_8003346C) without ticking the clip, so the
+ * actor holds the clip's pose. */
+void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f56 = -0x380;
+        func_800322A8((u8 *)actor, 1, 0);
+        actor->state = actor->state + 1;
     }
-    func_80033A28((u8 *)r);
-    func_8003346C((u8 *)r);
+    func_80033A28((u8 *)actor);
+    func_8003346C((u8 *)actor);
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. In every case func_80032488. */
@@ -924,33 +925,33 @@ void func_801151B8(StgRec *r) {
 }
 void func_80032488(void *);
 
-/* When state is 0: func_800322A8(rec, 2, 0), state++. In every case func_80032488. */
-void func_8011520C(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0);
-        r->state += 1;
+/* Group 0B actor mode 2 (D_8011A3A8[2]): selects clip 2 on entry, then ticks it each frame (func_80032488). */
+void St19_group_0B_step_clip_02(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->state += 1;
     }
-    func_80032488(r);
+    func_80032488(actor);
 }
 void func_80032488(void *);
 
-/* When state is 0: f56 = -0x400, func_800322A8(rec, 3, 0), state++. In every case func_80032488. */
-void func_80115260(StgRec *r) {
-    if (r->state == 0) {
-        r->f56 = -0x400;
-        func_800322A8((u8 *)r, 3, 0);
-        r->state = (u8) (r->state + 1);
+/* Group 0B actor mode 3 (D_8011A3A8[3]): sets the heading f56 to -0x400 and selects clip 3 on entry, then ticks it each frame. */
+void St19_group_0B_step_clip_03(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->f56 = -0x400;
+        func_800322A8((u8 *)actor, 3, 0);
+        actor->state = actor->state + 1;
     }
-    func_80032488(r);
+    func_80032488(actor);
 }
 
-/* When state is 0: func_800322A8(rec, 4, 0), state++. In every case func_80032488. */
-void func_801152BC(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 4, 0);
-        r->state = (u8) (r->state + 1);
+/* Group 0B actor mode 4 (D_8011A3A8[4]): selects clip 4 on entry, then ticks it each frame (func_80032488). */
+void St19_group_0B_step_clip_04(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 4, 0);
+        actor->state = actor->state + 1;
     }
-    func_80032488(r);
+    func_80032488(actor);
 }
 
 /* Empty: the body does nothing. */

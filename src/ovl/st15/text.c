@@ -123,7 +123,7 @@ void func_8001DDE4(s32 arg0);
 void func_80100264(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x4A);
-        r->f04 = (u8) (r->f04 + 1);
+        r->f04 = r->f04 + 1;
     }
 }
 

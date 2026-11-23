@@ -309,27 +309,30 @@ void func_801009D0(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x2f), then sets f04 to 0xFF. */
-void func_80100A14(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 5 handler of the Apple Market area table D_8010ADB4 (D_8010AEEC[0]): on its first step (f04 = 0) spawns list
+ * 0x2F through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_2F(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x2f);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(8), then sets f04 to 0xFF. */
-void func_80100A58(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010ADCC (D_8010AEEC[1]): on its first step (f04 = 0) spawns list
+ * 0x8 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_08(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(8);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xd), then sets f04 to 0xFF. */
-void func_80100A9C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 1 handler of the Apple Market area table D_8010ADCC (D_8010AEEC[1]): on its first step (f04 = 0) spawns list
+ * 0xD through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_0D(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0xd);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
@@ -356,11 +359,12 @@ void func_80100B40(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(9), then sets f04 to 0xFF. */
-void func_80100B84(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010ADE4 (D_8010AEEC[2]): on its first step (f04 = 0) spawns list
+ * 0x9 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_09(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(9);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
@@ -404,11 +408,12 @@ void func_80100CD8(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(9), then increments f04 (to 1, not 0xFF). */
-void func_80100D1C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010ADFC (D_8010AEEC[3]): on its first step (f04 = 0) spawns list 9
+ * through func_80101E68, then advances to step 1 (not 0xFF), where it does nothing more. */
+void St04_spawn_area_list_09_to_step_1(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(9);
-        obj->f04 = (u8) (obj->f04 + 1);
+        area->f04 = area->f04 + 1;
     }
 }
 
@@ -649,15 +654,16 @@ void func_801014E8(StgRec *obj) {
 void func_8001DA8C(u32 n);
 void func_8010207C(s8 arg0);
 
-/* when f04 == 0: calls func_80101E68(0x1D), calls func_8010207C(3) if Sce_flag_test(0x22E) is nonzero, then sets
- * f04 to 0xFF. */
-void func_8010152C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+ * 0x1D through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * Then it marks the step 0xFF (done). */
+void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x1D);
         if (Sce_flag_test(0x22E) != 0) {
             func_8010207C(3);
         }
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
@@ -669,47 +675,52 @@ void func_80101588(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x26), then sets f04 to 0xFF. */
-void func_801015CC(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 2 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+ * 0x26 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_26(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x26);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x29), then sets f04 to 0xFF. */
-void func_80101610(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 3 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+ * 0x29 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_29(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x29);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x2c), then sets f04 to 0xFF. */
-void func_80101654(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 4 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+ * 0x2C through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_2C(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x2c);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x33), then sets f04 to 0xFF. */
-void func_80101698(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 5 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
+ * 0x33 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_33(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x33);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x1E), calls func_8010207C(3) if Sce_flag_test(0x22E) is nonzero, then sets
- * f04 to 0xFF. */
-void func_801016DC(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+ * 0x1E through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * Then it marks the step 0xFF (done). */
+void St04_spawn_area_list_1E_and_run_slot_3(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x1E);
         if (Sce_flag_test(0x22E) != 0) {
             func_8010207C(3);
         }
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
@@ -721,109 +732,121 @@ void func_80101738(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x27), then sets f04 to 0xFF. */
-void func_8010177C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 2 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+ * 0x27 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_27(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x27);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x2a), then sets f04 to 0xFF. */
-void func_801017C0(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 3 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+ * 0x2A through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_2A(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x2a);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x2d), then sets f04 to 0xFF. */
-void func_80101804(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 4 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+ * 0x2D through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_2D(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x2d);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x34), then sets f04 to 0xFF. */
-void func_80101848(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 5 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
+ * 0x34 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_34(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x34);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x1F), calls func_8010207C(3) if Sce_flag_test(0x22E) is nonzero, then sets
- * f04 to 0xFF. */
-void func_8010188C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+ * 0x1F through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * Then it marks the step 0xFF (done). */
+void St04_spawn_area_list_1F_and_run_slot_3(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x1F);
         if (Sce_flag_test(0x22E) != 0) {
             func_8010207C(3);
         }
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x25), then sets f04 to 0xFF. */
-void func_801018E8(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 1 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+ * 0x25 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_25(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x25);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x28), then sets f04 to 0xFF. */
-void func_8010192C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 2 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+ * 0x28 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_28(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x28);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x2b), then sets f04 to 0xFF. */
-void func_80101970(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 3 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+ * 0x2B through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_2B(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x2b);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x2e), then sets f04 to 0xFF. */
-void func_801019B4(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 4 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+ * 0x2E through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_2E(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x2e);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x35), then sets f04 to 0xFF. */
-void func_801019F8(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 5 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
+ * 0x35 through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_35(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x35);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x38), then sets f04 to 0xFF. */
-void func_80101A3C(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 0 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x38
+ * through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_38(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x38);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x39), then sets f04 to 0xFF. */
-void func_80101A80(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Area 1 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x39
+ * through func_80101E68, then marks the step 0xFF (done). */
+void St04_spawn_area_list_39(StgRec *area) {
+    if (area->f04 == 0) {
         func_80101E68(0x39);
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
-/* If Sce_flag_test(0x235) is nonzero calls func_8001DA8C for 0x7E2 to 0x7E7; always then calls
- * func_8001DA8C(0x1FF). Returns 0. */
-s32 func_80101AC4(StgRec *h) {
+/* Area 0 handler of the Apple Market flag table D_8010AF2C, whose other areas are Stg_flag_1FF_set. With scene flag 0x235
+ * set it first sets flags 0x7E2 to 0x7E7 (func_8001DA8C); it always sets flag 0x1FF and returns 0. */
+s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *area) {
     if (Sce_flag_test(0x235U) != 0) {
         func_8001DA8C(0x7E2U);
         func_8001DA8C(0x7E3U);

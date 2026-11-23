@@ -73,7 +73,7 @@ typedef struct {
 } Stg09Grp48;
 PS1_LAYOUT(Stg09Grp48, 0x4C);
 
-void func_8010525C(StgRec *arg0);
+void Stg_actor_spawn_shot(StgRec *arg0);
 
 /* Entry 3 of the +0x328 actor's f09 table (st09 D_8011DE48; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
  * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
@@ -178,7 +178,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
 }
 
 /* Entry 4 of the +0x328 actor's f09 table (st09 D_8011DE48): steps back (sound 0xB1, func_8002FEA4 -0x70) on the ground, pauses,
- * fires a shot (func_8010525C, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
+ * fires a shot (Stg_actor_spawn_shot, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
  * halfword +0x35C from the kind's descriptor row (byte 0xC). */
 void Stg_actor_back_off_and_fire(StgRec *r) {
     Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)r + 0x328); /* PS1-layout */
@@ -227,7 +227,7 @@ void Stg_actor_back_off_and_fire(StgRec *r) {
         r->state = 3;
         r->fAC++;
         g->timer = 0xB;
-        func_8010525C(r);
+        Stg_actor_spawn_shot(r);
         return;
     case 3:
         g->timer--;
@@ -360,35 +360,34 @@ void Stg_bounce_update(StgRec *rec) {
     }
 }
 
-/* Per-frame state switch. State 0 sets state 1, fAC = 6, the halfword at +0x32C = 0xA, +0x330 = 0
- * and falls into state 1, which decrements the halfword at +0x32C and sets state 2 when it is
- * negative (as an s16), else f46 = 0xA minus the new value. State 2 calls func_8002FEA4(rec, 0,
- * f46 << 7, 0) and sets mask 0x01 of the halfword at +0x328 when func_8004B414 returns mask 0x1000
- * and the halfword at +0x32C is negative. */
-void func_80104738(StgRec *r) {
-    u8 *s = (u8 *)r + 0x328; /* PS1-layout */
-    u16 temp;
+/* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st09 D_8011DE48): a straight drop. The group counter +0x32C runs
+ * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
+ * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
+ * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
+void Stg_actor_drop_to_floor(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u16 count;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 6;
-        r->f32C = 0xA;
-        r->f330 = 0;
+        rec->state = 1;
+        rec->fAC = 6;
+        rec->f32C = 0xA;
+        rec->f330 = 0;
         /* fallthrough */
     case 1:
-        temp = *(u16 *)(s + 4) - 1; /* PS1-layout */
-        *(u16 *)(s + 4) = temp; /* PS1-layout */
-        if ((s16)temp < 0) {
-            r->state = 2;
+        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
+        *(u16 *)(grp + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            rec->state = 2;
         } else {
-            r->f46 = 0xA - temp;
+            rec->f46 = 0xA - count;
         }
         /* fallthrough */
     case 2:
-        func_8002FEA4((u8 *)r, 0, (u32)r->f46 << 7, 0);
-        if ((func_8004B414((u8 *)r) & 0x1000) && (s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
-            *(u16 *)s |= 1; /* PS1-layout */
+        func_8002FEA4((u8 *)rec, 0, (u32)rec->f46 << 7, 0);
+        if ((func_8004B414((u8 *)rec) & 0x1000) && (s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            *(u16 *)grp |= 1; /* PS1-layout */
         }
         return;
     }
@@ -396,16 +395,16 @@ void func_80104738(StgRec *r) {
 
 extern u8 D_8011DE80[];
 
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104A70 with the step table D_8011DE80): phase 0 sets the animation 7, +0x44 = -0x10,
- * the counter +0x32C from the table and clears group flag 8 (and 4 when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2
- * counts the counter down and moves the record by the table byte +0xB+1 less the counter (func_8002FEA4), takes func_8004B414's result into +0x48: 0x1000 plays sound 0xDE and
- * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter and group flag 8, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11,
- * counter 0x12). Phase 3 counts the counter down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player (kept in +0x36C). */
-void func_80104838(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
-    s32 v;
-    s32 t;
-    s32 r;
+/* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st09 D_8011DE48): five hops backward over the byte table D_8011DE80. Each
+ * frame moves by (f44 * 16, f46 * 16, 0) along the heading (func_8002FEA4) with f44 = -0x10 and f46 = (D_8011DE80[f0B + 1] - counter) * 8,
+ * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
+ * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
+ * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
+void Stg_actor_hops_back(StgRec *rec) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
+    s32 step;
+    s32 count;
+    s32 hit;
     s32 turn;
     u32 flags;
 
@@ -422,38 +421,38 @@ void func_80104838(StgRec *rec) {
             rec->f328 = flags & 0xFFF3;
         }
     case 1:
-        if (s->f04 < 0) {
+        if (grp->f04 < 0) {
             rec->state = 2;
         }
     case 2:
-        t = *(u16 *)&s->f04 - 1; /* a local: re-reading s->f04 below instead changes 21 lines and grows the function from 568 to 576 B (tools/formlint.py) */
-        s->f04 = t;
-        v = D_8011DE80[rec->f0B + 1] - t;
-        rec->f46 = v * 8;
+        count = *(u16 *)&grp->f04 - 1; /* a local: re-reading grp->f04 below instead changes 21 lines and grows the function from 568 to 576 B (tools/formlint.py) */
+        grp->f04 = count;
+        step = D_8011DE80[rec->f0B + 1] - count;
+        rec->f46 = step * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
-        r = func_8004B414((u8 *)rec);
-        s->f48 = r;
-        if (r == 0) {
+        hit = func_8004B414((u8 *)rec);
+        grp->f48 = hit;
+        if (hit == 0) {
             return;
         }
-        if (r & 0xF00) {
+        if (hit & 0xF00) {
             rec->f44 = 0;
         }
-        if (s->f48 & 0x1000) {
+        if (grp->f48 & 0x1000) {
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
                 rec->state = 1;
                 rec->f44 = -0x10;
                 rec->fAC += 1;
-                s->f04 = D_8011DE80[rec->f0B];
-                s->f00 |= 8;
+                grp->f04 = D_8011DE80[rec->f0B];
+                grp->f00 |= 8;
             } else if (rec->f6E <= 0) {
-                s->f00 |= 1;
+                grp->f00 |= 1;
             } else {
                 rec->state = 3;
                 rec->fAC = 0x11;
-                s->f04 = 0x12;
+                grp->f04 = 0x12;
             }
         }
         break;
@@ -473,11 +472,12 @@ void func_80104838(StgRec *rec) {
 extern u8 D_8011DE98[];
 extern u8 D_8011DE8C[];
 s32 func_8004B414(u8 *);
-/* State handler stepping through a byte table of counts (D_8011DE98 with f44 = 8 when f03 has mask
- * 0x40, else D_8011DE8C with f44 = 0x10). Case 2 counts the group's f04 down, moves with
- * func_8002FEA4/func_8004B414 and on mask 0x1000 plays sound 0xDE and takes the next step;
- * after five steps case 3 turns toward the player for 0x12 frames, then sets group mask 9. */
-void func_80104A70(StgRec *rec) {
+/* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st09 D_8011DE48): five hops forward, as Stg_actor_hops_back but with
+ * f44 = 0x10 over the byte table D_8011DE8C, or f44 = 8 over D_8011DE98 (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
+ * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
+ * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
+ * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
+void Stg_actor_hops_forward(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 step;
     s32 hit;
@@ -561,135 +561,126 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
 extern s16 D_800B5206[];
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
-/* Every call first sets the halfword at +0x36E = func_80031198(D_800B51C4, pos) minus the halfword
- * at D_800B5206. State 0 sets state 1, fAC = 1, +0x32C = 0x5A, +0x330 = 0 and falls into state 1.
- * State 1 returns with f09 = 3 and the state halfword zeroed when the word at +0x80 is above
- * 0x480000 and mask 0x10 of the flags halfword (+0x328) is set. Otherwise it turns f56 toward
- * D_800B51C4 by func_80031BEC(0x20) (step stored at +0x36C), calls func_8002FEA4(0x34, 0, 0),
- * stores func_8004B414's result at +0x370, calls func_8001A050(0xB0, pos) when fA6 == 1, sets
- * pos.y from func_80048E6C with fix.y = pos.y << 16, and, when pos.y is more than 0x20 from pos2.y
- * (restoring pos and fix from pos2 and fix2) or when mask 0xF00 of the result is set, sets f09 =
- * 1, zeroes the state halfword, f0E = 4 and returns. Next it sets f09 = 0xA, zeroes the state
- * halfword, clears mask 0x01 of the flags and returns when the halfword at +0x35E is 0 and +0x80
- * is <= 0x11FFF; or f09 = 4, zeroes the state halfword and returns when the halfword at +0x35C is
- * 0, +0x80 is <= 0x11FFFF, the step is under 0x10 in magnitude and ((+0x36E + 0x400) & 0xFFF) <
- * 0x800. If none returned and mask 0x10 of the flags is clear, it sets mask 0x01. */
-void func_80104D3C(StgRec *r) {
+/* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st09 D_8011DE48): walks at the player and picks the attack. Every frame
+ * f36E = the player-to-actor bearing less the player's yaw (func_80031198, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
+ * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
+ * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
+ * mode 0xA when the countdown +0x35E is 0 and f80 <= 0x11FFF, or mode 4 (Stg_actor_back_off_and_fire) when the countdown +0x35C
+ * is 0, f80 <= 0x11FFFF, the turn step is under 0x10 and ((f36E + 0x400) & 0xFFF) < 0x800 (f36E in the wrapped half-open
+ * interval [-0x400, 0x400): -0x400 is in, +0x400 is out); else group flag 1 when flag 0x10 is clear. */
+void Stg_actor_approach_pick_attack(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
+    u8 *grp = (u8 *)rec + 0x328;
     s32 step;
-    s32 h;
-    u32 f;
+    s32 height;
+    u32 flags;
     s32 y;
 
-    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&r->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
-    switch (r->state) {
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 1;
+        rec->state = 1;
+        rec->fAC = 1;
         /* PS1-layout: +0x32C, +0x330, +0x80 */
-        *(s16 *)((u8 *)r + 0x32C) = 0x5A;
-        *(s16 *)((u8 *)r + 0x330) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x32C) = 0x5A;
+        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
     case 1:
-        if (*(u32 *)((u8 *)r + 0x80) > 0x480000 && (*(u16 *)s & 0x10)) { /* PS1-layout */
-            r->f09 = 3;
-            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+        if (*(u32 *)((u8 *)rec + 0x80) > 0x480000 && (*(u16 *)grp & 0x10)) { /* PS1-layout */
+            rec->f09 = 3;
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
-        step = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x20);
-        *(s16 *)(s + 0x44) = step;
-        r->f56 = (r->f56 + step) & 0xFFF;
-        func_8002FEA4((u8 *)r, 0x34, 0, 0);
-        /* PS1-layout: s +0x48 */
-        *(s32 *)(s + 0x48) = func_8004B414((u8 *)r);
-        if (r->fA6 == 1) {
-            func_8001A050(0xB0, &r->pos);
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
+        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        rec->f56 = (rec->f56 + step) & 0xFFF;
+        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        /* PS1-layout: grp +0x48 */
+        *(s32 *)(grp + 0x48) = func_8004B414((u8 *)rec);
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB0, &rec->pos);
         }
-        h = func_80048E6C((u8 *)r);
-        r->pos.y = h;
-        ((StgMove *)r)->fix.y = (u32)h << 16;
-        y = r->pos.y;
-        if (y - ((StgMove *)r)->pos2.y >= 0 ? y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - y >= 0x21) {
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        y = rec->pos.y;
+        if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             goto restart;
         }
-        if (*(s32 *)(s + 0x48) & 0xF00) {
+        if (*(s32 *)(grp + 0x48) & 0xF00) { /* PS1-layout */
 restart:
-            r->f09 = 1;
-            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-            r->f0E = 4;
+            rec->f09 = 1;
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            rec->f0E = 4;
             return;
         }
         /* PS1-layout: +0x80 */
-        if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)r + 0x80) <= 0x11FFF) {
-            r->f09 = 0xA;
-            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-            *(u16 *)s = *(u16 *)s & 0xFFFE;
+        if (*(s16 *)(grp + 0x36) == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFF) {
+            rec->f09 = 0xA;
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            *(u16 *)grp = *(u16 *)grp & 0xFFFE;
             return;
         }
         /* PS1-layout: +0x80 */
-        if (*(s16 *)(s + 0x34) == 0 && *(u32 *)((u8 *)r + 0x80) <= 0x11FFFF) {
-            s32 t = *(s16 *)(s + 0x44); /* PS1-layout */
+        if (*(s16 *)(grp + 0x34) == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFFF) {
+            s32 t = *(s16 *)(grp + 0x44); /* PS1-layout */
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
-                if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
-                    r->f09 = 4;
-                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+                if (((*(s16 *)(grp + 0x46) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                    rec->f09 = 4;
+                    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     return;
                 }
             }
         }
-        f = *(u16 *)s;
-        if (!(f & 0x10)) {
-            *(u16 *)s = f | 1;
+        flags = *(u16 *)grp;
+        if (!(flags & 0x10)) {
+            *(u16 *)grp = flags | 1;
         }
         break;
     }
 }
 
-/* Per-frame state switch. State 0 sets state 1, fAC = 4, +0x32C = 0x2D and +0x330 = byte 0xA of
- * row (+0x32E)*16 of entry f02 of D_80098844, and falls into state 1. State 1 calls
- * func_8001A050(0xB5, pos) when fA6 == 1, decrements the halfword at +0x32C and, when it is <= 0
- * (s16), sets +0x35E = 0x2D and mask 0x01 of the flags halfword at +0x328 (no return). It then
- * turns f56 toward D_800B51C4 by func_80031BEC(0x20) (step stored at +0x36C), calls
- * func_8002FEA4(0x34, 0, 0), stores func_8004B414's result at +0x370, sets pos.y from
- * func_80048E6C with fix.y = pos.y << 16 and restores pos and fix from pos2 and fix2 when pos.y is
- * more than 0x20 from pos2.y. */
-void func_80104FE0(StgRec *r) {
+/* Mode 0xA of the hopping +0x328 actor (entry 10 of its f09 table st09 D_8011DE48): a timed walk at the player, picked by
+ * Stg_actor_approach_pick_attack when the halfword +0x35E is 0 and f80 <= 0x11FFF. State 0 sets the counter +0x32C = 0x2D and
+ * f330 from byte 0xA of the kind row (D_80098844). Each frame: sound 0xB5 when fA6 == 1, counter - 1 (when it is <= 0: +0x35E = 0x2D
+ * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
+ * ground; a height change of 0x21 or more restores the position. */
+void Stg_actor_walk_at_player_timed(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s16 step;
-    s32 h;
+    s32 height;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 4;
+        rec->state = 1;
+        rec->fAC = 4;
         /* PS1-layout: +0x32C, +0x330, +0x32E */
-        *(s16 *)((u8 *)r + 0x32C) = 0x2D;
-        *(s16 *)((u8 *)r + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)((u8 *)r + 0x32E) * 16 + 0xA]; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x32C) = 0x2D; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)((u8 *)rec + 0x32E) * 16 + 0xA]; /* PS1-layout */
     case 1:
-        if (r->fA6 == 1) {
-            func_8001A050(0xB5, &r->pos);
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB5, &rec->pos);
         }
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) <= 0) {
-            *(s16 *)(s + 0x36) = 0x2D;
-            *(u16 *)s |= 1;
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) <= 0) { /* PS1-layout */
+            *(s16 *)(grp + 0x36) = 0x2D; /* PS1-layout */
+            *(u16 *)grp |= 1;
         }
-        step = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x20);
-        *(s16 *)(s + 0x44) = step;
-        r->f56 = (r->f56 + step) & 0xFFF;
-        func_8002FEA4((u8 *)r, 0x34, 0, 0);
-        /* PS1-layout: s +0x48 */
-        *(s32 *)(s + 0x48) = func_8004B414((u8 *)r);
-        h = func_80048E6C((u8 *)r);
-        r->pos.y = h;
-        ((StgMove *)r)->fix.y = (u32)h << 16;
-        if (r->pos.y - ((StgMove *)r)->pos2.y >= 0 ? r->pos.y - ((StgMove *)r)->pos2.y >= 0x21 : ((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
+        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        rec->f56 = (rec->f56 + step) & 0xFFF;
+        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        /* PS1-layout: grp +0x48 */
+        *(s32 *)(grp + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         break;
     }
@@ -702,7 +693,7 @@ extern u8 D_8011DEA4[];
  * obj: the stage object; the low nibble of its byte +0x32A is the roll. D_8011DEA4 holds four weights: the pick is the first
  * index whose running total is above the roll (4 when the roll is not below the total of all four).
  * Picks 0, 1 and 2 set the step at +0x66 to 0, 0x10 and -0x10 and leave +9 at 2; any other pick sets +9 back to 0.
- * Clears the halfword at +0xA. Always returns 1. Called by func_801037E4 when a phase is done and flag 0x10 is clear.
+ * Clears the halfword at +0xA. Always returns 1. Called by Stg_actor_mode_update when a phase is done and flag 0x10 is clear.
  * The object kind and the meaning of +0x32A are not read here; the name says what the pick does.
  */
 s32 Stg_turn_pick_weighted(StgRec *obj) {
@@ -736,139 +727,132 @@ s32 Stg_turn_pick_weighted(StgRec *obj) {
 }
 
 u8 *func_80031518(void);
-/* Stores the address func_80031518() returns at +0x374. When it is not NULL: byte 0 of that object
- * = 1; with the halfword at +0x32E == 0, bytes 2 and 3 = 6 and 0, its word +0x20 = f20 +
- * 0xFFC40000, +0x9C = 0x20, +0xA0 = 0x10 and func_8001A050(0xB2, pos); otherwise bytes 2 and 3 = 9
- * and 3 and +0x20 = f20 + 0xFFB00000. Then copies the words at +0x1C and +0x24 and f56 (to the
- * halfword at +0x64) into it and calls func_80030150(+0x1C, +0x14) and func_8002FFC4(+0x14, +0x1C,
- * halfword +0x64, 0x6E0, 0, 0) on it. */
-void func_8010525C(StgRec *r) {
+/* The shot of the hopping +0x328 actor, fired by Stg_actor_back_off_and_fire: takes an object from func_80031518 (its address in
+ * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
+ * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
+ * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
+ * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
+void Stg_actor_spawn_shot(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
-    u8 *o = func_80031518();
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u8 *shot = func_80031518();
 
     /* PS1-layout: +0x374 */
-    *(u32 *)((u8 *)r + 0x374) = PS1_A(o);
-    if (o != 0) {
+    *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout */
+    if (shot != 0) {
         /* PS1-layout: +0x374, +0x32E */
-        PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[0] = 1;
-        if (*(s16 *)((u8 *)r + 0x32E) == 0) { /* PS1-layout */
+        PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[0] = 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)rec + 0x32E) == 0) { /* PS1-layout */
             /* PS1-layout: +0x374, +0x20 */
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[2] = 6;
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[3] = 0; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x20) = *(s32 *)((u8 *)r + 0x20) + 0xFFC40000; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x9C) = 0x20; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0xA0) = 0x10; /* PS1-layout */
-            func_8001A050(0xB2, &r->pos);
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 6; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x9C) = 0x20; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0xA0) = 0x10; /* PS1-layout */
+            func_8001A050(0xB2, &rec->pos);
         } else {
             /* PS1-layout: +0x374, +0x20 */
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[2] = 9;
-            PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[3] = 3; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x20) = *(s32 *)((u8 *)r + 0x20) + 0xFFB00000; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 9; /* PS1-layout */
+            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
         }
         /* PS1-layout: +0x1C, +0x24 */
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)r + 0x1C);
-        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)r + 0x24); /* PS1-layout */
-        *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = r->f56;
-        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f4C))->pos.values); /* PS1-layout */
-        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), /* PS1-layout */
-                      *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C) = *(s32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x24) = *(s32 *)((u8 *)rec + 0x24); /* PS1-layout */
+        *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64) = rec->f56; /* PS1-layout */
+        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->pos.values); /* PS1-layout */
+        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C), /* PS1-layout */
+                      *(s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64), 0x6E0, 0, 0); /* PS1-layout */
     }
 }
 
 extern StgPos D_8011DEA8;
-/* Always returns 1. Only when the low 24 bits a of the word at +0x33C are nonzero. With any of
- * mask 0x38000000 set there, +0xB2 = +0x6E (halfwords), +0x6E -= a and, when +0x6E is <= 0 (s16),
- * the flags halfword at +0x328 gets mask 0x02 cleared and 0x48 set and a becomes byte 9 of row
- * (+0x32E)*16 of entry f02 of D_80098844. With mask 0x08 of the flags, +0x332 += a (u16) and then
- * func_8001A050(0xA0, pos) is called alone when mask 0x20000000 of +0x33C is clear and +0x332 is
- * below that table byte (also setting f09 = 6, and zeroing the state halfword if f09 was not 6,
- * when +0x32E is 0), or when f09 == 5; otherwise func_8001A050(0xA2, pos), then takes the angle
- * func_80031198 gives from pos (from D_8011DEA8 when mask 0x01 of the halfword at +0x34A is clear)
- * to the point at +0x344, stores it at +0x36C, sets f09 = 7 or 8 and f56 = that angle (angle +
- * 0x800, & 0xFFF, in the other direction case), and zeroes the state halfword and +0x332. With
- * mask 0x08 clear, func_8001A050(0xA2, pos) is called when mask 0x20000000 is set or +0x332 >= the
- * table byte, except 0xA0 when f09 == 5, else 0xA0. Then f15E = 0x7FFF and mask 0x40 of f03 is
- * cleared. Without any of mask 0x38000000: func_8001A050(0xA3, pos). */
-s32 func_80105394(StgRec *r) {
+/* The take-hit step of the hopping +0x328 actor, run by its per-frame wrapper while group flag 2 is set; returns 1. The word +0x33C
+ * holds the hit: amount = its low 24 bits (nothing when 0), any of mask 0x38000000 = it hurts (else only sound 0xA3). A hurting hit
+ * keeps the old HP f6E in fB2 and takes the amount off f6E; when f6E <= 0 group flag 2 clears, flags 0x48 set and the amount becomes
+ * byte 9 of the kind row. With group flag 8 the amount adds up in +0x332: under that byte (and mask 0x20000000 clear) sound 0xA0
+ * (f09 = 6 when f32E == 0), else unless f09 == 5 sound 0xA2 and the knock-back: f09 = 7 or 8 and f56 from the bearing to the point
+ * +0x344 (Stg_actor_hops_back / _forward), +0x332 cleared. Then the flash colour f15E = 0x7FFF and f03 mask 0x40 clears. */
+s32 Stg_actor_take_hit(StgRec *rec) {
     /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)r + 0x328;
-    u32 w = *(u32 *)(s + 0x14);
-    s32 a = w & PSX_TAG_ADDR_MASK;
-    u32 sum;
-    s32 id;
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u32 hit = *(u32 *)(grp + 0x14); /* PS1-layout */
+    s32 amount = hit & PSX_TAG_ADDR_MASK;
+    u32 total;
+    s32 sound;
 
-    if (a != 0) {
-        if (w & 0x38000000) {
+    if (amount != 0) {
+        if (hit & 0x38000000) {
             /* PS1-layout: +0xB2, +0x6E */
-            *(u16 *)((u8 *)r + 0xB2) = *(u16 *)((u8 *)r + 0x6E);
-            *(u16 *)((u8 *)r + 0x6E) -= a; /* PS1-layout */
-            if ((s16)*(u16 *)((u8 *)r + 0x6E) <= 0) { /* PS1-layout */
-                *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
-                /* PS1-layout: s +0x6 */
-                a = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9];
+            *(u16 *)((u8 *)rec + 0xB2) = *(u16 *)((u8 *)rec + 0x6E); /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0x6E) -= amount; /* PS1-layout */
+            if ((s16)*(u16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+                *(u16 *)grp = (*(u16 *)grp & 0xFFFD) | 0x48;
+                /* PS1-layout: grp +0x6 */
+                amount = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(grp + 6) * 16 + 9]; /* PS1-layout */
             }
-            if (*(u16 *)s & 8) {
-                sum = *(u16 *)(s + 0xA) + a;
-                *(u16 *)(s + 0xA) = sum;
-                if (!(*(u32 *)(s + 0x14) & 0x20000000)
-                    /* PS1-layout: s +0x6 */
-                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9]) {
-                    if (*(s16 *)(s + 6) == 0) {
-                        if (r->f09 != 6) {
-                            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+            if (*(u16 *)grp & 8) {
+                total = *(u16 *)(grp + 0xA) + amount; /* PS1-layout */
+                *(u16 *)(grp + 0xA) = total; /* PS1-layout */
+                if (!(*(u32 *)(grp + 0x14) & 0x20000000) /* PS1-layout */
+                    /* PS1-layout: grp +0x6 */
+                    && (s16)total < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(grp + 6) * 16 + 9]) { /* PS1-layout */
+                    if (*(s16 *)(grp + 6) == 0) { /* PS1-layout */
+                        if (rec->f09 != 6) {
+                            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                         }
-                        r->f09 = 6;
+                        rec->f09 = 6;
                     }
                     goto call_a0;
                 }
-                if (r->f09 == 5) {
+                if (rec->f09 == 5) {
                     goto call_a0;
                 }
-                func_8001A050(0xA2, &r->pos);
-                if (*(u16 *)(s + 0x22) & 1) {
-                    /* PS1-layout: s +0x44, s +0x1C */
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)(s + 0x1C));
-                    if ((((r->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) {
-                        r->f09 = 7;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = *(u16 *)(s + 0x44);
+                func_8001A050(0xA2, &rec->pos);
+                if (*(u16 *)(grp + 0x22) & 1) { /* PS1-layout */
+                    /* PS1-layout: grp +0x44, grp +0x1C */
+                    *(s16 *)(grp + 0x44) = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
+                    if ((((rec->f56 - *(s16 *)(grp + 0x44)) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                        rec->f09 = 7;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = *(u16 *)(grp + 0x44); /* PS1-layout */
                     } else {
-                        r->f09 = 8;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                        rec->f09 = 8;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = (*(u16 *)(grp + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 } else {
-                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_8011DEA8, (SVECTOR *)(s + 0x1C));
-                    /* PS1-layout: s +0x44 */
-                    if ((((*(s16 *)(s + 0x44) - r->f56) + 0x400) & 0xFFF) < 0x800) {
-                        r->f09 = 8;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = *(u16 *)(s + 0x44);
+                    /* PS1-layout: grp + 0x1C, + 0x44 */
+                    *(s16 *)(grp + 0x44) = func_80031198((SVECTOR *)&D_8011DEA8, (SVECTOR *)(grp + 0x1C)); /* PS1-layout */
+                    /* PS1-layout: grp +0x44 */
+                    if ((((*(s16 *)(grp + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                        rec->f09 = 8;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = *(u16 *)(grp + 0x44); /* PS1-layout */
                     } else {
-                        r->f09 = 7;
-                        /* PS1-layout: s +0x44 */
-                        r->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                        rec->f09 = 7;
+                        /* PS1-layout: grp +0x44 */
+                        rec->f56 = (*(u16 *)(grp + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 }
-                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-                *(u16 *)(s + 0xA) = 0;
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+                *(u16 *)(grp + 0xA) = 0; /* PS1-layout */
             } else {
-                if ((*(u32 *)(s + 0x14) & 0x20000000)
-                    /* PS1-layout: s +0xA, s +0x6 */
-                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
-                    id = 0xA2;
-                    if (r->f09 == 5) {
+                if ((*(u32 *)(grp + 0x14) & 0x20000000) /* PS1-layout */
+                    /* PS1-layout: grp +0xA, grp +0x6 */
+                    || (sound = 0xA0, !(*(s16 *)(grp + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(grp + 6) * 16 + 9]))) { /* PS1-layout */
+                    sound = 0xA2;
+                    if (rec->f09 == 5) {
 call_a0:
-                        id = 0xA0;
+                        sound = 0xA0;
                     }
                 }
-                func_8001A050(id, &r->pos);
+                func_8001A050(sound, &rec->pos);
             }
-            r->f15E = 0x7FFF;
-            r->f03 &= 0xBF;
+            rec->f15E = 0x7FFF;
+            rec->f03 &= 0xBF;
         } else {
-            func_8001A050(0xA3, &r->pos);
+            func_8001A050(0xA3, &rec->pos);
         }
     }
     return 1;
