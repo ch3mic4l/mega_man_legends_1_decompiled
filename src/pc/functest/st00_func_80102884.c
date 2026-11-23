@@ -50,16 +50,16 @@ static Log *g_log;
 static const Case *g_c;
 
 static u32 rd16(const u8 *p) {
-    return (u32)p[0] | ((u32)p[1] << 8);
+    return (u32)p[0] /* PS1-layout */ | ((u32)p[1] /* PS1-layout */ << 8);
 }
 
 static void wr16(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    p[0] /* PS1-layout */ = (u8)v;
+    p[1] /* PS1-layout */ = (u8)(v >> 8);
 }
 
 static u32 rd32(const u8 *p) {
-    return rd16(p) | (rd16(p + 2) << 16);
+    return rd16(p) | (rd16(p + 2 /* PS1-layout */) << 16);
 }
 
 static void log_call(Log *l, u32 arg) {
@@ -90,11 +90,11 @@ static void model(u8 *r, const Case *c, int flaw, Log *l) {
         cnt = (rd16(r + 0x32C) - 1) & 0xFFFF; /* PS1-layout */
         wr16(r + 0x32C, cnt); /* PS1-layout */
         if (flaw == 8 ? (s16)cnt <= 0 : (s16)cnt < 0) {
-            wr16(r + 0x328, rd16(r + 0x328) | 1); /* PS1-layout */
+            wr16(r + 0x328 /* PS1-layout */, rd16(r + 0x328 /* PS1-layout */) | 1);
         }
         break;
     case 2:
-        wr16(r + 0x328, rd16(r + 0x328) | (flaw == 9 ? 0 : 0x20)); /* PS1-layout */
+        wr16(r + 0x328 /* PS1-layout */, rd16(r + 0x328 /* PS1-layout */) | (flaw == 9 ? 0 : 0x20));
         if (r[3] & 0x20) { /* PS1-layout */
             log_call(l, rd16(r + 0x362)); /* PS1-layout */
             t = c->answer;

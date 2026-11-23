@@ -58,17 +58,17 @@ static Log *g_log;
 static const Case *g_c;
 
 static u32 rd16(const u8 *p) {
-    return (u32)p[0] | ((u32)p[1] << 8);
+    return (u32)p[0] /* PS1-layout */ | ((u32)p[1] /* PS1-layout */ << 8);
 }
 
 static void wr16(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    p[0] /* PS1-layout */ = (u8)v;
+    p[1] /* PS1-layout */ = (u8)(v >> 8);
 }
 
 static void wr32(u8 *p, u32 v) {
     wr16(p, v);
-    wr16(p + 2, v >> 16);
+    wr16(p + 2 /* PS1-layout */, v >> 16);
 }
 
 static void log_call(Log *l, int kind, long long a, long long b, long long c, long long d) {
@@ -113,7 +113,7 @@ static void model(u8 *r, const Case *c, int flaw, Log *l) {
         if ((s8)r[0xA6] == (flaw == 9 ? 0 : 1)) { /* PS1-layout */
             log_call(l, K_SOUND, 0xB0, REC + 0x14, 0, 0);
         }
-        wr16(r + 0x56, (rd16(r + 0x56) + rd16(r + 0x66)) & (flaw == 10 ? 0xFFFF : 0xFFF)); /* PS1-layout */
+        wr16(r + 0x56 /* PS1-layout */, (rd16(r + 0x56 /* PS1-layout */) + rd16(r + 0x66 /* PS1-layout */)) & (flaw == 10 ? 0xFFFF : 0xFFF));
         log_call(l, K_MOVE, REC, flaw == 11 ? 0x30 : 0x34, 0, 0);
         log_call(l, K_WALL, REC, 0, 0, 0);
         wr32(r + 0x370, (u32)c->wall); /* PS1-layout */
@@ -123,15 +123,15 @@ static void model(u8 *r, const Case *c, int flaw, Log *l) {
         y = (s16)rd16(r + 0x16); /* PS1-layout */
         d = y - (s16)rd16(r + 0x2E); /* PS1-layout */
         if (flaw == 12 ? (d >= 0x20 || d <= -0x20) : (d >= 0x21 || d <= -0x21)) {
-            memcpy(r + 0x14, r + 0x2C, flaw == 13 ? 6 : 8); /* PS1-layout */
-            memcpy(r + 0x1C, r + 0x34, flaw == 14 ? 12 : 16); /* PS1-layout */
+            memcpy(r + 0x14 /* PS1-layout */, r + 0x2C /* PS1-layout */, flaw == 13 ? 6 : 8);
+            memcpy(r + 0x1C /* PS1-layout */, r + 0x34 /* PS1-layout */, flaw == 14 ? 12 : 16);
             if (flaw != 15) {
                 to_turn(r, flaw, 0);
             }
         } else if ((u32)c->wall & 0xF00u) {
             to_turn(r, flaw, 1);
         } else if (rd16(r + 0x328) & 0x10) { /* PS1-layout */
-            wr16(r + 0x328, rd16(r + 0x328) | (flaw == 16 ? 2 : 1)); /* PS1-layout */
+            wr16(r + 0x328 /* PS1-layout */, rd16(r + 0x328 /* PS1-layout */) | (flaw == 16 ? 2 : 1));
         }
         break;
     }
