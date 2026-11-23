@@ -734,7 +734,7 @@ void func_8011DA38(StgRec *rec) {
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
-void func_8011DCD8(StgRec *record) {
+void Stg_boss_step_release_linked_object(StgRec *record) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
@@ -1413,7 +1413,7 @@ void func_8011F208(void) {
  * the D_8009884C entry for f02, shifted left by 8, in f6E, fB0 and fB2, then calls
  * Hud_row_take(r, 0, 0, 0x81, 0x806468) and func_8005D4D4. Returns the record, or NULL when the
  * allocation failed. */
-StgRec *func_8011F27C(void) {
+StgRec *MainGate_spawn_kind_16_hud_actor(void) {
     StgRec *r = (StgRec *)func_80031498();
     s32 v;
 
@@ -3214,7 +3214,7 @@ extern u8 D_8013318C[];
 
 void Stg_step_owner_driven_part(StgRec *part);
 /* Init of a stage object (caller not visible in C): looks up the owner record with func_80036294(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then Stg_step_owner_driven_part. */
-void func_801231A0(StgRec *obj) {
+void Stg_init_owner_driven_part(StgRec *obj) {
     StgRec *p = obj;
     u8 *own;
 
@@ -3468,7 +3468,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
  * Case 2: while the halfword at 0xC0 is nonzero it adds f4E to pos.y, syncs f20 and decrements
  * it and returns; else it sets pos.y from the halfword at the owner + f0D * 8 + 0x182, ORs 0x11
  * into fBC, syncs f20 and ORs 0x10 into the owner's f0F. */
-void func_80123A64(StgRec *part) {
+void MainGate_step_foe_part_drop_and_return(StgRec *part) {
     StgSubBC *s1 = (StgSubBC *)((u8 *)part + 0xBC); /* PS1-layout */
     u32 y;
     s32 idx; /* the row offset is a local so the pointer and the offset load into the original's registers */

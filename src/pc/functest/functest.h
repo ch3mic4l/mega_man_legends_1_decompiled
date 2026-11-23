@@ -383,7 +383,7 @@ void functest_st1a_MainGate_step_scene_raising_objects(void);
 void functest_st1a_func_80122A24(void);
 void functest_st1a_func_80116874(void);
 void functest_st13_func_80100CA0(void);
-void functest_st1a_func_80100DFC(void);
+void functest_st1a_MainGate_setup_area_1_intro(void);
 void functest_st1a_St1a_step_spinning_fade(void);
 void functest_st1a_MainGate_arena_cue_07_draw_red_fan(void);
 void functest_st1a_St1a_draw_packet_row(void);

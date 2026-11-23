@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80100DFC` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__func_80100DFC): the intro step of the stage, a three-state
+/* Equivalence test of the FUNCTIONAL `MainGate_setup_area_1_intro` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__MainGate_setup_area_1_intro): the intro step of the stage, a three-state
  * machine on the byte at +5 of its record (s2) with the player record s1 = D_800B51B0. The asm (456 bytes), in order:
  *   state 0: func_80042238(s1) == 0 returns; func_8002EE90(0x15E, 0x80); byte +0xA = 0x80 (stored before Map_cell_tile runs: the delay slot of its jal); v = Map_cell_tile(D_8012F708);
  *     halfword D_801396F4 = v; i = (s16)v; halfword D_801396F8 = the halfword at D_8015C002 + 12 * i; byte D_800B51B8 (= s1 + 8) = 3; byte D_800B51B9 (= s1 + 9) = 0; byte +5 += 1; return.
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_80100DFC(StgRec *arg0);
+void st1a__MainGate_setup_area_1_intro(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
@@ -233,25 +233,25 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
     ft_hook_Map_cell_tile = hook48C60;
-    st1a__func_80100DFC((StgRec *)(ps1ram + REC));
+    st1a__MainGate_setup_area_1_intro((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
     ft_hook_Map_cell_tile = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st1a func_80100DFC (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st1a MainGate_setup_area_1_intro (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st1a func_80100DFC (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1a MainGate_setup_area_1_intro (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st1a func_80100DFC (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st1a MainGate_setup_area_1_intro (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -278,7 +278,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
             good = memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0 && clog.n == 0;
         }
         if (!good) {
-            fprintf(stderr, "st1a func_80100DFC (%s, seed %u): by construction: a field is wrong (state %u)\n", what, seed, f5);
+            fprintf(stderr, "st1a MainGate_setup_area_1_intro (%s, seed %u): by construction: a field is wrong (state %u)\n", what, seed, f5);
             ok = 0;
         }
     }
@@ -295,7 +295,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     return ok;
 }
 
-void functest_st1a_func_80100DFC(void) {
+void functest_st1a_MainGate_setup_area_1_intro(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -314,7 +314,7 @@ void functest_st1a_func_80100DFC(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1a func_80100DFC: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1a MainGate_setup_area_1_intro: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
