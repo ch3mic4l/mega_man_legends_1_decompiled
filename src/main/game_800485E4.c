@@ -8786,7 +8786,7 @@ typedef struct {
     u8 pad4[4];
 } HudRec;
 PS1_LAYOUT(HudRec, 0x24);
-/* The same 0x24 bytes as the rows that Hud_row_take takes (2..4) and func_8005D844 sets up (5) write them. */
+/* The same 0x24 bytes as the rows that Hud_row_take takes (2..4) and Hud_row5_setup sets up (5) write them. */
 typedef struct {
     s8 mode;      /* 0x00: 0 free, 3 taken */
     u8 pad1[0xB];
@@ -9563,9 +9563,9 @@ void func_8005D7C0(void) {
     }
 }
 
-/* The sixth 0x24-byte row of the D_800BBD78 table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
- * func_8005D87C, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
- * where func_8005D844 stores them. */
+/* The sixth 0x24-byte row of the D_800BBD78 table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by Hud_row5_setup and cleared by
+ * Hud_row5_clear, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
+ * where Hud_row5_setup stores them. */
 extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[], D_800BBE40[], D_800BBE44[], D_800BBE48[];
 extern s8 D_800BBE39[];
 extern s16 D_800BBE46[];
@@ -9573,7 +9573,7 @@ extern s16 D_800BBE46[];
 /* Set up HUD row 5 in mode 3 with the supplied position halfwords and stage
  * value. Set the byte at +0xD to 1. Both stage callers load the value with
  * lbu (st0b Stg_setup_lake_boat_encounter and st17 Stg_spawn_linked_records). */
-void func_8005D844(s16 x, s16 y, u8 row_value) {
+void Hud_row5_setup(s16 x, s16 y, u8 row_value) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;
     D_800BBE46[0] = y;
@@ -9583,8 +9583,8 @@ void func_8005D844(s16 x, s16 y, u8 row_value) {
 
 /* Clear HUD row 5 when a st0b or st17 scene finishes using it. The stores
  * zero the first eight words, including the mode, and keep the object word
- * at +0x20. func_8005D844 sets up the same row. */
-void func_8005D87C(void) {
+ * at +0x20. Hud_row5_setup sets up the same row. */
+void Hud_row5_clear(void) {
     D_800BBE2C[0] = 0;
     D_800BBE30[0] = 0;
     D_800BBE34[0] = 0;
@@ -9649,7 +9649,7 @@ extern u8 D_800BBDAB[]; /* extent unknown; incomplete array preserves absolute a
 
 /* Zeroes HUD record 1's refill interval counter when setting up a homing shot.
  * Weapon_refill_normal_row_one uses the same byte at +0xF. */
-void func_8005D97C(void) {
+void Hud_row1_reset_refill_counter(void) {
     D_800BBDAB[0] = 0;
 }
 
@@ -9663,7 +9663,7 @@ void Hud_hold_life_gauge_open(void) {
 }
 
 /* Clears the byte D_800BBD87 (what Hud_life_gauge_close tests), then runs Hud_life_gauge_close. */
-void func_8005D9C4(void) {
+void Hud_life_gauge_force_close(void) {
     *D_800BBD87 = 0;
     Hud_life_gauge_close();
 }
@@ -9674,7 +9674,7 @@ void Player_refill_life(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->life = pl->fB0;
-    func_8005D9C4();
+    Hud_life_gauge_force_close();
 }
 
 /* Reports whether the life gauge close inhibit is clear. Moji B5 polls it.
