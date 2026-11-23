@@ -9057,3 +9057,41 @@ lane3 claims `st0a_Stg_entry_setup.c`). The st08 scratchpad-table installer `fun
 to st15, including st02 `0x80100048`, st12 `0x801001D4` and st14 `0x801001E8`), a family for lane6. Two comments now state
 what the code does: st03 `func_80101704` at f04 = 0xFF returns 1 and leaves flag 0x1FF as it was; st08 `func_801103A8`'s
 round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided unsigned.
+
+## m7-stgsingle22 r1
+
+Named 8 single-overlay functions (772 linked bytes): st19 6 (564 B) and st18 2 (208 B, after a `[st18]` form commit that
+applies formlint's plain matches and comments the NEEDED byte countdown). The st19 anchor is the phase/cue table
+`D_80118DA8` (each row word: phase in byte 0, cue in byte 1, duration in the high halfword), which holds the cue 05, 08, 0B, 0D
+and 0E callbacks and the phase 1 row; the st18 anchor is the emitter state table `D_80102178` that `func_801006C0` indexes by
+`f08`. The st18 names take m7-names62 r1's proposals (lane1; Servbot `mml-m7-names62-r1` done, review APPROVE, master merge
+b05e05b1f1 names it), held there only for formlint body edits, with the unit prefix `St18_`. Each body was compared, call
+targets and `lui` immediates masked, with every function of the built overlay ELFs and main: none has a copy above 0.70 (st19)
+or 0.34 (st18) in another overlay. Y words cite no direction: cue 05 sets saved Y to -5 and the name says only `saved_y`.
+
+Proposals: nine more st19 cue callbacks of `D_80118DA8` (phase 0 cues 06, 07, 09, 0C, 0F, 10, 11 and phase 5 cues 1 and 2)
+are declared in `src/ovl/st19/text_80112D00.c`, which lane1's m7-stgsingle1 row still claims in the table, so namepreflight
+reports it UNRELEASED; the names wait in the [Names table](naming.md#names). Cue 12 (`0x8011122C`, 48 B) has copies in st00
+(0x80101DAC, 0x80101598, 0x801014BC: same opcodes, 0.92 with operands) and is left to the family lanes.
+
+## m7-stgsingle22fix r1
+
+Fix round of [m7-stgsingle22 r1](#m7-stgsingle22-r1) (review `m7-stgsingle22-r1-review.md`), under ruling 21 (user 2026-11-22: a
+naming pass renames only functions in files no other lane has ever claimed; a faulted rename in a claimed file reverts to a proposal).
+
+- **Reverted to proposals (8).** `src/ovl/st18/text.c` carries other lanes' claim rows (lane6 m7-lane6m1, swfix m7-swfix..swfix22 and
+  m7-names11, lane3 m7-families1..5, decomp m7-retry10b and m7-stagefix2, ...), and so does `src/ovl/st19/text_801106C4.c`. The
+  names go back to the address names with their symbol rows removed; the Names table keeps each as `(proposed)`:
+  st18 `0x801005D0` `St18_begin_type_0E_emission`, `0x801005E8` `St18_emit_type_0E_child_every_5_ticks`; st19 `0x80110C88`,
+  `0x80110DAC`, `0x80110F00`, `0x80110FE0`, `0x80111024` (phase 0 cues 05, 08, 0B, 0D, 0E) and `0x801113C4` (the phase 1 row). The
+  comments and locals of the naming pass stay; the st18 plain forms (b8d0877006, e206c03cda) stay.
+- **Historical claim row restored.** `docs/claims.md:160` (the October 9 lane6m1 row) reads `st18:func_801005D0` again, as before
+  66301c98cd; its release for the address name is that row's own `done 2026-10-09 (m7-lane6m1 r1)` state and the master subject
+  `cd51562aec`. No other historical row in the range was edited.
+- **The nine held st19 proposals** (phase 0 cues 06, 07, 09, 0C, 0F, 10, 11 and phase 5 cues 1, 2: `0x80110CCC`, `0x80110D14`,
+  `0x80110DF0`, `0x80110F44`, `0x801110B4`, `0x80111144`, `0x8011119C`, `0x801119DC`, `0x80111A78`) are defined in
+  `src/ovl/st19/text_801106C4.c` and declared in **both** `src/ovl/st19/text_80112D00.c` (lines 347-362) and
+  `src/ovl/st19/text_801141F4.c` (lines 346-361): a later rename covers all three files. Owners: `text_80112D00.c` farmhits (lane1)
+  m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
+- **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
+- **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
