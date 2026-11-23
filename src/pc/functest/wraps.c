@@ -2493,13 +2493,13 @@ FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
-/* st0b's func_8010CD90 and func_8010B8D4 (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st0b's func_8010CD90 and St0b_set_actor_or_parts_tint (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_CD90, st0b__func_8010CD90, (StgRec * a), (a), a, 0, 0)
 void func_8010CD90(StgRec *);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step double type");
-FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
-void func_8010B8D4(StgRec *, s16);
-_Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
+FTG_D(FTG_ST0B_B8D4, st0b__St0b_set_actor_or_parts_tint, (StgRec * a, s16 b), (a, b), a, b, 0)
+void St0b_set_actor_or_parts_tint(StgRec *, s16);
+_Static_assert(FT_SAME_TYPE(st0b__St0b_set_actor_or_parts_tint, St0b_set_actor_or_parts_tint), "st0b setup double type");
 /* st0b's Stg_update_multi_part_actor (C, called by Stg_init_lake_multipart_actor in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_48FC, st0b__Stg_update_multi_part_actor, (StgRec * a), (a), a, 0, 0)
 void Stg_update_multi_part_actor(StgRec *);

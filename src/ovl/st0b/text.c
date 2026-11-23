@@ -37,7 +37,7 @@ extern s8 D_800C1B10;
 
 void func_8010F34C(void *arg0);
 
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 
 void func_8001F158(void);
 
@@ -524,7 +524,7 @@ void St0b_cue_set_two_actor_modes(StgHdlRec *h) {
 }
 
 /* The record at f24 gets state = 0 and f09 = 6 when f10 is 0, 7 when f10 is 0x50, 8 when f10 is 0x104. */
-void func_80100FDC(StgHdlRec *h) {
+void St0b_step_lake_entry_actor_modes(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *obj;
 
@@ -567,7 +567,7 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like func_80101E2C: mode -1, stage 0xB,
+/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like St0b_load_lake_stage_request: mode -1, stage 0xB,
  * the given entry, b15 = 0, branch bytes b18/b19 = 0xFF. When `placed` is non-zero the destination is (0xA00, -0x262,
  * -0x2000) with angle 0x600; otherwise destination and angle are 0. The lake callbacks in text.c pass (0, 0), (0, 2), (1, 2). */
 void St0b_load_lake_stage_request_placed(s32 placed, s32 entry) {

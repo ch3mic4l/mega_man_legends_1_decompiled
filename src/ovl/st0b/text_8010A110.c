@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -106,7 +106,7 @@ void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
@@ -872,10 +872,10 @@ void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-void func_8010B8D4(StgRec *arg0, s16 arg1);
+void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
- * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls func_8010B8D4 with 0x4210, then runs the
+ * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls St0b_set_actor_or_parts_tint with 0x4210, then runs the
  * state handler D_8011B404[f08] with the block at +0x308. When f03 is 0 and f31C has bit 4 it also stores a heading-based
  * halfword in the scratchpad (+0x142) and calls func_8003346C. Then it takes a point 0x400 along the heading f56
  * (Offset_rotate_y, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
@@ -895,7 +895,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
     ((StgRec *)obj)->f31E = rand();
-    func_8010B8D4((StgRec *)obj, 0x4210);
+    St0b_set_actor_or_parts_tint((StgRec *)obj, 0x4210);
     blk = (u8 *)obj + 0x308; /* PS1-layout */
     PS1_FN(StgFn2, D_8011B404[((StgRec *)obj)->f08])((StgRec *)obj, (s32 *)blk);
     if ((((StgRec *)obj)->f03 == 0) && (((StgRec *)obj)->f31C & 4)) {
@@ -932,7 +932,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
- * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
+ * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls St0b_set_actor_or_parts_tint with 0x4210, clears f78, f44, f09,
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
 /* Address name retained: group initializer; owning actor identity unproven. */
 void func_8010B6D8(StgRec *rec, s32 *group_words) {
@@ -974,7 +974,7 @@ void func_8010B6D8(StgRec *rec, s32 *group_words) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    func_8010B8D4(rec, 0x4210);
+    St0b_set_actor_or_parts_tint(rec, 0x4210);
     if (rec->f03 == 1) {
         rec->f107 = -1;
     }
@@ -999,7 +999,7 @@ void func_8010B6D8(StgRec *rec, s32 *group_words) {
 /* When f03 is 0: f15E = value and return. Otherwise f15E = 0, the halfword at +0x186 of each of
  * the three 8-byte entries starting at +0 (offsets 0x186, 0x18E, 0x196) = value, and the halfword
  * at +0x19E = 0. */
-void func_8010B8D4(StgRec *rec, s16 value) {
+void St0b_set_actor_or_parts_tint(StgRec *rec, s16 value) {
     s32 n;
     u8 *p;
 
@@ -1138,7 +1138,7 @@ void St0b_apply_hit_damage_and_flash(StgRec *rec, StgRec *other) {
                 *(u16 *)&((StgMove *)other)->pos.x = (*(u16 *)&((StgMove *)other)->pos.x & 0xFFC9) | 0x801;
             }
             func_8001A050(0xA0, &((StgMove *)other)->pos2);
-            func_8010B8D4(rec, 0x7FFF);
+            St0b_set_actor_or_parts_tint(rec, 0x7FFF);
             return;
         }
         func_8001A050(0xA3, &((StgMove *)other)->pos2);
@@ -4519,7 +4519,7 @@ void func_80112C18(StgRec *rec, s32 *state_data) {
 }
 
 void St0b_check_homing_trail_release(StgRec *arg0);
-void func_801131F0(StgRec *);
+void St0b_register_homing_trail_near(StgRec *);
 extern u32 D_8011BC58[];
 
 /* ObjCallR handler (objhdr.h): no result. */
@@ -4528,7 +4528,7 @@ void St0b_homing_trail_obj_call(ObjHdr *h) {
         St0b_check_homing_trail_release((StgRec *)h);
     }
     PS1_FN(StgFn, D_8011BC58[((StgRec *)h)->f08])((StgRec *)h);
-    func_801131F0((StgRec *)h);
+    St0b_register_homing_trail_near((StgRec *)h);
 }
 
 extern u8 D_8011BC40[0xC];
@@ -4577,7 +4577,7 @@ void St0b_init_homing_trail(StgRec *rec) {
     rec->f0B = 0xB4;
     rec->f7C = 0;
     rec->f08 += 1;
-    func_801131F0(rec);
+    St0b_register_homing_trail_near(rec);
 }
 
 void func_80113324(StgRec *);
@@ -4644,7 +4644,7 @@ extern u32 D_80098928;
 
 /* func_800341BC(&pos, 0x64, 0, 0x8000, f01, rec + 0xC4, (f09 of the record at D_80098928[f02]) |
  * 0x04000000, 0, 0). */
-void func_801131F0(StgRec *rec) {
+void St0b_register_homing_trail_near(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */,
                   PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f09 | 0x04000000, 0, 0);
 }

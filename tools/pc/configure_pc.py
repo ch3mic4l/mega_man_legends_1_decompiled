@@ -561,7 +561,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80103C10",
                                     "func_8010444C",
                                     "func_8010CD90",
-                                    "func_8010B8D4",
+                                    "St0b_set_actor_or_parts_tint",
                                     "Stg_update_multi_part_actor",
                                     # st03_Stg_near_mode2_pick.c: func_80107F78's speed/walk/idle helpers, recorded in call order
                                     "Stg_near_move_speed", "Stg_near_walk_anim", "func_80109B68"]),
