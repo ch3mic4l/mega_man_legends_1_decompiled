@@ -2068,8 +2068,8 @@ void Stg_actor_idle_wait(StgRec *r) {
 }
 
 void func_8010E3FC(StgRec *);
-void func_8010E3B8(StgRec *arg0);
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f37E counts down; at 0 func_8010E3B8, return; else func_8002FEA4 (record, f44, f46, f48) and Stg_actor_try_start_chase. */
+void Stg_actor_enter_idle(StgRec *arg0);
+/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f37E counts down; at 0 Stg_actor_enter_idle, return; else func_8002FEA4 (record, f44, f46, f48) and Stg_actor_try_start_chase. */
 void Stg_actor_walk_step(StgRec *r) {
     u16 timer;
 
@@ -2080,7 +2080,7 @@ void Stg_actor_walk_step(StgRec *r) {
     timer = (u16) r->f37E - 1;
     r->f37E = timer;
     if (timer == 0) {
-        func_8010E3B8(r);
+        Stg_actor_enter_idle(r);
         return;
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, (s32) r->f46, (s32) r->f48);
@@ -2219,15 +2219,15 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
 }
 
-void func_8010E430(StgRec *arg0);
-/* f380 counts down; at 0 func_8010E430. */
+void Stg_actor_start_back_off(StgRec *arg0);
+/* f380 counts down; at 0 Stg_actor_start_back_off. */
 void Stg_actor_dash_recover_wait(StgRec *r) {
     u16 temp;
 
     temp = r->f380 - 1;
     r->f380 = temp;
     if (!(temp & 0xFFFF)) {
-        func_8010E430(r);
+        Stg_actor_start_back_off(r);
     }
 }
 
@@ -2322,7 +2322,7 @@ void func_8010E360(StgRec *r) {
 void func_8010E3B0(StgRec *r) {}
 
 /* f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
-void func_8010E3B8(StgRec *r) {
+void Stg_actor_enter_idle(StgRec *r) {
     r->f37C = 0x100;
     r->fAC = 0;
     r->f09 = 0;
@@ -2351,7 +2351,7 @@ void func_8010E3FC(StgRec *r) {
 }
 
 /* fAC = 2, f44 = -0x80, f382 = 0xC, f46 = 0, f4E = 0, f09 = 5, state = 0. */
-void func_8010E430(StgRec *r) {
+void Stg_actor_start_back_off(StgRec *r) {
     r->fAC = 2;
     r->f44 = -0x80;
     r->f382 = 0xC;

@@ -834,7 +834,7 @@ void func_8010E588(StgRec *arg0);
 void func_8010E5D8(StgRec *);
 void func_8010E5F8(StgRec *arg0);
 void func_8010E624(StgRec *arg0);
-void func_8010E658(StgRec *arg0);
+void Stg_actor_start_back_off(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);
 void Stg_ground_obj_mode2_run(StgRec *arg0);
 void Stg_ground_obj_mode3_run(StgRec *arg0);

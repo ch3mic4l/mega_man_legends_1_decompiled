@@ -918,10 +918,10 @@ void Stg_actor_idle_wait(StgRec *obj) {
     Stg_actor_try_start_chase(obj);
 }
 
-void func_8010E5E0(StgRec *arg0);
+void Stg_actor_enter_idle(StgRec *arg0);
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise it
- * decrements f37E; at 0 it calls func_8010E5E0(rec) and returns; else func_8002FEA4(rec, f44,
+ * decrements f37E; at 0 it calls Stg_actor_enter_idle(rec) and returns; else func_8002FEA4(rec, f44,
  * f46, f48) and Stg_actor_try_start_chase(rec). */
 void Stg_actor_walk_step(StgRec *obj) {
     u16 countdown;
@@ -933,7 +933,7 @@ void Stg_actor_walk_step(StgRec *obj) {
     countdown = (u16) obj->f37E - 1;
     obj->f37E = countdown;
     if (countdown == 0) {
-        func_8010E5E0(obj);
+        Stg_actor_enter_idle(obj);
         return;
     }
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, (s32) obj->f48);
@@ -1088,14 +1088,14 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
 }
 
-/* Decrements the halfword f380; at 0 it calls func_8010E658(rec). */
+/* Decrements the halfword f380; at 0 it calls Stg_actor_start_back_off(rec). */
 void Stg_actor_dash_recover_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f380 - 1;
     obj->f380 = countdown;
     if (!(countdown & 0xFFFF)) {
-        func_8010E658((StgRec *)obj);
+        Stg_actor_start_back_off((StgRec *)obj);
     }
 }
 
@@ -1187,7 +1187,7 @@ void func_8010E588(StgRec *obj) {
 void func_8010E5D8(StgRec *unused) {}
 
 /* Sets f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
-void func_8010E5E0(StgRec *obj) {
+void Stg_actor_enter_idle(StgRec *obj) {
     obj->f37C = 0x100;
     obj->fAC = 0;
     obj->f09 = 0;
@@ -1217,7 +1217,7 @@ void func_8010E624(StgRec *rec) {
 }
 
 /* Sets fAC = 2, f44 = -0x80, f382 = 0xC, f46 = 0, f4E = 0, f09 = 5, state = 0. */
-void func_8010E658(StgRec *obj) {
+void Stg_actor_start_back_off(StgRec *obj) {
     obj->fAC = 2;
     obj->f44 = -0x80;
     obj->f382 = 0xC;
