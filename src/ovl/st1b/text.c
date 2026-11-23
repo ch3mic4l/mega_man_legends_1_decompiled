@@ -1265,7 +1265,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
         table_entry += 0x14;
     } while (entry_index < 6);
     counter = D_800C1B28;
-    if ((*counter & 0xFFFF) != 0xFFFF) {
+    if (*counter != 0xFFFF) {
         *counter += 1;
     }
     D_800C1B24 = D_800C1B1C;
