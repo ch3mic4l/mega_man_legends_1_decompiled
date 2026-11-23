@@ -1371,7 +1371,7 @@ void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, and the record at f24 gets f09 = 5 and state =
  * 0. */
-void func_801177F0(StgRec *obj) {
+void St17_cue_0A_01_clear_titles_set_link_mode_5(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
@@ -1405,7 +1405,7 @@ void St17_cue_0A_02_start_linked_actor(StgRec *scene) {
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, the record at f28 gets f09 = 4 and state = 0,
  * and func_80031824 is called on the object at f24. */
-void func_801178EC(StgRec *obj) {
+void St17_cue_0A_03_set_link_state_4_and_release(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
@@ -1991,7 +1991,7 @@ void func_801188C0(StgRec *obj) {
 }
 
 /* When f10 == 0: func_8003187C on the object whose address is the word at f38. */
-void func_801188F8(StgRec *obj) {
+void St17_cue_timeline_03_release_link_f38(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8003187C(PS1_P(u8, *(u32 *)&obj->f38));
     }
@@ -2000,7 +2000,7 @@ void func_801188F8(StgRec *obj) {
 void func_80017C30(u32 arg0);
 
 /* When f10 == 0x154: state |= 0x80 and func_80017C30(0xA). */
-void func_8011892C(StgRec *obj) {
+void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
     if (obj->f10 == 0x154) {
         obj->state |= 0x80;
         func_80017C30(0xA);
@@ -2414,7 +2414,7 @@ void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
 }
 
 /* When f10 == 0: f08 += 1 on the record at f24. */
-void func_80119444(StgRec *obj) {
+void St17_cue_timeline_06_advance_link_f08(StgRec *obj) {
     if (obj->f10 == 0) {
         PS1_P(StgRec, obj->f24)->f08 += 1;
     }
