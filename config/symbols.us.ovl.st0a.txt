@@ -178,3 +178,4 @@ St0a_clear_woods_scene_skip_hold = 0x801015D4; // type:func
 Stg_actor_shadow_take_hit = 0x80102B50; // type:func
 Stg_particle_emitter_step = 0x80113AA4; // type:func
 Stg_particle_emitter_spawn_warmed = 0x80113C4C; // type:func
+Stg_spark_groups_step_by_health = 0x8010866C; // type:func

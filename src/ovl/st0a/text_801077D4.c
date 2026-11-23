@@ -803,7 +803,7 @@ extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_80108BDC(void *, s32, s32);
 /* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at table_state + 4 + i >> 3; func_80108BDC (table_state, i, j) for each j below n; then that byte counts up while below 0x40. */
-void func_8010866C(StgRec *r, s32 *table_state) {
+void Stg_spark_groups_step_by_health(StgRec *r, s32 *table_state) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */

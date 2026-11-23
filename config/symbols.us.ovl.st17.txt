@@ -194,3 +194,4 @@ St17_copy_scene_actor_spark_points = 0x8010C30C; // type:func
 St17_init_scene_actor = 0x8010C014; // type:func
 St17_step_clip_00_actor = 0x80108998; // type:func
 St17_init_timed_paired_script_actor = 0x801078F0; // type:func
+Stg_spark_groups_step_by_health = 0x80101D4C; // type:func

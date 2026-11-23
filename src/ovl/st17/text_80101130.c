@@ -456,7 +456,7 @@ extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 /* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (the byte at sub_words + 4 + i) >> 3, func_801022BC(sub_words, i, j) for j below n, then that byte is incremented if it is below 0x40. */
-void func_80101D4C(StgRec *unused_0, s32 *sub_words) {
+void Stg_spark_groups_step_by_health(StgRec *unused_0, s32 *sub_words) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */

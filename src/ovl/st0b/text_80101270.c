@@ -4913,7 +4913,7 @@ extern u16 D_800C1B6E;
  * that value, else 2 when m / 2 is, else 1 when (m / 4) * 3 is, else 0. For each i below count,
  * calls func_8010A558(counters, i, j) for j below n, where n is the byte at counters + 4 + i shifted right
  * by 3, then increments that byte when it is below 0x40. */
-void func_80109FE8(StgRec *unused, s32 *counters) {
+void Stg_spark_groups_step_by_health(StgRec *unused, s32 *counters) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */

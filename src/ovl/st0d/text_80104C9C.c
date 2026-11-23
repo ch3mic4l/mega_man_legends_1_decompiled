@@ -2210,7 +2210,7 @@ void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2);
  * D_800C1B6C, else 1 or 0 as (q * 3 >= D_800C1B6C). For each i < count: n = (the byte at sub
  * + 4 + i) >> 3; calls func_80108D10(sub, i, j) for j < n; then increments that byte while it
  * is below 0x40. */
-void func_801087A0(StgRec *rec, s32 *sub) {
+void Stg_spark_groups_step_by_health(StgRec *rec, s32 *sub) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
