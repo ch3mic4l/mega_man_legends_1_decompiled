@@ -1330,29 +1330,27 @@ void func_8010C720(StgRec *r) {
     }
 }
 
-/* State 4 of the foe's close-range mode (table D_8011E060): when the animation ends (fA7 == -1) it sets the cooldown +0x386 = 0x3C and
- * returns to the patrol's timed chase (f09 0, state 6), or with f03 == 2 to mode 8 (`Stg_actor_reaction_step`); turn rate f382 = 0x10,
- * animation 1, and the fCB counter is cleared when fCA bit 7 is set. */
-void Stg_actor_close_end(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+/* When fA7 == -1: the byte at +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state = 0; when the byte at +0xCA has mask 0x80, the byte at +0xCB = 0 (and mask 0x80 is ORed into +0xCA again); the halfword at +0x382 = 0x10, fAC = 1, func_800322A8 (record, 1, 0). */
+void func_8010C758(StgRec *r) {
+    u8 *grp = (u8 *)r + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)r + 0xC4; /* PS1-layout */
 
-    if (rec->fA7 == -1) {
-        *((u8 *)rec + 0x386) = 0x3C; /* PS1-layout */
-        if (rec->f03 != 2) {
-            rec->f09 = 0;
-            rec->state = 6;
+    if (r->fA7 == -1) {
+        *((u8 *)r + 0x386) = 0x3C; /* PS1-layout */
+        if (r->f03 != 2) {
+            r->f09 = 0;
+            r->state = 6;
         } else {
-            rec->f09 = 8;
-            rec->state = 0;
+            r->f09 = 8;
+            r->state = 0;
         }
         if (flags[6] & 0x80) { /* PS1-layout */
             flags[7] = 0; /* PS1-layout */
             flags[6] = flags[6] | 0x80; /* PS1-layout */
         }
         *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
-        rec->fAC = 1;
-        func_800322A8((u8 *)rec, 1, 0);
+        r->fAC = 1;
+        func_800322A8((u8 *)r, 1, 0);
     }
 }
 
