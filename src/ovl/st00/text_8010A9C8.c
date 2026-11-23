@@ -146,14 +146,14 @@ void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
-void func_801008D4(TitleCtl *c);
+void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
-void func_80100BE8(TitleCtl *c);
+void St00_cue_main_object_mode_A(TitleCtl *c);
 void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
@@ -1398,7 +1398,7 @@ extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 
 /* Calls the handler D_8011C474[state]; then, when *f98 (the byte at the address in f98) is 2 or 0x16, func_8001A008(0x90, 0, 0x64). */
-void func_8010CE40(StgRec *rec) {
+void St00_step_actor_z_walk_with_pose_sound(StgRec *rec) {
     u32 phase;
 
     PS1_FN(StgFn, D_8011C474[rec->state])(rec);

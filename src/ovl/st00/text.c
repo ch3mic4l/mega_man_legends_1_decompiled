@@ -323,7 +323,7 @@ void func_801008A4(TitleCtl *c) {
 
 /* Title controller: at its counter f10 == 0 the object takes f09 = 2, state 0, fix.x = 0, fix.y = 0xFEF00000, fix.z = 0xD590000; at 0x14
  * it takes state 0, f09 = 0. */
-void func_801008D4(TitleCtl *c) {
+void St00_step_title_cue_05_place_actor(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->obj);
 
     if (c->f10 == 0) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 14 differing lines */
@@ -458,7 +458,7 @@ void St00_step_title_actor_cues(TitleCtl *ctl) {
 }
 
 /* Title controller: at its counter f10 == 0 bit 1 of the f2C record's f00 is cleared and the object takes f09 = 0xA, state 0. */
-void func_80100BE8(TitleCtl *c) {
+void St00_cue_main_object_mode_A(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->f2C)->f00 &= 0xFD;
         PS1_P(StgRec, c->obj)->f09 = 0xA; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 3 differing lines, 72 -> 64 B */

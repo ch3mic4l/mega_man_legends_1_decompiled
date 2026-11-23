@@ -141,14 +141,14 @@ void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
-void func_801008D4(TitleCtl *c);
+void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
-void func_80100BE8(TitleCtl *c);
+void St00_cue_main_object_mode_A(TitleCtl *c);
 void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
@@ -718,7 +718,7 @@ void func_80101D88(TitleCtl *c) {
 }
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
-void func_80101DAC(TitleCtl *c) {
+void St00_step_ruin_scene_cue_slot0_mode_1(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->obj)->state = 0;

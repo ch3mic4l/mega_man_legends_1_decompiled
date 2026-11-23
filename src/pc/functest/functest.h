@@ -465,7 +465,7 @@ void functest_st08_Stg_walker_slide_on_player_heading(void);
 void functest_st08_Stg_step_trial_thrown_object(void);
 void functest_st00_St00_wait_flag_607_swap_idx_node(void);
 void functest_st00_St00_wait_player_near_set_flag_607(void);
-void functest_st00_func_801159F8(void);
+void functest_st00_St00_test_record_in_entry_box(void);
 void functest_st00_Stg_step_sprite_sequences(void);
 void functest_st00_Stg_scaling_object_init(void);
 void functest_st02_Stg_scene_phase_step(void);

@@ -145,14 +145,14 @@ void St00_step_title_cue_01_reset_actors(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
-void func_801008D4(TitleCtl *c);
+void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void func_80100A70(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
-void func_80100BE8(TitleCtl *c);
+void St00_cue_main_object_mode_A(TitleCtl *c);
 void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
@@ -297,7 +297,7 @@ void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
-void func_8010CE40(StgRec *rec);
+void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void func_8010CEB8(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
@@ -2067,7 +2067,7 @@ void func_801145D4(StgRec *h) {
     func_80031A4C(record_bytes);
 }
 
-s32 func_801159F8(StgRec *, u8 *);
+s32 St00_test_record_in_entry_box(StgRec *, u8 *);
 void func_8001D648(u32);
 
 /* Request stream cue 0 in the entry bounds while flag 0x610 is clear. */
@@ -2079,7 +2079,7 @@ void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
         state = entry[8]; /* PS1-layout */
         if (state < 2) {
             if (state >= 0) {
-                if (func_801159F8(rec, entry) != 0) {
+                if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     func_8001D648(0);
                 }
@@ -2098,7 +2098,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x610) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 D_800B526D |= 0x40;
@@ -2125,7 +2125,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x612) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
@@ -2146,7 +2146,7 @@ void St00_step_scene_flag_613_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x613) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
@@ -2169,7 +2169,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
         PL_WORK *player = (PL_WORK *)D_800B51B0;
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 if (((D_800B5206[0] - 0x200) & 0xFFF) < 0x400) {
                     func_80053A08(0, (s8)entry[1]); /* PS1-layout */
@@ -2202,7 +2202,7 @@ void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
         state = entry[8]; /* PS1-layout */
         if (state < 2) {
             if (state >= 0) {
-                if (func_801159F8(rec, entry) != 0) {
+                if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     func_8001D648(0xA);
                 }
@@ -2222,7 +2222,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x60A) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 if (Sce_flag_test(0x607) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     *(u16 *)(entry + 0xC) = 0; /* PS1-layout */
@@ -2272,7 +2272,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x616) == 0) {
         switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, trigger) != 0) {
+            if (St00_test_record_in_entry_box(rec, trigger) != 0) {
                 trigger[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2299,7 +2299,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x617) == 0) {
         switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, trigger) != 0) {
+            if (St00_test_record_in_entry_box(rec, trigger) != 0) {
                 trigger[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2325,7 +2325,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x618) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(actor, entry) != 0 && D_800B51C6[0] == -0xC1) {
+            if (St00_test_record_in_entry_box(actor, entry) != 0 && D_800B51C6[0] == -0xC1) {
                 /* s16 kept: widening `pose_frames` to s32 gives 19 differing lines (328 -> 324 B) (formlint) */
                 s16 pose_frames = *(s16 *)(entry + 0xC); /* PS1-layout */
                 if (pose_frames >= 0x5A) {
@@ -2362,7 +2362,7 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x619) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 func_8001DA8C(0x618);
@@ -2388,7 +2388,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61A) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x256, 1);
@@ -2420,7 +2420,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61B) == 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2447,7 +2447,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
         PL_WORK *player = (PL_WORK *)D_800B51B0;
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
                 entry[8] = 1; /* PS1-layout */
                 if (Sce_flag_test(0x61B) != 0) {
                     func_80053A08(0, (s8)entry[1]); /* PS1-layout */
@@ -2504,7 +2504,7 @@ void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61E) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(actor, entry) != 0) {
+            if (St00_test_record_in_entry_box(actor, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2533,7 +2533,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x621) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(actor, entry) != 0) {
+            if (St00_test_record_in_entry_box(actor, entry) != 0) {
                 if (Sce_flag_test(0x620) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     D_800B526D |= 0x40;
@@ -2582,7 +2582,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             /* fall through */
         case 1:
             if (D_8011CCE0 >= 0x3D) {
-                if (func_801159F8(rec, cue) != 0) {
+                if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
                     func_80017C30(0xA);
                 }
@@ -2621,7 +2621,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
  * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard-m7-swfix13.md). */
-s32 func_801159F8(StgRec *rec, u8 *entry) {
+s32 St00_test_record_in_entry_box(StgRec *rec, u8 *entry) {
     StgBoxEnt *box = (StgBoxEnt *)entry;
 
     if ((u16)(rec->f38.x - box->ox) < box->w) {
