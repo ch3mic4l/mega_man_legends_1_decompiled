@@ -8944,3 +8944,25 @@ Proposals: nine more st19 cue callbacks of `D_80118DA8` (phase 0 cues 06, 07, 09
 are declared in `src/ovl/st19/text_80112D00.c`, which lane1's m7-stgsingle1 row still claims in the table, so namepreflight
 reports it UNRELEASED; the names wait in the [Names table](naming.md#names). Cue 12 (`0x8011122C`, 48 B) has copies in st00
 (0x80101DAC, 0x80101598, 0x801014BC: same opcodes, 0.92 with operands) and is left to the family lanes.
+
+## m7-stgsingle22fix r1
+
+Fix round of [m7-stgsingle22 r1](#m7-stgsingle22-r1) (review `m7-stgsingle22-r1-review.md`), under ruling 21 (user 2026-11-22: a
+naming pass renames only functions in files no other lane has ever claimed; a faulted rename in a claimed file reverts to a proposal).
+
+- **Reverted to proposals (8).** `src/ovl/st18/text.c` carries other lanes' claim rows (lane6 m7-lane6m1, swfix m7-swfix..swfix22 and
+  m7-names11, lane3 m7-families1..5, decomp m7-retry10b and m7-stagefix2, ...), and so does `src/ovl/st19/text_801106C4.c`. The
+  names go back to the address names with their symbol rows removed; the Names table keeps each as `(proposed)`:
+  st18 `0x801005D0` `St18_begin_type_0E_emission`, `0x801005E8` `St18_emit_type_0E_child_every_5_ticks`; st19 `0x80110C88`,
+  `0x80110DAC`, `0x80110F00`, `0x80110FE0`, `0x80111024` (phase 0 cues 05, 08, 0B, 0D, 0E) and `0x801113C4` (the phase 1 row). The
+  comments and locals of the naming pass stay; the st18 plain forms (b8d0877006, e206c03cda) stay.
+- **Historical claim row restored.** `docs/claims.md:160` (the October 9 lane6m1 row) reads `st18:func_801005D0` again, as before
+  66301c98cd; its release for the address name is that row's own `done 2026-10-09 (m7-lane6m1 r1)` state and the master subject
+  `cd51562aec`. No other historical row in the range was edited.
+- **The nine held st19 proposals** (phase 0 cues 06, 07, 09, 0C, 0F, 10, 11 and phase 5 cues 1, 2: `0x80110CCC`, `0x80110D14`,
+  `0x80110DF0`, `0x80110F44`, `0x801110B4`, `0x80111144`, `0x8011119C`, `0x801119DC`, `0x80111A78`) are defined in
+  `src/ovl/st19/text_801106C4.c` and declared in **both** `src/ovl/st19/text_80112D00.c` (lines 347-362) and
+  `src/ovl/st19/text_801141F4.c` (lines 346-361): a later rename covers all three files. Owners: `text_80112D00.c` farmhits (lane1)
+  m7-stgsingle1 (in progress) and swfix m7-retry9c; `text_801106C4.c` as above.
+- **Tests.** `src/pc/functest/st18_func_801005E8.c` covers both emitter states (review P3 #3).
+- **Comment.** The phase 1 comment of `func_801113C4` names the `& 3` selector mask again (review P3 #4).
