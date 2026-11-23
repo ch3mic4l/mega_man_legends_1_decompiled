@@ -1869,7 +1869,7 @@ void func_80127814(StgRec *h) {
 }
 
 /* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
-void func_80127850(StgFx *h) {
+void MainGate_init_kind_37_variant_0(StgFx *h) {
     StgRec *record = (StgRec *)h;
     STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
     func_8012800C(record);
@@ -1879,7 +1879,7 @@ void func_80127850(StgFx *h) {
 }
 
 /* func_8012800C(rec); f0C = 1; f0D = 1. */
-void func_8012788C(StgFx *h) {
+void MainGate_init_kind_37_variant_1(StgFx *h) {
     StgRec *record = (StgRec *)h;
     func_8012800C(record);
     record->f0C = 1;

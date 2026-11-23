@@ -220,7 +220,7 @@ void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
 }
 
 /* Calls the function at D_80132C18[f08] with (rec, &rec->f4E0); unused is unused. */
-void func_80118234(void *record, void *unused) {
+void MainGate_step_kind_13_variant_0(void *record, void *unused) {
     StgRec *r = (StgRec *)record;
 
     PS1_FN(StgFnSub, D_80132C18[r->f08])(record, &r->f4E0);
@@ -273,7 +273,7 @@ void MainGate_step_kind_13_variant_1(void *h, void *owner) {
 }
 
 /* Calls the function at D_80132C28[f03] with (rec, &rec->f4E0). */
-void func_80118404(ObjHdr *h) {
+void MainGate_step_kind_13_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
 
     PS1_FN(StgFnSub, D_80132C28[record->f03])(record, &record->f4E0);

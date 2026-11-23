@@ -188,7 +188,7 @@ void func_80127EA4(StgFx *h) {
 }
 
 /* The word at +0x48 = (the word at +0x48 + 8) & 0xFFF. */
-void func_80127EE8(StgFx *h) {
+void MainGate_step_kind_37_variant_2_advance_angle(StgFx *h) {
     StgRec *record = (StgRec *)h;
     *(u32 *)((u8 *)record + 0x48) = (*(u32 *)((u8 *)record + 0x48) + 8) & 0xFFF; /* PS1-layout: a word over f48 and pad4A */
 }
