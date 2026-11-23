@@ -76,7 +76,7 @@ extern s16 D_80098A72;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80100AF8(StgRec *arg0);
+void St0b_step_lake_stage_reload_request(StgRec *arg0);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
@@ -1245,7 +1245,7 @@ void func_8010BE88(StgRec *obj, s32 *sub) {
 
 /* Handler (second argument: the record's word at 0x88): sets the four 8-byte vectors' brightness halfword from their y, then on state 0 spawns an effect (address kept in blk[1])
  * and on states 0/1 counts pos.y down by 0x10 until it goes negative, which resets the state and marks the record done. */
-void func_8010BED8(StgRec *rec, s32 *blk) {
+void St0b_step_lake_actor_rise_through_y0(StgRec *rec, s32 *blk) {
     StgFx *fx;
     s32 i;
     s32 vy;
