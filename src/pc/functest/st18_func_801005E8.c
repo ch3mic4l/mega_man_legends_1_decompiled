@@ -5,10 +5,12 @@
  *   - func_801005D0 (D_80102178[0]): f0D (+0x0D) = 5, f08 (+0x08) += 1 (a byte, so 0xFF wraps to 0);
  *   - func_801005E8 (D_80102178[1]): f0D -= 1 as a byte; while it is nonzero nothing else happens (0 wraps to 0xFF, still counting). When it
  *     reaches 0: func_80031618() allocates; a child gets f00 = 1, f02 = 0x0E, f0C = 1, f28 = the emitter's address, f03 = the emitter's f03
- *     (the variant), mask 0x20 in f06, the halfword +0x3E = rand() & 0xFFF, f40 = (s16 at the emitter's +0x28) << 16 and f30 = (u16 at the
- *     emitter's +0x1E) << 16; with or without a child, f0D = 5 (the reload).
+ *     (the variant), mask 0x20 in f06, the halfword +0x3E = rand() & 0xFFF, f40 = (s16 at the emitter's +0x28) << 16 and f30 = (the
+ *     emitter's +0x1E halfword) << 16: the asm loads it signed (`lh` at 0x80100670) and then shifts it (`sll 16`), so only its low 16 bits
+ *     survive and its sign never shows; with or without a child, f0D = 5 (the reload).
  * The allocator and rand are recording doubles (wraps.h: `ft_hook_debris` for func_80031618, the generic hook for psyq_rand). Each case seeds
- * the emitter and the child record at random and checks the call log and the whole of ps1ram against the model written out here.
+ * the emitter and the child record at random and checks the call log and the 8 KiB area (AREA bytes from EMIT: the emitter, the child and
+ * the bytes around them) against the model written out here.
  * Controls (wrong models that must fail): no reload on a failed allocation, f30 from the other halfword of f1C (+0x1C), f03 not copied, the countdown
  * expiring at 0xFF instead of 0 and the f08 step done as a halfword. */
 #include "functest.h"
@@ -147,6 +149,8 @@ void functest_st18_func_801005E8(void) {
     u32 k, s = 0x2545F491u;
 
     FT_CHECK(old != NULL);
+    if (old == NULL)
+        return; /* no scratch copy: the failed check above stands, and nothing is copied */
     memcpy(old, ps1ram + EMIT, AREA);
 #define NEXT() (s = s * 1664525u + 1013904223u, s >> 8)
     /* func_801005D0: every f08 byte, the record around it random */
