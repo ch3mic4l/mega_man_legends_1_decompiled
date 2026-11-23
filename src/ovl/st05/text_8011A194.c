@@ -1960,7 +1960,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
 }
 
 void func_80030934(u8 *, u8 *, s32, s32);
-void func_80030EE8(u8 *, StgPos *, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 void func_8011D044(StgRec *arg0, s32 arg1);
 
 /* Allocates a kind-3 shot and places it along the actor's heading
@@ -2018,7 +2018,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
             func_80030934((u8 *)shot, (u8 *)player, (flags[0xE8] /* PS1-layout */ & 2) ? 0x78 : 0x28, *(s16 *)(flags + 0xE6) << 9); /* PS1-layout */
             func_8001A050(0xCE, &rec->pos);
         } else {
-            func_80030EE8((u8 *)shot, &player->fC4, (flags[0xE8] & 2) ? 0x80 : 0x60); /* PS1-layout */
+            Effect_set_velocity_toward_point((u8 *)shot, &player->fC4, (flags[0xE8] & 2) ? 0x80 : 0x60); /* PS1-layout */
             func_8001A050(0xE3, &rec->pos);
         }
         func_8011D044(shot, flags[0xE8] & 1); /* PS1-layout */

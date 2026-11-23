@@ -2972,7 +2972,7 @@ void St19_aim_muzzle_at_player(StgRec *r) {
     }
 }
 
-void func_80030EE8(u8 *, StgPos *, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
 /* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
@@ -3089,12 +3089,12 @@ void St19_fire_muzzle(StgRec *actor) {
             player->fC4.x = player->pos.x;
             player->fC4.y = player->pos.y;
             player->fC4.z = player->pos.z;
-            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
+            Effect_set_velocity_toward_point((u8 *)piece, &player->fC4, 0x62);
         } else {
             player->fC4.x = player->pos.x;
             player->fC4.y = player->pos.y;
             player->fC4.z = player->pos.z;
-            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
+            Effect_set_velocity_toward_point((u8 *)piece, &player->fC4, 0x62);
         }
     }
     effect_origin = PS1_LOW_IF_NULL(St19MuzzlePiece, piece); /* the original reads the position through the piece address even when it is 0 */

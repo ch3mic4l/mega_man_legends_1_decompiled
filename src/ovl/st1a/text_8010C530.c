@@ -2757,7 +2757,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
                 pl->fC4.y = (u16)pl->f3EA + 0x30;
             }
             pl->fC4.z = (u16)o->pos.z + ((value * len) >> 12);
-            func_80030EE8((u8 *)o, &pl->fC4, 0x30);
+            Effect_set_velocity_toward_point((u8 *)o, &pl->fC4, 0x30);
             return;
         }
         o->pos.x = obj->f180[1].vx;

@@ -971,7 +971,7 @@ void Stg_turning_actor_approach(StgRec *obj) {
     }
 }
 
-void func_80030EE8(u8 *, StgPos *, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 /* Burst state in the actor's +0x2E8 tail. */
 typedef struct {
     u8 pad0[0x44];
@@ -1020,7 +1020,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
                 func_8002FFC4(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
-                func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
+                Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 3;

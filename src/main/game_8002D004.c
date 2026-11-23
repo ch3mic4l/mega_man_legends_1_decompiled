@@ -2020,7 +2020,7 @@ s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
 /* Aim an effect record at a point. Store the scaled 8.8 velocity and the number of steps.
  * A zero distance clears both outputs. A nonzero distance requires a nonzero speed.
  * The three other movement halfwords are cleared in either case. */
-void func_80030EE8(u8 *effect, StgPos *target, s32 speed) {
+void Effect_set_velocity_toward_point(u8 *effect, StgPos *target, s32 speed) {
     VECTOR delta;
     VECTOR velocity;
     s32 distance;
