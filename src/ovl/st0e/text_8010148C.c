@@ -1975,7 +1975,7 @@ void func_80104F10(StgRec *obj) {
         }
         func_80105148(obj);
         if (obj->f6E != 0) {
-            func_801051B0(obj);
+            St0e_add_actor_near_entry(obj);
         }
         if (obj->f00 & 2) {
             func_8002C8CC((u8 *)obj, 0x40, 0x200, 0);
@@ -2027,7 +2027,7 @@ void func_80105148(StgRec *rec) {
 }
 
 /* The word at 0x368 = 0; the position at 0x360 = pos; func_800341BC(rec + 0x360, 0x40, 0, 0x8000, f01, rec + 0x368, (the word at 0x370) | 0x04000000, 0, 0). */
-void func_801051B0(StgRec *rec) {
+void St0e_add_actor_near_entry(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x360) = ((StgMove *)rec)->pos; /* PS1-layout */
     func_800341BC((u8 *)rec + 0x360 /* PS1-layout */, 0x40, 0, 0x8000, rec->f01, (u8 *)rec + 0x368 /* PS1-layout */,
@@ -2093,12 +2093,12 @@ void func_80105344(StgRec *rec) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then func_80105414(rec) when state is 0, else func_80105490(rec). */
+/* func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else func_80105490(rec). */
 void func_801053AC(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     func_80105798(rec);
     if (rec->state == 0) {
-        func_80105414((u8 *)rec);
+        St0e_step_child_until_contact((u8 *)rec);
         return;
     }
     func_80105490(rec);
@@ -2107,7 +2107,7 @@ void func_801053AC(StgRec *rec) {
 /* Handles local state zero during the actor's movement update. It checks fA7 to
  * select animation 2 and advance the state, reads a per-kind descriptor byte
  * in mode 3, and updates the vertical-motion field. */
-void func_80105414(u8 *record_bytes) { /* declared u8 * in st0e_decls.h: the record is viewed as StgRec */
+void St0e_step_child_until_contact(u8 *record_bytes) { /* declared u8 * in st0e_decls.h: the record is viewed as StgRec */
     if (((StgRec *)record_bytes)->fA7 != 0) {
         ((StgRec *)record_bytes)->fAC = 2;
         if (((StgRec *)record_bytes)->f09 == 3) {
@@ -2139,13 +2139,13 @@ void func_80105490(StgRec *rec) {
     func_80105228(rec);
 }
 
-/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then func_80105414(rec) when state is 0, else func_80105580(rec). */
-void func_801054F0(StgRec *rec) {
+/* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then St0e_step_child_until_contact(rec) when state is 0, else func_80105580(rec). */
+void St0e_step_turn_to_player_and_move(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x60)) & 0xFFF;
     func_8002FEA4((u8 *) rec, rec->f44, rec->f46, rec->f48);
     func_80105798(rec);
     if (rec->state == 0) {
-        func_80105414((u8 *) rec);
+        St0e_step_child_until_contact((u8 *) rec);
         return;
     }
     func_80105580(rec);
@@ -3698,7 +3698,7 @@ void func_801085D4(ObjHdr *hdr) {
 }
 
 /* Init: f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(arg0, 0); f78, f6E, f74, fE8 and fEC = 0; the low halfword of fF0 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
-void func_80108610(StgRec *r) {
+void St0e_init_cardon_burst_actor(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
     r->f48 = 0;
@@ -3865,7 +3865,7 @@ void func_80108C94(StgRec *rec) {
 extern u32 D_8011052C[];
 
 /* pos2 = pos; fix2 = fix; calls D_8011052C[f08](rec). */
-void func_80108CB4(ObjHdr *h) {
+void St0e_run_cardon_interaction_prompt(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
 
