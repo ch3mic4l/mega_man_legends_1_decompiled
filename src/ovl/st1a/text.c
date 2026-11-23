@@ -1591,7 +1591,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
  * calls func_8001EAE8(D_8012F7F4) and sets its f09 = 2 and the word at +0x48 = 0, sets
  * D_800BBAC8 = 0, D_800BBB00 = 3 and zeroes D_800BBB0C, D_800BBB0E, D_800BBB04 and D_800BBB08,
  * and returns. Otherwise adds 8 to the word at +0x48 of the object at f28. */
-void func_80102FEC(StgRec *rec) {
+void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
     StgRec *spawned_record;
     StgRec *linked_record;
 

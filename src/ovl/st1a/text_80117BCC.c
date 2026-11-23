@@ -21,7 +21,7 @@
 /* Switch on the byte at +9 (f09). Case 0: func_800322A8(rec, 0x11, 0) and f09++. Case 1:
  * func_80032488(rec) and f09++. Case 3: func_80117930(owner, 9), func_80117910(owner, 5), f09++,
  * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
-void func_80117BCC(StgRec *h, StgRec *owner) {
+void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
     switch (record_bytes[9]) { /* PS1-layout: record_bytes is a u8 * view of the record */
     case 0:

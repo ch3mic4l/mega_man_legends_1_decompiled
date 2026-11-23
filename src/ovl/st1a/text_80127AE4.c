@@ -306,7 +306,7 @@ void func_801280DC(StgRec *rec) {
 /* Switch on f08. Case 0: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f08++; falls into
  * case 1. Case 1: RotMatrixYXZ with a zero SVECTOR into the matrix at +0x18, then ScaleMatrix with
  * (0x1000, 0x1000, 0x1000). Other values do nothing. */
-void func_8012814C(ObjHdr *h) {
+void MainGate_init_effect_matrix(ObjHdr *h) {
     SVECTOR rotation;
     VECTOR scale;
     MATRIX *matrix;

@@ -354,14 +354,14 @@ void Stg_watch_spawn_list(StgRec *record) {
     record->f08 = 1;
 }
 
-/* Calls D_80133234[f08](rec, D_800C4C48, rec + 0x48), then func_80125438(rec, rec + 0x48). */
+/* Calls D_80133234[f08](rec, D_800C4C48, rec + 0x48), then MainGate_apply_actor_scale_and_rotation(rec, rec + 0x48). */
 void func_80124AB4(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     void *sub;
 
     sub = (u8 *)record + 0x48; /* PS1-layout: the halfword group at f48, wider than that one field */
     PS1_FN(StgFnArgs, D_80133234[record->f08])(record, D_800C4C48, sub);
-    func_80125438(record, sub);
+    MainGate_apply_actor_scale_and_rotation(record, sub);
 }
 
 /* Four-halfword state passed from actor +0x48 by func_80124AB4. */
@@ -464,7 +464,7 @@ void MainGate_turn_quad_angle_y_on_cues_06_0D(StgFx *fx, void *partner_h, void *
 void MainGate_draw_timed_red_quad(StgRec *obj, StgRec *partner);
 /* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f09 0 waits for the partner's f09 to be 3, runs MainGate_draw_timed_red_quad
  * while the partner's f10 is within 5..0x35 and advances f09 when f10 reaches 0x3F; f09 1 counts the halfword at sub[3] up by 0x10 and advances f09 at 0x400. */
-void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
+void MainGate_step_timed_red_quad_and_ramp(StgFx *obj, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -703,7 +703,7 @@ void MainGate_step_quad_actor_8_scale_y_cues(StgFx *fx, void *h1, void *h2) {
 /* Sets the words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24, +0x2C, +0x30, +0x34 to 0;
  * scale (0x11A0, 0x11A0, 0x11A0) when f03 == 2, else (0x1000, sub[1], 0x1000); then ScaleMatrix
  * on the matrix at +0x18, RotMatrixY(sub[2]) and RotMatrixZ(sub[3]) on it. */
-void func_80125438(StgRec *record, s16 *sub) {
+void MainGate_apply_actor_scale_and_rotation(StgRec *record, s16 *sub) {
     VECTOR scale;
     MATRIX *matrix;
 
