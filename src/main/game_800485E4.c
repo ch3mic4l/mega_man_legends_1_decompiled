@@ -3314,7 +3314,8 @@ s32 Map_wall_probe_step_y(s16 *move) {
     return result;
 }
 
-/* Side test without the length condition, x: S+0xD0 nonzero and S+0xFF bit 1 (move[0] > 0) or bit 0 clear. */
+/* Side test without the length condition, x: S+0xD0 nonzero and S+0xFF bit 1 (move[0] > 0) or bit 0 clear. Map_wall_probe_step_x
+ * without its step-length test; Map_edge_move and the wall resolvers call it. */
 s32 Map_wall_probe_side_x(s16 *move) {
     s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) != 0;
 

@@ -10246,3 +10246,10 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
 - `func_80064BB4` -> `Card_probe_event`: the same `_card_info` and software-event wait as `Card_probe`, with the new-card
   event kept as 2 instead of merged into 1. Nothing calls it. (Renamed first to `Card_poll_info` in the working tree and
   changed before the commit to sit beside `Card_probe`.)
+
+### `game_800485E4.c`: the side wall probes
+
+- `func_80050A24`, `func_80050A90`, `func_80050AFC` -> `Map_wall_probe_side_x`, `_z`, `_y`: the three probes `Map_edge_move`
+  picks by its flag bits 0x10/0x20/0x40 instead of `Map_wall_probe_step_x/_z/_y`; the same contact distance and side bits,
+  without the step-length test. The rename exposed a duplicate prototype of `_x` and `_z` (extentlint), fixed by keeping one
+  above `Map_edge_move`'s `#ifdef`. branchclash found no conflict with swfix's open fnname9 commits in this file.
