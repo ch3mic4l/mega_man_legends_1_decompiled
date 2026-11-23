@@ -274,11 +274,11 @@ void func_80102B3C(StgRec *r) {
 
 /* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
  * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
-void func_80102C5C(StgRec *r) {
+void St06_step_skippable_cutscene(StgRec *r) {
     if (func_8001DE84() != 0) {
         r->state |= 1;
     }
-    if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) {
+    if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) { /* formlint: reread `r->state` x2 cached in a new local of the field's own type would give 9 differing lines, 140 -> 128 B */
         r->f05 = 0;
         r->f04 += 1;
     }
@@ -417,9 +417,9 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
 }
 
 /* Clears mask 0x80 of state (+0x0A) when f10 (+0x10) is 2. */
-void func_8010313C(StgRec *r) {
+void St06_enable_scene_skip_at_frame_2(StgRec *r) {
     if (r->f10 == 2) {
-        r->state = (u8) (r->state & 0x7F);
+        r->state = r->state & 0x7F;
     }
 }
 
@@ -509,13 +509,13 @@ void func_80103384(void) {}
 
 /* func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
  * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
-void func_8010338C(StgRec *r) {
+void St06_setup_intro_scene_cues(StgRec *r) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80123944);
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801239C0);
     r->f0B = 0;
     r->state = 0;
-    *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+    STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     r->state = 0;
     func_8002EE90(0x56, 0x80);
 }

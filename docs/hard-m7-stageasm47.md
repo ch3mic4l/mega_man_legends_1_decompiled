@@ -93,8 +93,8 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st17 func_80111780` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
 | `st17 func_80111AB8` | 31 | 31 | FUNCTIONAL unchanged | 664 / 668 | Eligible; Signed rand local worsens to 41; jump-table destinations and random register allocation differ |
 | `st17 Stg_shot_init` | 14 | 14 | FUNCTIONAL unchanged | 1032 / 1032 | Foreign family: st05, st0a, st0c, st10, st11; Recorded exclusion: scheduler local/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st17 func_80113234` | 7 | 7 | FUNCTIONAL unchanged | 340 / 344 | Recorded exclusion: parked constant needed by recorded match (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st17 func_801136C4` | 19 | 19 | FUNCTIONAL unchanged | 344 / 344 | Recorded exclusion: parked constant needed by recorded match (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st17 St17_emit_sparks_below` | 7 | 7 | FUNCTIONAL unchanged | 340 / 344 | Recorded exclusion: parked constant needed by recorded match (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st17 St17_emit_sparks_negative_z` | 19 | 19 | FUNCTIONAL unchanged | 344 / 344 | Recorded exclusion: parked constant needed by recorded match (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_80113894` | 5 | 5 | FUNCTIONAL unchanged | 476 / 476 | Recorded exclusion: parked stride and single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_80114060` | 67 | 67 | FUNCTIONAL unchanged | 460 / 496 | Recorded exclusion: Parked zero and uninitialized position word in target-form attempt; hard-m7-sweep96 |
 | `st17 Stg_anim_palette_step` | 11 | 11 | FUNCTIONAL unchanged | 500 / 500 | Foreign family: st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st1a, st1d, st1e; Recorded overlapping colour stores (hard-m7-devsweep2) |

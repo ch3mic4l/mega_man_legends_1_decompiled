@@ -1783,21 +1783,11 @@ typedef struct {
 PS1_LAYOUT(StgUvRect, 4);
 extern StgUvRect D_801393C0[];
 
-/* Switch on f08. Case 0: p = the primitive that the scratchpad word at SCRATCHPAD(0x70) points to;
- * f1C += f28; f2C += f30; f1E += f2C >> 4 (f2C is unsigned); f26 += 0x80; when f1E >= 0x111 or f1C
- * >= 0x161: f08 += 1 and return with no primitive. Otherwise p is built as a POLY_FT4 (len 9, code
- * 0x2C, rgb 0x80, clut 0x3E40, tpage 7): its four corners are (f1C, f1E) plus rcos and rsin of f26
- * + 0, 0x400, 0xC00 and 0x800 times the w and h of the D_801393C0 rectangle at (s8)f0C, >> 0xD,
- * and its uv come from the rectangle's u, v, w and h; p is linked into the ot of D_80098934[0]
- * with addPrim and the scratchpad word advances by 0x28. Case 1: func_80031988(rec). */
-/* Switch on f08. Case 0: p = the primitive that the scratchpad word at SCRATCHPAD(0x70) points to;
- * f1C += f28; f2C += f30; f1E += f2C >> 4 (f2C is unsigned); f26 += 0x80; when f1E >= 0x111 or f1C
- * >= 0x161: f08 += 1 and return with no primitive. Otherwise p is built as a POLY_FT4 (len 9, code
- * 0x2C, rgb 0x80, clut 0x3E40, tpage 7): its four corners are (f1C, f1E) plus rcos and rsin of f26
- * + 0, 0x400, 0xC00 and 0x800 times the w and h of the D_801393C0 rectangle at (s8)f0C, >> 0xD,
- * and its uv come from the rectangle's u, v, w and h; p is linked into the ot of D_80098934[0]
- * with addPrim and the scratchpad word advances by 0x28. Case 1: func_80031988(rec). */
-void func_8012AE60(StgFx *fx) {
+/* Mode 2 of MainGate_dispatch_particle_variant: a spinning textured sprite. Case 0 moves it (f1C += f28, f1E by the
+ * f2C fall that f30 speeds up), turns it (f26 += 0x80) and builds a POLY_FT4 from the D_801393C0 rectangle at (s8)f0C
+ * into the D_80098934 ordering table; once f1E >= 0x111 or f1C >= 0x161 it has left the screen and f08 advances with no
+ * primitive. Case 1 frees it (func_80031988). */
+void Stg_step_spinning_sprite(StgFx *fx) {
     POLY_FT4 *p;
     u32 *prim_ptr;
     u32 *ot;
@@ -1866,7 +1856,7 @@ void MainGate_dispatch_particle_variant(ObjHdr *header) {
         MainGate_step_fading_particle(particle);
         return;
     case 2:
-        func_8012AE60(particle);
+        Stg_step_spinning_sprite(particle);
         return;
     }
 }

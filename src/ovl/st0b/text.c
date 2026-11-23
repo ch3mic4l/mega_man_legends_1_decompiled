@@ -524,13 +524,13 @@ void St0b_cue_set_two_actor_modes(StgHdlRec *h) {
 }
 
 /* The record at f24 gets state = 0 and f09 = 6 when f10 is 0, 7 when f10 is 0x50, 8 when f10 is 0x104. */
-void func_80100FDC(StgHdlRec *h) {
+void St0b_step_lake_entry_actor_modes(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *obj;
 
     switch (rec->f10) {
     case 0:
-        obj = PS1_P(StgRec, rec->f24);
+        obj = PS1_P(StgRec, rec->f24); /* formlint: reread `rec->f24` x3 cached in a new local of the field's own type would give 6 differing lines, 108 -> 104 B */
         obj->f09 = 6;
         obj->state = 0;
         break;
