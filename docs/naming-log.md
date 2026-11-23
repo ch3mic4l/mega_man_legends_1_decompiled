@@ -8848,6 +8848,7 @@ Clarified comments and locals in the Lake Ruins pickup callback and Flutter faci
 dialogue. Separate overlay commits verified the typed forms against the original
 linked bytes. The [Names table](naming.md#names) records the callers and dispatch
 entries. The lane report records the proposal and claim holds and the shared families.
+## m7-stgsingle19 r1
 
 ## m7-fnname6 r1
 Main still has 31 FUNCTIONAL functions named `func_` (16,408 B). Every one already has its comment and readable
@@ -8878,6 +8879,31 @@ Fix round m7-fnname6fix r1: the dry run was redone with the functest fixture fil
 `tools/branchclash.py` ran on each candidate against every open lane branch (table in the task report). Five candidates
 would also add game-code conflicts: `func_80048EA4`, `func_8005382C`, `func_8002EE90`, `func_8002C8CC`, `func_8004B414`.
 
+Named 23 single-overlay functions (4,060 linked bytes): st14 3 (1,028 B), st15 3 (156 B), st17 12 (2,288 B) and st19 5 (588 B).
+Each body was compared with every sized function in the built overlay ELFs, with call targets and `lui`-based address
+immediates masked: none has a copy in another overlay (st17 `0x80105EC8` and `0x80105F90` are identical to each other, both in
+st17). The [Names table](naming.md#names) rows give each table entry. The anchors are main's scene table `D_80089024[0x25]`,
+which holds the st14 dispatcher of `D_80115088` (scene 0x25, whose finish sets the red-refractor flag 0x529 per
+`docs/pc-playthrough.md`), and `D_80089024[0x4A]` (st15). The others are the st17 effect-object kind table `D_8011B4FC`, the
+spark table `D_8011B50C`, the group 0B cue table `D_8011BAF4`, the scene actor states `D_8011BDBC`, `D_8011A7F4`,
+`D_8011B648`, the st19 group tables `D_801166A4` / `D_8011A3A8` and the st15 cue table `D_80102A78`. Vertical words cite
+the sign: the st17 mode 1 and 2 sparks subtract from y each tick (negative Y is up). Families seen and left: the st14 phase
+dispatcher `0x80100748` (35 copies) and the st19 dispatchers `0x80114BA0` (49) and clip-1 row `0x801151B8` (3).
+The st14 cell-box test `0x801006DC` behaves like st1a `Stg_player_in_box` with different code, so it is left to the family lanes.
+
+## m7-stgsingle18 r1
+
+Named 52 single-overlay functions covering 5,272 linked bytes. st03 has 5 (356 B),
+st04 has 24 (1,740 B), st05 has 4 (296 B), st06 has 8 (1,296 B), st0b has 3 (344 B),
+st0c has 3 (548 B), and st0d has 5 (692 B). Most are area-table handlers that spawn
+an object list on their first step; their names spell the list numbers while the
+lists' contents are open. The rest are the City Hall license scene step and its
+spawned-actor state-2 pass, two Boat Shop flag transitions, a Lake Jyun flag
+transition, the Sub-Gate entry handoff, flag-table variants of Stg_flag_1FF_set and
+four stage-request helpers written in the Stg_req layout. Caller cleanup in st0b and
+st0d dropped duplicate declarations, dropped one cast formlint matched without and
+spelled Player_work f00 through PL_WORK. The [Names table](naming.md#names) records
+the table slots and callers.
 ## m7-stgname9fix r1
 
 Fix round of m7-stgname9 (lane6). Claims: the farmhits m7-stgsingle4 rows over the st02 callbacks (0x801012E8, 0x801019DC) and the
@@ -8910,3 +8936,24 @@ commits; their rows in `docs/naming.md` say `(proposed; stays func_...)` and giv
 21 MATCHING families stay named (63 functions, 11,928 B). `Stg_ground_obj_mode6_start`, `_mode2_after_shot` and `_mode3_start`
 take formlint's plain forms in st09 and st1a (byte-identical), st1a `Stg_ground_obj_take_push_hit` gets the figure for its NEEDED
 cast, and the st05/st08 track-actor copies get role names (`matrix`, `step_arg`, `motion`).
+
+## m7-stgsingle19fix r1
+
+Review m7-stgsingle19 r1 (P2 #1, P2 #2, P3 #3). Sixteen of the 23 names reached functions an earlier pass deferred or
+restored as a family; they go back to address names and become `(proposed)` rows in `docs/naming.md` for the family lanes:
+
+- st14 `80100784`, `8010098C`, `80100A54` (m7-stgsingle10 r1: st0e `801005A0`; m7-stgsingle15 r1: lane3, st0e counterparts).
+- st17 `80105EC8`, `80105F90`, `80106058`, `80106120`, `801062CC`, `801063D8` (m7-stgsingle13 r1 and m7-stgsingle15 r1:
+  lane6, the st0d/st0b/st0a row-step and drift-mode copies).
+- st17 `80109F28`, `80109FD4` (m7-stgsingle15 r1: lane3, st0b/st06 paired-script rows) and `8010BF20` (m7-stgsingle13 r1:
+  lane6, the Flutter handler and st06/st1a copies).
+- st19 `80114BDC` (m7-stgsingle5 r1 `145caf8a40`; st17 `80100828`, st0d `80109834`).
+- st15 `80100264`, `80100534`, `801007B8` (m7-stgsingle10 r1 and m7-stgsingle15 r1: the shared scene entry and the cue
+  callbacks of st16/st18/st1e/st04 and st19/st0b/st07).
+
+The form commits on them (formlint plain matches, the PS1-layout tag, the st14 `STG_SET_BYTE_QUAD` clear) stay. Seven names
+stay, none named in an earlier family list: st17 `St17_init_scene_actor` (`8010C014`, state 0 beside the named states 1 and 2),
+`St17_step_clip_00_actor` (`80108998`), `St17_init_timed_paired_script_actor` (`801078F0`), and the st19 group 0B clip rows
+`St19_group_0B_hold_clip_01_pose`, `St19_group_0B_step_clip_02`, `_03`, `_04` (`80115154`, `8011520C`, `80115260`,
+`801152BC`). Their claims and the release evidence of the stale rows they reach are in the task report. The st14 clear now
+has a focused functest, `st14_func_80100784`.
