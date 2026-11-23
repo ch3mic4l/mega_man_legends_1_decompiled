@@ -2440,10 +2440,10 @@ void func_8010552C(StgRec *rec) {
     }
 }
 
-s32 func_800303CC(StgPos *, StgPos *);
+s32 Math_horizontal_distance_squared(StgPos *, StgPos *);
 
 /* Switch on state. State 0 increments state, sets fAC to 3, f44 to 0x80, f4C to 0x20, clears the
- * word at +0x3E4, sets mask 0x200 of f380 and falls into state 1. State 1: when func_800303CC(pos,
+ * word at +0x3E4, sets mask 0x200 of f380 and falls into state 1. State 1: when Math_horizontal_distance_squared(pos,
  * player pos) is at most 0x7FFFFF, f44 drops by 0x20 if nonzero, else f44 rises by 0x10 if below
  * 0x100; then f56 += func_80031BEC(pos, player pos, f56, 0x40) masked with 0xFFF, calls
  * func_8002FEA4(rec, f44, 0, 0) and, when the word at +0x3E4 is at least 0x5AB, sets mask 1 and
@@ -2465,7 +2465,7 @@ void func_80105790(StgRec *rec) {
         *(u16 *)sub |= 0x200;
         /* fallthrough */
     case 1:
-        if (func_800303CC(&rec->pos, &pl->pos) <= 0x7FFFFF) {
+        if (Math_horizontal_distance_squared(&rec->pos, &pl->pos) <= 0x7FFFFF) {
             if (rec->f44 != 0) {
                 rec->f44 = rec->f44 - 0x20;
             }
@@ -2589,7 +2589,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
         tail->end.waypoint = PS1_A(target);
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;
-        if (func_800303CC(&actor->pos, &player->pos) <= 0x7FFFFF) {
+        if (Math_horizontal_distance_squared(&actor->pos, &player->pos) <= 0x7FFFFF) {
             speed = actor->speed;
             if (speed != 0) {
                 speed -= 0x40;
@@ -2626,7 +2626,7 @@ store_speed1:
     case 2:
         turn = func_80031BEC((SVECTOR *)&actor->pos, PS1_P(SVECTOR, tail->end.waypoint), actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;
-        if (func_800303CC(&actor->pos, PS1_P(StgPos, tail->end.waypoint)) <= 0x1FFFF) {
+        if (Math_horizontal_distance_squared(&actor->pos, PS1_P(StgPos, tail->end.waypoint)) <= 0x1FFFF) {
             speed = actor->speed;
             if (speed != 0) {
                 speed -= 0x40;
@@ -2703,7 +2703,7 @@ typedef struct {
 PS1_LAYOUT(St0bTurretBlock, 0xA4 + 9 * 8);
 extern u8 D_8011ABC4[8];
 extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
-s32 func_80030374(s16 *, s16 *);
+s32 Math_horizontal_distance(s16 *, s16 *);
 
 void St0b_step_turret_sweep_fire(StgRec *rec) {
     St0bTurretBlock *blk = PS1_P(St0bTurretBlock, PS1_A(rec) + 0x380);
@@ -2739,7 +2739,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
                         entry->cooldown = 0x14;
                         func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
-                        ((StgRec *)shot)->f9C = func_80030374((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
+                        ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
                         ((StgRec *)shot)->fA0 = ((pl->pos.y - rec->pos.y) < 0 ? -(pl->pos.y - rec->pos.y) : (pl->pos.y - rec->pos.y)) / 20;
                         func_8001A050(0x145, &shot->pos);
                     }

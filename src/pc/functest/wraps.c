@@ -1191,7 +1191,7 @@ FtHitProbe *ft_hook_Contact_probe_floor;
 FtHitPre *ft_hook_Contact_carry_position;
 FtHitMove *ft_hook_Contact_push_out;
 FtRotYXZ *ft_hook_RotMatrixYXZ;
-FtApplyRot *ft_hook_func_800301A8;
+FtApplyRot *ft_hook_Math_rotate_point_about_pivot;
 FtCut *ft_hook_Map_part_slope_height;
 FtRot *ft_hook_RotMatrix;
 FtApplyMatrix *ft_hook_ApplyMatrix;
@@ -1214,7 +1214,7 @@ MATRIX *__real_RotMatrix(SVECTOR *r, MATRIX *m);
 void __real_Map_part_slope_height(s16 *box, u16 arg1);
 
 void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
-void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
+void __real_Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b);
 s32 __real_Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
 void __real_Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
 s32 __real_Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);
@@ -1269,11 +1269,11 @@ void __wrap_RotMatrixYXZ(SVECTOR *r, MATRIX *m) {
     }
 }
 
-void __wrap_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
-    if (ft_hook_func_800301A8 != NULL) {
-        ft_hook_func_800301A8(m, a, b);
+void __wrap_Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b) {
+    if (ft_hook_Math_rotate_point_about_pivot != NULL) {
+        ft_hook_Math_rotate_point_about_pivot(m, a, b);
     } else {
-        __real_func_800301A8(m, a, b);
+        __real_Math_rotate_point_about_pivot(m, a, b);
     }
 }
 
@@ -1381,8 +1381,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix, MulMatrix), "__wrap_MulMatrix vs i
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrix, RotMatrix), "__wrap_RotMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrixYXZ, RotMatrixYXZ), "__real_RotMatrixYXZ vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatrixYXZ vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800301A8, func_800301A8), "__real_func_800301A8 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800301A8, func_800301A8), "__wrap_func_800301A8 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Math_rotate_point_about_pivot, Math_rotate_point_about_pivot), "__real_Math_rotate_point_about_pivot vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Math_rotate_point_about_pivot, Math_rotate_point_about_pivot), "__wrap_Math_rotate_point_about_pivot vs its declaration");
 
 /* the sound request's entry points have the production type (actorhelpers.h) */
 _Static_assert(FT_SAME_TYPE(__real_func_8001A008, func_8001A008), "__real_func_8001A008 vs its declaration");
@@ -2115,7 +2115,7 @@ FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
-FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
+FTG_R(FTG_DIST303CC, Math_horizontal_distance_squared, (StgPos *a, StgPos *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST0B_6F6C, st0b__Stg_spawn_lake_actor_forward_burst, (StgRec *a), (a), a,0,0)
 

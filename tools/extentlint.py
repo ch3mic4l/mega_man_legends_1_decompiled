@@ -1495,7 +1495,7 @@ CALLEE_NEED = {
     "Nearobj_append_pair": {0: (8, "nearobj_table.c: two-record variant, the 8 bytes at a"), 2: (8, "nearobj_table.c: the 8 bytes at a2"),
                       7: (8, "nearobj_table.c: reads and writes the word at f + 4 (as func_800341BC)")},
     "Offset_rotate_y": {0: (16, "game_8001F23C.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of func_8002FFC4)")},
-    "func_800301A8": {1: (12, "game_8001F23C.c: reads and writes a->vx, vy, vz"), 2: (12, "game_8001F23C.c: reads b->vx, vy, vz")},
+    "Math_rotate_point_about_pivot": {1: (12, "game_8001F23C.c: reads and writes a->vx, vy, vz"), 2: (12, "game_8001F23C.c: reads b->vx, vy, vz")},
 }
 _SCALAR_ALIGN = {1: 1, 2: 2, 4: 4}
 _AGG_ALIGN = {"StgPos": 2, "SVECTOR": 2, "StgPos32": 4, "VECTOR": 4, "MATRIX": 4}

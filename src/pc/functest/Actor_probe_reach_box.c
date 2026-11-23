@@ -5,10 +5,10 @@
  *
  *   - c = the object's position pos (halfwords, signed) in 16.16 (<< 16); a = c, with x and z moved by half the box's centre sum: a.x = c.x + ((x0 + x1) << 15), the same
  *     for z; a.y = c.y. cx = (x0 + x1) / 2 and cz = (z0 + z1) / 2 truncated toward zero; s6 = x0 - cx, s5 = x1 - cx, s4 = z0 - cz, s3 = z1 - cz.
- *   - m = RotMatrixYXZ(ang) and func_800301A8(m, a, c): a = c + m * (a - c) (the library rotation of the 32-bit vector).
+ *   - m = RotMatrixYXZ(ang) and Math_rotate_point_about_pivot(m, a, c): a = c + m * (a - c) (the library rotation of the 32-bit vector).
  *   - three probes t = 0, 1, 2 with w = 0xC, 0x18, 0x24 and k = 0x50, 0x80, 0xB0: the probe point x = rec.x - (sin * k) / 4096, z = rec.z - (cos * k) / 4096 (the division
  *     truncates toward zero), y = rec.y (16 bits each); X, Y, Z = the integer parts of a (the high halfwords), v2 = (X, Y, Z). The probe hits when
- *     x - w - s5 <= X <= x + w - s6, z - w - s3 <= Z <= z + w - s4 and y - y1 <= Y <= y - y0; the first hit returns func_80030374(rec + 0x14, v2): the horizontal distance
+ *     x - w - s5 <= X <= x + w - s6, z - w - s3 <= Z <= z + w - s4 and y - y1 <= Y <= y - y0; the first hit returns Math_horizontal_distance(rec + 0x14, v2): the horizontal distance
  *     of v2 from the record (SquareRoot0 of dx * dx + dz * dz). No hit: 0.
  *
  * What the memory is: the record window and a block of boxes in `ps1ram`; the function stores nothing there (both windows are compared after every run) and the
@@ -16,7 +16,7 @@
  * is X in -68..68, Z in -244..-36 at facing 0 for the standard box x, z in -0x20..0x20, y in -0x40..0x40; each boundary on both sides, the odd centre sums (floor in
  * the 16.16 sum, truncation in cx), the truncating division with negative sines, a quarter turn about each axis (the signs of the library's matrices decided by the
  * asymmetric y bounds) and the distances SquareRoot0(dx*dx + dz*dz) with dx, dz derived by hand); (2) `model()`, the asm with its registers, calling the same real callees
- * (RotMatrixYXZ, func_800301A8, func_80030374) over `ps1ram`; on seeded random scenes the C and the model must agree on the value; path counters assert that the scenes reach
+ * (RotMatrixYXZ, Math_rotate_point_about_pivot, Math_horizontal_distance) over `ps1ram`; on seeded random scenes the C and the model must agree on the value; path counters assert that the scenes reach
  * every probe, every failing conjunct and the hit/miss outcomes. The collateral-store control applies a stray store to both windows of every row; five flawed models (the
  * division rounding down, the y bounds swapped, the odd centre truncating the other way, w not growing between the probes, the third probe dropped) must each make the
  * literal rows fail. What no scene can show: an owner that is not a box address (the asm would fault). */
@@ -37,8 +37,8 @@
 #include <string.h>
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixYXZ reads it, and it is zero in the test's RAM until filled */
-void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
-s32 func_80030374(s16 *a, s16 *b);
+void Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b);
+s32 Math_horizontal_distance(s16 *a, s16 *b);
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
 #define K(x) (SGN + (x))
@@ -136,7 +136,7 @@ static u32 model(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
     s4 = rd16s(s1, 4) - cz;
     s3 = rd16s(s1, 6) - cz;
     RotMatrixYXZ((SVECTOR *)ang, &m);
-    func_800301A8(&m, &a, &c);
+    Math_rotate_point_about_pivot(&m, &a, &c);
     t3 = 0;
     a3 = 0xC;
     t0 = 0x50;
@@ -182,7 +182,7 @@ static u32 model(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
             cov[C_T0 + t3]++;
             model_hit = 1;
             model_lz = (X - rd16s(s2, 0x14)) * (X - rd16s(s2, 0x14)) + (Z - rd16s(s2, 0x18)) * (Z - rd16s(s2, 0x18));
-            return (u32)func_80030374((s16 *)(s2 + 0x14), (s16 *)&v2); /* PS1-layout: position at +0x14 */
+            return (u32)Math_horizontal_distance((s16 *)(s2 + 0x14), (s16 *)&v2); /* PS1-layout: position at +0x14 */
         }
         if (flaw != 4)
             a3 += 0xC;
@@ -327,7 +327,7 @@ static void put_scene(const Row *x) {
     memcpy(wr_before[1], b, WIN_LEN);
 }
 
-/* the SquareRoot0 result of (dx, dz): the library function the asm calls through func_80030374, not the code under test */
+/* the SquareRoot0 result of (dx, dz): the library function the asm calls through Math_horizontal_distance, not the code under test */
 static u32 dist_of(s32 dx, s32 dz) {
     return (u32)SquareRoot0(dx * dx + dz * dz);
 }

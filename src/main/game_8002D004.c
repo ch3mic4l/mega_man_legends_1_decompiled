@@ -1640,7 +1640,7 @@ void func_80030150(s32 *fix, s16 *pos) {
 /* Rotates a world point about a pivot using the matrix's rotation.
  * ApplyMatrixLV takes the 32-bit displacement from the pivot. Adding
  * the pivot back places the rotated point in world coordinates. */
-void func_800301A8(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
+void Math_rotate_point_about_pivot(MATRIX *rotation, VECTOR *point, VECTOR *pivot) {
     VECTOR relative;
     VECTOR rotated;
 
@@ -1681,7 +1681,7 @@ s32 func_800302E4(u8 *a, u8 *b) {
 }
 
 /* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
-s32 func_80030374(s16 *a, s16 *b) {
+s32 Math_horizontal_distance(s16 *a, s16 *b) {
     VECTOR d;
 
     d.vx = b[0] - a[0];
@@ -1689,8 +1689,8 @@ s32 func_80030374(s16 *a, s16 *b) {
     return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
 }
 
-/* The squared distance in the horizontal plane (x and z) between the positions a and b: func_80030374 without the square root. */
-s32 func_800303CC(StgPos *a, StgPos *b) {
+/* The squared distance in the horizontal plane (x and z) between the positions a and b: Math_horizontal_distance without the square root. */
+s32 Math_horizontal_distance_squared(StgPos *a, StgPos *b) {
     VECTOR d;
     s32 dx, dz;
 

@@ -4162,7 +4162,7 @@ extern u32 D_800C1C84[]; /* read as a halfword below */
 extern StgAimSrc D_8011BB48[];
 extern u16 D_8011BB50;
 extern u8 D_8011BBB8[];
-s32 func_80030374(s16 *, s16 *);
+s32 Math_horizontal_distance(s16 *, s16 *);
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
@@ -4228,7 +4228,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
     aim->f20 += aim->f24;
     rec->f56 = aim->f20 >> 16;
     func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
-    if (rec->f09 == 0 && (u32)func_80030374(&rec->pos.x, (s16 *)D_8011BBB8) < 0x40) {
+    if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)D_8011BBB8) < 0x40) {
         first = D_8011BB48;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {

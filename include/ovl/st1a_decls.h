@@ -569,7 +569,7 @@ void func_8002EE90(s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 s32 func_80030254(u8 *, StgRec *);
-s32 func_80030374(s16 *, s16 *);
+s32 Math_horizontal_distance(s16 *, s16 *);
 void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
 void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_80031198(SVECTOR *, SVECTOR *);

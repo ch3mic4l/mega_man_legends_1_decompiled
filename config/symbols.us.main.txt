@@ -1139,3 +1139,6 @@ Map_wall_probe_side_x = 0x80050A24; // type:func
 Map_wall_probe_side_z = 0x80050A90; // type:func
 Map_wall_probe_side_y = 0x80050AFC; // type:func
 Contact_carry_actor_pose = 0x80053158; // type:func
+Math_rotate_point_about_pivot = 0x800301A8; // type:func
+Math_horizontal_distance = 0x80030374; // type:func
+Math_horizontal_distance_squared = 0x800303CC; // type:func

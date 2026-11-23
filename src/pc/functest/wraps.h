@@ -611,13 +611,13 @@ typedef void FtSt0eAngleTarget(StgRec *rec);
 extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
- * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
+ * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
  * generic hook (FTG_30150); Contact_read_part_positions (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
 typedef s32 FtHitMove(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
-typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
+typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* Math_rotate_point_about_pivot */
 typedef void FtCut(s16 *box, u16 type);                                               /* Map_part_slope_height (Contact_probe_floor.c's test too) */
 typedef MATRIX *FtRot(SVECTOR *r, MATRIX *m);                                         /* RotMatrix */
 typedef VECTOR *FtApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
@@ -641,7 +641,7 @@ extern FtHitMove *ft_hook_Contact_push_out;
 typedef s32 FtBdc8(s16 *box, u32 type, s32 res);
 extern FtBdc8 *ft_hook_Map_part_collide;
 extern FtRotYXZ *ft_hook_RotMatrixYXZ;
-extern FtApplyRot *ft_hook_func_800301A8;
+extern FtApplyRot *ft_hook_Math_rotate_point_about_pivot;
 
 /* Actor_action_jump_land's callees (src/pc/functest/Actor_action_jump_land.c): an observer around every call of the five, in the test's two runs and nowhere else (both pointers NULL in every other test, so the
  * callee runs unchanged). `ft_obs_pre(fn, a)` runs before the call with the arguments in `a` (a pointer as the host pointer cast to long long, a value sign-extended or zero-extended per its

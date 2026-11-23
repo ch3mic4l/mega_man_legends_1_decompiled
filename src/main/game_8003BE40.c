@@ -3263,8 +3263,8 @@ s32 Actor_seek_target(u8 *actor_bytes) {
     return 0;
 }
 
-void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
-s32 func_80030374(s16 *a, s16 *b);
+void Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b);
+s32 Math_horizontal_distance(s16 *a, s16 *b);
 
 /* The extent box of a pool record's owner (PS1-layout): the bounds along x (+0, +2), along z (+4, +6) and along y (+8, +0xA). */
 typedef struct {
@@ -3305,7 +3305,7 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
     min_z = box->z0 - mid_z;
     max_z = box->z1 - mid_z;
     RotMatrixYXZ(rotation, &matrix);
-    func_800301A8(&matrix, &rotated_center, &object_origin);
+    Math_rotate_point_about_pivot(&matrix, &rotated_center, &object_origin);
     step = 0;
     margin = 0xC;
     probe_distance = 0x50;
@@ -3326,7 +3326,7 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
             ((axis = center_z) >= probe_z - margin - max_z) && probe_z + margin - min_z >= axis &&
             ((axis = center_y) >= probe_y - box->y1)) {
             if (probe_y - box->y0 >= axis) {
-                return func_80030374(actor->pos, rotated_pos);
+                return Math_horizontal_distance(actor->pos, rotated_pos);
             }
         }
         margin += 0xC;

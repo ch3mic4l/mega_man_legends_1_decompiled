@@ -4114,7 +4114,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_run_queue);
  * unused bytes at 0xC0..0xCF (ours 0xF0, 8), which moves every saved-register slot, and a0/v1 swapped in the hold block. */
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
- * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through func_800301A8; the result is 0x4000. With a
+ * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through Math_rotate_point_about_pivot; the result is 0x4000. With a
  * contact: both position vectors and the working vectors (Contact_read_part_positions) are set up, Contact_carry_position and Contact_push_out move the position (cur, written back to +0x1C/+0x24); a positive
  * result tests the three axis gaps (the saved-to-current distance against the probe's gap less 0x80000), and when one passes, a class-zero target (+1) with no hold byte (scratchpad
  * +0xF7) adds val into +0x188 and takes the direction of the object from it (+0x71 = 0x80 | (((obj.ang - target.ang + ceiling) & 0xFFF) + 0x200 >> 10 & 3) + 1); a scratchpad mode
@@ -4169,7 +4169,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
-            func_800301A8(&rot_matrix, &move, &zero);
+            Math_rotate_point_about_pivot(&rot_matrix, &move, &zero);
         } else if (target_rec[1] == 0) { /* PS1-layout */
             rot.vx = *(u16 *)(target_rec + 0x114); /* PS1-layout */
             rot.vy = *(u16 *)(target_rec + 0x116); /* PS1-layout */
@@ -4178,7 +4178,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
-            func_800301A8(&rot_matrix, &move, &zero);
+            Math_rotate_point_about_pivot(&rot_matrix, &move, &zero);
         }
         *(u16 *)(target_rec + 0x44) = *(u16 *)(target_rec + 0x44) + move.vx; /* PS1-layout */
         *(u16 *)(target_rec + 0x48) = *(u16 *)(target_rec + 0x48) + move.vz; /* PS1-layout */
@@ -4328,7 +4328,7 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
         rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
-        func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
+        Math_rotate_point_about_pivot(&m, &D_80098AC0, (VECTOR *)vec);
         func_80030150(((StgPos32Arr *)&D_80098AC0)->values, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values); /* PS1-layout: the three words of the vector */
     } else {
         *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(tgt + 0x14); /* PS1-layout */
@@ -4376,7 +4376,7 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
         rot.vy = -rot.vy;
         rot.vz = -rot.vz;
         RotMatrixYXZ(&rot, &m);
-        func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
+        Math_rotate_point_about_pivot(&m, &D_80098AC0, (VECTOR *)vec);
     }
     return 1;
 }
@@ -4464,8 +4464,8 @@ s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32
         rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
-        func_800301A8(&m, (VECTOR *)sav, (VECTOR *)object_pos);
-        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)object_pos);
+        Math_rotate_point_about_pivot(&m, (VECTOR *)sav, (VECTOR *)object_pos);
+        Math_rotate_point_about_pivot(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
     func_80030150(object_pos, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
     func_80030150(sav, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC8)))->values);
@@ -4584,7 +4584,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
         rot.vz = -(u16)rot.vz;
         rot.vy = -(u16)rot.vy;
         RotMatrixYXZ(&rot, &m);
-        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)object_pos);
+        Math_rotate_point_about_pivot(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
     return ret;
 }
@@ -4619,12 +4619,12 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
             inverse_previous_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
             inverse_previous_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
             RotMatrix(&inverse_previous_turn, &rotation);
-            func_800301A8(&rotation, &fixed_position, &previous_origin);
+            Math_rotate_point_about_pivot(&rotation, &fixed_position, &previous_origin);
             current_turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
             current_turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
             current_turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
             RotMatrixYXZ(&current_turn, &rotation);
-            func_800301A8(&rotation, &fixed_position, &previous_origin);
+            Math_rotate_point_about_pivot(&rotation, &fixed_position, &previous_origin);
         }
         *(s32 *)(actor + 0x1C) = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx; /* PS1-layout */
         *(s32 *)(actor + 0x20) = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy; /* PS1-layout */
@@ -4654,12 +4654,12 @@ void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
             inverse_turn.vy = -*(u16 *)(carrier + 0x5E); /* PS1-layout */
             inverse_turn.vz = -*(u16 *)(carrier + 0x60); /* PS1-layout */
             RotMatrix(&inverse_turn, &rotation);
-            func_800301A8(&rotation, &saved_pos, &carrier_prev);
+            Math_rotate_point_about_pivot(&rotation, &saved_pos, &carrier_prev);
             turn.vx = *(u16 *)(carrier + 0x54); /* PS1-layout */
             turn.vy = *(u16 *)(carrier + 0x56); /* PS1-layout */
             turn.vz = *(u16 *)(carrier + 0x58); /* PS1-layout */
             RotMatrixYXZ(&turn, &rotation);
-            func_800301A8(&rotation, &saved_pos, &carrier_prev);
+            Math_rotate_point_about_pivot(&rotation, &saved_pos, &carrier_prev);
         }
         *(s32 *)(actor + 0x428) = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
         *(s32 *)(actor + 0x42C) = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
@@ -4696,9 +4696,9 @@ void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object
         if (inverse_turn.vx != -turn.vx || inverse_turn.vy != -turn.vy || inverse_turn.vz != -turn.vz) {
             turned_pos = *(VECTOR *)current_pos;
             RotMatrix(&inverse_turn, &rotation);
-            func_800301A8(&rotation, &turned_pos, (VECTOR *)object_pos);
+            Math_rotate_point_about_pivot(&rotation, &turned_pos, (VECTOR *)object_pos);
             RotMatrixYXZ(&turn, &rotation);
-            func_800301A8(&rotation, &turned_pos, (VECTOR *)object_pos);
+            Math_rotate_point_about_pivot(&rotation, &turned_pos, (VECTOR *)object_pos);
             carried->vx = (u32)carried->vx + ((u32)turned_pos.vx - (u32)current_pos[0]);
             carried->vy = (u32)carried->vy + ((u32)turned_pos.vy - (u32)current_pos[1]);
             carried->vz = (u32)carried->vz + ((u32)turned_pos.vz - (u32)current_pos[2]);
