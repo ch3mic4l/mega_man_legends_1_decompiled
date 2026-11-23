@@ -679,7 +679,7 @@ void func_8010AF98(StgRec *r, StgTabRec *h);
 /* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: St0b_init_oscillating_actor(rec, the record at
  * +0x348), func_800322A8(rec, 0, 0), f08++. Otherwise: func_8010AF98(rec, the record at +0x348),
  * then func_80032488(rec). */
-void func_8010ADC4(ObjHdr *header) {
+void Stg_oscillating_actor_frame_update(ObjHdr *header) {
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
     ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;

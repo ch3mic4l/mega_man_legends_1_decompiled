@@ -9874,3 +9874,11 @@ defining files and reapplied (rows below). The 159 renames that stay are marked 
 |---|---|---|---|
 | `st1a 0x80117950` | `MainGate_step_kind_13_script_pair` | func | m7-stgsingle26 r1 (docs/naming.md:8094 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_80113460.c` |
 | `st1a 0x8011E9E8` | `St1a_pos_in_octagon_inner` | func | m7-stgsingle24 r1 (docs/naming.md:7419 at BASE `4284f609b5`); defined in `src/ovl/st1a/text_8011C870.c` |
+
+## m7-stgapply8 r1
+
+Ruling 23 (live claims only, section level per the orchestrator answer 2026-11-23 01:58). Part 2: groups of the m7-stgpair10fix r1 census (end of the m7-stgpair10 section of `docs/naming.md`) proposed and applied in the same commit, every copy together. Each group's membership was confirmed by the full-extent relocation-masked hash (`tools/dupes.py` `mask_function` over each ELF symbol extent, against every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): no further members.
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8010ADC4`, `st0d 0x8010957C` | `Stg_oscillating_actor_frame_update` | func | m7-stgapply8 r1 (208 B, 2 copies; census group with no row): the per-frame step of the oscillating actor whose step half is the m7-stgpair8 r1 proposal `Stg_step_oscillating_actor` (st0b `func_8010AF98`, st0d `func_80109714`, one family): copies pos, fix and rot to pos2, fix2 and rot2; while f08 is 0 it runs the stage's init on the table record at +0x348 (st0b `St0b_init_oscillating_actor`; st0d `func_8010964C`, a different body), starts animation 0 (`func_800322A8`) and sets f08 to 1; afterwards it runs the step and steps the animation (`func_80032488`). |
