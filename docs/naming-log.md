@@ -9722,3 +9722,11 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
 
 - `func_80031324` -> `Model_init_joint_record` (the earlier proposal). The body was reread at this BASE: it copies the joint matrix
   and position and moves the owner's joint byte into the record. Its only references are in its own file; no live claim covers it.
+
+### `game_80031618.c`: the two-window bearing test on word positions
+
+- `func_80031E60` -> `Bearing_in_windows_vec` (m7-mainname2 r1 proposal). Body reread at this BASE: `func_800310CC`'s bearing,
+  two windows, no half-turn offset on the second center (the difference from `func_80031DCC`). The rename reaches ten stage files
+  (st00, st03, st05, st09, st1d); none of those call sites sits in a live claim's function.
+- Left a proposal: `func_800355F0` (`Player_build_view_matrix`). Its proposal row asks for a ruling on the `Words32` copy over a
+  `MATRIX` before the rename, and there is no such ruling yet.
