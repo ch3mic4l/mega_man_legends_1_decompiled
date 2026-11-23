@@ -301,3 +301,7 @@ St00_step_y_shake_countdown_a = 0x8011344C; // type:func
 St00_step_y_shake_countdown_b = 0x801136D0; // type:func
 St00_scroll_back_16_and_advance_a = 0x801136A4; // type:func
 St00_scroll_back_16_and_advance_b = 0x80113B00; // type:func
+St00_start_anim_16_once_a = 0x8010CEB8; // type:func
+St00_start_anim_16_once_b = 0x8010E004; // type:func
+St00_start_anim_10_without_fAC_a = 0x8010E9C4; // type:func
+St00_start_anim_10_without_fAC_b = 0x8010EDD4; // type:func
