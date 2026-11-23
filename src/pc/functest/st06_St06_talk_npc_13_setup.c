@@ -1,7 +1,8 @@
 /* DATA-OK: synthetic record images and scripted callee returns, derived by hand from the asm; no game data. */
-/* Equivalence test of st06's St06_talk_npc_13_setup (text_8011335C.c) and its asm twin St06_talk_npc_14_setup (text_8010EE38.c), both FUNCTIONAL: the record
- * set-up. Modelled from the asm, in its order: lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210
- * at +0x15E, sw 0 at +0x78 (delay slot); jal func_80048E6C(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sw &D_x at +0x10, sh 0 at +0x6E/+0xB0/+0xB2,
+/* Equivalence test of st06's St06_talk_npc_13_setup (text_8011335C.c) and its asm twin St06_talk_npc_14_setup (text_8010EE38.c), both plain C:
+ * the record set-up. Modelled from the asm, in its order: lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C
+ * (STG_SET_SCALEZ_COLOUR(rec, 0x200, 0)), sh 0x4210 at +0x15E, sw 0 at +0x78 (delay slot); jal func_80048E6C(rec); sh v0 at +0x16, sw v0 << 16 at
+ * +0x20, sw &D_x at +0x10, sh 0 at +0x6E/+0xB0/+0xB2,
  * sb 0 at +0xAC, sb 0xFF at +0xAD. The two callees are recording doubles: the order, the arguments and the record as each call sees it are checked,
  * then the whole 0x400-byte image after the return. Returns cover sign and bits above 16 (the sll of the full v0). */
 #include "ftcov.h"

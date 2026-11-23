@@ -1823,8 +1823,8 @@ void func_8010DBF0(StgRec *obj) {
 }
 
 /* The same function as st00's St00_round_pos_from_fix_a (identical asm: tools/families.py). */
-/* Calls func_80030150 to copy the integer parts of the fixed-point position
- * into the record's halfword position. */
+/* Calls func_80030150 to round the 16.16 fixed-point position (+0x1C) into the record's halfword position (+0x14):
+ * each signed high half plus bit 15 of its word. */
 void St00_round_pos_from_fix_b(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -1978,8 +1978,8 @@ void St00_step_actor_recede_until_pose_1A(StgRec *actor) {
 }
 
 /* The same function as st00's St00_round_pos_from_fix_a (identical asm: tools/families.py). */
-/* Calls func_80030150 to copy the integer parts of the fixed-point position
- * into the record's halfword position. */
+/* Calls func_80030150 to round the 16.16 fixed-point position (+0x1C) into the record's halfword position (+0x14):
+ * each signed high half plus bit 15 of its word. */
 void St00_round_pos_from_fix_c(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
