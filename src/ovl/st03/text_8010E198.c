@@ -15,7 +15,7 @@
 #include "actoranim.h"
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
-void func_80103AB0(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);

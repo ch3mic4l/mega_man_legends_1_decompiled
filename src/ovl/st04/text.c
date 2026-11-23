@@ -16,7 +16,7 @@
 #include "ovl/stgrect.h"
 #include "stage_id.h"
 
-void func_80101E68(s32 arg0);
+void Stg_spawn_list_by_index(s32 arg0);
 
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -154,14 +154,14 @@ void func_8010207C(s8);
 extern u8 D_8010C9DC[0x50];
 
 /* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
- * Sce_flag_test(0xC); then the first matching Sce_flag_test picks func_80101E68(N) and f04 = 0xFF (flag 9 returns
+ * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling func_8010207C(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
  * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else func_8001EB98 on D_8010C9DC, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
- * else if Sce_flag_test(0x20): func_8010207C(2) and (3), func_80101E68(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
+ * else if Sce_flag_test(0x20): func_8010207C(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
 void func_80100594(StgRec *obj) {
     u8 *a;
     u8 *b;
@@ -180,27 +180,27 @@ void func_80100594(StgRec *obj) {
             func_8001DA8C(0x60D);
         }
         if (Sce_flag_test(9) != 0) {
-            func_80101E68(4);
+            Stg_spawn_list_by_index(4);
             obj->f04 = 0xFF;
             func_8010207C(1);
             return;
         }
         if (Sce_flag_test(0xF) != 0) {
-            func_80101E68(4);
+            Stg_spawn_list_by_index(4);
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(6) != 0) {
-            func_80101E68(3);
+            Stg_spawn_list_by_index(3);
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(1) != 0) {
-            func_80101E68(0x21);
+            Stg_spawn_list_by_index(0x21);
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(0x20) != 0) {
-            func_80101E68(0x22);
+            Stg_spawn_list_by_index(0x22);
             func_8010207C(2);
             func_8010207C(3);
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(0x46) != 0) {
-            func_80101E68(2);
+            Stg_spawn_list_by_index(2);
             if (Sce_flag_test(0x20) != 0) {
                 obj->f04 = 0xFF;
             } else {
@@ -214,9 +214,9 @@ void func_80100594(StgRec *obj) {
             }
         } else {
             if (Sce_flag_test(0xC) != 0) {
-                func_80101E68(1);
+                Stg_spawn_list_by_index(1);
             } else {
-                func_80101E68(0);
+                Stg_spawn_list_by_index(0);
             }
             obj->f04 = 0xFF;
         }
@@ -248,7 +248,7 @@ void func_80100594(StgRec *obj) {
         } else if (Sce_flag_test(0x20) != 0) {
             func_8010207C(2);
             func_8010207C(3);
-            func_80101E68(0x1C);
+            Stg_spawn_list_by_index(0x1C);
             obj->f04 = 0xFF;
         }
         break;
@@ -264,7 +264,7 @@ void Stg_setup_junk_shop_area(StgRec *area) {
 
     if (area->f04 == 0) {
         if (Sce_flag_test(1) != 0) {
-            func_80101E68(7);
+            Stg_spawn_list_by_index(7);
             func_8010207C(1);
             func_8010207C(2);
         } else {
@@ -275,62 +275,62 @@ void Stg_setup_junk_shop_area(StgRec *area) {
             } else {
                 spawn_list = 5;
             }
-            func_80101E68(spawn_list);
+            Stg_spawn_list_by_index(spawn_list);
         }
         if (Sce_flag_test(0x22) != 0) {
-            func_80101E68(0x36);
+            Stg_spawn_list_by_index(0x36);
         }
         area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x18), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x18), then sets f04 to 0xFF. */
 void func_80100948(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x18);
+        Stg_spawn_list_by_index(0x18);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xb), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xb), then sets f04 to 0xFF. */
 void func_8010098C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xb);
+        Stg_spawn_list_by_index(0xb);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xc), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. */
 void func_801009D0(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xc);
+        Stg_spawn_list_by_index(0xc);
         obj->f04 = 0xFF;
     }
 }
 
 /* Area 5 handler of the Apple Market area table D_8010ADB4 (D_8010AEEC[0]): on its first step (f04 = 0) spawns list
- * 0x2F through func_80101E68, then marks the step 0xFF (done). */
+ * 0x2F through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2F(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x2f);
+        Stg_spawn_list_by_index(0x2f);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 0 handler of the Apple Market area table D_8010ADCC (D_8010AEEC[1]): on its first step (f04 = 0) spawns list
- * 0x8 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x8 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_08(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(8);
+        Stg_spawn_list_by_index(8);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 1 handler of the Apple Market area table D_8010ADCC (D_8010AEEC[1]): on its first step (f04 = 0) spawns list
- * 0xD through func_80101E68, then marks the step 0xFF (done). */
+ * 0xD through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_0D(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0xd);
+        Stg_spawn_list_by_index(0xd);
         area->f04 = 0xFF;
     }
 }
@@ -342,310 +342,310 @@ void func_80100AE0(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x20), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x20), then sets f04 to 0xFF. */
 void func_80100AFC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x20);
+        Stg_spawn_list_by_index(0x20);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xc), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. */
 void func_80100B40(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xc);
+        Stg_spawn_list_by_index(0xc);
         obj->f04 = 0xFF;
     }
 }
 
 /* Area 0 handler of the Apple Market area table D_8010ADE4 (D_8010AEEC[2]): on its first step (f04 = 0) spawns list
- * 0x9 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x9 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_09(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(9);
+        Stg_spawn_list_by_index(9);
         area->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xe), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. */
 void func_80100BC8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xe);
+        Stg_spawn_list_by_index(0xe);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x19), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x19), then sets f04 to 0xFF. */
 void func_80100C0C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x19);
+        Stg_spawn_list_by_index(0x19);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x10), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. */
 void func_80100C50(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x10);
+        Stg_spawn_list_by_index(0x10);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x13), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x13), then sets f04 to 0xFF. */
 void func_80100C94(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x13);
+        Stg_spawn_list_by_index(0x13);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x30), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x30), then sets f04 to 0xFF. */
 void func_80100CD8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x30);
+        Stg_spawn_list_by_index(0x30);
         obj->f04 = 0xFF;
     }
 }
 
 /* Area 0 handler of the Apple Market area table D_8010ADFC (D_8010AEEC[3]): on its first step (f04 = 0) spawns list 9
- * through func_80101E68, then advances to step 1 (not 0xFF), where it does nothing more. */
+ * through Stg_spawn_list_by_index, then advances to step 1 (not 0xFF), where it does nothing more. */
 void St04_spawn_area_list_09_to_step_1(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(9);
+        Stg_spawn_list_by_index(9);
         area->f04 = area->f04 + 1;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xe), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. */
 void func_80100D68(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xe);
+        Stg_spawn_list_by_index(0xe);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x19), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x19), then sets f04 to 0xFF. */
 void func_80100DAC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x19);
+        Stg_spawn_list_by_index(0x19);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x10), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. */
 void func_80100DF0(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x10);
+        Stg_spawn_list_by_index(0x10);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x13), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x13), then sets f04 to 0xFF. */
 void func_80100E34(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x13);
+        Stg_spawn_list_by_index(0x13);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x30), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x30), then sets f04 to 0xFF. */
 void func_80100E78(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x30);
+        Stg_spawn_list_by_index(0x30);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xa), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xa), then sets f04 to 0xFF. */
 void func_80100EBC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xa);
+        Stg_spawn_list_by_index(0xa);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xF) and func_80101E68(0x37), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xF) and Stg_spawn_list_by_index(0x37), then sets f04 to 0xFF. */
 void func_80100F00(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xF);
-        func_80101E68(0x37);
+        Stg_spawn_list_by_index(0xF);
+        Stg_spawn_list_by_index(0x37);
         obj->f04 = 0xFFU;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x1A), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x1A), then sets f04 to 0xFF. */
 void func_80100F4C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x1A);
+        Stg_spawn_list_by_index(0x1A);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x11), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x11), then sets f04 to 0xFF. */
 void func_80100F90(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x11);
+        Stg_spawn_list_by_index(0x11);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x14), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. */
 void func_80100FD4(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x14);
+        Stg_spawn_list_by_index(0x14);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x31), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x31), then sets f04 to 0xFF. */
 void func_80101018(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x31);
+        Stg_spawn_list_by_index(0x31);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xa), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xa), then sets f04 to 0xFF. */
 void func_8010105C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xa);
+        Stg_spawn_list_by_index(0xa);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0xF) and func_80101E68(0x37), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xF) and Stg_spawn_list_by_index(0x37), then sets f04 to 0xFF. */
 void func_801010A0(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0xF);
-        func_80101E68(0x37);
+        Stg_spawn_list_by_index(0xF);
+        Stg_spawn_list_by_index(0x37);
         obj->f04 = 0xFFU;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x1A), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x1A), then sets f04 to 0xFF. */
 void func_801010EC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x1A);
+        Stg_spawn_list_by_index(0x1A);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x11), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x11), then sets f04 to 0xFF. */
 void func_80101130(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x11);
+        Stg_spawn_list_by_index(0x11);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x14), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. */
 void func_80101174(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x14);
+        Stg_spawn_list_by_index(0x14);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x31), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x31), then sets f04 to 0xFF. */
 void func_801011B8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x31);
+        Stg_spawn_list_by_index(0x31);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x15), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x15), then sets f04 to 0xFF. */
 void func_801011FC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x15);
+        Stg_spawn_list_by_index(0x15);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x17), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x17), then sets f04 to 0xFF. */
 void func_80101240(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x17);
+        Stg_spawn_list_by_index(0x17);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x1b), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x1b), then sets f04 to 0xFF. */
 void func_80101284(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x1b);
+        Stg_spawn_list_by_index(0x1b);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x12), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x12), then sets f04 to 0xFF. */
 void func_801012C8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x12);
+        Stg_spawn_list_by_index(0x12);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x16), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x16), then sets f04 to 0xFF. */
 void func_8010130C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x16);
+        Stg_spawn_list_by_index(0x16);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x32), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x32), then sets f04 to 0xFF. */
 void func_80101350(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x32);
+        Stg_spawn_list_by_index(0x32);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x15), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x15), then sets f04 to 0xFF. */
 void func_80101394(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x15);
+        Stg_spawn_list_by_index(0x15);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x17), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x17), then sets f04 to 0xFF. */
 void func_801013D8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x17);
+        Stg_spawn_list_by_index(0x17);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x1b), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x1b), then sets f04 to 0xFF. */
 void func_8010141C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x1b);
+        Stg_spawn_list_by_index(0x1b);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x12), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x12), then sets f04 to 0xFF. */
 void func_80101460(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x12);
+        Stg_spawn_list_by_index(0x12);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x16), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x16), then sets f04 to 0xFF. */
 void func_801014A4(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x16);
+        Stg_spawn_list_by_index(0x16);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x32), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x32), then sets f04 to 0xFF. */
 void func_801014E8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x32);
+        Stg_spawn_list_by_index(0x32);
         obj->f04 = 0xFF;
     }
 }
@@ -654,11 +654,11 @@ void func_8001DA8C(u32 n);
 void func_8010207C(s8 arg0);
 
 /* Area 0 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
- * 0x1D through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1D through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x1D);
+        Stg_spawn_list_by_index(0x1D);
         if (Sce_flag_test(0x22E) != 0) {
             func_8010207C(3);
         }
@@ -666,56 +666,56 @@ void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x23), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x23), then sets f04 to 0xFF. */
 void func_80101588(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x23);
+        Stg_spawn_list_by_index(0x23);
         obj->f04 = 0xFF;
     }
 }
 
 /* Area 2 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
- * 0x26 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x26 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_26(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x26);
+        Stg_spawn_list_by_index(0x26);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 3 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
- * 0x29 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x29 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_29(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x29);
+        Stg_spawn_list_by_index(0x29);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 4 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
- * 0x2C through func_80101E68, then marks the step 0xFF (done). */
+ * 0x2C through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2C(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x2c);
+        Stg_spawn_list_by_index(0x2c);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 5 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
- * 0x33 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x33 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_33(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x33);
+        Stg_spawn_list_by_index(0x33);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 0 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
- * 0x1E through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1E through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1E_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x1E);
+        Stg_spawn_list_by_index(0x1E);
         if (Sce_flag_test(0x22E) != 0) {
             func_8010207C(3);
         }
@@ -723,56 +723,56 @@ void St04_spawn_area_list_1E_and_run_slot_3(StgRec *area) {
     }
 }
 
-/* when f04 == 0: calls func_80101E68(0x24), then sets f04 to 0xFF. */
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x24), then sets f04 to 0xFF. */
 void func_80101738(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_80101E68(0x24);
+        Stg_spawn_list_by_index(0x24);
         obj->f04 = 0xFF;
     }
 }
 
 /* Area 2 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
- * 0x27 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x27 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_27(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x27);
+        Stg_spawn_list_by_index(0x27);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 3 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
- * 0x2A through func_80101E68, then marks the step 0xFF (done). */
+ * 0x2A through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2A(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x2a);
+        Stg_spawn_list_by_index(0x2a);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 4 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
- * 0x2D through func_80101E68, then marks the step 0xFF (done). */
+ * 0x2D through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2D(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x2d);
+        Stg_spawn_list_by_index(0x2d);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 5 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
- * 0x34 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x34 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_34(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x34);
+        Stg_spawn_list_by_index(0x34);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 0 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x1F through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1F through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1F_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x1F);
+        Stg_spawn_list_by_index(0x1F);
         if (Sce_flag_test(0x22E) != 0) {
             func_8010207C(3);
         }
@@ -781,64 +781,64 @@ void St04_spawn_area_list_1F_and_run_slot_3(StgRec *area) {
 }
 
 /* Area 1 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x25 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x25 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_25(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x25);
+        Stg_spawn_list_by_index(0x25);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 2 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x28 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x28 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_28(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x28);
+        Stg_spawn_list_by_index(0x28);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 3 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x2B through func_80101E68, then marks the step 0xFF (done). */
+ * 0x2B through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2B(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x2b);
+        Stg_spawn_list_by_index(0x2b);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 4 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x2E through func_80101E68, then marks the step 0xFF (done). */
+ * 0x2E through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_2E(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x2e);
+        Stg_spawn_list_by_index(0x2e);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 5 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x35 through func_80101E68, then marks the step 0xFF (done). */
+ * 0x35 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_35(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x35);
+        Stg_spawn_list_by_index(0x35);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 0 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x38
- * through func_80101E68, then marks the step 0xFF (done). */
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_38(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x38);
+        Stg_spawn_list_by_index(0x38);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 1 handler of the Apple Market area table D_8010AEBC (D_8010AEEC[11]): on its first step (f04 = 0) spawns list 0x39
- * through func_80101E68, then marks the step 0xFF (done). */
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St04_spawn_area_list_39(StgRec *area) {
     if (area->f04 == 0) {
-        func_80101E68(0x39);
+        Stg_spawn_list_by_index(0x39);
         area->f04 = 0xFF;
     }
 }
@@ -986,7 +986,7 @@ extern u32 D_800C4C6C[];
 /* Sets D_8010AFBC to 0. With e = &D_8010C010[(s8)list_index], when e->f0 != 0 loops e->f0 times over the 20-byte entries
  * at e->f4: for each one reads its first byte idx, calls func_8001EAE8 on the entry, copies D_800C4C6C[idx] into
  * D_80111D98[idx], clears mask 0x20 in byte 6 of that record, and ORs (0x80000000 >> idx) into D_8010AFBC. */
-void func_80101E68(s32 list_index) {
+void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
     StgEnt8 *e = &D_8010C010[(s8)list_index];
     /* NEEDED (formlint): local `i`: s16 -> s32: 41 differing lines, size 240 -> 224 B. */

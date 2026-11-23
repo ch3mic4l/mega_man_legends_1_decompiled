@@ -175,11 +175,11 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 | `st03:func_801007B4` | 232 B | MATCHING | `StgEnt8 D_801152EC[]` entries 12-14 (offsets 0x60, 0x68, 0x70); its test double moves to `FUNCTEST_OVL_DOUBLES` (same translation unit as `func_80100524`, so `--wrap` cannot reach the call) |
 | `st03:func_80101778` | 96 B | MATCHING | `TitleCtl *` |
 | `st03:func_80100990` | 616 B | MATCHING | a switch with the `x`/`y` locals and a shared `adv` tail |
-| `st03:func_80103AB0` | 240 B | MATCHING | the loop's `i * 20 + e->f4` address as one expression (a struct-array view gave a different register choice) |
+| `st03:Stg_spawn_list_by_index` | 240 B | MATCHING | the loop's `i * 20 + e->f4` address as one expression (a struct-array view gave a different register choice) |
 
 `tools/tablecheck.py --unit st03 --funcs <each>` is clean. `make check` was green after every commit.
 
-**The stops after each commit** (card case: Continue with the two-save card, slot 2): `Stage_set_cardon_forest_sound_ids` -> `st03:Stg_entry_setup` -> `st03:func_801007B4` -> `st03:func_80101778` -> `st03:func_80100990` -> `st03:func_80103AB0` -> `st03:func_80101918` (532 B asm, the stop now).
+**The stops after each commit** (card case: Continue with the two-save card, slot 2): `Stage_set_cardon_forest_sound_ids` -> `st03:Stg_entry_setup` -> `st03:func_801007B4` -> `st03:func_80101778` -> `st03:func_80100990` -> `st03:Stg_spawn_list_by_index` -> `st03:func_80101918` (532 B asm, the stop now).
 
 **The cases at the final tip** (frames of the game's loop; card a scratch copy):
 
