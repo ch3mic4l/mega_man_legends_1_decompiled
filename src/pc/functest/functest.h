@@ -688,7 +688,7 @@ void functest_st19_func_80104548(void);
 
 void functest_st0e_Stg_reset_cardon_spinning_object(void);
 
-void functest_st0e_func_80105228(void);
+void functest_st0e_St0e_start_child_move_substate_3(void);
 
 void functest_st0e_func_80107C94(void);
 

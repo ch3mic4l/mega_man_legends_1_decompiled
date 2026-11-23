@@ -1441,7 +1441,7 @@ void func_8010BD90(StgRec *arg0);
 /* Init: matrix at +0x18 with diagonal 0x1000, halfwords at +0x2C, +0x2E, +0x30 = 0, f00 |= 6, func_8002F9C4(rec,
  * NULL), f08 = 1, f09 = 0, state = 0, f0B = 0, f40 = 0x2C808080; the halfword at +0x34 = 0x605, 0x606 or 0x604 for
  * f05 = 0, 1 or otherwise; then func_8010BD90(rec). */
-void func_8010BCDC(StgRec *rec) {
+void St0e_init_eighth_scale_actor(StgRec *rec) {
     u32 kind;
 
     /* matching form: the matrix at 0x18 is set through words, as in the sibling initialisers */

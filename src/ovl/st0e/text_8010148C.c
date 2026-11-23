@@ -30,11 +30,11 @@ STATIC_ASSERT(STG_OFF(St0eMarkerBlock, enabled) == 0x2F, marker_enabled_offset);
 
 typedef struct {
     u8 pad00[0x10];
-    s32 active; /* func_80105228 gates initialization on this word. */
+    s32 active; /* St0e_start_child_move_substate_3 gates initialization on this word. */
     u8 pad14[0x14];
-    s32 kind; /* func_80105228 copies the selected descriptor byte here. */
+    s32 kind; /* St0e_start_child_move_substate_3 copies the selected descriptor byte here. */
     u8 pad2C[4];
-    s16 timer; /* func_80105228 starts the 0x3C countdown. */
+    s16 timer; /* St0e_start_child_move_substate_3 starts the 0x3C countdown. */
 } St0eMotionBlock;
 PS1_LAYOUT(St0eMotionBlock, 0x34);
 STATIC_ASSERT(STG_OFF(St0eMotionBlock, active) == 0x10, motion_active_offset);
@@ -2038,7 +2038,7 @@ void func_801051B0(StgRec *rec) {
  * plays sound 0x158 at pos and enters state 0; otherwise f44 = 0x180, f46 = 0, the motion kind
  * comes from byte 0xA of the D_80098844 descriptor for f02, and state 1. Both paths then start
  * the 0x3C motion timer and set f09 = 3. */
-void func_80105228(StgRec *object) {
+void St0e_start_child_move_substate_3(StgRec *object) {
     u32 *descriptors;
     u8 *descriptor;
     St0eMotionBlock *motion;
@@ -2077,7 +2077,7 @@ void func_801052EC(StgRec *rec) {
     }
 }
 
-/* f376 decrements; at 0: func_80105738(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: func_80105228(rec). */
+/* f376 decrements; at 0: func_80105738(rec). Otherwise f56 = (f56 + 0x20) & 0xFFF, and when f376 is below 0x41: St0e_start_child_move_substate_3(rec). */
 void func_80105344(StgRec *rec) {
     u32 remaining;
 
@@ -2089,7 +2089,7 @@ void func_80105344(StgRec *rec) {
     }
     rec->f56 = (rec->f56 + 0x20) & 0xFFF;
     if (rec->f376 < 0x41U) {
-        func_80105228(rec);
+        St0e_start_child_move_substate_3(rec);
     }
 }
 
@@ -2122,7 +2122,7 @@ void func_80105414(u8 *record_bytes) { /* declared u8 * in st0e_decls.h: the rec
     }
 }
 
-/* When the word at 0x35C has mask 1: func_801056B8(rec). Otherwise f378 decrements; at 0: func_801056B8(rec), else func_80105228(rec). */
+/* When the word at 0x35C has mask 1: func_801056B8(rec). Otherwise f378 decrements; at 0: func_801056B8(rec), else St0e_start_child_move_substate_3(rec). */
 void func_80105490(StgRec *rec) {
     u16 n;
 
@@ -2136,7 +2136,7 @@ void func_80105490(StgRec *rec) {
         func_801056B8(rec);
         return;
     }
-    func_80105228(rec);
+    St0e_start_child_move_substate_3(rec);
 }
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x60)) & 0xFFF; func_8002FEA4(rec, f44, f46, f48); func_80105798(rec); then func_80105414(rec) when state is 0, else func_80105580(rec). */
@@ -2179,7 +2179,7 @@ void func_80105580(StgRec *rec) {
 
 /* When the word at 0x35C is non-zero: a record from func_80031618() (if any) gets flag = 5, kind = 0x80, f3 = 0 and the 8 bytes at f38 = the 8 bytes at pos; then, record or not, func_80047148(rec, &pos); f08 = 2; f09 = 0; state = 0.
  * Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
-void func_801055F8(StgRec *rec) {
+void St0e_step_child_death_fall(StgRec *rec) {
     StgFx *effect;
 
     if (*(s32 *)((u8 *)rec + 0x35C) != 0) { /* PS1-layout: f35C as s32 */
@@ -3638,7 +3638,7 @@ void func_801083EC(StgRec *rec) {
 
 /* When func_80030254(&Player_work, rec) is below 0x384 and func_80031DCC(the vector at 0x1C, f56 + 0x400, 0x100, &Player_work.fix, D_800B5206[0], 0x800) is non-zero: f09 = 1,
  * then func_8003AC9C(Map_tile_in_stage_rect(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
-void func_80108448(StgRec *rec) {
+void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
     s16 probe_pos[3];
 
     if ((func_80030254(D_800B51B0, rec) < 0x384) && (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
