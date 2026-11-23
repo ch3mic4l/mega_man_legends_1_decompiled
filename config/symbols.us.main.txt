@@ -1133,3 +1133,6 @@ Stage_reset_tagged_counter = 0x8003BD0C; // type:func
 Stage_count_tagged_records = 0x8003BDC0; // type:func
 Thread_clear_slot_tail = 0x8001319C; // type:func
 Card_probe_event = 0x80064BB4; // type:func
+Map_wall_probe_side_x = 0x80050A24; // type:func
+Map_wall_probe_side_z = 0x80050A90; // type:func
+Map_wall_probe_side_y = 0x80050AFC; // type:func
