@@ -632,7 +632,7 @@ void func_801011C4(u8 *obj_bytes) {
     timer = fx->f0B - 1;
     fx->f0B = timer;
     if (timer == 0) {
-        fx->f08 = (u8)(fx->f08 + 1);
+        fx->f08 = fx->f08 + 1;
     }
 }
 

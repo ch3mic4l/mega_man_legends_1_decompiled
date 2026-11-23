@@ -2182,6 +2182,7 @@ void func_8010EC34(StgRec *r) {
     case 0:
         if (r->f0B < 0x3F) {
             if (r->f0B < 0x21) {
+                /* r->f0E re-read at each use: a local copy gives 13 differing lines (212 -> 200 B) (formlint) */
                 *f18 -= D_80118308[(s8)r->f0E] * 4;
             }
         } else {

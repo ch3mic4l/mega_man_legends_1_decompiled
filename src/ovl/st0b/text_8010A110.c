@@ -4894,7 +4894,7 @@ extern s32 D_8011BC7C[];
  * minus 4 times it when f0B < 0x21, nothing between; f0B >= 0x3F: plus 8 times it. 1: plus 8
  * times it when f0B >= 0xE1. Then f0B--, and f08++ when f0B reaches 0. */
 void func_8011396C(StgRec *rec) {
-    u8 left;
+    u32 left;
 
     switch (rec->f03) {
     case 0:
@@ -4902,8 +4902,10 @@ void func_8011396C(StgRec *rec) {
             if (rec->f0B < 0x21) {
                 *(s32 *)&rec->pos.z -= D_8011BC7C[(s8)rec->f0E] * 4; /* PS1-layout */
             }
+        /* rec->f0B re-read at each use: a local copy gives 22 differing lines (212 -> 188 B) (formlint) */
         } else {
             *(s32 *)&rec->pos.z += D_8011BC7C[(s8)rec->f0E] * 8; /* PS1-layout */
+                /* rec->f0E re-read at each use: a local copy gives 13 differing lines (212 -> 200 B) (formlint) */
         }
         break;
     case 1:
@@ -4915,7 +4917,7 @@ void func_8011396C(StgRec *rec) {
     left = rec->f0B - 1;
     rec->f0B = left;
     if (!(left & 0xFF)) {
-        rec->f08 = (u8) (rec->f08 + 1);
+        rec->f08 = rec->f08 + 1;
     }
 }
 
