@@ -1048,8 +1048,9 @@ void St00_step_turn_and_move(StgRec *rec) {
     func_8002FEA4((u8 *)rec, 0x900, -0xFA, 0);
 }
 
-/* Calls func_80030150(the address of +0x1C, the address of +0x14). */
-void func_80104764(StgRec *rec) {
+/* State 4 of the state table D_8011BF10: rounds the 16.16 position (+0x1C) into the halfword position (+0x14) with func_80030150.
+ * St00_round_pos_from_fix_b and _c are the same function. */
+void St00_round_pos_from_fix_a(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
