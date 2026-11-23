@@ -136,7 +136,7 @@ void St12_spawn_list_87A0_once(StgRec *obj) {
 }
 
 s32 Sce_flag_test(u32 arg0);
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 void Scene_release_spawned_actor(s32);
 
 /* Spawns the scene actors on entry. When flag 0x21 is set and 0x6A is clear,
@@ -157,7 +157,7 @@ void St12_step_transition_33(StgRec *scene) {
     }
     if (Sce_flag_test(0x21) != 0 && Sce_flag_test(0x6A) == 0) {
         Scene_release_spawned_actor(0);
-        func_8001DDE4(0x33);
+        Scene_start_transition(0x33);
         scene->f04++;
         func_8001DA8C(0x6A);
     }
@@ -211,14 +211,14 @@ void Stg_apply_entry_tiles_C(StgRec *controller) {
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_801087F0[];
 
 /* Spawns the entry record when the scene flags and area permit it.
  * Sets flag 0x1FF after either outcome, closing the entry handler gate. */
 s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through D_80108410 with the controller block D_800989F8; controller */
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
-        func_8001EB98(D_801087F0);
+        Scene_spawn_preserving_slot(D_801087F0);
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -446,7 +446,7 @@ void func_80017C30(u32);
 void func_8001B314(void);
 void func_8001B33C(void);
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_run_script(void);
 void Scene_step_script_record(void);
 void func_80030150(s32 *, s16 *);
@@ -504,7 +504,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         scene->state++;
         /* fallthrough */
     case 6:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
             func_80017C30(0xA);
             scene->state = 0xA;
         }

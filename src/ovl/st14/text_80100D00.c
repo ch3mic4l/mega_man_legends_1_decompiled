@@ -49,7 +49,7 @@ extern u8 D_801152B4[];
 extern u8 D_801153E4[];
 extern u8 D_801153F4[];
 
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_run_script(void);
 void Scene_step_script_record(void);
 void func_8002EE90(s32 a, s32 b);
@@ -111,13 +111,13 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         Scene_step_script_record();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         controller->state = controller->state | 1;
     }
 }
 
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
- * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
+ * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when Scene_check_skip_request reports an input
  * or state is 1. Ends with Camera_run_script and Scene_step_script_record. */
 void St14_step_scene_callback_until_input(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
@@ -125,7 +125,7 @@ void St14_step_scene_callback_until_input(StgRec *ctl) {
         ctl->f04 += 1;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
-        if (func_8001DE84() != 0 || ctl->state == 1) {
+        if (Scene_check_skip_request() != 0 || ctl->state == 1) {
             ctl->f05 = 0;
             ctl->f04 += 1;
         }

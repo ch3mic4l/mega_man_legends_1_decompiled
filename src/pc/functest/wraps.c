@@ -706,7 +706,7 @@ void __wrap_func_8001A008(u16 a, s32 b, s32 c) {
     }
 }
 FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
-FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
+FTG_R(FTG_DE84, Scene_check_skip_request, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, Player_clear_request, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)

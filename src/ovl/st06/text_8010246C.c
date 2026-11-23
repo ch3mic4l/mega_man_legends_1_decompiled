@@ -80,12 +80,12 @@ void func_8010246C(StgRec *r) {
     Scene_step_script_record();
 }
 
-/* If r->f08 (+0x08) is not 0xFF: when func_8001DE84() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
+/* If r->f08 (+0x08) is not 0xFF: when Scene_check_skip_request() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
  * then calls the handler whose address is word 1 of the table at fA4 (+0xA4). If f08 is 0xFF: f05 = 1 and f04 steps.
  * Always ends with Scene_step_script_record(). */
 void St06_step_intro_cues_until_skip(StgRec *r) {
     if (r->f08 != 0xFF) {
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             r->state = 1;
             r->f05 = 0;
             r->f04 += 1;
@@ -272,10 +272,10 @@ void St06_step_load_variant_scene_script(StgRec *r) {
     }
 }
 
-/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
+/* When Scene_check_skip_request() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
  * 0x80 clear: f05 = 0 and f04 steps. Always calls Camera_run_script() and Scene_step_script_record(). */
 void St06_step_skippable_cutscene(StgRec *r) {
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) { /* formlint: reread `r->state` x2 cached in a new local of the field's own type would give 9 differing lines, 140 -> 128 B */
@@ -337,11 +337,11 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     Scene_step_script_record();
 }
 
-/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
+/* When Scene_check_skip_request() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
  * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
  * f04 steps. Ends with Camera_run_script() and Scene_step_script_record(). */
 void func_80102EB8(StgRec *r) {
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     if (r->f08 == 0xFF) {

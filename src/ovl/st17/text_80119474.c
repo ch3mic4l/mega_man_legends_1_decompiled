@@ -764,7 +764,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
     Scene_step_script_record();
 }
 
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_801227D4[];
@@ -786,7 +786,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
         break;
     case 1:
         if (obj->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
+            if (Scene_check_skip_request() != 0 && !(D_80122B98 & 0x80)) {
                 D_80122B98 = 1;
                 obj->f05 = 0;
                 obj->f04 = obj->f04 + 1;

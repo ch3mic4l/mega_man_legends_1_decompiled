@@ -47,7 +47,7 @@ void func_80042314(void *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_run_script(void);
 void Scene_step_script_record(void);
 void func_8002EE90(s32, s32);
@@ -125,7 +125,7 @@ void Stg_title_start_sound(TitleCtl *ctl) {
         ctl->state++;
     }
     if (D_80098A72 == 0) {
-        func_8001DDE4(0x47);
+        Scene_start_transition(0x47);
         D_80098A8C = 0;
         ctl->state++;
     }
@@ -228,7 +228,7 @@ void func_8010049C(TitleCtl *ctl) {
         /* fall through */
     case 5:
         if (D_80098A72 == 0) {
-            if (PS1_P(u8, ctl->cb)[0] == 0xFF || func_8001DE84() != 0) {
+            if (PS1_P(u8, ctl->cb)[0] == 0xFF || Scene_check_skip_request() != 0) {
                 func_80017C30(10);
                 ctl->state = 10;
             }

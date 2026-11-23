@@ -126,7 +126,7 @@ void func_8010687C(StgHdlRec *h) {
 
 /* Scene mode 0x1A (main D_80089024[0x1A]), the City Hall license scene, stepped by the scene record's step byte +4.
  * Waits for func_80042238 on the player, sets the scene up (func_801067CC), then runs the script rows and the player's script
- * until the rows end (to step 11) or func_8001DE84 reports input (step 10: stops message 0, queues Cd_enqueue_2, sets flag
+ * until the rows end (to step 11) or Scene_check_skip_request reports input (step 10: stops message 0, queues Cd_enqueue_2, sets flag
  * 0x52B). Step 11 restores the player and camera and calls Game_advance_pending_chapter (chapter 1 -> 2). */
 void St06_step_license_scene(StgHdlRec *scene) {
     switch (scene->pad0[4]) {
@@ -145,7 +145,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         if (*PS1_P(u8, scene->fA4) == 0xFF) {
             scene->pad0[4] += 1;
         }
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             scene->pad0[4] = 0xA;
         }
         /* fallthrough */
@@ -501,7 +501,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         }
         break;
     }
-    if (func_8001DE84() != 0 && D_800C356C == 0 && D_80098A72 == 0 && scene->f04 == 1) {
+    if (Scene_check_skip_request() != 0 && D_800C356C == 0 && D_80098A72 == 0 && scene->f04 == 1) {
         func_80053AA4(0);
         Cd_enqueue_2(0, 1, 0);
         scene->f05 = 0;

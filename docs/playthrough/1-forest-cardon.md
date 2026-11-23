@@ -192,7 +192,7 @@ that all paths to key 1 are impossible. The eastern approach reached
 `(-765,-385,1841)` facing north and CIRCLE opened a message, without leaving
 area 0 by pass 32000. The own-game door table `D_8010FE18[0]` gives this
 passage position `(-768,-384,1792)`, flags `0x8003`, destination area 1.
-Its lock index is 3: `func_80100370` calls `func_8001E460(3,1,0)` while
+Its lock index is 3: `func_80100370` calls `Scene_update_paired_slot_flags(3,1,0)` while
 `0x43` is clear and unlocks it only after `0x43` becomes set.
 `func_800519E4` rejects a door when its `0x7e0` or indexed `0x7e3` lock is set.
 The natural input producer of `0x43` and a successful western key approach

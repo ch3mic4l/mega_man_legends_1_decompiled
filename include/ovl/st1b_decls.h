@@ -233,7 +233,7 @@ void Scene_release_spawned_actor(s32);
 void Scene_add_fade_step(s32);
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 void Scene_start_script(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 *Model_table_entry(u32, u32);

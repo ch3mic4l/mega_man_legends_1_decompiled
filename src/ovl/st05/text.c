@@ -388,7 +388,7 @@ void func_801013E0(StgHdlRec *handler) {
 }
 
 s32 func_80042238(u8 *);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_80042314(u8 *);
 extern u32 D_80098A58;
 extern u8 D_800A395C;
@@ -429,7 +429,7 @@ void func_80101420(StgRec *rec) {
         break;
     case 2:
         if (rec->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && (rec->state & 1)) {
+            if (Scene_check_skip_request() != 0 && (rec->state & 1)) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04++;
@@ -567,7 +567,7 @@ void Title_step_disc_loader(StgRec *loader) {
             loader->f05 += 1;
             return;
         }
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             loader->f04 = 6;
             loader->f05 = 0;
             STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
@@ -596,7 +596,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 loader->f04 += 1;
                 return;
             }
-            if (func_8001DE84() != 0) {
+            if (Scene_check_skip_request() != 0) {
                 loader->f04 = 6;
                 STG_SET_BYTE_PAIR(loader->f06, loader->f07, 0, 0);
             }
@@ -1403,7 +1403,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
     PL_WORK *player_pose; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
     StgRec *actor; /* the part the intro moves (the object at f24) */
 
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         scene->f06 = 1;
     }
     switch (scene->f05) {
@@ -1952,7 +1952,7 @@ void func_80106098(void);
  * jtbl_801000CC is this object's .rodata since m7-ovljtbl. Equivalence test (kept): src/pc/functest/st05_Stg_step_title_continue.c. The Continue
  * path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
  * 5 (the player's start vectors) and 6 (the last set-up), 7 (back to the stage); after the switch the callback record's per-frame code runs
- * in states 1..4 and, in states 2..4, a finished CD read (func_8001DE84) ends in state 5. */
+ * in states 1..4 and, in states 2..4, a finished CD read (Scene_check_skip_request) ends in state 5. */
 /* Run the Downtown Continue scene while the title controller owns the player.
  * Install the scene callbacks, wait for the CD and event flag,
  * then set the player's entry position and release control. */
@@ -2045,7 +2045,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         }
     }
     if ((u8)(controller->f06 - 2) < 3) {
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             func_8001DCD0(0x60F);
             Moji_work_stop_all();
             Player_clear_request();
@@ -2874,7 +2874,7 @@ extern u8 D_80130194[];
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
  * D_80098788 to be 0 and the count to go below 0, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
  * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: func_80105BF0) runs through TitleFn; from step 3 on (step 10 too) a
- * nonzero func_8001DE84() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314 and func_80106098 and jumps to step 10 with a zero count. */
+ * nonzero Scene_check_skip_request() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314 and func_80106098 and jumps to step 10 with a zero count. */
 /* Set up the player, dialogue and four scene slots for the title controller.
  * Advance the callback and return the player and slots on completion or skip. */
 void Stg_step_title_controller_scene(TitleCtl *controller) {
@@ -3003,7 +3003,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         }
     }
     if (controller->f06 >= 3) {
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             Moji_work_stop_all();
             Player_clear_request();
             Cd_enqueue_2(0, 1, 0);

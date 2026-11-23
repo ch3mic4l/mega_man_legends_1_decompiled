@@ -767,7 +767,7 @@ void func_801103A0(StgRec *r) {
 void Cd_enqueue_4_id(u32);
 void func_8001B314(void);
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_run_script(void);
 void Scene_step_script_record(void);
@@ -803,7 +803,7 @@ extern u32 D_80118DA8[];
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
- * func_8001DE84() is nonzero, then Camera_run_script() and Scene_step_script_record(). */
+ * Scene_check_skip_request() is nonzero, then Camera_run_script() and Scene_step_script_record(). */
 void St19_start_cd_scene(StgRec *r) {
     u8 *player = D_800B51B0;
 
@@ -862,7 +862,7 @@ void St19_start_cd_scene(StgRec *r) {
         }
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     Camera_run_script();
@@ -882,7 +882,7 @@ void func_80110630(StgRec *rec) {
         code = 0xA;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec);
-        if (func_8001DE84() == 0 && rec->state != 1) {
+        if (Scene_check_skip_request() == 0 && rec->state != 1) {
             goto skip_reset;
         }
         code = 0xA;

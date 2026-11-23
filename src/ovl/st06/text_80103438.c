@@ -59,7 +59,7 @@ void St06_step_intro(StgRec *rec) {
     case 4:
         if (rec->f08 == 0xFF) {
             rec->f04++;
-        } else if (func_8001DE84() && rec->state == 1 && !D_80098A72 && !D_80098788) {
+        } else if (Scene_check_skip_request() && rec->state == 1 && !D_80098A72 && !D_80098788) {
             func_80017C30(10);
             rec->f04++;
         } else {
@@ -116,7 +116,7 @@ extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 /* Four-step sequence on f05: step 0 initialises (Camera_init_scene_motion, func_8001EAE8, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
  * D_80098A72 are 0); step 3 waits for func_8001D878, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
- * sets state mask 0x01 when func_8001DE84 is not 0 and calls Camera_run_script and Scene_step_script_record. */
+ * sets state mask 0x01 when Scene_check_skip_request is not 0 and calls Camera_run_script and Scene_step_script_record. */
 void func_8010374C(StgRec *r) {
     StgHdlRec *h = (StgHdlRec *)r;
     u8 next; /* u8 as in the original: a u32/s32 local differs in 5 lines */
@@ -157,7 +157,7 @@ void func_8010374C(StgRec *r) {
         }
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state = r->state | 1;
     }
     Camera_run_script();
@@ -165,7 +165,7 @@ void func_8010374C(StgRec *r) {
 }
 
 /* If f08 (+0x08) is 0xFF: func_80017C30(0x14), f05 = 0 and f04 (+0x04) steps. Otherwise calls the handler at word 1 of the
- * table at fA4 (+0xA4); when func_8001DE84() is non-zero or state (+0x0A) is 1, func_80017C30(8), f05 = 0 and f04 steps.
+ * table at fA4 (+0xA4); when Scene_check_skip_request() is non-zero or state (+0x0A) is 1, func_80017C30(8), f05 = 0 and f04 steps.
  * Ends with Camera_run_script() and Scene_step_script_record(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
@@ -174,7 +174,7 @@ void Stg_run_scene_script(StgRec *r) {
         code = 0x14;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if (func_8001DE84() == 0 && r->state != 1) {
+        if (Scene_check_skip_request() == 0 && r->state != 1) {
             goto skip_reset;
         }
         code = 8;
@@ -1277,14 +1277,14 @@ void func_80105C14(void) {
 void func_80105C34(void) {}
 
 /* Calls Camera_init_scene_motion(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
- * (+0xA4) = &D_80124374 and func_8001E390(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
+ * (+0xA4) = &D_80124374 and Sce_flag_select_in_group(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
  * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
 void St06_select_scene_script_by_flag_629(StgRec *r) {
     Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&D_8012411C);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80124374);
-        func_8001E390(0x2E1);
+        Sce_flag_select_in_group(0x2E1);
     } else {
         D_800BC7F0 = PS1_A(&D_80123F74);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_801242C4);

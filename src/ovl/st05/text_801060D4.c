@@ -182,7 +182,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
 void Scene_advance_script_record(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
@@ -475,7 +475,7 @@ extern u8 D_800B51B9;
 void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), Camera_run_script() when f07 != 0, Scene_step_script_record(). 4: when
+ * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), Camera_run_script() when f07 != 0, Scene_step_script_record(). 4: when
  * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
@@ -505,7 +505,7 @@ void func_80106934(StgRec *h) {
             h->f04++;
             break;
         }
-        if (func_8001DE84() != 0 && h->state == 1 && D_80098A72 == 0) {
+        if (Scene_check_skip_request() != 0 && h->state == 1 && D_80098A72 == 0) {
             func_80053AA4(0);
             func_80017C30(9);
             h->f04++;
@@ -601,7 +601,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
         }
         if (!(func_80107D68() & 0xFF)) { /* the mask is kept: removing it changes 7 lines and shrinks the function from 364 to 360 bytes */
             if (Sce_flag_test(0x208) != 0) {
-                func_8001DDE4(0x50);
+                Scene_start_transition(0x50);
             } else if (Sce_flag_test(2) != 0) {
                 Stg_spawn_list_by_index(2);
                 if (Sce_flag_test(1) != 0) {
@@ -621,13 +621,13 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
         ctl->state = 0xFF;
         return;
     no_button:
-        func_8001DDE4(0xC);
+        Scene_start_transition(0xC);
         SCENE_STATE_BYTE = 0;
         ctl->state = 0xFF;
         return;
     }
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
-        func_8001DDE4(5);
+        Scene_start_transition(5);
         func_8001DA8C(1);
         func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
         ctl->state = 0xFF;
@@ -674,7 +674,7 @@ s0:
     } else if (Sce_flag_test(9) != 0) {
         ctl->state = 3;
     } else {
-        func_8001DDE4(0xE);
+        Scene_start_transition(0xE);
         func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
         St05_spawn_uptown_kind_32_pair();
@@ -683,7 +683,7 @@ s0:
     return;
 s1:
     if (Sce_flag_test(0x611) != 0) {
-        func_8001DDE4(0xE);
+        Scene_start_transition(0xE);
         SCENE_STATE_BYTE = 2;
         ctl->state++;
     }
@@ -691,7 +691,7 @@ s1:
 s2:
     if (Sce_flag_test(0x620) != 0) {
         func_8001DA8C(0x621);
-        func_8001DDE4(6);
+        Scene_start_transition(6);
         ctl->state++;
     }
     return;
@@ -702,7 +702,7 @@ s3:
 s4:
     if (Sce_flag_test(0x660) != 0) {
         func_8001DA8C(0x59);
-        func_8001DDE4(7);
+        Scene_start_transition(7);
         ctl->state++;
     }
     return;
@@ -1039,9 +1039,9 @@ void func_80107950(TitleCtl *h) {
     }
 }
 
-u8 *func_8001EB98(u8 *);
-void func_8001DDE4(s32);
-void func_8001E390(u32);
+u8 *Scene_spawn_preserving_slot(u8 *);
+void Scene_start_transition(s32);
+void Sce_flag_select_in_group(u32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
@@ -1057,17 +1057,17 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             break;
         }
         if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
-            func_8001EB98(D_8013776C);
-            func_8001EB98(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
-            func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
+            Scene_spawn_preserving_slot(D_8013776C);
+            Scene_spawn_preserving_slot(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
+            Scene_spawn_preserving_slot(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             Stg_spawn_list_by_index(0x16);
             func_8001DA8C(0x7E0);
             title->state = 0xFE;
             return 1;
         }
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-            scene_record = func_8001EB98(D_8013232C);
-            *(u32 *)(scene_record + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
+            scene_record = Scene_spawn_preserving_slot(D_8013232C);
+            *(u32 *)(scene_record + 0xB8) = PS1_A(Scene_spawn_preserving_slot(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             Stg_spawn_list_by_index(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
@@ -1075,15 +1075,15 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             return 1;
         }
         if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0) {
-            func_8001EB98(D_8013098C);
+            Scene_spawn_preserving_slot(D_8013098C);
             if (Sce_flag_test(0x20D) != 0) {
-                func_8001EB98(D_8013098C + 0x14);
+                Scene_spawn_preserving_slot(D_8013098C + 0x14);
             }
             title->state = 0xFF;
             break;
         }
         if (Sce_flag_test(0x246) != 0 && Sce_flag_test(0x200) == 0 && D_800C1B62[0] < 0xB) {
-            func_8001DDE4(0x58);
+            Scene_start_transition(0x58);
             return 1;
         }
         break;
@@ -1101,7 +1101,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 func_8001DA8C(0x24A);
                 func_8001DA8C(0x213);
                 func_8001DA8C(0x214);
-                func_8001E390(0x2E4);
+                Sce_flag_select_in_group(0x2E4);
                 Scene_add_fade_step(6);
                 D_800C1B88 = 1;
                 title->state = 0xFE;
@@ -1111,7 +1111,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             return 1;
         }
         if (Sce_flag_test(0x213) != 0) {
-            func_8001DDE4(0x52);
+            Scene_start_transition(0x52);
             title->state = 0xFE;
         }
         return 1;

@@ -40,7 +40,7 @@ void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void Scene_spawn_list(void *);
-void func_8001E390(u32);
+void Sce_flag_select_in_group(u32);
 
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
@@ -223,12 +223,12 @@ void func_80100668(StgRec *rec) {
 }
 
 /* Area 4 handler of the Boat Shop area table D_8010C33C. On the first visit (scene flag 0x11 clear) sets flag 0x11, starts
- * transition 0x20 (func_8001DDE4) and selects flag 0x2EA of the 0x2E0..0x2EB group (func_8001E390). */
+ * transition 0x20 (Scene_start_transition) and selects flag 0x2EA of the 0x2E0..0x2EB group (Sce_flag_select_in_group). */
 void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
         func_8001DA8C(0x11);
-        func_8001DDE4(0x20);
-        func_8001E390(0x2EA);
+        Scene_start_transition(0x20);
+        Sce_flag_select_in_group(0x2EA);
     }
 }
 
@@ -245,7 +245,7 @@ void St0d_step_entry_flag_605_transition(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x605U) != 0) {
-            func_8001DDE4(0x22);
+            Scene_start_transition(0x22);
             area->f04 = 0xFF;
         }
         break;
@@ -515,7 +515,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
 }
 
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_8001F1DC(void);
 void St0d_set_boat_shop_entry_request(s32, s32);
 extern u8 D_80098788;
@@ -544,7 +544,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
     case 1:
         if (ctl->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
-            if (func_8001DE84() != 0) {
+            if (Scene_check_skip_request() != 0) {
                 flags = ctl->state;
                 if (!(flags & 0x80) && (D_80098788 == 0) && (D_80098A72 == 0)) {
                     ctl->state = flags | 1;
@@ -924,7 +924,7 @@ void func_80101644(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         break;
     case 4:
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             rec->state |= 1;
         }
         Camera_run_script();
@@ -942,7 +942,7 @@ void func_80101644(StgRec *rec) {
         }
         break;
     case 5:
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             rec->state |= 1;
         }
         pl->fBD |= 0x20;
@@ -967,14 +967,14 @@ void func_80101644(StgRec *rec) {
     }
 }
 
-/* The next phase of the same st0d controller: sets state bit 1 when func_8001DE84 reports an input; while f08 is not 0xFF it
+/* The next phase of the same st0d controller: sets state bit 1 when Scene_check_skip_request reports an input; while f08 is not 0xFF it
  * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays func_80017C30
  * with 8 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. Ends with Camera_run_script and
  * Scene_step_script_record. */
 void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
     u8 flags; /* a u8 local: as a u32 or an s32, 6 differing lines, size 172 -> 164 B (formlint) */
 
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         ctl->state |= 1;
     }
     if (ctl->f08 != 0xFF) {

@@ -111,7 +111,7 @@ void func_8010098C(void) {
  * the pending chapter. Flag 0x7B0 takes the scene path first. */
 void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -139,7 +139,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     tile_point.point = D_80100004;
 
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -154,7 +154,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
             func_8001DA8C(0x35U);
-            func_8001DDE4(0x43);
+            Scene_start_transition(0x43);
             area->f04 = 0xFF;
         }
         break;
@@ -165,7 +165,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
  * the wall and flag 0x57 is set, starts scene 0x44. */
 void MainGate_step_area_02_intro(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -180,17 +180,17 @@ void MainGate_step_area_02_intro(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
             func_8001DA8C(0x57U);
-            func_8001DDE4(0x44);
+            Scene_start_transition(0x44);
             area->f04 = 0xFF;
         }
         break;
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void func_80100C24(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -198,10 +198,10 @@ void func_80100C24(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80100C54(StgRec *unused) {}
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void func_80100C5C(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -259,7 +259,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
             func_8001DA8C(0x58U);
-            func_8001DDE4(0x45);
+            Scene_start_transition(0x45);
             area->f04 = 0xFF;
         }
         break;
@@ -268,7 +268,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
             func_8001DA8C(0x6CU);
             func_8001D854(0x10);
             func_80017C30(0xEU);
-            func_8001DDE4(0x46);
+            Scene_start_transition(0x46);
             area->f04 = 0xFF;
         }
         break;
@@ -386,7 +386,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
         Camera_run_script();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         scene->state |= 1;
     }
     Scene_step_script_record();
@@ -1774,7 +1774,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
  * State 0 runs the handler; when mask 0x80 of that word is clear and mask 0x01 is set, it sets mask 0x02, calls func_80017C30(8) and goes to
  * state 0 of the next mode (f04 + 1); Camera_run_script runs either way. State 1 only runs the handler, then Camera_run_script. State 2: while f08 is
  * not 0xFF it runs the handler and makes the same test and mode change (without setting mask 0x02); once f08 is 0xFF it goes to the next mode
- * at once; Camera_run_script runs either way. After the switch a nonzero func_8001DE84() sets mask 0x01 of the word, then Scene_step_script_record runs. */
+ * at once; Camera_run_script runs either way. After the switch a nonzero Scene_check_skip_request() sets mask 0x01 of the word, then Scene_step_script_record runs. */
 void MainGate_step_arena_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
@@ -1807,7 +1807,7 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
         Camera_run_script();
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         D_801396FC |= 1;
     }
     Scene_step_script_record();

@@ -177,7 +177,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     if (controller->f04 == 0) {
         Scene_spawn_list(D_8011004C);
         if (Sce_flag_test(0x48U) == 0) {
-            func_8001DDE4(0x63);
+            Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
             actor_bytes = func_8001EAE8(D_801101B4);
@@ -283,14 +283,14 @@ void func_80100A90(TitleCtl *hdr) {
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_801149C0[];
 
 /* When the low byte of D_800989FC is 0, scene flag 0x21B is set and flag 0x229 is clear:
- * func_8001EB98(D_801149C0). Always sets scene flag 0x1FF, returns 0. */
+ * Scene_spawn_preserving_slot(D_801149C0). Always sets scene flag 0x1FF, returns 0. */
 s32 St10_flag_1FF_set_with_flag_21B_spawn(TitleCtl *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
-        func_8001EB98(D_801149C0);
+        Scene_spawn_preserving_slot(D_801149C0);
     }
     func_8001DA8C(0x1FFU);
     return 0;
@@ -302,9 +302,9 @@ extern u8 D_801100FC[];
  * Always sets the entry-dispatched flag 0x1FF and returns zero. */
 s32 Stg_spawn_yass_flag_1E_records(TitleCtl *unused) {
     if (Sce_flag_test(0x1EU) != 0) {
-        func_8001EB98(D_801100FC);
-        func_8001EB98(D_801100FC + 0x14);
-        func_8001EB98(D_801100FC + 0x28);
+        Scene_spawn_preserving_slot(D_801100FC);
+        Scene_spawn_preserving_slot(D_801100FC + 0x14);
+        Scene_spawn_preserving_slot(D_801100FC + 0x28);
     }
     func_8001DA8C(0x1FFU);
     return 0;
@@ -541,13 +541,13 @@ void func_80101178(StgHdlRec *obj) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80053AA4(s32);
 
 /* Switch on f04. 0: once func_80042238(player) is nonzero, Stg_init_yass_scene_controller, Camera_run_script, f04 += 1.
- * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when func_8001DE84() is
+ * Case 1: f04 += 1 when the first byte of the table at fA4 is 0xFF; f04 = 0xA when Scene_check_skip_request() is
  * nonzero; falls through to 2. 2: func_80101178, func_80101068(player), Camera_run_script,
  * Scene_step_script_record; if f04 is still 2 it becomes 0xB. 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * D_800A395C = 1, func_80039820, func_800318D8 on the object at f24, f04 += 1. 11:
@@ -566,7 +566,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         if (PS1_P(u8, ((StgHdlRec *)r)->fA4)[0] == 0xFF) { /* PS1-layout: the table-address view of the record */
             r->f04 += 1;
         }
-        if (func_8001DE84() != 0) {
+        if (Scene_check_skip_request() != 0) {
             r->f04 = 0xA;
         }
         /* fallthrough */
@@ -2795,7 +2795,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
 
 /* Always returns 1. When the player's f184 holds record's address: f09 = 1, clears the halfword over
  * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
- * Game_stage == STAGE_APPLE_MARKET calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
+ * Game_stage == STAGE_APPLE_MARKET calls Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, else Scene_start_transition(0x1D)
  * and SCENE_STATE_BYTE = 0. */
 s32 func_80105360(StgRec *record) {
     StgRec *obj;
@@ -2808,10 +2808,10 @@ s32 func_80105360(StgRec *record) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            func_8001DDE4(9);
+            Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            func_8001DDE4(0x1D);
+            Scene_start_transition(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }

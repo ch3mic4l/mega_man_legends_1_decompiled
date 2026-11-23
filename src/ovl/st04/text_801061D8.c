@@ -221,7 +221,7 @@ void func_80105474(ObjHdr *h);
 void func_80105794(StgRec *arg0);
 void func_80106568(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void func_80039820(void);
 void func_80042314(u8 *);
@@ -243,7 +243,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
      * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
-    if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
+    if (actor->f08 >= 0x15U && Scene_check_skip_request() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
         func_80053AA4(0);

@@ -6,7 +6,7 @@
  *
  * Per entered function (its code address in this program) it counts the calls, keeps the pass of the frame loop of the
  * first and the last call, the game context at the first call (Game_stage, the title-controller entry D_800C1B61[0],
- * Game_work's state and sub byte, Scene_work's active byte and its mode byte 1, which func_8001DDE4 stores) and up to
+ * Game_work's state and sub byte, Scene_work's active byte and its mode byte 1, which Scene_start_transition stores) and up to
  * CM_SITES distinct call sites (the return address into the caller) with their counts. The first call also keeps its own
  * ancestry (m7-callmap1fix): its call site and the CM_DEPTH - 1 frames below it on a shadow stack of hooked frames, one
  * stack per coroutine (pc_coro_current), so the caller chain of that one call never mixes in another invocation's callers.

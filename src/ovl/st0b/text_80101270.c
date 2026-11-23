@@ -106,7 +106,7 @@ extern u8 D_80119E2C[];
 extern u8 D_8011A238[];
 extern u8 D_8011A248[];
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void func_8001F1DC(void);
 void func_80017C30(u32);
@@ -124,7 +124,7 @@ s32 func_80042238(u8 *);
  * func_80017C30(2) and func_8001F1DC() and re-points D_800BC7F0 and fA4 at D_80119E2C and
  * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
- * 0x01 of state when func_8001DE84() is nonzero and calls Camera_run_script and Scene_step_script_record. */
+ * 0x01 of state when Scene_check_skip_request() is nonzero and calls Camera_run_script and Scene_step_script_record. */
 void func_80101270(StgRec *r) {
     PL_WORK *pl;
 
@@ -182,7 +182,7 @@ void func_80101270(StgRec *r) {
         }
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
     Camera_run_script();
@@ -192,7 +192,7 @@ void func_80101270(StgRec *r) {
 
 /* When f08 is 0xFF it calls func_80017C30(0xA), clears f05 and increments f04. Otherwise it calls
  * the handler at index 1 of the table whose address fA4 holds, then, when (f08 is not 2 and
- * func_8001DE84() is nonzero) or state is 1, calls func_80017C30(8), clears f05 and increments
+ * Scene_check_skip_request() is nonzero) or state is 1, calls func_80017C30(8), clears f05 and increments
  * f04. Both paths end with Camera_run_script and Scene_step_script_record. */
 void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
     if (r->f08 == 0xFF) {
@@ -201,7 +201,7 @@ void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
         r->f04 = r->f04 + 1;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if ((r->f08 != 2 && func_8001DE84() != 0) || r->state == 1) {
+        if ((r->f08 != 2 && Scene_check_skip_request() != 0) || r->state == 1) {
             func_80017C30(8);
             r->f05 = 0;
             r->f04 = r->f04 + 1;
@@ -467,7 +467,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
         }
         break;
     }
-    if (func_8001DE84() != 0) {
+    if (Scene_check_skip_request() != 0) {
         r->state |= 1;
     }
 }
@@ -762,13 +762,13 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
 }
 
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds; then,
- * when func_8001DE84() is nonzero and mask 0x80 of state is clear, sets mask 0x01 of state, calls
+ * when Scene_check_skip_request() is nonzero and mask 0x80 of state is clear, sets mask 0x01 of state, calls
  * func_80017C30(0xA), clears f05 and increments f04. When f08 is 0xFF it clears f05 and adds 2 to
  * f04. Both paths end with Camera_run_script and Scene_step_script_record. */
 void func_80102430(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if (func_8001DE84() != 0 && !(r->state & 0x80)) {
+        if (Scene_check_skip_request() != 0 && !(r->state & 0x80)) {
             r->state = r->state | 1;
             func_80017C30(0xA);
             r->f05 = 0;

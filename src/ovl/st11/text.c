@@ -181,7 +181,7 @@ void St11_spawn_list_9BAC_once(StgRec *obj) {
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_8010E1B8[];
 extern u8 D_8010E1CC[];
 
@@ -190,10 +190,10 @@ extern u8 D_8010E1CC[];
 s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
     if (*(u8 *)&D_800989FC == 0) {
         if ((Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x22BU) == 0)) {
-            func_8001EB98(D_8010E1B8);
+            Scene_spawn_preserving_slot(D_8010E1B8);
         }
         if (Sce_flag_test(0x23CU) == 0) {
-            func_8001EB98(D_8010E1CC);
+            Scene_spawn_preserving_slot(D_8010E1CC);
         }
     }
     func_8001DA8C(0x1FFU);

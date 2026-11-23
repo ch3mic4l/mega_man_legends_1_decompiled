@@ -534,15 +534,15 @@ void St0f_spawn_list_early_set_FF_4DC4_3(s32 *h) {
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_80106104[];
 
 /* Area 0 of the flag table D_80104E24 (Stg_area_handler_run), a Stg_flag_1FF_set variant: with the byte D_800989FC clear,
- * scene flags 0x27 and 0x207 set and 0x545 clear it spawns the object of D_80106104 (func_8001EB98). It always sets 0x1FF
+ * scene flags 0x27 and 0x207 set and 0x545 clear it spawns the object of D_80106104 (Scene_spawn_preserving_slot). It always sets 0x1FF
  * and returns 0. */
 s32 St0f_flag_1FF_set_with_flags_27_207_spawn(s32 *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x27) != 0) && (Sce_flag_test(0x207) != 0) && (Sce_flag_test(0x545) == 0)) {
-        func_8001EB98(D_80106104);
+        Scene_spawn_preserving_slot(D_80106104);
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -551,7 +551,7 @@ s32 St0f_flag_1FF_set_with_flags_27_207_spawn(s32 *h) {
 extern u8 D_80106144[];
 extern u8 D_80106118[];
 
-/* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of D_80106144 (func_8001EB98),
+/* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of D_80106144 (Scene_spawn_preserving_slot),
  * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
  * the object of D_80106118; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
 s32 func_80100E3C(s32 *h) {
@@ -564,7 +564,7 @@ s32 func_80100E3C(s32 *h) {
         if (st >= 2 || st != 0 || D_800C1B62[0] < 2) {
             goto fail;
         }
-        obj = func_8001EB98(D_80106144);
+        obj = Scene_spawn_preserving_slot(D_80106144);
         rec->f04++;
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x214) == 0) {
             flags = &((PL_WORK *)D_800B51B0)->fBD;
@@ -572,7 +572,7 @@ s32 func_80100E3C(s32 *h) {
             obj[3] = 2; /* PS1-layout */
             return 1;
         } else if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0 && Sce_flag_test(0x545) != 0) {
-            func_8001EB98(D_80106118);
+            Scene_spawn_preserving_slot(D_80106118);
         }
     }
     return 1;

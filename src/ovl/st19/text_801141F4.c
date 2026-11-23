@@ -307,7 +307,7 @@ void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void func_8001B314(void);
 s32 func_8001D878(void);
-s32 func_8001DE84(void);
+s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_run_script(void);
 void Scene_step_script_record(void);

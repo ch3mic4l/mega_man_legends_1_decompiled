@@ -2,9 +2,9 @@
 /* Behaviour test of st09 `func_80100788` (src/ovl/st09/text.c), the cutscene state machine, in its phase 1 (the countdown) only: the
  * phase whose expiry clears the scene record's state and f0B bytes with STG_SET_BYTE_PAIR (review m7-mainname13 r1, P2 #1).
  * Cases, each over four seeds of the two bytes: (1) countdown 1, table code 0xFF: fC = 0x24, phase 2, scene f09 = 1, state = f0B = 0,
- * then one func_8001DE84 call; (2) countdown 2: fC = 1, phase stays 1, the scene record unchanged, one func_8001DE84 call; (3) countdown 1
+ * then one Scene_check_skip_request call; (2) countdown 2: fC = 1, phase stays 1, the scene record unchanged, one Scene_check_skip_request call; (3) countdown 1
  * with a live table entry: the handler runs once with the controller, after the transition and the clear (checked at the call), then
- * func_8001DE84. Every byte of both records other than those named must be unchanged; func_8001DE84 returns 0 (the stop path is not
+ * Scene_check_skip_request. Every byte of both records other than those named must be unchanged; Scene_check_skip_request returns 0 (the stop path is not
  * reached). */
 #include "functest.h"
 #include "wraps.h"

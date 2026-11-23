@@ -121,7 +121,7 @@ void func_8010029C(void) {
  * dispatch table uses the same handler for all seven ending entries. */
 void Ending_start_scene(StgRec *ctl) {
     if (ctl->f04 == 0) {
-        func_8001DDE4(0x4C);
+        Scene_start_transition(0x4C);
         ctl->f04 += 1;
     }
 }
