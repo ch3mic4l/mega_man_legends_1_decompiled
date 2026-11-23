@@ -102,7 +102,7 @@ void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
 void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
-void func_80100E80(StgRec *arg0);
+void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];

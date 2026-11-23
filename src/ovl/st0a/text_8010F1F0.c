@@ -109,7 +109,7 @@ void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
 void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
-void func_80100E80(StgRec *arg0);
+void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
@@ -1149,8 +1149,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", Stg_ring_rows_emit_fad
 
 
 void St0a_prepare_pose_or_destroy(StgMove *arg0);
-void func_801118B4(StgRec *arg0);
-void func_80111864(StgRec *);
+void St0a_spawn_kind_5_fx_at_actor(StgRec *arg0);
+void St0a_register_woods_homing_object_near(StgRec *);
 extern u32 D_801164EC[];
 
 /* ObjCallR handler (objhdr.h): no result. */
@@ -1161,7 +1161,7 @@ void St0a_woods_homing_object_obj_call(ObjHdr *h) {
         St0a_prepare_pose_or_destroy((StgMove *)h);
     }
     PS1_FN(StgFn, D_801164EC[((StgRec *)h)->f08])((StgRec *)h);
-    func_80111864((StgRec *)h);
+    St0a_register_woods_homing_object_near((StgRec *)h);
     ((StgRec *)h)->f88 = *(s32 *)((u8 *)(StgRec *)h + ((StgRec *)h)->state * 4 + 0xCC); /* PS1-layout: the word at 0xCC + 4 * state */
     tmp = ((StgRec *)h)->pos;
     tmp.y += 0x320;
@@ -1215,7 +1215,7 @@ void Stg_init_woods_homing_object(StgRec *rec) {
     rec->f0B = (rand() & 7) + 0x14;
     rec->f0C = (rand() & 0x1F) + 0xA;
     rec->f7C = 0;
-    func_80111864(rec);
+    St0a_register_woods_homing_object_near(rec);
     func_8001A050(0xF9, &rec->pos);
 }
 
@@ -1321,7 +1321,7 @@ void func_80051BAC(u8 *rec);
 
 /* Projectile step: adds f44/f46/f48 shifted left 8 to f1C/f20/f24, stores the high halfwords of those into pos and the halfwords at
  * +0xAC/+0xAE/+0xB0, adds f4C/f4E/f50 to f44/f46/f48 and caps f46 at 0x3200. Counts
- * f0B down; at 0 it calls func_801118B4 and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC.
+ * f0B down; at 0 it calls St0a_spawn_kind_5_fx_at_actor and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC.
  * Functest st0a_St0a_step_homing_object_fall. */
 /* FAKEMATCH(ps1-split, parked-const, edited body): the high halves of f1C/f20/f24 through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the f46 cap parked in a local with no loop (D4, refused 2026-11-04) */
 void St0a_step_homing_object_fall(StgRec *rec) {
@@ -1352,7 +1352,7 @@ void St0a_step_homing_object_fall(StgRec *rec) {
     }
     rec->f0B--;
     if (rec->f0B == 0) {
-        func_801118B4(rec);
+        St0a_spawn_kind_5_fx_at_actor(rec);
         func_800318D8((u8 *)rec);
         return;
     }
@@ -1360,7 +1360,7 @@ void St0a_step_homing_object_fall(StgRec *rec) {
     func_80051BAC((u8 *)rec);
 }
 
-/* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: func_801118B4(rec),
+/* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: St0a_spawn_kind_5_fx_at_actor(rec),
  * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =
  * RotMatrixYXZ(rot) scaled by (0x200, 0x200, 0x200) with ScaleMatrix. */
 void St0a_prepare_pose_or_destroy(StgMove *motion) {
@@ -1368,7 +1368,7 @@ void St0a_prepare_pose_or_destroy(StgMove *motion) {
     MATRIX *mtx;
 
     if ((((StgRec *)motion)->fC4 & 0x1A000000) || (func_80049C24((u8 *)motion) != 0) || (((StgRec *)motion)->f7C != 0)) {
-        func_801118B4((StgRec *)motion);
+        St0a_spawn_kind_5_fx_at_actor((StgRec *)motion);
         func_800318D8((u8 *)motion);
         return;
     }
@@ -1385,12 +1385,12 @@ void St0a_prepare_pose_or_destroy(StgMove *motion) {
 
 
 /* func_800341BC (record + 0x14, 0x20, 0, 0x8000, f01, record + 0xC4, 0x04000005, 0, 0). */
-void func_80111864(StgRec *r) {
+void St0a_register_woods_homing_object_near(StgRec *r) {
     func_800341BC((u8 *)r + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, 0x04000005, 0, 0);
 }
 
 /* func_80031618 () gives an effect record; when it is not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the 8 bytes at record + 0x14. */
-void func_801118B4(StgRec *r) {
+void St0a_spawn_kind_5_fx_at_actor(StgRec *r) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

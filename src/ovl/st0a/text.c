@@ -491,7 +491,7 @@ void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *r) {
 
 /* When f10 is 0: sets the position of the record at f28 to (-0x1400, -0x2E4, 0x1A00), its rot.y to 0x900, and its fixed-point x, y
  * and z to the position << 16. */
-void func_80100E80(StgRec *r) {
+void St0a_cue_place_actor_heading_900(StgRec *r) {
     StgMove *m;
 
     if (r->f10 == 0) {

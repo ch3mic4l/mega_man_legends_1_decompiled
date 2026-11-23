@@ -231,3 +231,6 @@ St0a_prepare_pose_or_destroy = 0x80111788; // type:func
 St0a_cue_message_28_then_player_mode_81 = 0x801019B0; // type:func
 St0a_cue_free_scene_actors_spawn_three = 0x801017F0; // type:func
 St0a_step_woods_actor_timed_pause = 0x801034B4; // type:func
+St0a_spawn_kind_5_fx_at_actor = 0x801118B4; // type:func
+St0a_cue_place_actor_heading_900 = 0x80100E80; // type:func
+St0a_register_woods_homing_object_near = 0x80111864; // type:func

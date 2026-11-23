@@ -103,7 +103,7 @@ void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
 void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
-void func_80100E80(StgRec *arg0);
+void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
@@ -296,13 +296,13 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116410[];
 void func_8011025C(ObjHdr *arg0);
 void func_8002CA10(void *, s32, s32, s32);
-void func_80111864(StgRec *);
+void St0a_register_woods_homing_object_near(StgRec *);
 extern u32 D_801164EC[];
 void St0a_woods_homing_object_obj_call(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_801118B4(StgRec *arg0);
+void St0a_spawn_kind_5_fx_at_actor(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116544[];
