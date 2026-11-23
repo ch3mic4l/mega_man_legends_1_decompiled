@@ -2774,8 +2774,10 @@ void func_8010F158(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if it is 1, then f0C--. */
 void func_8010F160(StgRec *rec) {
-    if (rec->f0C != 0) {
-        if (rec->f0C == 1) {
+    s32 delay = rec->f0C;
+
+    if (delay != 0) {
+        if (delay == 1) {
             func_8001A050(0x142, &rec->pos);
         }
         rec->f0C--;

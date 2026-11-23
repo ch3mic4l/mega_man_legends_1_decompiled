@@ -1037,8 +1037,10 @@ void func_801097D8(StgRec *r) {}
 
 /* When f0C is not 0, plays sound 0x142 at the position if f0C is 1, then decrements f0C. */
 void func_801097E0(StgRec *r) {
-    if (r->f0C != 0) {
-        if (r->f0C == 1) {
+    s32 delay = r->f0C;
+
+    if (delay != 0) {
+        if (delay == 1) {
             func_8001A050(0x142, &r->pos);
         }
         r->f0C--;

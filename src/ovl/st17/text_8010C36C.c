@@ -2295,8 +2295,10 @@ void func_80110398(StgRec *unused_0) {}
 
 /* When f0C is nonzero: calls func_8001A050(0x142, &pos) if f0C is 1, then decrements f0C. */
 void func_801103A0(StgRec *obj) {
-    if (obj->f0C != 0) {
-        if (obj->f0C == 1) {
+    s32 delay = obj->f0C;
+
+    if (delay != 0) {
+        if (delay == 1) {
             func_8001A050(0x142, &obj->pos);
         }
         obj->f0C--;
