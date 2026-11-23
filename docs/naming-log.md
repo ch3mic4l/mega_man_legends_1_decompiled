@@ -10045,7 +10045,8 @@ addresses claims those functions, not the whole file).
 
 Lane4, BASE `50c7e06a4b` (Step 0 merge of master: already up to date). Follow-up of m7-stgapply5 r1's skipped rows in
 st10-st1f, then new names. **67 renames, 14,340 B** (linked `nm -S` sizes) in 21 `[sym]` commits, plus 3 revert commits
-(branchclash) and 10 lint-fix commits that `make check` proved byte-identical.
+(branchclash) and 11 lint-fix commits that `make check` proved byte-identical (the last one,
+`func_8010896C`, the caller of `St19_pos_in_xz_box`, after the final range formlint found it).
 
 - **Item 1 (the 3 branchclash rows):** still conflict on retry, so they stay proposals. st19 `func_80100AD0`
   (`St19_spawn_scene_actors_release_0A_0B`) and `func_80100CD0` (`St19_spawn_scene_actors_by_flag_52`) conflict with decomp's
