@@ -27,10 +27,10 @@ void func_80033A28(u8 *);
 s32 Stage_choice_get(s32);
 void func_8005D6E8(StgRec *);
 s32 St06_check_outside_area(StgRec *);
-s32 func_80118B2C(StgRec *arg0);
+s32 St06_apply_hit_damage_mode_4(StgRec *arg0);
 extern u32 D_80125890[];
 
-/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); func_8005D4C0(); when t f00 has mask 4, func_80118B2C(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
+/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); func_8005D4C0(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
 /* Update the flyer through the state table at D_80125890.
  * Handle mode changes and tail timers, then update animation and motion.
  * Refresh the active contact points and the environment flags. */
@@ -49,7 +49,7 @@ void Stg_update_flyer(u8 *record) {
     tail->f02 = rand();
     func_8005D4C0();
     if (tail->f00 & 4) {
-        func_80118B2C(actor);
+        St06_apply_hit_damage_mode_4(actor);
     }
     if (!(tail->f00 & 0x400) && St06_check_outside_area(actor) != 0 && Stage_choice_get(*(s32 *)((u8 *)actor + 0x4CC) /* PS1-layout */) > 0) {
         tail->f0E = 0xB4;
@@ -758,7 +758,7 @@ s32 func_801189B4(StgRec *owner) {
 }
 
 /* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and func_80042208() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
-s32 func_80118B2C(StgRec *r) {
+s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
     u32 step;

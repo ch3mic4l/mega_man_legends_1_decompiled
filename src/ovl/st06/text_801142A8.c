@@ -139,7 +139,7 @@ void func_801144DC(StgRec *r) {
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C; when f08 == 2 and
  * fA4 == 0x17 sets f10C = 0xC; when fA7 == -1 it counts f0C down and, once f0C is 0, sets f09 = 0 and f08 += 1; then calls func_80032488(r).
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
-void func_80114648(StgRec *r) {
+void St06_step_timed_animation_row(StgRec *r) {
     u8 *row;
     u8 count; /* formlint: local `count` as u32 would give 1 differing line, as s32 1 differing line */
 

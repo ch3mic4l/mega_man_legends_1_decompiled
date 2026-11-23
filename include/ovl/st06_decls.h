@@ -680,7 +680,7 @@ void func_80114430(StgRec *arg0, s32 arg1);
 void func_80114450(ObjHdr *arg0);
 void Stg_dispatch_and_queue_contact(StgFx *h);
 void func_801144DC(StgRec *r);
-void func_80114648(StgRec *r);
+void St06_step_timed_animation_row(StgRec *r);
 void func_80114798(StgRec *r);
 void St06_step_actor_scene_trigger(StgRec *);
 void func_8011494C(ObjHdr *arg0);

@@ -18,7 +18,7 @@
  * (kind 3, +9 = 1, fBD bit 0x10) at the fixed position (0x258, -0x301, 0x834) with heading 0x990 and the mode byte +0x448 = 0x30; step 2 waits
  * for scene flag 0x607, clears it and times 0x20; step 3 counts the timer down, then mode 0xD and 0x10 more; step 4 counts down turning the
  * heading by -0x30 a frame, then mode 0x30 and scene flag 0x608 is cleared. Each finished step advances +2. */
-void func_80101DAC(StgRec *r) {
+void St06_step_stage_flag_607_turn(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 timer;
 

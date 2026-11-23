@@ -524,7 +524,7 @@ void func_80111BE0(StgPos *);
  * f330 == 0 next f09. 2: when func_80031418() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
  * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: func_80047148(record, f180[0] with y - 0x80) and ORs 1
  * into f0C. */
-void func_80110F18(StgRec *r) {
+void St06_step_actor_effect_burst(StgRec *r) {
     StgPos aim;
     StgRec *d;
     u16 n; /* narrow: widening it to u32 or s32 changes 1 line (the register of the decremented value) */
@@ -575,7 +575,7 @@ void func_80110F18(StgRec *r) {
  * func_8002FEA4(record, 0x100, 0, 0), f56 += 1; clears mask 2 of f00 when h == 0x258. 1: fAC = 0, f44 = 0xC0, func_8002FEA4(record,
  * 0xC0, 0, 0); clears mask 2 of f00 when f332 is 0 or 0x578; ORs 2 into f00 when h == 0x3E8. 2: fAC = 0xA, f44 = 0xC0,
  * func_8002FEA4(record, 0xC0, 0, 0); clears mask 2 of f00 when f332 == 0x44C. Always increments h. */
-void func_801110D8(StgRec *r) {
+void St06_step_actor_timed_visibility(StgRec *r) {
     StgGrp328 *grp;
 
     grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
