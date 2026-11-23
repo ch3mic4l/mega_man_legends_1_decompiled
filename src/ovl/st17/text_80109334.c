@@ -767,7 +767,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
 }
 
 void St17_apply_first_hit(StgRec *);
-void func_8010A884(StgRec *);
+void St17_orbit_actor_append_near_points(StgRec *);
 extern u32 D_8011BCE0[];
 
 /* Saves the previous pose, applies pending damage and runs the active
@@ -788,7 +788,7 @@ void St17_step_orbit_actor(StgRec *actor) {
         func_80032488(actor);
     }
     if ((actor->f08 != 2) && (actor->f09 != 3)) {
-        func_8010A884(actor);
+        St17_orbit_actor_append_near_points(actor);
     }
 }
 void St17_cursor_effect_start(StgRec *);
@@ -830,19 +830,19 @@ extern u8 D_80122A88[0x40];
 extern s8 D_8011BCF0[];
 extern s16 D_8011BCF8[];
 
-/* Fills the eight 8-byte entries of D_80122AC8: each copies one of the object's vectors (selected by
- * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8.
- * Only the first entry passes 0 as the last argument; the rest pass 0x80. */
-void func_8010A884(StgRec *obj) {
-    u32 i;
+/* Refreshes the orbit actor's eight near-object points (St17_step_orbit_actor, outside f08 2 and f09 3): for each it clears
+ * its D_80122AC8 hit entry, copies the joint position D_8011BCF0 selects (+0x180) to D_80122A88 and appends it with
+ * func_800341BC (the D_8011BCF8 value, the actor's byte 1, that hit entry). Only the first point passes 0 as the last argument. */
+void St17_orbit_actor_append_near_points(StgRec *actor) {
+    u32 point;
 
-    for (i = 0; i < 8; i++) {
-        *(u32 *)(D_80122AC8 + (i << 3)) = 0; /* PS1-layout */
-        *(SVECTOR *)&D_80122A88[i * 8] = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8); /* PS1-layout */
-        if (i == 0) {
-            func_800341BC(D_80122A88, D_8011BCF8[i], 0, 0x8000, ((u8 *)obj)[1], D_80122AC8, 0x04080000, 0, 0); /* PS1-layout */
+    for (point = 0; point < 8; point++) {
+        *(u32 *)(D_80122AC8 + (point << 3)) = 0; /* PS1-layout */
+        *(SVECTOR *)&D_80122A88[point * 8] = *(SVECTOR *)((u8 *)actor + 0x180 + D_8011BCF0[point] * 8); /* PS1-layout */
+        if (point == 0) {
+            func_800341BC(D_80122A88, D_8011BCF8[point], 0, 0x8000, ((u8 *)actor)[1], D_80122AC8, 0x04080000, 0, 0); /* PS1-layout */
         } else {
-            func_800341BC(&D_80122A88[i * 8], D_8011BCF8[i], 0, 0x8000, ((u8 *)obj)[1], &D_80122AC8[i * 8], 0x04080000, 0, 0x80); /* PS1-layout */
+            func_800341BC(&D_80122A88[point * 8], D_8011BCF8[point], 0, 0x8000, ((u8 *)actor)[1], &D_80122AC8[point * 8], 0x04080000, 0, 0x80); /* PS1-layout */
         }
     }
 }

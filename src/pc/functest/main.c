@@ -407,7 +407,7 @@ static const struct {
     {"st05_Stg_landing_sequence_step", functest_st05_Stg_landing_sequence_step},
     {"st05_St05_set_message_value_by_count", functest_st05_St05_set_message_value_by_count},
     {"st17_St17_apply_first_hit", functest_st17_St17_apply_first_hit},
-    {"st17_func_8010A884", functest_st17_func_8010A884},
+    {"st17_St17_orbit_actor_append_near_points", functest_st17_St17_orbit_actor_append_near_points},
     {"st17_St17_cursor_effect_start", functest_st17_St17_cursor_effect_start},
     {"st17_St17_step_cursor_effect_group", functest_st17_St17_step_cursor_effect_group},
     {"st17_St17_emit_sparks_below", functest_st17_St17_emit_sparks_below},

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and table addresses read off the asm; the table bytes are made-up indices and halfwords. */
-/* Equivalence test of `func_8010A884` (MATCHING since m7-stagesingle3 r4, FUNCTIONAL before) of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__func_8010A884). The expectation comes from the original
+/* Equivalence test of `St17_orbit_actor_append_near_points` (MATCHING since m7-stagesingle3 r4, FUNCTIONAL before) of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_orbit_actor_append_near_points). The expectation comes from the original
  * asm, read instruction by instruction: eight rounds i = 0..7. The word at D_80122AC8 + 8 * i is zeroed; the 8-byte vector rec[0x180 + 8 * D_8011BCF0[i]] (the byte is signed) is copied to D_80122A88 + 8 * i;
  * then func_800341BC(D_80122A88 + 8 * i, D_8011BCF8[i], 0, 0x8000, rec[1], D_80122AC8 + 8 * i, 0x04080000, 0, i == 0 ? 0 : 0x80). func_800341BC is C (the real one runs, with the near-object mask
  * D_80098798 set to 0): record n of the near-object table D_800A2F48 gets the copied vector (bytes 0..5), the flags halfword (b >> 2) | 0x8000 and the link word (rec[1] << 24) | the entry's address;
@@ -15,7 +15,7 @@
 
 #include <string.h>
 
-void st17__func_8010A884(StgRec *r);
+void st17__St17_orbit_actor_append_near_points(StgRec *r);
 
 #define REC 0x00140000u
 #define SLOT 0x00122A88u /* D_80122A88: eight 8-byte vector slots */
@@ -41,7 +41,7 @@ static u16 rd16(u32 off) {
     return v;
 }
 
-void functest_st17_func_8010A884(void) {
+void functest_st17_St17_orbit_actor_append_near_points(void) {
     /* two table sets: spread indices, and repeated ones with the largest index (the vector at rec + 0x180 + 8 * 10) */
     static const s8 IDX[2][8] = {{0, 1, 2, 3, 4, 5, 6, 7}, {10, 10, 3, 3, 0, 10, 9, 0}};
     static const u16 H16[2][8] = {{0x0010, 0x0123, 0x1FFC, 0x2468, 0x3000, 0x4567, 0x5A5A, 0x7FFF}, {0x0004, 0x0008, 0x000C, 0x0100, 0x0200, 0x0300, 0x0400, 0x0500}};
@@ -80,7 +80,7 @@ void functest_st17_func_8010A884(void) {
             }
             memset(ps1ram + COUNT, 0, 4);
             memset(ps1ram + MASK, 0, 4);
-            st17__func_8010A884((StgRec *)(ps1ram + REC));
+            st17__St17_orbit_actor_append_near_points((StgRec *)(ps1ram + REC));
 
             FT_CHECK(rd32(COUNT) == 8);
             for (i = 0; i < 8; i++) {
