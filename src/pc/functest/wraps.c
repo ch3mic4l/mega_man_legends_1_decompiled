@@ -994,7 +994,7 @@ FTG_D(FTG_5C868, Hud_weapon_charge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C720, Hud_life_gauge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C9BC, Hud_draw_life_gauge, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CCF4, Hud_draw_weapon_gauge, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5C978, Hud_row_update, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
@@ -1448,7 +1448,7 @@ _Static_assert(FT_SAME_TYPE(__real_Hud_weapon_charge_dispatch, Hud_weapon_charge
 _Static_assert(FT_SAME_TYPE(__real_Hud_life_gauge_dispatch, Hud_life_gauge_dispatch), "__real_Hud_life_gauge_dispatch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_life_gauge, Hud_draw_life_gauge), "__real_Hud_draw_life_gauge vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_weapon_gauge, Hud_draw_weapon_gauge), "__real_Hud_draw_weapon_gauge vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C978, func_8005C978), "__real_func_8005C978 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_row_update, Hud_row_update), "__real_Hud_row_update vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_object_bar, Hud_draw_object_bar), "__real_Hud_draw_object_bar vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_stage_health_bar, Hud_draw_stage_health_bar), "__real_Hud_draw_stage_health_bar vs its declaration");
 

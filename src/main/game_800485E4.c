@@ -6959,7 +6959,7 @@ s32 Moji_cmd_CB_answer_via_list(MojiSlot *slot) {
 
 extern u8 D_800989D4;
 
-/* The 16-byte records of D_800C1B94 (Rec16, rec16.h) with their halfwords from +4 as an array: the view func_80057DF4 reads them through. */
+/* The 16-byte records of D_800C1B94 (Rec16, rec16.h) with their halfwords from +4 as an array: the view Moji_cmd_CC_copy_name_glyphs reads them through. */
 typedef struct {
     u32 a;
     u16 h[6];
@@ -6968,9 +6968,8 @@ PS1_LAYOUT(Rec16Halves, 0x10);
 
 /* Moji opcode CC copies the low bytes of three stored name glyphs into
  * the stream immediately after the opcode. The parse cursor moves one byte
- * so subsequent steps can read the copied glyphs.
- * Proposed name: Moji_cmd_CC_copy_name_glyphs. */
-s32 func_80057DF4(MojiSlot *slot) {
+ * so subsequent steps can read the copied glyphs. */
+s32 Moji_cmd_CC_copy_name_glyphs(MojiSlot *slot) {
     Rec16Halves *name_rows;
     u32 glyph_index;
 
@@ -8961,7 +8960,7 @@ void Hud_step(void) {
     }
     for (i = 0; i < 3; i++) {
         if (D_800BBD78[0].rec[2 + i].flags & 1) {
-            func_8005C978((u8 *)&D_800BBD78[0].rec[2 + i]);
+            Hud_row_update((u8 *)&D_800BBD78[0].rec[2 + i]);
         }
         if (D_800BBD78[0].rec[2 + i].flags & 2) {
             Hud_draw_object_bar((u8 *)&D_800BBD78[0].rec[2 + i]);
@@ -9072,7 +9071,7 @@ typedef void HudRowFn(u8 *row);
 extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
 
 /* The update of a HUD record (called by Hud_step for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
-void func_8005C978(u8 *rec) {
+void Hud_row_update(u8 *rec) {
     PS1_FN(HudRowFn, D_8008D7C4[rec[4]])(rec); /* PS1-layout: the kind byte +4 */
 }
 

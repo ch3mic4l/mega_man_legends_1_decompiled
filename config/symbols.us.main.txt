@@ -1155,3 +1155,5 @@ Camera_set_move_destination = 0x80039CEC; // type:func
 Map_record_move_x = 0x80050B74; // type:func
 Map_record_move_z = 0x80050BB4; // type:func
 Map_record_move_y = 0x80050BF4; // type:func
+Moji_cmd_CC_copy_name_glyphs = 0x80057DF4; // type:func
+Hud_row_update = 0x8005C978; // type:func

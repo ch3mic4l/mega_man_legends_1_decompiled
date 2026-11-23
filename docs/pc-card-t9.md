@@ -1089,7 +1089,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 **Next stop.** `st05:func_8011EFF8` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
 
-### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:Hud_draw_object_bar`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
+### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:Hud_row_take`, `main:Hud_row_update`, `main:Hud_draw_object_bar`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed): `run.sh NAME build/t9zn/cnt4.gdb` (the T9zm recipe with the same counters).
 
@@ -1100,8 +1100,8 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 | `func_800384A4` | `st05:func_8011EFF8` (1,448 B) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 | `func_8011EFF8` | `st05:func_80101C24` (684 B) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `func_80101C24` | `main:Hud_row_take` (200 B, `game_800485E4.c`; called from `func_80101C24` through `Scene_step_transition`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
-| `Hud_row_take` | `main:func_8005C978` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
-| `func_8005C978` | `main:Hud_draw_object_bar` (512 B, index 206, reached from `func_8005C2B8`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
+| `Hud_row_take` | `main:Hud_row_update` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
+| `Hud_row_update` | `main:Hud_draw_object_bar` (512 B, index 206, reached from `func_8005C2B8`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `Hud_draw_object_bar` | `main:Hud_draw_sprite_coloured` (292 B, index 207, the sprite call with an extra word) | 1 | 10,320 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 
 `game_800485E4.c` has no `decomp` commit since `c8456ca5` (checked with `git -C ~/MML1-decomp log --oneline c8456ca5..decomp -- src/main/game_800485E4.c`, empty), so the three HUD stops were takeable.
@@ -1112,7 +1112,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 | 2 | `st05:func_8011EFF8` | 1,448 B | FUNCTIONAL (`--nonmatching`: 89 differing lines, 1,420 B against 1,448; `docs/hard.md`) | `src/pc/functest/st05_func_8011EFF8.c`: 41,515 checks, 13 flawed models all rejected, 25 hand mutations of the production C all rejected (one grid hole in the first set closed) | the animation-block step of the second state handler | kept |
 | 3 | `st05:func_80101C24` | 684 B | MATCHING (permuting the statement order: `f00 \|= 2`, the saved position, `f09++`, `fBD \|= 0x10`) | none | a title state handler, three steps (step 0 falls into step 1); the unguarded `fB0 = 0; f6E = 0` after `if (obj != NULL)` is the asm's | kept |
 | 4 | `main:Hud_row_take` | 200 B | FUNCTIONAL (30 differing lines, same size, score 405 on the final tree, a register allocation; permuter 16 min, best 310; `docs/hard.md`) | `src/pc/functest/Hud_row_take.c`: 2,156 checks, 13 flawed models all rejected, 15 hand mutations all rejected (140 to 594 failing checks each) | takes a free row of the three rows at `D_800BBD78 + 0x48` | kept |
-| 5 | `main:func_8005C978` | 60 B | MATCHING | none | `D_8008D7C4`, `HudRowFn` (`u8 *`); the table has one entry (kind 0: `func_8005C9B4`) | kept |
+| 5 | `main:Hud_row_update` | 60 B | MATCHING | none | `D_8008D7C4`, `HudRowFn` (`u8 *`); the table has one entry (kind 0: `func_8005C9B4`) | kept |
 | 6 | `main:Hud_draw_object_bar` | 512 B | MATCHING (permuter, 3 min: the pointer to the capacity halfword before the `D_80098B18` update; `x - units` repeated rather than assigned) | none | the bar of a HUD record, calls `func_8005D298` / `Hud_draw_sprite_coloured` | kept |
 
 **The `D_800C356E/F` declarations [M].** The one declaration is in `include/stgreq_ids.h`; 12 st05 files lost the unused pair (`text_8012AB24.c`, `text_8010AECC.c`, `text_80111F80.c`, `text_80116F7C.c`, `text_8012B314.c`, `text_8011A194.c`, `text_80110214.c`, `text_80113E6C.c`, `text_80110D38.c`, `text_8010C8A0.c`, `text_8012BD2C.c`, `text_801060D4.c`: 24 lines) and `text.c` (the user, `func_801028D0`) includes the header (13 files, 26 lines). `make check` byte-identical.
