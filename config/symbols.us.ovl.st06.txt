@@ -336,3 +336,7 @@ St06_step_message_37_actor_cue_a = 0x80104654; // type:func
 St06_step_message_37_actor_cue_b = 0x80105548; // type:func
 St06_step_message_40_actor_cue_a = 0x80104C98; // type:func
 St06_step_message_40_actor_cue_b = 0x80105B8C; // type:func
+St06_step_message_3E_actor_cue_a = 0x80104B74; // type:func
+St06_step_message_3E_actor_cue_b = 0x80105A68; // type:func
+St06_start_scene_1A_or_spawn_pair_once_a = 0x80100BA0; // type:func
+St06_start_scene_1A_or_spawn_pair_once_b = 0x80100C44; // type:func
