@@ -3128,7 +3128,7 @@ void func_80122D44(StgRec *rec) {
 }
 
 /* Adds 8 to the bytes f0B and state; when f0B is 0xF0 or more it calls func_800318D8(rec). */
-void func_80122DA4(StgRec *rec) {
+void St1a_step_kind_FE_count_up(StgRec *rec) {
     rec->f0B = rec->f0B + 8;
     rec->state = rec->state + 8;
     if (rec->f0B >= 0xF0) {

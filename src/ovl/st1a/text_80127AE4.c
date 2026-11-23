@@ -171,7 +171,7 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
 
 /* Copies f08 and f0E from the record whose address is the word at +0x44; then when f0E == 0, f00
  * &= 0xFD, otherwise f00 |= 2. */
-void func_80127EA4(StgFx *h) {
+void MainGate_step_kind_37_variant_1_follow_link(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     u32 f0E_val;
     u32 f00_val;

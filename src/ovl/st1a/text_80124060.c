@@ -1664,7 +1664,7 @@ void MainGate_step_south_shutter(StgFx *shutter) {
 
 /* Copies f08, f0E and f40 from the record whose address is the word at +0x44; then when (s8)f0E ==
  * 0, f00 &= 0xFD, otherwise f00 |= 2. */
-void func_801272A4(StgFx *h) {
+void MainGate_step_kind_36_variant_5_follow_link(StgFx *h) {
     StgRec *rec = (StgRec *)h;
 
     u32 f00_val;
