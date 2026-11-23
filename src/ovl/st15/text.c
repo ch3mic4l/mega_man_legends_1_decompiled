@@ -978,7 +978,7 @@ void func_80101B20(ObjHdr *h) {
 }
 
 /* func_8002FEA4(rec, 0x100, 0, 0). */
-void func_80101B64(StgRec *r) {
+void Stg_actor_move_forward_fast(StgRec *r) {
     func_8002FEA4((u8 *)r, 0x100, 0, 0);
 }
 
