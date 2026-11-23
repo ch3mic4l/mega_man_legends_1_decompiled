@@ -630,7 +630,7 @@ static const struct {
     {"st1a_St1a_actor_init_with_owner", functest_st1a_St1a_actor_init_with_owner},
     {"st1a_St1a_choose_next_state", functest_st1a_St1a_choose_next_state},
     {"st1a_func_80117658", functest_st1a_func_80117658},
-    {"st1a_func_80118270", functest_st1a_func_80118270},
+    {"st1a_St1a_init_actor_owner_states", functest_st1a_St1a_init_actor_owner_states},
     {"st1a_MainGate_step_scene_raising_objects", functest_st1a_MainGate_step_scene_raising_objects},
     {"st1a_func_80121418", functest_st1a_func_80121418},
     {"st1a_MainGate_arena_cue_07_draw_red_fan", functest_st1a_MainGate_arena_cue_07_draw_red_fan},

@@ -378,7 +378,7 @@ void functest_st14_Stg_fx_spark_line(void);
 void functest_st1a_St1a_actor_init_with_owner(void);
 void functest_st1a_St1a_choose_next_state(void);
 void functest_st1a_func_80117658(void);
-void functest_st1a_func_80118270(void);
+void functest_st1a_St1a_init_actor_owner_states(void);
 void functest_st1a_MainGate_step_scene_raising_objects(void);
 void functest_st1a_func_80122A24(void);
 void functest_st1a_func_80116874(void);

@@ -229,7 +229,7 @@ void func_80118234(void *record, void *unused) {
 /* Initializes the actor, sets the owner's states to 4 and 7, and starts animation 0x16.
  * Advances the actor's f08 phase after the calls. */
 /* FAKEMATCH(F1, edited body): single-statement boundary around the first owner call (ruling 2026-11-18). */
-void func_80118270(void *record, void *owner) {
+void St1a_init_actor_owner_states(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
     func_80117AB4(rec);
@@ -265,7 +265,7 @@ void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
 
 /* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then MainGate_step_kind_13_script_pair(rec, the PS1
  * address of owner). */
-void func_801183A4(void *h, void *owner) {
+void MainGate_step_kind_13_variant_1(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
 
     PS1_FN(StgFnSub, D_80132C20[record->f08])(record, &record->f4E0);
@@ -1716,12 +1716,12 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     }
 }
 
-s32 func_8011E9E8(StgPos *);
+s32 St1a_pos_in_octagon_inner(StgPos *);
 
 /*
  * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
  * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
- *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when func_8011E9E8 accepts it, else a point
+ *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when St1a_pos_in_octagon_inner accepts it, else a point
  *      found with func_80030150/func_8002FFC4), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
  *   1  move: step by func_8002FEA4 with a growing speed (obj->f4E) while the 0x444 counter runs down; each time obj->fA7 is
  *      negative, advance obj->fAC up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
@@ -1749,7 +1749,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
         tail->f53 = 0;
         tail->f52 = 0;
-        if (func_8011E9E8((StgPos *)D_800B51C4) != 0) {
+        if (St1a_pos_in_octagon_inner((StgPos *)D_800B51C4) != 0) {
             tail->f38 = *(StgPos *)D_800B51C4;
         } else {
             tail->f40.y = (s32)0xFF3F0000;

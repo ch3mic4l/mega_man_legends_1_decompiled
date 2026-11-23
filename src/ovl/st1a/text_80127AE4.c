@@ -1221,7 +1221,7 @@ void func_80129D28(StgFx *hdr) {
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * kind |= 0x22; f0F = rand() & 1; calls Stg_place_owner_orbit_sprite(rec). */
-void func_80129D64(StgRec *h) {
+void MainGate_init_owner_orbit_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
     func_80036294(*(s8 *)&fx->f0C);

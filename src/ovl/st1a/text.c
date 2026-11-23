@@ -1954,7 +1954,7 @@ void func_80103A4C(void) {
 /* Sets D_800C356C = -1, D_800C356E = 0x1A, D_800C356F = event_index, D_800C3560 = field_3560, D_800C3562 =
  * field_3562, D_800C3564 = field_3564, D_800C356A = field_356a, D_800C356D = 0 and D_800C3571 and D_800C3570 =
  * 0xFF. */
-void func_80103B34(s8 event_index, s16 field_3560, s16 field_3562, s16 field_3564, u16 field_356a) {
+void MainGate_set_stage1A_entry_request_at(s8 event_index, s16 field_3560, s16 field_3562, s16 field_3564, u16 field_356a) {
     D_800C356C = -1;
     D_800C356E = 0x1A;
     D_800C356F = event_index;

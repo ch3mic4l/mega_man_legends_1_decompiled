@@ -699,7 +699,7 @@ void func_801039A0(StgRec *arg0);
 void func_801039DC(s32 arg0);
 void func_80103A14(s32 arg0);
 void func_80103A4C(void);
-void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4);
+void MainGate_set_stage1A_entry_request_at(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4);
 /* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's
  * ordering-table head (0x74) with addPrim. */
 void MainGate_draw_grey_screen_tile(s8 arg0);
@@ -905,7 +905,7 @@ void func_80117D98(StgRec *rec, StgRec *other);
 void func_8011801C(StgRec *arg0, StgRec *arg1);
 void func_80118234(void *arg0, void *arg1);
 void MainGate_step_kind_13_variant_1_scene_cues(void *arg0, void *arg1);
-void func_801183A4(void *, void *);
+void MainGate_step_kind_13_variant_1(void *, void *);
 void func_80118440(ObjHdr *h);
 void func_801190BC(StgRec *arg0, void *arg1, void *arg2);
 void func_801190C4(void *arg0, StgInitA *arg1, s32 arg2);
