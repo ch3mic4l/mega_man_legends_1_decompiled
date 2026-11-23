@@ -402,3 +402,5 @@ St05_init_scene_actor_vertical_motion = 0x8011049C; // type:func
 St05_init_talk_npc_on_ground = 0x80117130; // type:func
 St05_wait_hit_and_set_spin_speed = 0x801260D0; // type:func
 St05_wait_burst_effect_free = 0x80126440; // type:func
+St05_step_queue_hit_kind_7 = 0x801279A8; // type:func
+St05_set_mode_waypoint_approach = 0x80125D5C; // type:func

@@ -6685,7 +6685,7 @@ void St05_step_actor_append_near_object(StgRec *obj) {
 }
 
 /* Sets f09 to 1. */
-void func_80125D5C(StgRec *obj) {
+void St05_set_mode_waypoint_approach(StgRec *obj) {
     obj->f09 = 1;
 }
 
@@ -7625,7 +7625,7 @@ void func_80127914(StgRec *obj) {
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* One-line wrapper: func_80051B68(rec, 7, 0, 0). */
-void func_801279A8(StgRec *obj) {
+void St05_step_queue_hit_kind_7(StgRec *obj) {
     func_80051B68((u8 *)obj, 7, 0, 0);
 }
 
