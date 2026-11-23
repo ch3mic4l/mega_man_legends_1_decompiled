@@ -1,14 +1,14 @@
-/* Equivalence test of the FUNCTIONAL `func_8002E7A8` (src/main/game_8002D004.c): the actor-pool reset. Boot rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_8002E7A8.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Pool_reset_actor_pools` (src/main/game_8002D004.c): the actor-pool reset. Boot rung of `build/pc/fncov/default.json`.
+ * The expectation comes from the original asm, read instruction by instruction (Pool_reset_actor_pools.s of the matching build's split):
  *
  *   - the player pool (D_800B51B0) is reset only when the argument is nonzero (beqz on the whole word); the other seven pools always are;
- *   - a pool reset is: func_800177CC over the words from the pool's first word up to and including the last-word address (given as an offset in the
+ *   - a pool reset is: Memory_range_zero over the words from the pool's first word up to and including the last-word address (given as an offset in the
  *     asm: 0xBE4, 0x10BC, 0x3BFC, 0x168C, 0x217C, 0x11FC, 0x23C, 0x9FC), then a loop of N records (the bound is the sltiu: 2, 0x10, 0x10, 4, 0x20,
  *     0x40, 0x10, 0x20) that stores (kind | index) in the byte at +1 of each record, the record address stepping by the stride (0x5F4, 0x10C,
  *     0x3C0, 0x5A4, 0x10C, 0x48, 0x24, 0x50), the kind being 0x00, 0x10, 0x20, 0x40, 0x60, 0x80, 0xC0, 0xE0 in the order the pools come in;
  *   - between pools, words are zeroed: after the player pool nothing; after the first pool D_800989F0, D_80098A60; after the second D_800987E8,
  *     D_8009880C; after the third D_80098B20, D_80098B64; after the fourth D_800987CC, D_80098808; after the fifth D_80098838, D_8009883C,
- *     D_800988C8, D_800988CC (the zeroing of the sixth pool's words comes after its func_800177CC call in the asm; it does not matter, the words lie
+ *     D_800988C8, D_800988CC (the zeroing of the sixth pool's words comes after its Memory_range_zero call in the asm; it does not matter, the words lie
  *     outside every pool); after the sixth D_800987EC, D_80098818; after the seventh D_800989CC, D_80098A4C;
  *   - last, three zeroings that do not depend on the argument: the words D_800BBA90 .. +0x264 inclusive, and the block from the low stage address
  *     0x15BC00 to 0x15BFFC inclusive.
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002E7A8(s32 arg0);
+void Pool_reset_actor_pools(s32 arg0);
 
 #define W1_LO 0x00098000u
 #define W1_LEN 0x2D400u
@@ -161,7 +161,7 @@ static void run_case(s32 arg0, int fill) {
     FT_CHECK(memcmp(want1, am1, W1_LEN) == 0 && memcmp(want2, am2, W2_LEN) == 0);
     memcpy(ps1ram + W1_LO, img1, W1_LEN);
     memcpy(ps1ram + W2_LO, img2, W2_LEN);
-    func_8002E7A8(arg0);
+    Pool_reset_actor_pools(arg0);
     {
         int ok = memcmp(ps1ram + W1_LO, want1, W1_LEN) == 0 && memcmp(ps1ram + W2_LO, want2, W2_LEN) == 0;
 
@@ -170,7 +170,7 @@ static void run_case(s32 arg0, int fill) {
 
             while (d < W1_LEN && ps1ram[W1_LO + d] == want1[d])
                 d++;
-            fprintf(stderr, "func_8002E7A8(%d, fill %d): memory differs from the expected image (first window-1 difference %s at offset 0x%X)\n", arg0, fill,
+            fprintf(stderr, "Pool_reset_actor_pools(%d, fill %d): memory differs from the expected image (first window-1 difference %s at offset 0x%X)\n", arg0, fill,
                     d < W1_LEN ? "found" : "none", W1_LO + d);
         }
         FT_CHECK(ok);
@@ -181,7 +181,7 @@ static void run_case(s32 arg0, int fill) {
         nnoplayer++;
 }
 
-void functest_func_8002E7A8(void) {
+void functest_Pool_reset_actor_pools(void) {
     static const s32 args[] = {0, 1, -1, 0x100, 0x10000, (s32)(1u << 31), 0x7FFFFFFF, 0x1000000, 2, 0xFF};
     u32 i, k;
 

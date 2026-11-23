@@ -119,7 +119,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
  * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
  * or state is 1. Ends with func_8001EC0C and func_8001F070. */
-void func_80100EF0(StgRec *ctl) {
+void St14_step_scene_callback_until_input(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         ctl->f05 = 0;
         ctl->f04 += 1;

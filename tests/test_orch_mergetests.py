@@ -596,3 +596,204 @@ def test_harden2_row3_2_a_member_lost_mid_scan_keeps_the_group_live(tmp_path, mo
     finally:
         p.kill()
         p.wait()
+
+
+# --- m7-harden3: carried row 1 #3 (2026-11-22 21:40, m7-harden2 review P2 #3) ---------------------------------------------------
+def fake_proc(root, pgid, unrelated, zombie=7):
+    """A /proc with one stable zombie member of PGID and an unrelated real process UNRELATED whose stat cannot be read."""
+    (root / str(unrelated)).mkdir(parents=True, exist_ok=True)        # listed, stat unreadable every time
+    (root / str(zombie)).mkdir(exist_ok=True)
+    (root / str(zombie) / "stat").write_text(f"{zombie} (python) Z 1 {pgid} {pgid} 0 -1\n")
+    return root
+
+
+def test_harden3_row1_3_an_unrelated_unreadable_process_is_no_lost_member(tmp_path):
+    """Carried row 1 #3 (m7-harden2 review P2 #3): every stat error counted as a lost member before membership was known, so an
+    unrelated process whose stat stayed unreadable kept a zombie-only group live on every retry, and the wait after SIGKILL hung.
+    A process whose group the kernel names (os.getpgid) as another one is no member; one that is gone is still a lost candidate."""
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    try:
+        proc = fake_proc(tmp_path / "proc", p.pid, other.pid)
+        assert mt.group_census(p.pid, str(proc)) == ({7: "Z"}, False)
+        assert mt.group_alive(p, str(proc)) is False                   # the stable zombie-only group is gone
+        (proc / "4242").mkdir()                                       # a vanished candidate (no such pid): still lost
+        if not os.path.exists("/proc/4242"):
+            assert mt.group_census(p.pid, str(proc)) == ({7: "Z"}, True)
+    finally:
+        for x in (p, other):
+            x.kill()
+            x.wait()
+
+
+IGNORE_SIGINT = "import signal, time; signal.signal(signal.SIGINT, signal.SIG_IGN); time.sleep(30)"
+
+
+def zombie_after_kill(monkeypatch, after):
+    """Drive run_call's cap path: the group probe always finds the group (an unreaped zombie member whose parent is outside it), the
+    census shows a live member until SIGKILL is sent and AFTER(pgid) from then on."""
+    real_killpg, killed = os.killpg, []
+
+    def killpg(pgid, sig):
+        if sig == 0:
+            return None
+        if sig == mt.signal.SIGKILL:
+            killed.append(pgid)
+        return real_killpg(pgid, sig)
+    monkeypatch.setattr(mt.os, "killpg", killpg)
+    monkeypatch.setattr(mt, "group_census", lambda pgid, proc="/proc": after(pgid) if killed else ({pgid: "S"}, False))
+    monkeypatch.setattr(mt, "GRACE", 0.2)
+    monkeypatch.setattr(mt, "CENSUS_TRIES", 3)
+
+
+def test_harden3_row1_3_the_post_sigkill_wait_ends_with_an_unrelated_unreadable_process(monkeypatch, tmp_path):
+    """Carried row 1 #3: the post-SIGKILL wait with a stable zombie member and a persistent unrelated stat failure hung (no limit).
+    Now the census settles, the wait ends, and the call returns its own outcome."""
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    real_census = mt.group_census
+    try:
+        zombie_after_kill(monkeypatch, lambda pgid: real_census(pgid, str(fake_proc(tmp_path / f"proc{pgid}", pgid, other.pid))))
+        monkeypatch.setattr(mt, "KILL_WAIT", 20.0, raising=False)    # raising=False: the pre-fix run shows the hang itself
+        box = []
+        th = __import__("threading").Thread(target=lambda: box.append(mt.run_call([sys.executable, "-c", IGNORE_SIGINT], 0.3)),
+                                            daemon=True)
+        th.start()
+        th.join(10)
+        assert box, "run_call still waits after SIGKILL"
+        rc, _, _, capped, _ = box[0]
+        assert capped and rc == -9, box[0]
+    finally:
+        other.kill()
+        other.wait()
+
+
+def test_harden3_row1_3_the_wait_after_sigkill_is_bounded_and_fails(monkeypatch, tmp_path, capsys):
+    """Carried row 1 #3: a census that never settles after SIGKILL made run_call wait forever. The wait is bounded (KILL_WAIT), and
+    a group that does not empty is a merge-test FAILURE (never a pass or an inconclusive timeout)."""
+    zombie_after_kill(monkeypatch, lambda pgid: ({7: "Z"}, True))      # a candidate lost on every scan: never settles
+    monkeypatch.setattr(mt, "KILL_WAIT", 0.5)
+    rc, _, err, capped, _ = mt.run_call([sys.executable, "-c", IGNORE_SIGINT], 0.3)
+    assert capped and rc == mt.UNSETTLED and "did not empty" in err, (rc, err)
+    monkeypatch.setattr(mt, "run_call", lambda cmd, t: (mt.UNSETTLED, "", "", True, ""))
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_a.py").write_text("x\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
+    failed = tmp_path / "failed.txt"
+    assert mt.main(["--base", "B", "--cap", "300", "--failed", str(failed)]) == 1
+    out = capsys.readouterr().out
+    assert "mergetests: FAILED unsettled:" in out and "INCONCLUSIVE" not in out and "passed" not in out, out
+    assert failed.read_text().startswith("unsettled:")
+
+
+# --- m7-harden4 row 2 (harden3 review P2 #4) ------------------------------------------------------------------------------------
+def test_harden4_row2_an_unreaped_leader_never_gets_an_unbounded_wait(monkeypatch):
+    """Harden3 review P2 #4: after SIGKILL and a census that never settles (the leader in uninterruptible sleep, never reaped),
+    run_call called a bare `p.wait()` before returning UNSETTLED, a wait with no limit. A mocked leader that stays unreaped past
+    every deadline fails the test on any wait without a timeout; the call returns the failure at the deadline."""
+    sent = []
+
+    class Leader:
+        pid, returncode = 4_000_000, None
+
+        def __init__(self, *a, **k):
+            pass
+
+        def wait(self, timeout=None):
+            if timeout is None:
+                raise AssertionError("unbounded p.wait() on an unreaped leader")
+            mt.time.sleep(min(timeout, 0.05))
+            raise subprocess.TimeoutExpired("pytest", timeout)
+
+        def poll(self):
+            return None
+
+    monkeypatch.setattr(mt.subprocess, "Popen", Leader)
+    monkeypatch.setattr(mt.os, "killpg", lambda pgid, sig: sent.append(sig) if sig else None)
+    monkeypatch.setattr(mt, "group_census",
+                        lambda pgid, proc="/proc": ({7: "D"}, False) if mt.signal.SIGKILL in sent else ({pgid: "S"}, False))
+    monkeypatch.setattr(mt, "GRACE", 0.2)
+    monkeypatch.setattr(mt, "KILL_WAIT", 0.3)
+    rc, _, err, capped, _ = mt.run_call(["pytest"], 0.1)
+    assert capped and rc == mt.UNSETTLED and "did not empty" in err, (rc, err)
+    assert sent == [mt.signal.SIGINT, mt.signal.SIGKILL], sent
+
+
+def test_harden4_row2_a_settled_group_whose_leader_is_not_reaped_is_unsettled(monkeypatch):
+    """Harden3 review P2 #4: the group census empties but the leader is still not reapable: the leader's wait is bounded too, and
+    the call fails at the deadline instead of blocking."""
+    class Leader:
+        pid, returncode = 4_000_001, None
+
+        def __init__(self, *a, **k):
+            pass
+
+        def wait(self, timeout=None):
+            if timeout is None:
+                raise AssertionError("unbounded p.wait() on an unreaped leader")
+            raise subprocess.TimeoutExpired("pytest", timeout)
+
+        def poll(self):
+            return None
+
+    monkeypatch.setattr(mt.subprocess, "Popen", Leader)
+    monkeypatch.setattr(mt, "group_alive", lambda p, proc="/proc": False)
+    monkeypatch.setattr(mt.os, "killpg", lambda pgid, sig: None)
+    monkeypatch.setattr(mt, "KILL_WAIT", 0.2)
+    rc, _, err, capped, _ = mt.run_call(["pytest"], 0.1)
+    assert capped and rc == mt.UNSETTLED and "leader" in err, (rc, err)
+
+
+# --- m7-harden4 row 5 (orchestrator): pytest -v prints a skip or xfail reason after the outcome word ---------------------------
+REASON_LINES = [
+    "tests/test_x.py::test_s SKIPPED (needs [asm] at 50% done)                [ 40%]",
+    "tests/test_x.py::test_xf XFAIL (bug [x] 100%)                            [ 60%]",
+    "tests/test_x.py::test_p[a[b]c] SKIPPED (skip ] [ 5%)                     [ 80%]",
+    "tests/test_x.py::test_xp XPASS (fixed (it seems) [ 1%])                  [ 90%]",
+    "tests/test_x.py::test_s2 SKIPPED (was PASSED once, then FAILED)",
+    "tests/test_x.py::test_plain_skip SKIPPED                                 [100%]",
+]
+
+
+def test_harden4_row5_skip_and_xfail_reasons_with_brackets_and_percent_are_done_lines():
+    """Row 5: `SKIPPED (reason)` / `XFAIL (reason)` (pytest -v since 7) were unreadable progress lines, so one skip with a reason
+    before the cap failed the merge test. A reason may hold brackets, percent signs, parentheses and outcome words."""
+    for line in REASON_LINES:
+        m = mt.DONE_LINE.match(line)
+        assert m and m.group(1) == line.split()[0], line
+    assert mt.progress("\n".join(REASON_LINES) + "\n") == ([], None)
+    # the reason never hides or forges a failure: a FAILED line is still one, an id with an outcome word and parentheses inside
+    # is read whole, and a reason only follows a skip-type outcome
+    out = "\n".join(REASON_LINES[:2] + ["tests/test_x.py::test_f[a SKIPPED (b)] FAILED                    [ 95%]"]) + "\n"
+    assert mt.progress(out) == (["tests/test_x.py::test_f[a SKIPPED (b)]"], None)
+    assert mt.progress("tests/test_x.py::test_f FAILED (x)        [ 5%]\n")[0] == [
+        "unreadable progress line: tests/test_x.py::test_f FAILED (x)        [ 5%]"]
+    # a running last line is still recognised after reason lines
+    assert mt.progress("\n".join(REASON_LINES) + "\ntests/test_x.py::test_next\n") == ([], "tests/test_x.py::test_next")
+
+
+def test_harden4_row5_real_pytest_reason_lines_before_the_cap_are_inconclusive(monkeypatch, tmp_path, capsys):
+    """Row 5: a real pytest -v run whose skip and xfail reasons hold brackets and percent signs, then a test still running at the
+    cap, is INCONCLUSIVE (no failure seen); the reason lines were unreadable before, which made it FAILED."""
+    real_pytest_dir(monkeypatch, tmp_path, "import time\nimport pytest\n\n"
+                    "@pytest.mark.skip(reason='needs [asm] at 50% done')\ndef test_s():\n    pass\n\n"
+                    "@pytest.mark.xfail(reason='bug [x] 100%')\ndef test_xf():\n    assert 0\n\n"
+                    "@pytest.mark.parametrize('v', ['a[b]c'])\ndef test_p(v):\n    pytest.skip('skip ] [ 5%')\n\n"
+                    "def test_slow():\n    time.sleep(60)\n")
+    monkeypatch.setattr(mt, "GRACE", 5.0)
+    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 0
+    out = capsys.readouterr().out
+    assert "mergetests: INCONCLUSIVE" in out and "running: tests/test_a.py::test_slow" in out, out[-3000:]
+
+
+def test_progress_reads_a_skip_reason():
+    """pytest -v prints `SKIPPED (reason)`, the reason cut to the terminal width; only SKIPPED/XFAIL take one."""
+    out = ("tests/test_a.py::test_x SKIPPED (no...) [ 78%]\n"
+           "tests/test_a.py::test_w XFAIL (known bug) [ 79%]\n"
+           "tests/test_b.py::test_y PASSED [ 80%]\n"
+           "tests/test_b.py::test_z\n")
+    assert mt.progress(out) == ([], "tests/test_b.py::test_z")
+    bad = "tests/test_a.py::test_x PASSED (odd) [ 78%]\ntests/test_b.py::test_z\n"
+    assert mt.progress(bad)[0] == ["unreadable progress line: tests/test_a.py::test_x PASSED (odd) [ 78%]"]

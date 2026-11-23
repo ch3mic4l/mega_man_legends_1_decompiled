@@ -247,7 +247,7 @@ void MainGate_cue_05_draw_screen_fade(StgRec *unused) {
     MainGate_draw_screen_fade(0x1);
 }
 
-/* D_80131270's controller holds thirteen record addresses. func_80106018
+/* D_80131270's controller holds thirteen record addresses. MainGate_cue_14_replace_scene_actor
  * releases and clears the links at +0x24 through +0x54. */
 typedef struct {
     u8 pad00[0x10];
@@ -418,7 +418,7 @@ void func_80105DA0(StgRec *rec) {
 }
 
 /* The 13 record addresses (PS1 words) a stage-event record of this file holds at +0x24..+0x57, over StgRec f24..f50 and the
- * f54/f56 halfwords (func_80106018 frees all 13 and clears them). */
+ * f54/f56 halfwords (MainGate_cue_14_replace_scene_actor frees all 13 and clears them). */
 typedef struct {
     u32 rec[13]; /* 0x00 (StgRec +0x24): address of a StgRec */
 } StgEventLinks;
@@ -511,7 +511,7 @@ void func_80106010(StgRec *unused) {}
 /* Releases linked records and initializes a replacement through
  * func_8001EAE8 at age zero. Moves its +0x48 word on later calls and advances
  * CD requests by age and readiness; the owning event is unknown. */
-void func_80106018(StgRec *rec) {
+void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
     s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
     if (rec->f10 == 0) {

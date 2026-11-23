@@ -30,7 +30,7 @@ void func_80101D4C(StgRec *);
 void func_801019D0(StgRec *arg0);
 void func_80101AB8(StgRec *);
 
-void func_80101524(StgRec *r);
+void St15_init_object_vertex_schedules_10_13(StgRec *r);
 void func_8010191C(StgRec *);
 
 void func_80100FF0(StgRec *);
@@ -139,7 +139,7 @@ extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
 /* D_800C356C[0] = -1, D_800C356E = 0x15, D_800C356F = value, D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0, D_800C3571[0] = D_800C3570[0] = 0xFF. */
-void func_801002B8(s8 value) {
+void St15_set_stage15_entry_request(s8 value) {
     D_800C356C[0] = -1;
     D_800C356E = 0x15;
     D_800C356F = value;
@@ -158,7 +158,7 @@ void St15_cue_request_1_and_enable_actor_trio(StgRec *record) {
     TitleCtl *scene = (TitleCtl *)record;
 
     if (scene->f10 == 0) {
-        func_801002B8(1);
+        St15_set_stage15_entry_request(1);
         *PS1_P(u8, scene->f34) |= 2;
         *PS1_P(u8, scene->f2C) |= 2;
         *PS1_P(u8, scene->f38) |= 2;
@@ -175,7 +175,7 @@ void St15_cue_place_and_enable_actors(StgHdlRec *handler_record) {
     TitleCtl *scene = (TitleCtl *)handler_record; /* the handler table's record type viewed once as the scene control record */
 
     if (scene->f10 == 0) {
-        func_801002B8(0);
+        St15_set_stage15_entry_request(0);
         child = PS1_P(StgRec, scene->f34);
         child->f00 &= clear_lock;
         child = PS1_P(StgRec, scene->f2C);
@@ -257,7 +257,7 @@ void St15_cue_switch_to_request_1(StgRec *scene) {
     s8 *linked_flags;
 
     if (scene->f10 == 0) {
-        func_801002B8(1);
+        St15_set_stage15_entry_request(1);
         linked_flags = (s8 *)PS1_P(u8, scene->f24);
         *linked_flags &= ~2;
         linked_flags = (s8 *)PS1_P(u8, scene->f28);
@@ -277,7 +277,7 @@ void St15_cue_actor_phases_5_to_8(StgRec *scene) {
     s8 *linked_flags; /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD) */
 
     if (scene->f10 == 0) {
-        func_801002B8(0);
+        St15_set_stage15_entry_request(0);
         linked_actor = PS1_P(StgRec, scene->f24);
         linked_actor->f09 = 5;
         linked_actor->state = 0;
@@ -354,7 +354,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
     s32 next_state; /* the original loads state before the flag byte and stores the flag first; `c->state += 1` in either order swaps those (8 and 12 differing lines) */
 
     if (scene->f10 == 0) {
-        func_801002B8(1);
+        St15_set_stage15_entry_request(1);
         linked_flags = (s8 *)PS1_P(u8, scene->f24);
         *linked_flags &= ~2;
         linked_flags = (s8 *)PS1_P(u8, scene->f28);
@@ -792,7 +792,7 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
 extern u8 D_80102E04[];
 
 /* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
-void func_80101524(StgRec *r) {
+void St15_init_object_vertex_schedules_10_13(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
@@ -928,7 +928,7 @@ void func_8010191C(StgRec *rec) {
 /* An object-loop handler (D_80102604[11][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_8010198C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101524((StgRec *)h);
+        St15_init_object_vertex_schedules_10_13((StgRec *)h);
     }
     func_8010191C((StgRec *)h);
 }

@@ -2,6 +2,7 @@
 import datetime
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,7 @@ def servbot(monkeypatch):
     monkeypatch.delenv("SERVBOT_TASK", raising=False)
     tasks = []
     monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: list(tasks))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: [])  # m7-harden4: never the real queue's tips
     return tasks
 
 
@@ -61,8 +63,10 @@ def step0(repo):
     return run(repo, "rev-parse", "HEAD")
 
 
-def check(repo, base, capsys, *extra):
-    code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", "--evidence", *extra])
+def check(repo, base, capsys, *extra, rule="base"):
+    """The --evidence run; RULE `base` (the base rule and clauses i-iii, which the tests up to m7-harden3 r1 row 1 cover) or
+    `23` (ruling 23's live test, the default since m7-harden3 r1 row 3)."""
+    code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", "--evidence", "--rule", rule, *extra])
     out = capsys.readouterr().out
     return code, out, [ln for ln in out.splitlines() if ln.startswith("| `")]
 
@@ -1032,3 +1036,318 @@ def test_harden2_row6_5_help_and_advisory_header(tmp_path, capsys, servbot):
     namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix"])
     plain = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("## namepreflight "))
     assert plain.endswith("(lane swfix, master master)"), plain
+
+
+# --- m7-harden3: carried row 1 #2 (2026-11-22 21:40, m7-harden2 review P2 #2; advisory, ruling 22) -----------------------------
+@pytest.mark.parametrize("created", ["bad", None, "missing"])
+def test_harden3_row1_2_exact_task_with_a_malformed_creation_time(tmp_path, capsys, servbot, created):
+    """Carried row 1 #2: a unique same-lane running record for the exact `--task` with `created="bad"` gave own-lane: the
+    exemption ran before the creation-time check. The record is validated before the exemption: LIVE."""
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/text_80110D38.c", "in progress"))
+    rec = task("mml-m7-namesw2-r1", "running", lane="swfix")
+    if created == "missing":
+        del rec["created"]
+    else:
+        rec["created"] = created
+    servbot.append(rec)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw2-r1")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid creation time" in table[0], table
+
+
+def test_harden3_row1_2_an_oversized_integer_time_is_unknown(tmp_path, capsys, servbot):
+    """Carried row 1 #2: valid_ts(10**400) raised OverflowError (math.isfinite converts to float before the bounds check). The
+    bounds come first; a queue record with such a time is a record with an unknown time, never an abort."""
+    assert namepreflight.valid_ts(10 ** 400) is False and namepreflight.valid_ts(-(10 ** 400)) is False
+    assert namepreflight.ts_key(10 ** 400) == 0.0 and namepreflight.when(10 ** 400) == "?"
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    rec = task("mml-m7-namesw1-r1", lane="swfix")
+    rec["created"] = 10 ** 400
+    servbot.append(rec)
+    rename(repo)
+    code, _out, table = check(repo, base, capsys)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "created ?" in table[0], table
+
+
+@pytest.mark.parametrize("created", ["bad", None, 10 ** 400], ids=["bad", "none", "huge"])
+def test_harden3_row1_2_clause_iii_binds_only_a_valid_current_record(tmp_path, capsys, servbot, created):
+    """Carried row 1 #2: binding clause (iii) to `--task` checked only its start time; the same record validation applies there."""
+    repo, base = late_repo(tmp_path, servbot)
+    rec = task(FIXTASK, "running", lane="swfix")
+    rec["created"] = created
+    servbot[:] = [task("mml-m7-families5-r1"), rec]
+    code, _out, table = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", "--task", FIXTASK)
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no valid creation time" in table[0], table
+
+
+# --- m7-harden3: carried row 3 (ruling 23 as clarified 2026-11-22 21:35; advisory, ruling 22) ---------------------------------
+def r23(tmp_path, servbot, recs, row=ROW, on_master=None):
+    """A rename into a file `row` claims, with Servbot RECS and, when ON_MASTER, a master merge titled with it before BASE."""
+    repo, base = make_repo(tmp_path, row)
+    if on_master:
+        master_commit(repo, on_master, merge=True)
+        base = step0(repo)
+    rename(repo)
+    servbot += recs
+    return repo, base
+
+
+@pytest.mark.parametrize("state", ["queued", "running"])
+def test_harden3_row3_queued_or_running_now_is_live(tmp_path, capsys, servbot, state):
+    """Row 3: live means queued or running now (m7-harden4 row 1: only those two states)."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", state, lane="lane1")],
+                     on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "live: `mml-m7-families5-r1` is" in table[0], table
+
+
+@pytest.mark.parametrize("state", ["done", "failed", "cancelled"])
+def test_harden3_row3_an_ended_task_with_no_open_fix_is_historical(tmp_path, capsys, servbot, state):
+    """Row 3: a task that is not queued or running, with no open fix round and no unmerged CHANGES review, is historical: it
+    needs no release evidence (not even a master landing: the base rule's `done but not on master` is no longer LIVE)."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", state, lane="lane1")])
+    code, out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+    assert "live test: ruling 23" in out and out.strip().splitlines()[-1].endswith("1 historical)"), out
+
+
+def test_harden3_row3_a_task_absent_from_servbot_is_historical(tmp_path, capsys, servbot):
+    """Row 3 (clarification 1): a claim row whose task id is absent from `servbot ls --all` is from before the queue."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-other-r1", "running", lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "a task from before the queue" in table[0], table
+
+
+@pytest.mark.parametrize("fix", ["mml-m7-families5fix-r1", "mml-m7-families5fix2-r1", "m7-families5-fix"])
+def test_harden3_row3_an_open_fix_round_is_live(tmp_path, capsys, servbot, fix):
+    """Row 3 (clarification 2): a fix task of its id family queued or running now keeps the row live, merged or not."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", lane="lane1"), task(fix, "queued", lane="lane1")],
+                     on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"fix round `{fix}` is queued" in table[0], table
+
+
+def test_harden3_row3_changes_and_not_merged_is_live_merged_is_historical(tmp_path, capsys, servbot):
+    """Row 3 (clarification 2): a CHANGES review with the work not yet in master is live; once the bare name is in a master
+    subject every CHANGES review counts as handled (Servbot held the tip until the orchestrator released it)."""
+    rev = task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note="x\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE")
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", lane="lane1"), rev])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "a CHANGES review and the work not in master" in table[0], table
+    servbot.clear()
+    repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"), rev],
+                     on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "(the work is in master)" in table[0], table
+    # an announcement is no landing; a fix round's own CHANGES review counts too
+    servbot.clear()
+    frev = task("mml-m7-families5fix-r1-review", of="mml-m7-families5fix-r1", note="VERDICT: CHANGES REQUESTED")
+    d = tmp_path / "c"
+    d.mkdir()
+    repo, base = r23(d, servbot, [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5fix-r1", lane="lane1"), frev],
+                     on_master="[docs] claims: m7-families5 r1 row")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+def test_harden3_row3_the_exact_attempt_decides(tmp_path, capsys, servbot):
+    """Row 3: the row's task by exact id and attempt (none = r1): an r1 row is judged by r1's record, not by another attempt."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5-r2", "running", lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+    servbot.clear()
+    row2 = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in progress")
+    repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"),
+                                                 task("mml-m7-families5-r2", "running", lane="lane1")], row=row2)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+def test_harden3_row3_only_an_unreadable_servbot_is_unknown(tmp_path, capsys, servbot, monkeypatch):
+    """Row 3: a failing Servbot call is the only unknown, and every row is LIVE (ruling 23 fails closed; no exit 2)."""
+    repo, base = r23(tmp_path, servbot, [])
+
+    def boom():
+        raise namepreflight.Error("servbot ls: exit 1: database locked")
+    monkeypatch.setattr(namepreflight, "servbot_tasks", boom)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "Servbot cannot be read" in table[0], table
+
+
+def test_harden3_row3_own_lane_rows_and_the_default_rule(tmp_path, capsys, servbot):
+    """Row 3: this lane's own row never blocks (ruling 23 counts other lanes' claims); ruling 23 is the default; --late is a
+    base-rule clause (usage error under ruling 23)."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-namesw1-r1", "running", lane="swfix")],
+                     row=("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", "--evidence"])
+    out = capsys.readouterr().out
+    table = [ln for ln in out.splitlines() if ln.startswith("| `")]
+    assert code == 0 and verdicts(table) == ["**own-lane**"] and "live test: ruling 23" in out, out
+    code, out, _t = check(repo, base, capsys, "--late", "HEAD", "--base", "HEAD", rule="23")
+    assert code == 2 and "--late needs --rule base" in out, out
+
+
+# --- m7-harden4 row 1: harden3 review P2 #1-#3 (ruling 23's live test, advisory under ruling 22) -----------------------------
+CHG = "x\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE"
+APP = "x\nVERDICT: APPROVE\nREVIEW: DONE"
+
+
+@pytest.mark.parametrize("state", ["parked", "ready", None, "weird"])
+def test_harden4_row1_only_queued_or_running_is_live(tmp_path, capsys, servbot, state):
+    """P2 #1: parked, ready, a missing or an unknown state is not queued or running: with a readable queue and no unmerged
+    CHANGES review the row is historical, for the task and for a fix round alike (the 21:35 clarification)."""
+    repo, base = r23(tmp_path, servbot, [task("mml-m7-families5-r1", state, lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+    servbot.clear()
+    repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"),
+                                                 task("mml-m7-families5fix-r1", state, lane="lane1")])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+@pytest.mark.parametrize("parent", ["mml-m7-families5-r1", "mml-m7-families5fix-r1"])
+def test_harden4_row1_a_pending_review_keeps_the_last_verdict(tmp_path, capsys, servbot, parent):
+    """P2 #2: a newer review without a verdict (queued, running, or done with no VERDICT line) leaves the earlier finished
+    CHANGES verdict in effect, for the task and for a fix round; a newer finished APPROVE replaces it."""
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5fix-r1", lane="lane1"),
+            task(parent + "-review", of=parent, note=CHG),
+            task(parent + "-review2", "queued", created=NEW + 7200, of=parent),
+            task(parent + "-review3", "running", created=NEW + 7300, of=parent, note="half way"),
+            task(parent + "-review4", "done", created=NEW + 7400, of=parent, note="no verdict line")]
+    repo, base = r23(tmp_path, servbot, recs)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{parent}-review`" in table[0], table
+    servbot.clear()
+    repo, base = r23(subdir(tmp_path), servbot, recs + [task(parent + "-review5", created=NEW + 7500, of=parent, note=APP)])
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+def test_harden4_row1_a_merged_tip_is_a_landing(tmp_path, capsys, servbot, monkeypatch):
+    """P2 #3: a CHANGES review whose task's tip reached master under a generic subject (no commit or merge title names the
+    task) is merged: `servbot tip ls --all` says merged and the tip's revision is an ancestor of master."""
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=CHG)]
+    repo, base = make_repo(tmp_path, ROW)
+    run(repo, "checkout", "-q", "-b", "lane1", "master")
+    write(repo, "docs/lane1.txt", "work\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "[docs] some lane work")
+    rev = run(repo, "rev-parse", "HEAD")
+    run(repo, "checkout", "-q", "master")
+    run(repo, "merge", "-q", "--no-ff", "-m", "Merge a lane tip", "lane1")
+    run(repo, "checkout", "-q", "swfix")
+    base = step0(repo)
+    rename(repo)
+    servbot += recs
+    tips = []
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: list(tips))
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # no tip recorded: no landing
+    tips[:] = [{"id": "t1", "lane": "lane1", "rev": rev, "state": "open", "tasks": ["mml-m7-families5-r1"], "fixes": []}]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # an open tip is not merged
+    tips[:] = [{"id": "t1", "lane": "lane1", "rev": "0" * 40, "state": "merged", "tasks": ["mml-m7-families5-r1"], "fixes": []}]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # merged, but its revision is not on master
+    tips[:] = [{"id": "t1", "lane": "lane1", "rev": rev, "state": "merged", "tasks": [], "fixes": ["mml-m7-families5-r1"]}]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "tip `t1`" in table[0], table
+
+
+def test_harden4_row1_unreadable_tips_keep_an_unmerged_changes_live(tmp_path, capsys, servbot, monkeypatch):
+    """P2 #3: when `servbot tip ls` fails, a CHANGES review without a master subject stays LIVE, and the citation says why."""
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs)
+
+    def boom():
+        raise namepreflight.Error("servbot tip ls: exit 1")
+    monkeypatch.setattr(namepreflight, "servbot_tips", boom)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "tips cannot be read" in table[0], table
+
+
+def test_harden4_row1_tips_wrapper_runs_tip_ls_all_json(monkeypatch):
+    seen = {}
+
+    class P:
+        returncode, stdout, stderr = 0, '[{"id": "t1", "state": "merged"}]', ""
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        return P()
+
+    monkeypatch.setattr(namepreflight.subprocess, "run", fake_run)
+    assert namepreflight.servbot_tips() == [{"id": "t1", "state": "merged"}]
+    assert seen["cmd"][1:] == ["-m", "servbot", "tip", "ls", "--all", "--json"]
+
+
+# --- m7-harden4fix r1 (harden4 review P2 #1): landing evidence is judged per CHANGES review -----------------------------------
+def lane_tip(tmp_path, name="lane1"):
+    """A fixture repo whose master merged one lane commit under a generic title before BASE; (repo, base, the lane commit)."""
+    repo, base = make_repo(tmp_path, ROW)
+    run(repo, "checkout", "-q", "-b", name, "master")
+    write(repo, f"docs/{name}.txt", "work\n")
+    run(repo, "add", "-A")
+    run(repo, "commit", "-q", "-m", "[docs] some lane work")
+    rev = run(repo, "rev-parse", "HEAD")
+    run(repo, "checkout", "-q", "master")
+    run(repo, "merge", "-q", "--no-ff", "-m", "Merge a lane tip", name)
+    run(repo, "checkout", "-q", "swfix")
+    base = step0(repo)
+    rename(repo)
+    return repo, base, rev
+
+
+def test_harden4fix_an_older_merged_tip_leaves_a_later_fix_round_live(tmp_path, capsys, servbot, monkeypatch):
+    """P2 #1: a merged tip that holds only the original task (closed before fix2 existed) does not land fix2's later CHANGES
+    review; a later merged tip that carries fix2 in its `fixes` does."""
+    repo, base, rev = lane_tip(tmp_path)
+    fix2 = "mml-m7-families5fix2-r1"
+    servbot += [task("mml-m7-families5-r1", lane="lane1"), task(fix2, created=NEW + 86400, lane="lane1"),
+                task(fix2 + "-review", created=NEW + 90000, of=fix2, note=CHG)]
+    tips = [{"id": "t1", "lane": "lane1", "rev": rev, "state": "merged", "tasks": ["mml-m7-families5-r1"], "fixes": []}]
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: list(tips))
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{fix2}-review`" in table[0], table
+    tips.append({"id": "t2", "lane": "lane1", "rev": rev, "state": "merged", "tasks": [], "fixes": [fix2]})
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "tip `t2`" in table[0], table
+
+
+def test_harden4fix_the_reviewed_revision_on_master_is_a_landing(tmp_path, capsys, servbot):
+    """P2 #1: the fix round's last commit (the `..SHA` its review names) is an ancestor of master: its work landed, whatever
+    the tip records say; a reviewed revision master does not hold leaves the review open."""
+    repo, base, rev = lane_tip(tmp_path)
+    fix2 = "mml-m7-families5fix2-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, lane="lane1")]
+    servbot += recs + [task(fix2 + "-review", of=fix2, note=f"Reviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    servbot[:] = recs + [task(fix2 + "-review", of=fix2, note=f"Reviewed `{'1' * 40}..{rev}`.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "reviewed revision" in table[0], table
+
+
+def test_harden4fix_a_family_subject_counts_only_after_the_review(tmp_path, capsys, servbot):
+    """P2 #1: a master subject naming the row's task but committed before the fix round's review finished does not land that
+    review; one committed after it does, and a subject naming the fix round itself does at any time."""
+    fix2 = "mml-m7-families5fix2-r1"
+    later = time.time() + 30 * 86400
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, created=later, lane="lane1"),
+            task(fix2 + "-review", created=later, of=fix2, note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, on_master="Merge lane1: m7-families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table          # the family subject predates fix2's review
+    servbot.clear()
+    recs[2] = task(fix2 + "-review", of=fix2, note=CHG)                   # the review finished before the subject
+    repo, base = r23(subdir(tmp_path), servbot, recs, on_master="Merge lane1: m7-families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "after its review" in table[0], table
+    servbot.clear()
+    recs[2] = task(fix2 + "-review", created=later, of=fix2, note=CHG)
+    d = tmp_path / "c"
+    d.mkdir()
+    repo, base = r23(d, servbot, recs, on_master="Merge lane1: m7-families5fix2")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table

@@ -58,7 +58,7 @@ extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, the
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F740(void);
 void Sound_select_reverb_preset(s32 arg0);
-void func_800177CC(void *first, void *last);
+void Memory_range_zero(void *first, void *last);
 void Cd_yield_until_idle(s32 arg0);
 void Stage_idx_hed_init(void);
 void Stage_idx_apply_choices(void);
@@ -86,7 +86,7 @@ s32 Stage_main_step(void) {
     id = PS1_P(s16, D_800893BC[stage])[0];
     if (last != id) {
         D_800C1B10.sound_bank = id;
-        func_800177CC(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
+        Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
         Cd_enqueue_6(id);
         snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
         D_800C1B10.sound_entry = snd;
@@ -117,7 +117,7 @@ extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the
 extern u8 D_800C4C48[];
 extern u32 Stage_overlay_entry_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8002EE90(s32 a, s32 b);
-void func_80031AA4(void);
+void Pool_flush_pending_frees(void);
 void Stage_reset_low_work(void);
 void Hit_queues_reset(void);
 void Nearobj_state_clear(void);
@@ -144,7 +144,7 @@ s32 Stage_enter_selected_area(void) {
         Stage_sync_player_sounds();
         Cd_yield_until_idle(0);
         func_8002EE90(0x3FE, 0x80);
-        func_80031AA4();
+        Pool_flush_pending_frees();
     }
     PS1_FN(StepFn, Stage_overlay_entry_handlers[stage])();
     if (D_800C4C48[0] == 0) {

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004AF28` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
  * the callee of Actor_action_step). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
- * through the table D_8008AA24 as the game has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 Map_clip_wall_left_top, all C; 4..7 the asm functions, not
+ * through the table D_8008AA24 as the game has it (the indices 0 and 1 func_8004E304, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, all C; 4..7 the asm functions, not
  * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and Map_part_slope_height (C). The asm is read from func_8004AF28.s of the matching
  * build's split. S is the scratchpad, R the record table at S+0x4C:
  *
@@ -57,7 +57,7 @@ s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
-s32 func_8004E490(s16 *box, s32 arg1);
+s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 typedef s32 BoxFn(s16 *box, s32 type);
 
@@ -69,17 +69,17 @@ typedef s32 BoxFn(s16 *box, s32 type);
 
 static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
-    {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
+    {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top},
 };
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top"};
+static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
 /* D_8008AA24 as the game has it: the asm box tests of the indices 4..7 are not registered, a scene that reached one would abort */
 static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);
-    s->table[2] = PS1_FN_ADDR(func_8004E490);
+    s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;
     s->table[5] = PS1_KSEG0_BASE + 0x4ECD0u;

@@ -217,9 +217,9 @@ void Game_system_init(void) {
     InitGeom();
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(0x180);
-    func_800177CC(D_800C0C00, D_800C0C00 + 0x4C8);
-    func_800177CC(D_800C0D68, D_800C0D68 + 0x4C8);
-    func_800177CC(D_800C0FC0, D_800C0FC0 + 0x4C8);
+    Memory_range_zero(D_800C0C00, D_800C0C00 + 0x4C8);
+    Memory_range_zero(D_800C0D68, D_800C0D68 + 0x4C8);
+    Memory_range_zero(D_800C0FC0, D_800C0FC0 + 0x4C8);
     InitPAD(D_800C0C00, 8, D_800C0D68, 8);
     D_800C0C34[0] = 0x4001;
     D_800C0D9C[0] = 0x4001;
@@ -884,7 +884,7 @@ void func_80019FB4(void);
 void func_80063BA8(void);
 void Title_copy_image_blocks(void);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
-void func_80031AA4(void);
+void Pool_flush_pending_frees(void);
 
 typedef void TaskFn(u8 *r);
 
@@ -921,7 +921,7 @@ void Title_run_task(void) {
             task->b.state = 4;
         }
         PS1_FN(TaskFn, Title_state_handlers[task->b.state])((u8 *)task);
-        func_80031AA4();
+        Pool_flush_pending_frees();
         Thread_yield_with_value(1);
     }
 }
@@ -946,7 +946,7 @@ void Title_toggle_stage(u8 *task) {
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
-void func_8002E7A8(s32 arg0);
+void Pool_reset_actor_pools(s32 arg0);
 void func_8003697C(void);
 void Stage_reset_low_work(void);
 void func_800371A0(u8 *a, u8 *b);
@@ -963,7 +963,7 @@ void Title_start_scene(u8 *task) {
         if (D_80098A72[0] == 0) {
             D_80098810[0] = 1;
             D_80098864[0] = 0;
-            func_8002E7A8(1);
+            Pool_reset_actor_pools(1);
             func_8003697C();
             Stage_reset_low_work();
             func_800371A0(D_800808D0, Title_scene_environment);

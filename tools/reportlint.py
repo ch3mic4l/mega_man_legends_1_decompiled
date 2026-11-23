@@ -310,14 +310,13 @@ def range_declaration(lines):
     """[M1] (m7-orchtool2, review P2 #2): the first line that declares a review range (`review range` followed by a backtick span
     or a token holding `..`) must hold exactly `A..B`, two revisions; an empty or malformed endpoint (`..TIP`, `@{BOGUS}..TIP`,
     an empty span) is a finding before any other M1 check, never a report with no range."""
+    state, tok, i = range_field(lines)
+    if state == "invalid":                 # m7-harden2 (m7-orchtool2 review P2 #1): a field is a declaration whatever its value
+        return [("M1", i, f"the review range field holds `{tok[:80]}`: the review range `{tok[:80]}` is not `BASE..TIP` "
+                 "with two revisions: its renames' preflight and evidence are unchecked, which is no pass; name the real range")]
+    if state == "valid":                   # m7-harden3 (m7-harden2 review P2 #1): the field decides, wherever it stands; an
+        return []                          # earlier prose range never hides it
     for i, x in enumerate(lines, 1):
-        f = REVIEW_RANGE_FIELD_RE.match(x)
-        if f:                              # m7-harden2 (m7-orchtool2 review P2 #1): a field is a declaration whatever its value
-            tok = field_token(f.group(1))
-            if not RANGE_FULL_RE.fullmatch(tok):
-                return [("M1", i, f"the review range field holds `{tok[:80]}`: the review range `{tok[:80]}` is not `BASE..TIP` "
-                         "with two revisions: its renames' preflight and evidence are unchecked, which is no pass; name the real range")]
-            return []
         m = REVIEW_RANGE_DECL_RE.search(x)
         if not m or m.group(1) is None:
             continue
@@ -336,19 +335,25 @@ def range_declaration(lines):
     return []
 
 
+def range_field(lines):
+    """(state, token, line) of the first `Review range:` field, parsed once (m7-harden3, m7-harden2 review P2 #1): state is
+    "valid" (the token is `A..B`), "invalid" (any other value, an empty one too) or "absent" (no field; token "", line None)."""
+    for i, x in enumerate(lines, 1):
+        f = REVIEW_RANGE_FIELD_RE.match(x)
+        if f:
+            tok = field_token(f.group(1))
+            return ("valid" if RANGE_FULL_RE.fullmatch(tok) else "invalid"), tok, i
+    return "absent", "", None
+
+
 def field_range(lines):
     """((BASE, TIP), line) of the first `Review range:` field when it holds `A..B`, else None (m7-harden2, m7-orchtool2 review
     P2 #1: M1 uses the field's own endpoints and line, never a later prose mention)."""
-    for i, x in enumerate(lines, 1):
-        f = REVIEW_RANGE_FIELD_RE.match(x)
-        if not f:
-            continue
-        tok = field_token(f.group(1))
-        if not RANGE_FULL_RE.fullmatch(tok):
-            return None
-        a, b = tok.split("..", 1)
-        return (a, b), i
-    return None
+    state, tok, i = range_field(lines)
+    if state != "valid":
+        return None
+    a, b = tok.split("..", 1)
+    return (a, b), i
 
 def git(tree, *args):
     try:
@@ -493,8 +498,9 @@ def result_line_for(lines, words):
     backticks, with the script's stem and a colon."""
     if not words[0].endswith(".py"):
         return False
-    pat = re.compile(rf"^[\s>*_`-]*{re.escape(Path(words[0]).stem)}`?:", re.I)
-    return any(pat.match(x) for x in lines)
+    pat = re.compile(rf"^[\s>*_`-]*{re.escape(Path(words[0]).stem)}`?:(.*)$", re.I)
+    # m7-harden3 (m7-harden2 review P3): the label alone is no result: a word (a result or the reason it was skipped) must follow
+    return any((m := pat.match(x)) and re.search(r"\w", m.group(1)) for x in lines)
 
 def elapsed_hours(lines):
     """Hours between the first two clock times of the `Times` section (or of the first 12 lines); None when there are not two."""
@@ -585,6 +591,8 @@ def lint_text(text, brief, tree, revision=None):
         out += range_declaration(lines)
     if field:
         rng = field[0]
+    elif range_field(lines)[0] == "invalid":
+        rng = None                         # m7-harden3 (m7-harden2 review P2 #1): an invalid field never falls back to prose
     if tree and rng:
         rline = field[1] if field else next(i for i, x in enumerate(lines, 1)
                                             if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))

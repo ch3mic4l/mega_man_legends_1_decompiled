@@ -48,7 +48,7 @@ extern u8 D_800C3571;
  * sets mask 0x01 of pl->f00 and calls func_80042314(player).
  * Scene_step_transition passes D_800C4C48 through mode 0x49. The countdown
  * is the word D_800C4C54 cleared by func_8001DDE4 at scene start. */
-void func_801022D4(StgRec *obj) {
+void Flutter_step_ending_departure(StgRec *obj) {
     switch (obj->f04) {
     case 0:
         func_80017C30(0xA);
@@ -227,7 +227,7 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }

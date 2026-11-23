@@ -32,7 +32,7 @@ globals, and hooks. No assembly or game data is copied into tests.
 | --- | ---: | --- |
 | `st1a_func_80117B0C` | 4610 | All 256 phase values, separate/self/embedded owner, phase-clobber call. Increment by two killed 4608 checks; restored PASS. |
 | `st1a_func_8011C080` | 27282 | 6820 valid weighted fixtures, bank/flag/life/repeat/random cases; 180 zero-total trap fixtures excluded from the defined domain. Repeat threshold >2 killed 1036 checks; restored PASS. |
-| `st1a_func_80118270` | 10243 | 5120 fixtures, four clobber modes, five owner aliases and byte wrap. Owner state 5 instead of 4 killed 9728 checks; restored PASS. |
+| `st1a_St1a_init_actor_owner_states` | 10243 | 5120 fixtures, four clobber modes, five owner aliases and byte wrap. Owner state 5 instead of 4 killed 9728 checks; restored PASS. |
 | `st1a_func_8010160C` | 15265 | 4320 fixtures: frame/phase boundaries, signed tile offsets, wrapping halfwords, aliased related records and post-call phase reload. Wrong-mask model control killed over 300 cases. |
 | `st1a_func_80122A24` | 6154 | 3072 fixtures: signed height/mode boundaries, nullable allocation, call changes and countdown wrap. Strict height >-30 killed 252 checks; restored PASS. |
 | `st1a_func_80122268` | 16257 | 4096 fixtures: every kind byte, special paths, signed coordinates, self/separate carrier, helper changes and sound-visible state. Phase increment by two killed 8064 checks; restored PASS. |

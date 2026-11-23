@@ -10,7 +10,7 @@ Selection, from the paths the merge changes (merge base -> the staged merged tre
       every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only.
 Rule (b) leaves out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
 suites and the pc-san cases); rule (a) takes them (m7-mergetests1fix), test_pc_shutdown.py with the gate's filter `-k 'not san'` in a
-pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 600 s, MERGETESTS_CAP overrides;
+pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 1200 s, MERGETESTS_CAP overrides;
 the cap is also the hard timeout of the whole run): each file costs its seconds in TIMES (.team/orch/pytest-times.tsv, `secs<TAB>file`,
 as the gate records) or 10 s (LONG_SECS for the two long suites). The files run in order: the changed test files first, then the rest,
 each group in stored-time order (cheapest first, then by name). Over the cap, the files are taken in that order while they fit; without
@@ -49,7 +49,7 @@ import sys
 import tempfile
 import time
 
-DEFAULT_CAP = 600.0
+DEFAULT_CAP = 1200.0
 DEFAULT_SECS = 10.0
 EXCLUDED = {"tests/test_team_sh.py", "tests/test_session_cycle.py", "tests/test_pc_shutdown.py"}
 FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run with the gate's -k filter (gate_pytest.sh)
@@ -152,8 +152,18 @@ def group_census(pgid, proc="/proc"):
             continue
         try:
             stat = Path(proc, n, "stat").read_text(errors="replace")
-        except OSError:                               # gone meanwhile
-            lost = True
+        except OSError:
+            # m7-harden3 (m7-harden2 review P2 #3): a stat error is a lost candidate only when the process may be ours. Ask the
+            # kernel for its group: another group is no member (an unrelated process whose stat stays unreadable no longer keeps a
+            # zombie-only group live forever); gone, or a group we cannot learn, is a lost candidate (retry); ours is a member
+            # whose state is unknown, so live ("?")
+            try:
+                g = os.getpgid(int(n))
+            except OSError:
+                lost = True
+                continue
+            if g == pgid:
+                out[int(n)] = "?"
             continue
         fields = stat[stat.rfind(")") + 2:].split()   # after `pid (comm)`: state, ppid, pgrp, ...
         if len(fields) > 2 and fields[2] == str(pgid):
@@ -167,6 +177,8 @@ def group_members(pgid, proc="/proc"):
 
 
 CENSUS_TRIES = 50
+KILL_WAIT = 300.0     # seconds the wait after SIGKILL lasts before the call is a failure (m7-harden3, harden2 review P2 #3)
+UNSETTLED = -1000     # run_call's returncode when the group did not empty within KILL_WAIT after SIGKILL
 
 
 def group_alive(p, proc="/proc"):
@@ -214,8 +226,9 @@ def wait_group(p, secs):
 def run_call(cmd, timeout):
     """(returncode, stdout, stderr, hit the cap, events) for CMD stopped at TIMEOUT. CMD runs in a process group of its own that this
     script alone supervises (m7-orchtool1fix, review P2 #3: the wrapper had started pytest in another group, so the kill at the cap
-    missed it): at the cap SIGINT to the group, GRACE s for it to empty, then SIGKILL, and this returns only once the group is empty,
-    however long that takes. The output goes to files, not pipes, so a child that closes or keeps them cannot block the read. EVENTS
+    missed it): at the cap SIGINT to the group, GRACE s for it to empty, then SIGKILL, and this returns once the group is empty, or
+    UNSETTLED after KILL_WAIT s (every wait bounded, m7-harden3/harden4). The output goes to files, not pipes, so a child that
+    closes or keeps them cannot block the read. EVENTS
     is the text mergetests_hook wrote ($MERGETESTS_EVENTS)."""
     with tempfile.TemporaryDirectory(prefix="mergetests-") as d:
         ev = Path(d) / "events"
@@ -225,7 +238,7 @@ def run_call(cmd, timeout):
         with open(Path(d) / "out", "w+", encoding="utf-8", errors="replace") as fo, \
                 open(Path(d) / "err", "w+", encoding="utf-8", errors="replace") as fe:
             p = subprocess.Popen(cmd, text=True, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, env=env, start_new_session=True)
-            capped = False
+            capped, settled = False, True
             try:
                 p.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
@@ -235,24 +248,43 @@ def run_call(cmd, timeout):
                 if not wait_group(p, GRACE):
                     with contextlib.suppress(ProcessLookupError):
                         os.killpg(p.pid, signal.SIGKILL)
-                    wait_group(p, None)
-            p.wait()
-            if group_alive(p):          # the command exited and left a member of its group running (the backstop timeout, a leak)
+                    settled = wait_group(p, KILL_WAIT)
+            # m7-harden4 (harden3 review P2 #4): never a bare wait here. A group that did not settle may hold a leader in
+            # uninterruptible sleep that is never reaped: poll it and fail at the deadline. A settled group's leader is reaped
+            # within KILL_WAIT, else the call fails the same way.
+            leader = ""
+            if not settled:
+                p.poll()
+            else:
+                try:
+                    p.wait(timeout=KILL_WAIT)
+                except subprocess.TimeoutExpired:
+                    settled, leader = False, f"its leader {p.pid} was not reaped"
+            if settled and group_alive(p):  # the command exited and left a member of its group running (backstop timeout, a leak)
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(p.pid, signal.SIGKILL)
-                wait_group(p, None)
+                settled = wait_group(p, KILL_WAIT)
             fo.seek(0)
             fe.seek(0)
-            return p.returncode, fo.read(), fe.read(), capped, ev.read_text(errors="replace")
+            out, err = fo.read(), fe.read()
+            if not settled:             # m7-harden3 (harden2 review P2 #3): bounded; a group that never empties fails the call
+                return (UNSETTLED, out, err + f"\nmergetests: process group {p.pid} did not empty within {KILL_WAIT:g} s after "
+                        f"SIGKILL ({leader or 'its census never settled'})\n", capped, ev.read_text(errors="replace"))
+            return p.returncode, out, err, capped, ev.read_text(errors="replace")
 
 
 NODEID = r"tests/[^\s:]+\.py(?:::[^\s\[]+(?:\[[^\n]*?\])?)"      # a param id may hold spaces: `test_x[MML Coder]`
 FAILED = re.compile(rf"^(?:FAILED|ERROR) ({NODEID}|tests/[^\s:]+\.py)(?: - .*)?[ \t]*$", re.M)
-OUTCOME = r"(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
 # a -v progress line, read from its end (m7-orchtool1fix2, review P2 #2): the node id runs up to the LAST outcome word, which only
 # an optional `[ NN%]` follows, so a bracket or a space inside the parameter id (`test_x[a[b]c] FAILED [ 50%]`) stays in the id
 NODE_LINE = re.compile(r"^tests/[^\s:]+\.py::\S")
-DONE_LINE = re.compile(rf"^(tests/[^\s:]+\.py::\S.*?)[ \t]+{OUTCOME}(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
+# m7-harden4 row 5: pytest -v (7+) writes a skip-type outcome's reason after the word, `SKIPPED (needs [asm] at 50%) [ 40%]`;
+# only SKIPPED, XFAIL and XPASS take one, and it closes with `)` before the suffix, so a node id (which ends in its name or `]`)
+# can never pass for a reason and a FAILED line is never read as a skip. The reason may hold brackets, `%` and outcome words.
+# Merged with master 12cda3ef4dc (orchestrator 2026-11-23, reason read only after SKIPPED/XFAIL): one rule keeps both, so
+# PASSED/FAILED/ERROR followed by `(...)` stays an unreadable line, and XPASS keeps its reason too.
+DONE_LINE = re.compile(r"^(tests/[^\s:]+\.py::\S.*?)[ \t]+(?:(PASSED|FAILED|ERROR)|(SKIPPED|XFAIL|XPASS)(?:[ \t]+\(.*\))?)"
+                       r"(?:[ \t]+\[\s*\d+%\])?[ \t]*$")
 QUIET = re.compile(r"^(tests/\S+\.py )?([.FEsxX]+)[ \t]*(?:\[\s*\d+%\])?[ \t]*$", re.M)                 # a -q progress line
 
 
@@ -310,7 +342,7 @@ def progress(stdout, events=""):
     for i, line in enumerate(nodes):
         m = DONE_LINE.match(line)
         if m:
-            if m.group(2) in ("FAILED", "ERROR"):
+            if m.group(2) in ("FAILED", "ERROR"):     # group 3 is a skip-type outcome (with or without its reason)
                 bad.append(m.group(1))
         elif i == len(nodes) - 1 and (line == running or bare_node(line)):
             seen = line
@@ -377,6 +409,9 @@ def main(argv=None):
                                                  *files], left)
         sys.stdout.write(out[-20000:])
         sys.stdout.write(err[-4000:])
+        if rc == UNSETTLED:             # m7-harden3: never inconclusive, never a pass
+            ids.append(f"unsettled: the pytest process group of {' '.join(files)} did not empty within {KILL_WAIT:g} s after SIGKILL")
+            break
         capped = capped or rc == 124
         if rc != 0 or capped:
             bad, running = progress(out, events)

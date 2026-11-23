@@ -354,14 +354,14 @@ void Stg_watch_spawn_list(StgRec *record) {
     record->f08 = 1;
 }
 
-/* Calls D_80133234[f08](rec, D_800C4C48, rec + 0x48), then func_80125438(rec, rec + 0x48). */
+/* Calls D_80133234[f08](rec, D_800C4C48, rec + 0x48), then MainGate_apply_actor_scale_and_rotation(rec, rec + 0x48). */
 void func_80124AB4(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     void *sub;
 
     sub = (u8 *)record + 0x48; /* PS1-layout: the halfword group at f48, wider than that one field */
     PS1_FN(StgFnArgs, D_80133234[record->f08])(record, D_800C4C48, sub);
-    func_80125438(record, sub);
+    MainGate_apply_actor_scale_and_rotation(record, sub);
 }
 
 /* Four-halfword state passed from actor +0x48 by func_80124AB4. */
@@ -396,7 +396,7 @@ void func_80124BA8(StgRec *h, void *partner_data, void *sub_data) {
 }
 
 /* Stage object step with a partner record and a sub-record (caller not visible in C): waits for the partner to reach f09 6 / f10 0x3C, ramps the sub-record's third halfword up by 0xA to 0x500, waits for f09 0xD / f10 0x14, ramps it back down to 0, then idles (state f09 0 to 4). */
-void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
+void MainGate_step_quad_actor_angle_y_cues(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -428,8 +428,8 @@ void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void MainGate_turn_quad_angle_y_on_cues_06_0D(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -464,7 +464,7 @@ void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
 void MainGate_draw_timed_red_quad(StgRec *obj, StgRec *partner);
 /* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f09 0 waits for the partner's f09 to be 3, runs MainGate_draw_timed_red_quad
  * while the partner's f10 is within 5..0x35 and advances f09 when f10 reaches 0x3F; f09 1 counts the halfword at sub[3] up by 0x10 and advances f09 at 0x400. */
-void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
+void MainGate_step_timed_red_quad_and_ramp(StgFx *obj, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
@@ -490,15 +490,15 @@ void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
     }
 }
 
-/* Same shape as func_80124BE4 on the sub-record's second halfword: partner f09 6 / f10 0xE spawns func_801255CC, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
-void func_80124E50(StgFx *fx, void *partner_h, void *sub_h) {
+/* Same shape as MainGate_step_quad_actor_angle_y_cues on the sub-record's second halfword: partner f09 6 / f10 0xE spawns MainGate_spawn_kind_1C_effect, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
+void MainGate_shrink_quad_scale_y_on_cue_06_0E(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 0xE)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -524,15 +524,15 @@ void func_80124E50(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void MainGate_shrink_quad_scale_y_on_cue_06_0A(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 0xA)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -558,15 +558,15 @@ void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void MainGate_shrink_quad_scale_y_on_cue_05_08(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 5) && (partner->f10 == 8)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -592,15 +592,15 @@ void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
-void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
+/* Sibling of MainGate_step_quad_actor_angle_y_cues / MainGate_shrink_quad_scale_y_on_cue_06_0E (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void MainGate_step_quad_actor_6_scale_y_cues(StgFx *fx, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
     s16 *sub = (s16 *)sub_h;
 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 0xC)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -627,17 +627,17 @@ void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
 }
 
 /* Switch on fx f09 (sub is a s16 array). Case 0: when the partner's f09 == 6 and its f10 == 8:
- * func_801255CC(fx) and f09++. Case 1: sub[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
+ * MainGate_spawn_kind_1C_effect(fx) and f09++. Case 1: sub[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
  * partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: sub[1] -= 0x80; when it == 0: f09++.
  * Case 4: nothing. */
-void func_80125240(StgFx *fx, void *h1, void *h2) {
+void MainGate_step_quad_actor_7_scale_y_cues(StgFx *fx, void *h1, void *h2) {
     StgRec *partner = (StgRec *)h1;
     s16 *sub = (s16 *)h2;
 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 6) && (partner->f10 == 8)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -663,18 +663,18 @@ void func_80125240(StgFx *fx, void *h1, void *h2) {
     }
 }
 
-/* Same as func_80125240 except that case 0 waits for the partner's f09 == 4 (not 6) with f10
+/* Same as MainGate_step_quad_actor_7_scale_y_cues except that case 0 waits for the partner's f09 == 4 (not 6) with f10
  * == 8: switch on fx f09 (sub is a s16 array). Case 1: sub[1] -= 0x400; when it == 0x800: f09++.
  * Case 2: when the partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: sub[1] -= 0x80; when
  * it == 0: f09++. Case 4: nothing. */
-void func_8012533C(StgFx *fx, void *h1, void *h2) {
+void MainGate_step_quad_actor_8_scale_y_cues(StgFx *fx, void *h1, void *h2) {
     StgRec *partner = (StgRec *)h1;
     s16 *sub = (s16 *)h2;
 
     switch (fx->f09) {
     case 0:
         if ((partner->f09 == 4) && (partner->f10 == 8)) {
-            func_801255CC((StgRec *)fx);
+            MainGate_spawn_kind_1C_effect((StgRec *)fx);
             fx->f09++;
         }
         break;
@@ -703,7 +703,7 @@ void func_8012533C(StgFx *fx, void *h1, void *h2) {
 /* Sets the words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24, +0x2C, +0x30, +0x34 to 0;
  * scale (0x11A0, 0x11A0, 0x11A0) when f03 == 2, else (0x1000, sub[1], 0x1000); then ScaleMatrix
  * on the matrix at +0x18, RotMatrixY(sub[2]) and RotMatrixZ(sub[3]) on it. */
-void func_80125438(StgRec *record, s16 *sub) {
+void MainGate_apply_actor_scale_and_rotation(StgRec *record, s16 *sub) {
     VECTOR scale;
     MATRIX *matrix;
 
@@ -759,7 +759,7 @@ void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
 
 /* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
-void func_801255CC(StgRec *record) {
+void MainGate_spawn_kind_1C_effect(StgRec *record) {
     StgFx *spawned;
 
     spawned = (StgFx *)func_80031618();
@@ -1173,7 +1173,7 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
 
     sub = &record->f48;
     PS1_FN(StgFnArgs, D_801335C0[record->f08])(record, D_800C4C48, sub);
-    func_8012642C(record, sub);
+    MainGate_apply_effect_yaw(record, sub);
 }
 
 /* Initializes the kind 0x31 effect's graphics, colour and phase.
@@ -1244,7 +1244,7 @@ void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, vo
 /* Builds the object's rotation matrix at +0x18 (identity scaled by 0x1000 on every axis,
  * i.e. unscaled), then turns it about Y by the signed byte f0C << 6. Called by
  * MainGate_step_kind_31_vertical_effect after the state handler; the second parameter is not used. */
-void func_8012642C(void *h, void *unused) {
+void MainGate_apply_effect_yaw(void *h, void *unused) {
     StgRec *rec = (StgRec *)h;
     MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
     VECTOR scale;
@@ -1270,9 +1270,9 @@ void func_8012642C(void *h, void *unused) {
 void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
     PS1_FN(StgFn, D_801335D0[record->f08])(record);
-    func_801273A0(record);
+    MainGate_set_companion_scale_and_yaw(record);
     if ((s8)record->f0F != 0) {
-        func_8012751C(record);
+        MainGate_shade_tile_companion(record);
     }
 }
 
@@ -1337,7 +1337,7 @@ void Stg_init_tile_pair_flag_5C(StgFx *h) {
 }
 
 /* The word at +0x44 = 0; func_8012742C(rec); f0C = 0, f0D = 0, f0F = 1; func_8012748C(rec). */
-void func_8012673C(StgFx *h) {
+void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
     *(u32 *)((u8 *)h + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
     func_8012742C(((StgRec *)h));
     ((StgRec *)h)->f0C = 0;
@@ -1368,7 +1368,7 @@ void Stg_init_tile_pair_flag_56(StgFx *fx) {
 
 /* When f03 of the record whose address is the word at +0x44 is 4: f02 = 0x2F. Then, always:
  * func_8012742C(rec), f02 = 0x36, f0C = 1, f0D = 1, f0F = 0. */
-void func_80126830(StgFx *fx) {
+void MainGate_init_kind_36_variant_5(StgFx *fx) {
     if (PS1_P(StgRec, *(u32 *)((u8 *)((StgRec *)fx) + 0x44))->f03 == 4) { /* PS1-layout: the stored address is a word over f44 and f46 */
         ((StgRec *)fx)->f02 = 0x2F;
     }
@@ -1685,7 +1685,7 @@ void func_801272A4(StgFx *h) {
 /* State handler of a stage object (indexed by f09 through a table; caller not visible
  * in C): state 0 waits for D_800C4C51 == 0x21 and D_800C4C58 == 0, then advances f09;
  * state 1 counts the signed byte f0E down and advances f09 when it hits 0; state 2 idles. */
-void func_801272F8(StgFx *h) {
+void MainGate_wait_finale_cue_21_countdown(StgFx *h) {
     switch (((StgRec *)h)->f09) {
     case 0:
         if (D_800C4C51 == 0x21 && D_800C4C58 == 0) {
@@ -1703,13 +1703,13 @@ void func_801272F8(StgFx *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80127380(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
 /* The matrix at 0x18 of the record (PS1-layout): identity, scaled in x by the signed byte +0xE times 128 (y and z unscaled), turned about y by half a turn when the signed byte +0xD is not 0. */
-void func_801273A0(StgRec *record) {
+void MainGate_set_companion_scale_and_yaw(StgRec *record) {
     VECTOR scale;
     MATRIX *mat;
     s32 w = (s8)record->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 1 differing line */
@@ -1770,7 +1770,7 @@ void func_8012748C(StgRec *record) {
 /* The front/behind shading of the companion object (kind 0x36) set up by func_8012748C: the same projection test as func_80125840 (three points through the GTE: the player's
  * D_800B51C4, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
  * not 0 and moved by the position); the colour word +0x40 is 0x2404040 when the test says "behind", else 0x808080. */
-void func_8012751C(StgRec *record) {
+void MainGate_shade_tile_companion(StgRec *record) {
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;
     MATRIX rot;
@@ -1855,11 +1855,11 @@ void func_8012751C(StgRec *record) {
 }
 
 /* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_8013366C[f08](rec), then func_80127F3C(rec). */
+ * Calls D_8013366C[f08](rec), then MainGate_set_effect_variant_matrix(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     PS1_FN(StgFn, D_8013366C[record->f08])(record);
-    func_80127F3C(record);
+    MainGate_set_effect_variant_matrix(record);
 }
 
 /* Calls D_80133678[f3](fx). */
@@ -1868,18 +1868,18 @@ void func_80127814(StgRec *h) {
     PS1_FN(StgFxFn, D_80133678[fx->f3])(fx);
 }
 
-/* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; func_8012806C(rec). */
-void func_80127850(StgFx *h) {
+/* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
+void MainGate_init_kind_37_variant_0(StgFx *h) {
     StgRec *record = (StgRec *)h;
     STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
     func_8012800C(record);
     record->f0C = 0;
     record->f0D = 0;
-    func_8012806C(record);
+    MainGate_spawn_kind_37_variant_1_partner(record);
 }
 
 /* func_8012800C(rec); f0C = 1; f0D = 1. */
-void func_8012788C(StgFx *h) {
+void MainGate_init_kind_37_variant_1(StgFx *h) {
     StgRec *record = (StgRec *)h;
     func_8012800C(record);
     record->f0C = 1;
@@ -1905,7 +1905,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f02 = 0x37;
     record->f03 = 2;
     record->f40 = 0x2808080;
-    func_801280DC(record);
+    MainGate_spawn_kind_37_variant_3_partner(record);
     slot = 0;
     do {
         particle = (StgFx *)func_80031618();

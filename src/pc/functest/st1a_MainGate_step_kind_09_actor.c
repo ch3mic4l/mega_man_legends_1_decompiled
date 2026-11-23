@@ -10,7 +10,7 @@
 #include "r4.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80114CB8(ObjHdr *);
+void st1a__MainGate_step_kind_09_actor(ObjHdr *);
 extern u32 D_801326D8[];
 extern u8 D_800C4C48[];
 #define BASE 0x140000u
@@ -46,7 +46,7 @@ static void h1(StgRec *r,void *scene,void *sub) { hook(HANDLER+1,(intptr_t)r,(in
 static const Ps1FnEntry entries[]={{CODE,(void (*)(void))h0},{CODE+4,(void (*)(void))h1}};
 static const char *const names[]={"h0","h1"};
 static const Ps1FnTable table={entries,names,2,NULL,0};
-void functest_st1a_func_80114CB8(void) {
+void functest_st1a_MainGate_step_kind_09_actor(void) {
     static const u8 anims[]={0,127,128,255};
     static const u8 tails[]={0,1,128,255};
     unsigned ai,ti,seed,i;
@@ -65,7 +65,7 @@ void functest_st1a_func_80114CB8(void) {
         if(expected[0xAC]==expected[0xAD]) emit(FTG_2488,r,0,0);
         else emit(FTG_22A8,r,expected[0xAC],-281);
         if(expected[0x4F2]) emit(FTG_C8CC,r,0x30,0x200);
-        st1a__func_80114CB8((ObjHdr *)(ps1ram+BASE));
+        st1a__MainGate_step_kind_09_actor((ObjHdr *)(ps1ram+BASE));
         FT_CHECK(cursor==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
     ft_gen_hook=NULL; pc_r4_install(NULL); memcpy(ps1ram,saved,sizeof(saved));

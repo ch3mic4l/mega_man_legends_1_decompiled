@@ -87,7 +87,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st17 St17_apply_first_hit` | 2 | 2 | FUNCTIONAL unchanged | 160 / 160 | Recorded exclusion: parked mask constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_8010A884` | 20 | 20 | FUNCTIONAL unchanged | 328 / 328 | Recorded exclusion: Two held table addresses banned by D7; hard-m7-farmhits24 |
 | `st17 func_8010B68C` | 10 | 10 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: target omits real sixth argument (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st17 func_8010B7A4` | 0 | 0 | FUNCTIONAL unchanged | 452 / 452 | Recorded exclusion: cancelling increments (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st17 St17_step_cursor_effect_group` | 0 | 0 | FUNCTIONAL unchanged | 452 / 452 | Recorded exclusion: cancelling increments (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_801105F8` | 20 | 20 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st0b, st10 |
 | `st17 func_801114E4` | 172 | 172 | FUNCTIONAL unchanged | 688 / 668 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
 | `st17 func_80111780` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
