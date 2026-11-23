@@ -389,7 +389,7 @@ void func_80104264(StgRec *obj) {
 /* Attempts child allocation when the incremented f0B counter equals 8; success resets it
  * to 0–3 (another attempt after 5–8 calls), while failure does not reset it. Copies emitter
  * parameters and randomized x/z offsets, then advances the child by the saved step count.
- * Called by func_801043E8 and Stg_particle_emitter_spawn_warmed; the effect identity is unknown. */
+ * Called by Stg_particle_emitter_run and Stg_particle_emitter_spawn_warmed; the effect identity is unknown. */
 void Stg_particle_emitter_step(StgRec *emitter) {
     u8 *child;
     s32 step;
@@ -426,7 +426,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
 
 /* Object-loop slot 0x64: steps subtype-1 children, emits children for other live records,
  * or releases a state-2 emitter through func_80031988. The visible effect identity is unknown. */
-void func_801043E8(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_80104264((StgRec *)h);
         return;

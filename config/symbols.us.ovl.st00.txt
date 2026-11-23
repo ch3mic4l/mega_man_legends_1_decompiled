@@ -169,3 +169,4 @@ Stg_actor_turn_to_player = 0x801029B4; // type:func
 Stg_actor_frame_update = 0x8010226C; // type:func
 Stg_actor_setup = 0x80102410; // type:func
 Stg_throwable_set_break_fx = 0x80110164; // type:func
+Stg_particle_emitter_run = 0x80116D00; // type:func

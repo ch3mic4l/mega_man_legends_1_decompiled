@@ -174,3 +174,4 @@ Stg_spark_step_rise = 0x8010A95C; // type:func
 Stg_spark_write_aged_sprite_packet_early = 0x8010ACE0; // type:func
 Stg_spark_groups_step_six_always = 0x8010A490; // type:func
 Stg_throwable_set_break_fx = 0x8011164C; // type:func
+Stg_particle_emitter_run = 0x80113674; // type:func

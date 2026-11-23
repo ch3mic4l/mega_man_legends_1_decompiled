@@ -215,3 +215,4 @@ Stg_particle_emitter_spawn_warmed = 0x8010E99C; // type:func
 Stg_homing_shot_draw_quads = 0x80109A38; // type:func
 Stg_route_actor_hit_on_contact = 0x8010BD20; // type:func
 Stg_event_object_wait_trigger = 0x8010CAAC; // type:func
+Stg_particle_emitter_run = 0x8010E93C; // type:func

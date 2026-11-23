@@ -265,7 +265,7 @@ void func_8010FAE4(StgRec *rec);
 void func_8010FB18(StgRec *rec);
 extern u32 D_801171D8[];
 void func_8010FB38(StgRec *obj);
-void func_8010FCBC(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 void func_80110128(StgRec *rec);
 void func_8011027C(StgRec *arg0);
 extern u32 D_80117260[];

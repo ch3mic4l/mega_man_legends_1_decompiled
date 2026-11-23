@@ -1130,7 +1130,7 @@ void Stg_particle_emitter_step(StgRec *obj) {
 }
 
 /* An object-loop handler (D_8011AAD8[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801054D0(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_8010534C((StgRec *)h);
         return;

@@ -317,7 +317,7 @@ void func_80113A14(StgRec *arg0);
 void func_80113A48(StgRec *arg0);
 extern u32 D_80116574[];
 void func_80113A68(StgRec *arg0);
-void func_80113BEC(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_80116580[];
 void func_80113D54(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);

@@ -317,7 +317,7 @@ void func_80113A14(StgRec *arg0);
 void func_80113A48(StgRec *arg0);
 extern u32 D_80116574[];
 void func_80113A68(StgRec *arg0);
-void func_80113BEC(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_80116580[];
 void func_80113D54(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag

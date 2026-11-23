@@ -606,7 +606,7 @@ void func_80116A68(StgRec *obj);
 void func_80116A7C(StgRec *obj);
 void func_80116B28(StgRec *rec);
 void func_80116B5C(StgRec *rec);
-void func_80116D00(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
 void func_80116E68(ObjHdr *h);

@@ -189,3 +189,4 @@ Stg_spark_write_aged_sprite_packet_early = 0x80109364; // type:func
 Stg_spark_groups_step_six_always = 0x80108B14; // type:func
 Stg_throwable_set_break_fx = 0x8011272C; // type:func
 Stg_turning_actor_run = 0x80109448; // type:func
+Stg_particle_emitter_run = 0x80113BEC; // type:func
