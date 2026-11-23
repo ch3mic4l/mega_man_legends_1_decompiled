@@ -2006,7 +2006,7 @@ extern u32 D_80116208[];
 
 /* Per-frame entry of a record: calls the handler D_80116208[f08], then clears the words at 0x454, 0x490 and 0x4A0 and the six words at 0x4D0, 0x4E0, ...
  * 0x520 (16 bytes apart). */
-void func_8010BE60(ObjHdr *h) {
+void St0a_woods_boss_obj_call(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 i;
     u8 *p;
