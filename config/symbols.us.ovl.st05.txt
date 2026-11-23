@@ -381,3 +381,4 @@ St05_spawn_actor_list_12_08E0_2 = 0x80107794; // type:func
 St05_spawn_actor_list_1B_08F4_4 = 0x8010790C; // type:func
 Stg_run_area_scene_handler = 0x80106C08; // type:func
 Stg_spawn_list_by_index = 0x80105C18; // type:func
+Stg_eighth_scale_actor_frame_update = 0x801228EC; // type:func

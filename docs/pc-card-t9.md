@@ -682,7 +682,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
 | **Support Car** | not rerun (T9y: none in 200,000 frames) | none in 200,000 frames (T9y) |
-| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; 9 presses with the six Continue ones) | `st05:func_80111898` (1,108 B), `func_80111CEC` (660 B), `func_8011214C` (228 B), `func_801134E0` (396 B), `main:func_80031CA4` (184 B) | **`st05:func_801228EC`** (432 B, asm; all 9 presses down) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; 9 presses with the six Continue ones) | `st05:func_80111898` (1,108 B), `func_80111CEC` (660 B), `func_8011214C` (228 B), `func_801134E0` (396 B), `main:func_80031CA4` (184 B) | **`st05:Stg_eighth_scale_actor_frame_update`** (432 B, asm; all 9 presses down) |
 | **Item Development / OK** | not rerun (T9z: none in 120,000 frames, 12 presses down) | none in 120,000 frames (T9z) |
 | **Change Weapon** | not rerun (T9y: none in 150,000 frames) | none in 150,000 frames (T9y) |
 | **Enhance Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 DOWN`, `27900 CROSS`, then **`pass:33000 CROSS`**, which chooses the weapon; 90,000 frames) | `main:func_80053AA4` (156 B) | **`main:func_8005861C`** (292 B, asm, `game_800485E4.c`; 13 of 15 presses down, the two extra ones `pass:38000` and `pass:43000` never went down because the run stops first) |
@@ -710,9 +710,9 @@ The Leave run showed a crash before it showed the next stop (below). Screenshots
 
 **Cleanup after the review (`77131da8`).** `func_80112264` was declared `void *` in six files; it is now declared once as `StgRec *` in `include/ovl/st05obj.h`, with its definition, and `tools/tablecheck.py` is back to the 616 baseline of master.
 
-**Left / the next stops.** Leave: `st05:func_801228EC` (432 B, asm). Enhance Weapon: `main:func_8005861C` (292 B, asm); the next task scripts further presses behind it (enhance steps, back out). Item Development "OK", Change Weapon, Support Car: none in 120,000, 150,000 and 200,000 frames.
+**Left / the next stops.** Leave: `st05:Stg_eighth_scale_actor_frame_update` (432 B, asm). Enhance Weapon: `main:func_8005861C` (292 B, asm); the next task scripts further presses behind it (enhance steps, back out). Item Development "OK", Change Weapon, Support Car: none in 120,000, 150,000 and 200,000 frames.
 
-### T9zb: Leave's stage object and its sub-states, Enhance Weapon's three-way call (m7-card-t9zb: `st05:func_801228EC`, `func_80122A9C`, `func_80108324`, `func_80109E84`, `func_8011366C`, `main:func_8005861C`; six of the six allowed)
+### T9zb: Leave's stage object and its sub-states, Enhance Weapon's three-way call (m7-card-t9zb: `st05:Stg_eighth_scale_actor_frame_update`, `func_80122A9C`, `func_80108324`, `func_80109E84`, `func_8011366C`, `main:func_8005861C`; six of the six allowed)
 
 Evidence tags as in T9p. The recipes are T9za's (`build/t9zb/run.sh` for Leave: `--support-at pass:7000` after the six Continue presses on `build/pc/cards/fin_ref.mcd`, then `pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; `build/t9zb/enh.sh` for Enhance Weapon: `pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 DOWN`, `27900 CROSS`, `33000 CROSS`, plus `38000` and `43000` CROSS, 90,000 frames, dumps at 40,000 and 60,000). Every stop was measured at the commit that cleared the one before it.
 
@@ -721,7 +721,7 @@ Evidence tags as in T9p. The recipes are T9za's (`build/t9zb/run.sh` for Leave: 
 | Choice | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
 | **Support Car** | not rerun (T9y: none in 200,000 frames) | none in 200,000 frames (T9y) |
-| **Leave** (9 presses with the six Continue ones, all down each time) | `st05:func_801228EC` (432 B), `func_80122A9C` (264 B), `func_80108324` (620 B), `func_80109E84` (256 B), `func_8011366C` (320 B) | **`st05:func_80105F2C`** (256 B, asm; all 9 presses down) |
+| **Leave** (9 presses with the six Continue ones, all down each time) | `st05:Stg_eighth_scale_actor_frame_update` (432 B), `func_80122A9C` (264 B), `func_80108324` (620 B), `func_80109E84` (256 B), `func_8011366C` (320 B) | **`st05:func_80105F2C`** (256 B, asm; all 9 presses down) |
 | **Item Development / OK** | not rerun (T9z: none in 120,000 frames, 12 presses down) | none in 120,000 frames (T9z) |
 | **Change Weapon** | not rerun (T9y: none in 150,000 frames) | none in 150,000 frames (T9y) |
 | **Enhance Weapon** | `main:func_8005861C` (292 B) | **`main:func_80058740`** (72 B, asm; 13 of 15 presses down, `pass:38000` and `pass:43000` never went down because the run stops first) |
@@ -732,7 +732,7 @@ The Enhance Weapon screens at 40,000 and 60,000 frames are the same as T9za's (R
 
 | # | Function | Size | Tier | Test | Table type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st05:func_801228EC` | 432 B | MATCHING (no locals for the slot: casts at each use, a `StgRec *` copy costs a register); later defined as `ObjCall` | none needed | entry of `D_8012DB2C` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `src/pc/functest/wraps.c`) | keeps its name (comment, `naming.md`) |
+| 1 | `st05:Stg_eighth_scale_actor_frame_update` | 432 B | MATCHING (no locals for the slot: casts at each use, a `StgRec *` copy costs a register); later defined as `ObjCall` | none needed | entry of `D_8012DB2C` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `src/pc/functest/wraps.c`) | keeps its name (comment, `naming.md`) |
 | 2 | `st05:Stg_eighth_scale_actor_init` | 264 B | MATCHING | none needed | entry 0 of `D_80132184` (`StgFn`) | keeps its name |
 | 3 | `st05:func_80108324` | 620 B | MATCHING (the branch order of the "next state" choice: `if (f03 < 2 && f0C == 0)` and its `else`) | none needed | entry 1 of `D_80130A44` (`StgFn`, selected by `f08` in `func_80107E08`; it dispatches `D_80130A50` by `f09`) | keeps its name |
 | 4 | `st05:func_80109E84` | 256 B | MATCHING | none needed | entry 16 of `D_80130A50` | keeps its name |

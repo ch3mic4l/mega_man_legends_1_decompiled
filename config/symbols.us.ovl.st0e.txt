@@ -87,3 +87,4 @@ Stg_actor_approach_return_after_wait = 0x80103CA8; // type:func
 Stg_hoverer_chase_step_nonzero = 0x80106E54; // type:func
 Stg_hoverer_chase_step_zero = 0x80106E78; // type:func
 Stg_title_controller_run = 0x80100B38; // type:func
+Stg_eighth_scale_actor_frame_update = 0x801057F8; // type:func

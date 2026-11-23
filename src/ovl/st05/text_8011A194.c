@@ -5049,11 +5049,11 @@ extern u32 D_80132184[];
  * the three angles at +0x54 (RotMatrixYXZ) and scales it by 0x200 on every axis. With flag 2 set it calls func_8002C8CC with
  * values derived from the angle at +0x58 (what that call does is not known). With flag 1 and bit 2 of +0xBC set it lowers the
  * position by 0x20, appends a record to the near-object table with func_800341BC (nearobj_table.c) and puts the position back.
- * Which object this is on screen was not seen; hence no name. The word stores and views over the record are PS1 layout.
+ * Which object this is on screen was not seen (the name says what it does). The word stores and views over the record are PS1 layout.
  * codegen: the slot is viewed through a cast at each use; a local StgRec * copy of the slot takes a second register (the original has one). */
 #define OBJ ((StgRec *)obj)
 #define MOVE ((StgMove *)obj)
-void func_801228EC(ObjHdr *obj) {
+void Stg_eighth_scale_actor_frame_update(ObjHdr *obj) {
     s32 scale_words[3];
     MATRIX *mtx;
 
@@ -5069,7 +5069,9 @@ void func_801228EC(ObjHdr *obj) {
     scale_words[2] = 0x200;
     ScaleMatrix(mtx, (VECTOR *)scale_words);
     if (OBJ->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x32 - (OBJ->f58 >> 6), 0x2C0 - (OBJ->f58 >> 4) * 3, 0);
+        s32 angle = OBJ->f58;
+
+        func_8002C8CC((u8 *)obj, 0x32 - (angle >> 6), 0x2C0 - (angle >> 4) * 3, 0);
     }
     if ((OBJ->f00 & 1) && (OBJ->fBC & 2)) {
         OBJ->pos.y -= 0x20;
@@ -5084,7 +5086,7 @@ void func_801228EC(ObjHdr *obj) {
 
 extern u8 D_801321A8[];
 
-/* Entry 0 of the sub-handler table D_80132184 (called by func_801228EC through the record's byte +8): the set-up of the stage object func_801228EC runs
+/* Entry 0 of the sub-handler table D_80132184 (called by Stg_eighth_scale_actor_frame_update through the record's byte +8): the set-up of the stage object Stg_eighth_scale_actor_frame_update runs
  * object. Argument: the object record. It stores the starting position at +0xAC, clears the motion words (+0x44, +0x48, +0x54,
  * +0x58, +0x64, +0x70, +0x74), sets the angle +0x54 to 0x400 and the heading +0x56 from the low three bits of f0C, turns flags 2 and 4
  * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,
