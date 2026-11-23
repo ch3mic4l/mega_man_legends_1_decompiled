@@ -51,20 +51,20 @@ typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
-void func_80100F10(TitleCtl *h);
+void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
-void func_80101114(TitleCtl *h);
+void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
-void func_801011AC(TitleCtl *h);
+void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void func_801011F0(TitleCtl *h);
 void func_80101234(TitleCtl *h);
 void func_80101278(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
 void func_801012C4(TitleCtl *h);
-void func_80101308(TitleCtl *h);
-void func_8010134C(TitleCtl *h);
-void func_80101390(TitleCtl *h);
+void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
+void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
+void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
 void func_801013D4(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
@@ -261,11 +261,11 @@ void Stg_leash_obj_release(StgRec *rec);
 void Stg_leash_obj_pick_wander(StgRec *rec);
 void func_8010EC34(StgRec *rec);
 void func_8010F238(StgRec *rec);
-void func_8010FAE4(StgRec *rec);
+void Stg_particle_start(StgRec *rec);
 void func_8010FB18(StgRec *rec);
 extern u32 D_801171D8[];
 void func_8010FB38(StgRec *obj);
-void func_8010FCBC(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 void func_80110128(StgRec *rec);
 void func_8011027C(StgRec *arg0);
 extern u32 D_80117260[];
@@ -768,13 +768,13 @@ void St03_post_player_request_when_bound(StgRec *obj) {
 }
 
 /* Returns whether func_8003648C(rec + 0xCC, rec) is non-zero. */
-s32 func_80112300(u8 *rec) {
+s32 Stg_hoverer_chase_step_nonzero(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(rec + 0xCC, rec) != 0;
 }
 
 /* Returns whether func_8003648C(rec + 0xCC, rec) is zero. */
-s32 func_80112324(u8 *rec) {
+s32 Stg_hoverer_chase_step_zero(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(rec + 0xCC, rec) == 0;
 }
@@ -783,7 +783,7 @@ extern u8 D_8011743C[];
 void func_80036478(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08. */
-void func_80112348(StgRec *rec) {
+void Stg_hoverer_init(StgRec *rec) {
     s32 ground_height;
     StgSubCC *sub;
 
@@ -813,7 +813,7 @@ void func_80112348(StgRec *rec) {
     rec->f08++;
 }
 
-s32 func_80112300(u8 *rec);
+s32 Stg_hoverer_chase_step_nonzero(u8 *rec);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
@@ -825,7 +825,7 @@ void Stg_hoverer_idle(StgRec *r) {
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
-    if (func_80112300((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
         r->f46 = 0;
         r->f66 = r->f56;
@@ -873,7 +873,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_80112324((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)r) != 0) {
         r->f09 = 0;
     }
     r->fDC += 0x22;
@@ -937,7 +937,7 @@ u8 *func_80031618(void);
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame. */
-void func_801128FC(StgRec *r) {
+void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
     s32 timer;
 

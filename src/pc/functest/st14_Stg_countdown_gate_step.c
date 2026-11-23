@@ -13,7 +13,7 @@
 #include <string.h>
 
 void st14__Stg_countdown_gate_step(StgRec *);
-void __real_st14__func_8010F888(StgRec *);
+void __real_st14__St14_boss_enter_state_1(StgRec *);
 #define REC 0x1E0000u
 #define GATE 0x1F0000u
 #define SIZE 0x580u
@@ -51,8 +51,8 @@ static long long hook(int kind, long long a, long long b, long long c) {
     effect(ps1ram);
     return 0;
 }
-void st14__func_8010F888(StgRec *r) {
-    if (!active) { __real_st14__func_8010F888(r); return; }
+void st14__St14_boss_enter_state_1(StgRec *r) {
+    if (!active) { __real_st14__St14_boss_enter_state_1(r); return; }
     record(&actual, ps1ram, 2, (u32)((u8 *)r - ps1ram), 0, 0);
     ps1ram[REC + 0x510] ^= 0x5A;
 }

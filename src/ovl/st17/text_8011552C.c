@@ -36,16 +36,16 @@ extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
 void func_80102FD8(ObjHdr *arg0);
-void func_801052F8(StgRec *arg0);
+void Stg_particle_start(StgRec *arg0);
 void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
-void func_801054D0(ObjHdr *h);
+void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011B4FC[];
-void func_80105D04(ObjHdr *arg0);
+void St17_effect_rows_run(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
@@ -81,16 +81,16 @@ void func_8010F5D0(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
 void func_8010FAE0(ObjHdr *arg0);
 void func_8011033C(StgRec *arg0);
-void func_80110344(StgRec *arg0);
-void func_80110368(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
+void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_80110398(StgRec *arg0);
 void func_801103A0(StgRec *arg0);
 void func_801103F4(StgRec *arg0);
 void func_80110414(StgRec *arg0);
 extern u32 D_8011C104[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
-void func_80110C0C(StgRec *arg0, StgFx *arg1);
-void func_80110C4C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
 void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];
@@ -873,7 +873,7 @@ void func_8011696C(StgFx *st) {
 
 /* Walks the 12-byte records from STAGE_IDX + 0x10 while the word at +4 is nonzero: the halfword at
  * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and func_800319F4(rec). */
-void func_80116A64(StgFx *fx) {
+void St17_undo_record_scroll_and_free(StgFx *fx) {
     u16 *dec = D_800C1C86; /* matching form: the pointer keeps the address of D_800C1C86 in a register across the loop */
     u32 rec; /* PS1 address of a 12-byte record: a halfword at +0, an address word at +4 (0 ends the walk) */
 
@@ -938,7 +938,7 @@ extern u8 D_801218E0[];
  * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
  * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for func_8001D878, switches to the tables
  * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. func_8001DE84 sets bit 0 of the state byte. */
-void func_80116B04(StgRec *rec) {
+void St17_start_cd_scene(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f05) {
@@ -1114,7 +1114,7 @@ extern s8 D_800BBABF;
 
 /* Switch on f10. Case 0x186 sets f0C = 1 on the record at f28 and D_800BBABF = 2; case 0x1E0 sets
  * f0C = 1 on the record at f24; case 0x212 sets f0C = 2 on the record at f28. */
-void func_80117058(StgRec *obj) {
+void St17_cue_00_set_link_f0C_modes_on_ticks(StgRec *obj) {
     switch (obj->f10) {
     case 0x186:
         /* NEEDED (formlint plain variants): reread obj->f28 x2 cached in a new local of the field's
@@ -1144,7 +1144,7 @@ void func_80031824(u8 *arg0);
  * fix and rotation words, f00 |= 2) and calls Stg_select_script_pair(0). Cases 0xF and 0x1E call
  * Stg_select_script_pair(1), case 0x32 Stg_select_script_pair(2), case 0x46 Stg_select_script_pair(0). After the switch,
  * always func_80117B08(player). */
-void func_801170D4(StgRec *obj) {
+void St17_cue_01_place_player_and_select_scripts(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f10) {
@@ -1156,7 +1156,7 @@ void func_801170D4(StgRec *obj) {
         St17_copy_title_record_entry(5, 0);
         D_800BBA90 = 3;
         D_800BBABF = 6;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_8011748C */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_06_request_entry_1_with_jitter */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8003187C(PS1_P(u8, obj->f28));
         pl->f448 = 0x80;
@@ -1219,7 +1219,7 @@ extern u8 D_801212DC[];
 
 /* When f10 == 0: St17_copy_title_record_entry(1, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the
  * object at f24, func_8001EAE8(D_801212DC), St17_request_entry_2arg(0, 3). */
-void func_801172F4(StgRec *obj) {
+void St17_cue_03_copy_title_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(1, 1);
         D_800BBAC8[0] = 3;
@@ -1274,14 +1274,14 @@ extern s16 D_80121978[4];
  * D_801212F0 + 0x14, and St17_request_entry_2arg(0, 1). Case 0x1E does f06 += 1; case 0x50 sets f06 = 0 and
  * D_800BC7D4 = 0. After the switch, whenever f06 != 0, D_800BC7D4 = the s16 D_80121978[(scratchpad
  * halfword at +0x2) & 3] shifted left 16. */
-void func_8011748C(StgRec *obj) {
+void St17_cue_06_request_entry_1_with_jitter(StgRec *obj) {
     switch (obj->f10) {
     case 0x0:
         D_800BBAC8[0] = 0;
         St17_copy_title_record_entry(3, 0);
         D_800BBA90 = 3;
         D_800BBABF = 6;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_801212F0);
         func_8001EAE8(D_801212F0 + 0x14);
@@ -1304,7 +1304,7 @@ void func_8011748C(StgRec *obj) {
 /* When f10 == 0: St17_copy_title_record_entry(0xC, 0), St17_copy_title_record_entry(6, 1), D_800BBAC8[0] = 3, D_800BBAF7 = 2,
  * func_8003187C on the object at f24, func_80031824 on the one at f28, func_8001EAE8(D_8012123C),
  * St17_request_entry_2arg(0, 3). */
-void func_801175B4(StgRec *obj) {
+void St17_cue_07_copy_titles_release_links_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(0xC, 0);
         St17_copy_title_record_entry(6, 1);
@@ -1320,11 +1320,11 @@ void func_801175B4(StgRec *obj) {
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, func_80031824 on the object at f24,
  * func_8001EAE8(D_80121278), St17_request_entry_2arg(0, 2). */
-void func_80117648(StgRec *obj) {
+void St17_cue_08_release_link_spawn_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */));
         func_8001EAE8(D_80121278);
         St17_request_entry_2arg(0, 2);
@@ -1336,7 +1336,7 @@ extern u8 D_80121250[];
 /* When f10 == 0: St17_copy_title_record_entry(0xD, 0), D_800BBA90 = 3, St17_copy_title_record_entry(7, 1), D_800BBAC8[0] = 3,
  * D_800BBAF7 = 2, func_8003187C on the object at f24, func_8001EAE8(D_80121250), St17_request_entry_2arg(0,
  * 3). */
-void func_801176A8(StgRec *obj) {
+void St17_cue_09_copy_titles_release_link_request_entry_3(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(0xD, 0);
         D_800BBA90 = 3;
@@ -1352,7 +1352,7 @@ void func_801176A8(StgRec *obj) {
 /* When f10 == 0: St17_copy_title_record_entry(8, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(9, 1),
  * D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8003187C on the object at f28,
  * func_8001EAE8(D_8012123C). Separately, when f10 == 0x7C, D_800BBABF = 6. */
-void func_80117740(StgRec *obj) {
+void St17_cue_0A_00_copy_titles_and_spawn_record(StgRec *obj) {
     if (obj->f10 == 0) {
         St17_copy_title_record_entry(8, 0);
         D_800BBA90 = 3;
@@ -1360,7 +1360,7 @@ void func_80117740(StgRec *obj) {
         St17_copy_title_record_entry(9, 1);
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
-        /* the raw word read keeps the load after the stores (obj->f28 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f28 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         func_8003187C(PS1_P(u8, *(u32 *)((u8 *)obj + 0x28) /* PS1-layout */));
         func_8001EAE8(D_8012123C);
     }
@@ -1371,11 +1371,11 @@ void func_80117740(StgRec *obj) {
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, and the record at f24 gets f09 = 5 and state =
  * 0. */
-void func_801177F0(StgRec *obj) {
+void St17_cue_0A_01_clear_titles_set_link_mode_5(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
-        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in func_801172F4 */
+        /* the raw word read keeps the load after the stores (obj->f24 hoists it above them), as in St17_cue_03_copy_title_release_link_request_entry_3 */
         PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x24) /* PS1-layout */)->f09 = 5;
         PS1_P(StgRec, obj->f24)->state = 0;
     }
@@ -1405,7 +1405,7 @@ void St17_cue_0A_02_start_linked_actor(StgRec *scene) {
 
 /* When f10 == 0: D_800BBA90 = 0, D_800BBAC8[0] = 0, the record at f28 gets f09 = 4 and state = 0,
  * and func_80031824 is called on the object at f24. */
-void func_801178EC(StgRec *obj) {
+void St17_cue_0A_03_set_link_state_4_and_release(StgRec *obj) {
     if (obj->f10 == 0) {
         D_800BBA90 = 0;
         D_800BBAC8[0] = 0;
@@ -1418,7 +1418,7 @@ void func_801178EC(StgRec *obj) {
 
 /* When f10 == 0: func_8003187C on the object at f28, func_8001EAE8 on D_80121278 plus 0, 0x14,
  * 0x28, 0x3C and 0x50, then St17_request_entry_2arg(0, 2). */
-void func_80117948(StgRec *obj) {
+void St17_cue_0B_00_spawn_five_and_request_entry_2(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8003187C(PS1_P(u8, obj->f28));
         func_8001EAE8(D_80121278);
@@ -1432,7 +1432,7 @@ void func_80117948(StgRec *obj) {
 
 /* When f10 == 0: func_80031824 on the objects at f28, f2C, f30 and f34, and the record at f24 gets
  * f09 = 6 and f0D += 1. */
-void func_801179C0(StgRec *obj) {
+void St17_cue_0B_01_release_links_and_step_linked_actor(StgRec *obj) {
     StgRec *linked_obj;
 
     if (obj->f10 == 0) {
@@ -1959,7 +1959,7 @@ extern u8 D_80121A94[];
 
 /* When f10 == 1: f05 = 4, state &= 0x7F, the player's f00 and byte 0 of the f28 object each &= ~2,
  * func_8003187C on the f24 object, func_8001EAE8(D_80121A94), func_8011896C(D_800C3558, 2). */
-void func_80118818(StgRec *obj) {
+void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     PL_WORK *pl;
     u8 *linked_bytes;
     s32 mask = ~2; /* matching form: keeps -3 in one register for both ANDs (plain &= ~2 compiles to andi 0xFD) */
@@ -1991,7 +1991,7 @@ void func_801188C0(StgRec *obj) {
 }
 
 /* When f10 == 0: func_8003187C on the object whose address is the word at f38. */
-void func_801188F8(StgRec *obj) {
+void St17_cue_timeline_03_release_link_f38(StgRec *obj) {
     if (obj->f10 == 0) {
         func_8003187C(PS1_P(u8, *(u32 *)&obj->f38));
     }
@@ -2000,7 +2000,7 @@ void func_801188F8(StgRec *obj) {
 void func_80017C30(u32 arg0);
 
 /* When f10 == 0x154: state |= 0x80 and func_80017C30(0xA). */
-void func_8011892C(StgRec *obj) {
+void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
     if (obj->f10 == 0x154) {
         obj->state |= 0x80;
         func_80017C30(0xA);
@@ -2357,7 +2357,7 @@ void func_80119838(u8 *arg0, s32 arg1);
  * the f24 and f28 objects, func_8001EAE8 on D_80122010 and D_80122010 + 0x14,
  * func_80119838(D_800C3558, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
  * nonnull, its byte 0 = 1, byte 2 = 6 and byte 0xF = 0. */
-void func_801192C4(StgRec *record) {
+void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
     u8 *obj;
     s32 mask;
     PL_WORK *pl;
@@ -2387,7 +2387,7 @@ void func_801192C4(StgRec *record) {
 /* When f10 == 0: the player's f00 |= 2; byte 0 of the f24 object |= 2 and its byte +8 += 1; byte 0
  * of the f28 object |= 2; func_8003187C on the f2C object, func_80031824 on the f30 object; f2C
  * and f30 = 0; func_80119838(D_800C3558, 3). */
-void func_80119398(StgRec *record) {
+void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
     u8 *obj;
     u8 *other;
     /* NEEDED (formlint plain variants): local count: u8 -> u32: 4 differing lines. local count: u8
@@ -2414,7 +2414,7 @@ void func_80119398(StgRec *record) {
 }
 
 /* When f10 == 0: f08 += 1 on the record at f24. */
-void func_80119444(StgRec *obj) {
+void St17_cue_timeline_06_advance_link_f08(StgRec *obj) {
     if (obj->f10 == 0) {
         PS1_P(StgRec, obj->f24)->f08 += 1;
     }

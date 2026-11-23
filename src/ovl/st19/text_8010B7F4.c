@@ -51,7 +51,7 @@ extern u8 D_8011671C[];
 extern u8 D_8011679C[];
 extern u8 D_801167A0[];
 void func_8010055C(void);
-void func_80100780(void);
+void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
@@ -62,7 +62,7 @@ s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
-void func_801008F0(StgRec *arg0);
+void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
 extern u8 D_801171A8[];
@@ -79,7 +79,7 @@ void func_8001E20C(s32 arg0);
 extern u8 D_80117198[];
 void func_80100AD0(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
-void func_80100C6C(StgRec *arg0);
+void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0;
 void func_80100CD0(StgRec *arg0);
 void func_8001E20C(s32);
@@ -191,7 +191,7 @@ typedef struct {
 PS1_LAYOUT(St19Rec344, 0x350);
 void func_8010464C(St19Rec344 *arg0);
 void func_80104E94(StgRec *arg0);
-void func_80104F04(StgRec *arg0);
+void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
@@ -202,16 +202,16 @@ extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(u8 *);
 void func_801052E8(StgRec *arg0);
-void func_801053B8(StgRec *arg0);
+void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
 void func_801066C0(StgRec *arg0);
 void func_80032304(u8 *, s32, s32);
-void func_801067D0(StgRec *arg0);
-void func_80106A8C(StgRec *arg0);
-void func_80106AC0(StgRec *arg0);
+void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
+void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
+void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
 void func_801070FC(StgRec *arg0);
 void func_8010714C(StgRec *arg0);
@@ -220,22 +220,22 @@ void func_80107178(StgRec *arg0);
 void func_801073C4(StgRec *arg0);
 extern u32 D_80117BD4[];
 void func_801073CC(ObjHdr *h);
-void func_80107560(StgRec *arg0);
-void func_801075B4(StgRec *arg0);
-void func_80107630(StgRec *arg0);
+void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
+void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
+void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
 void func_80108018(StgRec *arg0);
 void func_80108038(StgRec *arg0);
-void func_80108044(StgRec *arg0);
+void St19_count_down_f35E_then_step_1(StgRec *arg0);
 void func_80108D18();
-void func_8010806C(StgRec *arg0);
+void St19_step_sound_script_after_first_tick(StgRec *arg0);
 void func_801086F0(StgRec *arg0);
 extern u32 D_8011804C[];
 void func_80108F20(ObjHdr *arg0);
 void func_8010977C(StgRec *arg0);
-void func_80109784(StgRec *arg0);
-void func_801097A8(StgRec *arg0);
+void Stg_play_sound_144_at_pos(StgRec *arg0);
+void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
 void func_801097E0(StgRec *arg0);
 void func_80109834(StgRec *arg0);
@@ -245,8 +245,8 @@ extern u8 D_80117F19[];
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
-void func_8010A04C(StgRec *arg0, StgFx *arg1);
-void func_8010A08C(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
 void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
@@ -963,7 +963,7 @@ s32 Stg_selected_react(StgRec *arg0);
 /* If Stg_player_in_reach(rec, player) != 0: if Stg_selected_react(rec) != 0, f08++; if the word at f48 has mask
  * 0x20000000, f09 = 3, state = 0, f08++. Then if the word at f48 is negative: f09 = 3, state = 0x1E,
  * f0C |= 8, f08++. */
-void func_8010CAAC(StgRec *r) {
+void Stg_event_object_wait_trigger(StgRec *r) {
     if (Stg_player_in_reach(r, (StgRec *)D_800B51B0) != 0) {
         if (Stg_selected_react(r) != 0) {
             r->f08 = r->f08 + 1;
@@ -2016,7 +2016,7 @@ void func_8010E6D8(StgRec *r) {
 }
 
 /* f00 |= 2, f08++, func_8010E6D8(rec). */
-void func_8010E764(StgRec *r) {
+void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
     func_8010E6D8(r);
@@ -2074,7 +2074,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_8011671C[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010E93C(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_8010E7B8((StgRec *)h);
         return;

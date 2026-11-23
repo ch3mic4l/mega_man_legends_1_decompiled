@@ -81,7 +81,7 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
     memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);free(initial);
 }
 /* func_801069BC (text_80105A0C.c): registered as its own fixture (its asm is not a relocation-only copy of
- * func_80102A44), with its own table D_8011B534 and word 5 constant K = 0x4E0000. */
+ * Stg_spark_write_aged_sprite_packet_early), with its own table D_8011B534 and word 5 constant K = 0x4E0000. */
 void functest_st17_func_801069BC(void){
     run_case(b9bc,D_8011B534,0x4e0000u);
 }

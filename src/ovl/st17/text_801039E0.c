@@ -35,7 +35,7 @@ extern u32 D_8011AEE4[];
 void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *arg0);
 extern u32 D_8011B028[];
 void func_80102FD8(ObjHdr *arg0);
 /* The object a swaying part watches (PS1-layout: the byte at 0x09 is its phase, the signed byte at 0x0E a request; only the fields seen). */
@@ -1065,7 +1065,7 @@ void func_8010526C(StgRec *obj) {
 }
 
 /* Sets the mask 0x02 in f00, increments f08 and calls func_8010526C(obj). */
-void func_801052F8(StgRec *obj) {
+void Stg_particle_start(StgRec *obj) {
     obj->f00 |= 2;
     obj->f08++;
     func_8010526C(obj);
@@ -1130,7 +1130,7 @@ void Stg_particle_emitter_step(StgRec *obj) {
 }
 
 /* An object-loop handler (D_8011AAD8[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801054D0(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_8010534C((StgRec *)h);
         return;

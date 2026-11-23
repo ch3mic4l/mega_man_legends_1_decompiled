@@ -5,8 +5,8 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include <string.h>
-void st1a__func_8011CB80(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_8011CB80),StgFn),"handler type");
+void st1a__Stg_boss_step_select_attack(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_boss_step_select_attack),StgFn),"handler type");
 #define BASE 0x1c0000u
 #define SIZE 0x800u
 #define REC 0x100u
@@ -74,7 +74,7 @@ static void model(void) {
         if(mode==0 || p[0x4e1]!=p[0x4e0] || p[0x4e2]!=p[0x4e1]) break;
     }
 }
-void functest_st1a_func_8011CB80(void) {
+void functest_st1a_Stg_boss_step_select_attack(void) {
     static const unsigned edges[]={0,1,2,3,32767,32768,65533,65535};
     u8 saved[SIZE]; unsigned i,mode,choice; FtGenHook *old=ft_gen_hook;
     memcpy(saved,ps1ram+BASE,SIZE);
@@ -89,7 +89,7 @@ void functest_st1a_func_8011CB80(void) {
         initial[REC+0x4e2]=(u8)(seed>>5); initial[REC+0x4e3]=0x77;
         memcpy(expect,initial,SIZE); memset(&wanted,0,sizeof wanted); image=expect; logp=&wanted; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual); image=ps1ram+BASE; logp=&actual; ft_gen_hook=hook;
-        st1a__func_8011CB80((StgRec *)(image+REC)); ft_gen_hook=old;
+        st1a__Stg_boss_step_select_attack((StgRec *)(image+REC)); ft_gen_hook=old;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }
     memcpy(ps1ram+BASE,saved,SIZE);

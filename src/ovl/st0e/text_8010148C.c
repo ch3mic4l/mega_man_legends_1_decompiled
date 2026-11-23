@@ -1324,7 +1324,7 @@ void func_80103BB4(StgRec *rec) {
 }
 
 /* While f385 is non-zero it decrements. At 0: f09 = 0; f44 = 0x50. */
-void func_80103CA8(StgRec *rec) {
+void Stg_actor_approach_return_after_wait(StgRec *rec) {
     if (rec->f385 != 0) {
         rec->f385--;
         return;
@@ -2986,22 +2986,22 @@ void func_80106E34(StgRec *rec) {
 }
 
 /* Returns whether func_8003648C(record_bytes + 0xCC, record_bytes) is non-zero. */
-s32 func_80106E54(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_nonzero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
 /* Returns whether func_8003648C(record_bytes + 0xCC, record_bytes) is zero. */
-s32 func_80106E78(u8 *record_bytes) {
+s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
 
 /* Init of a stage object: sets mask 0x06 of f00, f78 = D_80110480, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
  * func_80036478 on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
- * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 func_80112348,
- * st05 func_801244DC, st0e func_80106E9C, st14 func_80111330, st1a func_801206A0. */
-void func_80106E9C(StgRec *r, s32 unused) {
+ * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 Stg_hoverer_init,
+ * st05 Stg_hoverer_init, st0e Stg_hoverer_init, st14 Stg_hoverer_init, st1a Stg_hoverer_init. */
+void Stg_hoverer_init(StgRec *r, s32 unused) {
     StgSubCC *sub;
     s32 height;
 
@@ -3042,7 +3042,7 @@ void Stg_hoverer_idle(StgRec *r) {
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
-    if (func_80106E54((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_nonzero((u8 *)r) != 0) {
         r->f09 = 1;
         r->f46 = 0;
         r->f66 = r->f56;
@@ -3090,7 +3090,7 @@ void func_8010714C(StgRec *r) {
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
-    if (func_80106E78((u8 *)r) != 0) {
+    if (Stg_hoverer_chase_step_zero((u8 *)r) != 0) {
         r->f09 = 0;
     }
     r->fDC += 0x22;
@@ -3151,8 +3151,8 @@ void func_8010714C(StgRec *r) {
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
- * The same function as st03's func_801128FC (identical asm: tools/families.py). */
-void func_80107450(StgRec *r) {
+ * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
+void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
     s32 timer;
 

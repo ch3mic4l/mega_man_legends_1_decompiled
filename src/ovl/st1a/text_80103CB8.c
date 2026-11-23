@@ -611,7 +611,7 @@ extern u8 D_800B526D;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 s32 Map_tile_in_stage_rect(s32, s16 *);
-StgRec *func_8011F27C(void);
+StgRec *MainGate_spawn_kind_16_hud_actor(void);
 
 /* Resets the player pose and waits for the CD when the scene requests it.
  * Sets up the paired effects, stage 0x1A area 0x0F request bytes and the
@@ -688,7 +688,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 0xFF;
-        scene->fA0 = PS1_A(func_8011F27C());
+        scene->fA0 = PS1_A(MainGate_spawn_kind_16_hud_actor());
         func_8001A008(0x2F, 1, 0);
         func_80042314((u8 *)player);
         scene->f00 = 0;

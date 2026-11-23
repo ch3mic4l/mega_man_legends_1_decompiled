@@ -78,7 +78,7 @@ void func_80101BD8(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
 void func_80101D3C(ObjHdr *arg0);
-void func_80102D70(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
@@ -1964,14 +1964,14 @@ void Stg_spawn_pass(void);
 extern u32 D_80117C94[];
 
 /*
- * Per-frame step of a stage object (st13; the same code as st14 func_801044F8) with a state table D_80117C94 (indexed by the byte at +0x08). When the byte at +0x03
+ * Per-frame step of a stage object (st13; the same code as st14 Stg_obj_squash_run) with a state table D_80117C94 (indexed by the byte at +0x08). When the byte at +0x03
  * is 0xFF it calls Stg_spawn_pass and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
  * What the object is (a door?) is not known; this reads like a front/behind shading of it.
  */
-void func_80108530(ObjHdr *h) {
+void Stg_obj_squash_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;
@@ -4978,7 +4978,7 @@ void func_8010DDCC(StgRec *rec) {
 }
 
 /* Decrements f385 when it is nonzero; otherwise sets f09 = 0 and f44 = 0x50. */
-void func_8010DEC0(StgRec *rec) {
+void Stg_actor_approach_return_after_wait(StgRec *rec) {
     if (rec->f385 != 0) {
         rec->f385--;
         return;
