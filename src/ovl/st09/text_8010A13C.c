@@ -907,8 +907,8 @@ void Stg_actor_patrol_step(StgRec *obj) {
     }
 }
 
-void Stg_actor_patrol_turn_back(StgRec *arg0);
-/* When fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56 > f380 else 0xD, func_800322A8 (record, fAC, 0), Stg_actor_patrol_turn_back, return. Otherwise func_8002FEA4 (record, f44, 0, 0). f385 nonzero just counts down. At 0, with fA6 == 1: when f1DA has mask 1 clear, the byte at +0x384 is incremented if f0F is 0, and when that byte is not 1, f385 = 0x78, f0F = 0 and return. Otherwise (and with f1DA mask 1 set): state = 3, f0D = -0x80, f0E = 0, f0F = 3, the position at +0x378 = pos, f385 = 0xA, +0x384 = 0, f380 = f56. */
+void func_8010BE3C(StgRec *arg0);
+/* When fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56 > f380 else 0xD, func_800322A8 (record, fAC, 0), func_8010BE3C, return. Otherwise func_8002FEA4 (record, f44, 0, 0). f385 nonzero just counts down. At 0, with fA6 == 1: when f1DA has mask 1 clear, the byte at +0x384 is incremented if f0F is 0, and when that byte is not 1, f385 = 0x78, f0F = 0 and return. Otherwise (and with f1DA mask 1 set): state = 3, f0D = -0x80, f0E = 0, f0F = 3, the position at +0x378 = pos, f385 = 0xA, +0x384 = 0, f380 = f56. */
 void Stg_actor_patrol_walk(StgRec *r) {
     s8 timer;
     s32 grp;
@@ -922,7 +922,7 @@ void Stg_actor_patrol_walk(StgRec *r) {
             r->fAC = 0xD;
         }
         func_800322A8((u8 *)r, (u8)r->fAC, 0);
-        Stg_actor_patrol_turn_back((StgRec *)r);
+        func_8010BE3C((StgRec *)r);
         return;
     }
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
@@ -1023,10 +1023,8 @@ void func_8010BE0C(StgRec *r) {
     r->f385--;
 }
 
-/* State 5 of the kind-0x37 foe's patrol table D_8011E030: the turn back after a wall contact (the walkers set f380 = f56 + 0x800 when fC4 has
- * a bit of mask 0xF00). Turns f56 by 0x80 a frame toward f380; on arriving the foe walks on: f44 = 0x50, state 0, f0F = 0, the look
- * count at +0x384 = 0, animation 1, fCA bit 0 cleared. Also called at once by those walkers and by `Stg_actor_approach_give_up`. */
-void Stg_actor_patrol_turn_back(StgRec *h) {
+/* Turns f56 by 0x80 toward f380 (up when f380 >= f56, else down); when they are equal: f44 = 0x50, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
+void func_8010BE3C(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r = (StgRec *)raw;
     /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
@@ -1216,7 +1214,7 @@ void Stg_actor_approach_give_up(StgRec *rec) {
             rec->fAC = 0xD;
         }
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        Stg_actor_patrol_turn_back((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        func_8010BE3C((void *)rec); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
     if (rec->f385 != 0) {
