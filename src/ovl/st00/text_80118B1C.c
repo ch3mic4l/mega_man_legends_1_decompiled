@@ -290,7 +290,7 @@ void func_8010CDA0(StgRec *rec);
 extern u32 D_8011C440[];
 void func_8010CDA8(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
-void func_8010CE2C(StgRec *rec);
+void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void func_8010CE40(StgRec *rec);
@@ -472,7 +472,7 @@ extern u8 D_8011C918[];
 void Stg_tile_trigger_wait(StgRec *rec);
 void func_80112B9C(ObjHdr *h);
 void func_80112BDC(StgRec *rec);
-void func_80112C70(StgRec *rec);
+void St00_init_spin_angle(StgRec *rec);
 void St00_step_spin_angle(StgRec *rec);
 void St00_step_spin_matrix_about_y(StgRec *rec);
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */

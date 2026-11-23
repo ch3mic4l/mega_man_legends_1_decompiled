@@ -294,7 +294,7 @@ void func_8010CDA0(StgRec *rec);
 extern u32 D_8011C440[];
 void func_8010CDA8(StgRec *obj);
 void St00_start_anim_15_before_move_z(StgRec *rec);
-void func_8010CE2C(StgRec *rec);
+void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void func_8010CE40(StgRec *rec);
@@ -1156,7 +1156,7 @@ void func_80112BDC(StgRec *rec) {
 }
 
 /* The word holding f44 and f46 = 0, state++. */
-void func_80112C70(StgRec *rec) {
+void St00_init_spin_angle(StgRec *rec) {
     /* PS1-layout: f44/f46 cleared as one word */
     *(s32 *)&rec->f44 = 0;
     rec->state++;

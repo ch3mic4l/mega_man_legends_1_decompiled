@@ -1390,7 +1390,7 @@ void St00_start_anim_15_before_move_z(StgRec *rec) {
 }
 
 /* fix.z += 0x50000. */
-void func_8010CE2C(StgRec *rec) {
+void St00_step_actor_move_z(StgRec *rec) {
     ((StgMove *)rec)->fix.z += 0x50000;
 }
 
@@ -2034,7 +2034,7 @@ void St00_step_actor_recede_and_shift_y_on_pose_1A(StgRec *actor) {
 }
 
 /* State step: adds 0x300000 to the word at f20. */
-void func_8010E394(StgRec *obj) {
+void St00_step_move_down(StgRec *obj) {
     obj->f20 += 0x300000;
 }
 
