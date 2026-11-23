@@ -412,11 +412,11 @@ extern u32 D_80117ECC[];
 extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-u8 func_80108DB4(StgRec *);
+u8 St19_restore_blocked_actor_axes(StgRec *);
 void func_8010896C(StgRec *arg0);
 
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
- * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with func_80108DB4's when D_8011F494 is set). */
+ * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
 void func_80107DD4(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
@@ -445,7 +445,7 @@ void func_80107DD4(StgRec *actor) {
         tail->word40[0] = 0;
         tail->status = func_8004B414((u8 *)actor);
         if (D_8011F494 != 0) {
-            tail->status |= func_80108DB4(actor);
+            tail->status |= St19_restore_blocked_actor_axes(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
@@ -811,7 +811,7 @@ extern StgPos D_80117EF0;
 /* Tests the box D_80117EF0 (func_80108CAC, half-widths 0xAA and 0xFA) against pos.x with pos2.z, and against pos2.x with pos.z. On a hit
  * in the first, pos.x and fix.x are restored from pos2 and fix2 and the result is 1; a hit in the second restores z the same
  * way and ORs 2 into the result. Returns the result (0 when neither hits). */
-u8 func_80108DB4(StgRec *r) {
+u8 St19_restore_blocked_actor_axes(StgRec *r) {
     StgPos p;
     s32 hit;
 

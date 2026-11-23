@@ -1809,7 +1809,7 @@ typedef void StgRawFn(u8 *);
 /* pos2 = pos, fix2 = fix, rot2 = rot; f15E = 0; the halfword at +0x346 = rand(); sets the pad
  * halfword of f180[0..4] to 0x4210 when the byte f0E is 0, else 0x7FFF; calls the handler
  * D_801179D8[f08] with the record; f0E = 0. */
-void func_80103884(ObjHdr *h) {
+void St19_step_actor_with_attachment_flash(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
 
@@ -2457,7 +2457,7 @@ extern u32 D_80117A00[];
  * 0x2E0, sets the fixed words at 0x314 from each << 16 and runs func_8002FFC4 (f56 & 0xFFF, 0,
  * -0xD40, -0x698 for the first, +0x698 for the second); then func_80032538, f330 and f332 to
  * scratchpad 0x138 and 0x148, func_8003346C. */
-void func_80104D38(u8 *h) {
+void St19_step_paired_actor_parts(u8 *h) {
     StgRec *r = (StgRec *)h; /* table handler type */
     StgPos *a = (StgPos *)((u8 *)r + 0x2D8); /* PS1-layout: two positions at 0x2D8 and 0x2E0 */
     StgPos *b = (StgPos *)((u8 *)r + 0x2E0); /* PS1-layout */
@@ -2544,7 +2544,7 @@ extern u8 D_80117A66[];
  * = 0x80, f3 = 0x40, f0D = byte 0x346 & 3 and f38 = f180[D_80117A64[i * 10]] plus f320.vz,
  * f320.pad and f328; then f334 = 4. Otherwise f334 -= 1. Then f09++ when Sce_flag_test(0x52) is
  * nonzero. */
-void func_80104FE8(StgRec *r) {
+void St19_emit_point_fx_until_flag_52(StgRec *r) {
     StgFx *fx;
     u32 slot;
     u8 i; /* narrow: widening it changes 12 lines and shrinks the function from 356 to 344 bytes (the table index is computed once) */
@@ -2939,7 +2939,7 @@ void func_80105E10(u8 *rec) {
  * that 0x358 halfword is <= 0, else (when (u32)f80 <= 0x7FFFFF) sets words 0x2F4..0x2FC from
  * f180[k] << 16 and does byte 0x365 += 1 if func_80031DCC on them is nonzero; when (s8)f364 is not
  * 0 it is decremented. */
-void func_80105E30(StgRec *r) {
+void St19_aim_muzzle_at_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 *sub = (s16 *)((u8 *)r + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
     s32 k;
