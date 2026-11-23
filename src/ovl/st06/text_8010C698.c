@@ -357,7 +357,7 @@ s32 Stg_npc_move_or_free(StgRec *r, u32 *out_ptr) {
 }
 
 /* Adds 0x20 to f54 (+0x54), capped at 0x400, and 4 to f46 (+0x46), then func_80032538(record) and func_800334C4(record). */
-void func_8010CFEC(StgRec *r) {
+void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = r->f46 + 4;
     s16 ang = r->f54 + 0x20;

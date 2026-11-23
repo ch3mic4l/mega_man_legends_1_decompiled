@@ -26,7 +26,7 @@
 #include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
-void func_8010F888(StgRec *arg0);
+void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -1818,7 +1818,7 @@ extern u32 D_801159C8[];
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
  * What the object is (a door?) is not known; this reads like a front/behind shading of it.
  */
-void func_801044F8(ObjHdr *h) {
+void Stg_obj_squash_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;

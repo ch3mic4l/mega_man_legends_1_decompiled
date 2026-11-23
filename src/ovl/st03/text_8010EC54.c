@@ -52,20 +52,20 @@ typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
-void func_80100F10(TitleCtl *h);
+void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
-void func_80101114(TitleCtl *h);
+void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
-void func_801011AC(TitleCtl *h);
+void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void func_801011F0(TitleCtl *h);
 void func_80101234(TitleCtl *h);
 void func_80101278(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
 void func_801012C4(TitleCtl *h);
-void func_80101308(TitleCtl *h);
-void func_8010134C(TitleCtl *h);
-void func_80101390(TitleCtl *h);
+void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
+void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
+void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
 void func_801013D4(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
@@ -758,7 +758,7 @@ void func_8010FA58(StgRec *rec) {
 }
 
 /* Sets mask 0x02 of f00, f08++, then calls func_8010FA58(rec). */
-void func_8010FAE4(StgRec *rec) {
+void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
     func_8010FA58(rec);
@@ -814,7 +814,7 @@ void Stg_particle_emitter_step(StgRec *rec) {
 }
 
 /* An object-loop handler (D_80114568[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_8010FCBC(ObjHdr *h) {
+void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_8010FB38((StgRec *)h);
         return;

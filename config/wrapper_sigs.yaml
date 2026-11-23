@@ -22,7 +22,7 @@ callees:
   "st10/text:func_8010A518": {ret: void, args: ["void *"], source: "asm of st10/text: reads a0 only (same body as st19's func_801099CC)"}
   "st0a/text:func_8010CB1C": {ret: void, args: ["void *"], source: "asm of st0a/text: reads a0 only (object pointer, fields near +0x440, ends in a call to func_8003187C)"}
   "st0b/text:func_8010F34C": {ret: void, args: ["void *"], source: "asm of st0b/text: reads a0 only (same body as st19's func_801099CC)"}
-  "st14/text:func_8010F888": {ret: void, args: ["void *"], source: "asm of st14/text: reads a0 only (leaf, stores constants into the object)"}
+  "st14/text:St14_boss_enter_state_1": {ret: void, args: ["void *"], source: "asm of st14/text: reads a0 only (leaf, stores constants into the object)"}
   "st17/text:func_8011058C": {ret: void, args: ["void *"], source: "asm of st17/text: reads a0 only (same body as st19's func_801099CC)"}
   "st05/text:func_80112284": {ret: void, args: ["void *"], source: "asm of st05/text: reads a0 only (object pointer, state byte at +0xA)"}
   "st06/text:func_8011C060": {ret: void, args: ["void *"], source: "asm of st06/text: reads a0 only (same body as st19's func_801099CC)"}

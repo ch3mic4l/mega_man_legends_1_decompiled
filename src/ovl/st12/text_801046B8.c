@@ -32,8 +32,8 @@ extern u8 D_80108050[];
 void func_801001D4(void);
 extern u32 D_800989FC;
 void func_801003B8(void);
-void func_80100468(StgRec *arg0);
-void func_801004BC(StgRec *arg0);
+void St12_spawn_list_8798_once(StgRec *arg0);
+void St12_spawn_list_87A0_once(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);
 void func_80100A74(StgHdlRec *arg0);
 void func_80100A7C(StgHdlRec *arg0);
@@ -470,7 +470,7 @@ s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
 
 void func_800334C4(u8 *);
 /* f46 += 4; f54 += 0x20, then f54 = 0x400 when it is above 0x400. Then func_80032538(obj) and func_800334C4(obj). */
-void func_8010500C(StgRec *obj) {
+void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = obj->f46 + 4;
     s16 ang = obj->f54 + 0x20;

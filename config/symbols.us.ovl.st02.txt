@@ -78,3 +78,5 @@ St02_step_flight_actor_effect_cue = 0x801010D4; // type:func
 St02_place_flight_actor_and_step_modes = 0x80100874; // type:func
 St02_step_flight_actor_modes_5_and_3 = 0x80100970; // type:func
 St02_step_flight_motion_object_subtype_0 = 0x80104154; // type:func
+Stg_particle_emitter_run = 0x801043E8; // type:func
+Stg_particle_start = 0x80104210; // type:func

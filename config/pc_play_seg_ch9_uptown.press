@@ -2,7 +2,7 @@
 # unchanged (presses 1..1690, flag 0x56 live, pending chapter 9), then: R1 held 24 at the terminal's end (face east, yaw ~3060),
 # the Main Gate area 0 door 2 (-768,2304) to st09 area 3 (chapter 9 current from this stage load, Game_entry_state), its local doors 3
 # and 2 (CIRCLE facing +z), its door 0 (256,1600) to st19 area 3, then st19 door 3 (-3016,-2752; CIRCLE facing yaw 3072) to area 1:
-# chapter 9's area-1 handler (st19 func_80100C6C) sets flag 0x34 and starts scene 0x41, which ends in area 0 at (-3105,-1,-2560).
+# chapter 9's area-1 handler (st19 St19_set_flag_34_transition_41) sets flag 0x34 and starts scene 0x41, which ends in area 0 at (-3105,-1,-2560).
 # Start: build/pc/segroute20/ch8-a8.mcd (release entry seg_ch8_card), a FORGED seed: a fresh game_run save forged to chapter 8,
 # stage 27 area 8 (112,-1,216), flags 0x55/0x2EB/0x2A and the maingate loadout (story_card.py --chapter 8 --equipment maingate;
 # recipe: docs/pc-playthrough.md, Segments, m7-segroute20-r1). Only the presses below are earned by inputs. Made live (doorroute.Walker on pc_game --cd-timing cpu, a
