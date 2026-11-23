@@ -3113,11 +3113,11 @@ void Stg_homing_orb_init(StgRec *rec) {
     func_8001A050(0xF0, &rec->pos);
 }
 
-StgPos *func_8011010C(StgPos *, StgRec *);
+StgPos *Stg_unit_dir_to_player(StgPos *, StgRec *);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
- * func_8011010C(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
+ * Stg_unit_dir_to_player(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
  * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table D_8011B658: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *rec) {
@@ -3135,7 +3135,7 @@ void Stg_homing_orb_grow(StgRec *rec) {
     if (rec->f0B == 0) {
         rec->f0C = 1;
         rec->f08 = rec->f08 + 1;
-        func_8011010C(&out, rec);
+        Stg_unit_dir_to_player(&out, rec);
         *(StgPos *)((u8 *)rec + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &rec->pos);
         return;
@@ -3150,7 +3150,7 @@ void Stg_row_prims_emit(u8 *obj);
 
 /* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
- * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (Math_steer_direction turns the heading at +0xA4), moving
+ * after that the life counter f0B runs down and the shot steers toward the point Stg_unit_dir_to_player gives (Math_steer_direction turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
  * Slot 2 of the homing orb's f08 table D_8011B658: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *obj) {
@@ -3189,7 +3189,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
         if (life == 0) {
             func_800318D8((u8 *)obj);
         } else {
-            func_8011010C(&target, obj);
+            Stg_unit_dir_to_player(&target, obj);
             Math_steer_direction(&heading, (SVECTOR *)&target, (SVECTOR *)((u8 *)obj + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
             *(SVECTOR *)((u8 *)obj + 0xA4) = heading; /* PS1-layout */
             /* the three velocity stores come before the three position updates (interleaved: 25 differing lines) */
@@ -3247,7 +3247,7 @@ void Stg_homing_orb_fade(StgRec *rec) {
 /* *out = the VectorNormalS direction from the record's pos to the player's pos (returns out).
  * The difference is first shifted right by 2 in all three components when any one of them is
  * outside -0x687E..0x687E (unsigned test (d + 0x687E) > 0xD0FC). */
-StgPos *func_8011010C(StgPos *out, StgRec *rec) {
+StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

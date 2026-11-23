@@ -2632,10 +2632,10 @@ void Stg_homing_orb_init(StgRec *obj) {
     func_8001A050(0xF0, &obj->pos);
 }
 
-StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
+StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
- * sets f0C = 1, does f08++, stores the StgPos from func_8011134C(rec) at +0xA4, calls
+ * sets f0C = 1, does f08++, stores the StgPos from Stg_unit_dir_to_player(rec) at +0xA4, calls
  * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table D_8011C128: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *obj) {
@@ -2653,7 +2653,7 @@ void Stg_homing_orb_grow(StgRec *obj) {
     if (obj->f0B == 0) {
         obj->f0C = 1;
         obj->f08 = obj->f08 + 1;
-        func_8011134C(&out, obj);
+        Stg_unit_dir_to_player(&out, obj);
         *(StgPos *)((u8 *)obj + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &obj->pos);
         return;
@@ -2677,7 +2677,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
  * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls func_800318D8; else calls
- * Math_steer_direction(&dir, func_8011134C's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
+ * Math_steer_direction(&dir, Stg_unit_dir_to_player's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
  * +0xA4, sets f44, f46, f48 to (dir.vx * 0x19) >> 2, (dir.vy * 0x19) >> 2, (dir.vz * 0x19) >> 2,
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
@@ -2722,7 +2722,7 @@ void Stg_homing_orb_fly(StgRec *r) {
     if (left == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_8011134C(&from, r);
+        Stg_unit_dir_to_player(&from, r);
         Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout */
         r->f44 = (dir.vx * 0x19) >> 2;
@@ -2779,7 +2779,7 @@ void Stg_homing_orb_fade(StgRec *obj) {
 /* Takes the player position minus obj's pos per axis as a VECTOR; when any axis is below -0x687E
  * or above 0x687E, shifts all three right by 2. Then VectorNormalS into a local SVECTOR, copies its
  * first four halfwords to *out_pos and returns out_pos. */
-StgPos *func_8011134C(StgPos *out_pos, StgRec *obj) {
+StgPos *Stg_unit_dir_to_player(StgPos *out_pos, StgRec *obj) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

@@ -1379,10 +1379,10 @@ void Stg_homing_orb_init(StgRec *r) {
     func_8001A050(0xF0, &r->pos);
 }
 
-StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1);
+StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Adds 1 to fCC and copies pos to the halfwords at +0x90..+0x94. When f0B is 0, sets f0C = 1,
- * adds 1 to f08, stores the direction func_8010A78C returns at +0xA4 and plays sound 0xF1.
+ * adds 1 to f08, stores the direction Stg_unit_dir_to_player returns at +0xA4 and plays sound 0xF1.
  * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table D_80118094: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *r) {
@@ -1400,7 +1400,7 @@ void Stg_homing_orb_grow(StgRec *r) {
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
-        func_8010A78C(&out, r);
+        Stg_unit_dir_to_player(&out, r);
         *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &r->pos);
         return;
@@ -1412,7 +1412,7 @@ extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
 /* A homing piece that probes for hits (func_80049C24, func_80037738; sound 0xF2 on a hit). It is either a
- * stationary seed of its trail or a timed homing flight that steers (func_8010A78C, Math_steer_direction), draws
+ * stationary seed of its trail or a timed homing flight that steers (Stg_unit_dir_to_player, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
  * Slot 2 of the homing orb's f08 table D_80118094: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
@@ -1450,7 +1450,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
     if (rec->f0B == 0) {
         func_800318D8((u8 *)rec);
     } else {
-        func_8010A78C(&pt, rec);
+        Stg_unit_dir_to_player(&pt, rec);
         Math_steer_direction(&vec, (SVECTOR *)&pt, (SVECTOR *)((u8 *)rec + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(StgPos *)((u8 *)rec + 0xA4) = *(StgPos *)&vec; /* PS1-layout */
         rec->f44 = (vec.vx * 0x19) >> 2;
@@ -1506,7 +1506,7 @@ void Stg_homing_orb_fade(StgRec *r) {
 /* Sets d to the player's position minus the record's. When any component of d plus 0x687E is
  * above 0xD0FC as an unsigned value, all three are shifted right by 2. VectorNormalS then
  * gives the direction, which is stored in *out and returned. */
-StgPos *func_8010A78C(StgPos *out, StgRec *r) {
+StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *r) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
