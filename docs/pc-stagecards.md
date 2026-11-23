@@ -110,7 +110,7 @@ Each stop is written as a proposed task; none of them is fixed here (game code i
    third source. If no code names a point, use a ground point read from the stage's collision map at run time.
 2. **Stage 24 (st18), area 0: SIGSEGV.** Continue into area 0 stops in `st18:func_80100878` (`src/ovl/st18/text.c:389`), reading
    `PS1_P(s16, D_801078B4)[1]`. The cursors `D_801078B4`, `D_801078B8` and `D_801078BC` are all still 0 there. Call path:
-   `Game_play_state` → `func_80015DB4` → `func_80017094` → `func_801010FC` → `func_801009A0` → `func_80100878`. On the PS1 a 0
+   `Game_play_state` → `func_80015DB4` → `Actor_step_pool_40` → `func_801010FC` → `func_801009A0` → `func_80100878`. On the PS1 a 0
    cursor reads low RAM and goes on; on the PC `PS1_P(T, 0)` is NULL. A save made in the game probably never reaches area 0 with
    the cursors unset (a scene sets them on the way in), but a card can. *Proposed task:* in Redux, Continue from the same card
    (`SSWEEP_SPAWN=0 tools/pc/ssweep.sh 24`'s card) and see what the PS1 reads at the 0 cursor and whether area 0 then runs. Then

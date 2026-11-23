@@ -199,7 +199,7 @@ s32 func_8001DE84(void);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 void func_8001F1DC(void);
 void func_80100BF0(void);
-void func_80063BA8(void);
+void Player_clear_request(void);
 void Moji_work_stop_all(void);
 void func_80030150(s32 *fix, s16 *pos);
 void func_8002EE90(s32 a, s32 b);
@@ -232,8 +232,8 @@ typedef struct {
 } Stg09HdlEnt;
 PS1_LAYOUT(Stg09HdlEnt, 8);
 
-/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
-/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
 void func_80100788(StgRec *h) {
     Stg09Cut *cut = (Stg09Cut *)h; /* PS1-layout */
     StgRec *scene = PS1_P(StgRec, D_8011EA60[0]);
@@ -270,7 +270,7 @@ void func_80100788(StgRec *h) {
             cut->fC = 0x24;
             cut->f06++;
             scene->f09 = 1;
-            *(u16 *)((u8 *)scene + 0xA) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(scene->state, scene->f0B, 0, 0);
         }
         break;
     case 2:
@@ -308,7 +308,7 @@ void func_80100788(StgRec *h) {
         if (cut->f06 != 0 && cut->f06 < 3 && func_8001DE84() != 0) {
             func_80100BF0();
             Moji_work_stop_all();
-            func_80063BA8();
+            Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
             cut->f06 = 3;
@@ -875,7 +875,7 @@ void Stg_walk_chase_player(StgRec *r) {
     }
 }
 
-s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
 /* Entry 3 of the f09 table of the linked-object actor (st09 D_8011DDE8): charges forward. Animation 2 with the attack value f330 (byte
  * 0xA of the kind record D_80098844[f02]); while group flag 0x100 holds it moves 0x200 a frame on the ground, a height step of 0x21 or
@@ -919,7 +919,7 @@ void Stg_obj_links_charge_forward(StgRec *obj) {
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         } else if ((u32)obj->f80 > 0x480000U) {
             target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
-            if (func_80031E60((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+            if (Bearing_in_windows_vec((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
                 obj->f09 = 0xD;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                 if (obj->fA6 == 1) {

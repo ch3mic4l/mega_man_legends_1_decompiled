@@ -255,9 +255,9 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(rl, "BUILD", build)
     monkeypatch.setattr(rl, "DEFAULT_OUT", build / "pc" / "libgpu")
     monkeypatch.setattr(rl, "SCRATCH_PARENT", build / "pc" / "libgpu-work")
-    monkeypatch.setattr(rl, "EXES", {"main": (build / "us" / "ROCK_NEO.EXE", build / "us" / "main.elf", "func_80011C90"),
+    monkeypatch.setattr(rl, "EXES", {"main": (build / "us" / "ROCK_NEO.EXE", build / "us" / "main.elf", "Game_run_frame_loop"),
                                       "logo": (build / "us" / "SLUS_006.03", build / "us" / "logo.elf", "Logo_main")})
-    names = {s["fn"] for s in rl.make_steps()} | {"func_80011C90", "Logo_main"}
+    names = {s["fn"] for s in rl.make_steps()} | {"Game_run_frame_loop", "Logo_main"}
     monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [(n, 0x80070000 + 4 * i, 4, "func") for i, n in enumerate(sorted(names))])
     syms = {s: 0x801E0000 + 4 * i for i, s in enumerate(rl.STUB_SYMBOLS)}
     syms["load"] = 0x801E0000
@@ -557,11 +557,11 @@ def test_a_link_put_where_the_bios_record_goes_after_the_check_is_not_followed(w
 
 def test_the_hook_names_the_runner_selects_are_names_the_symbols_files_give():
     """The production hook table (not the test fixture's): the LOGO hook is the symbol the LOGO symbols file puts at the crt0 call target, and the
-    main hook the auto name at its address (main's file gives it none), so a rename of either breaks here before it breaks a probe run."""
+    main hook the symbol main's file puts at its address (Game_run_frame_loop since m7-mainname13 r1), so a rename of either breaks here before it breaks a probe run."""
     import re
     def named(path):
         return {m[1]: int(m[2], 16) for m in re.finditer(r"^(\w+)\s*=\s*(0x[0-9A-Fa-f]+)", (ROOT / path).read_text(), re.M)}
     logo, main = named("config/symbols.us.logo.txt"), named("config/symbols.us.main.txt")
     assert rl.EXES["logo"][2] == "Logo_main" and logo["Logo_main"] == 0x800107E8
-    assert rl.EXES["main"][2] == "func_80011C90" and "func_80011C90" not in logo
-    assert 0x80011C90 not in main.values()          # no other name sits at it: the hook is the auto name
+    assert rl.EXES["main"][2] == "Game_run_frame_loop" and "Game_run_frame_loop" not in logo
+    assert main["Game_run_frame_loop"] == 0x80011C90 and [n for n, v in main.items() if v == 0x80011C90] == ["Game_run_frame_loop"]

@@ -217,7 +217,7 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
     }
 }
 
-/* contact_value = func_800375D4(D_800B51B0, 6). Calls func_8003430C(rec + 0x14, 0x20, rec + 0x2C, 0x20,
+/* contact_value = func_800375D4(D_800B51B0, 6). Calls Nearobj_append_pair(rec + 0x14, 0x20, rec + 0x2C, 0x20,
  * 0x200, flag, f01, rec + 0xC4, contact_value | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
  * f0C is nonzero, else 0x4000. */
 /* Registers the current and previous shot positions with extent 0x20.
@@ -226,10 +226,10 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
 void Shl06_register_collision(StgRec *obj) {
     s32 contact_value = func_800375D4(D_800B51B0, 6);
 
-    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a local `s32 flag`, assigned `obj->f0C != 0 ? 0x6000 : 0x4000` just before it, changes 21 listing lines and shrinks the function from 176 to 148 bytes) */
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
+    if (obj->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a local `s32 flag`, assigned `obj->f0C != 0 ? 0x6000 : 0x4000` just before it, changes 21 listing lines and shrinks the function from 176 to 148 bytes) */
+        Nearobj_append_pair((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     }
 }
 

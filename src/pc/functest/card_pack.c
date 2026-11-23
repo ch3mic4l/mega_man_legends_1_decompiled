@@ -2,7 +2,7 @@
 /* The save-data packer in the end-to-end card check (docs/pc-card.md, "T7: card layer in C", Group B): `Save_image_build` builds the save image in
  * Cd_sector_ring (RING below) from Game_work and Player_work, the title, the display glyphs and six blocks, and the card layer saves it. All five Group B
  * functions are MATCHING (make check proves their code); this test proves what the PC does with them: the real compiled `Save_image_build`, `Save_encode_title_glyphs`,
- * `Stage_choice_get_packed`, `func_8003BD0C` and `func_8003BDC0` on `ps1ram`, with the real `func_8003B140` (FUNCTIONAL, its own test) and the real card layer on the card
+ * `Stage_choice_get_packed`, `func_8003BD0C` and `func_8003BDC0` on `ps1ram`, with the real `Stage_idx_save_choices` (FUNCTIONAL, its own test) and the real card layer on the card
  * HLE. Parts:
  *
  *   1. `Stage_choice_get_packed`, `func_8003BD0C`, `func_8003BDC0` against models written from the asm (the walk of the records at RECS in the asm's load order, the
@@ -35,7 +35,7 @@
 
 void Save_image_build(void);
 void Save_encode_title_glyphs(void);
-void func_8003B140(void);
+void Stage_idx_save_choices(void);
 s32 Stage_choice_get_packed(s32 arg0);
 void func_8003BD0C(u8 *out, s32 tag);
 void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
@@ -528,7 +528,7 @@ static void model_pack(void) {
     for (i = 0; i < 8; i++) {
         wr8(RING + 0x101 + i, rd8(GLYPHS + i));
     }
-    func_8003B140(); /* the real one: FUNCTIONAL, with its own test; stage 5 and 6 reach the three Group B walks inside it */
+    Stage_idx_save_choices(); /* the real one: FUNCTIONAL, with its own test; stage 5 and 6 reach the three Group B walks inside it */
     batch(b1, sizeof(b1) / sizeof(b1[0]), GW);
     batch(b2, sizeof(b2) / sizeof(b2[0]) - (flaw == 9), GW);
     batch(b3, sizeof(b3) / sizeof(b3[0]), GW);

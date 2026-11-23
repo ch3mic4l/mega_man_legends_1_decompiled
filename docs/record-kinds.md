@@ -45,7 +45,7 @@ The m7-rectype1fix reverts preceded the ruling. The review recorded this objecti
 
 A stage object of kind `f02 = 0x4E` (`recviews.py --kinds`: st03, st05, st06 and st08 resolve it through the callers of their state
 tables) drifts near the ground (st10 `func_80108834`) and turns back towards the position it took at spawn when it strays
-`f0D` units away. The `func_80016FD4` dispatcher routes kind 0x4E through scratchpad +0x58 and uses 0x3C0-byte
+`f0D` units away. The `Actor_step_pool_20` dispatcher routes kind 0x4E through scratchpad +0x58 and uses 0x3C0-byte
 `D_8009F108` slots. The 0x36C type ends at the saved home position and fits those slots. The state 0 initializer
 `Stg_leash_obj_init` uses form 2 in all nine overlays (st03, st05, st06, st08, st0a, st0c, st10, st12, st1b).
 
@@ -95,7 +95,7 @@ take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was mea
 [the typed record trials](hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
 
 The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
-The main dispatcher `func_80017094` and the allocator `func_80031498` both use 0x5A4-byte `D_800C3580` slots.
+The main dispatcher `Actor_step_pool_40` and the allocator `func_80031498` both use 0x5A4-byte `D_800C3580` slots.
 The gate word at +0x574 fits within the boss type's 0x578-byte extent.
 
 ## st0b kind 0x1D

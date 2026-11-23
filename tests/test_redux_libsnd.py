@@ -185,11 +185,11 @@ def test_to_json_holds_the_sequence_and_the_analysis():
 
 def elf_world(skip=()):
     funcs = [(n, 0x80070000 + 0x40 * i, 0x30) for i, n in enumerate(rl.WATCHED + (rl.TICK_FN,)) if n not in skip]
-    funcs += [("func_80011C90", 0x80011C90, 0x100), ("Psyq_lib", 0x80068000, 0x20), ("Psyq_lib2", 0x80068020, 0x20)]
+    funcs += [("Game_run_frame_loop", 0x80011C90, 0x100), ("Psyq_lib", 0x80068000, 0x20), ("Psyq_lib2", 0x80068020, 0x20)]
     symbols = [("Game_stage", 0x800B0000, 4, "data"), ("_gp", 0x80097864, 0, "data")]
     # a game function (in a C unit) calls SsInit and SpuSetKey; a library function (not in tiers) calls SsStart
     calls = [(0x80011D00, funcs[0][1]), (0x80011D10, funcs[12][1]), (0x80068010, funcs[6][1])]
-    return funcs, {"func_80011C90"}, calls, symbols
+    return funcs, {"Game_run_frame_loop"}, calls, symbols
 
 
 def test_probe_symbols_has_every_watched_function_the_return_sites_and_the_library_ranges():

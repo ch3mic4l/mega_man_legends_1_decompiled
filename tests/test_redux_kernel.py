@@ -333,13 +333,13 @@ def test_canonical_prefers_a_name_without_a_leading_underscore():
 
 def elf_world(skip=()):
     funcs = [f for f in FUNCS if f[0] not in skip] + [("InitGeom", 0x8007A4F0, 0x30), ("__main", 0x80067FF8, 8),
-                                                      ("func_80011C90", 0x80011C90, 0x100), ("ReturnFromException", 0x8007FF40, 16)]
+                                                      ("Game_run_frame_loop", 0x80011C90, 0x100), ("ReturnFromException", 0x8007FF40, 16)]
     funcs = [f for f in funcs if f[0] not in skip]
     symbols = [("Game_stage", 0x800B0000, 4, "data"), ("_gp", 0x80097864, 0, "data")]
     insns = dict(rk.parse_insns(OBJDUMP))
     insns.update({0x8007FF40: ("li", "t2,176"), 0x8007FF44: ("jr", "t2"), 0x8007FF48: ("li", "t1,23")})
     jals = rk.parse_jumps(OBJDUMP) + [(0x80011D40, 0x8007A4F0), (0x80011C98, 0x80067FF8), (0x80068100, 0x8007FF40)]
-    return funcs, {"func_80011C90"}, jals, insns, symbols
+    return funcs, {"Game_run_frame_loop"}, jals, insns, symbols
 
 
 def test_probe_symbols_has_the_watched_functions_the_return_sites_the_library_ranges_and_the_noreturn_list():

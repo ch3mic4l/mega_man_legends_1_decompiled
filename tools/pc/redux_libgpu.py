@@ -45,7 +45,7 @@ SCRATCH_PARENT = BUILD / "pc" / "libgpu-work"
 
 # the EXE under test: (built EXE, its ELF, the function crt0 calls, where the stub takes over)
 EXES = {
-    "main": (BUILD / "us" / "ROCK_NEO.EXE", BUILD / "us" / "main.elf", "func_80011C90"),
+    "main": (BUILD / "us" / "ROCK_NEO.EXE", BUILD / "us" / "main.elf", "Game_run_frame_loop"),
     "logo": (BUILD / "us" / "SLUS_006.03", BUILD / "us" / "logo.elf", "Logo_main"),
 }
 STUB_SYMBOLS = ("mailbox", "_start", "sync_point", "call_point", "ret_point", "idle_point", "finished_spin")

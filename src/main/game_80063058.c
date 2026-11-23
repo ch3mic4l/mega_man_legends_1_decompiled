@@ -249,7 +249,7 @@ extern u8 D_800B531B; /* read signed (lb) */
  * The cursor moves independently of the checked row until confirm.
  * On exit, a changed choice updates the player setting and queues sound
  * files before waiting for the CD drive. */
-s32 func_800638D8(DbgMenuRec *rec) {
+s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
     s32 row;
     s8 selected_row; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
