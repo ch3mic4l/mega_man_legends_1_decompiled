@@ -823,7 +823,7 @@ void func_8010189C(StgHdlRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     pl->kind = 3;
     pl->f09 = 1;
-    STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
+    *(u32 *)((u8 *)pl + 0x0C) = 0; /* PS1-layout */
 }
 
 /* When f08 != 0xFF: calls the code address in the word at +4 of the record whose address is in
@@ -1269,7 +1269,7 @@ void func_80102568(StgRec *obj) {
             obj->f56 = r;
         }
         /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
-        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
         /* fall through */
     case 0:
         obj->fAC = 4;
@@ -1415,7 +1415,7 @@ s32 func_80102A60(StgRec *rec) {
                     i++;
                 } while (i < 4);
                 rec->f09 = 3;
-                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
             }
             if (((StgSub *)t)->flags & 8) {
                 /* matching form: `t->fA` read twice (cached in a local: 7 differing lines, 600 -> 604 B) */
@@ -1431,7 +1431,7 @@ s32 func_80102A60(StgRec *rec) {
                     }
                     t->fA = 0;
                 }
-                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
             } else {
                 func_8001A050(0xA0, &rec->pos);
             }

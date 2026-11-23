@@ -969,7 +969,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
             } else {
                 obj->f56 = r;
             }
-            STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B in one halfword store */
             goto enter_fall;
         }
         break;
@@ -1115,7 +1115,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
-                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
             }
             if (((StgSub *)tail)->flags & 8) {
                 /* NEEDED (formlint plain variants): reread tail->fA x2 cached in a new local of the
@@ -1133,7 +1133,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     }
                     tail->fA = 0;
                 }
-                STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
+                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
             } else {
                 func_8001A050(0xA0, &obj->pos);
             }
