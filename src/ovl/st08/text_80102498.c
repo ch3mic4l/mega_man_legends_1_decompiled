@@ -101,7 +101,7 @@ void Scene_step_script_record(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
-void Scene_advance_script_record();
+void Scene_advance_script_record(void);
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -349,7 +349,7 @@ void func_80102A24(StgRec *r) {
         func_8001E390(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        *(u8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0xA) += 1; /* PS1-layout: the unnamed byte at Player_work + 0xA */
+        ((PL_WORK *)D_800B51B0)->f0A += 1;
         func_80039820();
         r->f00 = 0;
         return;

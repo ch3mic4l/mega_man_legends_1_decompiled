@@ -782,7 +782,6 @@ void func_80102430(StgRec *r) {
     Scene_step_script_record();
 }
 
-void Scene_step_script_record(void);
 
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds. When
  * D_80098A72 is 0, increments the byte at +4. Always ends with Camera_run_script and Scene_step_script_record. */

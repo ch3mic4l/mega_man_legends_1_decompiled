@@ -193,7 +193,6 @@ void func_801006E4(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_801006EC(StgRec *r) {}
 
-void Scene_spawn_list(void *);
 extern u8 D_80114EC8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
