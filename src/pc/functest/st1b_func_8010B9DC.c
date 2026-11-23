@@ -3,4 +3,5 @@
 #define DG_SYM st1b__func_8010B9DC
 #define DG_ENTRY functest_st1b_func_8010B9DC
 #define DG_CASE 0
+#define DG_F448 0x30
 #include "d16grab.h"

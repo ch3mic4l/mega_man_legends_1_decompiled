@@ -1079,6 +1079,7 @@ static const struct {
     {"script_low_cursor", functest_script_low_cursor},
     {"st05_companion_low_link", functest_st05_companion_low_link},
     {"st14_func_80100784", functest_st14_func_80100784},
+    {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
 int main(int argc, char **argv) {

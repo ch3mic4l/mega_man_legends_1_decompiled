@@ -6,7 +6,13 @@
  * the player's bytes +0..+0x1F one by one: the four macro fields cleared, nothing beside them touched. Its own
  * negative controls: the check refuses a clear of f0C/f0D only (the store the PC side would make if the macro
  * wrote two fields) and a clear that spills into +0x10.
- * A file defines DG_SYM (the overlay symbol), DG_ENTRY, DG_CASE (the step value) and includes this header. */
+ * Player byte +0x448 (f448): four of the handlers (st03 func_801138D8, st05 func_8012AB24, st13 func_8011417C, st1b
+ * func_8010B9DC) also store 0x30 there on a grab; their files define DG_F448 0x30. Each case seeds f448 with a value
+ * other than 0x30, and the test checks the grab's store (DG_F448) or that the byte is kept (no DG_F448, or no grab).
+ * The fixture saves and puts back Player_work +0..+0x1F, f448 and the record: later functests share the same RAM
+ * (src/pc/functest/d16grab_restore.c runs every user of this header and checks those bytes are put back).
+ * A file defines DG_SYM (the overlay symbol), DG_ENTRY, DG_CASE (the step value), DG_F448 when the grab stores f448,
+ * and includes this header. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -20,6 +26,7 @@ void DG_SYM(StgRec *);
 #define DG_PL 0xB51B0u    /* Player_work (docs/key-facts.md) */
 #define DG_WIN 0x20u
 #define DG_RECWIN 0x10u
+#define DG_F448_OFF 0x448u /* PL_WORK f448 (include/plwork.h) */
 
 static unsigned dg_calls;
 static s32 dg_ret;
@@ -52,6 +59,7 @@ void DG_ENTRY(void) {
     u8 savepl[DG_WIN], saverec[DG_RECWIN], before[DG_WIN], recb[DG_RECWIN], img[DG_WIN];
     FtGenHook *old = ft_gen_hook;
     unsigned seed, i, grab;
+    u8 savef448, f448b;
 
     /* negative controls of the check */
     for (i = 0; i < DG_WIN; i++) {
@@ -67,6 +75,7 @@ void DG_ENTRY(void) {
 
     memcpy(savepl, ps1ram + DG_PL, DG_WIN);
     memcpy(saverec, ps1ram + DG_REC, DG_RECWIN);
+    savef448 = ps1ram[DG_PL + DG_F448_OFF];
     ft_gen_hook = dg_hook;
     for (seed = 0; seed < 64; seed++) {
         for (grab = 0; grab < 2; grab++) {
@@ -77,6 +86,8 @@ void DG_ENTRY(void) {
                 before[i] |= 0x80;   /* the four fields start non-zero */
             }
             memcpy(ps1ram + DG_PL, before, DG_WIN);
+            f448b = (u8)(0x80 | (seed * 13 + grab)); /* never 0x30: a missing grab store shows */
+            ps1ram[DG_PL + DG_F448_OFF] = f448b;
             for (i = 0; i < DG_RECWIN; i++) {
                 ps1ram[DG_REC + i] = (u8)(i * 29 + seed);
             }
@@ -89,7 +100,13 @@ void DG_ENTRY(void) {
             if (grab) {
                 FT_CHECK(dg_pl_ok(ps1ram + DG_PL, before));
                 FT_CHECK(ps1ram[DG_REC + 9] == DG_CASE + 1);
+#ifdef DG_F448
+                FT_CHECK(ps1ram[DG_PL + DG_F448_OFF] == DG_F448);
+#else
+                FT_CHECK(ps1ram[DG_PL + DG_F448_OFF] == f448b);
+#endif
             } else {
+                FT_CHECK(ps1ram[DG_PL + DG_F448_OFF] == f448b);
                 FT_CHECK(memcmp(ps1ram + DG_PL, before, DG_WIN) == 0);
                 FT_CHECK(memcmp(ps1ram + DG_REC, recb, DG_RECWIN) == 0);
             }
@@ -97,5 +114,6 @@ void DG_ENTRY(void) {
     }
     ft_gen_hook = old;
     memcpy(ps1ram + DG_PL, savepl, DG_WIN);
+    ps1ram[DG_PL + DG_F448_OFF] = savef448;
     memcpy(ps1ram + DG_REC, saverec, DG_RECWIN);
 }
