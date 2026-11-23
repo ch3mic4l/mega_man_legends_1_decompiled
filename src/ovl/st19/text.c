@@ -2183,8 +2183,9 @@ void St19_unwind_two_angles_then_mode_2(u8 *p) {
 }
 
 /* D_801179E8[2]: copies the target's (func_80036294(f0C)) position to the saved point at +0x324 and its fixed-point words to
- * +0x314, moves the point 0xC00 along the target's heading (func_8002FFC4), then turns f56 toward it by at most 0x20
- * (func_80031BEC). A finished turn clears f349, f0D, state and f34D bit 3 unless the target is in state f09 5. */
+ * +0x314, moves the point 0xC00 along the target's heading (func_8002FFC4), then turns f56 toward it with a nominal
+ * step of 0x20 (func_80031BEC; a residual below 0x40 is taken whole). A finished turn clears f349, f0D, state and
+ * f34D bit 3 unless the target is in state f09 5. */
 void St19_track_target_and_turn(u8 *owner_bytes) {
     StgRec *owner = (StgRec *)owner_bytes; /* table handler type */
     StgRec *target;
