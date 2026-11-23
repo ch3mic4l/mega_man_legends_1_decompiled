@@ -9,7 +9,7 @@
  *   - st06 St06_init_scene_selection_cues: fA4 written, f0B = state = f07 = 0, f0C..f0F = 0, f06 = the flag search's index, then
  *     St06_collect_flags_243_to_245_mask ORs f05 with the mask of flags 0x243..0x245; func_8002EE90(0x56, 5). Each pass sets its
  *     own flag state through ft_hook_Sce_flag_test (none, each single flag, two, all three), restored afterwards.
- * The intro case writes the script global D_800BC7F0 (checked nonzero from a zero start); both st06 cases save and restore it.
+ * The intro case writes the script global D_800BC7F0[0] (checked nonzero from a zero start); both st06 cases save and restore it.
  * The callees func_8001E6C0 and func_8002EE90 are the generic doubles (ft_gen_hook), which log their kind and arguments. */
 #include "functest.h"
 #include "wraps.h"
@@ -23,7 +23,7 @@ void st00__St00_init_rise_set_scene_obj_mode_1(StgRec *rec);
 void __real_st06__St06_setup_intro_scene_cues(StgRec *r);
 void st06__St06_init_scene_selection_cues(StgRec *r);
 extern u32 D_800C4C94;
-extern u32 D_800BC7F0;
+extern u32 D_800BC7F0[];
 
 #define REC 0x1c0000u
 #define OTHER 0x1c0200u
@@ -130,13 +130,13 @@ static void case_intro_cues(unsigned s) {
     seed(REC, s * 7 + 3);
     memcpy(before, ps1ram + REC, RSIZE);
     ncall = 0;
-    u32 saved_script = D_800BC7F0;
-    D_800BC7F0 = 0;
+    u32 saved_script = D_800BC7F0[0];
+    D_800BC7F0[0] = 0;
     ft_gen_hook = logger;
     __real_st06__St06_setup_intro_scene_cues((StgRec *)(ps1ram + REC));
     ft_gen_hook = old;
-    FT_CHECK(D_800BC7F0 != 0); /* the intro script pointer was stored */
-    D_800BC7F0 = saved_script;
+    FT_CHECK(D_800BC7F0[0] != 0); /* the intro script pointer was stored */
+    D_800BC7F0[0] = saved_script;
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 0x0B] == 0); /* PS1-layout: state, f0B */
     FT_CHECK(ps1ram[REC + 0x0C] == 0 && ps1ram[REC + 0x0D] == 0 && ps1ram[REC + 0x0E] == 0 && ps1ram[REC + 0x0F] == 0); /* PS1-layout */
     FT_CHECK(ncall == 2 && kinds[0] == FTG_E6C0 && args[0][0] == 0 && args[0][1] == 0 && args[0][2] == 0);
@@ -156,7 +156,7 @@ static void case_selection_cues(unsigned s) {
     u8 before[RSIZE];
     FtGenHook *old = ft_gen_hook;
     FtFlagQuery *old_flag = ft_hook_Sce_flag_test;
-    u32 saved_script = D_800BC7F0;
+    u32 saved_script = D_800BC7F0[0];
     seed(REC, s * 19 + 1);
     memcpy(before, ps1ram + REC, RSIZE);
     ncall = 0;
@@ -166,8 +166,8 @@ static void case_selection_cues(unsigned s) {
     st06__St06_init_scene_selection_cues((StgRec *)(ps1ram + REC));
     ft_hook_Sce_flag_test = old_flag;
     ft_gen_hook = old;
-    FT_CHECK(D_800BC7F0 == saved_script); /* this case does not write the script global */
-    D_800BC7F0 = saved_script;
+    FT_CHECK(D_800BC7F0[0] == saved_script); /* this case does not write the script global */
+    D_800BC7F0[0] = saved_script;
     FT_CHECK(ps1ram[REC + 0x0A] == 0 && ps1ram[REC + 0x0B] == 0 && ps1ram[REC + 0x07] == 0); /* PS1-layout: state, f0B, f07 */
     FT_CHECK(ps1ram[REC + 0x0C] == 0 && ps1ram[REC + 0x0D] == 0 && ps1ram[REC + 0x0E] == 0 && ps1ram[REC + 0x0F] == 0); /* PS1-layout */
     FT_CHECK(ps1ram[REC + 0x05] == (u8)(before[0x05] | m)); /* PS1-layout: f05, the expected mask byte */
