@@ -1862,7 +1862,7 @@ void Actor_fall_start(u8 *rec) {
  * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
  * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (func_8003129C - 0xC00) with an acceleration +0x10E that grows by 4 up
  * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then Camera_set_aim_pitch(pitch, 0x15E). Without
- * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (Actor_weapon_blocks_turn_movement == 0) the same with 0, else
+ * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and Actor_aim_turn_step(rec, 4, 0x48, 1) when no lock-on bit, else (Actor_weapon_blocks_turn_movement == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
 extern u32 D_80098B18[];
@@ -1887,9 +1887,9 @@ void func_8003EEC0(u8 *rec) {
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
         *(s16 *)(rec + 0x10E) = 0;
         if (!(*(s8 *)(rec + 0x174) & 0xC0)) {
-            func_80042094(rec, 4, 0x48, 1);
+            Actor_aim_turn_step(rec, 4, 0x48, 1);
         } else if (Actor_weapon_blocks_turn_movement(rec) == 0) {
-            func_80042094(rec, 4, 0x48, 0);
+            Actor_aim_turn_step(rec, 4, 0x48, 0);
         } else {
             *(s16 *)(rec + 0xB4) = 0;
         }
@@ -3677,12 +3677,12 @@ s32 func_80042044(u8 *actor, s32 turn_step, s32 turn_limit) {
     return turn_side;
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL: the original keeps the buttons +0x11C in a saved register across the calls, stores a zero in the else branch and has a 0x28 frame (192 B): no source form found that keeps both (the best was 1 line off); equiv: src/pc/functest/func_80042094.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: the original keeps the buttons +0x11C in a saved register across the calls, stores a zero in the else branch and has a 0x28 frame (192 B): no source form found that keeps both (the best was 1 line off); equiv: src/pc/functest/Actor_aim_turn_step.c */
 /* The turn step of the R2 (aim) mode: with the buttons +0x11C meeting the word pair +0x12A | +0x12E (the right turn) in some bits and the word pair +0x128 | +0x12C (the left turn)
  * in none, or the other way round, Actor_turn_accel steps +0xB4 by turn_step up to turn_limit (the right turn's word is its fourth argument) and its result (1 or 2) is returned; otherwise +0xB4 = 0
- * (returns 0). With `force` set it also starts the animation 0xD (turning) in the first case and the animation 0 (standing) in the second. Proposed name: Actor_aim_turn_step. */
+ * (returns 0). With `force` set it also starts the animation 0xD (turning) in the first case and the animation 0 (standing) in the second. */
 /* PS1-layout */
-s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
+s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     u16 held = *(u16 *)(rec + 0x11C);
     u32 right = *(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E);
     u32 left = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12C);
@@ -3702,7 +3702,7 @@ s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     return result;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042094);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_aim_turn_step);
 #endif
 
 /* Steps the turn +0xB4 by turn_step (clamped to +-turn_limit): with the buttons meeting grow_mask it grows (cleared when it was negative), else it shrinks (cleared when it was positive); +0xB6 = the signed step; the angle +0x56

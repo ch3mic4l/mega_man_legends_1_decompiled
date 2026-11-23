@@ -46,7 +46,7 @@ void Effect_scale_spray_init(u8 *rec) {
     if (ft_hook_Effect_scale_spray_init) ft_hook_Effect_scale_spray_init(rec);
     else __real_Effect_scale_spray_init(rec);
 }
-FtCamAim *ft_hook_func_80037FB4;
+FtCamAim *ft_hook_Camera_build_orbit_matrix;
 FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
 FtMapQuad *ft_hook_Map_scan_columns;
@@ -58,7 +58,7 @@ s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
-void __real_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
+void __real_Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 void __real_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3);
 
@@ -71,11 +71,11 @@ void __wrap_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3) {
 }
 
 /* a FUNCTEST_DOUBLES double (its callers Scene_view_draw and Camera_scene_step are in another object and in its own) */
-void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
-    if (ft_hook_func_80037FB4 != NULL) {
-        ft_hook_func_80037FB4(vec, a1, a2, a3);
+void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    if (ft_hook_Camera_build_orbit_matrix != NULL) {
+        ft_hook_Camera_build_orbit_matrix(vec, a1, a2, a3);
     } else {
-        __real_func_80037FB4(vec, a1, a2, a3);
+        __real_Camera_build_orbit_matrix(vec, a1, a2, a3);
     }
 }
 
@@ -1001,7 +1001,7 @@ FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 /* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
-FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
+FTG_V(FTG_1E550, Camera_build_eye, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
@@ -1430,10 +1430,10 @@ _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_
 _Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Scene_view_draw, Scene_view_draw), "__wrap_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Camera_build_orbit_matrix, Camera_build_orbit_matrix), "__real_Camera_build_orbit_matrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_block_mode1, Model_draw_block_mode1), "__real_Model_draw_block_mode1 vs its declaration");
 _Static_assert(FT_SAME_TYPE(Model_draw_block_mode1, __real_Model_draw_block_mode1), "Model_draw_block_mode1 (the double) vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Camera_build_orbit_matrix, Camera_build_orbit_matrix), "FtCamAim vs Camera_build_orbit_matrix");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_cull, Map_cell_cull), "__real_Map_cell_cull vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_cell_cull, Map_cell_cull), "FtMapCull vs Map_cell_cull");
 _Static_assert(FT_SAME_TYPE(__real_Map_scan_columns, Map_scan_columns), "__real_Map_scan_columns vs its declaration");
@@ -1670,16 +1670,16 @@ void Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b) {
         __real_Actor_aim_pitch_from_input(rec, a, b);
     }
 }
-/* func_80042094 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
-s32 __real_func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
-s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
+/* Actor_aim_turn_step is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
+s32 __real_Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
+s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     if (ft_hook_func_8003EEC0 != NULL) {
         ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
         return 0;
     }
-    return __real_func_80042094(rec, turn_step, turn_limit, force);
+    return __real_Actor_aim_turn_step(rec, turn_step, turn_limit, force);
 }
-/* Actor_turn_accel (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
+/* Actor_turn_accel (the turn stepping routine of func_80042044 and Actor_aim_turn_step) in the same unit: Actor_aim_turn_step's test replaces it by a hook that records the call and returns a scripted value */
 FtStep *ft_hook_Actor_turn_accel;
 s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
@@ -1724,7 +1724,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_Camera_set_aim_pitch, Camera_set_aim_pitch), "__wrap_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Camera_set_aim_pitch, Camera_set_aim_pitch), "__real_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_aim_pitch_from_input, Actor_aim_pitch_from_input), "__real_Actor_aim_pitch_from_input vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_aim_turn_step, Actor_aim_turn_step), "__real_Actor_aim_turn_step vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_Actor_turn_accel vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_manual_aim_requested, Actor_manual_aim_requested), "__real_Actor_manual_aim_requested vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");

@@ -32,7 +32,7 @@
  * is the true sine table for them), `vec` zero or three words of small signed offsets); every scratchpad byte of 0x30..0x13F and every byte of the scene,
  * the record and the output must be as predicted. The box-test table has ONE live entry per scene, [0] or [1] (both are the box test func_8004E304 in the
  * game); any other index would call address 0, which aborts the program: a wrong table index is caught that way, not by a check.
- * Not reached: table indices 2..7 (func_8004E490/E750 are C with their own tests but not wired into this scene; func_8004EA10/ECD0/EF90/F150 are still asm), and
+ * Not reached: table indices 2..7 (Map_clip_wall_right_top/E750 are C with their own tests but not wired into this scene; Map_clip_wall_right_bottom/ECD0/EF90/F150 are still asm), and
  * type bytes of a part other than 0..7 and 0x14..0x17 (Map_part_slope_height's ramps and diagonals have no test of their own yet): whether the stage path reaches them is
  * not measured here. A sub-part count of zero (2^32 iterations) and a probe whose cells lie beyond RAM are not run.
  * Hand mutations of the C under test that this test fails (each on a scratch copy of game_800485E4.c, never the expectations): the part-type bound `>= 0x100`
