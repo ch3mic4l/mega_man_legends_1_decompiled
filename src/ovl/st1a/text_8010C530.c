@@ -3075,7 +3075,7 @@ void func_80111D88(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0x41;
         fx->f0D = 3;
-        fx->f38.x = (u16)((StgMove *)rec)->pos.x + D_80132130[rec->f0C * 4];
+        fx->f38.x = (u16)((StgMove *)rec)->pos.x + D_80132130[rec->f0C * 4]; /* kept as written (formlint: reread `rec->f0C` x3 cached in a new local of the field's own type gives 27 differing lines, size 188 -> 172 B) */
         fx->f38.y = (u16)((StgMove *)rec)->pos.y + D_80132132[rec->f0C * 4];
         fx->f38.z = (u16)((StgMove *)rec)->pos.z + D_80132134[rec->f0C * 4];
     }

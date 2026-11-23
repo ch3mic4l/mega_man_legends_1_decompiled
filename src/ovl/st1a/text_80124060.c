@@ -1667,7 +1667,7 @@ void MainGate_step_south_shutter(StgFx *shutter) {
 void func_801272A4(StgFx *h) {
     StgRec *rec = (StgRec *)h;
 
-    u8 f00_val;
+    u32 f00_val;
     StgRec *src;
 
     src = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout: a word over f44 and f46 */
@@ -1675,7 +1675,7 @@ void func_801272A4(StgFx *h) {
     rec->f0E = src->f0E;
     rec->f40 = src->f40;
     if ((s8)rec->f0E == 0) {
-        f00_val = rec->f00 & 0xFD;
+        f00_val = rec->f00 & 0xFD; /* kept as written (formlint: reread `rec->f00` x2 cached in a new local of the field's own type gives 9 differing lines, size 84 -> 72 B) */
     } else {
         f00_val = rec->f00 | 2;
     }

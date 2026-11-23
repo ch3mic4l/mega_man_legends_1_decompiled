@@ -85,7 +85,7 @@ void func_80117D98(StgRec *rec, StgRec *other) {
     switch (rec->f09) {
     case 0:
         func_800322A8((u8 *) rec, 0x14, 0);
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
     case 3:
@@ -93,7 +93,7 @@ void func_80117D98(StgRec *rec, StgRec *other) {
         break;
     case 2:
         func_800322A8((u8 *) rec, 0, 0);
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09 = rec->f09 + 1;
         break;
     }
     switch (D_800C4C58) {

@@ -66,16 +66,16 @@ void func_8011C870(StgRec *rec) {
                 fx->f2 = 0x80;
                 fx->f3 = 2;
                 fx->f38 = *(StgPos *)((u8 *)rec + 0x180 + i * 8); /* PS1-layout: the walk runs past f180[10] (up to 15 positions) */
-                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
-                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
-                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
+                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
+                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
+                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
             }
         }
         *(s16 *)(s + 0xCE) = *(u16 *)(s + 0xCE) + 1; /* PS1-layout */
         if (*(s16 *)(s + 0xCE) >= 5) { /* PS1-layout */
             *(s16 *)(s + 0xCE) = 0; /* PS1-layout */
         }
-        rec->f0B = rec->f0B - 1;
+        rec->f0B = rec->f0B - 1; /* kept as written (formlint: reread `rec->f0B` x3 cached in a new local of the field's own type gives 33 differing lines, size 580 -> 572 B) */
         if (rec->f0B == 0) {
             rec->f09 = rec->f09 + 1;
         }
@@ -113,7 +113,7 @@ void func_8011C870(StgRec *rec) {
  * at record offset 0x4DE and sets f09 to 1, state to 0 and f0B to 0. */
 void func_8011CAB4(StgRec *rec) {
     u8 *obj;
-    u8 st;
+    u32 st;
 
     st = rec->state;
     if ((st == 0) || (st != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
@@ -134,7 +134,7 @@ void func_8011CAB4(StgRec *rec) {
         rec->state = rec->state + 1;
         return;
     }
-    rec->f0B = rec->f0B - 1;
+    rec->f0B = rec->f0B - 1; /* kept as written (formlint: reread `rec->f0B` x2 cached in a new local of the field's own type gives 6 differing lines, size 204 -> 200 B) */
     if (rec->f0B == 0) {
         *(u16 *)((u8 *)rec + 0x4DE) = 0; /* PS1-layout */
         rec->f09 = 1;
@@ -640,9 +640,9 @@ void func_8011DA38(StgRec *rec) {
     StgEffObj *obj;
     StgPos *target;
     VECTOR dir;
-    s16 y;
-    u8 st;
-    u8 a4;
+    s16 y; /* kept as written (formlint: local `y`: s16 -> s32 gives 15 differing lines) */
+    u32 st;
+    u8 a4; /* kept as written (formlint: local `a4`: u8 -> u32 gives 14 differing lines, size 672 -> 676 B; local `a4`: u8 -> s32 gives 14 differing lines, size 672 -> 676 B) */
 
     st = rec->state;
     sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
@@ -1403,7 +1403,7 @@ void func_8011F208(void) {
         ((ObjHdr *)obj)->kind = 0x32;
         obj->f03 = 1;
         obj->pos = *(StgPos *)D_800B51C4;
-        obj->pos.y = (u16)((u16)obj->pos.y - 0x3E8);
+        obj->pos.y = (u16)obj->pos.y - 0x3E8;
     }
 }
 
@@ -2741,9 +2741,9 @@ void func_801220D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgPos *ang;
     StgFx *fx;
-    u16 z;
-    u16 x;
-    u16 y;
+    u32 z;
+    u32 x;
+    u32 y;
 
     if (func_80048EA4((u8 *)&m->pos, 0, 0, 0xFFFF) < -0x11) {
         func_800318D8((u8 *)rec);
@@ -2775,9 +2775,9 @@ void func_801220D0(StgRec *rec) {
             fx->f0E = 1;
         }
         fx->f3 = 2;
-        fx->f38.x = (u16)m->pos.x;
-        fx->f38.y = (u16)m->pos.y;
-        fx->f38.z = (u16)m->pos.z;
+        fx->f38.x = m->pos.x;
+        fx->f38.y = m->pos.y;
+        fx->f38.z = m->pos.z;
     }
 }
 
@@ -3115,10 +3115,10 @@ void MainGate_set_matrix_from_velocity(StgRec *record) {
  * returns; otherwise sets fB4 to 0x02000000 with the value in each of the three low bytes. */
 void func_80122D44(StgRec *rec) {
     s32 t;
-    u8 v;
+    u32 v;
 
     v = rec->f0B - 0x20;
-    t = v & 0xFF;
+    t = v & 0xFF; /* kept as written (formlint: mask `& 0xFF` removed gives 2 differing lines) */
     rec->f0B = v;
     if (t <= 0) {
         func_800318D8((u8 *)rec);
@@ -3129,8 +3129,8 @@ void func_80122D44(StgRec *rec) {
 
 /* Adds 8 to the bytes f0B and state; when f0B is 0xF0 or more it calls func_800318D8(rec). */
 void func_80122DA4(StgRec *rec) {
-    rec->f0B = (u8)(rec->f0B + 8);
-    rec->state = (u8)(rec->state + 8);
+    rec->f0B = rec->f0B + 8;
+    rec->state = rec->state + 8;
     if (rec->f0B >= 0xF0) {
         func_800318D8((u8 *)rec);
     }
