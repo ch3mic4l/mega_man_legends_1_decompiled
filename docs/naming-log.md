@@ -11094,3 +11094,9 @@ byte-identical (`make check`), every copy of a family in one commit.
 - `Stg_start_animation_1A_a`, `_b` (st1b 8010644C, 80106BE0; 76 B): the st1b copies of st18 `Stg_start_animation_1A`, which already had its name.
 - `MainGate_step_kind_26_quad_actor` (st1a 80124AB4; 100 B): the unnamed copy of `MainGate_step_kind_31_vertical_effect`, named in its style for its own kind.
 - `St0a_step_woods_partner_mode` (st0a 8010387C; 112 B): the unnamed copy of `St0a_step_woods_scene_actor_mode`, named in its style for the partner's mode table.
+
+## m7-stgapply22fix r1
+Fix round of m7-stgapply22 r1 (review m7-stgapply22-r1).
+- `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0) reverted to the m7-stgpair10 r1 proposal (both copies back to
+  `func_`, local `kind`): the st1e copy's range had a formlint PLAIN MATCHES finding at m7-stgapply22 r1's BASE `79bb74938b` (the
+  `u8` local). Its byte-identical `u32` fix (230fd4e90a) stays, so a later round may reapply the pair.

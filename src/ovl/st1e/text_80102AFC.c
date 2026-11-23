@@ -186,18 +186,16 @@ void func_80102D70(StgRec *rec) {
 }
 
 void func_80102A88(StgRec *arg0);
-/* Frame update of the track actor, the only entry of its f03 table (D_80103DC4[0]): the first frame (f08 0) runs the init
- * func_80102A88, then every frame the step func_80102D70 (f09 phase, fix to pos, func_80102940); in any phase but 0 and 5 it
- * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
-void Stg_track_actor_frame_update(ObjHdr *h) {
-    u32 phase;
+/* If f08 == 0: func_80102A88(rec). Then func_80102D70(rec). If f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+void func_80102DE0(ObjHdr *h) {
+    u32 kind;
 
     if (((StgRec *)h)->f08 == 0) {
         func_80102A88((StgRec *)h);
     }
     func_80102D70((StgRec *)h);
-    phase = ((StgRec *)h)->f09;
-    if ((phase != 0) && (phase != 5)) {
+    kind = ((StgRec *)h)->f09;
+    if ((kind != 0) && (kind != 5)) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
     }
 }
