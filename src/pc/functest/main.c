@@ -1,7 +1,7 @@
 void functest_st09_Stg_init_actor_with_children(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
-void functest_st17_func_80109D18(void);
+void functest_st17_St17_group_0B_init_scene_variant_actor(void);
 void functest_st17_St17_group_06_step_scene_scripts(void);
 void functest_st1a_St1a_step_table_object(void);
 void functest_st17_St17_init_flyby_actor(void);
@@ -72,7 +72,7 @@ static const struct {
 } tests[] = {
     {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
     {"st17_St17_group_0B_step_timed_text", functest_st17_St17_group_0B_step_timed_text},
-    {"st17_func_80109D18", functest_st17_func_80109D18},
+    {"st17_St17_group_0B_init_scene_variant_actor", functest_st17_St17_group_0B_init_scene_variant_actor},
     {"st17_St17_group_06_step_scene_scripts", functest_st17_St17_group_06_step_scene_scripts},
 
     {"st17_St17_init_flyby_actor", functest_st17_St17_init_flyby_actor},
@@ -981,7 +981,7 @@ static const struct {
     {"st05_St05_init_landing_actor", functest_st05_St05_init_landing_actor},
 
     {"st17_func_8010B458", functest_st17_func_8010B458},
-    {"st17_func_8010F600", functest_st17_func_8010F600},
+    {"st17_St17_transform_18_model_points", functest_st17_St17_transform_18_model_points},
     {"st05_Stg_leash_obj_init", functest_st05_Stg_leash_obj_init},
 
     {"st00_func_8010F0B4", functest_st00_func_8010F0B4},

@@ -141,7 +141,7 @@ improvement. No new layout, union, word cast, early load, volatile access,
 or compiler setting was introduced. No production edit; no family copy.
 Approximately 1 minute including shared screening and inspection, below 45 min.
 
-## st17 func_8010F23C
+## st17 St17_init_and_step_model_negative_z
 
 Result: unchanged FUNCTIONAL; baseline 0 / 0 / 288. Ruling: the
 2026-11-04 cast-word refusal and the overlapping +0x15C union refusal (D14).

@@ -435,7 +435,7 @@ extern u8 D_800C4C50;
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through func_8010A364 and advance f0D. The object kind is unknown. */
 /* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to func_8010A364 after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
-void func_80109D18(StgRec *obj) {
+void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
     obj->f158 = 0x02000200;

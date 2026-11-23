@@ -1008,7 +1008,7 @@ void functest_st05_St05_init_landing_actor(void);
 
 
 void functest_st17_func_8010B458(void);
-void functest_st17_func_8010F600(void);
+void functest_st17_St17_transform_18_model_points(void);
 
 
 void functest_st05_Stg_leash_obj_init(void);

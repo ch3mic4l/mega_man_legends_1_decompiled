@@ -1852,7 +1852,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
  * func_8002F9EC(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
  * f78 = 0, calls func_800322A8(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
  * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls func_80032488(rec). */
-void func_8010F23C(ObjHdr *h) {
+void St17_init_and_step_model_negative_z(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
 
@@ -1878,11 +1878,11 @@ void func_8010F23C(ObjHdr *h) {
 }
 
 extern u32 D_8011BED8[];
-void func_8010F600(StgRec *arg0, u8 *arg1);
+void St17_transform_18_model_points(StgRec *arg0, u8 *arg1);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8011BED8[f08] (with the block at
- * +0x400), then calls func_8010F600 for the object and that block. */
+ * +0x400), then calls St17_transform_18_model_points for the object and that block. */
 void func_8010F35C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *blk;
@@ -1892,7 +1892,7 @@ void func_8010F35C(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     blk = (u8 *)obj + 0x400; /* PS1-layout */
     PS1_FN(StgFn2, D_8011BED8[obj->f08])(obj, (s32 *)blk);
-    func_8010F600(obj, blk);
+    St17_transform_18_model_points(obj, blk);
 }
 
 /* Init state handler (table D_8011BED8): ORs f00 with 2, calls func_8002F9EC(obj, 0), sets the scale (f158 0x0C000C00, z 0xC00),
@@ -1960,8 +1960,8 @@ extern u8 D_8011BEE8[];
  * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
  * 8 and adds the record's position (pos, +0x14) to its three halfwords. */
-/* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_func_8010F600 */
-void func_8010F600(StgRec *obj, u8 *record_bytes) {
+/* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_St17_transform_18_model_points */
+void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
     MATRIX matrix;
     StgPos32 scale;
     /* NEEDED (formlint plain variants): local i: s8 -> s32: 27 differing lines, size 292 -> 296 B.
