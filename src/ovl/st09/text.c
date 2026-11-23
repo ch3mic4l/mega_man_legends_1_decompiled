@@ -1200,8 +1200,8 @@ PS1_LAYOUT(Stg02Timer, 0x1C);
 /* State machine on state with a countdown at +0x32C (group at +0x328). 0: fAC = 0x1C, timer = 7, f08 of the group = 0. States 1, 2 and 3 each count the timer down and advance when it is below 0 (timers 7, 6, 0xA then 7). While counting in state 3 it follows the ground (func_8002FEA4(0xF0), func_8004B414, func_80048E6C into pos.y and f20) and, if pos.y differs from pos2.y by more than 0x20, sets f09 = 0xA, clears the halfword at +0xA and restores pos.y and f20 from pos2 and fix2. State 4 (also reached by falling through from 3 in the same call): counts the timer down and, when it is below 0, ORs 0x21 into the group flags. */
 void func_801024C0(StgRec *r) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
-    s16 y;
-    s16 y2;
+    s32 y;
+    s16 y2; /* kept s16: s32 changes 5 lines (tools/formlint.py) */
     s32 d;
 
     switch (r->state) {
@@ -1236,7 +1236,7 @@ void func_801024C0(StgRec *r) {
             func_8002FEA4((u8 *)r, 0xF0, 0, 0);
             func_8004B414((u8 *)r);
             r->pos.y = func_80048E6C((u8 *)r);
-            r->f20 = (u32)(s32)r->pos.y << 16;
+            r->f20 = (u32)(s32)r->pos.y << 16; /* matching form: pos.y read again here and below (one cached local changes 15 lines, tools/formlint.py) */
             y = r->pos.y;
             y2 = ((StgMove *)r)->pos2.y;
             d = y - y2;
@@ -2029,6 +2029,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 void func_80103CC4(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
+    s16 y;
 
     switch (rec->state) {
     case 0:
@@ -2045,7 +2046,8 @@ void func_80103CC4(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        y = rec->pos.y;
+        if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
