@@ -653,7 +653,7 @@ void St19_init_table_model(StgRec *rec) {
 extern u16 D_80118370[];
 
 /* When the low byte of D_80118370[f0C] is at most D_800C4C50: sets f08 = 2 and ORs 6 into f00. */
-void func_8010FFB0(StgRec *r) {
+void St19_table_model_wait_scene_key_then_step_2(StgRec *r) {
     if ((u8)D_80118370[r->f0C] <= D_800C4C50) {
         r->f08 = 2;
         r->f00 = r->f00 | 6;
@@ -663,7 +663,7 @@ void func_8010FFB0(StgRec *r) {
 extern u8 D_80118371[];
 
 /* Calls func_80031988(record) when D_800C4C50 equals D_80118371[f0C * 2]. */
-void func_8010FFF8(StgRec *r) {
+void St19_table_model_release_at_scene_key(StgRec *r) {
     if (D_800C4C50 == D_80118371[r->f0C * 2]) {
         func_80031988((u8 *)r);
     }

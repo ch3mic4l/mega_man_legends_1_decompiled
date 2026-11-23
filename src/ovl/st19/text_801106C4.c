@@ -294,9 +294,9 @@ void func_8010FBF4(StgRec *arg0);
 extern u32 D_80118494[];
 void func_8010FE88(StgFx *arg0);
 extern u16 D_80118370[];
-void func_8010FFB0(StgRec *arg0);
+void St19_table_model_wait_scene_key_then_step_2(StgRec *arg0);
 extern u8 D_80118371[];
-void func_8010FFF8(StgRec *arg0);
+void St19_table_model_release_at_scene_key(StgRec *arg0);
 extern u32 D_801184A0[];
 extern u32 D_801184A8[];
 void St19_step_kind_03_emitter_or_particle(ObjHdr *h);
@@ -572,7 +572,7 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
 /* D_80118DA8 phase 0 cue 05: on its first tick sets the saved player Y to -5 (savedPos and its 16.16
  * copy savedFix) and restarts the actor linked at f24 in mode 2 (f09 = 2, state = 0). Unlike most cues
  * of the table it does not step the player script cursor (func_80111C6C). */
-void func_80110C88(StgHdlRec *h) {
+void St19_phase_00_cue_05_set_saved_y_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->savedPos.y = -5;
@@ -585,7 +585,7 @@ void func_80110C88(StgHdlRec *h) {
 }
 
 /* When f10 is 0: D_800B55F8 = 0x83 and Stg_select_script_pair(0xA). Then func_80111C6C. */
-void func_80110CCC(StgHdlRec *h) {
+void St19_phase_00_cue_06_select_player_script_0A(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55F8 = 0x83;
@@ -1709,7 +1709,7 @@ void St19_actor_cue_0A_select_scripts_and_set_linked_actor_states(StgHdlRec *hea
 }
 
 /* When f10 is 0: the records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. */
-void func_801129C8(StgHdlRec *h) {
+void St19_actor_cue_0B_set_linked_actor_states(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgRec *rec28;
     StgRec *rec2C;
