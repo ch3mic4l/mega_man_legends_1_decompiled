@@ -844,7 +844,7 @@ static const struct {
     {"st19_func_80114CC0", functest_st19_func_80114CC0},
     {"st19_St19_init_part_record", functest_st19_St19_init_part_record},
     {"st19_St19_init_eight_point_actor", functest_st19_St19_init_eight_point_actor},
-    {"func_80038370", functest_func_80038370},
+    {"Camera_aim_at_target", functest_Camera_aim_at_target},
     {"st13_func_8010F4A0", functest_st13_func_8010F4A0},
     {"st13_Stg_near_mode2_pick", functest_st13_Stg_near_mode2_pick},
     {"st13_Stg_enemy_hit_step", functest_st13_Stg_enemy_hit_step},

@@ -10175,3 +10175,11 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
   table (its own comment, and `Weapon_refill_normal_row_one` refills to it); both go through `Start_pair_digits_draw`
   inside one frame packet, and a limit of 0x7FFF or more draws nothing. The earlier proposal `Status_pair_draw` (row
   0x80062118) said "a pair of numbers"; the START-screen siblings are all `Start_*`, so the family prefix is used.
+
+### `game_80037534.c`: two scene camera helpers
+
+- `func_80038370` -> `Camera_aim_at_target` (FAKEMATCH, identifiers only): the eye-and-target form in front of
+  `Camera_build_orbit_matrix` (distance from `SquareRoot0` refined once, yaw and pitch from `ratan2`); called by the title
+  scene and by `Camera_aim_scene_at_point`.
+- `func_800384F0` -> `Camera_build_eye_matrix`: the same scratchpad outputs as `Camera_build_orbit_matrix`, from the eye
+  and two angles with no orbit distance. Nothing calls it (no `jal` in main or the overlays, no linked word in main.elf).

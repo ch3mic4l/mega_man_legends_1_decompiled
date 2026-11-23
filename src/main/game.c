@@ -1034,7 +1034,7 @@ extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buff
 void Stack_switch_scratchpad(void);
 void Stack_restore_scratchpad(void);
 void Actor_step_pool_20(void);
-void func_80038370(s32 *eye, s32 *target);
+void Camera_aim_at_target(s32 *eye, s32 *target);
 void Model_draw_jointed_pools(void);
 
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
@@ -1047,7 +1047,7 @@ void Title_update_scene_frame(void) {
     Stack_switch_scratchpad();
     Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
     Actor_step_pool_20();
-    func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
+    Camera_aim_at_target((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
