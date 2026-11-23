@@ -181,3 +181,4 @@ Stg_obj_squash_run = 0x80119A5C; // type:func
 Stg_actor_approach_return_after_wait = 0x8010C470; // type:func
 Stg_throwable_set_break_fx = 0x8011396C; // type:func
 St09_step_actor_advance_and_rebound = 0x80106238; // type:func
+St09_step_ground_offset_actor = 0x80105658; // type:func

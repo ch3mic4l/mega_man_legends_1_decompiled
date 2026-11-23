@@ -860,7 +860,7 @@ call_a0:
 
 extern u32 D_8011DEB0[];
 
-/* The tail of the record from +0x348 as func_80105658 sees it (PS1-layout): StgTail348, the pad up to +0x44 and the height offset halfword at +0x44 (record +0x38C). */
+/* The tail of the record from +0x348 as St09_step_ground_offset_actor sees it (PS1-layout): StgTail348, the pad up to +0x44 and the height offset halfword at +0x44 (record +0x38C). */
 typedef struct {
     StgTail348 base;
     u8 pad3C[0x8];
@@ -869,13 +869,15 @@ typedef struct {
 PS1_LAYOUT(Stg09Tail, 0x48);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+/* Per-frame step of the ground-offset actor (an outer ObjCall handler, the word at 0x8011CC94; its state table D_8011DEB0
+ * starts with St09_init_ground_offset_actor, which sets the tail's f44 to -0x32, so the actor is drawn 0x32 above its
+ * logical y, negative Y being up): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs the
  * state handler D_8011DEB0[f08], restarts the animation when fAC changed or steps it. With tail flag 0x20 it rescales the
  * three matrices at +0x208, +0x228 and +0x248 by the vector at tail+0x34; with f00 bit 1 it draws func_8002C8CC (0x30, 0x200)
  * with y raised by the tail's f44; with f00 bit 0 and tail flag 4 it fires func_800341BC (0x30) from the tail position. The
  * tail word +0x14 is cleared every frame. */
-void func_80105658(ObjHdr *obj) {
+void St09_step_ground_offset_actor(ObjHdr *obj) {
     Stg09Tail *tail;
 
     ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
