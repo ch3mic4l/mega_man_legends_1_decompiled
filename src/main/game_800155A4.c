@@ -801,7 +801,7 @@ void Game_over_state(GameRec *game) {
         break;
     case 4:
         Game_over_draw();
-        if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
+        if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
             rec[1]++;
             func_8001D854(0x10);
             func_80017C30(0xA);
@@ -871,7 +871,7 @@ void Game_over_alt_state(GameRec *game) {
         break;
     case 4:
         Game_over_draw();
-        if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
+        if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
             game_bytes[1]++; /* PS1-layout */
             func_8001D854(0x10);
             func_80017C30(0xA);

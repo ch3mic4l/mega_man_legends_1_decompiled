@@ -186,7 +186,7 @@ extern s8 Game_stage[];
 void func_80017684(s32 *src, s32 *dst, s32 count);
 s32 func_8001A050(s32 id, StgPos *pos);
 void func_8001B314(void);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 void func_8001D854(u8);
 s32 func_8001D878(void);
 s32 Sce_flag_test(u32 arg0);

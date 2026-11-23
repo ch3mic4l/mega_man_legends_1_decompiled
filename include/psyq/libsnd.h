@@ -9,7 +9,7 @@
 void SsInit(void);
 void SsSetSerialAttr(s32 s_num, s32 attr, s32 mode);
 void SsSetSerialVol(s32 s_num, s16 l_vol, s16 r_vol);
-/* Nonzero while a sequence has not reached its end. Types from the one caller (func_8001A0A8): the first argument is a
+/* Nonzero while a sequence has not reached its end. Types from the one caller (Sound_seq_slot_is_playing): the first argument is a
  * halfword loaded with lh, the second a byte, and the caller keeps the result as a halfword (sll/sra 16 after the call). */
 /* Sequence-player set-up as Sound_init calls it (names from docs/psyq.md; argument types from the call sites): the table
  * buffer and its two sizes, the tick mode, the start, and the SPU environment record the game builds on the stack (two

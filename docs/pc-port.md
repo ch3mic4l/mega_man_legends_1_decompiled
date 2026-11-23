@@ -2693,7 +2693,7 @@ updates start one pass later. Nothing shows in the player's state until a draw m
 that is field agreement, not a strict `SAME`: `cd` still differs at three sampled passes (4776, 4848, 4950: a finish a pass later on the PC), `txt` differs at 58 sampled passes between 4500 and 6480 (first at 4560, PC 1388595 vs Redux 1388596: the text-position lag of the cross-check section in `docs/emulator.md`), and the finish transition itself
 differs before 4500. The evidence points to no correction in the hit code or the random generator; the discrepancy that remains open is the timing model (the finish lag above), whose cause is still undetermined. The remedies the timing paragraph lists (a per-pass CPU constant, a replay
 of Redux's pass timing, comparing at state-based moments) are possible experiments, not known fixes: this experiment moves the random state, not either timing model, so it cannot say which one would remove the 14-draw offset. A second, independent difference follows in the same replay: after the death the game-over scene (`Game_over_state`, main state 9) steps on from its step 4 when the pad word
-has bit 8 or `func_8001A0A8(0)` (`SsIsEos` of the jingle) answers 0; Redux steps on at pass 6481 (the script has no START there, so the jingle's end), the PC's sequence "never reaches its end by itself" (`SsIsEos` stays 1, "libsnd/libspu stubs", retired by the sequencer D9), so the PC
+has bit 8 or `Sound_seq_slot_is_playing(0)` (`SsIsEos` of the jingle) answers 0; Redux steps on at pass 6481 (the script has no START there, so the jingle's end), the PC's sequence "never reaches its end by itself" (`SsIsEos` stays 1, "libsnd/libspu stubs", retired by the sequencer D9), so the PC
 waits at step 4 for START. Both are one-pass or sound-model limits, not game-code bugs.
 
 **Cause of request 14's lag (m7-cdlag1 r1, 2026-11-11):** the CPU time of the chunk loader's own work, not the drive. Request 14 is a `Cd_state_read_chunks` load whose
@@ -3274,7 +3274,7 @@ classic body, mask body), or a row to `SET` for an initialiser or attribute macr
 that `libgpu.h` defines and no row uses fails the coverage test. A new `PS1_P`/`PS1_A` shape
 is a `Pair` in `P_PAIRS`. The snippets are synthetic C; they live under `tests/`, outside the literal lint of `make pc-check`.
 
-Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd_enqueue_4_id`, `func_8001D648`; `D_80088F9C`,
+Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd_enqueue_4_id`, `Cd_enqueue_7_id`; `D_80088F9C`,
 `D_80088EF8`) and the `D_80089EAC` table (`Weapon_get_slot_max_charge`) are `u32` tables followed with `PS1_P`: C1, because they are
 initialised data in the EXE that is only read. `Map_draw_marker_frame` is the first function that builds an ordering-table link
 (`addPrim`). Not converted, on purpose: pointers the game creates and moves at run time stay pointers (C2/C8, acknowledged in
