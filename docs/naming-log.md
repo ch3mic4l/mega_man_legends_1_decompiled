@@ -9037,8 +9037,9 @@ entries. The lane report records the proposal and claim holds and the shared fam
   rename was reverted.
 ## m7-stgsingle24 r1
 
-No renames: 53 proposal rows only (10,300 linked bytes of MATCHING single-overlay functions: st17 19 (4,080 B), st19 18
-(2,532 B), st1a 7 (1,344 B), st1d 4 (652 B), st14 2 (604 B), st10 1 (552 B), st13 1 (424 B), st1b 1 (112 B)), in `docs/naming.md`
+No renames: 87 proposal rows only (12,664 linked bytes of MATCHING single-overlay functions: st17 30 (4,836 B), st19 35
+(3,696 B), st1a 8 (1,412 B), st14 4 (720 B), st1d 4 (652 B), st10 1 (552 B), st13 2 (508 B), st1b 2 (188 B), st15 1 (100 B)),
+covering every unexamined single above 16 B; the stubs of 16 B or less are left. In `docs/naming.md`
 `### m7-stgsingle24 r1`. Ruling 21 (user 2026-11-22) lets a pass rename only in files no other lane has ever claimed. At BASE
 d19aff71c2 every one of the 83 C files in `src/ovl/st10`..`st1f` has such a row by namepreflight's matcher. Rows whose
 scope names the whole `src/ovl/` directory alone cover them all (lane "3" m7-card-t9l..t9x, t9zd, t9ze, t9zg and t9zz3/4;
