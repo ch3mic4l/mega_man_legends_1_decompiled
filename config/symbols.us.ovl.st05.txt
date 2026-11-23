@@ -367,3 +367,4 @@ Stg_block_pair_cycle_step = 0x80127224; // type:func
 Stg_dispatch_f0B_handler = 0x80125FBC; // type:func
 Stg_half_scale_actor_frame_update = 0x801228EC; // type:func
 Stg_half_scale_actor_init = 0x80122A9C; // type:func
+Stg_near_obj_actor_frame_update = 0x80107E08; // type:func

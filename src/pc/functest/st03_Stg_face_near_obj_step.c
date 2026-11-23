@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
 /* Equivalence test of the FUNCTIONAL `Stg_face_near_obj_step` of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__Stg_face_near_obj_step; m7-card-t9zz). It is entry 2 of the
- * state-handler table D_80117110 (the table holds 0x8010D404, the word after the `nop` that starts the asm: tools/pc/closure.py, R4_ENTRY_ALIASES) and is also called by func_80105178 when the
+ * state-handler table D_80117110 (the table holds 0x8010D404, the word after the `nop` that starts the asm: tools/pc/closure.py, R4_ENTRY_ALIASES) and is also called by Stg_near_obj_actor_frame_update when the
  * stage is 5. The asm from 0x8010D404 (Stg_face_near_obj_step.s of the matching build's split), with R the record in a0:
  *   - s0 = R, s1 = R + 0x348; v0 = lbu R+0x0A [the state byte]: 0 goes to the start block, 1 straight to the common block, anything else (also 0x80..0xFF) returns with nothing read or written;
  *   - the start block: the byte +0x0A = state + 1 (= 1), the byte +0xAC = 0, the halfword +0x64 = 0x20; then the common block;
