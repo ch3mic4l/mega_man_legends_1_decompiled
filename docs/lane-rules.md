@@ -51,18 +51,30 @@ changed" means this rule.
   master is reverted to a proposal.
 - Never edit the text of historical claim rows. Never cite a preflight sha as release evidence.
 
-**Naming tasks: preflight (retro 2026-11-21; one release rule since m7-claimevid1fix).** The "Stale claims" rule above is the only
-release rule, and `tools/namepreflight.py --evidence` applies it: at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip>
---evidence --task <your Servbot id>` for your range, table and last line, instead of hand-written evidence. By default (`--rule 23`) each
-row's verdict is `historical` (done with no open fix round, or absent from Servbot: does not block), `own-lane` or `LIVE` (queued or
-running now, or reviewed CHANGES and not yet merged; an unreadable Servbot is LIVE): a `LIVE` row is a deferral. A fix round that relies
-on clause (iii) runs the base rule instead: `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <your Servbot id>
---rule base --late <your Step 0 merge sha> --base <the same sha>` (your BASE, the first master merge since the task started; a later
-master merge never counts; `--late` or `--base` without `--rule base`, and `--late` without `--base`, exit 2). Also paste the plain run `.venv/bin/python
-tools/namepreflight.py BASE..<tip> --skipped <your report>` (its table, skipped-file list and last line), which `tools/reportlint.py`
-checks: it lists the claim rows by the claims table alone, so its `UNRELEASED` rows are the ones the `--evidence` verdict decides
-(under `--rule 23` a `historical` or `own-lane` verdict for the same row clears it; under `--rule base` a `released`, `own-lane`,
-`pre-log` or `late-release` one; a `LIVE` one is a deferral). The `--evidence` verdicts stay advisory (ruling 22).
+**Naming tasks: preflight (retro 2026-11-21; ruling 23 since 2026-11-22 21:15, m7-fnname9fix).** Whether a rename is allowed is
+decided by **ruling 23** (`/home/chris/MML1/.team/orch/stale-claim-rule.md`, its last two paragraphs), not by a tool: the rename is
+allowed when no **live** claim of another lane covers its file or section. A row is live when its task (exact id and attempt) is `queued`
+or `running` now, a fix task of it (`<task>fix*`) is `queued` or `running` now, or its review said CHANGES and its work is not yet
+in master; a row of a done task with no open fix round, or of a task absent from `servbot ls --all` (before 2026-10-23), is historical and does not block; only a failing Servbot read counts as live. You
+apply that test through its three checks: the **task** check (each claim row's task, read from `servbot ls --all --json`), the
+**review** check (any CHANGES verdict of that task and whether its work is in master) and the **section** check (`tools/branchclash.py`
+clean for the section on every open lane branch, and no hunk of the rename inside a function a live row claims). Still required as well:
+the function's range lint-clean at BASE, and your own claim row before the first edit. A historical row needs no release evidence: the
+"Stale claims" base rule and clauses (i)-(iii) above apply only where a brief expressly requires them.
+- **Advisory evidence (ruling 22).** At Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <your
+  Servbot id>` for your range (its table and last line; attach the full output as a file under `.team/` when it is too long to paste, and
+  name the revision and the lane refs it was run at). By default (`--rule 23`) each row reads `historical`, `own-lane` or `LIVE`. The
+  output is **advisory**: it never allows a rename on its own, and a printed `LIVE` row is evidence to weigh against the three checks,
+  never an automatic deferral (the tool prints `LIVE` for any row it cannot tie to a task, e.g. a row whose task name sits only in its
+  state cell). For each `LIVE` row, state the ruling-23 classification you reached and why.
+- **`--rule base` (only for a brief that expressly requires clause (iii)).** `.venv/bin/python tools/namepreflight.py BASE..<tip>
+  --evidence --task <your Servbot id> --rule base --late <your Step 0 merge sha> --base <the same sha>` (your BASE, the first master
+  merge since the task started; a later master merge never counts; `--late` or `--base` without `--rule base`, and `--late` without
+  `--base`, exit 2). Its verdicts (`released`, `own-lane`, `pre-log`, `late-release`, `LIVE`) are advisory in the same way.
+- **The `--skipped` run.** Also paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --skipped <your report>` (its table,
+  skipped-file list and last line), which `tools/reportlint.py` checks. It lists the claim rows by the claims table alone; for each
+  `UNRELEASED` row, give the ruling-23 classification from the three checks above (the `--evidence` verdict for the same row is supporting
+  evidence).
 
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in
