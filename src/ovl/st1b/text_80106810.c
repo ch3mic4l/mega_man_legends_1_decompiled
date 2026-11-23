@@ -139,8 +139,9 @@ void func_80106B94(StgRec *obj) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x1A, 0), state++. */
-void func_80106BE0(StgRec *obj) {
+/* Handler D_8010E794[4]: while state is 0 starts animation 0x1A (func_800322A8(rec, 0x1A, 0)) and steps state, so it
+ * runs once. Same family as Stg_start_animation_1A_a and st18 Stg_start_animation_1A. */
+void Stg_start_animation_1A_b(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x1a, 0);
         obj->state++;
