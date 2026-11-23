@@ -191,7 +191,7 @@ skip_reset:
  * func_8003697C(), D_800A395C = 1, func_80039820(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
  * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
  * and func_8001F070(). */
-void St06_finish_cd_scene(StgRec *r) {
+void func_80103998(StgRec *r) {
     u32 step;
 
     if (D_80098A72 == 0) {
