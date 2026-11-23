@@ -103,7 +103,7 @@ void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);

@@ -13,7 +13,7 @@
  *   - st08 Stg_step_actor_introduction step 1: the player's f0C..f0F once func_80042238 answers 1 (and untouched when it answers 0).
  *   - st09 St09_mode_actor_run: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
  *     is the stand-in.
- *   - st0b func_80101270 step 0, func_80102270 step 2 (f0C..f0F) and func_80114B44 (f20 = 0x1000, f22 = f23 = 0; f20 is checked
+ *   - st0b func_80101270 step 0, St0b_step_entry_scene_table_switch step 2 (f0C..f0F) and St0b_step_timed_matrix_spin (f20 = 0x1000, f22 = f23 = 0; f20 is checked
  *     where no later store replaces it, f3 4 and 5); st0d func_80100DF0 step 0 and func_80101644 step 3 (f0C..f0F).
  * The generic callees are the logged doubles (ft_gen_hook with ft_st1a_wrap); func_80042238 and func_8001D878 answer as each case
  * needs. ps1ram, the player record and the script globals are saved first and restored at the end. */
@@ -38,8 +38,8 @@ void st06__St06_step_actor_effect_burst(StgRec *r);
 void st08__Stg_step_actor_introduction(StgRec *r, u32 unused);
 void st09__St09_mode_actor_run(StgRec *r);
 void st0b__func_80101270(StgRec *r);
-void st0b__func_80102270(StgRec *r);
-void st0b__func_80114B44(StgRec *rec);
+void st0b__St0b_step_entry_scene_table_switch(StgRec *r);
+void st0b__St0b_step_timed_matrix_spin(StgRec *rec);
 void st0d__func_80100DF0(StgRec *rec);
 void st0d__func_80101644(StgRec *rec);
 extern u32 D_800BC7F0[];
@@ -351,7 +351,7 @@ static void case_st0b_table(unsigned s) {
     D_80098A72 = 1;
     ps1ram[REC + 5] = 2;
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    st0b__func_80102270((StgRec *)(ps1ram + REC));
+    st0b__St0b_step_entry_scene_table_switch((StgRec *)(ps1ram + REC));
     D_80098A72 = fade;
     macro_bytes(REC, seedrec, 0x0C, 4, zero4);
     FT_CHECK(ps1ram[REC + 5] == 3);
@@ -365,7 +365,7 @@ static void case_st0b_matrix(unsigned s) {
     ps1ram[REC + 3] = (u8)f3;
     ps1ram[REC + 0x0A] = 0x80;
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    st0b__func_80114B44((StgRec *)(ps1ram + REC));
+    st0b__St0b_step_timed_matrix_spin((StgRec *)(ps1ram + REC));
     macro_bytes(REC, seedrec, 0x22, 2, zero4); /* PS1-layout: f22, f23 (STG_SET_HALF_BYTE_BYTE), the matrix's m[1][2]: row 1 stays (0, m11, 0) under RotMatrixY */
     if (f3 >= 4) {
         FT_CHECK(r16(REC + 0x20) == 0x1000); /* f20: no later store replaces it */

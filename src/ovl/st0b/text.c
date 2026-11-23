@@ -567,7 +567,7 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like func_80101E2C: mode -1, stage 0xB,
+/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like St0b_load_lake_stage_request: mode -1, stage 0xB,
  * the given entry, b15 = 0, branch bytes b18/b19 = 0xFF. When `placed` is non-zero the destination is (0xA00, -0x262,
  * -0x2000) with angle 0x600; otherwise destination and angle are 0. The lake callbacks in text.c pass (0, 0), (0, 2), (1, 2). */
 void St0b_load_lake_stage_request_placed(s32 placed, s32 entry) {
