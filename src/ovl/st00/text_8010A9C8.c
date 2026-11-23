@@ -1326,7 +1326,7 @@ void func_8010CBB0(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x3D: fAC = 0x12, f0E = 2, func_800322A8(rec, 0x12, 0), state++. */
-void func_8010CBF4(StgRec *rec) {
+void St00_start_anim_12_on_pose_3D(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x3D) {
         rec->fAC = 0x12;
         rec->f0E = 2;
@@ -1457,7 +1457,7 @@ void func_8010CFF8(StgRec *rec) {
 }
 
 /* When state is 0: fAC = 0x19, func_800322A8(rec, 0x19, 0), the record at D_800C4C70 gets f09 = 2, state++. */
-void func_8010D038(StgRec *rec) {
+void St00_start_anim_19_and_set_other_mode(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x19;
         func_800322A8((u8 *)rec, 0x19, 0);
@@ -1474,7 +1474,7 @@ void func_8010D09C(StgRec *rec) {
 }
 
 /* When *f98 (the byte at the address in f98) == 0x26: fAC = 0x22, func_800322A8(rec, 0x22, 0), f0D = 0x2F, state++. */
-void func_8010D0E4(StgRec *rec) {
+void St00_wait_frame_26_start_anim_22(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x26) {
         rec->fAC = 0x22;
         func_800322A8((u8 *)rec, 0x22, 0);
@@ -1867,7 +1867,7 @@ void func_8010DDA4(StgRec *obj) {
 
 /* State step: waits until the byte pointed to by f98 equals 5, then resets the animation to 0 and advances state. Runs func_80030150
  * on obj every call. */
-void func_8010DDFC(StgRec *obj) {
+void St00_wait_frame_5_start_anim_0(StgRec *obj) {
     if (*PS1_P(u8, obj->f98) == 5) {
         obj->fAC = 0;
         func_800322A8((u8 *)obj, 0, 0);
@@ -2251,7 +2251,7 @@ void func_8010EAA0(StgRec *obj) {
 }
 
 /* State step: adds 0x200000 to f24 each call; when the byte pointed to by f98 equals 0x1C starts animation 1 and advances state. */
-void func_8010EAE0(StgRec *obj) {
+void St00_move_z_plus_until_frame(StgRec *obj) {
     obj->f24 += 0x200000;
     if (*PS1_P(u8, obj->f98) == 0x1C) {
         func_800322A8((u8 *)obj, 1, 0);
