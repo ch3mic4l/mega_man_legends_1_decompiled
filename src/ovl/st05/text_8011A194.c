@@ -4656,13 +4656,13 @@ void Stg_throwable_launch(StgRec *rec) {
 }
 
 /* Two tables of 4-byte entries (two halfwords each); the second halfword has its own symbol, so it is indexed through it (entry index * 2). */
-void func_80122858(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_integrate_clamped_velocity(StgRec *arg0);
 
 /* Reads the hit flags f9C. With the mask 0x20000000 it sets f44 and f48 from the player's heading
  * (-rsin and -rcos times 0x20, shifted down by 4), f46 to -0x1000 and the state to 1 (then it goes on to the f7C test
  * below). Otherwise a hit mask (0x1C000000 in state 1,
- * 0x1A000000 in state 0) ends the record: f9C is cleared, an effect record from func_80031618 is filled by func_80122858 when there
+ * 0x1A000000 in state 0) ends the record: f9C is cleared, an effect record from func_80031618 is filled by Stg_throwable_set_break_fx when there
  * is one, f00 is cleared and func_800318D8 is called; so does a nonzero f7C when the mask 1 of f03 is clear (with the mask set f7C is
  * cleared instead). Otherwise it copies fix and pos to fix2 and pos2, sets f8C to 0x2C808080, takes the shape bytes +0x96 and +0x97
  * from D_80132158/5A (the mask 0x80 of f03 set) or D_80132140/42 at (s8)f0F * 2, calls Stg_integrate_clamped_velocity, func_80030150 on both pairs and
@@ -4710,7 +4710,7 @@ despawn:
     rec->f9C = 0;
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        func_80122858(rec, fx);
+        Stg_throwable_set_break_fx(rec, fx);
     }
     rec->f00 = 0;
     func_800318D8((u8 *)rec);
@@ -4751,7 +4751,7 @@ body:
 
 /* Ends the object with an effect. The position and the halfwords +0x90..+0x94 are set from the high halfwords at +0x1E, +0x22 and +0x26,
  * f88 and f8C are 0x3D48000E and 0x2C808080, the shape bytes +0x96 and +0x97 come from D_80132158/5A (the mask 0x80 of f03 set) or
- * D_80132140/42 at (s8)f0F * 2, and the halfword +0x98 is 0x20. An effect record from func_80031618 is filled by func_80122858 when
+ * D_80132140/42 at (s8)f0F * 2, and the halfword +0x98 is 0x20. An effect record from func_80031618 is filled by Stg_throwable_set_break_fx when
  * there is one; then f00 is cleared and func_800318D8 is called.
  * Slot 2 of the throwable's handler row D_80132170: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *obj) {
@@ -4790,7 +4790,7 @@ void Stg_throwable_break(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        func_80122858(obj, fx);
+        Stg_throwable_set_break_fx(obj, fx);
     }
     obj->f00 = 0;
     func_800318D8((u8 *)obj);
@@ -4799,7 +4799,7 @@ void Stg_throwable_break(StgRec *obj) {
 extern s16 D_800B5206[];
 /* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
- * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_80122858, byte +0 = 0 and func_800318D8. Otherwise
+ * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect Stg_throwable_set_break_fx, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
  * positions, Stg_integrate_clamped_velocity steps, Stg_throwable_hit_bounce may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
@@ -4826,7 +4826,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_80122858(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -4836,7 +4836,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
         rec->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80122858(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -4879,7 +4879,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80122858(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -5020,7 +5020,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 }
 
 /* Fills the effect record: kind 5, f2 0x80, f3 0x42 when the record's state is 0 else 2, and f38 = the record's position. */
-void func_80122858(StgRec *obj, StgFx *fx) {
+void Stg_throwable_set_break_fx(StgRec *obj, StgFx *fx) {
     fx->kind = 5;
     fx->f2 = 0x80;
     if (obj->state == 0) {

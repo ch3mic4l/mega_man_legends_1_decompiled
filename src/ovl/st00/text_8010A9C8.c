@@ -2583,7 +2583,7 @@ void Stg_throwable_launch(StgRec *rec) {
 }
 
 void Stg_integrate_clamped_velocity(StgRec *);
-void func_80110164(StgRec *, StgFx *);
+void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
@@ -2617,7 +2617,7 @@ hit:
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
-                func_80110164(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -2691,14 +2691,14 @@ void Stg_throwable_break(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        func_80110164(rec, fx);
+        Stg_throwable_set_break_fx(rec, fx);
     }
     rec->f00 = 0;
     func_800318D8((u8 *)rec);
 }
 
 /* State 3 of the f08 row D_8011C84C (Stg_throwable_fly enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
- * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (func_80110164, func_800318D8).
+ * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (Stg_throwable_set_break_fx, func_800318D8).
  * Otherwise it integrates (Stg_integrate_clamped_velocity, Stg_throwable_hit_bounce), copies pos to +0x90..+0x94 and blinks the colour word
  * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
@@ -2722,7 +2722,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
             rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                func_80110164(rec, fx);
+                Stg_throwable_set_break_fx(rec, fx);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -2732,7 +2732,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
         rec->f9C = 0;
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80110164(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -2775,7 +2775,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
     } else {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            func_80110164(rec, fx);
+            Stg_throwable_set_break_fx(rec, fx);
         }
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -2916,7 +2916,7 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 }
 
 /* Sets fx kind = 5 and f2 = 0x80; f3 = 0x42 when state is 0, else 2; f38 = the position of rec. */
-void func_80110164(StgRec *rec, StgFx *fx) {
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
     fx->kind = 5;
     fx->f2 = 0x80;
     if (rec->state == 0) {

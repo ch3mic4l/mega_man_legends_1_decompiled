@@ -334,7 +334,7 @@ void func_8010F9CC(StgRec *arg0, StgFx *arg1);
 void func_8010FA0C(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011B658[];
 void func_8010FA3C(ObjHdr *arg0);
-void func_8011164C(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011B76C[];
 void func_801116E0(ObjHdr *arg0);

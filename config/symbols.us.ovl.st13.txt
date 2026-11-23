@@ -203,3 +203,4 @@ Stg_actor_chase_player = 0x801012E8; // type:func
 Stg_row_spawn_walk_all = 0x8010834C; // type:func
 Stg_take_hit_knock_back = 0x80100DDC; // type:func
 Stg_obj_squash_run = 0x80108530; // type:func
+Stg_throwable_set_break_fx = 0x80102D70; // type:func

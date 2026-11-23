@@ -64,7 +64,7 @@ void func_80101BD8(u8 *arg0);
 void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
 void func_80101D3C(ObjHdr *arg0);
-void func_80102D70(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
