@@ -130,7 +130,7 @@ static Res asm_model(const In *in) {
     a0 = t3 < a0;
     v0 = a3 + v0;
     v0 = t3 < v0;
-    a0 <<= 1;
+    a0 = (s32)((u32)a0 << 1);
     if (v0)
         a0 |= 1;
     r.ret = a0 + 1;
