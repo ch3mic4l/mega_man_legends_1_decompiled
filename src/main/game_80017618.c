@@ -516,7 +516,7 @@ void Thread_yield_with_value(s16 arg0);
 
 /* The fade task (never returns): sets the fade colour D_80098A76 from the sign of the fade-in count, then yields every frame while it steps
  * the level hE by the rate hC: mode 0 down to 0, mode 1 up to 0xFF (each then loads the next rate from the scratchpad byte 1 and goes to mode 2),
- * mode 2 counts the rate down and, at 0, clears the busy flag h8 if hA is 1, clears hA and calls func_80012ECC.
+ * mode 2 counts the rate down and, at 0, clears the busy flag h8 if hA is 1, clears hA and calls Thread_exit.
  * Name source: behaviour (the task that steps the fade level of its control record FadeCtl D_80098A68; m7-swfix19). */
 void Fade_task(void) {
     FadeCtl *fade = &D_80098A68;
@@ -554,7 +554,7 @@ void Fade_task(void) {
                     fade->h8 = 0;
                 }
                 fade->hA = 0;
-                func_80012ECC();
+                Thread_exit();
             } else {
                 fade->hC = fade->hC - 1;
             }
@@ -665,7 +665,7 @@ void Load_screen_begin_step(void) {
  * the switch compiles to branches, so the recorded jump-table blocker (docs/rodata.md) never applied (`make check` byte-identical). */
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
  * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
- * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task).
+ * sub-step 1 clears D_80098810 and D_80098A72 and calls Thread_exit (ends the fade task).
  * Name source: behaviour, and its slot: entry 1 of the step table D_800821BC, a near twin of entry 8 (Load_screen_end_step, proposed
  * Load_screen_end_step) that also clears D_80098864 (m7-swfix19; the suffix as Load_screen_begin_step0's). */
 void Load_screen_end_step1(void) {
@@ -698,19 +698,19 @@ void Load_screen_end_step1(void) {
     case 1:
         D_80098810 = 0;
         D_80098A72[0] = 0;
-        func_80012ECC();
+        Thread_exit();
         break;
     }
 }
 
 /* Loading-screen step (entry 8 of the step table D_800821BC), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
  * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag D_80098810 and the
- * fade's busy flag D_80098A72 and ends the loading task through func_80012ECC (the thread's end; it does not return to this step). No arguments, no result. Runs once per
+ * fade's busy flag D_80098A72 and ends the loading task through Thread_exit (the thread's end; it does not return to this step). No arguments, no result. Runs once per
  * frame while the loading task is in this step. The meaning of the flag D_80098824 is not traced (a flag the earlier steps set and this one waits to see clear).
  * Named `Load_screen_end_step` in m7-swfix21 (behaviour: resets the display records and ends the loading task). */
 /* Sub-state 0 waits for the frame's buffer byte (scratchpad 0) to turn nonzero, with D_80098824 cleared on the way (a
  * flag the earlier steps set), then resets the two display buffers' drawing offsets and clip rectangles (0x100 wide, flags 1), clears D_80098810 and D_80098824 and goes on;
- * sub-state 1 clears D_80098810 and the fade busy flag D_80098A72 and ends the task (func_80012ECC). */
+ * sub-state 1 clears D_80098810 and the fade busy flag D_80098A72 and ends the task (Thread_exit). */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 16 differing lines): the sub-state step is the block's last statement and written `++` (cc1 still adds early, from the
  * switch's load, and stores last; `+= 1` there is 22 lines). Native test src/pc/functest/Load_screen_end_step.c (kept). */
 void Load_screen_end_step(void) {
@@ -743,7 +743,7 @@ void Load_screen_end_step(void) {
     case 1:
         D_80098810 = 0;
         D_80098A72[0] = 0;
-        func_80012ECC();
+        Thread_exit();
         break;
     }
 }

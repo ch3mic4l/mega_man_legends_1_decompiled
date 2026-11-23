@@ -777,7 +777,7 @@ _Static_assert(FT_SAME_TYPE(__real_Actor_pad_masks_load, Actor_pad_masks_load), 
 _Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), "__wrap_Actor_pad_masks_load vs its declaration");
 
 /* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
-FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
+FTG_V(FTG_12ECC, Thread_exit, (void), (), 0, 0, 0)
 
 /* Light_fixed_models's callees (src/pc/functest/Light_fixed_models.c): the generic hook again; Light_bake_item_faces is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_V(FTG_BACKCOL, SetBackColor, (s32 r, s32 g, s32 b), (r, g, b), r, g, b)
@@ -1393,7 +1393,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80063EF0, func_80063EF0), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_80063EF0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80012ECC, func_80012ECC), "__real_func_80012ECC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Thread_exit, Thread_exit), "__real_Thread_exit vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Light_bake_item_faces, Light_bake_item_faces), "__real_Light_bake_item_faces vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetBackColor, SetBackColor), "__real_SetBackColor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetLightMatrix, SetLightMatrix), "__real_SetLightMatrix vs its declaration");
@@ -1401,7 +1401,7 @@ _Static_assert(FT_SAME_TYPE(__real_SetColorMatrix, SetColorMatrix), "__real_SetC
 _Static_assert(FT_SAME_TYPE(__wrap_SetBackColor, SetBackColor), "__wrap_SetBackColor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_SetLightMatrix, SetLightMatrix), "__wrap_SetLightMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_SetColorMatrix, SetColorMatrix), "__wrap_SetColorMatrix vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80012ECC, func_80012ECC), "__wrap_func_80012ECC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Thread_exit, Thread_exit), "__wrap_Thread_exit vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_4_id, Cd_enqueue_4_id), "__real_Cd_enqueue_4_id vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
@@ -2663,8 +2663,8 @@ void __real_Debug_draw_text(void);
 void Debug_draw_text(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP203A8,0,0,0);else __real_Debug_draw_text(); }
 void __real_Moji_run_windows(void);
 void Moji_run_windows(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_Moji_run_windows(); }
-void __real_func_80064060(void);
-void func_80064060(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP64060,0,0,0);else __real_func_80064060(); }
+void __real_Screen_fx_step(void);
+void Screen_fx_step(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP64060,0,0,0);else __real_Screen_fx_step(); }
 void __real_Thread_open_slot(s32 a,void (*b)(void));
 void Thread_open_slot(s32 a,void (*b)(void)) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_THREAD,a,(long long)(intptr_t)b,0);else __real_Thread_open_slot(a,b); }
 void __real___main(void);

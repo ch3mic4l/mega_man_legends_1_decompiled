@@ -9664,3 +9664,16 @@ earlier pass's proposal whose evidence was rechecked against the linked ELF at t
 - `func_8004492C` -> `StgFx_idle_effect_substate_1`, `func_80044934` -> `StgFx_idle_effect_substate_2` (m7-mainname4 r1
   proposals). Words 0x8008A218 and 0x8008A21C of `D_8008A214`, the per-state table the stage effect step calls by byte +9,
   hold them; both bodies are empty. Comments now say so.
+
+### `game_80064060.c`, `game.c`, `game_8001F23C.c`: the screen effect step, the thread exit and an empty stage routine
+
+- `func_80064060` -> `Screen_fx_step` (m7-mainname11 r1 proposal). The main loop `func_80011C90` calls it at 0x80011E98 before
+  DrawSync; it steps the four `Screen_fx_slot` records through `Screen_fx_handlers`. The call in the FAKEMATCH loop body is an
+  identifier rename only.
+- `func_80012ECC` -> `Thread_exit` (m7-mainname4 r1 proposal). Clears the running slot's state, `CloseTh` on its handle in a
+  critical section, `ChangeTh` to thread 0. The rename also reaches the thread test, the libkernel HLE comment and the
+  `Load_screen_end_step` fixture.
+- `func_8001F820` -> `Stage_idle_entry_setup` (m7-mainname4 r1 proposal). Linked words: stages 0-2 of `D_8008980C` and kind 4
+  of `D_80089820` (0x80089830); the body is empty.
+- Skipped: `func_8001DD88` has two conflicting proposals (`Load_read_stream_halfword`, m7-mainname4 r1, and
+  `Scene_stream_read_s16`), and an earlier pass left it unnamed because the stream's owner is unknown. It stays `func_`.

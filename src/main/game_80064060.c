@@ -26,7 +26,7 @@ extern u32 Screen_fx_handlers[]; /* per kind: PS1 code address of the handler */
 /* The main frame loop calls this before DrawSync. While effects are enabled,
  * it visits all four Screen_fx_slot entries. Each active record selects its
  * renderer by kind through Screen_fx_handlers. */
-void func_80064060(void) {
+void Screen_fx_step(void) {
     EffectRec *effect;
     s32 slot_index;
 

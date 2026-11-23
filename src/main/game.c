@@ -115,7 +115,7 @@ void func_8001A110(void);
 void Cd_supervise(void);
 void Debug_draw_text(void);
 void Moji_run_windows(void);
-void func_80064060(void);
+void Screen_fx_step(void);
 void Fade_draw_overlay(void);
 void func_800178FC(void);
 void Game_system_init(void);
@@ -181,7 +181,7 @@ void func_80011C90(void) {
         Cd_supervise();
         Debug_draw_text();
         Moji_run_windows();
-        func_80064060();
+        Screen_fx_step();
         DrawSync(0);
         Fade_draw_overlay();
         func_800178FC();
@@ -663,7 +663,7 @@ void Thread_yield_with_value(s16 value) {
 }
 
 /* Ends the running thread: frees its slot, closes its thread (critical section around the kernel call) and switches to the main thread. */
-void func_80012ECC(void) {
+void Thread_exit(void) {
     u32 *curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
 
     PS1_P(ThreadSlot, *curp)->state = 0;

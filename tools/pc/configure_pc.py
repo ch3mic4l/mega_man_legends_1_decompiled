@@ -266,7 +266,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_80017618.c", "Cd_supervise", "real"),
     ("src/main/game_800203A8.c", "Debug_draw_text", "real"),
     ("src/main/game_800485E4.c", "Moji_run_windows", "real"),
-    ("src/main/game_80064060.c", "func_80064060", "real")]
+    ("src/main/game_80064060.c", "Screen_fx_step", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -326,7 +326,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
                       # st05 Stg_step_intro_player_walk's test (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
-                      "func_80012ECC",
+                      "Thread_exit",
                       # Light_fixed_models's test (src/pc/functest/Light_fixed_models.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # Support_draw_frame's test (src/pc/functest/support_Support_draw_frame.c): the draw record function Support_draw_models (C) calls
