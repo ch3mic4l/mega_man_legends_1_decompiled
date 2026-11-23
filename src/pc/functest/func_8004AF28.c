@@ -142,6 +142,7 @@ static s32 model(const u8 *src, Stat *st) {
     u32 p0, p4;
 
     memcpy(&p0, src, 4); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
+    /* PS1-layout: point */
     memcpy(&p4, src + 4, 4);
     wr32(sc, 0xC0, p0);
     wr32(sc, 0xC4, p4);
@@ -153,17 +154,22 @@ static s32 model(const u8 *src, Stat *st) {
         return 0;
     s5 -= 1;
     for (;;) {
+        /* PS1-layout: scratchpad */
         s16 cell = (s16)rd16s(sc + 0x118 + s5 * 2);
         s16 t = Map_tile_by_index(cell);
 
         s1 = t;
         st->cells++;
         if (s1 <= 0) {
+            /* PS1-layout: scratchpad */
             s32 s0 = (s16)rd16s(sc + 0x118 + s5 * 2);
 
+            /* PS1-layout: scratchpad */
             if (s0 == Map_cell_index((s16 *)(sc + 0xC0))) {
                 s32 want = ~(((u32)s1 & 0x1F00u) >> 1);
+                /* PS1-layout: scratchpad */
                 s32 v1 = rd16s(sc + 0x12E);
+                /* PS1-layout: scratchpad */
                 s32 a0 = rd16s(sc + 0xC2);
 
                 if (a0 == want - v1) {
@@ -172,6 +178,7 @@ static s32 model(const u8 *src, Stat *st) {
                 }
             }
         } else {
+            /* PS1-layout: scratchpad */
             u32 a1 = rd32(sc + 0x4C) + (u32)(s1 * 2 + s1) * 4u;
             u32 v1 = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
             u32 s4, s1p;
@@ -212,6 +219,7 @@ static s32 model(const u8 *src, Stat *st) {
                             st->parts_run++;
                             if ((rd16u(at(s0)) & 0x4000u) != 0) {
                                 if ((s8)ps1ram[F5224] == 0) {
+                                    /* PS1-layout: scratchpad */
                                     v0 = (s8)sc[0xFE];
                                     if (v0 != 0) {
                                         st->stop++;

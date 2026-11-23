@@ -5977,11 +5977,13 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
             u8 *d = PS1_P(u8, slot->draw);
 
             code = d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5];
+            /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
             func_8005382C(d[4], text, code);
         } else {
             u8 *d = PS1_P(u8, slot->draw);
 
             text = D_8008CACC[d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5]];
+            /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
             func_8005382C(d[4], text, code);
         }
         PS1_P(u8, slot->draw)[7] = 0x60;
