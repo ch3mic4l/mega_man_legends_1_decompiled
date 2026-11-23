@@ -190,7 +190,7 @@ void func_80102A88(StgRec *arg0);
  * func_80102A88, then every frame the step func_80102D70 (f09 phase, fix to pos, func_80102940); in any phase but 0 and 5 it
  * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
-    u8 phase;
+    u32 phase;
 
     if (((StgRec *)h)->f08 == 0) {
         func_80102A88((StgRec *)h);
