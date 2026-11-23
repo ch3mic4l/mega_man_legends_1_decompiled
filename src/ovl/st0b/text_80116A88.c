@@ -394,7 +394,7 @@ void Stg_lake_step_run(StgRec *arg0);
 void func_80116A68(StgRec *arg0);
 void Stg_spawn_lake_encounter_actor(StgRec *, s32, s32, u8 *);
 s32 Stg_lake_trigger_row_reached(StgRec *, s32);
-void func_80117DD8(StgRec *);
+void St0b_enter_mode_5_when_health_bar_empty(StgRec *);
 s32 Actor_has_weapon_action(s8 *);
 void func_80053AA4(s32);
 void func_8001A008(u16, s32, s32);
@@ -607,7 +607,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         }
         break;
     }
-    func_80117DD8(owner);
+    St0b_enter_mode_5_when_health_bar_empty(owner);
 }
 
 s32 func_80042238(u8 *);
@@ -711,7 +711,7 @@ void Stg_lake_wait_encounter_cue(StgRec *actor) {
         break;
     }
     if ((u8) actor->state < 2U) {
-        func_80117DD8(actor);
+        St0b_enter_mode_5_when_health_bar_empty(actor);
     }
 }
 
@@ -824,7 +824,7 @@ extern u32 D_80120368;
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
  * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
- * state = 0. While state is below 4 it ends with func_80117DD8(rec). */
+ * state = 0. While state is below 4 it ends with St0b_enter_mode_5_when_health_bar_empty(rec). */
 /* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
  * Run the exit cues and set scene flag 0x1D when the player is ready. */
 void Stg_lake_step_hud_encounter(StgRec *controller) {
@@ -911,7 +911,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         break;
     }
     if (controller->state < 4) {
-        func_80117DD8(controller);
+        St0b_enter_mode_5_when_health_bar_empty(controller);
     }
 }
 
@@ -1121,7 +1121,7 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
 
 
 /* When D_800C1B6C is 0: f09 = 5, state = 0. */
-void func_80117DD8(StgRec *rec) {
+void St0b_enter_mode_5_when_health_bar_empty(StgRec *rec) {
     if (D_800C1B6C == 0) {
         rec->f09 = 5;
         rec->state = 0;
@@ -1174,7 +1174,7 @@ void func_80117ED0(ObjHdr *hdr) {
 }
 
 /* f09, state, f0B, f0C and f0D = 0, f08++. */
-void func_80117F0C(StgRec *rec) {
+void St0b_init_vram_strip_scroll(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
