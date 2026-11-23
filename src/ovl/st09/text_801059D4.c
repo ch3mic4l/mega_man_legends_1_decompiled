@@ -1341,7 +1341,7 @@ extern StgPos D_8011E968[1];
 extern StgPos32 D_8011E970[1];
 
 /* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, func_8001DA8C(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with func_8002FFC4 from pos and fix, angle f56 + 0x800 and values from D_8011DF68[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
-void func_80108430(StgRec *r) {
+void Stg_step_husband_scene_approach(StgRec *r) {
     Stg09Tail *s;
     StgFx *fx;
     s32 mask;
