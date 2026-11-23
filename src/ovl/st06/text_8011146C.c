@@ -225,7 +225,7 @@ void func_8011193C(StgRec *stg) {
 
 /* d = func_80048E6C(record) - pos.y. When d < -0x10: pos = pos2, fix = fix2, f44 = 0, pos.y -= 0x10. Else when d >= 0x11 and
  * pos.y is below Player_work pos.y: pos.y += 0x10. Always f20 (+0x20) = pos.y << 16. */
-void func_80111A30(StgRec *r) {
+void St06_step_actor_height_toward_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 y; /* narrow: widening it to s32 changes 10 differing lines */
     s16 h; /* narrow: widening it to s32 changes 9 lines and shrinks the function from 204 to 200 bytes */
@@ -250,7 +250,7 @@ void func_80111A30(StgRec *r) {
 
 /* h = func_80048E6C(record), y = pos.y; step = -0x10 when y >= -0x62F, +0x10 when y < -0x650, else 0. When h < y: pos = pos2,
  * fix = fix2, f44 = 0, pos.y -= 0x10; else pos.y += step. Always f20 (+0x20) = pos.y << 16. */
-void func_80111AFC(StgRec *r) {
+void St06_step_actor_height_in_band(StgRec *r) {
     s16 h; /* narrow: widening it to s32 changes 17 lines and shrinks the function from 228 to 220 bytes */
     s16 y; /* narrow: widening it to s32 changes 24 lines and shrinks the function from 228 to 216 bytes */
     s32 step;

@@ -551,7 +551,7 @@ void func_801074F0(StgRec *arg0);
 void St06_cue_message_49_then_advance(StgHdlRec *h);
 void St06_cue_actor_text_at_start(StgHdlRec *h);
 void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h);
-void func_80107834(StgHdlRec *h);
+void St06_step_message_4B_cue(StgHdlRec *h);
 void func_80107908(StgHdlRec *arg0);
 void func_80107AE8(void);
 void func_80107AF0(StgRec *arg0);
@@ -652,8 +652,8 @@ s32 func_80110AF0(StgRec *arg0);
 void func_80110E20(StgRec *arg0);
 void func_80111250(StgRec *arg0);
 void func_8011193C(StgRec *arg0);
-void func_80111A30(StgRec *);
-void func_80111AFC(StgRec *);
+void St06_step_actor_height_toward_player(StgRec *);
+void St06_step_actor_height_in_band(StgRec *);
 void St06_spawn_kind_6_at_point_0(StgRec *arg0);
 void func_80111CF8(StgRec *);
 s32 func_80111D54(StgRec *);
@@ -724,7 +724,7 @@ void func_80116AD4(void *arg0, void *arg1);
 void func_80116C20(ObjHdr *h);
 void func_80117784(u8 *arg0);
 void func_801177A4(StgRec *arg0);
-s32 func_80118708(); /* unprototyped: func_801180F8 passes the player record as a second argument the callee ignores (the PC build calls it through PC_HOOK(st06_ray_hit)), Stg_step_flyer_pursuit none */
+s32 St06_test_heading_ray_hit(); /* unprototyped: func_801180F8 passes the player record as a second argument the callee ignores (the PC build calls it through PC_HOOK(st06_ray_hit)), Stg_step_flyer_pursuit none */
 s32 St06_spawn_fx_at_point_5_or_10(StgRec *arg0);
 s32 func_801188E4(StgRec *);
 s32 func_801189B4(StgRec *);

@@ -489,8 +489,8 @@ void St06_init_scene_path_actor(StgRec *actor) {
 }
 
 /* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
- * is set or f09 is 3: calls func_80111A30(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
- * func_80111AFC(record). When mask 1 of f04 of the group at +0x328 is set: func_80111CF8(record), f0B = 0, clears that mask.
+ * is set or f09 is 3: calls St06_step_actor_height_toward_player(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
+ * St06_step_actor_height_in_band(record). When mask 1 of f04 of the group at +0x328 is set: func_80111CF8(record), f0B = 0, clears that mask.
  * Always sets the group's f18 = 0. */
 void func_80110E20(StgRec *r) {
     u32 flags;
@@ -504,9 +504,9 @@ void func_80110E20(StgRec *r) {
     flags = r->f32C;
     if (!(flags & 0x200) && (r->f09 != 3)) {
         if ((flags & 0x80) && (*(u32 *)((u8 *)r + 0x360) < 0x800U)) { /* PS1-layout: a word over f360 and f362 */
-            func_80111A30(r);
+            St06_step_actor_height_toward_player(r);
         } else {
-            func_80111AFC(r);
+            St06_step_actor_height_in_band(r);
         }
     }
     if ((u16)grp->f04 & 1) {

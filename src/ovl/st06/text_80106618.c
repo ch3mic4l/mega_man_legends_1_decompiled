@@ -611,7 +611,7 @@ void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
 /* At f10 (+0x10) == 1: if (s8)func_80107DB0() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
  * pointer is word f06 of the table at +0x24; otherwise func_80017C30(9), state byte (+0x0A) = 0 and f04 = 4. At any other
  * f10, once mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and func_8001F158(). */
-void func_80107834(StgHdlRec *h) {
+void St06_step_message_4B_cue(StgHdlRec *h) {
     u8 *rec;
 
     rec = (u8 *)(StgRec *)h; /* PS1-layout: rec[6] indexes the word table at 0x24 */
