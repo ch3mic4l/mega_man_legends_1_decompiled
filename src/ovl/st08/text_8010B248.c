@@ -2937,8 +2937,9 @@ extern s32 D_8011422C[]; /* 8-byte entries, extent unknown */
 extern s32 D_80114244;
 extern s32 D_80114248;
 
-/* The number the trial result message prints (func_8005C224), set by Stg_step_timed_trial: in round 3 it is D_80114244
- * plus the square of (D_80114248 - the trial time at +0x48) / 15, in the other rounds the round's D_8011422C entry. */
+/* The number the trial result message prints (func_8005C224), set by Stg_step_timed_trial: in round 3 a time bonus,
+ * D_80114244 + q * q with q = (D_80114248 - (the trial time at +0x48 & ~3)) / 15 taken as an unsigned division; in the
+ * other rounds the round's D_8011422C entry. */
 void func_801103A8(StgRec *r) {
     u32 q;
 

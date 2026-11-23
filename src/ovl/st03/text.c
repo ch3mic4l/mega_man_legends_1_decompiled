@@ -680,8 +680,8 @@ void func_801016C0(TitleCtl *h) {
 }
 
 /* Area 0 of the flag table D_80115124 (Stg_area_handler_run), a Stg_flag_1FF_set variant: on its first step, with scene flag
- * 0x235 set, it sets flags 0x7E2, 0x7E3, 0x7E4 and 0x7E8. A record held at f04 = 0xFF returns 1 and leaves 0x1FF clear;
- * otherwise it sets 0x1FF and returns 0. */
+ * 0x235 set, it sets flags 0x7E2, 0x7E3, 0x7E4 and 0x7E8. A record held at f04 = 0xFF returns 1 without touching flag 0x1FF
+ * (it stays as it was, set or clear); at any other f04 it sets 0x1FF and returns 0. */
 s32 func_80101704(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
 
