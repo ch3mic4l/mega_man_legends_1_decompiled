@@ -188,7 +188,7 @@ skip_reset:
 }
 
 /* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
- * func_8003697C(), D_800A395C = 1, func_80039820(), func_80103ED0(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
+ * func_8003697C(), D_800A395C = 1, func_80039820(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
  * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
  * and func_8001F070(). */
 void func_80103998(StgRec *r) {
@@ -203,7 +203,7 @@ void func_80103998(StgRec *r) {
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
-            func_80103ED0(2);
+            St06_set_stage_6_entry_request(2);
             D_800C356C = 2;
             r->f05 = r->f05 + 1;
             break;
@@ -231,7 +231,7 @@ void St06_start_scene_actor_mode_1(StgHdlRec *handler) {
         D_800BBA90[0] = 0;
         func_80031824(PS1_P(u8, ((StgRec *)handler)->f24));
         func_8001EAE8(D_80123A08);
-        func_80103ED0(3);
+        St06_set_stage_6_entry_request(3);
     }
     if (((StgRec *)handler)->f10 == 1) {
         actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
@@ -448,7 +448,7 @@ void St06_start_scene_actor_mode_12_at_50(StgHdlRec *h) {
 
 /* Resets the D_800C356x block: D_800C356C = -1, D_800C356E = 6, D_800C356F = value, D_800C3560/62/64/6A/6D = 0 and
  * D_800C3570/71 = 0xFF. */
-void func_80103ED0(s8 value) {
+void St06_set_stage_6_entry_request(s8 value) {
     D_800C356C = -1;
     D_800C356E = 6;
     D_800C356F = value;
@@ -578,7 +578,7 @@ void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
 
 /* Moves the player's saved position 5 units along z each frame (16.16 copy and integer copy); sets f44 of the
  * linked record on frame 1 and on frame 0x96 requests stage 6, entry 1 and resets the handler. The request stores
- * follow the order St06_step_intro and func_80103ED0 use (St06_set_city_hall_entry_request orders them differently); the unsigned addition
+ * follow the order St06_step_intro and St06_set_stage_6_entry_request use (St06_set_city_hall_entry_request orders them differently); the unsigned addition
  * keeps the wrapping position update defined. */
 void Stg_advance_player_entry1(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;

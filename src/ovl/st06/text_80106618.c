@@ -608,7 +608,7 @@ void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 1: if (s8)func_80107DB0() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
+/* At f10 (+0x10) == 1: if (s8)St06_find_set_flag_243_to_245() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
  * pointer is word f06 of the table at +0x24; otherwise func_80017C30(9), state byte (+0x0A) = 0 and f04 = 4. At any other
  * f10, once mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and func_8001F158(). */
 void St06_step_message_4B_cue(StgHdlRec *h) {
@@ -616,7 +616,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
 
     rec = (u8 *)(StgRec *)h; /* PS1-layout: rec[6] indexes the word table at 0x24 */
     if (((StgRec *)h)->f10 == 1) {
-        if ((s8)func_80107DB0() != -1) { /* formlint: cast `(s8)` removed would give 6 differing lines, 212 -> 204 B */
+        if ((s8)St06_find_set_flag_243_to_245() != -1) { /* formlint: cast `(s8)` removed would give 6 differing lines, 212 -> 204 B */
             func_80053A08(0, 0x4B);
             PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0E = 8; /* PS1-layout: the word table at 0x24, indexed by f06 */
             PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0D = 1; /* PS1-layout: the word table at 0x24, indexed by f06 */
@@ -634,7 +634,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
     }
 }
 
-/* When D_80098A72 is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = func_80107DB0();
+/* When D_80098A72 is 0: func_80031824 on the record whose pointer is word f06 of the table at +0x24; f06 = St06_find_set_flag_243_to_245();
  * func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC, D_800B55D8/DC/E0 and D_800B55F2 from entry f06 of the
  * tables at D_801245FC..D_80124608 as in func_801075A0; calls func_8001F1DC(), func_8001E6C0(0, 0, 0), sets
  * D_800BC7F0 = D_801247D8[f06], func_80017C30(1); f04 = 3, f08 = 1, f10 = 0, f09 = 0, fA4 (+0xA4) = &D_801247F4 and
@@ -644,7 +644,7 @@ void func_80107908(StgHdlRec *h) {
 
     if (D_80098A72 == 0) {
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))); /* PS1-layout */
-        sel = func_80107DB0();
+        sel = St06_find_set_flag_243_to_245();
         ((StgRec *)h)->f06 = sel;
         func_8001EAE8(D_80124634 + (sel & 0xFF) * 0x14);
         D_800B55E8 = *(s32 *)(D_801245FC + (((StgRec *)h)->f06 << 4));
@@ -671,8 +671,8 @@ void func_80107908(StgHdlRec *h) {
 void func_80107AE8(void) {}
 
 /* Sets fA4 (+0xA4) = &D_801247E4, clears f0B, the state byte (+0x0A), the word at +0x0C and f07, calls func_8002EE90(0x56,
- * 5), f06 = func_80107DB0() and St06_collect_flags_243_to_245_mask(record). */
-void func_80107AF0(StgRec *r) {
+ * 5), f06 = St06_find_set_flag_243_to_245() and St06_collect_flags_243_to_245_mask(record). */
+void St06_init_scene_selection_cues(StgRec *r) {
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801247E4);
     r->f0B = 0;
     r->state = 0;
@@ -680,7 +680,7 @@ void func_80107AF0(StgRec *r) {
     r->f07 = 0;
     r->state = 0;
     func_8002EE90(0x56, 5);
-    r->f06 = func_80107DB0();
+    r->f06 = St06_find_set_flag_243_to_245();
     St06_collect_flags_243_to_245_mask(r);
 }
 

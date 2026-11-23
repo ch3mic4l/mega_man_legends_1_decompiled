@@ -316,7 +316,7 @@ void St06_spawn_kind_6_at_point_0(StgRec *r) {
 
 /* Only for f09 in 0..2: when mask 0x80 of f32C is set clears mask 0x200 of it and picks 1, else picks 2 when mask 0x100 is set,
  * else returns. Then f330 = 0, f09 = the pick, state and f0B = 0. */
-void func_80111CF8(StgRec *r) {
+void St06_select_mode_from_event_flags(StgRec *r) {
     s32 t = r->f09;
     u32 v;
 

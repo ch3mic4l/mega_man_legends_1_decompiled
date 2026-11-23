@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
 #include "playerpos.h"
-/* Switch on the byte f04, read first. Case 0: func_80107AF0(r), f04++. Case 1: when
+/* Switch on the byte f04, read first. Case 0: St06_init_scene_selection_cues(r), f04++. Case 1: when
  * func_80042238 on the player is nonzero, sets the player's kind to 3, its f09 to 0 and its f448 to
  * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
  * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
@@ -36,7 +36,7 @@ void func_80107B94(StgRec *r) {
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
     case 0:
-        func_80107AF0(r);
+        St06_init_scene_selection_cues(r);
         r->f04 += 1;
         return;
     case 1:
@@ -99,7 +99,7 @@ void func_80107B94(StgRec *r) {
 
 /* Returns 0, 1 or 2 for the first of Sce_flag_test(0x243), Sce_flag_test(0x244),
  * Sce_flag_test(0x245) that is nonzero, else -1. */
-s32 func_80107DB0(void) {
+s32 St06_find_set_flag_243_to_245(void) {
     if (Sce_flag_test(0x243) != 0) {
         return 0;
     }
