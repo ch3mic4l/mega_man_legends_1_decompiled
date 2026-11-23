@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic cursor records, indices and low-RAM bytes; no game data.
  * st13 Stg_script_cursors_advance advances the byte-string cursor pair D_80118D34 (f4 = D_80118D38, f8 = D_80118D3C, positions fE / f11) every
- * frame of the area-2 console's message. The cursors are 0 until func_80113758 / func_80113794 load them, so the PS1 reads low
+ * frame of the area-2 console's message. The cursors are 0 until Stg_script_cursor1_select / Stg_script_cursor2_select load them, so the PS1 reads low
  * RAM (KUSEG 0) there; PS1_P made that a NULL read on the PC (SIGSEGV at the console with all three keys, m7-pcplay37). Each case
  * runs the function on 0 cursors (both low-RAM images: zeros and bytes with the 0x7E / 0x7F codes) and on a real string, against a
  * model of the original: the positions, the four bytes read, the player's f168/f169, and the rest of RAM unchanged. */

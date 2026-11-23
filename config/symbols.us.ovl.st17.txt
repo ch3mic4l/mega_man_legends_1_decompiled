@@ -290,3 +290,4 @@ St17_step_timeline_unlock_and_spawn_records = 0x80118578; // type:func
 St17_set_stage17_entry_request_saved_pose_a = 0x8011896C; // type:func
 St17_set_stage17_entry_request_saved_pose_b = 0x80119838; // type:func
 St17_step_player_byte_script_pair = 0x80118BB4; // type:func
+Stg_particle_emitter_spawn_warmed = 0x80105530; // type:func
