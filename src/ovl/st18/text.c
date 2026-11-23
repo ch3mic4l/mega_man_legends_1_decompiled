@@ -270,8 +270,8 @@ void func_801005B0(StgRec *h) {
 }
 
 /* D_80102178[0], the first state of the emitter record (func_801006C0 runs D_80102178[f08] while f0C
- * is 0): loads the five-tick countdown f0D and moves on to St18_emit_type_0E_child_every_5_ticks. */
-void St18_begin_type_0E_emission(StgRec *emitter) {
+ * is 0): loads the five-tick countdown f0D and moves on to func_801005E8. */
+void func_801005D0(StgRec *emitter) {
     emitter->f0D = 5;
     emitter->f08 = emitter->f08 + 1;
 }
@@ -282,7 +282,7 @@ void St18_begin_type_0E_emission(StgRec *emitter) {
  * type-0x0E child (func_80031618) that inherits the variant f03, links back through f28 and takes a
  * random +0x3E halfword and the emitter's f28 and +0x1E halfwords as its f40 and f30 (16.16). Reloads
  * the countdown even when the pool is full. */
-void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
+void func_801005E8(StgRec *emitter) {
     StgRec *child;
     u32 variant;
     u8 countdown; /* NEEDED (formlint): the countdown stays a byte; a u32 or s32 local changes 1 line of the zero test */
