@@ -23,7 +23,7 @@
 #include "actorhelpers.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
-void func_80105C18(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -229,7 +229,7 @@ extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
-void func_80106C08(void);
+void Stg_run_area_scene_handler(void);
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
@@ -749,7 +749,7 @@ extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
 void func_80127AD0(StgRec *arg0);
 void func_80127C28(StgRec *arg0);
-/* The effect record func_80127C48 starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
+/* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */
 typedef struct {
     u8 pad0;
@@ -766,7 +766,7 @@ PS1_LAYOUT(St05Fx, 0x4C);
 extern u32 D_80137658[];
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
-void func_80127C48(ObjHdr *h);
+void Stg_step_and_queue_near_entry(ObjHdr *h);
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -815,7 +815,7 @@ extern u8 D_801376B4[];
 void Stg_award_a_init(StgRec *arg0);
 #undef ORB
 extern u32 D_8013769C[];
-/* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *arg0);
 void Stg_award_a_end(StgRec *arg0);
@@ -1340,7 +1340,7 @@ void func_8012CC18(ObjHdr *h) {
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
  * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
  * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988). */
-void func_8012CC84(StgRec *rec) {
+void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
@@ -1373,7 +1373,7 @@ void func_8012CC84(StgRec *rec) {
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
  * and the count falls by 1. At 0 or below the record frees itself (func_80031988). */
-void func_8012CD7C(StgRec *rec) {
+void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
     if (life > 0) {
@@ -1399,7 +1399,7 @@ void func_8012CD7C(StgRec *rec) {
 
 /* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
  * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame. */
-void func_8012CEB8(StgRec *rec) {
+void Stg_puff_emit_long(StgRec *rec) {
     StgFx *child;
     s32 r;
     u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
@@ -1434,7 +1434,7 @@ void func_8012CEB8(StgRec *rec) {
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
  * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988). */
-void func_8012CFDC(StgRec *rec) {
+void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
 
     if (life > 0) {
@@ -1459,11 +1459,11 @@ void func_8012CFDC(StgRec *rec) {
 }
 #undef FX
 
-/* The same function as st08's func_80111248 (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_emit_continuous (identical asm: tools/families.py). */
 /* When f0F enables the source update, advances f09 and uses mask 0x07 of that
  * counter to gate kind 3 allocation through func_80031618. Copies source fields
  * into the new effect and varies its position, lifetime and size. */
-void func_8012D11C(StgRec *rec) {
+void Stg_puff_emit_continuous(StgRec *rec) {
     StgFx *source = (StgFx *)rec;
     StgFx *child;
 
@@ -1492,10 +1492,11 @@ void func_8012D11C(StgRec *rec) {
     }
 }
 
-/* Step of a sinking kind-3 trail record (called through the tables D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
- * position words f1C and f20 each fall by a random 0..7, f1E falls by 10 plus a random 0..7, the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
+/* Step of a rising kind-3 trail record (called through the tables D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+ * position values f1C and f20 (X, Z) each drop by a random 0..7, f1E (Y) drops by 10 plus a random 0..7, so the puff rises (negative Y is up,
+ * `docs/naming.md`, "Vertical direction"), the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
  * life counts down. At 0 the record frees itself (func_80031988). */
-void func_8012D244(StgRec *rec) {
+void Stg_puff_particle_fast(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s8 life = fx->f0E; /* signed byte local: the original tests the life with a signed byte load (lb); an s32 local changes 1 line (lbu) */
 
@@ -1514,7 +1515,7 @@ void func_8012D244(StgRec *rec) {
 /* Step of a kind-3 trail spawner: f09 is its age. Below 7, every 4th age it takes a record from the pool (func_80031618) and fills it as a kind-3 trail record
  * (colour words f14/f18, brightness f22 = 0x20, size f24 = 0xA0 + a random 0..31) at its own position, with the life f0E lowered by a random 0..15 and the positions f1C/f20 by a
  * random 0..63; the age then grows by a random 0 or 1. From age 7 the spawner frees itself (func_80031988). */
-void func_8012D2F4(StgRec *obj) {
+void Stg_puff_emit_burst(StgRec *obj) {
     StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)obj)->f09 < 7U) {
@@ -1544,11 +1545,11 @@ void func_8012D2F4(StgRec *obj) {
     func_80031988((u8 *)obj);
 }
 
-/* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+/* The same function as st08's Stg_puff_particle_burst (identical asm: tools/families.py). */
 /* Steps a live effect by moving it with random offsets, increasing its size, adjusting
  * its packed colour and counting down its signed lifetime. Calls func_80031988
  * when its lifetime is nonpositive. */
-void func_8012D420(StgRec *obj) {
+void Stg_puff_particle_burst(StgRec *obj) {
     if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
         ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
         ((StgFx *)obj)->f20 = ((StgFx *)obj)->f20 - (rand() & 3);

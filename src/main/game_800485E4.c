@@ -1305,7 +1305,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 /* FUNCTIONAL: not matched (docs/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
  * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
  * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
- * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/func_8004AF28.c. */
+ * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/Map_probe_trigger_part.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1313,7 +1313,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
  * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs Map_part_slope_height on each of its parts, and a part
  * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
  * Otherwise 0. */
-s32 func_8004AF28(SVECTOR *pos) {
+s32 Map_probe_trigger_part(SVECTOR *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
     typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
@@ -1388,7 +1388,7 @@ s32 func_8004AF28(SVECTOR *pos) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_trigger_part);
 #endif
 
 /* Lists the collision-grid cells under the four corners of the square around the point (vx, vz) of `pos` into the halfword list at
@@ -5973,11 +5973,13 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
             u8 *d = PS1_P(u8, slot->draw);
 
             code = d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5];
+            /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
             func_8005382C(d[4], text, code);
         } else {
             u8 *d = PS1_P(u8, slot->draw);
 
             text = D_8008CACC[d[*PS1_P(u8, D_8008D0D4[d[3]]) + 5]];
+            /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
             func_8005382C(d[4], text, code);
         }
         PS1_P(u8, slot->draw)[7] = 0x60;

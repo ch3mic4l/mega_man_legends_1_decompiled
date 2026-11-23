@@ -17,7 +17,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 
-void func_80103AB0(s32);
+void Stg_spawn_list_by_index(s32);
 void func_80103BA0(void);
 u8 *func_8001EAE8(u8 *arg0);
 
@@ -194,11 +194,11 @@ void Stg_area_handler_run(void) {
 
 
 /* Area 0 handler of the Cardon Forest area table D_80114F34 (D_801150E4[0]): on its first step (f04 = 0), while scene
- * flag 2 is clear, spawns list 0x11 through func_80103AB0 and marks the step 0xFF (done). With flag 2 set it does nothing. */
+ * flag 2 is clear, spawns list 0x11 through Stg_spawn_list_by_index and marks the step 0xFF (done). With flag 2 set it does nothing. */
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0 && Sce_flag_test(2) == 0) {
-        func_80103AB0(0x11);
+        Stg_spawn_list_by_index(0x11);
         area->f04 = 0xFF;
     }
 }
@@ -215,30 +215,30 @@ void Stg_step_forest_landing_area(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (Sce_flag_test(0xC) != 0) {
-            func_80103AB0(5);
+            Stg_spawn_list_by_index(5);
             ctl->state = 0xFF;
         } else if (Sce_flag_test(0xE) != 0) {
-            func_80103AB0(4);
+            Stg_spawn_list_by_index(4);
             ctl->state = 0xFF;
             Stg_spawn_forest_landing_effects(1);
         } else if (Sce_flag_test(0xD) != 0) {
-            func_80103AB0(3);
+            Stg_spawn_list_by_index(3);
             ctl->state = 0xFF;
             Stg_spawn_forest_landing_effects(1);
         } else if (Sce_flag_test(0) != 0) {
-            func_80103AB0(2);
+            Stg_spawn_list_by_index(2);
             ctl->state = 0xFF;
             Stg_spawn_forest_landing_effects(0);
         } else if (Sce_flag_test(4) != 0) {
-            func_80103AB0(1);
+            Stg_spawn_list_by_index(1);
             ctl->state = 2;
             Stg_spawn_forest_landing_effects(0);
         } else if (Sce_flag_test(3) != 0) {
-            func_80103AB0(0);
+            Stg_spawn_list_by_index(0);
             ctl->state = 1;
             Stg_spawn_forest_landing_effects(0);
         } else {
-            func_80103AB0(0);
+            Stg_spawn_list_by_index(0);
             func_8001DDE4(8);
             SCENE_STATE_BYTE = 0;
             ctl->state = 1;
@@ -279,11 +279,11 @@ adv:
 
 extern u32 D_800C4C6C[];
 
-/* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls func_80103AB0
+/* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls Stg_spawn_list_by_index
  * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls func_8001DDE4(8) and sets SCENE_STATE_BYTE to
  * 3 instead; the flag 0xC branch also calls func_80103CC4(0) and func_8001EAE8 when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call func_8001DA8C(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
- * calls func_8001DDE4(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, func_80103AB0(0xA), state
+ * calls func_8001DDE4(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, Stg_spawn_list_by_index(0xA), state
  * 0xFF). State 4 keeps D_800C4C6C[0] across func_8001DDE4(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
  * record that slot points to when its first byte is nonzero, calls func_8001DDE4(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
@@ -304,20 +304,20 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (Sce_flag_test(6) != 0) {
-            func_80103AB0(0x10);
+            Stg_spawn_list_by_index(0x10);
             ctl->state = 0xFF;
         } else if (Sce_flag_test(0x17) != 0) {
-            func_80103AB0(0xC);
+            Stg_spawn_list_by_index(0xC);
             ctl->state = 2;
         } else if (Sce_flag_test(1) != 0 && Sce_flag_test(2) != 0) {
             ctl->state = 2;
             func_8001DDE4(8);
             SCENE_STATE_BYTE = 3;
         } else if (Sce_flag_test(0x1A) != 0) {
-            func_80103AB0(0xA);
+            Stg_spawn_list_by_index(0xA);
             ctl->state = 0xFF;
         } else if (Sce_flag_test(0xC) != 0) {
-            func_80103AB0(9);
+            Stg_spawn_list_by_index(9);
             if (Sce_flag_test(0x22) != 0 && Sce_flag_test(0x45) == 0) {
                 func_80103CC4(0);
                 spawned = func_8001EAE8(D_80116754);
@@ -325,22 +325,22 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
             }
             ctl->state = 0xFF;
         } else if (Sce_flag_test(0xE) != 0) {
-            func_80103AB0(8);
+            Stg_spawn_list_by_index(8);
             ctl->state = 0xFF;
         } else {
             if (Sce_flag_test(0xD) != 0) {
-                func_80103AB0(7);
+                Stg_spawn_list_by_index(7);
                 func_8001DA8C(0x60A);
                 ctl->state = 0xFF;
                 break;
             }
             if (Sce_flag_test(4) != 0) {
-                func_80103AB0(6);
+                Stg_spawn_list_by_index(6);
                 func_8001DA8C(0x60A);
                 ctl->state = 0xFF;
                 break;
             }
-            func_80103AB0(6);
+            Stg_spawn_list_by_index(6);
             func_8001DA8C(0x60A);
             ctl->state = 0xFF;
             break;
@@ -359,7 +359,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         if (Sce_flag_test(0x1A) != 0) {
             func_80053A08(0, 0x67);
             func_80103BA0();
-            func_80103AB0(0xA);
+            Stg_spawn_list_by_index(0xA);
             ctl->state = 0xFF;
         }
         break;
@@ -388,20 +388,20 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", St03_step_area_2_scene_select);
 #endif
 
-/* When f04 is 0: calls func_80103AB0(0x16), then sets f04 = 0xFF. */
+/* When f04 is 0: calls Stg_spawn_list_by_index(0x16), then sets f04 = 0xFF. */
 void func_80100ECC(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x16);
+        Stg_spawn_list_by_index(0x16);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x12), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x12), then f04 = 0xFF. */
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x12);
+        Stg_spawn_list_by_index(0x12);
         rec->f04 = 0xFF;
     }
 }
@@ -429,7 +429,7 @@ void Stg_check_forest_scene_trigger(TitleCtl *controller) {
         if (state != 0) {
             return;
         }
-        func_80103AB0(0x14);
+        Stg_spawn_list_by_index(0x14);
         ((StgRec *)controller)->f04 = 1;
     }
     if (Sce_flag_test(0x2C) != 0 && Sce_flag_test(0x2D) == 0 && Sce_flag_test(0x26) == 0 && Sce_flag_test(0x2E) == 0) {
@@ -462,20 +462,20 @@ void func_80101064(TitleCtl *h) {
     }
 }
 
-/* When state is 0: func_80103AB0(0x13), func_80103AB0(0x25), state = 0xFF. */
+/* When state is 0: Stg_spawn_list_by_index(0x13), Stg_spawn_list_by_index(0x25), state = 0xFF. */
 void func_801010C8(TitleCtl *ctl) {
     if (ctl->state == 0) {
-        func_80103AB0(0x13);
-        func_80103AB0(0x25);
+        Stg_spawn_list_by_index(0x13);
+        Stg_spawn_list_by_index(0x25);
         ctl->state = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x15), then f04 = 0xFF. */
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x15);
+        Stg_spawn_list_by_index(0x15);
         rec->f04 = 0xFF;
     }
 }
@@ -483,47 +483,47 @@ void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h) {
 /* No-op handler; leaves the supplied record unchanged. */
 void func_80101158(TitleCtl *ctl) {}
 
-/* When state is 0: func_80103AB0(0x13), func_80103AB0(0x25), state = 0xFF (the same body as func_801010C8). */
+/* When state is 0: Stg_spawn_list_by_index(0x13), Stg_spawn_list_by_index(0x25), state = 0xFF (the same body as func_801010C8). */
 void func_80101160(TitleCtl *ctl) {
     if (ctl->state == 0) {
-        func_80103AB0(0x13);
-        func_80103AB0(0x25);
+        Stg_spawn_list_by_index(0x13);
+        Stg_spawn_list_by_index(0x25);
         ctl->state = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x15), then f04 = 0xFF. */
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x15);
+        Stg_spawn_list_by_index(0x15);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x17), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x17), then f04 = 0xFF. */
 void func_801011F0(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x17);
+        Stg_spawn_list_by_index(0x17);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x18), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x18), then f04 = 0xFF. */
 void Stg_area_spawn_list_18_once(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x18);
+        Stg_spawn_list_by_index(0x18);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x19), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x19), then f04 = 0xFF. */
 void func_80101278(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x19);
+        Stg_spawn_list_by_index(0x19);
         rec->f04 = 0xFF;
     }
 }
@@ -531,150 +531,150 @@ void func_80101278(TitleCtl *h) {
 /* No-op handler; leaves the supplied record unchanged. */
 void func_801012BC(TitleCtl *ctl) {}
 
-/* When f04 is 0: func_80103AB0(0x13), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x13), then f04 = 0xFF. */
 void func_801012C4(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x13);
+        Stg_spawn_list_by_index(0x13);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x15), then f04 = 0xFF. */
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x15);
+        Stg_spawn_list_by_index(0x15);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x1A), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x1A), then f04 = 0xFF. */
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x1A);
+        Stg_spawn_list_by_index(0x1A);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x1B), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x1B), then f04 = 0xFF. */
 void St03_spawn_actor_list_1B_500C_1(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x1b);
+        Stg_spawn_list_by_index(0x1b);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x1C), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x1C), then f04 = 0xFF. */
 void func_801013D4(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x1c);
+        Stg_spawn_list_by_index(0x1c);
         rec->f04 = 0xFF;
     }
 }
 
 /* Area 6 handler of the Cardon Forest area table D_80115030 (D_801150E4[7]): on its first step (f04 = 0) spawns list 0x1D
- * through func_80103AB0, then marks the step 0xFF (done). */
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St03_spawn_area_list_1D(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
-        func_80103AB0(0x1d);
+        Stg_spawn_list_by_index(0x1d);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 7 handler of the Cardon Forest area table D_80115030 (D_801150E4[7]): on its first step (f04 = 0) spawns list 0x1E
- * through func_80103AB0, then marks the step 0xFF (done). */
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St03_spawn_area_list_1E(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
-        func_80103AB0(0x1e);
+        Stg_spawn_list_by_index(0x1e);
         area->f04 = 0xFF;
     }
 }
 
 /* Area 0 handler of the Cardon Forest area table D_80115054 (D_801150E4[8]): on its first step (f04 = 0) spawns list 0x1F
- * through func_80103AB0, then marks the step 0xFF (done). */
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St03_spawn_area_list_1F(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
-        func_80103AB0(0x1f);
+        Stg_spawn_list_by_index(0x1f);
         area->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x20), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x20), then f04 = 0xFF. */
 void Stg_area_spawn_list_20_once(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x20);
+        Stg_spawn_list_by_index(0x20);
         rec->f04 = 0xFF;
     }
 }
 
 /* Area 2 handler of the Cardon Forest area table D_80115054 (D_801150E4[8]): on its first step (f04 = 0) spawns list 0x21
- * through func_80103AB0, then marks the step 0xFF (done). */
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St03_spawn_area_list_21(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
     if (area->f04 == 0) {
-        func_80103AB0(0x21);
+        Stg_spawn_list_by_index(0x21);
         area->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x22), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x22), then f04 = 0xFF. */
 void func_8010156C(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x22);
+        Stg_spawn_list_by_index(0x22);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x23), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x23), then f04 = 0xFF. */
 void func_801015B0(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x23);
+        Stg_spawn_list_by_index(0x23);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x24), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x24), then f04 = 0xFF. */
 void func_801015F4(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x24);
+        Stg_spawn_list_by_index(0x24);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x22), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x22), then f04 = 0xFF. */
 void func_80101638(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x22);
+        Stg_spawn_list_by_index(0x22);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x23), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x23), then f04 = 0xFF. */
 void func_8010167C(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x23);
+        Stg_spawn_list_by_index(0x23);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_80103AB0(0x24), then f04 = 0xFF. */
+/* When f04 is 0: Stg_spawn_list_by_index(0x24), then f04 = 0xFF. */
 void func_801016C0(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
-        func_80103AB0(0x24);
+        Stg_spawn_list_by_index(0x24);
         rec->f04 = 0xFF;
     }
 }
@@ -1050,7 +1050,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         D_800A395C = 1;
         func_8001DA8C(3);
         func_80103BA0();
-        func_80103AB0(0);
+        Stg_spawn_list_by_index(0);
         break;
     }
     if (controller->f06 >= 2 && PS1_P(u8, controller->cb)[0] != 0xFF) {
@@ -1164,14 +1164,14 @@ void Stg_step_police_car_scene(StgRec *record) {
         D_800A395C = 1;
         func_8001DA8C(4);
         func_80103BA0();
-        func_80103AB0(1);
+        Stg_spawn_list_by_index(1);
         break;
     case 6:
         controller->f06++;
         player->savedRot.y = 0;
         func_8001DA8C(4);
         func_80103BA0();
-        func_80103AB0(1);
+        Stg_spawn_list_by_index(1);
         break;
     case 7:
         controller->f00 = 0;
@@ -1269,7 +1269,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->savedRot.z = 0;
         player->f448 = 0x30;
         func_80103BA0();
-        func_80103AB0(1);
+        Stg_spawn_list_by_index(1);
         func_8001DCD0(0x606);
         func_8001DCD0(0x607);
         actor = PS1_P(u8, D_8011CB3C[0]);
@@ -1513,7 +1513,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         player->savedRot.z = 0;
         player->f448 = 0x30;
         func_80103BA0();
-        func_80103AB0(0xD);
+        Stg_spawn_list_by_index(0xD);
         controller->f06++;
         break;
     case 3:
@@ -1564,7 +1564,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         func_8001A008(0x150, 0, 0);
         func_8001A008(0x150, 0, 0);
         func_80103BA0();
-        func_80103AB0(0xE);
+        Stg_spawn_list_by_index(0xE);
         controller->f06++;
         break;
     case 8:
@@ -1624,7 +1624,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         }
         func_8001F158();
         func_80103BA0();
-        func_80103AB0(0xF);
+        Stg_spawn_list_by_index(0xF);
         controller->f0C = 0x1E;
         controller->f06++;
         player->f00 |= 2;
@@ -1671,7 +1671,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         func_80103BA0();
         func_8001DA8C(6);
         func_8001DA8C(0xB);
-        func_80103AB0(0x10);
+        Stg_spawn_list_by_index(0x10);
         break;
     case 17:
         if (Sce_flag_test(0x607) == 0) {
@@ -1684,7 +1684,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         func_80103BA0();
         func_8001DA8C(6);
         func_8001DA8C(0xB);
-        func_80103AB0(0x10);
+        Stg_spawn_list_by_index(0x10);
         break;
     }
     if ((u32)(controller->f06 - 3) < 0xD && PS1_P(u8, controller->cb)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 64 lines (1980 -> 1968 B) */
@@ -1735,7 +1735,7 @@ void Stg_step_officer_scene(StgRec *record) {
         if (func_80042238((u8 *)player) == 0) {
             break;
         }
-        func_80103AB0(0xB);
+        Stg_spawn_list_by_index(0xB);
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
         if (Sce_flag_test(0x16) != 0) {
@@ -1796,7 +1796,7 @@ void Stg_step_officer_scene(StgRec *record) {
         if (PS1_P(u8, controller->cb)[0] == 0xFF) {
             func_80053A08(0, 0x47);
             func_80103BA0();
-            func_80103AB0(0xC);
+            Stg_spawn_list_by_index(0xC);
             actor = PS1_P(StgRec, D_8011CB30[0]);
             if (Sce_flag_test(0x16) != 0) {
                 actor->f56 = 0xBB8;
@@ -1872,7 +1872,7 @@ void Stg_step_officer_scene(StgRec *record) {
             player->savedRot.x = 0;
             player->savedRot.z = 0;
             func_80103BA0();
-            func_80103AB0(0xC);
+            Stg_spawn_list_by_index(0xC);
             actor = PS1_P(StgRec, D_8011CB30[0]);
             if (Sce_flag_test(0x16) != 0) {
                 actor->f56 = 0xBB8;
@@ -1900,7 +1900,7 @@ extern u32 D_8011536C;
 
 /* D_8011536C = 0. With e = D_80116578[(s8)arg0]: for i in 0..e->f0 - 1, p = the byte record at e->f4 + i * 20 (PS1 address), idx = *p; func_8001EAE8(p);
  * D_8011CB30[idx] = D_800C4C6C[idx]; mask 0x20 of byte 6 of that record is cleared; D_8011536C |= 0x80000000 >> idx. */
-void func_80103AB0(s32 entry_index) {
+void Stg_spawn_list_by_index(s32 entry_index) {
     StgEnt8 *e = &D_80116578[(s8)entry_index];
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;

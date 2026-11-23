@@ -279,7 +279,7 @@ void MainGate_step_kind_13_actor(ObjHdr *h) {
     PS1_FN(StgFnSub, D_80132C28[record->f03])(record, &record->f4E0);
 }
 
-/* The 0x14-byte block initialised by func_80118560: f02 selects the
+/* The 0x14-byte block initialised by Stg_scene_synced_actor_init: f02 selects the
  * animation entry and f12 gates the extra update; the cursor bytes lie between. */
 typedef struct {
     u16 f00;
@@ -324,8 +324,8 @@ void func_80118440(ObjHdr *header) {
  * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the
  * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
  * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); block: its
- * 0x14-byte init block (StgAnimCursorBlock). What the init block holds is not known, so the name stays. */
-void func_80118560(StgRec *rec, void *scene, void *block) {
+ * 0x14-byte init block (StgAnimCursorBlock). D_80132C30[0]; Stg_step_scene_synced_actor is [1]. */
+void Stg_scene_synced_actor_init(StgRec *rec, void *scene, void *block) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -2093,25 +2093,25 @@ void func_8011BA74(StgRec *record) {
     }
 }
 
-/* Spawns one object with f02 = 0x13 from the func_80031498 pool: f00 = f0F = 1, f04 = 2, the constant words f20/f24, the other
- * fields 0 and bit 5 of f06, then rounds its fixed-point position to pos (func_80030150). Returns 0, or 1 when the pool had no
- * free slot. What the object is, is not known. */
-s32 func_8011BC80(void) {
-    StgRec *obj;
+/* Spawns one kind 0x13 actor (f02) from the func_80031498 pool: f00 = f0F = 1, f04 = 2, the fixed-point position (0, -0xC1, 0x8FC)
+ * (f1C/f20/f24; -0xC1 is up), f56 0 and bit 5 of f06, then rounds the position to pos (func_80030150). Returns 0, or 1 when the
+ * pool had no free slot. Called once from st1a text.c. */
+s32 MainGate_spawn_kind_13_actor(void) {
+    StgRec *actor;
 
-    obj = (StgRec *)func_80031498();
-    if (obj != NULL) {
-        obj->f00 = 1;
-        obj->f02 = 0x13;
-        obj->f03 = 0;
-        obj->f04 = 2;
-        obj->f0F = 1;
-        obj->f1C = 0;
-        obj->f20 = 0xFF3F0000;
-        obj->f24 = 0x08FC0000;
-        obj->f56 = 0;
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-        obj->f06 |= 0x20;
+    actor = (StgRec *)func_80031498();
+    if (actor != NULL) {
+        actor->f00 = 1;
+        actor->f02 = 0x13;
+        actor->f03 = 0;
+        actor->f04 = 2;
+        actor->f0F = 1;
+        actor->f1C = 0;
+        actor->f20 = 0xFF3F0000;
+        actor->f24 = 0x08FC0000;
+        actor->f56 = 0;
+        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        actor->f06 |= 0x20;
         return 0;
     }
     return 1;

@@ -33,7 +33,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_801099CC(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -71,11 +71,11 @@ extern u8 D_801171B8[];
 void func_80100A84(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
-void func_80100AD0(StgRec *arg0);
+void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
-void func_80100CD0(StgRec *arg0);
+void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
 void func_80100DDC(StgRec *arg0);
@@ -183,7 +183,7 @@ typedef struct {
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
-void func_80104E94(StgRec *arg0);
+void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
@@ -235,7 +235,7 @@ void func_80109834(StgRec *arg0);
 void func_80109854(StgRec *arg0);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
-void func_80109874(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u32 D_80118070[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
@@ -252,7 +252,7 @@ void func_8010C880(StgRec *arg0);
 void func_8010C888(StgRec *arg0);
 extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8010C890(ObjHdr *h);
+void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 D_80118264[];
 void func_8010CB64(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
@@ -872,7 +872,7 @@ void St19_start_cd_scene(StgRec *r) {
 /* Runs the stage wait callback unless f08 is 0xFF. An immediate or
  * completed wait calls func_80017C30, clears f05 and advances f04.
  * Both paths finish with func_8001EC0C and func_8001F070. */
-/* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b func_80100A64 (codes 0x14 / 8); one shared
+/* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
  * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
 void func_80110630(StgRec *rec) {

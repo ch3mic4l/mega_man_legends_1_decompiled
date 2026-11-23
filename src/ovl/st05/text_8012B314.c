@@ -24,7 +24,7 @@
 #include "actorhelpers.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
-void func_80105C18(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -230,7 +230,7 @@ extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
-void func_80106C08(void);
+void Stg_run_area_scene_handler(void);
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
@@ -749,7 +749,7 @@ extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
 void func_80127AD0(StgRec *arg0);
 void func_80127C28(StgRec *arg0);
-/* The effect record func_80127C48 starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
+/* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */
 typedef struct {
     u8 pad0;
@@ -766,7 +766,7 @@ PS1_LAYOUT(St05Fx, 0x4C);
 extern u32 D_80137658[];
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
-void func_80127C48(ObjHdr *h);
+void Stg_step_and_queue_near_entry(ObjHdr *h);
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -815,7 +815,7 @@ extern u8 D_801376B4[];
 void Stg_award_a_init(StgRec *arg0);
 #undef ORB
 extern u32 D_8013769C[];
-/* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *arg0);
 void Stg_award_a_end(StgRec *arg0);

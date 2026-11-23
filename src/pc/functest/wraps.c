@@ -723,7 +723,7 @@ FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
-FTG_D(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_5C18, st05__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
@@ -1102,8 +1102,8 @@ void func_80101E3C(StgRec *);
 _Static_assert(FT_SAME_TYPE(st1e__Ending_refresh_model_and_step_actor, func_80101E3C), "st1e step double type");
 /* st03's Stg_setup_area_locks (C, called by Stg_entry_setup in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_entry_setup.c) */
 FTG_D(FTG_ST03_7B4, st03__Stg_setup_area_locks, (void), (), 0, 0, 0)
-/* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
-FTG_D(FTG_ST03_AB0, st03__func_80103AB0, (s32 a), (a), a, 0, 0)
+/* st03's Stg_spawn_list_by_index and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
+FTG_D(FTG_ST03_AB0, st03__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST03_BA0, st03__func_80103BA0, (void), (), 0, 0, 0)
 /* st03's Stg_route_point_event and func_80111A50 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST03_1524, st03__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
@@ -1630,51 +1630,51 @@ s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d) {
     return ret;
 }
 
-/* func_8003EEC0's seven asm callees (wraps.h, FTE_*): the hook when a test sets one, else the production function (a stub on the PC) */
-FtEecHook *ft_hook_func_8003EEC0;
+/* Actor_action_aim_target's seven asm callees (wraps.h, FTE_*): the hook when a test sets one, else the production function (a stub on the PC) */
+FtEecHook *ft_hook_Actor_action_aim_target;
 
 #define FTE_R(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
     s32 __real_##NAME PARAMS;                                                                                                                             \
     s32 __wrap_##NAME PARAMS {                                                                                                                            \
-        return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D)) : __real_##NAME CALL;         \
+        return ft_hook_Actor_action_aim_target != NULL ? (s32)ft_hook_Actor_action_aim_target(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D)) : __real_##NAME CALL;         \
     }
 #define FTE_V(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
     void __real_##NAME PARAMS;                                                                                                                            \
     void __wrap_##NAME PARAMS {                                                                                                                           \
-        if (ft_hook_func_8003EEC0 != NULL) {                                                                                                              \
-            ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D));                                                                     \
+        if (ft_hook_Actor_action_aim_target != NULL) {                                                                                                              \
+            ft_hook_Actor_action_aim_target(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D));                                                                     \
         } else {                                                                                                                                          \
             __real_##NAME CALL;                                                                                                                           \
         }                                                                                                                                                 \
     }
 
-/* Actor_manual_aim_requested and Actor_turn_heading are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_Actor_manual_aim_requested` */
+/* Actor_manual_aim_requested and Actor_turn_heading are C in Actor_action_aim_target's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_Actor_manual_aim_requested` */
 s32 __real_Actor_manual_aim_requested(u8 *rec, s32 a);
 s32 Actor_manual_aim_requested(u8 *rec, s32 a) {
-    return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_Actor_manual_aim_requested(rec, a);
+    return ft_hook_Actor_action_aim_target != NULL ? (s32)ft_hook_Actor_action_aim_target(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_Actor_manual_aim_requested(rec, a);
 }
 void __real_Actor_turn_heading(u8 *rec, s32 a, s32 b);
 void Actor_turn_heading(u8 *rec, s32 a, s32 b) {
-    if (ft_hook_func_8003EEC0 != NULL) {
-        ft_hook_func_8003EEC0(FTE_3F188, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    if (ft_hook_Actor_action_aim_target != NULL) {
+        ft_hook_Actor_action_aim_target(FTE_3F188, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
     } else {
         __real_Actor_turn_heading(rec, a, b);
     }
 }
-/* Actor_aim_pitch_from_input is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES) */
+/* Actor_aim_pitch_from_input is C in Actor_action_aim_target's own unit too (FUNCTEST_DOUBLES) */
 void __real_Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b);
 void Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b) {
-    if (ft_hook_func_8003EEC0 != NULL) {
-        ft_hook_func_8003EEC0(FTE_41EF4, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    if (ft_hook_Actor_action_aim_target != NULL) {
+        ft_hook_Actor_action_aim_target(FTE_41EF4, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
     } else {
         __real_Actor_aim_pitch_from_input(rec, a, b);
     }
 }
-/* Actor_aim_turn_step is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
+/* Actor_aim_turn_step is C in Actor_action_aim_target's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
 s32 __real_Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
 s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
-    if (ft_hook_func_8003EEC0 != NULL) {
-        ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
+    if (ft_hook_Actor_action_aim_target != NULL) {
+        ft_hook_Actor_action_aim_target(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
         return 0;
     }
     return __real_Actor_aim_turn_step(rec, turn_step, turn_limit, force);
@@ -1739,7 +1739,7 @@ _Static_assert(FT_SAME_TYPE(__real_st05__func_80105D08, func_80105D08), "__real_
 _Static_assert(FT_SAME_TYPE(func_80107E08, ObjCall), "func_80107E08 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
 _Static_assert(FT_SAME_TYPE(func_801137AC, ObjCall), "func_801137AC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
 _Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
-_Static_assert(FT_SAME_TYPE(func_801228EC, ObjCall), "func_801228EC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
+_Static_assert(FT_SAME_TYPE(Stg_eighth_scale_actor_frame_update, ObjCall), "Stg_eighth_scale_actor_frame_update (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
 _Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FF58, func_8010FF58), "__real_st05__func_8010FF58 vs func_8010FF58");
@@ -2447,7 +2447,7 @@ void st17__St17_spawn_flyby_fx_set_18(StgRec *obj) {
     else __real_st17__St17_spawn_flyby_fx_set_18(obj);
 }
 
-FtGenHook *ft_hook_st06_func_8010C408;
+FtGenHook *ft_hook_st06_Stg_step_actor_motion_snapshot;
 
 
 FtGenHook *ft_hook_st00_St00_set_matrix_at_slot0_actor_midpoint;
@@ -2536,9 +2536,9 @@ _Static_assert(FT_SAME_TYPE(st19__func_80116088, func_80116088), "st19 tail2 dou
 
 int ft_solsw100_entry_wrap;
 void __real_func_8002F9EC(u8 *, u8 *);
-/* shared by st06 func_8010C408's test (own hook) and st0b func_80104364's (flag + generic hook) */
+/* shared by st06 Stg_step_actor_motion_snapshot's test (own hook) and st0b func_80104364's (flag + generic hook) */
 void __wrap_func_8002F9EC(u8 *a, u8 *b) {
-    if (ft_hook_st06_func_8010C408) ft_hook_st06_func_8010C408(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    if (ft_hook_st06_Stg_step_actor_motion_snapshot) ft_hook_st06_Stg_step_actor_motion_snapshot(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_hook_st17_ftcov1n) ft_hook_st17_ftcov1n(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_solsw100_entry_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW100_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_func_8002F9EC(a, b);

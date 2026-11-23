@@ -95,8 +95,8 @@ void func_8010A74C(StgRec *arg0);
 void func_8010A830(StgRec *arg0);
 void func_8010A84C(StgRec *arg0);
 void func_8010A874(StgRec *arg0);
-void func_8010ADEC(StgRec *arg0);
-void func_8010B450(StgRec *arg0);
+void Stg_actor_hop_start(StgRec *arg0);
+void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80115BD4[];
 void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
@@ -836,9 +836,9 @@ extern u32 D_80115C58[];
 
 /* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
  * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
-/* Equivalence test (kept): src/pc/functest/st14_func_8010E03C.c (handler dispatch, the signed flag, callback mutations, all calls). */
+/* Equivalence test (kept): src/pc/functest/st14_Stg_title_controller_run.c (handler dispatch, the signed flag, callback mutations, all calls). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
-void func_8010E03C(ObjHdr *object) {
+void Stg_title_controller_run(ObjHdr *object) {
     u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
     PS1_FN(StgFn, D_80115C58[((u8 *)object)[9]])((StgRec *)object); /* PS1-layout */
@@ -3536,7 +3536,7 @@ s32 func_80113330(void) {
 u8 *func_800317AC(s32 arg0);
 /* For i = 0x1F down to 0: p = func_800317AC(i); at the first p != NULL, the byte p[0] = 1, p[2] =
  * 0 and the loop stops. Always, last: func_800319F4(hdr). */
-void func_80113338(ObjHdr *hdr) {
+void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 

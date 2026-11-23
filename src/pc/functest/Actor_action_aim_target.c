@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8003EEC0` (src/main/game_8003BE40.c, 712 bytes, the play path's stop after the m7-userpath25 stops): one step of the player record's aim at a
- * target record. The asm is func_8003EEC0.s of the matching build's split; a0 is the record `rec`:
+/* Equivalence test of the FUNCTIONAL `Actor_action_aim_target` (src/main/game_8003BE40.c, 712 bytes, the play path's stop after the m7-userpath25 stops): one step of the player record's aim at a
+ * target record. The asm is Actor_action_aim_target.s of the matching build's split; a0 is the record `rec`:
  *
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);
  *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0 the AIM path runs, else the TAIL;
@@ -12,7 +12,7 @@
  *   - TAIL: Actor_aim_pitch_from_input(rec, 2, 0x40); Camera_set_aim_pitch((s16)+0x108, 0x15E); +0x10E = 0 (the branch's delay slot: before the next call); lock-on byte & 0xC0 zero -> Actor_aim_turn_step(rec, 4, 0x48, 1);
  *     else Actor_weapon_blocks_turn_movement(rec) == 0 -> Actor_aim_turn_step(rec, 4, 0x48, 0); else the halfword +0xB4 = 0.
  * Actor_test_held_weapon_request and Actor_weapon_blocks_turn_movement (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
- * +0x170 / +0x171) and the halfwords +0x11C, +0x13C, +0x13A; the seven asm callees are recording doubles (wraps.h, ft_hook_func_8003EEC0): each logs its arguments, a copy of the record's
+ * +0x170 / +0x171) and the halfwords +0x11C, +0x13C, +0x13A; the seven asm callees are recording doubles (wraps.h, ft_hook_Actor_action_aim_target): each logs its arguments, a copy of the record's
  * 0x200 bytes and the first eight bytes at each position argument as the callee would see them, and may change the record (a scribble: Actor_turn_heading sets +0x108 / +0x10E, Math_bearing_between_positions
  * +0x56, func_8003129C +0x108) so that a read taken before the call instead of after it is a difference. The doubles return scripted results. The target record is synthetic data in `ps1ram`.
  *
@@ -155,15 +155,19 @@ typedef struct {
 } Stat;
 
 static int m41044(const u8 *rec) {
+    /* PS1-layout: actor */
     u32 held = (u32)rd16u(rec + 0x11C);
 
+    /* PS1-layout: actor */
     if (((held & (u32)rd16u(rec + 0x13C)) && ps1ram[TAB1 + (s32)(s8)rec[0x170] * 12] == 0) || ((held & (u32)rd16u(rec + 0x13A)) && ps1ram[TAB1 + (s32)(s8)rec[0x171] * 12] == 0))
         return 1;
     return 0;
 }
 static int m41158(const u8 *rec) {
+    /* PS1-layout: actor */
     s32 a = (s32)(s8)rec[0x174] & 0xC0;
 
+    /* PS1-layout: actor */
     if ((a == 0x40 && ps1ram[TAB3 + (s32)(s8)rec[0x170] * 12] == 0) || (a == 0x80 && ps1ram[TAB3 + (s32)(s8)rec[0x171] * 12] == 0))
         return 1;
     return 0;
@@ -175,8 +179,10 @@ static void model(Stat *st) {
     s32 s1, v1, a0, a1, v, head = 0;
     int aim = 0;
 
+    /* PS1-layout: actor */
     if (rec[0xA] == 0) {
         st->init++;
+        /* PS1-layout: actor */
         rec[0xA] = 1;
         w16(0x44, 0);
         w16(0x46, 0);
@@ -201,6 +207,7 @@ static void model(Stat *st) {
         st->aim++;
         if (FL(F_HEAD_EARLY))
             head = r16(0x56);
+        /* PS1-layout: actor */
         v = (s32)call(FTE_31268, rec + 0x14, (long long)(intptr_t)to, 0, 0);
         if (!FL(F_NOMASK))
             v &= 0xFFF;
@@ -214,6 +221,7 @@ static void model(Stat *st) {
             st->wlo++;
             s1 += 0x1000;
         }
+        /* PS1-layout: actor */
         if (((s32)(s8)rec[0x174] & 0xC0) == 0) {
             st->nolock++;
             call(FTE_3F188, rec, s1, 1, 0);
@@ -223,6 +231,7 @@ static void model(Stat *st) {
             st->held++;
         }
         v1 = FL(F_CUR_EARLY) ? r16(0x108) : 0;
+        /* PS1-layout: actor */
         s1 = (s32)((u32)call(FTE_3129C, rec + 0x14, (long long)(intptr_t)to, 0, 0) + (FL(F_ELEV_SIGN) ? 0xC00u : (u32)-0xC00));
         if (!FL(F_CUR_EARLY))
             v1 = r16(0x108);
@@ -288,6 +297,7 @@ static void model(Stat *st) {
     hook(FTE_39630, r16(0x108), 0x15E, 0, 0);
     if (!FL(F_STORE_LATE))
         w16(0x10E, 0);
+    /* PS1-layout: actor */
     if (((s32)(s8)rec[0x174] & 0xC0) == 0) {
         st->tnolock++;
         call(FTE_42094, rec, 4, 0x48, 1);
@@ -297,6 +307,7 @@ static void model(Stat *st) {
     } else {
         st->tb4++;
         if (FL(F_B4_BYTE))
+            /* PS1-layout: actor */
             rec[0xB4] = 0;
         else
             w16(0xB4, 0);
@@ -321,7 +332,7 @@ static void run_both(Stat *st) {
     fm_save(&im_m);
     fm_load(&im_entry);
     memset(&lg, 0, sizeof(lg));
-    func_8003EEC0(ps1ram + REC);
+    Actor_action_aim_target(ps1ram + REC);
     log_c = lg;
     fm_save(&im_c);
     fm_load(&im_entry);
@@ -510,7 +521,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && memcmp(&log_c, &log_m, sizeof(Log)) == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_8003EEC0: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "Actor_action_aim_target: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     FT_CHECK(fi_control(im_want.ram + REC, im_c.ram + REC, im_m.ram + REC, WIN));
@@ -536,8 +547,10 @@ static void setup_case(void) {
     fm_load(&im_base);
     rec = ps1ram + REC;
     memset(&sc, 0, sizeof(sc));
+    /* PS1-layout: actor */
     rec[0xA] = rng() % 4 == 0 ? 0 : (u8)(1 + rng() % 200);
     t = rng() % 4;
+    /* PS1-layout: actor */
     rec[0x174] = (u8)((t << 6) | (rng() & 0x3F));
     w16(0x56, rng() % 3 == 0 ? pick16() : rnd(-0x1800, 0x1800));
     w16(0x108, pick16());
@@ -545,7 +558,9 @@ static void setup_case(void) {
     w16(0x11C, (s32)(rng() & 0xFFFF));
     w16(0x13C, rng() % 2 ? (s32)(rng() & 0xFFFF) : r16(0x11C));
     w16(0x13A, rng() % 2 ? (s32)(rng() & 0xFFFF) : r16(0x11C));
+    /* PS1-layout: actor */
     rec[0x170] = rng() % 10 == 0 ? (u8)rng() : (u8)rnd(-4, 4);
+    /* PS1-layout: actor */
     rec[0x171] = rng() % 10 == 0 ? (u8)rng() : (u8)rnd(-4, 4);
     for (i = -4; i <= 4; i++) {
         ps1ram[TAB1 + i * 12] = rng() % 2 ? 0 : (u8)(1 + rng() % 255);
@@ -578,7 +593,7 @@ static void run_case(void) {
     run_both(&st);
     ok = fm_equal(&im_c, &im_m) && memcmp(&log_c, &log_m, sizeof(Log)) == 0 && log_c.over == 0;
     if (!ok) {
-        fprintf(stderr, "func_8003EEC0: random case %u: the C and the model differ\n", n_cases);
+        fprintf(stderr, "Actor_action_aim_target: random case %u: the C and the model differ\n", n_cases);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_log_bad++;
     }
@@ -614,7 +629,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_8003EEC0(void) {
+void functest_Actor_action_aim_target(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -622,7 +637,7 @@ void functest_func_8003EEC0(void) {
     fm_save(&saved);
     fm_pattern();
     fm_save(&im_base);
-    ft_hook_func_8003EEC0 = hook;
+    ft_hook_Actor_action_aim_target = hook;
     for (i = 0; i < nrows; i++)
         row_run(&rows[i], i);
     FT_CHECK(fx_fail == 0);
@@ -643,13 +658,13 @@ void functest_func_8003EEC0(void) {
     FT_CHECK(n_far > 700 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8003EEC0: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Actor_action_aim_target: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8003EEC0: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("Actor_action_aim_target: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
-    ft_hook_func_8003EEC0 = NULL;
+    ft_hook_Actor_action_aim_target = NULL;
     fm_load(&saved);
 }

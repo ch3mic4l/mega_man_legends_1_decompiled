@@ -20,7 +20,7 @@
 #include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-void func_80103AB0(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -387,7 +387,7 @@ void Stg_walker_step(StgRec *obj) {
 
 /* Stores d = func_80030254(player, rec) at +0x350. f09 0: when d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++. f09 1: when fA7 is negative:
  * func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
-void func_8010EFB0(StgRec *rec) {
+void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 step;
 

@@ -28,7 +28,7 @@
 #include "stage_id.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
-void func_80105C18(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -234,7 +234,7 @@ extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
-void func_80106C08(void);
+void Stg_run_area_scene_handler(void);
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
@@ -5049,11 +5049,11 @@ extern u32 D_80132184[];
  * the three angles at +0x54 (RotMatrixYXZ) and scales it by 0x200 on every axis. With flag 2 set it calls func_8002C8CC with
  * values derived from the angle at +0x58 (what that call does is not known). With flag 1 and bit 2 of +0xBC set it lowers the
  * position by 0x20, appends a record to the near-object table with func_800341BC (nearobj_table.c) and puts the position back.
- * Which object this is on screen was not seen; hence no name. The word stores and views over the record are PS1 layout.
+ * Which object this is on screen was not seen (the name says what it does). The word stores and views over the record are PS1 layout.
  * codegen: the slot is viewed through a cast at each use; a local StgRec * copy of the slot takes a second register (the original has one). */
 #define OBJ ((StgRec *)obj)
 #define MOVE ((StgMove *)obj)
-void func_801228EC(ObjHdr *obj) {
+void Stg_eighth_scale_actor_frame_update(ObjHdr *obj) {
     s32 scale_words[3];
     MATRIX *mtx;
 
@@ -5069,7 +5069,9 @@ void func_801228EC(ObjHdr *obj) {
     scale_words[2] = 0x200;
     ScaleMatrix(mtx, (VECTOR *)scale_words);
     if (OBJ->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x32 - (OBJ->f58 >> 6), 0x2C0 - (OBJ->f58 >> 4) * 3, 0);
+        s32 angle = OBJ->f58;
+
+        func_8002C8CC((u8 *)obj, 0x32 - (angle >> 6), 0x2C0 - (angle >> 4) * 3, 0);
     }
     if ((OBJ->f00 & 1) && (OBJ->fBC & 2)) {
         OBJ->pos.y -= 0x20;
@@ -5084,7 +5086,7 @@ void func_801228EC(ObjHdr *obj) {
 
 extern u8 D_801321A8[];
 
-/* Entry 0 of the sub-handler table D_80132184 (called by func_801228EC through the record's byte +8): the set-up of the stage object func_801228EC runs
+/* Entry 0 of the sub-handler table D_80132184 (called by Stg_eighth_scale_actor_frame_update through the record's byte +8): the set-up of the stage object Stg_eighth_scale_actor_frame_update runs
  * object. Argument: the object record. It stores the starting position at +0xAC, clears the motion words (+0x44, +0x48, +0x54,
  * +0x58, +0x64, +0x70, +0x74), sets the angle +0x54 to 0x400 and the heading +0x56 from the low three bits of f0C, turns flags 2 and 4
  * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,
@@ -7729,7 +7731,7 @@ void func_80127C28(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/* The effect record func_80127C48 starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
+/* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */
 typedef struct {
     u8 pad0;
@@ -7747,7 +7749,7 @@ extern u32 D_80137658[];
 
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
-void func_80127C48(ObjHdr *h) {
+void Stg_step_and_queue_near_entry(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
@@ -8355,7 +8357,7 @@ void Stg_award_a_init(StgRec *obj) {
 
 extern u32 D_8013769C[];
 
-/* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+/* The twin of Stg_step_and_queue_near_entry for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
  * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
@@ -8726,7 +8728,7 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
 
 extern u32 D_801376D0[];
 
-/* Same shape as func_80127C48: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
+/* Same shape as Stg_step_and_queue_near_entry: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
 void Stg_award_b_update(ObjHdr *h) {
     St05Fx *rec = (St05Fx *)h;
     StgPos p;

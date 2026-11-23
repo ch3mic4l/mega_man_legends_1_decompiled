@@ -1948,7 +1948,7 @@ def test_cast_read_sees_the_global_after_a_block_local_of_the_same_name_has_ende
 
 
 def test_cast_read_finds_bytepair2s_st13_site_as_it_was():
-    # st13 func_8010D408 before m7-retrolint3 (src/ovl/st13/text_80104F90.c:4523, shortened): the read bytepair2 could not see
+    # st13 Stg_actor_variant_wait_player_near before m7-retrolint3 (src/ovl/st13/text_80104F90.c:4523, shortened): the read bytepair2 could not see
     src = ("extern s8 Game_stage[];\ntypedef struct { u8 f08; u32 f80; } StgRecB;\nvoid func_8010D408(StgRecB *rec) {\n"
            "    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x0A02)) {\n        rec->f08 = 1;\n    }\n}\n")
     sites = devicelint.source_ub_sites(src)["func_8010D408"]

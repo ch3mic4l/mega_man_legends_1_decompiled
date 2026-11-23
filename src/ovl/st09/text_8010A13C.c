@@ -850,7 +850,7 @@ void func_8010B998(u8 *rec) {
 
 extern s8 Game_stage;
 /* When f80 (as unsigned) <= 0x80000 or Game_stage (halfword) is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise func_80032488 on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
-void func_8010B9B8(u8 *h) {
+void Stg_actor_variant_wait_player_near(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *p64;
 
@@ -907,8 +907,8 @@ void Stg_actor_patrol_step(StgRec *obj) {
     }
 }
 
-void func_8010BE3C(StgRec *arg0);
-/* When fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56 > f380 else 0xD, func_800322A8 (record, fAC, 0), func_8010BE3C, return. Otherwise func_8002FEA4 (record, f44, 0, 0). f385 nonzero just counts down. At 0, with fA6 == 1: when f1DA has mask 1 clear, the byte at +0x384 is incremented if f0F is 0, and when that byte is not 1, f385 = 0x78, f0F = 0 and return. Otherwise (and with f1DA mask 1 set): state = 3, f0D = -0x80, f0E = 0, f0F = 3, the position at +0x378 = pos, f385 = 0xA, +0x384 = 0, f380 = f56. */
+void Stg_actor_patrol_turn_back(StgRec *arg0);
+/* When fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56 > f380 else 0xD, func_800322A8 (record, fAC, 0), Stg_actor_patrol_turn_back, return. Otherwise func_8002FEA4 (record, f44, 0, 0). f385 nonzero just counts down. At 0, with fA6 == 1: when f1DA has mask 1 clear, the byte at +0x384 is incremented if f0F is 0, and when that byte is not 1, f385 = 0x78, f0F = 0 and return. Otherwise (and with f1DA mask 1 set): state = 3, f0D = -0x80, f0E = 0, f0F = 3, the position at +0x378 = pos, f385 = 0xA, +0x384 = 0, f380 = f56. */
 void Stg_actor_patrol_walk(StgRec *r) {
     s8 timer;
     s32 grp;
@@ -922,7 +922,7 @@ void Stg_actor_patrol_walk(StgRec *r) {
             r->fAC = 0xD;
         }
         func_800322A8((u8 *)r, (u8)r->fAC, 0);
-        func_8010BE3C((StgRec *)r);
+        Stg_actor_patrol_turn_back((StgRec *)r);
         return;
     }
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
@@ -984,7 +984,7 @@ masked:
 }
 
 /* f385 counts down (byte); at 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). */
-void func_8010BD50(StgRec *r) {
+void Stg_actor_patrol_resume_walk(StgRec *r) {
     s32 timer;
 
     timer = *(u8 *)&r->f385 - 1;
@@ -1024,7 +1024,7 @@ void func_8010BE0C(StgRec *r) {
 }
 
 /* Turns f56 by 0x80 toward f380 (up when f380 >= f56, else down); when they are equal: f44 = 0x50, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
-void func_8010BE3C(StgRec *h) {
+void Stg_actor_patrol_turn_back(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r = (StgRec *)raw;
     /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
@@ -1136,7 +1136,7 @@ void func_8010C0F4(StgRec *r) {
 }
 
 /* f387 = 1. While f385 is nonzero it counts down and f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF and the call returns. Otherwise fAC = 2, func_800322A8 (record, 2, 0); with f03 == 2, f387 = 7 and the bytes at +0x64..+0x66 = 0; f44 = 0x1E0, state = 2, f382 = 0x10. */
-void func_8010C144(StgRec *r) {
+void Stg_actor_approach_aim(StgRec *r) {
     s8 t;
 
     r->f387 = 1;
@@ -1161,9 +1161,9 @@ void func_8010C144(StgRec *r) {
 
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
-void func_8010C37C(StgRec *arg0);
+void Stg_actor_approach_give_up(StgRec *arg0);
 void Stg_actor_update_fade(u8 *);
-/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, func_8010C37C. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
+/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
 void Stg_actor_approach_chase(StgRec *r) {
     /* NEEDED: r->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
@@ -1179,7 +1179,7 @@ void Stg_actor_approach_chase(StgRec *r) {
         r->f385 = 0x14;
         r->fCB = 0;
         r->fCA |= 0x80;
-        func_8010C37C(r);
+        Stg_actor_approach_give_up(r);
         return;
     }
     r->f1DE--;
@@ -1196,8 +1196,8 @@ void Stg_actor_approach_chase(StgRec *r) {
     Stg_chase_player_timed(r);
 }
 
-/* When fC4 has mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE if f380 < f56 else 0xD, func_800322A8 (record, fAC, 0), func_8010BE3C, return. Otherwise, while f385 is nonzero: func_8002FEA4 (f44, 0, 0) and f385 counts down; at 0, with fA6 != 1 only func_8002FEA4 (f44, 0, 0); with fA6 == 1, f09 = 0 and f44 = 0x50. */
-void func_8010C37C(StgRec *r) {
+/* When fC4 has mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE if f380 < f56 else 0xD, func_800322A8 (record, fAC, 0), Stg_actor_patrol_turn_back, return. Otherwise, while f385 is nonzero: func_8002FEA4 (f44, 0, 0) and f385 counts down; at 0, with fA6 != 1 only func_8002FEA4 (f44, 0, 0); with fA6 == 1, f09 = 0 and f44 = 0x50. */
+void Stg_actor_approach_give_up(StgRec *r) {
     if (r->fC4 & 0xF00) {
         r->f44 = 0x50;
         r->state = 5;
@@ -1209,7 +1209,7 @@ void func_8010C37C(StgRec *r) {
             r->fAC = 0xD;
         }
         func_800322A8((u8 *)r, (u8)r->fAC, 0);
-        func_8010BE3C((void *)r); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        Stg_actor_patrol_turn_back((void *)r); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
     if (r->f385 != 0) {
@@ -1513,7 +1513,7 @@ void Stg_actor_hop_step(StgRec *r) {
 }
 
 /* fA6 == 1: f46 = -0x200, state = 1, f74 = 1, sound 0x15F at pos. */
-void func_8010CC98(StgRec *r) {
+void Stg_actor_hop_start(StgRec *r) {
     if (r->fA6 == 1) {
         r->f46 = -0x200;
         r->state = 1;
@@ -1538,7 +1538,7 @@ void func_8010CCE0(StgRec *r) {
 }
 
 /* When fA7 == -1: fAC = 1, func_800322A8 (record, 1, 0), f44 = 0x50, f09 = 0, state = 0, f0F = 0, f385 = 0x78, the byte at +0x384 = 0, fCA &= 0xFC. */
-void func_8010CD7C(StgRec *r) {
+void Stg_actor_hop_end(StgRec *r) {
     if (r->fA7 == -1) {
         r->fAC = 1;
         func_800322A8((u8 *)r, 1, 0);
@@ -1720,7 +1720,7 @@ void Stg_actor_reaction_begin(u8 *obj) {
 }
 
 /* func_8010BCC8(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
-void func_8010D2FC(u8 *rec) {
+void Stg_actor_reaction_turn_hold_tint(u8 *rec) {
     func_8010BCC8((StgRec *)rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     rec[0x387] = 1;
@@ -1730,7 +1730,7 @@ void func_8010D2FC(u8 *rec) {
 }
 
 /* fAC = 2, func_800322A8 (record, 2, 0), state = 3, f44 = 0x1E0, f382 = 0x10, f387 = 0xF, the bytes at +0x64..+0x66 = 0x10. */
-void func_8010D33C(u8 *h) {
+void Stg_actor_reaction_run_start(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     rec->fAC = 2;
     func_800322A8((u8 *)rec, 2, 0);
@@ -1763,8 +1763,8 @@ void func_8010D3A4(u8 *hdr) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 
-/* Same as func_8010BE3C: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
-void func_8010D45C(u8 *h) {
+/* Same as Stg_actor_patrol_turn_back: turns f56 by 0x80 toward f380; when they are equal: f44 = 0x50, f09 = 0, state = 0, f0F = 0, the byte at +0x384 = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). f56 is masked 0xFFF. */
+void Stg_actor_reaction_turn_back(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;

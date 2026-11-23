@@ -191,5 +191,7 @@ Flutter_step_ending_departure = 0x801022D4; // type:func
 St1b_start_animation_1B = 0x80106498; // type:func
 Stg_start_animation_1D = 0x80106400; // type:func
 Flutter_step_linked_actor_anim_08 = 0x801060F8; // type:func
+Stg_walker_wake_when_near = 0x80107D1C; // type:func
 Flutter_begin_target_actor_talk = 0x801093EC; // type:func
 Stg_variant_state_dispatch = 0x8010B8A0; // type:func
+Stg_run_area_scene_handler = 0x80100A6C; // type:func

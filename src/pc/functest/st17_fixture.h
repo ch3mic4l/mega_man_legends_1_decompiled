@@ -31,10 +31,10 @@ static inline void f_save(FtGenHook *hook) {
     memcpy(f_saved, f_ptr(0), F_SIZE);
     memcpy(f_scratch, g_scratch, sizeof f_scratch);
     f_oldgen = ft_gen_hook;
-    f_oldreset = ft_hook_st06_func_8010C408;
+    f_oldreset = ft_hook_st06_Stg_step_actor_motion_snapshot;
     f_oldalloc = ft_hook_debris;
     ft_gen_hook = hook;
-    ft_hook_st06_func_8010C408 = hook;
+    ft_hook_st06_Stg_step_actor_motion_snapshot = hook;
     ft_hook_debris = hook;
 }
 static inline void f_seed(unsigned seed) {
@@ -57,7 +57,7 @@ static inline void f_copy_motion(void) {
 }
 static inline void f_restore(void) {
     ft_gen_hook = f_oldgen;
-    ft_hook_st06_func_8010C408 = f_oldreset;
+    ft_hook_st06_Stg_step_actor_motion_snapshot = f_oldreset;
     ft_hook_debris = f_oldalloc;
     memcpy(f_ptr(0), f_saved, F_SIZE);
     memcpy(g_scratch, f_scratch, sizeof f_scratch);

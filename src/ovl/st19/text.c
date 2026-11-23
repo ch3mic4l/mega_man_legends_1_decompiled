@@ -48,7 +48,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_801099CC(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void func_80031988(u8 *arg0);
 
@@ -249,7 +249,7 @@ void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 
 /* When f04 is 0: func_8001DF10(&D_80117198), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
-void func_80100AD0(StgRec *r) {
+void St19_spawn_scene_actors_release_0A_0B(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DF10(&D_80117198);
         Scene_release_spawned_actor(0xA);
@@ -317,7 +317,7 @@ extern u8 D_801171C0[];
 
 /* When f04 is 0: calls func_8001DF10 with D_801171C0 when Sce_flag_test(0x52) is nonzero, else
  * with D_801171B8; then f04 = 0xFF. */
-void func_80100CD0(StgRec *r) {
+void St19_spawn_scene_actors_by_flag_52(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DF10(Sce_flag_test(0x52) != 0 ? D_801171C0 : D_801171B8);
         r->f04 = 0xFF;
@@ -2182,10 +2182,11 @@ void St19_unwind_two_angles_then_mode_2(u8 *p) {
     }
 }
 
-/* Follows the selected target from a saved offset and turns toward it.
- * Finishing the turn clears the motion flags unless the target remains in state 5.
- * The scene-specific object identity remains unknown. */
-void func_80104548(u8 *owner_bytes) {
+/* D_801179E8[2]: copies the target's (func_80036294(f0C)) position to the saved point at +0x324 and its fixed-point words to
+ * +0x314, moves the point 0xC00 along the target's heading (func_8002FFC4), then turns f56 toward it with a nominal
+ * step of 0x20 (func_80031BEC; a residual below 0x40 is taken whole). A finished turn clears f349, f0D, state and
+ * f34D bit 3 unless the target is in state f09 5. */
+void St19_track_target_and_turn(u8 *owner_bytes) {
     StgRec *owner = (StgRec *)owner_bytes; /* table handler type */
     StgRec *target;
     StgPos *saved_position;
@@ -2491,9 +2492,9 @@ typedef struct {
 } Stg19ReleaseState;
 PS1_LAYOUT(Stg19ReleaseState, 8);
 
-/* Starts animation 1, advances the state, and plays sound 0x1B4.
- * Releases the linked record when mask 0x01 at +0x34D is set after the sound call. */
-void func_80104E94(StgRec *actor) {
+/* D_80117A00[0]: starts clip 1 (fAC, func_800322A8), advances f09 and plays sound 0x1B4 at the actor's position;
+ * when bit 0 of the byte at +0x34D is set it also releases the linked record at +0x310 (func_800318D8). */
+void St19_start_clip_01_with_sound_1B4(StgRec *actor) {
     actor->fAC = 1;
     func_800322A8((u8 *)actor, 1, 0);
     actor->f09++;

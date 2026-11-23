@@ -356,7 +356,7 @@ def carried_by_note(revs, created, name, att, rest):
 
 def carried_reviews(tasks, table_text, briefs):
     """The ids of CHANGES reviews whose findings were all carried (m7-harden3, carried row 2, orchestrator 2026-11-22): either
-    TABLE_TEXT (`.team/orch/carried-findings.md`) has a row with status `carried` that names the reviewed task's bare name as a
+    TABLE_TEXT (`.team/orch/carried-findings.md`) has a row whose status starts with the word `carried` (`carried -> harden6`) that names the reviewed task's bare name as a
     whole token (with the attempt, when the row names one: `fnname8 r1`), written (its local `YYYY-MM-DD HH:MM`) no earlier
     than the review finished, and the review is the latest CHANGES review of that task finished by then; or a code task created
     after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item that
@@ -367,7 +367,8 @@ def carried_reviews(tasks, table_text, briefs):
     rows = []
     for line in (table_text or "").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.lstrip().startswith("|") else []
-        if len(cells) < 3 or cells[-1].lower() != "carried":
+        # m7-harden6 r1 row 3: the status may name where the findings went (`carried -> harden6`, `carried (harden6)`)
+        if len(cells) < 3 or not re.match(r"carried(?![\w-])", cells[-1], re.I):
             continue
         try:
             ts = time.mktime(time.strptime(cells[0], "%Y-%m-%d %H:%M"))

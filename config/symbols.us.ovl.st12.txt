@@ -131,3 +131,4 @@ St12_set_stage0C_entry_request = 0x80100828; // type:func
 Stg_step_tilt_and_vertical_speed = 0x8010500C; // type:func
 St12_spawn_list_8798_once = 0x80100468; // type:func
 St12_spawn_list_87A0_once = 0x801004BC; // type:func
+Stg_walker_wake_when_near = 0x80105CF0; // type:func

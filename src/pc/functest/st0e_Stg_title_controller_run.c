@@ -1,6 +1,7 @@
-/* DATA-OK: synthetic fixture; offsets and call order transcribed from the PS1 asm.
+/* DATA-OK: synthetic fixture; offsets and call order transcribed from the PS1 asm (st0e/text/Stg_title_controller_run.s, the
+ * same asm as st14 Stg_title_controller_run, the 116 B family: a copy of that one's test with the st0e table and callee).
  * The handler selected by unsigned byte +9 runs first; signed byte +D is read AFTER
- * it returns. Zero calls 80032488; E5DC always receives (record, record+500).
+ * it returns. Zero calls 80032488; 10D8 always receives (record, record+500).
  * Recording doubles also change bytes, making the reread and call order observable.
  * Compare the complete RAM image, scratchpad, arguments and entry snapshots. */
 #include "functest.h"
@@ -13,10 +14,10 @@
 #include <stdint.h>
 #include <string.h>
 
-void st14__func_8010E03C(ObjHdr *);
-void __real_st14__func_8010E5DC(void *, void *);
+void st0e__Stg_title_controller_run(ObjHdr *);
+void __real_st0e__func_801010D8(void *, void *);
 
-#define TAB 0x115C58u
+#define TAB 0x110150u /* D_80110150 */
 #define SIZE 0x540u
 #define HANDLER (PS1_KSEG0_BASE + 0x12340u)
 typedef struct { u32 kind, a, b; u8 rec[SIZE]; } Call;
@@ -44,7 +45,7 @@ static void handler(StgRec *r) {
 }
 static StgFn *const typed_handler = handler;
 static const Ps1FnEntry entries[] = {{HANDLER, (void (*)(void))handler}};
-static const char *const names[] = {"stageasm51_handler"};
+static const char *const names[] = {"fakematch3_st0e_handler"};
 static const Ps1FnTable table = {entries, names, 1, NULL, 0};
 static long long hook(int kind, long long a, long long b, long long c) {
     (void)b; (void)c;
@@ -54,8 +55,8 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 /* Fixture-gated same-overlay double; every other fixture calls the real callee. */
-void st14__func_8010E5DC(void *r, void *sub) {
-    if (!active) { __real_st14__func_8010E5DC(r, sub); return; }
+void st0e__func_801010D8(void *r, void *sub) {
+    if (!active) { __real_st0e__func_801010D8(r, sub); return; }
     record(&actual, ps1ram, 3, (u32)((u8 *)r - ps1ram), (u32)((u8 *)sub - ps1ram));
     ps1ram[rec + 0x511] ^= 0xA5;
 }
@@ -71,7 +72,7 @@ static void model(unsigned flaw) {
     record(&expected, image, 3, rec, rec + (flaw == 2 ? 0x504u : 0x500u));
     image[rec + 0x511] ^= 0xA5;
 }
-void functest_st14_func_8010E03C(void) {
+void functest_st0e_Stg_title_controller_run(void) {
     static const u8 values[] = {0, 1, 0x80, 0xFF};
     unsigned p, idx, before, next, i, flaw, kills[3] = {0};
     FtGenHook *old_hook = ft_gen_hook;
@@ -94,7 +95,7 @@ void functest_st14_func_8010E03C(void) {
         memcpy(initial, ps1ram, sizeof initial);
         memset(&actual, 0, sizeof actual); memset(&expected, 0, sizeof expected);
         memcpy(image, initial, sizeof image); model(0);
-        st14__func_8010E03C((ObjHdr *)(ps1ram + rec));
+        st0e__Stg_title_controller_run((ObjHdr *)(ps1ram + rec));
         FT_CHECK(actual.n == (after == 0 ? 3u : 2u));
         FT_CHECK(actual.c[0].kind == 1 && actual.c[actual.n - 1].kind == 3);
         FT_CHECK(memcmp(&actual, &expected, sizeof actual) == 0);
