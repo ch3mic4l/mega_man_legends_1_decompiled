@@ -9494,3 +9494,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st17 0x80106058` | `St17_step_kind_3_effect_rows` | func | m7-stgsingle19 r1 (docs/naming.md:6919) |
 | `st17 0x8010483C` | `St17_apply_hit_damage_and_flash` | func | m7-stgsingle26 r1 (docs/naming.md:7293) |
 | `st17 0x8010F35C` | `St17_step_state_and_transform_points` | func | m7-stgsingle26 r1 (docs/naming.md:7300) |
+| `st17 0x80100E5C` | `St17_register_row_hit_points` | func | m7-stgsingle15 r1 (docs/naming.md:6674) |
+| `st17 0x80106120` | `St17_step_and_draw_effect_entry` | func | m7-stgsingle19 r1 (docs/naming.md:6920) |
+| `st17 0x80109F28` | `St17_group_0B_cue_script_pairs_03_to_05` | func | m7-stgsingle19 r1 (docs/naming.md:6924) |
+| `st17 0x80104B34` | `St17_queue_textured_quad_at_point` | func | m7-stgsingle26 r1 (docs/naming.md:7295) |
+| `st17 0x80101990` | `St17_spawn_flyby_fx_set_18` | func | m7-stgsingle24 r1 (docs/naming.md:7202) |

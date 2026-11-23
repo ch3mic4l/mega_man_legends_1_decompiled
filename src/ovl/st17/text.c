@@ -300,13 +300,13 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
 }
 
 void St17_apply_row_hit_to_stage_health(StgRec *arg0, u8 *arg1);
-void func_80100E5C(StgRec *rec, u8 *obj);
+void St17_register_row_hit_points(StgRec *rec, u8 *obj);
 
 /* Mode 1 of the row-table actor. Apply the previous hit report to stage
  * health, then register the three row hit points for the next pass. */
 void St17_step_row_table_hits(StgRec *actor, u8 *row_work) {
     St17_apply_row_hit_to_stage_health(actor, row_work);
-    func_80100E5C(actor, row_work);
+    St17_register_row_hit_points(actor, row_work);
 }
 
 #include "distbyte.h"
@@ -356,7 +356,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 
 /* Runs after St17_apply_row_hit_to_stage_health: for each of the three 8-byte hit entries at +0x3C, calls func_800341BC with the entry's
  * +0x24 slot (arg f01 of rec) and then clears the hit word. */
-void func_80100E5C(StgRec *rec, u8 *obj) {
+void St17_register_row_hit_points(StgRec *rec, u8 *obj) {
     s8 i; /* narrow index: the asm sign-extends it each pass */
     s32 off;
 

@@ -144,7 +144,7 @@ void St17_step_flyby_actor(ObjHdr *header) {
     func_800334C4((u8 *)actor);
 }
 
-void func_80101990(StgRec *arg0);
+void St17_spawn_flyby_fx_set_18(StgRec *arg0);
 extern u8 D_800C4C50;
 
 /* Selects the first movement phase from the scene selector, spawning linked effects for
@@ -159,11 +159,11 @@ void St17_init_flyby_actor(StgRec *actor) {
         break;
     case 5:
         phase = 1;
-        func_80101990(actor);
+        St17_spawn_flyby_fx_set_18(actor);
         break;
     case 7:
         phase = 2;
-        func_80101990(actor);
+        St17_spawn_flyby_fx_set_18(actor);
         break;
     case 0xA:
         phase = 3;
@@ -289,7 +289,7 @@ void St17_step_flyby_left_exit(StgRec *actor) {
 }
 
 /* Calls func_80031618() 0x18 times; each non-NULL result gets kind = 1, f2 = 0x1A, f3 = 1, f0C = obj f01, f0D = the loop index. */
-void func_80101990(StgRec *obj) {
+void St17_spawn_flyby_fx_set_18(StgRec *obj) {
     StgFx *fx;
     u32 i;
 

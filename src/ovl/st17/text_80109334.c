@@ -497,7 +497,7 @@ void St17_group_0B_cue_script_pairs_00_to_02(StgRec *actor) {
 
 /* On entry select animation 2 and paired script 3, then select scripts 4 and 5
  * at the specified scene-word values. The object and scripts are not identified. */
-void func_80109F28(StgRec *obj) {
+void St17_group_0B_cue_script_pairs_03_to_05(StgRec *obj) {
     St19Ent *cursor;
 
     cursor = (St19Ent *)obj->f4E0;

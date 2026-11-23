@@ -2441,10 +2441,10 @@ s32 st17__func_80105A0C(StgRec *obj, s32 kind, void *base) {
         ? (s32)ft_hook_st17_init(FTG_ST17_5A0C, FTG_ARG(obj), kind, FTG_ARG(base))
         : __real_st17__func_80105A0C(obj, kind, base);
 }
-void __real_st17__func_80101990(StgRec *);
-void st17__func_80101990(StgRec *obj) {
+void __real_st17__St17_spawn_flyby_fx_set_18(StgRec *);
+void st17__St17_spawn_flyby_fx_set_18(StgRec *obj) {
     if (ft_hook_st17_init) ft_hook_st17_init(FTG_ST17_1990, FTG_ARG(obj), 0, 0);
-    else __real_st17__func_80101990(obj);
+    else __real_st17__St17_spawn_flyby_fx_set_18(obj);
 }
 
 FtGenHook *ft_hook_st06_func_8010C408;
