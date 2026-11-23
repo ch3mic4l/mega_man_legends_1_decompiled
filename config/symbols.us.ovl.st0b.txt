@@ -215,3 +215,5 @@ St0b_step_cue_set_child_mode_2 = 0x80101890; // type:func
 St0b_cue_set_actor_mode_2 = 0x80101864; // type:func
 St0b_cue_set_actor_mode_3 = 0x801018BC; // type:func
 St0b_cue_set_actor_mode_4 = 0x801018E8; // type:func
+St0b_cue_child_mode_5 = 0x80101048; // type:func
+St0b_reset_spawn_tracking_and_entry_word = 0x80100570; // type:func
