@@ -9137,7 +9137,7 @@ the same-overlay pairs; the `UNKNOWN` pieces; the stgpair6/7/8 rows.
 ## m7-stgpair10 r1
 
 Ruling 21 (user 2026-11-22, narrow scope) still holds at BASE `b0fc7ad933`: every one of the 178 stage source files has another
-lane's claim row, so the pass changes no code. Forty families (100 functions, 7,188 B one copy each, 17,756 B in all) became
+lane's claim row, so the pass changes no code. Eighty families (194 functions, 12,052 B one copy each, 28,672 B in all) became
 `(proposed)` rows in `docs/naming.md`, section "m7-stgpair10 r1". Clusters:
 
 - st13/st1a: the chaser actor's init, its spark attack (back step, run, emitter init and spawn step), its charge start and charge
@@ -9151,11 +9151,17 @@ lane's claim row, so the pass changes no code. Forty families (100 functions, 7,
 - st05/st06/st08 the route group's slot unpack and stop checks; st03/st13/st1b the tile script's init and its event request and test;
   st17/st19 the two-channel script cursor step; st00/st13 the +0x4E0 actor's wander pick; st05/st1b the area scene hook; st04/st10
   the watcher's clear of the player selection.
+- Second wave: the chaser's chase lead-in, turn-animation helper, get-up, spark-attack start and the spark's release; the st09
+  actor's idle, turn, airborne move, hit-hop landing and dash recovery, the ground object's mode-2 start, the child actor's run;
+  the title controller's phases 2 and 4, the player-contact and spin objects, the hit switch's hold release, the entry object's step
+  and two waits, the floater's collect and the effect's rise; the scene step until fade, the player cue walks, the Z-turn offset
+  slides, the tile script's flag wait; the rush and talk modes and the timed step (three jump-table families, compared whole),
+  the scene callback slots, the scene area locks, the halfword script pair, the route group's step.
 
 Carried: the stgpair9 review's five P3s (family wording under the relocation mask, the collision helper's guard, the spinning
 object's allocation conditions, the chase pick's same-tick move, and the retrospective byte check in stgpair9's report).
 
-Left: the next families by size in `tools/families.py --min-copies 2` (60 of the 100 still unproposed before this pass); the
+Left: the next families by size in `tools/families.py --min-copies 2` (20 of the 100 still unproposed before this pass); the
 same-overlay pairs; the `UNKNOWN` pieces.
 ## m7-stgsingle22 r1
 
