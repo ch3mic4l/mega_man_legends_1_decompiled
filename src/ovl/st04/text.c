@@ -150,18 +150,18 @@ void Stg_area_handler_run(void) {
 
 u8 *func_8001EB98(u8 *);
 s32 func_80042238(u8 *);
-void func_8010207C(s8);
+void Stg_release_spawned_actor_slot(s8);
 extern u8 D_8010C9DC[0x50];
 
 /* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks func_80101E68(N) and f04 = 0xFF (flag 9 returns
- * early after also calling func_8010207C(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
- * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else func_8001EB98 on D_8010C9DC, +0x14,
+ * early after also calling Stg_release_spawned_actor_slot(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
+ * Stg_release_spawned_actor_slot(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else func_8001EB98 on D_8010C9DC, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
- * else if Sce_flag_test(0x20): func_8010207C(2) and (3), func_80101E68(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
+ * else if Sce_flag_test(0x20): Stg_release_spawned_actor_slot(2) and (3), func_80101E68(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
 void func_80100594(StgRec *obj) {
     u8 *a;
     u8 *b;
@@ -182,7 +182,7 @@ void func_80100594(StgRec *obj) {
         if (Sce_flag_test(9) != 0) {
             func_80101E68(4);
             obj->f04 = 0xFF;
-            func_8010207C(1);
+            Stg_release_spawned_actor_slot(1);
             return;
         }
         if (Sce_flag_test(0xF) != 0) {
@@ -196,8 +196,8 @@ void func_80100594(StgRec *obj) {
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(0x20) != 0) {
             func_80101E68(0x22);
-            func_8010207C(2);
-            func_8010207C(3);
+            Stg_release_spawned_actor_slot(2);
+            Stg_release_spawned_actor_slot(3);
             obj->f04 = 0xFF;
         } else if (Sce_flag_test(0x46) != 0) {
             func_80101E68(2);
@@ -246,8 +246,8 @@ void func_80100594(StgRec *obj) {
             obj->f04 = 0xA;
             obj->f05 = 0;
         } else if (Sce_flag_test(0x20) != 0) {
-            func_8010207C(2);
-            func_8010207C(3);
+            Stg_release_spawned_actor_slot(2);
+            Stg_release_spawned_actor_slot(3);
             func_80101E68(0x1C);
             obj->f04 = 0xFF;
         }
@@ -265,8 +265,8 @@ void Stg_setup_junk_shop_area(StgRec *area) {
     if (area->f04 == 0) {
         if (Sce_flag_test(1) != 0) {
             func_80101E68(7);
-            func_8010207C(1);
-            func_8010207C(2);
+            Stg_release_spawned_actor_slot(1);
+            Stg_release_spawned_actor_slot(2);
         } else {
             if (Sce_flag_test(0x46) != 0) {
                 spawn_list = 7;
@@ -651,16 +651,16 @@ void func_801014E8(StgRec *obj) {
 }
 
 void func_8001DA8C(u32 n);
-void func_8010207C(s8 arg0);
+void Stg_release_spawned_actor_slot(s8 arg0);
 
 /* Area 0 handler of the Apple Market area table D_8010AE74 (D_8010AEEC[8]): on its first step (f04 = 0) spawns list
- * 0x1D through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1D through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_release_spawned_actor_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
         func_80101E68(0x1D);
         if (Sce_flag_test(0x22E) != 0) {
-            func_8010207C(3);
+            Stg_release_spawned_actor_slot(3);
         }
         area->f04 = 0xFF;
     }
@@ -711,13 +711,13 @@ void St04_spawn_area_list_33(StgRec *area) {
 }
 
 /* Area 0 handler of the Apple Market area table D_8010AE8C (D_8010AEEC[9]): on its first step (f04 = 0) spawns list
- * 0x1E through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1E through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_release_spawned_actor_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1E_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
         func_80101E68(0x1E);
         if (Sce_flag_test(0x22E) != 0) {
-            func_8010207C(3);
+            Stg_release_spawned_actor_slot(3);
         }
         area->f04 = 0xFF;
     }
@@ -768,13 +768,13 @@ void St04_spawn_area_list_34(StgRec *area) {
 }
 
 /* Area 0 handler of the Apple Market area table D_8010AEA4 (D_8010AEEC[10]): on its first step (f04 = 0) spawns list
- * 0x1F through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (func_8010207C).
+ * 0x1F through func_80101E68; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_release_spawned_actor_slot).
  * Then it marks the step 0xFF (done). */
 void St04_spawn_area_list_1F_and_run_slot_3(StgRec *area) {
     if (area->f04 == 0) {
         func_80101E68(0x1F);
         if (Sce_flag_test(0x22E) != 0) {
-            func_8010207C(3);
+            Stg_release_spawned_actor_slot(3);
         }
         area->f04 = 0xFF;
     }
@@ -1044,7 +1044,7 @@ extern u32 D_80111D98[];
  * func_8002FE74 on its byte at +1; if the result is 0x20 or 0x60, sets the record's f08 to 2 and calls the handler
  * found through the scratchpad table at 0x58 indexed by f02 and then f04, passing the record. Then clears that
  * mask from D_8010AFBC. */
-void func_8010207C(s8 slot) {
+void Stg_release_spawned_actor_slot(s8 slot) {
     StgRec *obj;
     s32 kind_flags;
 

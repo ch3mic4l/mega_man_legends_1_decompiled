@@ -45,7 +45,7 @@ void func_80100AF8(void);
 s32 func_8002FE74(u32 arg0);
 extern s32 D_8011DD60;
 extern u32 D_8011EA60[];
-void func_80100D14(s8 arg0);
+void Stg_release_spawned_actor_slot(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);

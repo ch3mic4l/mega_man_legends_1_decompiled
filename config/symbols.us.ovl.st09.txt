@@ -184,3 +184,4 @@ Stg_actor_enter_idle = 0x8010E3B8; // type:func
 Stg_block_pair_cycle_init = 0x801170EC; // type:func
 Stg_block_pair_cycle_step = 0x80117180; // type:func
 Stg_child_actor_run = 0x801143B4; // type:func
+Stg_release_spawned_actor_slot = 0x80100D14; // type:func
