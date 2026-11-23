@@ -947,7 +947,7 @@ static const struct {
     {"st1a_St1a_step_table_object", functest_st1a_St1a_step_table_object},
     {"st14_St14_boss_update_near_slots", functest_st14_St14_boss_update_near_slots},
     {"st14_St14_boss_apply_hits", functest_st14_St14_boss_apply_hits},
-    {"st14_func_8010F110", functest_st14_func_8010F110},
+    {"st14_St14_boss_step_close_turn", functest_st14_St14_boss_step_close_turn},
     {"st14_St14_boss_step_charge", functest_st14_St14_boss_step_charge},
     {"st17_St17_step_timed_effect_bob", functest_st17_St17_step_timed_effect_bob},
     {"st06_Stg_path_mover_step", functest_st06_Stg_path_mover_step},

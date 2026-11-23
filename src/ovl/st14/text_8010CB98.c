@@ -131,7 +131,7 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 /* Wander state machine, run each frame: state 0/1 count a timer (g->f8) down, then pick a turn rate (g->f3C: 0 or
  * +-0x20 by g->f6 & 0xF) or, for 0xF, stop and play animation 2 (states 2-4); turns f56, moves via func_8002FEA4,
  * and on a collision (St14_group_path_is_blocked) snaps back to the previous position and stops. Pins y and sets g->f4 bit 0. */
-void func_8010CB98(StgRec *rec) {
+void St14_step_wander(StgRec *rec) {
     StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     StgMove *m;
 
@@ -1457,7 +1457,7 @@ void func_8010F900(StgRec *arg0);
 /* Turns the boss toward the player after the hit check.
  * Distance and cooldowns select another action. Two animation frames cue the effect and sound. */
 /* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
-void func_8010F110(StgRec *rec) {
+void St14_boss_step_close_turn(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 n; /* Widening changes the zero-extended counter load at 0x8010F180 (1 differing line). */
@@ -2972,7 +2972,7 @@ void func_801123AC(StgRec *arg0);
  * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and func_801123AC are called and the step advances (f08 + 1, f0F cleared).
  * Argument: the record. No return value. The effect's owner is not known, so the name stays.
  */
-void func_80111FF4(StgRec *rec) {
+void St14_init_expanding_effect(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *matrix;
@@ -3297,7 +3297,7 @@ extern u32 D_800C1C84[];
  * 0x532, 0x533 is set, |= 0x18 when flag 0x5D is set, |= 0x04 when 0x6E is set, |= 0x40 when 0x41
  * is set. Otherwise that halfword = 0x6F. Then when it equals 0x6F: f08 = 2 and return; else f0D =
  * 0, f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_80112C3C(StgRec *r) {
+void St14_init_zone_mask_from_flags(StgRec *r) {
     if (Sce_flag_test(0x5E) == 0) {
         if ((Sce_flag_test(0x531) != 0) || (Sce_flag_test(0x532) != 0) || (Sce_flag_test(0x533) != 0)) {
             *(u16 *)D_800C1C84 /* PS1-layout */ |= 3;
@@ -3375,7 +3375,7 @@ s32 St14_test_message_cell_box(void *, u8 *);
  * else f09 = 0, state = 0. Case 1: func_80053A08(4, D_80116248[f0C]); when (0x48 >> f0C) & 1,
  * pl->fBD |= 0x40; the halfword at D_800C1C84 |= 1 << f0C; state += 1. Case 2: when D_80098A58 has
  * no mask 0x800000: when (0x48 >> f0C) & 1, pl->fBD &= 0xBF; then f09 = 0, state = 0. */
-void func_80112ECC(StgRec *rec) {
+void St14_step_cell_message(StgRec *rec) {
     s32 st = rec->state;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

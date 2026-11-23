@@ -968,7 +968,7 @@ void functest_st10_Stg_turning_actor_init(void);
 void functest_st1a_Stg_init_actor_record(void);
 void functest_st14_St14_boss_update_near_slots(void);
 void functest_st14_St14_boss_apply_hits(void);
-void functest_st14_func_8010F110(void);
+void functest_st14_St14_boss_step_close_turn(void);
 void functest_st14_St14_boss_step_charge(void);
 void functest_st17_St17_step_timed_effect_bob(void);
 void functest_st06_Stg_path_mover_step(void);
