@@ -1112,7 +1112,7 @@ void func_8010E800(StgRec *rec) {
 }
 
 /* When (s8)f0E == 0: pos.y -= 6. */
-void func_8010E8A0(StgRec *r) {
+void St14_move_up_6_while_f0E_zero(StgRec *r) {
     if ((s8)r->f0E == 0) {
         r->pos.y -= 6;
     }
@@ -1133,7 +1133,7 @@ void func_8010E8C8(StgRec *rec) {
 }
 
 /* When (s8)f0E == 0: pos.y += 3. */
-void func_8010E934(StgRec *r) {
+void St14_move_down_3_while_f0E_zero(StgRec *r) {
     if ((s8)r->f0E == 0) {
         r->pos.y += 3;
     }
@@ -1450,8 +1450,8 @@ void func_8010F0F0(StgRec *rec) {
 
 #include "distbyte.h"
 s32 St14_boss_test_hit_and_enter_state_4_or_5(StgRec *arg0);
-void func_8010F8B8(StgRec *arg0);
-void func_8010F8E4(StgRec *arg0);
+void St14_boss_enter_charge_state(StgRec *arg0);
+void St14_boss_enter_turn_cue_state(StgRec *arg0);
 void St14_boss_enter_state_6(StgRec *arg0);
 
 /* Turns the boss toward the player after the hit check.
@@ -1474,7 +1474,7 @@ void St14_boss_step_close_turn(StgRec *rec) {
         n = rec->f56A;
         if (n == 0) {
             if (rec->f80 <= 0x15F90U) {
-                func_8010F8E4(rec);
+                St14_boss_enter_turn_cue_state(rec);
                 return;
             }
         } else {
@@ -1483,7 +1483,7 @@ void St14_boss_step_close_turn(StgRec *rec) {
         m = sub->timer;
         if (m == 0) {
             if (rec->f6E != 0) {
-                func_8010F8B8(rec);
+                St14_boss_enter_charge_state(rec);
                 return;
             }
             sub->timer = 0x72;
@@ -1703,7 +1703,7 @@ void St14_boss_enter_state_1(StgRec *rec) {
 }
 
 /* Sets fAC = 2, f48, f46, f44, f50, f4E and f4C = 0, f09 = 2, state = 0. */
-void func_8010F8B8(StgRec *rec) {
+void St14_boss_enter_charge_state(StgRec *rec) {
     rec->fAC = 2;
     rec->f48 = 0;
     rec->f46 = 0;
@@ -1716,7 +1716,7 @@ void func_8010F8B8(StgRec *rec) {
 }
 
 /* Sets fAC = 3, f56A = 0x39, f09 = 3, state = 0. */
-void func_8010F8E4(StgRec *rec) {
+void St14_boss_enter_turn_cue_state(StgRec *rec) {
     rec->fAC = 3;
     rec->f56A = 0x39;
     rec->f09 = 3;

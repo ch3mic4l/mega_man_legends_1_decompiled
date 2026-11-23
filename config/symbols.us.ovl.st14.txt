@@ -154,3 +154,7 @@ St14_boss_turn_to_target_pos = 0x8010F9AC; // type:func
 St14_boss_enter_state_6 = 0x8010F900; // type:func
 St14_boss_state_4_return_on_fA7 = 0x8010F4C4; // type:func
 St14_boss_enter_state_1 = 0x8010F888; // type:func
+St14_boss_enter_charge_state = 0x8010F8B8; // type:func
+St14_move_down_3_while_f0E_zero = 0x8010E934; // type:func
+St14_move_up_6_while_f0E_zero = 0x8010E8A0; // type:func
+St14_boss_enter_turn_cue_state = 0x8010F8E4; // type:func
