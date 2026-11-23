@@ -927,7 +927,7 @@ void func_8011FA50(StgRec *arg0, StgFx *arg1);
 void func_8011FA80(ObjHdr *arg0);
 void func_8011FCA4(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
-s32 func_80120658(u8 *arg0);
+s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 s32 func_8012067C(u8 *arg0);
 void func_80120E50(StgRec *);
 void func_80120FEC(ObjHdr *arg0);
