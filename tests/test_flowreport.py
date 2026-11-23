@@ -1585,3 +1585,24 @@ def test_harden4_row3_a_carry_note_picks_only_its_review():
     assert carried("**Also first (carried P3s from example-r1's review, own commit):** x") == {r1["id"]}
     assert carried("**Also first (carried P3 from m7-example r1's review):** x") == {r1["id"]}
     assert carried("**Also first (carried P3s from example's review, own commit):** x") == {r2["id"]}
+
+
+# ---- m7-harden4fix r1 (harden4 review P2 #2): one carry note carries at most one review ---------------------------------------
+def test_harden4fix_a_note_citing_two_attempts_carries_at_most_one():
+    """Harden4 review P2 #2: an explicit r2 carry linking r2's report and then r1's report (a comparison) marked both carried.
+    The explicit attempt picks the agreeing link only; a link that disagrees with it carries nothing; a note without an
+    attempt that links two attempts' reports is ambiguous and carries nothing (both stay alerts)."""
+    r1, _ = review("mml-m7-example-r1-review", "mml-m7-example-r1", "changes", NOW - 3 * H)
+    r2, _ = review("mml-m7-example-r2-review", "mml-m7-example-r2", "changes", NOW - 2 * H)
+    nxt = dict(task("mml-m7-harden9-r1", state="queued"), created=NOW - H, brief="/b/n.md")
+    tasks = [r1, r2, nxt]
+
+    def carried(item):
+        return fr.carried_reviews(tasks, None, {"/b/n.md": item})
+    two = ("**Also first (carried P3s from example r2's review, `/x/m7-example-r2-review.md`, compare"
+           " `/x/m7-example-r1-review.md`):** fix them.")
+    assert carried(two) == {r2["id"]}
+    assert carried(two.replace("example r2's", "example-r1's")) == {r1["id"]}
+    assert carried("**Also first (carried P3s from example r2's review, `/x/m7-example-r1-review.md`):** x") == set()
+    assert carried(two.replace("example r2's", "example's")) == set()                          # ambiguous: none
+    assert fr.carried_reviews(tasks, None, {"/b/n.md": two, "/b/m.md": two.replace("example r2's", "example's")}) == {r2["id"]}

@@ -334,15 +334,20 @@ REVIEW_LINK = re.compile(r"(?<![\w.-])((?:mml-)?[\w.-]+-review\d*)\.md\b")
 
 def carried_by_note(revs, created, name, att, rest):
     """The one CHANGES review a brief's carry note carries (m7-harden4 row 3, harden3 review P2 #5), as a set: NAME's review whose
-    report REST links (by its id, `mml-` aside), else the latest of NAME's reviews (of attempt ATT, or of the one NAME's own
+    report REST links (by its id, `mml-` aside; of attempt ATT when the note names one; two candidates = none), else the latest of NAME's reviews (of attempt ATT, or of the one NAME's own
     `-rN` gives) finished before the brief was CREATED. Only that review: another attempt's CHANGES review stays an alert."""
     bare, own = bare_task(name)
     ok = [r for r in revs if r["finished"] < created]
+    att = int(att) if att else own
     links = REVIEW_LINK.findall(rest or "")
     if links:                   # the linked review, when it is NAME's (a link to another task's review carries nothing)
         ids = {re.sub(r"^mml-", "", x) for x in links}
-        return {r["id"] for r in ok if re.sub(r"^mml-", "", r["id"]) in ids and bare_task(r["of"])[0] == bare}
-    att = int(att) if att else own
+        hits = [r for r in ok if re.sub(r"^mml-", "", r["id"]) in ids and bare_task(r["of"])[0] == bare]
+        # m7-harden4fix (harden4 review P2 #2): an explicit attempt picks the link that agrees with it (a link to another attempt
+        # is a comparison, never a second carry); at most one review per note, so two candidates left are ambiguous: none
+        if att is not None:
+            hits = [r for r in hits if (bare_task(r["of"])[1] or 1) == att]
+        return {hits[0]["id"]} if len(hits) == 1 else set()
     mine = [r for r in ok if bare_task(r["of"])[0] == bare and (att is None or (bare_task(r["of"])[1] or 1) == att)]
     if not mine:
         return set()
