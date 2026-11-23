@@ -1594,9 +1594,10 @@ void func_80102830(StgRec *rec) {
     func_800334C4((u8 *)rec);
 }
 
-/* func_80101FD8(obj) when f08 == 0, else func_80102830(obj). */
-/* Proposed: Stg_scene_update_actor. */
-void func_80102888(ObjHdr *obj) {
+/* Object entry D_80106740[4]: the first frame (f08 0) runs the init func_80101FD8, later frames the moving-actor
+ * step func_80102830 (f09 phase through D_80107504). Same family as St02_scene_update_actor_b and _c (the
+ * m7-solsw87 log proposal `Stg_scene_update_actor`, with the per-copy suffix one unit needs). */
+void St02_scene_update_actor_a(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         func_80101FD8((StgRec *)obj);
         return;
@@ -1957,9 +1958,9 @@ void func_801032B8(StgRec *rec) {
     }
 }
 
-/* Calls func_80102D54(rec) when f08 is 0, otherwise func_801032B8(rec). */
-/* Proposed: Stg_scene_update_actor. */
-void func_80103320(ObjHdr *obj) {
+/* The A/B sequence actor's update (called by func_80103360 for subtype 0): the first frame (f08 0) runs the init
+ * func_80102D54, later frames the step func_801032B8. Same family as St02_scene_update_actor_a and _c. */
+void St02_scene_update_actor_b(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         func_80102D54((StgRec *)obj);
         return;
@@ -1968,14 +1969,14 @@ void func_80103320(ObjHdr *obj) {
 }
 
 void func_80102C44(StgRec *a);
-void func_80103320(ObjHdr *h);
+void St02_scene_update_actor_b(ObjHdr *h);
 
-/* When f03 == 0: func_80103320(obj) and func_80102C44(obj). */
+/* When f03 == 0: St02_scene_update_actor_b(obj) and func_80102C44(obj). */
 /* Proposed: Stg_scene_step_sequence_actor_ab. */
 void func_80103360(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     if (rec->f03 == 0) {
-        func_80103320(obj);
+        St02_scene_update_actor_b(obj);
         func_80102C44(rec);
     }
 }
