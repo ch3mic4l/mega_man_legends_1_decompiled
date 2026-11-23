@@ -1774,7 +1774,7 @@ void St17_step_timeline_cue_00_signal_links(StgRec *scene) {
 }
 
 void St17_draw_subtractive_fade_tile(StgRec *);
-void func_80118BB4(PL_WORK *);
+void St17_step_player_byte_script_pair(PL_WORK *);
 void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
 
@@ -1832,7 +1832,7 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         func_80118B7C(2);
     }
     St17_draw_subtractive_fade_tile(scene);
-    func_80118BB4((PL_WORK *)D_800B51B0);
+    St17_step_player_byte_script_pair((PL_WORK *)D_800B51B0);
 }
 
 
@@ -1856,7 +1856,7 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
         break;
     }
     St17_draw_subtractive_fade_tile(scene);
-    func_80118BB4((PL_WORK *)D_800B51B0);
+    St17_step_player_byte_script_pair((PL_WORK *)D_800B51B0);
 }
 
 extern u8 D_80121A6C[];
@@ -2090,7 +2090,7 @@ typedef struct {
     s8 idx2;
 } StgVoicePair;
 
-extern StgVoicePair D_80122B78[]; /* one record (unsized: func_80118BB4 steps it through a pointer) */
+extern StgVoicePair D_80122B78[]; /* one record (unsized: St17_step_player_byte_script_pair steps it through a pointer) */
 
 /* Clears the first script's position and entries (D_80122B78 idx1, prev1, cur1) and sets its address =
  * D_80121FBC[script_index]. */
@@ -2117,7 +2117,7 @@ void func_80118B7C(s32 script_index) {
 /* One step of the two byte scripts: each reads the entry after its position, 0x7E holds the position, 0x7F wraps it to the start,
  * anything else advances it; the entry now at each position is kept (cur, prev) and copied to the player's bytes 0x168 and 0x169
  * (`player` is Player_work, D_800B51B0). */
-void func_80118BB4(PL_WORK *player) {
+void St17_step_player_byte_script_pair(PL_WORK *player) {
     StgVoicePair *voice = D_80122B78;
     s8 next; /* s8: as s32 it is 22 lines off, 220 B against 224 B */
 
