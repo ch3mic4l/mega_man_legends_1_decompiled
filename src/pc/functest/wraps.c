@@ -184,12 +184,12 @@ void __wrap_func_8002FA10(void *rec, void *key) {
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FA10, func_8002FA10), "weapon lookup prototype");
 FtNone *ft_hook_st0c_entry_tail;
-void __real_st0c__func_80100DE8(void);
-void st0c__func_80100DE8(void) {
+void __real_st0c__Stg_entry_finish_tracking_and_flags(void);
+void st0c__Stg_entry_finish_tracking_and_flags(void) {
     if (ft_hook_st0c_entry_tail) {
         ft_hook_st0c_entry_tail();
     } else {
-        __real_st0c__func_80100DE8();
+        __real_st0c__Stg_entry_finish_tracking_and_flags();
     }
 }
 FtStore54 *ft_hook_func_80022FD4;
@@ -1921,8 +1921,8 @@ FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), 
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_020C, st07__func_8010020C, (void), (), 0, 0, 0)
-FTG_D(FTG_ST0D_0358, st0d__func_80100358, (void), (), 0, 0, 0)
-FTG_D(FTG_ST0F_0210, st0f__func_80100210, (void), (), 0, 0, 0)
+FTG_D(FTG_ST0D_0358, st0d__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
+FTG_D(FTG_ST0F_0210, st0f__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1C_01D0, st1c__func_801001D0, (void), (), 0, 0, 0)
 FTG_D(FTG_ST14_03B0, st14__func_801003B0, (void), (), 0, 0, 0)
 FTG_D(FTG_ST15_0200, st15__func_80100200, (void), (), 0, 0, 0)
@@ -2425,7 +2425,7 @@ void st11__Stg_near_obj_register(StgRec *r) {
 }
 
 /* st11 stage-entry controller, void(void), same-TU C double. */
-FTG_D(FTG_ST11_0284, st11__func_80100284, (void), (), 0, 0, 0)
+FTG_D(FTG_ST11_0284, st11__Stg_entry_finish_tracking_and_flags, (void), (), 0, 0, 0)
 
 FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
 

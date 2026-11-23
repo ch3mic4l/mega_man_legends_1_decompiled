@@ -128,3 +128,4 @@ Stg_spark_step_rise_drift_z = 0x80108DBC; // type:func
 Stg_spark_step_rise = 0x80109114; // type:func
 Stg_spark_write_aged_sprite_packet_early = 0x80109498; // type:func
 Stg_spark_groups_step_six_always = 0x80108C48; // type:func
+Stg_entry_finish_tracking_and_flags = 0x80100358; // type:func
