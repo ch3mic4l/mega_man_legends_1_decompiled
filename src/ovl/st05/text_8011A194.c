@@ -5043,9 +5043,9 @@ void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
 extern u32 D_80132184[];
 
 /* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table D_8012DB2C, an ObjCall; the object that
- * Stg_half_scale_actor_init sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
+ * Stg_eighth_scale_actor_init sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
  * position at +0x1C..+0x28 and the rotation at +0x54 are copied to +0x2C, +0x34 and +0x5C), draws a random halfword into +0xBE,
- * and runs the sub-handler D_80132184[f08] (Stg_half_scale_actor_init is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
+ * and runs the sub-handler D_80132184[f08] (Stg_eighth_scale_actor_init is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
  * the three angles at +0x54 (RotMatrixYXZ) and scales it by 0x200 on every axis. With flag 2 set it calls func_8002C8CC with
  * values derived from the angle at +0x58 (what that call does is not known). With flag 1 and bit 2 of +0xBC set it lowers the
  * position by 0x20, appends a record to the near-object table with func_800341BC (nearobj_table.c) and puts the position back.
@@ -5090,7 +5090,7 @@ extern u8 D_801321A8[];
  * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,
  * points +0x78 at D_801321A8 and leaves the object in sub-handler 1 (f08, f09 = 1) with the colour 0x808080. What D_801321A8
  * holds was not read. */
-void Stg_half_scale_actor_init(StgRec *obj) {
+void Stg_eighth_scale_actor_init(StgRec *obj) {
     s32 scale_words[3];
     MATRIX *mtx;
 
