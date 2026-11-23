@@ -3095,10 +3095,10 @@ void __wrap_func_80033500(ActAnimColor *a) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_33500, FTG_ARG(a), 0, 0);
     else __real_func_80033500(a);
 }
-void __real_func_800177CC(void *a, void *b);
-void __wrap_func_800177CC(void *a, void *b) {
+void __real_Memory_range_zero(void *a, void *b);
+void __wrap_Memory_range_zero(void *a, void *b) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_177CC, FTG_ARG(a), FTG_ARG(b), 0);
-    else __real_func_800177CC(a, b);
+    else __real_Memory_range_zero(a, b);
 }
 
 /* Pool B: row allocator is C inside the overlay; retain its real fallback. */
