@@ -404,7 +404,7 @@ typedef struct {
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
-void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110970(StgRec *arg0);
@@ -443,7 +443,7 @@ void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
-void func_80117130(StgRec *arg0);
+void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 func_80117300(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
@@ -6813,7 +6813,7 @@ void St05_step_hit_spin_slowdown(StgRec *actor) {
 /* When the word fBC has the value 0x08000000 in the bits of the mask 0x08FFFFFF, it clears f44 and f4C of the record at the address fB8 and
  * sets its f08 to 4, sets f44 to 0x300, clears f4C, f4E and f50, adds 1 to f0B and plays sound 0x18A at the position. Ends with
  * func_801267B0(rec, 1). */
-void func_801260D0(StgRec *rec) {
+void St05_wait_hit_and_set_spin_speed(StgRec *rec) {
     StgRec *target;
 
     if (rec->fBC == 0 && (rec->fBE & 0x08FF) == 0x0800) {
@@ -6885,7 +6885,7 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
 void func_80039820(void);
 
 /* When the byte at the address fB8 is 0 it sets D_800A395C to 1, calls func_80039820 and adds 1 to f0B. */
-void func_80126440(StgRec *obj) {
+void St05_wait_burst_effect_free(StgRec *obj) {
     if (*PS1_P(s8, obj->fB8) == 0) {
         D_800A395C = 1;
         func_80039820();
