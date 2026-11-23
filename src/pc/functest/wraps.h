@@ -15,7 +15,7 @@ typedef void FtPoseAngles(u8 *);
 extern FtPoseAngles *ft_hook_func_800334C4;
 
 typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
-extern FtLaunchAim *ft_hook_func_80030968;
+extern FtLaunchAim *ft_hook_Math_aim_at_target_with_lead;
 
 typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
@@ -143,9 +143,9 @@ s32 ft_real_func_8003AC24(s32 key);
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_func_80031198;
 
-/* func_800310CC (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_func_800310CC (the test of func_80031DCC). */
+/* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of func_80031DCC). */
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
-extern FtBearingW *ft_hook_func_800310CC;
+extern FtBearingW *ft_hook_Bearing_between_vec;
 
 extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;

@@ -158,12 +158,12 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     return ft_hook_func_80031198 != NULL ? ft_hook_func_80031198(a, b) : __real_func_80031198(a, b);
 }
 
-/* func_800310CC is in the same unit (FUNCTEST_DOUBLES): the same arrangement for func_80031DCC's test */
-FtBearingW *ft_hook_func_800310CC;
-s32 __real_func_800310CC(VECTOR *a, VECTOR *b);
+/* Bearing_between_vec is in the same unit (FUNCTEST_DOUBLES): the same arrangement for func_80031DCC's test */
+FtBearingW *ft_hook_Bearing_between_vec;
+s32 __real_Bearing_between_vec(VECTOR *a, VECTOR *b);
 
-s32 func_800310CC(VECTOR *a, VECTOR *b) {
-    return ft_hook_func_800310CC != NULL ? ft_hook_func_800310CC(a, b) : __real_func_800310CC(a, b);
+s32 Bearing_between_vec(VECTOR *a, VECTOR *b) {
+    return ft_hook_Bearing_between_vec != NULL ? ft_hook_Bearing_between_vec(a, b) : __real_Bearing_between_vec(a, b);
 }
 
 void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
@@ -293,15 +293,15 @@ FtProbeRec *ft_hook_func_80049C24;
 FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
-FtLaunchAim *ft_hook_func_80030968;
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-void __real_func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-_Static_assert(FT_SAME_TYPE(__real_func_80030968, func_80030968), "aim real signature");
-void __wrap_func_80030968(u8 *obj, PL_WORK *pl, s32 speed, s32 cap, s32 gravity) {
-    if (ft_hook_func_80030968) ft_hook_func_80030968(obj, pl, speed, cap, gravity);
-    else __real_func_80030968(obj, pl, speed, cap, gravity);
+FtLaunchAim *ft_hook_Math_aim_at_target_with_lead;
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
+void __real_Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
+_Static_assert(FT_SAME_TYPE(__real_Math_aim_at_target_with_lead, Math_aim_at_target_with_lead), "aim real signature");
+void __wrap_Math_aim_at_target_with_lead(u8 *obj, PL_WORK *pl, s32 speed, s32 cap, s32 gravity) {
+    if (ft_hook_Math_aim_at_target_with_lead) ft_hook_Math_aim_at_target_with_lead(obj, pl, speed, cap, gravity);
+    else __real_Math_aim_at_target_with_lead(obj, pl, speed, cap, gravity);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_80030968, func_80030968), "aim wrapper signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Math_aim_at_target_with_lead, Math_aim_at_target_with_lead), "aim wrapper signature");
 FtPlSort *ft_hook_Buster_sort_parts_by_stat4;
 FtPlSort *ft_hook_Buster_sort_parts_by_stat1;
 FtPlSort *ft_hook_Buster_sort_parts_by_stat2;

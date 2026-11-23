@@ -324,7 +324,7 @@ main, unsigned char) and vary one axis.
     `Shadow_draw_queued_quad`, the drawer of a record, sits between them.
   - The cut is three files: `game_8001F23C.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
     by their first function. `config/splat.us.main.yaml` has the code starts 0x1cf94 and 0x1d804 (no `.rodata` moved: the block and the tail have no rodata of their own; the jump tables are all earlier),
-    the shift-census entries follow the move (bss 125 + 20 + 16 = 161, lui 3 in the tail), `FUNCTEST_DOUBLES` names `game_8002D004.c` for `func_80031198` and `func_800310CC`, the comments of the moved
+    the shift-census entries follow the move (bss 125 + 20 + 16 = 161, lui 3 in the tail), `FUNCTEST_DOUBLES` names `game_8002D004.c` for `func_80031198` and `Bearing_between_vec`, the comments of the moved
     functions' tests and headers name the new files, and `D_800988FC` is declared in both new files.
   - Mechanism: `units.main.files: {src/main/game_8002C794.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The commit is a clean move (`make check` byte-identical); the conversions follow in their own commits.
 

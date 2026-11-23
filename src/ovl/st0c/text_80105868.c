@@ -1335,7 +1335,7 @@ void Stg_shooter_watch(StgRec *actor) {
     }
 }
 
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Handles the firing step while shots remain in the burst. Turns the actor toward
  * the player and uses the muzzle position to set up a shot and effect if slots
  * are available. Decrements the burst count and starts the firing delay.
@@ -1380,7 +1380,7 @@ void Stg_shooter_fire(StgRec *actor) {
             player->fC4.y = player->pos.y - 0x50;
             player->fC4.z = actor->pos.z + ((u32)(cosine * actor->f80) >> 12);
         }
-        func_80030968((u8 *)shot, player, shooter->f366, 0, 0xAC);
+        Math_aim_at_target_with_lead((u8 *)shot, player, shooter->f366, 0, 0xAC);
         Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)func_80031618();
         if (shot_fx != NULL) {

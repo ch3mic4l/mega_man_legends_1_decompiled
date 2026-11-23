@@ -1302,7 +1302,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
         pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
         pl->fC4.z = (u16)o->pos.z + ((mode * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
-        func_80030968((u8 *)o, pl, 0x14, 0, 0xFF);
+        Math_aim_at_target_with_lead((u8 *)o, pl, 0x14, 0, 0xFF);
     }
 }
 

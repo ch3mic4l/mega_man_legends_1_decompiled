@@ -1548,7 +1548,7 @@ void func_8010AF04(StgRec *actor) {
     }
 }
 
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst. */
 void func_8010B0A8(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
@@ -1590,7 +1590,7 @@ void func_8010B0A8(StgRec *r) {
             pl->fC4.y = pl->pos.y - 0x50;
             pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
         }
-        func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
+        Math_aim_at_target_with_lead((u8 *)shot, pl, sh->f366, 0, 0xAC);
         Stg_track_player_pitch(r);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {

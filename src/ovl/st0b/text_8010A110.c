@@ -1441,13 +1441,13 @@ void Stg_step_lake_actor_sweeping_shot(u8 *obj, u8 *chase) {
             aim[0] = (u32)(s32)((StgRec *)obj)->f180[3].vx << 16;
             aim[1] = (u32)(s32)((StgRec *)obj)->f180[3].vy << 16;
             aim[2] = (u32)(s32)((StgRec *)obj)->f180[3].vz << 16;
-            /* the heading difference is recomputed with swept_heading fresh call in each arm: the original calls func_800310CC three times */
-            if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) < 0) {
-                if (func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
+            /* the heading difference is recomputed with swept_heading fresh call in each arm: the original calls Bearing_between_vec three times */
+            if ((s16)((StgChase *)chase)->f1A - Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) < 0) {
+                if (Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
                     ((StgChase *)chase)->f18++;
                     return;
                 }
-            } else if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) >= 0x20) {
+            } else if ((s16)((StgChase *)chase)->f1A - Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) >= 0x20) {
                 ((StgChase *)chase)->f18++;
                 return;
             }
@@ -2207,15 +2207,15 @@ void func_8010DA20(StgRec *rec, u8 *blk) {
     rec->f20 = (u32)(s32)rec->pos.y << 16;
 }
 
-/* Returns 1 when f56 is within 0x50 of func_800310CC(rec + 0x1C, player fix) (difference tested
+/* Returns 1 when f56 is within 0x50 of Bearing_between_vec(rec + 0x1C, player fix) (difference tested
  * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
 s32 func_8010DB7C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
-    if ((rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0
-             ? func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56
-             : rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix)) < 0x50) {
+    if ((rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
+             ? Bearing_between_vec(pos, (VECTOR *)&pl->fix) - rec->f56
+             : rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix)) < 0x50) {
         return 1;
     }
     return 0;
