@@ -597,7 +597,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801098B4", "func_801098D4", "St17_group_0B_step_text_cursors",
                                   "func_80106E94", "func_80106EBC", "func_80106EE4",
                                   "St17_set_point_brightness", "Stg_row_table_alloc",
-                                  "St17_step_actor_script_pair", "func_8010A3A8", "St17_alloc_kind_effect", "St17_spawn_flyby_fx_set_18",
+                                  "func_80107AEC", "func_8010A3A8", "St17_alloc_kind_effect", "St17_spawn_flyby_fx_set_18",
                                   "func_80107AA4",
                                   "func_8010919C",
                                   "func_801091C4",
