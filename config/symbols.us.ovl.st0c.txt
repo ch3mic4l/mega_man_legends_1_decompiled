@@ -149,3 +149,4 @@ Stg_sprite_drop_set_end_fx_kind3 = 0x801091B4; // type:func
 Stg_retarget_angle_toward = 0x80108784; // type:func
 Stg_retarget_angle_away = 0x80108740; // type:func
 Stg_entry_finish_tracking_and_flags = 0x80100DE8; // type:func
+Stg_hold_marker_init = 0x8010B838; // type:func

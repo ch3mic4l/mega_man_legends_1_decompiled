@@ -733,7 +733,7 @@ The Enhance Weapon screens at 40,000 and 60,000 frames are the same as T9za's (R
 | # | Function | Size | Tier | Test | Table type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `st05:func_801228EC` | 432 B | MATCHING (no locals for the slot: casts at each use, a `StgRec *` copy costs a register); later defined as `ObjCall` | none needed | entry of `D_8012DB2C` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `src/pc/functest/wraps.c`) | keeps its name (comment, `naming.md`) |
-| 2 | `st05:func_80122A9C` | 264 B | MATCHING | none needed | entry 0 of `D_80132184` (`StgFn`) | keeps its name |
+| 2 | `st05:Stg_eighth_scale_actor_init` | 264 B | MATCHING | none needed | entry 0 of `D_80132184` (`StgFn`) | keeps its name |
 | 3 | `st05:func_80108324` | 620 B | MATCHING (the branch order of the "next state" choice: `if (f03 < 2 && f0C == 0)` and its `else`) | none needed | entry 1 of `D_80130A44` (`StgFn`, selected by `f08` in `func_80107E08`; it dispatches `D_80130A50` by `f09`) | keeps its name |
 | 4 | `st05:func_80109E84` | 256 B | MATCHING | none needed | entry 16 of `D_80130A50` | keeps its name |
 | 5 | `st05:func_8011366C` | 320 B | MATCHING | none needed | entry 5 of `D_80131398` (the sub-state table) | keeps its name |

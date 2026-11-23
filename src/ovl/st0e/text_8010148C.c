@@ -2303,7 +2303,7 @@ void func_801057F8(ObjHdr *h) {
 extern u8 D_801103F0[];
 /* Init: the position at 0xAC = pos; the words at 0x54, 0x58, 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f54 = 0x400; f58 = 0; f00 |= 6; f56 = (f0C << 9) & 0xE00; func_8002F9C4(rec, 0);
  * fBC = 0; fC0 = 0; RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x200, 0x200, 0x200)); f78 = the address of D_801103F0; f6E = 0x400; f10 = 0; f08 = 1; f09 = 1; state and f0B = 0; fB4 = 0x808080. */
-void func_801059A8(StgRec *rec) {
+void Stg_eighth_scale_actor_init(StgRec *rec) {
     s32 matrix_scale[3];
     MATRIX *mtx;
 

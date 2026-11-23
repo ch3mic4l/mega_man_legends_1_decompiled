@@ -190,3 +190,4 @@ Flutter_step_facing_dialogue = 0x80106810; // type:func
 Flutter_step_ending_departure = 0x801022D4; // type:func
 St1b_start_animation_1B = 0x80106498; // type:func
 Stg_start_animation_1D = 0x80106400; // type:func
+Stg_variant_state_dispatch = 0x8010B8A0; // type:func

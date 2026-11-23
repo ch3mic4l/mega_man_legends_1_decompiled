@@ -70,7 +70,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st12 `func_801027E0` | active-lane exact family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
 | st12 `func_80105DA0` | active-lane exact family: st08:func_80108D18, st10:Stg_intro_step, st13:func_80110E1C |
 | st14 `func_801023E4` | active-lane exact family: st13:func_80105F14 |
-| st14 `func_8010335C` | active-lane exact family: st13:func_80106E8C |
+| st14 `func_8010335C` | active-lane exact family: st13:Stg_init_and_set_tile_node |
 | st14 `func_80103810` | active-lane exact family: st13:func_80107340 |
 | st14 `func_80103B10` | active-lane exact family: st13:func_80107640 |
 | st14 `func_80104058` | active-lane exact family: st13:Stg_row_spawn_walk |
