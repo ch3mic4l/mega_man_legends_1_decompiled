@@ -263,7 +263,7 @@ u32 func_8003A13C(void);
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 s32 func_80042238(u8 *);
 s32 Map_cell_tile(s16 *arg0);
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);

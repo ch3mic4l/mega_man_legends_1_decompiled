@@ -576,13 +576,13 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
     }
 }
 
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
+/* func_8002FEA4 (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
     func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
-    if (func_80048DAC(&r->pos) != 0) {
+    if (Map_test_point_outside(&r->pos) != 0) {
         func_80031824((u8 *) r);
         return 1;
     }

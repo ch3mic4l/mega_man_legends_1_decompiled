@@ -218,7 +218,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 s32 func_80048E6C(u8 *);
 s32 func_8004B414(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);

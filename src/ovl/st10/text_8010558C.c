@@ -480,13 +480,13 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is nonzero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(rec) and return 0.
+/* func_8002FEA4(&f00, f44, f46, 0). When Map_test_point_outside(&pos) is nonzero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(rec) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     func_8002FEA4(&rec->f00, (s32) rec->f44, (s32) rec->f46, 0);
-    if (func_80048DAC(&rec->pos) != 0) {
+    if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824(&rec->f00);
         return 1;
     }
@@ -1855,7 +1855,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 
 extern u16 D_801146F8[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
+/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -1868,7 +1868,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s32 lim;
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
-    if (func_80048DAC(&obj->pos) != 0) {
+    if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return;
     }

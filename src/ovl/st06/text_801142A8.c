@@ -879,7 +879,7 @@ void Stg_leash_obj_release(StgRec *r, s32 spare) {
 
 extern u16 D_80125590[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
+/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -892,7 +892,7 @@ void Stg_leash_obj_hover(StgRec *r) {
     s32 lim;
 
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
-    if (func_80048DAC(&r->pos) != 0) {
+    if (Map_test_point_outside(&r->pos) != 0) {
         func_80031824((u8 *)r);
         return;
     }

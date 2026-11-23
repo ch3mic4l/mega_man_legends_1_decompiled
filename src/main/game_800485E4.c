@@ -342,7 +342,7 @@ s32 Map_tile_in_stage_rect(s32 rectangle, s16 *position) {
 }
 
 /* Tests whether the point (halfwords x at 0 and z at 4, as Map_cell_index takes them) lies inside the map: 0 when it does, -1 when it does not. */
-s32 func_80048DAC(StgPos *point) {
+s32 Map_test_point_outside(StgPos *point) {
     u32 cell_x = ((point->x + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
     u32 cell_z;
 

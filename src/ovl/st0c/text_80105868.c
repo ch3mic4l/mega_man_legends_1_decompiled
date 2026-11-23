@@ -341,11 +341,11 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero: func_80031824(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
+/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: func_80031824(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, 0);
-    if (func_80048DAC(&rec->pos) != 0) {
+    if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *)rec);
         return 1;
     }
@@ -1692,7 +1692,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 
 extern u16 D_8010D6C8[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
+/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g (the halfword-narrowed result): when y > g - 0x64, y = the ground plus a jitter
  * (a D_8010D6C8 entry indexed by the scratchpad halfword at 0x2, masked with 7) less 0x64 and the step f46 is -0x10; when y < g - 0x190, y = the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -1705,7 +1705,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
     s32 lim;
 
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
-    if (func_80048DAC(&rec->pos) != 0) {
+    if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *)rec);
         return;
     }

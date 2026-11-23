@@ -1765,7 +1765,7 @@ void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 extern u16 D_801317EC[];
 
 /* Float step: applies the velocity (f44, f46); if the probe at the position hits, the record releases its slot. Otherwise it reads
@@ -1778,7 +1778,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s32 lift;
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
-    if (func_80048DAC(&obj->pos) != 0) {
+    if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
     } else {
         h = func_80048E6C((u8 *)obj);
