@@ -74,4 +74,3 @@ Stg_near_mode7_camera_begin = 0x80103124; // type:func
 St0f_test_city_hall_choice_120 = 0x80104798; // type:func
 St0f_test_downtown_choice_26 = 0x801047D8; // type:func
 St0f_step_finish_scene_phase = 0x801004AC; // type:func
-St0f_flag_1FF_set_with_flags_27_207_spawn = 0x80100DD0; // type:func
