@@ -9284,6 +9284,16 @@ except two non-rename edits that stay: `func_8011F988`'s formlint plain form (ac
     **202 (23,304 B) none** (135 never mentioned in a decision, 67 with only a locals-rename row). Those 202 are the
     candidates of [m7-stgsingle27 r1](#m7-stgsingle27-r1). The stgsingle23 and stgsingle25 passes together hold 266 proposals
     (93 + 173), not about 360.
+  - **Size-less lines (m7-stgsingle27fix r1, stgsingle27 review P2):** the count above read only `- stXX 0xADDR (N B): ...` lines
+    and missed the three size-less disposition lines under [m7-stgsingle23 r1](#m7-stgsingle23-r1) (`- stXX 0xADDR: ...`). st03
+    0x8010D268 also has a kept row, so it was counted already; st00 0x80117640 (224 B, dropped at review) and st06 0x8010214C
+    (236 B, left to lane6 as the spawn-list template of st03, st04 and st05) were not. With them the BASE `dfabb1ae1f` census
+    is: 761 singles (146,856 B), 561 (124,012 B) with a decision (418 proposal rows, 35 kept rows, 91 not-proposed, deferral or
+    disposition lines, 17 other keep or local dispositions) and **200 (22,844 B) none**. A wider scan of prose (lines that
+    name the overlay and the address outside a table) found five more notes, all from conversion passes that left a name
+    "until the actor is identified": st00 0x80115DF4 (m7-userpath57), 0x80115BD8 (m7-userpath59), 0x80115C4C (m7-userpath60),
+    0x80115CA4 (m7-userpath61) and 0x8010148C (m7-sweep92). They are not decisions under the key above, and m7-stgsingle27's
+    behaviour names do not name the actor, so their proposals stay; the orchestrator may defer them instead.
 - Hex numbers in names (animation, pose, frame, kind) are upper-case digits without `0x`, as in earlier `_pose_1A` names; stage ids
   are lower-case (`stage0b`). Negative Y is up throughout.
 
@@ -9404,13 +9414,17 @@ round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided
 
 - Naming pass on the one-copy (single) stage-overlay functions still called `func_` in st00-st04 and st06-st0f (st05 is decomp's)
   that no earlier pass decided under an overlay-scoped key, from BASE `dfabb1ae1f` (the census is in the correction under
-  [m7-stgsingle25 r1](#m7-stgsingle25-r1): 202 functions, 23,304 B). **Proposals only, no code change:** ruling 21 (user
-  2026-11-22, narrow scope) is still in force (swfix m7-claimevid1 is not on master) and every C file in `src/ovl/st00`..`st0f`
-  carries other lanes' claim rows, so each name waits as a row in `docs/naming.md`.
+  [m7-stgsingle25 r1](#m7-stgsingle25-r1): 202 functions, 23,304 B; 200 functions, 22,844 B once the size-less lines are read,
+  see its "Size-less lines" bullet). **Proposals only, no code change:** at BASE ruling 21 (user 2026-11-22, narrow scope) was in
+  force and every C file in `src/ovl/st00`..`st0f` carries other lanes' claim rows, so each name waits as a row in
+  `docs/naming.md`. (Corrected in m7-stgsingle27fix r1: merging swfix m7-claimevid1 does not lift ruling 21 or allow a rename.
+  Its `namepreflight --evidence` output is advisory only (ruling 22). Whether a proposal may later be applied is decided per file
+  by ruling 23: no live claim of another lane, the function's range lint-clean at BASE, `tools/branchclash.py` clean and an own
+  claim row first.)
 
 - Candidates are keyed by overlay and address (see the census correction); the family test is a multi-member
   `tools/families.py` family or a masked body that also occurs in another built unit. All 202 were examined: 199 proposals
-  (22,976 B), 3 deferred. Four read-only helper agents drafted the rows from the body,
+  (22,976 B), 3 deferred. After m7-stgsingle27fix r1: 198 proposals (22,740 B), 3 deferred (328 B), 1 removed (see below). Four read-only helper agents drafted the rows from the body,
   the callers and the callees; each name is unique and unused in `src/ include/ config/ docs/naming*.md` (grep -w).
   Name style follows m7-stgsingle25 r1 (upper-case hex digits without `0x`, negative Y is up).
 
@@ -9420,7 +9434,7 @@ round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided
 | st02 | 2 | 132 |
 | st03 | 3 | 384 |
 | st04 | 4 | 412 |
-| st06 | 44 | 4,404 |
+| st06 | 43 | 4,168 |
 | st08 | 15 | 2,564 |
 | st09 | 1 | 84 |
 | st0a | 12 | 2,372 |
@@ -9428,7 +9442,19 @@ round-3 value is D_80114244 + q * q, q = (D_80114248 - (time & ~3)) / 15 divided
 | st0d | 13 | 2,112 |
 | st0e | 16 | 2,196 |
 | st0f | 2 | 372 |
-| **Total** | **199** | **22,976** |
+| **Total** | **198** | **22,740** |
+
+- Fix round m7-stgsingle27fix r1 (stgsingle27 review; the table above is after it):
+  - Removed: st06 0x8010214C (236 B). Its proposal row `St06_spawn_area_list_and_flag_slots` is gone; the function stays left
+    to lane6 as the 0.975 spawn-list template with copies in st03, st04 and st05 ([m7-stgsingle23 r1](#m7-stgsingle23-r1)).
+  - Re-proposed: st00 0x80117640 (224 B), dropped at review in m7-stgsingle23 r1 because the drafted name only spelled its
+    row-table address. Its row now proposes `St00_step_effect_motion_rows` (was `St00_step_effect_by_row_table`), a name for what
+    the rows do. Of the 198 proposals, 197 (22,516 B) are the census's undecided functions and this one is a re-proposal; with the
+    3 deferrals (328 B) that covers the 200 undecided functions (22,844 B).
+  - Corrected: st0e 0x801052EC (the ceiling rise) calls func_8010571C, which only sets the timer and selects substate 1; the
+    countdown is St0e_step_child_turn_countdown (func_80105344), which runs that substate afterwards.
+  - Guard: `tools/dupes.py --list` (BASE `289a45cfae`) puts none of the 198 in any group (cross-unit, within-unit, loose or
+    uncertain), keyed by overlay and address; nothing else was removed.
 
 - Deferred (meaning unread):
   - st00 0x801066D8 (100 B): meaning unread: D_8011C00C[0] of func_80106584; state 0 sets state 1 and clears fAC and f350, then sets bit 0 of the +0x348 group flags while the word +0x80 is at most 0x4E200; what +0x80 holds (a distance or a timer) and what the flag triggers are not identified.
