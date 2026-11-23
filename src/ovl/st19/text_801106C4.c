@@ -636,7 +636,7 @@ void func_80110DAC(StgHdlRec *h) {
 
 /* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, Stg_select_script_pair(0xE). Then
  * func_80111C6C. */
-void func_80110DF0(StgHdlRec *h) {
+void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55E8 = -0xB4;
@@ -766,7 +766,7 @@ void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h) {
 
 /* When f10 is 0: the record at f24 gets f09 = 0xB and state = 0. When f10 is 0x82: the record at
  * f24 gets f09 = 0xC and state = 0. */
-void func_80111144(StgHdlRec *h) {
+void St19_phase_00_cue_10_restart_actor_modes_0B_and_0C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 0xB;
         PS1_P(StgRec, ((StgRec *)h)->f24)->state = 0;
@@ -1521,7 +1521,7 @@ void func_8011251C(StgHdlRec *h) {
 
 /* When f10 is 0xA: func_80111E84(2). When f10 is 0x19: func_80111EC0(2) and D_800B55F8 = 0x83. In
  * every case Stg_script_cursors_advance. */
-void func_80112544(StgHdlRec *h) {
+void St19_actor_cue_05_select_scripts(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0xA) {
         func_80111E84(2);
@@ -1766,7 +1766,7 @@ void func_80112A60(StgHdlRec *h) {
 
 /* When f10 is 0: the record at f28 gets f09 = 0x11 and state = 0, the record at f30 gets f09 = 4
  * and state = 0. When f10 is 0x6E: the record at f30 gets state = 2. */
-void func_80112A88(StgHdlRec *h) {
+void St19_actor_cue_0F_set_linked_actor_states(StgHdlRec *h) {
     StgRec *rec28;
     StgRec *rec30;
 

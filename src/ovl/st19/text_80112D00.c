@@ -346,11 +346,11 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void func_80111C6C(u8 *);
 void func_80110CCC(StgHdlRec *h);
 void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h);
-void func_80110DF0(StgHdlRec *h);
+void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h);
 void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *h);
 void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h);
 void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h);
-void func_80111144(StgHdlRec *h);
+void St19_phase_00_cue_10_restart_actor_modes_0B_and_0C(StgHdlRec *h);
 void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h);
 void func_8011122C(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
@@ -377,7 +377,7 @@ extern u32 D_8011F4D0;
 void func_80111EC0(s32 arg0);
 void St19_actor_cue_02_select_scripts(StgHdlRec *h);
 void func_8011251C(StgHdlRec *arg0);
-void func_80112544(StgHdlRec *h);
+void St19_actor_cue_05_select_scripts(StgHdlRec *h);
 void func_801126CC(StgHdlRec *h);
 void func_80112738(StgHdlRec *arg0);
 void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *h);
@@ -388,7 +388,7 @@ void func_801129C8(StgHdlRec *arg0);
 void func_80112A10(StgHdlRec *arg0);
 void func_80112A38(StgHdlRec *arg0);
 void func_80112A60(StgHdlRec *h);
-void func_80112A88(StgHdlRec *arg0);
+void St19_actor_cue_0F_set_linked_actor_states(StgHdlRec *arg0);
 void func_80112ADC(StgHdlRec *arg0);
 void St19_actor_cue_11_advance_three_linked_actors(StgHdlRec *h);
 extern u8 D_801190D8[];
@@ -684,7 +684,7 @@ void func_80113460(StgRec *actor) {
 }
 
 /* When D_800C4C58 is 1, 0x1E, 0x32 or 0x50: calls func_801139E4(record, record + 0x4E0, 0x11). */
-void func_801134E4(StgRec *r) {
+void St19_step_actor_script_11_cues(StgRec *r) {
     u8 *sub = r->f4E0;
     s32 stage = D_800C4C58;
 
