@@ -749,12 +749,13 @@ void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
     }
 }
 
+/* Cue 8 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3C_turn_cue_b (identical asm). */
 /* Timed script on f10 (+0x10). At 0x10: func_8001A008(0x18C, 0, 0). At 0x1F: func_8001A008(0x18D, 0, 0), f0E = 8 and f0D =
  * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
  * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
  * D_80098A58 is clear, calls func_8001F158(). */
-void func_8010494C(StgHdlRec *h) {
+void St06_step_message_3C_turn_cue_a(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0x10) {
@@ -784,10 +785,11 @@ void func_8010494C(StgHdlRec *h) {
     }
 }
 
+/* Cue 9 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3D_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
  * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once mask 0x08000000 of D_80098A58 is clear,
  * func_8001F158(). */
-void func_80104AAC(StgHdlRec *h) {
+void St06_step_message_3D_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
@@ -1158,12 +1160,13 @@ void func_801057B8(StgRec *r) {
     }
 }
 
+/* The same function as St06_step_message_3C_turn_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10). At 0x10: func_8001A008(0x18C, 0, 0). At 0x1F: func_8001A008(0x18D, 0, 0), f0E = 8 and f0D =
  * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
  * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
  * D_80098A58 is clear, calls func_8001F158(). */
-void func_80105840(StgHdlRec *h) {
+void St06_step_message_3C_turn_cue_b(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0x10) {
@@ -1193,10 +1196,11 @@ void func_80105840(StgHdlRec *h) {
     }
 }
 
+/* The same function as St06_step_message_3D_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
  * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once mask 0x08000000 of D_80098A58 is clear,
  * func_8001F158(). */
-void func_801059A0(StgHdlRec *h) {
+void St06_step_message_3D_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
