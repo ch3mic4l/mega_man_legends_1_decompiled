@@ -338,7 +338,7 @@ void Stg_turning_actor_wait(StgRec *arg0);
 void Stg_shooter_run(ObjHdr *h);
 void Stg_shooter_step(StgRec *arg0);
 void func_80107E64(StgRec *arg0);
-void func_80108740(StgRec *arg0, s16 arg1, s16 arg2);
+void Stg_retarget_angle_away(StgRec *arg0, s16 arg1, s16 arg2);
 void Stg_leash_obj_run(ObjHdr *arg0);
 void Stg_leash_obj_init(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
