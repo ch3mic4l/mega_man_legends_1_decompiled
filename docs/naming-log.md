@@ -11158,3 +11158,12 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   3-copy families, the m7-stgpair10 r1 proposals): `Stg_tile_script_init` (801137E4, 80114088, 8010B8E8; 176 B),
   `Stg_tile_event_post_request` (80113C50, 801144F4, 8010BD54; 168 B), `Stg_tile_event_choices_done` (80113CF8, 8011459C,
   8010BDFC; 132 B), `Stg_tile_script_wait_flag_60D` (80113894, 80114138, 8010B998; 68 B). Their comments were already there.
+- Five 2- and 3-copy families from the m7-stgpair10 r1 pool, every copy read and the calls compared position by position (the
+  st03/st13 and st04/st0f pairs differ only in their overlay-local callees, which have the same role in each copy):
+  `Stg_actor_chaser_init` (st13 80100BAC, st1a 80116780; 244 B), `Stg_talk_npc_step_via_request` (st04 8010506C, st0f
+  80103F60; 384 B), `Stg_actor_run_state_queue_shadow` (st08 8010859C, st1c 8010345C; 108 B),
+  `Stg_flag_1FF_set_with_flag_239_step` (st03 801018B0, st13 80100920; 72 B), `Stg_hold_marker_cycle_sprite_u` (st0c 8010BE64,
+  st10 8010E248, st11 80109034; 28 B). Their comments were already there. Left as proposals: `Stg_actor_start_spark_attack`
+  (st13 80101C4C, st1a 80117820; the rename reaches `src/pc/functest/wraps.c` and `tools/pc/configure_pc.py`, claimed by the
+  running m7-stgapply25 r1) and `Stg_cue_linked_actor_phase_4` (st0e 80100AC0, st14 80100C9C; `config/symbols.us.ovl.st0e.txt`,
+  same claim).

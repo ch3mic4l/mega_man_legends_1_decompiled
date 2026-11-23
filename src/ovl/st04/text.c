@@ -2681,7 +2681,7 @@ s32 func_801053BC(void);
  * func_801053BC()) and func_800322A8(obj, 8, 0), sets f09 = 0 and advances f08; case 3 waits for D_800987B0[0] ==
  * 0, then calls Camera_move_end_scene_restore() and advances f08; case 4 waits for func_8003A13C() == 0, then
  * clears mask 0x40 of the player's fBD, sets mask 0x02 of the player's f00 and sets f08 = 1. */
-void func_8010506C(StgRec *obj) {
+void Stg_talk_npc_step_via_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f08) {

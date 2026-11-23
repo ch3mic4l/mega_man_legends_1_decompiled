@@ -236,3 +236,4 @@ Stg_tile_script_init = 0x801137E4; // type:func
 Stg_tile_event_post_request = 0x80113C50; // type:func
 Stg_tile_event_choices_done = 0x80113CF8; // type:func
 Stg_tile_script_wait_flag_60D = 0x80113894; // type:func
+Stg_flag_1FF_set_with_flag_239_step = 0x801018B0; // type:func

@@ -750,7 +750,7 @@ s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
 }
 
 /* When f04 is 0 and Sce_flag_test(0x239) is non-zero: func_80101B70(). Then func_8001DA8C(0x1FF); returns 0. */
-s32 func_801018B0(TitleCtl *h) {
+s32 Stg_flag_1FF_set_with_flag_239_step(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
         func_80101B70();
     }

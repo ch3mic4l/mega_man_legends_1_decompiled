@@ -169,7 +169,7 @@ s32 Stg_select_city_hall_dialogue(void);
 /* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: St0f_init_talk_npc(r), f08 += 1. Case 1: when func_80104490(r) is non-zero, f08 += 1.
  * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
-void func_80103F60(StgRec *r) {
+void Stg_talk_npc_step_via_request(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -212,7 +212,7 @@ void func_80103F60(StgRec *r) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-/* Same switch as func_80103F60 with differences: case 2 passes 1 as the last argument of func_80063BC8; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
+/* Same switch as Stg_talk_npc_step_via_request with differences: case 2 passes 1 as the last argument of func_80063BC8; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
  * case 4 also sets f03 = 0 and calls func_8001DA8C(0x204). */
 void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

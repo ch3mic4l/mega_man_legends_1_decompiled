@@ -591,7 +591,7 @@ typedef struct {
 } St08AnimTail;
 PS1_LAYOUT(St08AnimTail, 0x14);
 
-/* State 0 of D_80113B3C (run by func_8010859C): registers the record, clears its
+/* State 0 of D_80113B3C (run by Stg_actor_run_state_queue_shadow): registers the record, clears its
  * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
  * to their saved copies and the position to both fixed-point copies, starts
  * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
@@ -769,7 +769,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
 
 /* Calls the handler D_80113B3C[f08] with the record; when mask 2 of f00 is set, calls func_8002C8CC(rec, 0x3C, 0x200, 0). */
-void func_8010859C(ObjHdr *h) {
+void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_80113B3C[rec->f08])(rec);
     if (rec->f00 & 2) {
