@@ -1997,7 +1997,6 @@ void St17_cue_timeline_03_release_link_f38(StgRec *obj) {
     }
 }
 
-void Fade_start_task(u32 arg0);
 
 /* When f10 == 0x154: state |= 0x80 and Fade_start_task(0xA). */
 void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {

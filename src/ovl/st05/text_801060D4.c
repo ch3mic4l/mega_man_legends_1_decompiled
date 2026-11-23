@@ -426,7 +426,6 @@ void func_801067D0(TitleCtl *h) {
 }
 
 
-void Fade_start_task(u32);
 extern u32 D_80098A58;
 
 /* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: Fade_start_task(9), state = 0, Scene_advance_script_record(). */

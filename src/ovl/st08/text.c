@@ -1052,7 +1052,6 @@ void St08_step_scene_actor_setup(StgRec *r) {
 s32 Scene_check_skip_request(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Fade_start_task(u32);
 
 /* When f08 is not 0xFF it calls the handler fA4[1] with the record; when Scene_check_skip_request() is then non-zero: Fade_start_task(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with func_8001EC0C() and func_8001F070(). */
 void St08_step_scene_script_skippable(StgRec *r) {
@@ -1127,7 +1126,6 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
 /* Empty: the body does nothing. */
 void func_80102320(StgRec *r) {}
 
-void Fade_start_task(u32);
 
 /* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls Scene_advance_script_record(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {
