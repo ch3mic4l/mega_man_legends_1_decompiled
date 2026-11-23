@@ -19,11 +19,11 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_80115430(StgRec *);
-void st05__func_801157E4(StgRec *);
-_Static_assert(FT_SAME_TYPE(st05__func_80115430, func_80115430), "first production type");
-_Static_assert(FT_SAME_TYPE(st05__func_801157E4, func_801157E4), "second production type");
-_Static_assert(FT_SAME_TYPE(st05__func_80115430, StgFn), "state handler type");
+void st05__St05_step_route_walk_and_retreat_0(StgRec *);
+void st05__St05_step_route_walk_and_retreat_2(StgRec *);
+_Static_assert(FT_SAME_TYPE(st05__St05_step_route_walk_and_retreat_0, St05_step_route_walk_and_retreat_0), "first production type");
+_Static_assert(FT_SAME_TYPE(st05__St05_step_route_walk_and_retreat_2, St05_step_route_walk_and_retreat_2), "second production type");
+_Static_assert(FT_SAME_TYPE(st05__St05_step_route_walk_and_retreat_0, StgFn), "state handler type");
 
 enum { REC=0x170000, ROW=0x180100, COMP=0x181000, SIZE=0x380,
        TAB=0x131790, LIMIT=0x13179C, ACCEL=0x1317A4 };
@@ -162,10 +162,10 @@ static void fixture(void) {
     ph(initial,REC+0x44,cs.speed);ph(initial,REC+0x4C,cs.accel);ph(initial,REC+0x56,0x7FFF);
     pw(initial,REC+0x33C,addr(COMP));pw(initial,REC+0x340,addr(ROW));pw(initial,REC+0x344,addr(ROW));
 }
-static unsigned copy_lo, copy_hi; /* the copies run(): st05_func_80115430 tests copy 0, st05_func_801157E4 copy 1 (identical asm) */
+static unsigned copy_lo, copy_hi; /* the copies run(): st05_St05_step_route_walk_and_retreat_0 tests copy 0, st05_St05_step_route_walk_and_retreat_2 copy 1 (identical asm) */
 static void run(void) {
     unsigned copy;
-    void (*const functions[])(StgRec *)={st05__func_80115430,st05__func_801157E4};
+    void (*const functions[])(StgRec *)={st05__St05_step_route_walk_and_retreat_0,st05__St05_step_route_walk_and_retreat_2};
     fixture();memcpy(expected,initial,sizeof(expected));memset(&want,0,sizeof(want));model(expected,&want);
     for(copy=copy_lo;copy<copy_hi;copy++) {
         memcpy(ps1ram,initial,sizeof(initial));memset(&got,0,sizeof(got));
@@ -226,5 +226,5 @@ static void suite(unsigned lo, unsigned hi) {
     ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;ft_gen_hook=NULL;
     memcpy(ps1ram,saved,sizeof(saved));memcpy(g_scratch,saved_scratch,sizeof(saved_scratch));
 }
-void functest_st05_func_80115430(void) { suite(0,1); }
-void functest_st05_func_801157E4(void) { suite(1,2); }
+void functest_st05_St05_step_route_walk_and_retreat_0(void) { suite(0,1); }
+void functest_st05_St05_step_route_walk_and_retreat_2(void) { suite(1,2); }

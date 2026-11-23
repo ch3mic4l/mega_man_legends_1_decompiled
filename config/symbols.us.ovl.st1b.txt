@@ -195,3 +195,5 @@ Stg_walker_wake_when_near = 0x80107D1C; // type:func
 Flutter_begin_target_actor_talk = 0x801093EC; // type:func
 Stg_variant_state_dispatch = 0x8010B8A0; // type:func
 Stg_run_area_scene_handler = 0x80100A6C; // type:func
+Flutter_init_actor_model_a = 0x80106228; // type:func
+Flutter_init_actor_model_b = 0x80106A54; // type:func

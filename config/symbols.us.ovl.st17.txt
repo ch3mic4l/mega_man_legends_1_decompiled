@@ -281,3 +281,5 @@ St17_step_orbit_actor_defeated = 0x8010B458; // type:func
 St17_init_and_step_model_clip = 0x80100828; // type:func
 St17_init_multi_phase_scene_actor = 0x80108B28; // type:func
 St17_step_type_0A_sub_1_actor = 0x80100ACC; // type:func
+St17_set_stage17_entry_request_saved_pose_a = 0x8011896C; // type:func
+St17_set_stage17_entry_request_saved_pose_b = 0x80119838; // type:func

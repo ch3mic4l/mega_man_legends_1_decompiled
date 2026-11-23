@@ -24,10 +24,10 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_801084F4;
 extern s16 D_801084F8;
 
-void func_80101C40(StgRec *arg0);
+void St15_init_actor_model_b(StgRec *arg0);
 void func_80101D4C(StgRec *);
 
-void func_801019D0(StgRec *arg0);
+void St15_init_actor_model_a(StgRec *arg0);
 void func_80101AB8(StgRec *);
 
 void St15_init_object_vertex_schedules_10_13(StgRec *r);
@@ -933,8 +933,10 @@ void func_8010198C(ObjHdr *h) {
     func_8010191C((StgRec *)h);
 }
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
-void func_801019D0(StgRec *r) {
+/* State-0 init, run by the object-loop handler func_80101B20 (D_80102480[0]) while f08 is 0: the model
+ * set-up func_8002F9C4(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, f08++.
+ * St15_init_actor_model_b is the same code for func_80101DB4. */
+void St15_init_actor_model_a(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
@@ -972,7 +974,7 @@ void func_80101AB8(StgRec *rec) {
 /* An object-loop handler (D_80102480[0][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101B20(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_801019D0((StgRec *)h);
+        St15_init_actor_model_a((StgRec *)h);
     }
     func_80101AB8((StgRec *)h);
 }
@@ -1003,8 +1005,9 @@ void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
     func_80032488(header);
 }
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
-void func_80101C40(StgRec *r) {
+/* State-0 init, run by the object-loop handler func_80101DB4 (D_80102480[95]) while f08 is 0: the same
+ * code as St15_init_actor_model_a (model set-up, scale 0x200, colour 0x4210, f08++). */
+void St15_init_actor_model_b(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
@@ -1046,7 +1049,7 @@ void func_80101D4C(StgRec *rec) {
 /* An object-loop handler (D_80102480[95][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101DB4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101C40((StgRec *)h);
+        St15_init_actor_model_b((StgRec *)h);
     }
     func_80101D4C((StgRec *)h);
 }
