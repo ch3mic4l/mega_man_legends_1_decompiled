@@ -1890,7 +1890,7 @@ s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     } else {
         sh = 9 - c->vx;
         x = o.vx;
-        if (x >= 0 ? (x << sh) < o.vz : (-x << sh) < o.vz) {
+        if (x >= 0 ? (s32)((u32)x << sh) < o.vz : (s32)((u32)-x << sh) < o.vz) {
             r |= 2;
         }
     }
