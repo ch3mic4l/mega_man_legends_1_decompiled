@@ -49,13 +49,13 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
-void func_80100578(void);
+void St08_setup_area_locks(void);
 extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void func_80100690(StgRec *arg0);
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -65,7 +65,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
-void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
+void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
 void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
@@ -74,7 +74,7 @@ void func_80100B48(StgRec *arg0);
 void func_80100C48(StgRec *arg0);
 void func_80100D48(StgRec *arg0);
 void func_80100E48(StgRec *arg0);
-s32 func_80101228(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *func_8001EB98(u8 *);
@@ -83,9 +83,9 @@ void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
-s32 func_80101360(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
-void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
     u8 pad1;
@@ -104,7 +104,7 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80017C30(u32);
-void func_801020C4(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
 void func_8001F158();
 extern s16 D_80098A72;
@@ -216,7 +216,7 @@ void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
+void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -257,7 +257,7 @@ typedef struct {
 } StgPoolSlot0;
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
-StgPoolSlot0 *func_80107FF8(void);
+StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_801084C0(StgRec *arg0);
@@ -851,7 +851,7 @@ void St08_build_thrown_object_matrix(StgRec *r) {
 const u16 D_801001DE = 0x673A;
 
 /* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x78 - f0D * 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x04880000, 0x800000, 0x80), then clears the word at +0xBC. */
-void func_8010C4AC(StgRec *r) {
+void St08_add_thrown_object_near_entry(StgRec *r) {
     u8 buf[8];
 
     /* PS1-layout: +0x14, +0xBC */
@@ -917,7 +917,7 @@ void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_a
     St08_build_thrown_object_matrix(thrown);
     thrown->f03 = thrown->f0C * 4;
     func_8002F9C4((u8 *)thrown, &thrown->f03);
-    func_8010C4AC(thrown);
+    St08_add_thrown_object_near_entry(thrown);
     thrown->f08 += 1;
 }
 
@@ -993,7 +993,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         func_8004AC8C((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
     }
     St08_build_thrown_object_matrix(thrown);
-    func_8010C4AC(thrown);
+    St08_add_thrown_object_near_entry(thrown);
     func_8002C8CC((u8 *)thrown, 0x64 - thrown->f0D * 20, 0x200, 0);
 }
 
@@ -1003,7 +1003,7 @@ extern u32 D_801140F4[];
 typedef void StgObjFn(StgRec *, u8 *);
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_8010CB24(ObjHdr *h) {
+void St08_run_trial_thrown_object(ObjHdr *h) {
     PS1_FN(StgObjFn, D_801140F4[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
 }
 
@@ -1804,7 +1804,7 @@ void Stg_award_a_run(ObjHdr *hdr) {
 extern u8 D_80114184[];
 /* Init: ORs mask 6 into f00; when f03 is 0, f44 = f3E and f3E = 0. func_8002F9C4(rec, rec + 3); the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY(f0F << 6) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114184, f48 = f4C = 0, f08++. */
 void Stg_award_a_init(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_award_b_init, func_80110C28 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_b_init, St08_init_y_turned_model_object (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -2192,7 +2192,7 @@ extern u8 D_801141B0[];
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *r) {
     s32 saved;
-    /* unused frame slot shared with the sibling functions Stg_award_a_init, func_80110C28 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_a_init, St08_init_y_turned_model_object (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     r->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
@@ -2911,7 +2911,7 @@ PS1_LAYOUT(JudgeSlot, 0x10);
 /* Called by Stg_step_timed_trial with the trial time: inserts newkey into the three-slot best-times table (a key and four
  * values per slot, ascending) before the first slot whose key is >= it, shifting the later slots down, and returns that
  * rank (0..2), or 3 when it beats none. The inserted slot's four values are left as they were. */
-u8 func_80110314(u32 *slots, u32 newkey) {
+u8 St08_insert_trial_time_rank(u32 *slots, u32 newkey) {
     s32 i;
     s32 j;
     s32 k;
@@ -2940,7 +2940,7 @@ extern s32 D_80114248;
 /* The number the trial result message prints (func_8005C224), set by Stg_step_timed_trial: in round 3 a time bonus,
  * D_80114244 + q * q with q = (D_80114248 - (the trial time at +0x48 & ~3)) / 15 taken as an unsigned division; in the
  * other rounds the round's D_8011422C entry. */
-void func_801103A8(StgRec *r) {
+void St08_set_trial_message_value(StgRec *r) {
     u32 q;
 
     if ((*(s32 *)D_800C1C60) == 3) {
@@ -2955,7 +2955,7 @@ extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C 
 
 /* Polled by Stg_step_timed_trial: the round is over (returns 1) when the trial time at +0x48 reaches the round's limit
  * D_80114230, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */
-s32 func_80110434(StgRec *r) {
+s32 St08_trial_round_over(StgRec *r) {
     s32 i;
     StgRec *it;
 

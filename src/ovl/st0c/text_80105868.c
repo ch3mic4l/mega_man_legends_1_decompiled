@@ -1259,14 +1259,14 @@ void Stg_shooter_init(StgRec *r) {
     r->fB2 = height;
 }
 
-/* func_800364B0(the record at 0x338, rec, f56 + f320.vy): result 0 clears mask 0x10 of the byte f36A; otherwise it sets mask 0x10 and clears mask 4. dmg = the low 24 bits of the word at 0x330; when non-zero:
+/* Chase_step_toward_player_with_yaw(the record at 0x338, rec, f56 + f320.vy): result 0 clears mask 0x10 of the byte f36A; otherwise it sets mask 0x10 and clears mask 4. dmg = the low 24 bits of the word at 0x330; when non-zero:
  * f15E = 0x7FFF, fB2 = f6E, f6E -= dmg, mask 4 of f36A set; when f6E is then 0 or below, f09 = 3, state = 0, mask 8 of f36A cleared; else func_8001A050(0xA0, &pos). Then D_8010D6A8[f09](rec).
  * Slot 1 of the shooter's three-entry state table D_8010D69C (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x308; /* PS1-layout */
     u32 dmg;
 
-    if (func_800364B0((u8 *)rec + 0x338 /* PS1-layout */, (u8 *)rec, rec->f56 + rec->f320.vy) == 0) {
+    if (Chase_step_toward_player_with_yaw((u8 *)rec + 0x338 /* PS1-layout */, (u8 *)rec, rec->f56 + rec->f320.vy) == 0) {
         rec->f36A = rec->f36A & 0xEF;
     } else {
         rec->f36A = (rec->f36A | 0x10) & 0xFB;

@@ -1390,7 +1390,7 @@ void Stg_shooter_step(u8 *h) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     u32 dmg;
 
-    if (func_800364B0((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
+    if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
         obj->f36A = obj->f36A & 0xEF;
     } else {
         obj->f36A = (obj->f36A | 0x10) & 0xFB;

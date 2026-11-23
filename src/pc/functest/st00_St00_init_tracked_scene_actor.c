@@ -8,7 +8,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st00__func_8010E928(StgRec *);
+void st00__St00_init_tracked_scene_actor(StgRec *);
 extern u32 D_801224A0, D_801224A4;
 extern u32 D_8011C798[], D_8011C7B0[];
 static u32 table_a, table_b;
@@ -36,7 +36,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     }
     return 0;
 }
-void functest_st00_func_8010E928(void) {
+void functest_st00_St00_init_tracked_scene_actor(void) {
     static const u8 next[] = {0, 1, 0x7F, 0xFE, 0xFF};
     u32 saved_a = D_801224A0, saved_b = D_801224A4;
     ft_gen_hook = call;
@@ -47,7 +47,7 @@ void functest_st00_func_8010E928(void) {
         D_801224A0 = table_a = 0x11223344;
         D_801224A4 = table_b = 0x22334455;
         expected[16] |= 2; phase = 0; mode = next[m];
-        st00__func_8010E928((StgRec *)(ps1ram + REC));
+        st00__St00_init_tracked_scene_actor((StgRec *)(ps1ram + REC));
         FT_CHECK(D_801224A0 == PS1_A(D_8011C798));
         FT_CHECK(D_801224A4 == PS1_A(D_8011C7B0));
         FT_CHECK(phase == 2 && image_ok());

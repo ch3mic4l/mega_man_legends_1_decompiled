@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic guarded records and scene-counter boundaries.
- * Asm func_80103858: lbu +A gates animation 10 and the sub-record call;
+ * Asm St0b_start_animation_A_script_row_3: lbu +A gates animation 10 and the sub-record call;
  * both state paths are checked. Calls are checked in order against
  * whole-record snapshots. Stub mutations exercise post-call
  * reloads, byte wraparound, and the timing of every record store. */
@@ -10,7 +10,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_80103858(StgRec *);
+void st0b__St0b_start_animation_A_script_row_3(StgRec *);
 extern s32 D_800C4C58;
 extern u8 D_800C4C51;
 #define REC 0x140000u
@@ -45,7 +45,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
     if(mutate) D_800C4C58=after_tick;
     return 0;
 }
-void functest_st0b_func_80103858(void) {
+void functest_st0b_St0b_start_animation_A_script_row_3(void) {
     static const u8 states[]={0,1,127,128,255};
     static const s32 ticks[]={-2147483647,-1,0,1,2147483647};
     static const u8 gates[]={0,1,2,255};
@@ -69,7 +69,7 @@ void functest_st0b_func_80103858(void) {
             expected[16+10]=(u8)(expected[16+10]+1);
         }
 
-        st0b__func_80103858((StgRec *)(ps1ram+REC));
+        st0b__St0b_start_animation_A_script_row_3((StgRec *)(ps1ram+REC));
         FT_CHECK(seen==count);
         FT_CHECK(memcmp(ps1ram+REC-16,expected,SIZE)==0);
         FT_CHECK(D_800C4C58==model_tick && D_800C4C51==gates[g]);

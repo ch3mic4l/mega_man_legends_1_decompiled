@@ -1351,3 +1351,66 @@ def test_harden4fix_a_family_subject_counts_only_after_the_review(tmp_path, caps
     repo, base = r23(d, servbot, recs, on_master="Merge lane1: m7-families5fix2")
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+# m7-harden5 r1 row 2 (harden4fix review P2 #1 and #2): a landing is evidence for the reviewed attempt itself
+
+ROW_R2 = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in review")
+
+
+@pytest.mark.parametrize("subject", ["Merge m7-families5-r1", "Merge lane1: m7-families5 r1"])
+def test_harden5_a_subject_naming_another_attempt_does_not_land_a_later_attempt(tmp_path, capsys, servbot, subject):
+    """P2 #1, probe 1: an earlier `Merge m7-families5-r1` on master is evidence for r1 only: r2's CHANGES review stays open."""
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5-r2", lane="lane1"),
+            task("mml-m7-families5-r2-review", of="mml-m7-families5-r2", note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, row=ROW_R2, on_master=subject)
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    # the same attempt named, or none, is still a landing when the reviewed revision is unknown
+    servbot.clear()
+    repo, base = r23(subdir(tmp_path), servbot, recs, row=ROW_R2, on_master="Merge m7-families5-r2")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], table
+
+
+def test_harden5_a_parent_attempt_merged_after_a_fix_review_does_not_land_the_fix(tmp_path, capsys, servbot):
+    """P2 #1, probe 2: a delayed merge naming `m7-families5 r1` after the fix round's CHANGES review is the original task's
+    landing, not the fix round's: the review stays open (a plain family subject after the review and a merged tip carrying
+    the fix round still land it: test_harden4fix_*)."""
+    fix = "mml-m7-families5fix-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix, lane="lane1"), task(fix + "-review", of=fix, note=CHG)]
+    repo, base = r23(tmp_path, servbot, recs, on_master="Merge lane1: m7-families5 r1")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{fix}-review`" in table[0], table
+
+
+def test_harden5_a_known_reviewed_revision_off_master_is_not_landed_by_any_subject(tmp_path, capsys, servbot):
+    """P2 #1: when the review names its reviewed revision, ancestry decides: a master subject naming the task (no attempt)
+    cannot land a reviewed tip master does not hold."""
+    recs = [task("mml-m7-families5-r1", lane="lane1"),
+            task("mml-m7-families5-r1-review", of="mml-m7-families5-r1",
+                 note=f"Reviewed `{'1' * 40}..{'2' * 40}` in the lane.\n{CHG}")]
+    repo, base = r23(tmp_path, servbot, recs, on_master="Merge lane1 at abc: lane1 families5")
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+
+
+def test_harden5_a_comparison_range_is_not_the_reviewed_revision(tmp_path, capsys, servbot):
+    """P2 #2: a note headed `Reviewed A..B` with B off master that also cites a comparison `A..C` with C on master: C is no
+    reviewed revision; the review stays open and C is never cited. Two different reviewed ranges are ambiguous: unresolved."""
+    repo, base, rev = lane_tip(tmp_path)
+    fix2 = "mml-m7-families5fix2-r1"
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task(fix2, lane="lane1")]
+    note = f"Reviewed `{'1' * 40}..{'2' * 40}`.\nThe known-good comparison `{'1' * 40}..{rev}` passed.\n{CHG}"
+    servbot += recs + [task(fix2 + "-review", of=fix2, note=note)]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and rev[:10] not in table[0], table
+    servbot[:] = recs + [task(fix2 + "-review", of=fix2, note=f"Reviewed `{'1' * 40}..{rev}`.\nReviewed `{'1' * 40}..{'2' * 40}`.\n{CHG}")]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"], table
+    # the reviewed range in the review's report file when the note has none
+    report = tmp_path / "review.md"
+    report.write_text(f"Reviewed `{'1' * 40}..{rev}` in the lane.\nVERDICT: CHANGES REQUESTED\n")
+    servbot[:] = recs + [dict(task(fix2 + "-review", of=fix2, note=CHG), report=str(report))]
+    code, _out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"] and "reviewed revision" in table[0], table

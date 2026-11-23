@@ -111,7 +111,7 @@ void Thread_open_slot(s32 slot_index, void (*entry)(void));
 void Boot_run_task(void);
 void Thread_slots_run(void);
 void Cd_flush_marked_image_pages(void);
-void func_8001A110(void);
+void Sound_frame_step(void);
 void Cd_supervise(void);
 void Debug_draw_text(void);
 void Moji_run_windows(void);
@@ -177,7 +177,7 @@ void Game_run_frame_loop(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         Thread_slots_run();
         PC_HOOK(cpu_threads);
-        func_8001A110();
+        Sound_frame_step();
         Cd_supervise();
         Debug_draw_text();
         Moji_run_windows();
@@ -762,8 +762,8 @@ typedef struct {
 PS1_LAYOUT(ThreadSlotClear, 0x82);
 
 /* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address D_801F8300 holds (the running thread's). Which fields
- * they are is not known. */
-void func_8001319C(void) {
+ * they are is not known. No caller in main, LOGO or the overlays (no jal and no linked word). */
+void Thread_clear_slot_tail(void) {
     u32 *p, *q;
     s32 i;
 
@@ -822,7 +822,7 @@ void Boot_init_task(TaskStateRec *rec) {
         black_tile->h = 0xF0;
         SetDrawMode(&D_80098A10[buffer_index], 0, 0, GetTPage(2, 2, 0, 0), 0);
     }
-    func_80063EF0();
+    Screen_fx_clear_slots();
     Moji_work_reset();
     Card_clear_screen_work();
     Cd_enqueue_6(0x1D);
@@ -908,7 +908,7 @@ void Title_run_task(void) {
     func_80019FB4();
     Moji_work_stop_all();
     Player_clear_request();
-    func_80063EF0();
+    Screen_fx_clear_slots();
     Title_copy_image_blocks();
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
@@ -1034,7 +1034,7 @@ extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buff
 void Stack_switch_scratchpad(void);
 void Stack_restore_scratchpad(void);
 void Actor_step_pool_20(void);
-void func_80038370(s32 *eye, s32 *target);
+void Camera_aim_at_target(s32 *eye, s32 *target);
 void Model_draw_jointed_pools(void);
 
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
@@ -1047,7 +1047,7 @@ void Title_update_scene_frame(void) {
     Stack_switch_scratchpad();
     Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
     Actor_step_pool_20();
-    func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
+    Camera_aim_at_target((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));

@@ -584,7 +584,7 @@ typedef struct {
 } Stg09Grp328;
 PS1_LAYOUT(Stg09Grp328, 0x54);
 
-/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (func_800364B0), the hit test on group flag 2, a head turn
+/* Mode 1 step of the linked-object actor (init Stg_obj_init_links): contact flag 0x100 (Chase_step_toward_player_with_yaw), the hit test on group flag 2, a head turn
  * toward the player (group f3C, limit 0x40, kept inside a window), the f09 handler, then on the done flag the next f09;
  * counts its timers down and on group flag 0x800 a timed effect. Also in st1d. */
 void Stg_obj_links_step_head_track(StgRec *r) {
@@ -593,7 +593,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
     s32 base;
     s16 turn; /* the s32 bearing narrowed to a halfword, as in the original: an s32 local changes the code and the size */
 
-    if (func_800364B0((u8 *)r + 0x34C /* PS1-layout */, (u8 *)r, (r->f56 + (u16)r->f364) & 0xFFF) != 0) {
+    if (Chase_step_toward_player_with_yaw((u8 *)r + 0x34C /* PS1-layout */, (u8 *)r, (r->f56 + (u16)r->f364) & 0xFFF) != 0) {
         r->f328 |= 0x100;
     } else {
         r->f328 &= 0xFEFF;
@@ -607,7 +607,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
     if (((g->f3C + turn + 0x500) & 0xFFF) < 0xA00) {
         g->f3C = g->f3C + turn;
     }
-    PS1_FN(StgFn, D_8011DDE8[r->f09])(r);
+    PS1_FN(StgFn, D_8011DDE8[r->f09])(r); /* reread, not cached in a local: a local is 44 differing lines, 716 -> 720 B (formlint) */
     if (g->flags & 1) {
         switch (r->f09) {
         case 6:
@@ -636,7 +636,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             }
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         g->flags &= 0xFFFE;
     }
     if (g->f34 != 0) {
@@ -655,7 +655,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             g->f50 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, g->f50)->f2 = 0x80;
+                PS1_P(StgFx, g->f50)->f2 = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 716 -> 708 B (formlint) */
                 PS1_P(StgFx, g->f50)->f3 = 0x41;
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }

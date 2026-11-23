@@ -29,7 +29,7 @@ u8 *func_80031618(void);
  * cursor times 3), each coordinate jittered by (rand() & 0xFF) - 0x80; it bumps the cursor
  * (reset to 0 at 5 or more), decrements f0B, advances f09 when f0B reaches 0 and calls
  * func_8001DA8C(0x6C) when f0B is 0xA. Cases 2 to 7 each advance f09; case 8 does nothing. */
-void func_8011C870(StgRec *rec) {
+void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
     s32 n;
     s32 i;
     StgFx *fx;
@@ -66,16 +66,16 @@ void func_8011C870(StgRec *rec) {
                 fx->f2 = 0x80;
                 fx->f3 = 2;
                 fx->f38 = *(StgPos *)((u8 *)rec + 0x180 + i * 8); /* PS1-layout: the walk runs past f180[10] (up to 15 positions) */
-                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
-                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
-                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
+                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
+                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
+                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
             }
         }
         *(s16 *)(s + 0xCE) = *(u16 *)(s + 0xCE) + 1; /* PS1-layout */
         if (*(s16 *)(s + 0xCE) >= 5) { /* PS1-layout */
             *(s16 *)(s + 0xCE) = 0; /* PS1-layout */
         }
-        rec->f0B = rec->f0B - 1;
+        rec->f0B = rec->f0B - 1; /* kept as written (formlint: reread `rec->f0B` x3 cached in a new local of the field's own type gives 33 differing lines, size 580 -> 572 B) */
         if (rec->f0B == 0) {
             rec->f09 = rec->f09 + 1;
         }
@@ -111,9 +111,9 @@ void func_8011C870(StgRec *rec) {
 /* When state is not 1: allocates a record with func_80031518, fills it in when non-NULL, sets
  * f0B to 0x1E and advances state. When state is 1: decrements f0B and, at 0, clears the halfword
  * at record offset 0x4DE and sets f09 to 1, state to 0 and f0B to 0. */
-void func_8011CAB4(StgRec *rec) {
+void Stg_boss_step_opening_wait(StgRec *rec) {
     u8 *obj;
-    u8 st;
+    u32 st;
 
     st = rec->state;
     if ((st == 0) || (st != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
@@ -134,7 +134,7 @@ void func_8011CAB4(StgRec *rec) {
         rec->state = rec->state + 1;
         return;
     }
-    rec->f0B = rec->f0B - 1;
+    rec->f0B = rec->f0B - 1; /* kept as written (formlint: reread `rec->f0B` x2 cached in a new local of the field's own type gives 6 differing lines, size 204 -> 200 B) */
     if (rec->f0B == 0) {
         *(u16 *)((u8 *)rec + 0x4DE) = 0; /* PS1-layout */
         rec->f09 = 1;
@@ -437,9 +437,9 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
  * it counts the sub's fC0 up (once it reaches 0x14 it picks the next state: state + 1, 6 or 5)
  * and blends f1C/f20/f24 and pos from sub.pos and sub.fA8 on every such frame; with
  * fA4 below 0x10 it aims sub.pos at the player and adds D_80132F20[fA4] to pos.y. State 4 with
- * fA4 < 0x18 spawns a func_80031518 record, then when func_8011F150(record, -5) is nonzero and fA7
+ * fA4 < 0x18 spawns a func_80031518 record, then when MainGate_add_height_clamp_at_minus_33(record, -5) is nonzero and fA7
  * < 0 sets state 0xF. State 5 and 6 aim sub.pos (player-based, or (0, -1, 0x400)), turn toward
- * it and call func_8011F150(record, 0); when fA7 < 0 they set state 3. State 15 sets f09 to 1,
+ * it and call MainGate_add_height_clamp_at_minus_33(record, 0); when fA7 < 0 they set state 3. State 15 sets f09 to 1,
  * state to 0, f0B to 0. */
 void Stg_boss_step_leap_attack(StgRec *record) {
     StgChaseSub *sub;
@@ -564,7 +564,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                 shot->f8C = *(MATRIX *)((u8 *)record + 0x420); /* PS1-layout */
             }
         }
-        if (func_8011F150(record, -5) != 0) {
+        if (MainGate_add_height_clamp_at_minus_33(record, -5) != 0) {
             if (record->fA7 < 0) {
                 sub->f98 = 1;
                 sub->f9A = 0;
@@ -587,7 +587,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             sub->pos.z = ((PL_WORK *)D_800B51B0)->pos.z + ((aim_vector.vz * 0x19) >> 10);
         }
         record->f56 = record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)sub, record->f56 & 0xFFF, 0x80);
-        func_8011F150(record, 0);
+        MainGate_add_height_clamp_at_minus_33(record, 0);
         if (record->fA7 < 0) {
             sub->f98 = 1;
             sub->f9B = 0x10;
@@ -600,7 +600,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         sub->pos.x = 0;
         sub->pos.z = 0x400;
         record->f56 = record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)sub, record->f56 & 0xFFF, 0x80);
-        func_8011F150(record, 0);
+        MainGate_add_height_clamp_at_minus_33(record, 0);
         if (record->fA7 < 0) {
             sub->f98 = 1;
             sub->f9B = 0x10;
@@ -632,17 +632,17 @@ void Stg_boss_step_leap_attack(StgRec *record) {
  * 0x1FF and 0x1F2; 3 calls func_8001A050(0x1F3) when fA4 is 2 and, for an even fA4 from 2 to 10,
  * spawns a func_80031518 object from the position at record offset 0x1D8 (y -2) with a
  * normalized x/z direction toward the pos, then on fA7 < 0 sets sub fields; 4 waits for fA7 < 0;
- * 5 sets f09 to 1, state to 0, f0B to 0 once func_8011F150(rec, -5) is nonzero; each of states
+ * 5 sets f09 to 1, state to 0, f0B to 0 once MainGate_add_height_clamp_at_minus_33(rec, -5) is nonzero; each of states
  * 0 to 4 ends by advancing state. States 6 to 8 do nothing. */
-void func_8011DA38(StgRec *rec) {
+void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
     StgPos *target;
     VECTOR dir;
-    s16 y;
-    u8 st;
-    u8 a4;
+    s16 y; /* kept as written (formlint: local `y`: s16 -> s32 gives 15 differing lines) */
+    u32 st;
+    u8 a4; /* kept as written (formlint: local `a4`: u8 -> u32 gives 14 differing lines, size 672 -> 676 B; local `a4`: u8 -> s32 gives 14 differing lines, size 672 -> 676 B) */
 
     st = rec->state;
     sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
@@ -714,7 +714,7 @@ void func_8011DA38(StgRec *rec) {
         }
         break;
     case 5:
-        if (func_8011F150(rec, -5) != 0) {
+        if (MainGate_add_height_clamp_at_minus_33(rec, -5) != 0) {
             rec->f09 = 1;
             rec->state = 0;
             rec->f0B = 0;
@@ -982,7 +982,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         record->f56 += func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xA;
             attack->f9B = 0;
@@ -992,7 +992,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 4:
         record->f56 = (s16)(record->f56 - 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form: the (s16) keeps cc1's fold from reassociating to (step -+ 0x40) + f56; the plain sum gives 2 differing lines in each of the ten cases */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
@@ -1003,7 +1003,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 5:
         record->f56 = (s16)(record->f56 + 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
@@ -1014,7 +1014,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 6:
         record->f56 = (s16)(record->f56 - 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
@@ -1025,7 +1025,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 7:
         record->f56 = (s16)(record->f56 + 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
@@ -1036,7 +1036,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 8:
         record->f56 = (s16)(record->f56 - 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
@@ -1047,7 +1047,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 9:
         record->f56 = (s16)(record->f56 + 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
@@ -1058,7 +1058,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 11:
         record->f56 = (s16)(record->f56 - 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
@@ -1069,7 +1069,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 12:
         record->f56 = (s16)(record->f56 + 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xB;
             attack->f9B = 0;
@@ -1080,7 +1080,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 13:
         record->f56 = (s16)(record->f56 - 0x40) + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
-            func_8011F208();
+            Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
             attack->f9A = 0xC;
             attack->f9B = 0;
@@ -1107,7 +1107,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 16:
-        if (func_8011F150(record, -5) != 0) {
+        if (MainGate_add_height_clamp_at_minus_33(record, -5) != 0) {
             record->f09 = 1;
             record->state = 0;
             record->f0B = 0;
@@ -1356,7 +1356,7 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
 
 /* Adds height_step to pos.y (16-bit); when the result is below -0x32 sets pos.y to -0x33 and returns 1,
  * else returns 0. Always sets f1C, f20, f24 to pos.x, pos.y, pos.z shifted left by 16. */
-s32 func_8011F150(StgRec *record, s32 height_step) {
+s32 MainGate_add_height_clamp_at_minus_33(StgRec *record, s32 height_step) {
     s16 next_height;
     s32 clamped;
 
@@ -1394,7 +1394,7 @@ s32 MainGate_add_height_clamp_at_minus_1(StgRec *record, s32 height_step) {
 
 /* Allocates a record with func_80031518 and, when non-NULL, sets flag to 1, kind to 0x32, f03 to
  * 1, pos to the StgPos at D_800B51C4 with pos.y reduced by 0x3E8. */
-void func_8011F208(void) {
+void Stg_boss_spawn_kind_32_above_player(void) {
     StgEffObj *obj;
 
     obj = (StgEffObj *)func_80031518();
@@ -1403,7 +1403,7 @@ void func_8011F208(void) {
         ((ObjHdr *)obj)->kind = 0x32;
         obj->f03 = 1;
         obj->pos = *(StgPos *)D_800B51C4;
-        obj->pos.y = (u16)((u16)obj->pos.y - 0x3E8);
+        obj->pos.y = (u16)obj->pos.y - 0x3E8;
     }
 }
 
@@ -1742,7 +1742,7 @@ void func_8011FB90(StgRec *rec) {
 }
 
 /* Calls func_800318D8(rec) when f0C is 0. */
-void func_8011FC74(StgRec *record) {
+void Stg_spark_emitter_release_when_idle(StgRec *record) {
     if (record->f0C == 0) {
         func_800318D8((u8 *)record);
     }
@@ -2365,7 +2365,7 @@ void MainGate_init_owner_aimed_mover(StgRec *record) {
  * calls func_800318D8(rec) and returns. Otherwise: func_80121710(rec) nonzero becomes the new
  * f0F; fB4 is 0x02404040 when MainGate_any_cc_slot_tag_length_set(rec) is nonzero, else 0x02202020; then
  * MainGate_place_along_owner_matrix(rec) and St1a_register_motion_segments(rec). */
-void func_801210B8(StgRec *record) {
+void MainGate_step_owner_aimed_mover(StgRec *record) {
     s8 speed; /* narrow copy of the speed byte: keeps the original's register copy */
     s32 ret;
 
@@ -2510,7 +2510,7 @@ void St1a_register_motion_segments(StgRec *rec) {
 
 /* Sweeps the record along its velocity (f44, f46, f48, 8 fractional bits per axis) in f0F one-step segments from its position (f1C, f20, f24, 16.16),
  * asking func_80049C54 whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
- * number of steps that are free plus one, else 0. The caller (func_801210B8) clamps the speed byte f0F to that count. */
+ * number of steps that are free plus one, else 0. The caller (MainGate_step_owner_aimed_mover) clamps the speed byte f0F to that count. */
 s32 func_80121710(StgRec *record) {
     s32 step[3];
     s16 end[4]; /* func_80049C54 copies 8 bytes from each position: a fourth halfword keeps the copy inside the object */
@@ -2737,13 +2737,13 @@ void func_80122064(StgRec *record) {
  * from the halfwords at 0x1E, 0x22, 0x26 (also stored at 0xAC, fAE, fB0), and spawns a
  * func_80031618 effect (when non-NULL: kind 5, f2 0x1D, f0D 0, f0E 0 when f03 is 2 else 1, f3 2,
  * f38 = pos). */
-void func_801220D0(StgRec *rec) {
+void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgPos *ang;
     StgFx *fx;
-    u16 z;
-    u16 x;
-    u16 y;
+    u32 z;
+    u32 x;
+    u32 y;
 
     if (func_80048EA4((u8 *)&m->pos, 0, 0, 0xFFFF) < -0x11) {
         func_800318D8((u8 *)rec);
@@ -2775,9 +2775,9 @@ void func_801220D0(StgRec *rec) {
             fx->f0E = 1;
         }
         fx->f3 = 2;
-        fx->f38.x = (u16)m->pos.x;
-        fx->f38.y = (u16)m->pos.y;
-        fx->f38.z = (u16)m->pos.z;
+        fx->f38.x = m->pos.x;
+        fx->f38.y = m->pos.y;
+        fx->f38.z = m->pos.z;
     }
 }
 
@@ -3113,12 +3113,12 @@ void MainGate_set_matrix_from_velocity(StgRec *record) {
 
 /* Subtracts 0x20 from the byte f0B. When the result is 0 it calls func_800318D8(rec) and
  * returns; otherwise sets fB4 to 0x02000000 with the value in each of the three low bytes. */
-void func_80122D44(StgRec *rec) {
+void St1a_step_flash_fade_out(StgRec *rec) {
     s32 t;
-    u8 v;
+    u32 v;
 
     v = rec->f0B - 0x20;
-    t = v & 0xFF;
+    t = v & 0xFF; /* kept as written (formlint: mask `& 0xFF` removed gives 2 differing lines) */
     rec->f0B = v;
     if (t <= 0) {
         func_800318D8((u8 *)rec);
@@ -3128,9 +3128,9 @@ void func_80122D44(StgRec *rec) {
 }
 
 /* Adds 8 to the bytes f0B and state; when f0B is 0xF0 or more it calls func_800318D8(rec). */
-void func_80122DA4(StgRec *rec) {
-    rec->f0B = (u8)(rec->f0B + 8);
-    rec->state = (u8)(rec->state + 8);
+void St1a_step_kind_FE_count_up(StgRec *rec) {
+    rec->f0B = rec->f0B + 8;
+    rec->state = rec->state + 8;
     if (rec->f0B >= 0xF0) {
         func_800318D8((u8 *)rec);
     }
@@ -3203,7 +3203,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step_a
 extern u32 D_80133170[];
 
 /* Calls D_80133170[f08](rec), then clears fD0. */
-void func_80123154(ObjHdr *h) {
+void Stg_child_actor_run(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
 
     PS1_FN(StgFn, D_80133170[record->f08])(record);

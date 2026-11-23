@@ -1087,7 +1087,7 @@ void Ending_move_actor_forward_slow(StgRec *actor) {
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 /* Calls func_8002FEA4(rec, 0x100, 0, 0). */
-void func_80101B84(StgRec *r) {
+void Stg_actor_move_forward_fast(StgRec *r) {
     func_8002FEA4((u8 *)r, 0x100, 0, 0);
 }
 

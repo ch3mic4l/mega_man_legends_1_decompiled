@@ -164,7 +164,7 @@ below since the segroute7 review, 10 after its fixes).
 | main `Map_cell_tile`, `Map_tile_in_stage_rect` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `game_800485E4.c:308`, `:337` |
 | main `game_800485E4.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
 | sup `text.c:745` (`D_801DC268 += ...`) | Wrapped to 0..12 by two `(s32)` tests before the index | Safe | |
-| main `func_800375D4`/`func_80037604`/`func_80037634`/`func_80037664` (`(u32)slot_no << 3`, pointer arithmetic inside the outer `[]`) | Not proven: an asm scan of every `jal` finds a constant 1..0xD at all other call sites, but `Weapon_charge_selected_special` and `Start_choice_list_step` pass the signed byte `D_800B5322`/`f172`, `func_80062118` its caller's byte, and `func_80042770`/`func_80042F78` a loop row | Fixed (segroute7 review): `(s32)((u32)slot_no << 3)`, a defined shift that stays a signed offset (4 MATCH) | the same bytes as the PS1 for any slot |
+| main `func_800375D4`/`func_80037604`/`func_80037634`/`func_80037664` (`(u32)slot_no << 3`, pointer arithmetic inside the outer `[]`) | Not proven: an asm scan of every `jal` finds a constant 1..0xD at all other call sites, but `Weapon_charge_selected_special` and `Start_choice_list_step` pass the signed byte `D_800B5322`/`f172`, `Start_weapon_charge_draw` its caller's byte, and `func_80042770`/`func_80042F78` a loop row | Fixed (segroute7 review): `(s32)((u32)slot_no << 3)`, a defined shift that stays a signed offset (4 MATCH) | the same bytes as the PS1 for any slot |
 | main `func_8002DC84` (`[(u32)pair * 2 + 1]`) | Not traced: constants 2..6 at most C callers, a table byte in st1b, asm callers not scanned | Fixed (segroute7 review): `[pair * 2 + 1]` (MATCH) | as above |
 | st05 `text.c:249/250` (`(u32)(f10 - 1) << 1`) | No: inside `if ((u32)(ctl->f10 - 3) < 3)`, so f10 - 1 is 2..4 | Safe | the guard at `text.c:245` |
 | st19 `text.c:3037` (`((u32)hit & 0x10) >> 4`) | No: 0..1 | Safe | mask |
@@ -870,7 +870,7 @@ street (x 512 north to z 4608, east to x 10752, south to z -5632, west). It pull
 z -640 and -384, inner ones x 5390).
 - The train takes damage only while f0C bit 1 is clear (st1d `func_80100920`). Its step `func_80100E58` counts the pool's
   0x37 and 0x03 records. While that count stays below 8 or 9, a counter at sub +0x4E rises; at 0x3C the train runs its
-  `D_80114A94` steps. One of them, `func_80101F08`, clears bit 1 on an animation event. That count was never kept low.
+  `D_80114A94` steps. One of them, `St1d_path_wait_link_fa7_then_advance`, clears bit 1 on an animation event. That count was never kept low.
 - A car takes damage only while f0E bit 1 is clear (`func_8010AF10`), and only through its hit word at +0x328. That word belongs
   to a radius-70 sphere on joint 7, about 290 above the ground (joint 7 y -412, +0x78). The front car (record 1) stays armoured.
   The rear car (record 2) opens for about 90 passes of every 200 (f0E 0x08, then 0x10).
@@ -933,7 +933,7 @@ Open: street 3 is not cleared, and there is no route file. Next:
    loops.
 2. Then reach the point about 730 behind the rear car before its window (the counter at sub +0x4E is above about 40) without
    crossing the track.
-3. 9 buster hits on the rear car. Then watch the train (f0C bit 1, `func_80101F08`) and the front car.
+3. 9 buster hits on the rear car. Then watch the train (f0C bit 1, `St1d_path_wait_link_fa7_then_advance`) and the front car.
 
 **PC fixes.** None. The hit-timing difference above is a candidate, not yet investigated.
 

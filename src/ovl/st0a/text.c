@@ -458,7 +458,7 @@ void func_80100DE0(StgRec *r) {}
 
 /* When f10 is 0: sets the position of the record at f28 to x = -0x13B8, z = 0x19B8, its rot.y to 0x500, and its fixed-point x and z
  * to the position << 16. */
-void func_80100DE8(StgRec *r) {
+void St0a_cue_place_actor_xz_heading_500(StgRec *r) {
     StgMove *m;
 
     if (r->f10 == 0) {
@@ -473,7 +473,7 @@ void func_80100DE8(StgRec *r) {
 
 /* When f10 is 0: sets the position of the record at f28 to x = -0x1400, z = 0x1A00, its rot.y to 0x500, and its fixed-point x and z
  * to the position << 16. */
-void func_80100E34(StgRec *r) {
+void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *r) {
     StgMove *m;
 
     if (r->f10 == 0) {

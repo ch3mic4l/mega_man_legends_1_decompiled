@@ -30,7 +30,7 @@
  * it for the length of the call and puts it back is not seen):
  *   - Start_buster_bars_begin_blend (C, FTG_D: the hook replaces it in this test): the ten source bytes of the record (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35); writes +6 and the ten bytes +0x10 .. +0x33;
  *   - Start_buster_bars_blend (C, FTG_D: the hook replaces it in this test): +5, +6 and the record's bytes in +0x10 .. +0x36 (the first branch reads the pairs below +0x35, the second +0x12 .. +0x36); it writes +0x12 .. +0x35 and +6; its callees
- *     Start_bar_draw / Start_buster_bar_draw / func_80062118 draw;
+ *     Start_bar_draw / Start_buster_bar_draw / Start_weapon_charge_draw draw;
  *   - Start_choice_cycle (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
  *   - Start_load_bar_targets (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
  *   - func_80063F28, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, Sce_flag_test, func_8005382C, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,

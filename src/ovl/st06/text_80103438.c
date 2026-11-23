@@ -269,7 +269,7 @@ void St06_step_scene_actor_modes_2_to_4(StgHdlRec *handler) {
 }
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 5, state (+0x0A) = 0; 0x1E: f0D = 0. */
-void func_80103B98(StgHdlRec *h) {
+void St06_step_scene_actor_mode_5_cue(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -288,7 +288,7 @@ void func_80103BDC(StgHdlRec *h) {}
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 6, state = 0, f0D = 0; 0x1E: f09 = 7,
  * state = 0, f0D = 0. */
-void func_80103BE4(StgHdlRec *h) {
+void St06_step_scene_actor_modes_6_and_7(StgHdlRec *h) {
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -376,7 +376,7 @@ void St06_step_scene_actor_mode_cues(StgHdlRec *handler) {
 void func_80103DC0(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xC, state = 0, f0D = 0. */
-void func_80103DC8(StgHdlRec *h) {
+void St06_start_scene_actor_mode_C(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
@@ -389,7 +389,7 @@ void func_80103DC8(StgHdlRec *h) {
 }
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xD, state = 0, f0D = 0. */
-void func_80103DF4(StgHdlRec *h) {
+void St06_start_scene_actor_mode_D(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
@@ -434,7 +434,7 @@ void func_80103E20(StgHdlRec *h) {
 }
 
 /* At f10 (+0x10) == 0x50: on the record at f28 (+0x28) sets f09 = 0x12, state = 0, f0D = 0. */
-void func_80103EA4(StgHdlRec *h) {
+void St06_start_scene_actor_mode_12_at_50(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
@@ -466,7 +466,7 @@ void func_80103F34(StgHdlRec *h) {}
 
 /* Timed script on f10 (+0x10): at 1 calls func_80053A08(0, 1) and sets D_800B55F8 = 0x35; whenever mask 0x08000000 of
  * D_80098A58 is clear calls func_8001F158(). */
-void func_80103F3C(StgHdlRec *h) {
+void St06_cue_message_01_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f10 == 1) {
         func_80053A08(0, 1);
@@ -479,7 +479,7 @@ void func_80103F3C(StgHdlRec *h) {
 
 /* Timed script on f10 (+0x10): at 0x1F calls func_80053A08(0, 5); at 0x29 sets D_800B55F8 = 0x2D; from 0x34 on calls
  * func_8001F158(). */
-void func_80103F98(StgHdlRec *h) {
+void St06_cue_message_05_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         func_80053A08(0, 5);
     }
@@ -578,7 +578,7 @@ void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
 
 /* Moves the player's saved position 5 units along z each frame (16.16 copy and integer copy); sets f44 of the
  * linked record on frame 1 and on frame 0x96 requests stage 6, entry 1 and resets the handler. The request stores
- * follow the order St06_step_intro and func_80103ED0 use (func_80106A44 orders them differently); the unsigned addition
+ * follow the order St06_step_intro and func_80103ED0 use (St06_set_city_hall_entry_request orders them differently); the unsigned addition
  * keeps the wrapping position update defined. */
 void Stg_advance_player_entry1(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -850,7 +850,7 @@ void func_80104D20(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 1 sets D_800B55F8 = 0x82 and calls func_80053A08(0, 2); whenever mask 0x08000000 of D_80098A58 is
  * clear calls func_8001F158(). */
-void func_80104D28(StgHdlRec *h) {
+void St06_cue_message_02_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f10 == 1) {
         D_800B55F8 = 0x82;
@@ -863,7 +863,7 @@ void func_80104D28(StgHdlRec *h) {
 
 /* Timed script on f10 (+0x10): at 0x1F calls func_80053A08(0, 7); at 0x29 sets D_800B55F8 = 0x2D; from 0x34 on calls
  * func_8001F158(). */
-void func_80104D84(StgHdlRec *h) {
+void St06_cue_message_07_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         func_80053A08(0, 7);
     }
@@ -930,7 +930,7 @@ void func_80104E70(StgHdlRec *h) {
 
 /* Timed script on f10 (+0x10): at 0x1F sets fE = 8 and fD = 1 on the record at f24 (+0x24) and calls func_80053A08(0, 8);
  * from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80104FE8(StgHdlRec *h) {
+void St06_step_cue_message_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         PS1_P(StgInitA, ((StgRec *)h)->f24)->fE = 8;
         PS1_P(StgInitA, ((StgRec *)h)->f24)->fD = 1;

@@ -3,19 +3,19 @@
  * record. The asm (func_80104F10.s of the matching build's split, 400 bytes), in order, s0 = the record:
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v0 = word 0x80, byte 0xAD = lbu 0xAC, halfword 0x15E = 0x4210; when v0 > 0x5F5E0F (unsigned) and lbu 6 & 0x80 is clear: byte 8 = 2, byte 9 = 0, return (no call);
- *   - func_801050A0(rec); v0 = func_8003648C(rec + 0x348, rec); word 0x358 = v0;
+ *   - St0e_apply_child_hit_damage(rec); v0 = func_8003648C(rec + 0x348, rec); word 0x358 = v0;
  *   - the handler: the word D_801103B0 + 4 * lbu 9 (read after the above), a code address, is called with rec;
- *   - lbu 8 (after the handler): when it is not 2: a1 = lbu 0xAC, v0 = lbu 0xAD (both after the handler); a1 != v0: func_800322A8(rec, a1, 0), else func_80032488(rec); then func_80105148(rec);
- *     lh 0x6E (after it) nonzero: func_801051B0(rec); then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x40, 0x200, 0).
+ *   - lbu 8 (after the handler): when it is not 2: a1 = lbu 0xAC, v0 = lbu 0xAD (both after the handler); a1 != v0: func_800322A8(rec, a1, 0), else func_80032488(rec); then St0e_update_move_contact_flags(rec);
+ *     lh 0x6E (after it) nonzero: St0e_add_actor_near_entry(rec); then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x40, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only) and
  * the handler a native function the table address resolves to (the r4 function table): one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), then the
  * case's scripted effect (a byte stored into RAM after the call of a callee: "the callee changed this byte"; the offsets 9, 8, 0xAC, 0x6E, 0x6F and 0 are the ones the function reads after a call) and, for
  * func_8003648C, its scripted result. The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): the three copies, 0xAD, 0x15E as numbers from
  * the initial record, the early-out's stores and its absence of calls, the word 0x358. Model-only controls (each must differ from the asm model on at least three cases): the +0x5C copy missing, the fix copy
- * of 12 bytes, 0x15E = 0x4211, a signed early-out compare, the early-out mask 0x40, ">=" for the early-out, f09 read before func_801050A0, f09 read before func_8003648C, f08 read before the handler,
- * fAC / fAD read before the handler, fAD swapped into the func_800322A8 call, func_800322A8's arguments reordered, f6E read before func_80105148, f6E tested as a byte, f00 read before func_80105148,
- * f00 read before func_801051B0, func_8003648C's arguments swapped, the word stored at 0x35C, the word stored after the handler, the draw's arguments swapped, "& 4" for the draw test. */
+ * of 12 bytes, 0x15E = 0x4211, a signed early-out compare, the early-out mask 0x40, ">=" for the early-out, f09 read before St0e_apply_child_hit_damage, f09 read before func_8003648C, f08 read before the handler,
+ * fAC / fAD read before the handler, fAD swapped into the func_800322A8 call, func_800322A8's arguments reordered, f6E read before St0e_update_move_contact_flags, f6E tested as a byte, f00 read before St0e_update_move_contact_flags,
+ * f00 read before St0e_add_actor_near_entry, func_8003648C's arguments swapped, the word stored at 0x35C, the word stored after the handler, the draw's arguments swapped, "& 4" for the draw test. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -161,7 +161,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     }
     idx0 = r[9]; /* PS1-layout */
     event(FTG_ST0E_50A0, REC, 0, 0);
-    idx1 = r[9]; /* PS1-layout */ /* flaw 7 takes f09 before func_801050A0, flaw 8 before func_8003648C */
+    idx1 = r[9]; /* PS1-layout */ /* flaw 7 takes f09 before St0e_apply_child_hit_damage, flaw 8 before func_8003648C */
     if (flaw == 17)
         event(FTG_3648C, REC, REC + 0x348, 0);
     else
@@ -200,7 +200,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             event(FTG_2488, REC, 0, 0);
         }
         h6e = rd16(r + 0x6E); /* PS1-layout */
-        f00a = r[0]; /* PS1-layout */ /* flaw 15 takes f00 before func_80105148, flaw 16 after it but before func_801051B0 */
+        f00a = r[0]; /* PS1-layout */ /* flaw 15 takes f00 before St0e_update_move_contact_flags, flaw 16 after it but before St0e_add_actor_near_entry */
         event(FTG_ST0E_5148, REC, 0, 0);
         if (flaw != 13)
             h6e = rd16(r + 0x6E); /* PS1-layout */

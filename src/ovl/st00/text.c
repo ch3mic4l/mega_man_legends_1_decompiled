@@ -392,7 +392,7 @@ void Title_step_intro_cue_07_advance_actor_modes(TitleCtl *scene) {
 }
 
 /* Title controller: at its counter f10 == 0x32 the object takes f09 = 8, state 0 and its fix.y grows by 0x500000. */
-void func_80100A3C(TitleCtl *c) {
+void St00_step_title_cue_08_lower_actor(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->obj);
 
     if (c->f10 == 0x32) {
@@ -496,7 +496,7 @@ void func_80100C30(TitleCtl *c) {
 }
 
 /* Title controller: at its counter 0 the second object takes f09 = 3 and state 0. */
-void func_80100D04(TitleCtl *c) {
+void St00_title_set_actor2_mode_3(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj2)->f09 = 3; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->obj2)->state = 0;
@@ -504,7 +504,7 @@ void func_80100D04(TitleCtl *c) {
 }
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 0xC, state 0 and its z moves by 0xC80000. */
-void func_80100D34(TitleCtl *c) {
+void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c) {
     StgRec *o;
     if (c->f10 == 0) {
         o = PS1_P(StgRec, c->obj);
@@ -598,7 +598,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
 
 /* If D_80122424 is 1, adds 0x20000 to D_800BC744 when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
  * the controller's f08 is 0xFF, calls entry 1 of its callback record with the controller. */
-void func_8010102C(TitleCtl *c) {
+void St00_step_cue_callback_with_scroll_sway(TitleCtl *c) {
     if (D_80122424 == 1) {
         if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 2) {
             D_800BC744[0] += 0x20000;

@@ -673,7 +673,7 @@ def test_real_main_top_is_asm_and_unblocked():
     assert info["candidates"] == sum(tier == "asm" for u in main_units for tier, _ in progress.measure_unit(ROOT, u).values())
     for c in top:
         assert not c.blocked and progress.measure_unit(ROOT, units[c.unit])[c.name][0] == "asm"
-    assert "func_8001FCE4" not in [c.name for c in top]                     # already C
+    assert "Stage_set_city_hall_return_entry_sound_id" not in [c.name for c in top]                     # already C
     assert not top or top[0].score >= top[-1].score
 
 
@@ -685,7 +685,7 @@ def test_real_main_blocked_functions_are_the_4_mod_8_tables_and_strings_behind_a
     assert all("T8" in r or "INCLUDE_RODATA blob" in r for c in blocked for r in c.blocked)
     marked = [c for c in top if c.blocked or c.hard]        # `rank` puts the blocked and the HARD ones after the rest
     assert [c.name for c in top][: len(top) - len(marked)] == [c.name for c in top if not (c.blocked or c.hard)]
-    assert "func_8001FCE4" not in [c.name for c in top]
+    assert "Stage_set_city_hall_return_entry_sound_id" not in [c.name for c in top]
 
 
 @needs_project

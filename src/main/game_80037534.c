@@ -450,7 +450,7 @@ s32 ratan2(s32 y, s32 x);
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
 /* FAKEMATCH(frame-pad): the unused 0x60-byte array reserves the original's frame gap at sp+0x10..0x6F, with no same-file sibling (refused 2026-11-01 / 11-07) */
-void func_80038370(s32 *eye, s32 *target) {
+void Camera_aim_at_target(s32 *eye, s32 *target) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
 
@@ -471,7 +471,7 @@ void func_80038370(s32 *eye, s32 *target) {
  * helper leaves unused. The eye and target each occupy four words. */
 void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
     memcpy(D_800A39A0, eye, 16);
-    func_80038370(eye, target);
+    Camera_aim_at_target(eye, target);
 }
 
 typedef struct {
@@ -481,8 +481,9 @@ typedef struct {
 /* Builds a camera rotation and its transpose from pitch and negated yaw in D_800A3A10.
  * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
  * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
- * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. */
-void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
+ * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. Camera_build_orbit_matrix's
+ * form with the eye given directly (no distance); nothing in main or the overlays calls it. */
+void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
     VECTOR pos;
     s32 x, y, z;
 
@@ -1830,7 +1831,7 @@ s32 func_8003AC24(s32 key) {
 /* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
  * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 2 differing lines): the record is indexed from the literal address (IdxRecord at STAGE_IDX, the form
- * st00's func_80115B64 matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
+ * st00's St00_wait_flag_607_swap_idx_node matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
  * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py func_8003AC9C`: MATCH. */
 s32 func_8003AC9C(s32 slot, s32 key) {
     s32 old = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node;

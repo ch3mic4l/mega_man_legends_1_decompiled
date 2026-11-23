@@ -26,11 +26,11 @@ void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 s32 Stage_choice_get(s32);
 void func_8005D6E8(StgRec *);
-s32 func_80118884(StgRec *);
+s32 St06_check_outside_area(StgRec *);
 s32 func_80118B2C(StgRec *arg0);
 extern u32 D_80125890[];
 
-/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); func_8005D4C0(); when t f00 has mask 4, func_80118B2C(r). When t f00 has no 0x400, func_80118884(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
+/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); func_8005D4C0(); when t f00 has mask 4, func_80118B2C(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
 /* Update the flyer through the state table at D_80125890.
  * Handle mode changes and tail timers, then update animation and motion.
  * Refresh the active contact points and the environment flags. */
@@ -51,7 +51,7 @@ void Stg_update_flyer(u8 *record) {
     if (tail->f00 & 4) {
         func_80118B2C(actor);
     }
-    if (!(tail->f00 & 0x400) && func_80118884(actor) != 0 && Stage_choice_get(*(s32 *)((u8 *)actor + 0x4CC) /* PS1-layout */) > 0) {
+    if (!(tail->f00 & 0x400) && St06_check_outside_area(actor) != 0 && Stage_choice_get(*(s32 *)((u8 *)actor + 0x4CC) /* PS1-layout */) > 0) {
         tail->f0E = 0xB4;
         tail->f00 = tail->f00 | 0x400;
     }
@@ -669,7 +669,7 @@ extern s16 D_801258C4;
 extern s16 D_801258C6;
 
 /* Is the object outside the window D_801258C0..C6 (x and z of its position in 512-unit cells, unsigned distance from the window's corner against its size)? 1 outside, 0 inside. */
-s32 func_80118884(StgRec *r) {
+s32 St06_check_outside_area(StgRec *r) {
     u32 dx = (r->pos.x >> 9) - D_801258C0;
     u32 dz = (r->pos.z >> 9) - D_801258C2;
 
@@ -1230,7 +1230,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
 }
 
 /* When f09 is 0: D_800AD146 = 0x7F, func_8001D854(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), func_80031A4C(r). */
-void func_80119AF8(StgRec *r) {
+void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     s32 count;
 
     if (r->f09 == 0) {
@@ -1799,7 +1799,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* Adds 1 to D_8012BB18. With the descriptor func_8002DC84(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
  * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (func_8002DE04).
  * Then the same for 4 entries of func_8002DC84(words, f1C, 1, 2), subtracting when the first pass did. */
-void func_8011ADD0(StgRec *rec) {
+void St06_step_texture_u_scroll(StgRec *rec) {
     u8 bytes[8];
     s32 words[4]; /* func_8002DC84 stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
     s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
@@ -1849,7 +1849,7 @@ void func_8011AFD0(ObjHdr *h) {
 }
 
 /* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at D_8012BB20[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, D_8012BB3C[i] = func_80037C14(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
-void func_8011B00C(StgRec *r) {
+void St06_init_city_hall_map_slots(StgRec *r) {
     u8 *rec;
     StgFx *fx;
     s32 i;
@@ -1960,7 +1960,7 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
 }
 
 /* func_80031988 on each of the six records at D_8012BB20[0..5], then func_800319F4(h). */
-void func_8011B3E0(StgRec *h) {
+void St06_release_raid_progress_effects(StgRec *h) {
     u32 *cur;
     u32 entry;
     s32 step_i;
@@ -3424,7 +3424,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
 }
 
 /* fB4 = 0x808080; calls the handler D_8012B7CC[f08](r, the buffer at +0xCC); func_800341BC(&pos, 0x200, 0, 0x8000, f01, the buffer at +0xDC, 0x04880000, 0, 0x80); the word at +0xDC = 0. */
-void func_8011E75C(ObjHdr *h) {
+void St06_step_bobbing_path_actor_and_register_near(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 
     r->fB4 = 0x808080;

@@ -48,14 +48,14 @@ s32 Stg_flag_1FF_set(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
-void func_80101174(StgRec *);
+void Stg_actor_idle_until_hit(StgRec *);
 void func_801011FC(StgRec *);
 void func_80101134(StgRec *arg0);
-void func_8010127C(StgRec *);
+void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
 void func_8010123C(StgRec *arg0);
 void func_8010160C(StgRec *);
-void func_8010185C(StgRec *);
+void Stg_actor_charge_until_anim_end(StgRec *);
 void func_801018E4(StgRec *);
 void func_8010181C(StgRec *arg0);
 extern u32 D_80117534[];
@@ -1497,7 +1497,7 @@ extern u32 D_80118ABC[];
 
 /* Calls the function whose address is word f08 of the table D_80118ABC[f03] (a PS1 address),
  * with the record. */
-void func_80114040(ObjHdr *o) {
+void Stg_variant_state_dispatch(ObjHdr *o) {
     StgRec *r = (StgRec *)o;
 
     PS1_FN(StgFn, PS1_P(u32, D_80118ABC[r->f03])[r->f08])(r);

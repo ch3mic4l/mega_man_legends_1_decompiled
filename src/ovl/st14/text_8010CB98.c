@@ -50,7 +50,7 @@ void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 void func_801010A0(StgHdlRec *h);
-void func_801010A8(StgHdlRec *h);
+void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(ObjHdr *arg0);
 extern u32 D_801154B0[];
@@ -102,7 +102,7 @@ void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
 void func_8010C02C(StgRec *arg0);
 void func_8010C39C(StgRec *);
-void func_8010C41C(StgRec *);
+void Stg_actor_hit_hop_land(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);
@@ -380,7 +380,7 @@ void St14_step_forward_leap(StgRec *actor) {
     case 4:
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         if (actor->fA7 == -1) {
-            func_80036470((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
+            Chase_reset((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
             actor->fAC = 1;
             group->f4 = group->f4 | 1;
         }
@@ -794,11 +794,11 @@ s32 St14_queue_near_object_joint(StgRec *r) {
  * f6E = 1. Then, when mask 0x0004 of f32C is set: the halfword at +0x336 += step and, when it is
  * >= (as s16) 4 * byte 9 of the record at D_80098844[f02], it is reset to 0 and mask 0x0201 is set
  * in f32C. */
-s32 func_8010DEF8(StgRec *rec) {
+s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
     u32 flags = rec->f340; /* a flag word here (the field is an object address elsewhere) */
     s32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *grp = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328, which the compiler reaches through a register */
-    u16 n;
+    u32 n;
 
     rec->fB2 = rec->f6E;
     if (step != 0 && (flags & 0x18000000)) {
@@ -813,7 +813,7 @@ s32 func_8010DEF8(StgRec *rec) {
                 func_8010D890(&rec->pos);
                 rec->f08 = 2;
                 rec->f09 = 0;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 return 1;
             }
             rec->f6E = 1;
@@ -928,7 +928,7 @@ void func_8010E28C(StgRec *rec) {
  * +0x143 and +0x147 = 0, state += 1. Then switch on D_800C4C58, with sub = the record at +0x500.
  * Case 0xBF: func_8010E594(rec, sub, 2). Case 0xC9: func_8010E594(rec, sub, 3). Case 0xCD:
  * func_8010E594(rec, sub, 4), then the bytes at +0x14B and +0x14F = 0. Other values do nothing. */
-void func_8010E304(StgRec *r) {
+void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     StgRec *sub;
 
     sub = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
@@ -1121,14 +1121,14 @@ void St14_move_up_6_while_f0E_zero(StgRec *r) {
 
 /* When state == 0: func_800322A8(rec, 1, 0), f0D = 0, state += 1. Every call, when the byte at
  * +0xA4 == 0x56: f0D += 1. */
-void func_8010E8C8(StgRec *rec) {
+void St14_play_clip_1_and_count_frame_56(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->f0D = 0;
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
     }
     if (*((u8 *)rec + 0xA4) == 0x56) { /* PS1-layout */
-        rec->f0D = (s8)(rec->f0D + 1);
+        rec->f0D = rec->f0D + 1;
     }
 }
 
@@ -1141,8 +1141,8 @@ void St14_move_down_3_while_f0E_zero(StgRec *r) {
 
 /* With t = the byte at +0xA4: pos.y += 5 if t < 0x5E, else pos.y -= 1 if t < 0x6F. Then with
  * t reread: pos.z += 0xB if t < 0x67, else pos.z -= 0x10 if t < 0x6F. */
-void func_8010E95C(StgRec *rec) {
-    u8 t;
+void St14_move_yz_by_clip_frame(StgRec *rec) {
+    u32 t;
 
     t = *(u8 *)((u8 *)rec + 0xA4) /* PS1-layout */;
     if (t < 0x5E) {
@@ -2963,13 +2963,13 @@ void func_80111FB8(ObjHdr *hdr) {
 }
 
 extern u8 D_80115ECC[];
-void func_801123AC(StgRec *arg0);
+void St14_append_near_object_and_clear_slots(StgRec *arg0);
 
 /*
  * Start-up step of an st14 effect record: points the record's table pointer (f78) at D_80115ECC, clears the words at +0xBC..+0xCC, sets bits 1 and 2 (mask 0x6) of f00,
  * builds the record's rotation matrix (at +0x8C) from its heading (f64 turned by 0x400, f66) and scales it (0x100, 0x200, 0x100). The record is moved 25 units
  * along its heading (f66) by the velocity f44/f46/f48, the new position is saved in fAC/fAE/fB0 and in the fixed-point copy (f1C..f24), the position
- * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and func_801123AC are called and the step advances (f08 + 1, f0F cleared).
+ * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and St14_append_near_object_and_clear_slots are called and the step advances (f08 + 1, f0F cleared).
  * Argument: the record. No return value. The effect's owner is not known, so the name stays.
  */
 void St14_init_expanding_effect(StgRec *rec) {
@@ -3012,7 +3012,7 @@ void St14_init_expanding_effect(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x2808080;
     func_8002F9C4((u8 *)rec, 0);
-    func_801123AC(rec);
+    St14_append_near_object_and_clear_slots(rec);
     rec->f08 = rec->f08 + 1;
     rec->f0F = 0;
 }
@@ -3023,15 +3023,15 @@ void St14_init_expanding_effect(StgRec *rec) {
  * ((f64 + 0x400) & 0xFFF, f66 & 0xFFF, 0) goes through RotMatrixYXZ into the matrix at +0x8C;
  * ScaleMatrix with scale (s, 0x200, s), s = (n << 5) + 0x200. fix2 = fix, pos2 = pos; f1C, f20,
  * f24 += (s32)f44, f46, f48 << 16. pos = the halfwords at +0x1E, +0x22, +0x26 (zero-extended),
- * also stored to the halfwords at +0xAC, +0xAE, +0xB0. When (s8)f0F < 0x3C: func_801123AC(rec). */
-void func_801121D0(StgRec *r) {
+ * also stored to the halfwords at +0xAC, +0xAE, +0xB0. When (s8)f0F < 0x3C: St14_append_near_object_and_clear_slots(rec). */
+void St14_step_expanding_fading_effect(StgRec *r) {
     SVECTOR rot;
     VECTOR scale;
     s32 s;
     u32 c;
     MATRIX *m;
     u8 *q = (u8 *)r + 0x88; /* PS1-layout; the sub-record the position is also copied into (the original keeps its address in a register) */
-    u8 n;
+    u32 n;
 
     if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
         func_800318D8((u8 *)r);
@@ -3065,14 +3065,14 @@ void func_801121D0(StgRec *r) {
     r->pos.z = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
     *(u16 *)(q + 0x28) = r->pos.z; /* PS1-layout */
     if ((s8)r->f0F < 0x3C) {
-        func_801123AC(r);
+        St14_append_near_object_and_clear_slots(r);
     }
 }
 
 
 /* func_800341BC(&pos, (s8)f0F * 3 + 0x40, 0, 0xA000, f01, arg0 + 0xBC, 0x08000020, 0, 0x80); then
  * the words at +0xBC, +0xC0, +0xC4, +0xC8 = 0. */
-void func_801123AC(StgRec *arg0) {
+void St14_append_near_object_and_clear_slots(StgRec *arg0) {
     func_800341BC((u8 *)&arg0->pos, (*(s8 *)((u8 *)arg0 + 0xF) /* PS1-layout */ * 3) + 0x40, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08000020, 0, 0x80);
     *(s32 *)&arg0->fBC = 0;
     arg0->fC0 = 0;

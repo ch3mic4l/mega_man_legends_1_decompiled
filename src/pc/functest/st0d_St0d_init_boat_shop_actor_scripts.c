@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0d__func_80102168(StgRec *, s32, StgInitA *);
+void st0d__St0d_init_boat_shop_actor_scripts(StgRec *, s32, StgInitA *);
 #define REC 0x140000u
 #define WIN 0x600u
 static u8 expected[WIN];
@@ -38,7 +38,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     step++;
     return 0;
 }
-void functest_st0d_func_80102168(void) {
+void functest_st0d_St0d_init_boat_shop_actor_scripts(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned i, n, alias;
@@ -49,7 +49,7 @@ void functest_st0d_func_80102168(void) {
         for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 43 + n * 17 + (i >> 3));
         memcpy(ps1ram + REC, expected, WIN);
         expected[0] |= 2; step = 0;
-        st0d__func_80102168((StgRec *)(ps1ram + REC), (s32)(n * 7919), (StgInitA *)(ps1ram + REC + init_off));
+        st0d__St0d_init_boat_shop_actor_scripts((StgRec *)(ps1ram + REC), (s32)(n * 7919), (StgInitA *)(ps1ram + REC + init_off));
         FT_CHECK(step == 3 && memcmp(expected, ps1ram + REC, WIN) == 0);
     }
     ft_gen_hook = oldhook;
