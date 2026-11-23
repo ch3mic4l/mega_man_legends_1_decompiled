@@ -1113,3 +1113,6 @@ Stage_set_lake_jyun_sound_ids = 0x8001FBC4; // type:func
 Stage_set_south_cardon_sound_bank = 0x8001FC50; // type:func
 Stage_set_boat_shop_entry_sound_id = 0x8001FCA4; // type:func
 Stage_set_city_hall_return_entry_sound_id = 0x8001FCE4; // type:func
+Stage_set_yass_plateau_sound_ids = 0x8001FD3C; // type:func
+Stage_set_clozer_woods_sound_ids = 0x8001FD90; // type:func
+Stage_set_cardon_forest_flutter_sound_ids = 0x8001FDE4; // type:func

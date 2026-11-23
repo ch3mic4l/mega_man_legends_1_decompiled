@@ -10164,3 +10164,6 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
 - index 0xD (0x80089840) `func_8001FCA4` -> `Stage_set_boat_shop_entry_sound_id` (entry 0).
 - index 0xF (0x80089848) `func_8001FCE4` -> `Stage_set_city_hall_return_entry_sound_id` (entry 2; the permuter test and
   `tools/next.py` test use this function by name and follow the rename).
+- index 0x10 (0x8008984C) `func_8001FD3C` -> `Stage_set_yass_plateau_sound_ids` (bank and entry 0).
+- index 0x11 (0x80089850) `func_8001FD90` -> `Stage_set_clozer_woods_sound_ids` (bank and entry 0).
+- index 0x1B (0x80089878) `func_8001FDE4` -> `Stage_set_cardon_forest_flutter_sound_ids` (entries 0..2).

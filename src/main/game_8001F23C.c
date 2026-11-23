@@ -609,7 +609,7 @@ void Stage_set_city_hall_return_entry_sound_id(ObjHdr *unused) {
 
 extern s16 Stage_yass_plateau_bank_id, Stage_yass_plateau_entry_0_sound_id;
 /* Chooses the Yass Plateau bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x93 for 1 and 0x94 otherwise; the second is 0x95 for 0 and 1, 0x96 for 2..4, 0x97 otherwise. */
-void func_8001FD3C(ObjHdr *unused) {
+void Stage_set_yass_plateau_sound_ids(ObjHdr *unused) {
     s32 entry_sound_id;
 
     if (D_800C1B62[0] == 1) {
@@ -636,7 +636,7 @@ void func_8001FD3C(ObjHdr *unused) {
 
 extern s16 Stage_clozer_woods_bank_id, Stage_clozer_woods_entry_0_sound_id;
 /* Chooses the Clozer Woods bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x9D for 1 and 0x9E otherwise; the second is 0x9F for 0 and 1, 0xA0 for 2..4, 0xA1 otherwise. */
-void func_8001FD90(ObjHdr *unused) {
+void Stage_set_clozer_woods_sound_ids(ObjHdr *unused) {
     s32 entry_sound_id;
 
     if (D_800C1B62[0] == 1) {
@@ -663,7 +663,7 @@ void func_8001FD90(ObjHdr *unused) {
 
 extern s16 Stage_cardon_forest_flutter_entry_0_sound_id, Stage_cardon_forest_flutter_entry_1_sound_id, Stage_cardon_forest_flutter_entry_2_sound_id;
 /* Chooses three entry file IDs for Cardon Forest at the Flutter by the saved selector at Game_work +0x52: 0..3 store 0xC3 in all three, 4 and 11 store 0xC4, any other value stores nothing. */
-void func_8001FDE4(ObjHdr *unused) {
+void Stage_set_cardon_forest_flutter_sound_ids(ObjHdr *unused) {
     s32 sound_id;
 
     switch (D_800C1B62[0]) {
