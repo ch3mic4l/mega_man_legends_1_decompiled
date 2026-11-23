@@ -207,14 +207,14 @@ FUNCTEST_DOUBLES = [
                     # the four callees of Actor_action_jump_land that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
                     ("src/main/game_8003BE40.c", "Actor_action_flags_reset", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
                     ("src/main/game_8003BE40.c", "Actor_anim_request", "real"), ("src/main/game_8003BE40.c", "Actor_stick_step", "real"),
-                    # Actor_aim_pitch_from_input (m7-userpath30, C now): one of func_8003EEC0's callees in its own unit (wraps.c, FTE_41EF4)
+                    # Actor_aim_pitch_from_input (m7-userpath30, C now): one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_41EF4)
                     ("src/main/game_8003BE40.c", "Actor_aim_pitch_from_input", "real"),
-                    # Actor_aim_turn_step (m7-userpath31, FUNCTIONAL now) is one of func_8003EEC0's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
+                    # Actor_aim_turn_step (m7-userpath31, FUNCTIONAL now) is one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_42094) and has its own test; its callee Actor_turn_accel
                     # (a stepping routine of the same unit) is replaced by a hook in that test (wraps.c, ft_hook_Actor_turn_accel)
                     ("src/main/game_8003BE40.c", "Actor_aim_turn_step", "real"), ("src/main/game_8003BE40.c", "Actor_turn_accel", "real"),
                     # func_80042044 (m7-userpath27): observed and optionally skipped in func_8003D6DC's test
                     ("src/main/game_8003BE40.c", "func_80042044", "real"),
-                    # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of func_8003EEC0 in its own unit (m7-userpath26; their hook is ft_hook_func_8003EEC0, wraps.c)
+                    # Actor_manual_aim_requested (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of Actor_action_aim_target in its own unit (m7-userpath26; their hook is ft_hook_Actor_action_aim_target, wraps.c)
                     ("src/main/game_8003BE40.c", "Actor_manual_aim_requested", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
                     # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
                     ("src/main/game_800203A8.c", "Model_split_quad", "real"),
@@ -293,7 +293,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80031BEC", "func_80031824", "func_800319F4",
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",
-                        # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
+                        # the five asm callees of Actor_action_aim_target (src/pc/functest/Actor_action_aim_target.c; one hook, ft_hook_Actor_action_aim_target; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
                         # Math_bearing_between_positions and func_8003129C are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
                         "Camera_set_aim_pitch", "Math_bearing_between_positions", "func_8003129C",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
@@ -421,7 +421,7 @@ FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       # st1a_Stg_draw_radial_bands.c: radial packet allocator.
                       "func_8002D464",
                       # st1a_Stg_place_owner_orbit_sprite.c: anchor lookup; ApplyMatrixSV's hook has no user since
-                      # st1a func_80125628 matched (kept as a pass-through).
+                      # st1a Stg_object_matrix_step matched (kept as a pass-through).
                       "ApplyMatrixSV", "func_80036294",
                       # Contact_test_object.c: hit and rotation; st05_Stg_hit_spin_step.c: rotation (RotMatrix).
                       "func_800301A8", "RotMatrixYXZ", "RotMatrix",

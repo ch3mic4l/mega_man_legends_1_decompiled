@@ -21,7 +21,7 @@
 #include "stage_id.h"
 void func_801134F0(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
-void func_80113410(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_801033C8(void *, StgTabRec *, s32);
@@ -270,11 +270,11 @@ extern u8 D_8011B0F4[];
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void Stg_spark_class_run(ObjHdr *arg0);
-void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
 
 /* Loop over i = 0..5. Each pass sets byte +0 of state_data to 1 when i < 3, else 2. The flag is mask
  * 0x01, 0x02 or 0x04 of the byte at +0xC of rec for i = 0..2, and of the byte at +0xD for i =
- * 3..5. Flag set: n = state_data byte [4 + i] >> 3, calls func_8010A558(state_data, i, j) for j < n, then
+ * 3..5. Flag set: n = state_data byte [4 + i] >> 3, calls Stg_spark_entry_step_and_draw(state_data, i, j) for j < n, then
  * increments that byte while it is below 0x40. Flag clear: when that byte is >= 8, sets it to 7
  * and clears byte +4, byte +5 and the halfword at +6 of the eight 0x10-byte entries at state_data + i
  * * 0x80 + 0x14. */
@@ -313,7 +313,7 @@ void func_8010A110(StgRec *rec, s32 *state_data) {
         if (flag & 0xFF) {
             n = *((u8 *)state_data + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_8010A558((StgRec *)state_data, i, j);
+                Stg_spark_entry_step_and_draw((StgRec *)state_data, i, j);
             }
             if (*((u8 *)state_data + i + 4) < 0x40) { /* PS1-layout */
                 *((u8 *)state_data + i + 4) += 1; /* PS1-layout */
@@ -338,7 +338,7 @@ void func_8010A110(StgRec *rec, s32 *state_data) {
 
 /* Does nothing when state_data->f03 is 0. Otherwise loops i = 0.. while i < state_data->f03 (rechecked each
  * pass). The flag is mask (1 << i) of the byte at +0xC of rec (i = 0..5). Flag set: n = state_data
- * byte [4 + i] >> 3, calls func_8010A558(state_data, i, j) for j < n, then increments that byte while
+ * byte [4 + i] >> 3, calls Stg_spark_entry_step_and_draw(state_data, i, j) for j < n, then increments that byte while
  * it is below 0x40. Flag clear: when that byte is >= 8, sets it to 7 and clears byte +4, byte +5
  * and the halfword at +6 of the eight 0x10-byte entries at state_data + i * 0x80 + 0x14. */
 void func_8010A2D4(StgRec *rec, s32 *state_data) {
@@ -377,7 +377,7 @@ void func_8010A2D4(StgRec *rec, s32 *state_data) {
             if (flag & 0xFF) { /* the mask stays for the match: testing plain flag changes five lines */
                 n = *((u8 *)state_data + i + 4) >> 3; /* PS1-layout */
                 for (j = 0; j < n; j++) {
-                    func_8010A558((StgRec *)state_data, i, j);
+                    Stg_spark_entry_step_and_draw((StgRec *)state_data, i, j);
                 }
                 if (*((u8 *)state_data + i + 4) < 0x40) { /* PS1-layout */
                     *((u8 *)state_data + i + 4) += 1; /* PS1-layout */
@@ -401,7 +401,7 @@ void func_8010A2D4(StgRec *rec, s32 *state_data) {
     }
 }
 
-/* For each of six table counters, calls func_8010A558 for its active
+/* For each of six table counters, calls Stg_spark_entry_step_and_draw for its active
  * entries, then advances the counter up to 0x40. Increments table word 3;
  * the record argument is unused and the owning object is unknown. */
 void Stg_spark_groups_step_six_always(StgRec *unused, s32 *table) { /* the table's type; the bytes are read through byte views */
@@ -412,7 +412,7 @@ void Stg_spark_groups_step_six_always(StgRec *unused, s32 *table) { /* the table
     for (row_index = 0; row_index < 6; row_index++) {
         entry_count = ((u8 *)table + row_index)[4] >> 3; /* PS1-layout */
         for (entry_index = 0; entry_index < entry_count; entry_index++) {
-            func_8010A558((StgRec *)table, row_index, entry_index);
+            Stg_spark_entry_step_and_draw((StgRec *)table, row_index, entry_index);
         }
         if (((u8 *)table + row_index)[4] < 0x40) { /* PS1-layout */
             ((u8 *)table + row_index)[4]++;
@@ -429,14 +429,15 @@ extern u32 D_8011B3CC[];
 /* The entry is at rec + (row & 0xFF) * 0x80 + 0x14 + (slot & 0xFF) * 0x10. Calls
  * D_8011B3B8[(s8)f00](rec, entry); when mask (1 << (row & 0xFF)) of f01 is set, also calls
  * D_8011B3CC[(s8)f0B](entry, f10). */
-void func_8010A558(StgRec *rec, s32 row, s32 slot) {
+void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 slot) {
     s32 slot_off;
     s32 row_idx;
     u8 *entry;
     u8 *row_base;
 
+    /* & 0xFF kept: without it 1 differing line (formlint) */
     row_idx = row & 0xFF;
-    row_base = (u8 *)rec + ((row_idx << 7) + 0x14);
+    row_base = (u8 *)rec + (((u32)row_idx << 7) + 0x14);
     slot_off = (slot & 0xFF) * 0x10;
     entry = row_base + slot_off;
     PS1_FN(StgSubFn, D_8011B3B8[(s8)rec->f00])(rec, (s32)PS1_A(entry));
@@ -2667,7 +2668,7 @@ void Stg_homing_shot_init(StgRec *rec) {
 }
 
 void Stg_homing_shot_draw_quads(u8 *);
-void func_8010F29C(StgRec *);
+void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 D_8011B4C2[];
 extern u8 D_8011B4C4[];
 extern u8 D_8011B4C8[];
@@ -2733,7 +2734,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         } else {
             proj->f6E = speed;
         }
-        func_8010F29C(proj);
+        Stg_homing_shot_face_velocity(proj);
         proj->f1C += (u32)(s32)proj->f44 << 8;
         proj->f20 += (u32)(s32)proj->f46 << 8;
         proj->f24 += (u32)(s32)proj->f48 << 8;
@@ -2777,9 +2778,11 @@ void Stg_homing_shot_launch_sound_141(StgRec *rec) {
 void func_8010F158(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if it is 1, then f0C--. */
-void func_8010F160(StgRec *rec) {
-    if (rec->f0C != 0) {
-        if (rec->f0C == 1) {
+void Stg_homing_shot_delayed_sound_142(StgRec *rec) {
+    s32 delay = rec->f0C;
+
+    if (delay != 0) {
+        if (delay == 1) {
             func_8001A050(0x142, &rec->pos);
         }
         rec->f0C--;
@@ -2810,12 +2813,12 @@ void Stg_homing_shot_add_near_entry(StgRec *rec) {
 /* Builds SVECTOR (vx = ratan2(f46, SquareRoot0(f44 * f44 + f48 * f48)), vy = ratan2(f44, f48) +
  * 0x800, vz = 0), with f44, f46, f48 as s16; RotMatrixYXZ into the matrix at +0x8C, then
  * ScaleMatrix by (0x200, 0x200, 0x200). */
-void func_8010F29C(StgRec *rec) {
+void Stg_homing_shot_face_velocity(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *mat;
-    s16 dz;
-    s16 dx;
+    s32 dz;
+    s32 dx;
 
     dx = rec->f44;
     dz = rec->f48;
@@ -3114,11 +3117,11 @@ void Stg_homing_orb_init(StgRec *rec) {
     func_8001A050(0xF0, &rec->pos);
 }
 
-StgPos *func_8011010C(StgPos *, StgRec *);
+StgPos *Stg_unit_dir_to_player(StgPos *, StgRec *);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
- * func_8011010C(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
+ * Stg_unit_dir_to_player(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
  * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table D_8011B658: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *rec) {
@@ -3136,7 +3139,7 @@ void Stg_homing_orb_grow(StgRec *rec) {
     if (rec->f0B == 0) {
         rec->f0C = 1;
         rec->f08 = rec->f08 + 1;
-        func_8011010C(&out, rec);
+        Stg_unit_dir_to_player(&out, rec);
         *(StgPos *)((u8 *)rec + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &rec->pos);
         return;
@@ -3151,7 +3154,7 @@ void Stg_row_prims_emit(u8 *obj);
 
 /* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
- * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (Math_steer_direction turns the heading at +0xA4), moving
+ * after that the life counter f0B runs down and the shot steers toward the point Stg_unit_dir_to_player gives (Math_steer_direction turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
  * Slot 2 of the homing orb's f08 table D_8011B658: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *obj) {
@@ -3190,7 +3193,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
         if (life == 0) {
             func_800318D8((u8 *)obj);
         } else {
-            func_8011010C(&target, obj);
+            Stg_unit_dir_to_player(&target, obj);
             Math_steer_direction(&heading, (SVECTOR *)&target, (SVECTOR *)((u8 *)obj + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
             *(SVECTOR *)((u8 *)obj + 0xA4) = heading; /* PS1-layout */
             /* the three velocity stores come before the three position updates (interleaved: 25 differing lines) */
@@ -3248,7 +3251,7 @@ void Stg_homing_orb_fade(StgRec *rec) {
 /* *out = the VectorNormalS direction from the record's pos to the player's pos (returns out).
  * The difference is first shifted right by 2 in all three components when any one of them is
  * outside -0x687E..0x687E (unsigned test (d + 0x687E) > 0xD0FC). */
-StgPos *func_8011010C(StgPos *out, StgRec *rec) {
+StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3256,6 +3259,7 @@ StgPos *func_8011010C(StgPos *out, StgRec *rec) {
     d.vx = pl->pos.x - rec->pos.x;
     d.vy = pl->pos.y - rec->pos.y;
     d.vz = pl->pos.z - rec->pos.z;
+    /* d.vx and d.vy re-read at each use: a local copy gives 6 (vx) or 15 (vy) differing lines (224 -> 212 B) (formlint) */
     if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
         d.vx >>= 2;
         d.vy >>= 2;
@@ -4717,7 +4721,7 @@ void func_80113324(StgRec *obj) {
 /* f0D-- (s8); when f0D is 0 or the record at f2C (the parent) has f08 == 2: f0D = 0, f08++. Then
  * the word at +0x18 = c + (c << 8) + (c << 16) + 0x2E000000 with c = f0D; the halfword at +0x24
  * += (s8)f0F; the halfword at +0x1E += f28. */
-void func_80113410(StgRec *rec) {
+void Stg_particle_fade_step(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 c;
 
@@ -4728,15 +4732,16 @@ void func_80113410(StgRec *rec) {
     }
     c = rec->f0D;
     *(s32 *)((u8 *)rec + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F;
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
 }
 
-/* f00 |= 2; f08++; calls func_80113410(rec). */
+/* f00 |= 2; f08++; calls Stg_particle_fade_step(rec). */
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
-    func_80113410(rec);
+    Stg_particle_fade_step(rec);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -4856,13 +4861,14 @@ void func_801137DC(ObjHdr *h) {
  * a.f0C, f3 and f0E, f1C, f1E, f20 copied, f0D = 1, f14 = 0x3D48000E when (s8)f0E == 7 else
  * 0x3D48002E, f18 = 0x2E000000, f22 = 0xA0, f23 = 0x60, f24 = 0x10, f0B = 0x4E when f3 == 0 else
  * 0xF0. Then, for every call, func_80031988(rec) when f0B >= 0x10, and f0B++. */
-void func_80113848(StgRec *rec) {
+void Stg_colour_pulse_emit_step(StgRec *rec) {
     StgFx *a = (StgFx *)rec;
     StgFx *n;
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)func_80031618();
         n->kind = 3;
+        /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f2 = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
@@ -4897,13 +4903,15 @@ extern s32 D_8011BC7C[];
 /* Moves the word at +0x18 (pos.z) by D_8011BC7C[(s8)f0E] times a factor, by f03. 0: f0B < 0x3F:
  * minus 4 times it when f0B < 0x21, nothing between; f0B >= 0x3F: plus 8 times it. 1: plus 8
  * times it when f0B >= 0xE1. Then f0B--, and f08++ when f0B reaches 0. */
-void func_8011396C(StgRec *rec) {
-    u8 left;
+void Stg_colour_pulse_step(StgRec *rec) {
+    u32 left;
 
     switch (rec->f03) {
     case 0:
+        /* rec->f0B re-read at each use: a local copy gives 22 differing lines (212 -> 188 B) (formlint) */
         if (rec->f0B < 0x3F) {
             if (rec->f0B < 0x21) {
+                /* rec->f0E re-read at each use: a local copy gives 13 differing lines (212 -> 200 B) (formlint) */
                 *(s32 *)&rec->pos.z -= D_8011BC7C[(s8)rec->f0E] * 4; /* PS1-layout */
             }
         } else {
@@ -4919,7 +4927,7 @@ void func_8011396C(StgRec *rec) {
     left = rec->f0B - 1;
     rec->f0B = left;
     if (!(left & 0xFF)) {
-        rec->f08 = (u8) (rec->f08 + 1);
+        rec->f08 = rec->f08 + 1;
     }
 }
 

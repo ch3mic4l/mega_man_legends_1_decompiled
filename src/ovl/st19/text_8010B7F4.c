@@ -34,7 +34,7 @@ extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
-void func_8010E6D8(StgRec *arg0);
+void Stg_particle_fade_step(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -77,11 +77,11 @@ extern u8 D_801171B8[];
 void func_80100A84(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
-void func_80100AD0(StgRec *arg0);
+void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
 void func_8001DA8C(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 D_801171C0[];
-void func_80100CD0(StgRec *arg0);
+void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
 extern u8 D_801171C8[];
 void func_80100DDC(StgRec *arg0);
@@ -189,7 +189,7 @@ typedef struct {
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
-void func_80104E94(StgRec *arg0);
+void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void func_800398F8();
 s32 func_8004B414(u8 *);
@@ -236,7 +236,7 @@ void func_8010977C(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
 void Stg_homing_shot_launch_sound_141(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
-void func_801097E0(StgRec *arg0);
+void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
 void func_80109834(StgRec *arg0);
 void func_80109854(StgRec *arg0);
 extern u8 D_80117F17[];
@@ -1999,7 +1999,7 @@ s32 Stg_award_b_ready(StgRec *r) {
 
 /* parent = the record pointed to by f2C. f0D--; if f0D == 0 or parent f08 == 2, f0D = 0 and f08++. With c = f0D,
  * word at 0x18 = c + (c << 8) + (c << 16) + 0x2E000000; u16 at 0x24 += signed f0F; u16 at 0x1E += f28. */
-void func_8010E6D8(StgRec *r) {
+void Stg_particle_fade_step(StgRec *r) {
     StgRec *parent = PS1_P(StgRec, r->f2C);
     s32 c;
 
@@ -2010,15 +2010,16 @@ void func_8010E6D8(StgRec *r) {
     }
     c = r->f0D;
     *(s32 *)((u8 *)r + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)r + 0x24) += (s8)r->f0F;
     *(u16 *)((u8 *)r + 0x1E) += r->f28;
 }
 
-/* f00 |= 2, f08++, func_8010E6D8(rec). */
+/* f00 |= 2, f08++, Stg_particle_fade_step(rec). */
 void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
-    func_8010E6D8(r);
+    Stg_particle_fade_step(r);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2132,13 +2133,14 @@ void func_8010EAA4(ObjHdr *h) {
  * n f0D = 1, n f0E = f0E, n f1C, f1E, f20 = f1C, f1E, f20, n f14 = 0x3D48000E if signed f0E == 7 else 0x3D48002E,
  * n f18 = 0x2E000000, n f22 = 0xA0, n f23 = 0x60, n f24 = 0x10, n f0B = 0x4E if n f3 == 0 else 0xF0.
  * Then if f0B >= 0x10, func_80031988(rec). f0B++. */
-void func_8010EB10(StgRec *r) {
+void Stg_colour_pulse_emit_step(StgRec *r) {
     StgFx *a = (StgFx *)r;
     StgFx *n;
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)func_80031618();
         n->kind = 3;
+        /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
         n->f2 = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
@@ -2173,13 +2175,14 @@ extern s32 D_80118308[];
 /* w = the word at 0x18. Switch on f03. 0: if f0B < 0x3F, then if f0B < 0x21, w -= D_80118308[signed f0E] * 4;
  * else (f0B >= 0x3F) w += D_80118308[signed f0E] * 8. 1: if f0B >= 0xE1, w += D_80118308[signed f0E] * 8.
  * Then f0B--; if f0B == 0, f08++. */
-void func_8010EC34(StgRec *r) {
+void Stg_colour_pulse_step(StgRec *r) {
     s32 *f18 = (s32 *)((u8 *)r + 0x18); /* PS1-layout */
 
     switch (r->f03) {
     case 0:
         if (r->f0B < 0x3F) {
             if (r->f0B < 0x21) {
+                /* r->f0E re-read at each use: a local copy gives 13 differing lines (212 -> 200 B) (formlint) */
                 *f18 -= D_80118308[(s8)r->f0E] * 4;
             }
         } else {

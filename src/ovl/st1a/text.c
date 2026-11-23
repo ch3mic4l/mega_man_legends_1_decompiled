@@ -1882,7 +1882,7 @@ void MainGate_step_arena_start(StgRec *scene) {
         D_800C356A = 0x800;
         D_800C356D = 0;
         D_800C3571 = 0xFF;
-        func_8011BC80();
+        MainGate_spawn_kind_13_actor();
         func_80042314((u8 *)player);
         scene->f00 = 0;
         break;
