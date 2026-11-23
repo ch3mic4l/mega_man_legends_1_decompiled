@@ -219,3 +219,4 @@ Stg_spark_emitter_release_when_idle = 0x80101F30; // type:func
 Stg_flag_1FF_set_with_flag_238_spawn = 0x801008A8; // type:func
 Stg_apply_scene_area_locks = 0x801004D8; // type:func
 Stg_variant_state_dispatch = 0x80114040; // type:func
+Stg_actor_enter_phase1_clip_0F = 0x80101B84; // type:func

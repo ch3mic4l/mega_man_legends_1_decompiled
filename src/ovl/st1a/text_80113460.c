@@ -2167,11 +2167,11 @@ void Stg_actor_charge_until_anim_end(StgRec *record) {
     func_8002FEA4((u8 *)record, (s32)record->f44, (s32)record->f46, (s32)record->f48);
 }
 
-/* When fA7 != 0: func_80117758(rec). Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
+/* When fA7 != 0: Stg_actor_enter_phase1_clip_0F(rec). Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
  * func_80032488(rec). */
 void func_801174B8(StgRec *r) {
     if (r->fA7 != 0) {
-        func_80117758(r);
+        Stg_actor_enter_phase1_clip_0F(r);
         return;
     }
     r->f56 = (u16)((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
@@ -2248,7 +2248,7 @@ void func_801176FC(StgRec *rec, s32 anim_id) {
 
 /* func_800322A8(rec, 0xF, 0); the halfword at +0x514 = 0x3C; f44 = 0x200; f46 = 0; f4E = 0; f09 =
  * 1; state = 0. */
-void func_80117758(void *record) {
+void Stg_actor_enter_phase1_clip_0F(void *record) {
     StgRec *r = (StgRec *)record;
 
     func_800322A8((u8 *)r, 0xF, 0);
@@ -2260,11 +2260,11 @@ void func_80117758(void *record) {
     r->state = 0;
 }
 
-/* Clears the halfword at +0x516, then calls func_80117758. */
+/* Clears the halfword at +0x516, then calls Stg_actor_enter_phase1_clip_0F. */
 void func_801177AC(u8 *record_bytes) {
     /* PS1-layout: halfword at +0x516 of an unidentified record */
     *(s16 *)(record_bytes + 0x516) = 0;
-    func_80117758(record_bytes);
+    Stg_actor_enter_phase1_clip_0F(record_bytes);
 }
 
 /* func_800322A8(rec, 1, 0); the halfword at +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2;
