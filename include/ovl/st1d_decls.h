@@ -299,9 +299,9 @@ s32 func_80053A08(s32, s32);
 void func_80100288(void);
 void func_80100460(void);
 void Stg_area_row_handler_run(void);
-void func_801004C4(StgRec *h);
-void func_80100554(StgRec *h);
-void func_801005E4(StgRec *h);
+void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h);
+void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h);
+void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h);
 void func_80100674(StgRec *arg0);
 void func_8010067C(StgRec *arg0);
 void func_80100684(StgRec *arg0);
@@ -312,7 +312,7 @@ void Stg_link_wait_step(StgRec *rec);
 void St1d_path_start_anim_by_link_byte(StgRec *h);
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
-void func_801029F4(StgRec *h);
+void St1d_path_step_90_frames_then_anim_4(StgRec *h);
 void func_80102A84(StgRec *h);
 void func_80102B08(StgRec *arg0);
 void func_80102864(StgRec *h);
@@ -323,7 +323,7 @@ void func_80102D5C(u8 *arg0);
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
  * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
  * at +0x14, +0x16 and +0x18 shifted up by 16. */
-void func_80102E10(u8 *arg0);
+void St1d_path_step_arc(u8 *arg0);
 void func_80102EC0(u8 *arg0);
 s32 func_80105318(StgRec *arg0);
 void func_80105B78(StgRec *arg0);

@@ -9613,3 +9613,8 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1d 0x8010AD08` | `Stg_linked_part_run` | func | m7-stgsingle26 r1 (docs/naming.md:7394) |
 | `st1d 0x8010DD58` | `St1d_wait_actor_f80_or_area_2` | func | m7-stgsingle24 r1 (docs/naming.md:7195) |
 | `st1d 0x801027AC` | `St1d_path_start_anim_by_link_byte` | func | m7-stgsingle26 r1 (docs/naming.md:7388) |
+| `st1d 0x80102E10` | `St1d_path_step_arc` | func | m7-stgsingle24 r1 (docs/naming.md:7196) |
+| `st1d 0x801004C4` | `Subcity_area_0_enable_slot_0_until_flag_616` | func | m7-stgsingle24 r1 (docs/naming.md:7217) |
+| `st1d 0x80100554` | `Subcity_area_1_enable_slot_0_until_flag_617` | func | m7-stgsingle24 r1 (docs/naming.md:7218) |
+| `st1d 0x801005E4` | `Subcity_area_2_enable_slot_0_until_flag_618` | func | m7-stgsingle26 r1 (docs/naming.md:7386) |
+| `st1d 0x801029F4` | `St1d_path_step_90_frames_then_anim_4` | func | m7-stgsingle26 r1 (docs/naming.md:7389) |

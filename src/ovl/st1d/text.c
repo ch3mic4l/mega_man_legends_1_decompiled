@@ -87,7 +87,7 @@ void Stg_area_row_handler_run(void) {
 }
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
-void func_801004C4(StgRec *h) {
+void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x66U) == 0) {
@@ -107,7 +107,7 @@ void func_801004C4(StgRec *h) {
 }
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x67 and step to 1, 1: wait for flag 0x617 and end at 0xFF) */
-void func_80100554(StgRec *h) {
+void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x67U) == 0) {
@@ -127,7 +127,7 @@ void func_80100554(StgRec *h) {
 }
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
-void func_801005E4(StgRec *h) {
+void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x68U) == 0) {
@@ -703,7 +703,7 @@ void Stg_path_step_by_position(StgRec *record) {
 /* PS1-layout: per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at D_80114AB8, the row index is the byte at +0x438) while the
  * angle at +0x428 turns by the rate at +0x426 (always +-4, by the direction halfword at +0x64). The frame counter at +0x42C starts the animation change of the
  * object found by func_80036294 at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
- * row (func_80102EC0, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (func_80102E10). */
+ * row (func_80102EC0, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (St1d_path_step_arc). */
 /* Turn at the current route row and advance when its yaw target allows it.
  * The linked actor changes animation at the turn timing marks. */
 void Stg_path_step_by_angle(StgRec *record) {
@@ -744,7 +744,7 @@ void Stg_path_step_by_angle(StgRec *record) {
         row_kind = D_80114AB8[path->f58 * 10];
         if (row_kind == 2) {
             if (path->f428 >= 0xC00) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -753,7 +753,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 0) {
             if (path->f428 < 0x400) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -762,7 +762,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 3) {
             if (path->f428 < 0x800) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -771,7 +771,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 1) {
             if (path->f428 <= 0xC00) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -780,7 +780,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 7) {
             if (path->f428 <= 0xC00) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -789,7 +789,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 4) {
             if (path->f428 >= 0xC00) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -798,7 +798,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 6) {
             if (path->f428 <= 0x400) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -807,7 +807,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 5) {
             if (path->f428 <= 0x800) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -819,7 +819,7 @@ void Stg_path_step_by_angle(StgRec *record) {
         row_kind = D_80114AB8[path->f58 * 10];
         if (row_kind == 1) {
             if (path->f428 >= 0x800) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -828,7 +828,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 3) {
             if (path->f428 >= 0x400) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -837,7 +837,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 0) {
             if (path->f428 <= 0x400) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -846,7 +846,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 2) {
             if (path->f428 >= 0xC00) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -855,7 +855,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 4) {
             if (path->f428 >= 0xC00) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -864,7 +864,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 7) {
             if (path->f428 >= 0x800) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -873,7 +873,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 5) {
             if (path->f428 >= 0x400) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -882,7 +882,7 @@ void Stg_path_step_by_angle(StgRec *record) {
             bytes[9] = bytes[9] - 1; /* PS1-layout */
         } else if (row_kind == 6) {
             if (path->f428 <= 0x400) {
-                func_80102E10(bytes);
+                St1d_path_step_arc(bytes);
                 return;
             }
             func_80102EC0(bytes);
@@ -1301,7 +1301,7 @@ void func_80102864(StgRec *rec) {
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
-void func_801029F4(StgRec *h) {
+void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
     if (h->st1dFx.f430 >= 0x5A) {
         h->fAC = 4;
         func_800322A8((u8 *)h, 4, 0);
@@ -1444,7 +1444,7 @@ void func_80102D5C(u8 *rec) {
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
  * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
  * at +0x14, +0x16 and +0x18 shifted up by 16. */
-void func_80102E10(u8 *record_bytes) {
+void St1d_path_step_arc(u8 *record_bytes) {
     StgRec *rec = (StgRec *)record_bytes;
     s32 x_product;
     s32 z_product;
