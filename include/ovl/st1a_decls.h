@@ -987,7 +987,7 @@ void MainGate_init_kind_37_variants_4_5(StgFx *effect);
 void func_80127AA8(StgRec *h);
 void func_80127EA4(StgFx *h);
 void MainGate_step_kind_37_variant_2_advance_angle(StgFx *h);
-void func_80127F00(StgFx *h);
+void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h);
 void func_80127F14(StgFx *arg0);
 void func_80127F1C(StgRec *h);
 void MainGate_set_effect_variant_matrix(void *);

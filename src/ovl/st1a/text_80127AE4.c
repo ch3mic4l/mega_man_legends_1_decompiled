@@ -194,7 +194,7 @@ void MainGate_step_kind_37_variant_2_advance_angle(StgFx *h) {
 }
 
 /* The word at +0x48 = the word at +0x48 of the record whose address is the word at +0x44. */
-void func_80127F00(StgFx *h) {
+void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
     StgRec *record = (StgRec *)h;
     StgRec *p = PS1_P(StgRec, *(u32 *)((u8 *)record + 0x44)); /* PS1-layout: a word over f44 and f46 */
     *(u32 *)((u8 *)record + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */

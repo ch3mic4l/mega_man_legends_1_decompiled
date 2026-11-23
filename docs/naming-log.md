@@ -9598,3 +9598,4 @@ rows could not be edited: this table records each applied name, with the proposa
 | `st1a 0x80127850` | `MainGate_init_kind_37_variant_0` | func | m7-stgsingle26 r1 (docs/naming.md:7374) |
 | `st1a 0x8012788C` | `MainGate_init_kind_37_variant_1` | func | m7-stgsingle26 r1 (docs/naming.md:7375) |
 | `st1a 0x80127EE8` | `MainGate_step_kind_37_variant_2_advance_angle` | func | m7-stgsingle26 r1 (docs/naming.md:7377) |
+| `st1a 0x80127F00` | `MainGate_step_kind_37_variant_3_copy_link_angle` | func | m7-stgsingle26 r1 (docs/naming.md:7378) |
