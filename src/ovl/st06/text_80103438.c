@@ -26,7 +26,7 @@ void St06_step_intro(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (rec->f04) {
     case 0:
-        func_8010338C(rec);
+        St06_setup_intro_scene_cues(rec);
         rec->f04++;
         break;
     case 1:
@@ -188,11 +188,11 @@ skip_reset:
 }
 
 /* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
- * func_8003697C(), D_800A395C = 1, func_80039820(), func_80103ED0(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
+ * func_8003697C(), D_800A395C = 1, func_80039820(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
  * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
  * and func_8001F070(). */
 void func_80103998(StgRec *r) {
-    u8 step;
+    u32 step;
 
     if (D_80098A72 == 0) {
         step = r->f05;
@@ -203,7 +203,7 @@ void func_80103998(StgRec *r) {
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
-            func_80103ED0(2);
+            St06_set_stage_6_entry_request(2);
             D_800C356C = 2;
             r->f05 = r->f05 + 1;
             break;
@@ -231,7 +231,7 @@ void St06_start_scene_actor_mode_1(StgHdlRec *handler) {
         D_800BBA90[0] = 0;
         func_80031824(PS1_P(u8, ((StgRec *)handler)->f24));
         func_8001EAE8(D_80123A08);
-        func_80103ED0(3);
+        St06_set_stage_6_entry_request(3);
     }
     if (((StgRec *)handler)->f10 == 1) {
         actor = PS1_P(StgRec, ((StgRec *)handler)->f28);
@@ -403,14 +403,14 @@ void St06_start_scene_actor_mode_D(StgHdlRec *h) {
 
 /* Timed script on f10 (+0x10): at 0x00, 0x168, 0x190 and 0x1E0 sets f09 of the record at f28 (+0x28) to 0xE, 0xF, 0x10
  * and 0x11 and clears its state and f0D. */
-void func_80103E20(StgHdlRec *h) {
+void St06_step_scene_actor_modes_E_to_11(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
-    s8 mode;
+    s32 mode;
     StgRec *obj;
 
     switch (stg->f10) {
     case 0x0:
-        obj = PS1_P(StgRec, stg->f28);
+        obj = PS1_P(StgRec, stg->f28); /* formlint: reread `stg->f28` x4 cached in a new local of the field's own type would give 7 differing lines, 132 -> 128 B */
         mode = 0xE;
         break;
     case 0x168:
@@ -448,7 +448,7 @@ void St06_start_scene_actor_mode_12_at_50(StgHdlRec *h) {
 
 /* Resets the D_800C356x block: D_800C356C = -1, D_800C356E = 6, D_800C356F = value, D_800C3560/62/64/6A/6D = 0 and
  * D_800C3570/71 = 0xFF. */
-void func_80103ED0(s8 value) {
+void St06_set_stage_6_entry_request(s8 value) {
     D_800C356C = -1;
     D_800C356E = 6;
     D_800C356F = value;
@@ -578,7 +578,7 @@ void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
 
 /* Moves the player's saved position 5 units along z each frame (16.16 copy and integer copy); sets f44 of the
  * linked record on frame 1 and on frame 0x96 requests stage 6, entry 1 and resets the handler. The request stores
- * follow the order St06_step_intro and func_80103ED0 use (St06_set_city_hall_entry_request orders them differently); the unsigned addition
+ * follow the order St06_step_intro and St06_set_stage_6_entry_request use (St06_set_city_hall_entry_request orders them differently); the unsigned addition
  * keeps the wrapping position update defined. */
 void Stg_advance_player_entry1(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1127,12 +1127,12 @@ void func_801055D0(StgHdlRec *h) {
 /* Timed script on f10 (+0x10): at 1 ORs 2 into Player_work f00; at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C
  * (+0x2C) and calls func_80053A08(0, 0x41); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
  * func_8001F158(). */
-void func_80105680(StgRec *r) {
+void St06_step_message_41_cue(StgRec *r) {
     if (r->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
     }
     if (r->f10 == 0x10) {
-        PS1_P(StgRec, r->f2C)->f0E = 8;
+        PS1_P(StgRec, r->f2C)->f0E = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 176 -> 172 B */
         PS1_P(StgRec, r->f2C)->f0D = 1;
         func_80053A08(0, 0x41U);
     }
@@ -1143,9 +1143,9 @@ void func_80105680(StgRec *r) {
 
 /* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x42); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_80105730(StgRec *r) {
+void St06_cue_actor_text_wait_window(StgRec *r) {
     if (r->f10 == 0x10) {
-        PS1_P(StgInitA, r->f28)->fE = 8;
+        PS1_P(StgInitA, r->f28)->fE = 8; /* formlint: reread `r->f28` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
         PS1_P(StgInitA, r->f28)->fD = 1;
         func_80053A08(0, 0x42U);
     }
@@ -1156,9 +1156,9 @@ void func_80105730(StgRec *r) {
 
 /* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
  * 0x43); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
-void func_801057B8(StgRec *r) {
+void St06_cue_message_43_then_advance_script(StgRec *r) {
     if (r->f10 == 0x10) {
-        PS1_P(StgInitA, r->f2C)->fE = 8;
+        PS1_P(StgInitA, r->f2C)->fE = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
         PS1_P(StgInitA, r->f2C)->fD = 1;
         func_80053A08(0, 0x43U);
     }

@@ -63,7 +63,7 @@ the function's range lint-clean at BASE, and your own claim row before the first
 "Stale claims" base rule and clauses (i)-(iii) above apply only where a brief expressly requires them.
 - **Advisory evidence (ruling 22).** At Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <your
   Servbot id>` for your range (its table and last line; attach the full output as a file under `.team/` when it is too long to paste, and
-  name the revision and the lane refs it was run at). By default (`--rule 23`) each row reads `historical`, `own-lane` or `LIVE`. The
+  name the revision and the lane refs it was run at, each by branch and sha: `lane refs: lane3 1a2b3c4d5e, ...`). `tools/reportlint.py --brief` checks this, the lint result lines and a stated fakematch count ([E1]-[E4], advisory). By default (`--rule 23`) each row reads `historical`, `own-lane` or `LIVE`. The
   output is **advisory**: it never allows a rename on its own, and a printed `LIVE` row is evidence to weigh against the three checks,
   never an automatic deferral (the tool prints `LIVE` for any row it cannot tie to a task, e.g. a row whose task name sits only in its
   state cell). For each `LIVE` row, state the ruling-23 classification you reached and why.

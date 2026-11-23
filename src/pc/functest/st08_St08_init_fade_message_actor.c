@@ -9,7 +9,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st08__func_80107620(StgRec *);
+void st08__St08_init_fade_message_actor(StgRec *);
 
 #define BASE 0x140000u
 #define WIN 0x400u
@@ -48,7 +48,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     }
     FT_CHECK(0); return 0;
 }
-void functest_st08_func_80107620(void) {
+void functest_st08_St08_init_fade_message_actor(void) {
     static const u32 heights[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, 0xFFFF8001u, 0xFFFF0000u};
     u8 saved[WIN];
     FtGenHook *old = ft_gen_hook;
@@ -61,7 +61,7 @@ void functest_st08_func_80107620(void) {
         expected[0] = (u8)flags;
         memcpy(ps1ram + BASE, expected, WIN);
         put16(0x54, 0); put16(0x58, 0); put16(0x64, 0x80); expected[0] |= 2;
-        calls = 0; st08__func_80107620((StgRec *)(ps1ram + BASE));
+        calls = 0; st08__St08_init_fade_message_actor((StgRec *)(ps1ram + BASE));
         FT_CHECK(calls == 3 && memcmp(ps1ram + BASE, expected, WIN) == 0);
     }
     ft_gen_hook = old; ft_hook_func_80048E6C = oldprobe; memcpy(ps1ram + BASE, saved, WIN);

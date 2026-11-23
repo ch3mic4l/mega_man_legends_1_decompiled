@@ -606,7 +606,7 @@ void func_80101110(StgRec *rec) {}
 /* When f10 is 0 - the f24 record gets pos (0xAE, -0x18A, -0x105), the 16.16 copy at +0x1C
  * (0xAE0000, 0xFE760000, 0xFEFB0000) and f56 = 0x400; the f28 record gets pos (0x56, -0x1DD,
  * -0x14B), the copy (0x560000, 0xFE230000, 0xFEB50000) and f56 = 0x400; then St0d_set_boat_shop_entry_request(0, 2). */
-void func_80101118(StgRec *rec) {
+void St0d_cue_place_pair_and_set_entry(StgRec *rec) {
     StgRec *t;
 
     if (rec->f10 == 0) {
@@ -643,7 +643,7 @@ u8 *func_8001EAE8(u8 *arg0);
 /* When f10 is 0 - the f24 record gets pos (0x84, -0x1DD, -0x104), the 16.16 copy at +0x1C
  * (0x840000, 0xFE230000, 0xFEFC0000) and f56 = 0x5C7, then func_8001EAE8(&D_8010C874). Separately,
  * when f10 is 0x5A - func_8001EAE8(&D_8010C89C). */
-void func_801011CC(StgRec *rec) {
+void St0d_cue_place_boat_shop_actor(StgRec *rec) {
     StgRec *t;
 
     if (rec->f10 == 0) {
@@ -2007,10 +2007,10 @@ void func_801036E0(StgRec *rec, StgInitA *cur) {
 }
 
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
-void func_80103CB8(StgRec *, StgInitA *);
+void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
- * Stg_step_scene_animation(rec, the address of D_800C4C48, the sub-record at +0x4E0) and func_80103CB8(rec,
+ * Stg_step_scene_animation(rec, the address of D_800C4C48, the sub-record at +0x4E0) and St0d_step_model_row_script_7E(rec,
  * that sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, 0) and returns;
  * otherwise calls func_80032488(obj).
  */
@@ -2022,7 +2022,7 @@ void func_80103828(ObjHdr *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
     Stg_step_scene_animation((StgRec *)obj, (s32)PS1_A(D_800C4C48), (StgInitA *)((StgRec *)obj)->f4E0);
-    func_80103CB8((StgRec *)obj, (StgInitA *)((StgRec *)obj)->f4E0);
+    St0d_step_model_row_script_7E((StgRec *)obj, (StgInitA *)((StgRec *)obj)->f4E0);
     animation = (u8)((StgRec *)obj)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
     if (animation != ((StgRec *)obj)->fAD) {
         func_800322A8((u8 *)obj, (s32)animation, 0);
@@ -2168,7 +2168,7 @@ void func_80103C90(void *unused, StgInitA *init, s32 index) {
  * index + 1 otherwise. It stores the byte at the new index in fC, and when (s8)fC differs from fD
  * calls func_8002D320(rec->f88, 0xC000B, func_8002D404((s8)fC, 0x1F, 0x21, 8)); fD is then set to
  * (s8)fC in every case. */
-void func_80103CB8(StgRec *rec, StgInitA *sub) {
+void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
     s8 idx;
     s32 next;
     u32 b;

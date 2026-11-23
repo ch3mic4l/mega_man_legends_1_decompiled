@@ -152,3 +152,6 @@ Stg_slot_emitter_spread_step = 0x8010B544; // type:func
 Stg_hover_bob_frame_update = 0x80104A48; // type:func
 St0d_spawn_area_list_and_boat_shop_mode_0_once_a = 0x801003F8; // type:func
 St0d_spawn_area_list_and_boat_shop_mode_0_once_b = 0x801004D8; // type:func
+St0d_step_model_row_script_7E = 0x80103CB8; // type:func
+St0d_cue_place_pair_and_set_entry = 0x80101118; // type:func
+St0d_cue_place_boat_shop_actor = 0x801011CC; // type:func

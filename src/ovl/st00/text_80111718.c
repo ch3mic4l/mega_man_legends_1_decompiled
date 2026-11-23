@@ -33,8 +33,8 @@
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
-void func_80113E10(StgRec *);
-void func_80112BDC(StgRec *);
+void St00_spawn_effect_random_x(StgRec *);
+void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
@@ -140,24 +140,24 @@ void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
 void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
-void func_80100738(TitleCtl *c);
-void func_801007F0(TitleCtl *c);
-void func_8010086C(TitleCtl *c);
+void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c);
+void St00_step_title_cue_01_reset_actors(TitleCtl *c);
+void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c);
 void func_8010089C(TitleCtl *c);
 void func_801008A4(TitleCtl *c);
-void func_801008D4(TitleCtl *c);
-void func_80100920(TitleCtl *c);
+void St00_step_title_cue_05_place_actor(TitleCtl *c);
+void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
 void func_801009B0(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
-void func_80100A70(TitleCtl *c);
+void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);
-void func_80100BE8(TitleCtl *c);
-void func_80100C30(TitleCtl *c);
+void St00_cue_main_object_mode_A(TitleCtl *c);
+void St00_cue_scene_object_modes(TitleCtl *c);
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void func_80100E9C(TitleCtl *c);
-void func_80100ECC(TitleCtl *c);
+void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
@@ -275,7 +275,7 @@ void func_8010C644(StgRec *rec, s32 table_index);
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
 void func_8010C820(StgRec *a);
-void func_8010C930(StgRec *rec);
+void St00_init_published_scene_actor(StgRec *rec);
 void St00_start_anim_0(StgRec *rec);
 void St00_start_anim_10(StgRec *rec);
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
@@ -297,15 +297,14 @@ void St00_start_anim_15_before_move_z(StgRec *rec);
 void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
-void func_8010CE40(StgRec *rec);
+void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void func_8010CEB8(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
-void func_8010CF60(StgRec *rec);
+void St00_step_pose_linked_actor_transition(StgRec *rec);
 void func_8010CF0C(StgRec *);
-void func_8010CF60(StgRec *);
 void func_8010CFF8(StgRec *rec);
 void St00_start_anim_19_and_set_other_mode(StgRec *rec);
 void St00_start_anim_30(StgRec *rec);
@@ -334,7 +333,7 @@ void func_8010D4FC(StgRec *obj);
 void St00_start_anim_1E_and_cue_scene_actor(StgRec *rec);
 void St00_step_move_z_minus_20(StgRec *rec);
 extern u32 D_8011C4BC[];
-void func_8010D5A4(StgRec *rec);
+void St00_step_with_frame_sound(StgRec *rec);
 void St00_start_anim_1F(StgRec *rec);
 void St00_step_move_z_until_pose_28(StgRec *rec);
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec);
@@ -1126,12 +1125,12 @@ void func_80112B9C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80113EA4((StgRec *)h);
     } else {
-        func_80112BDC((StgRec *)h);
+        St00_init_object_unit_scale((StgRec *)h);
     }
 }
 
 /* f00 |= 6 (|= 0xE when f03 is 0 or 0xA); when f03 is 8, func_8002F9C4(rec, 0); the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f08++. */
-void func_80112BDC(StgRec *rec) {
+void St00_init_object_unit_scale(StgRec *rec) {
     u32 f = rec->f00;
     u32 t = rec->f03;
     s32 *w;
@@ -1384,17 +1383,17 @@ void St00_init_identity_matrix_at_actor_height(StgRec *rec) {
 extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
 
 /* With a = the record at D_800C4C6C[0], k = its signed byte f0E, h = its halfword at 0x1BA and d = the byte at address D_8011C9FC[k] + (the byte a->f98 points to):
- * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls func_80113E10(rec). */
-void func_801131D8(StgRec *rec) {
+ * if f38.y is not below h - d, f38.y = h - d and, when rand() % 6 == 0, it calls St00_spawn_effect_random_x(rec). */
+void St00_clamp_point_to_actor_height(StgRec *rec) {
     StgRec *a = PS1_P(StgRec, D_800C4C6C[0]);
-    s8 k = a->f0E;
+    s8 k = a->f0E; /* formlint: local `k`: s8 -> s32 would give 1 differing line */
     u32 l = a->f98;
-    s16 h = *(s16 *)((u8 *)a + 0x1BA); /* PS1-layout: a halfword of the actor */
-    u8 d = *PS1_P(u8, D_8011C9FC[k] + *PS1_P(u8, l));
+    s16 h = *(s16 *)((u8 *)a + 0x1BA); /* PS1-layout: a halfword of the actor */ /* formlint: local `h`: s16 -> s32 would give 12 differing lines, 168 -> 164 B */
+    s32 d = *PS1_P(u8, D_8011C9FC[k] + *PS1_P(u8, l)); /* formlint: local `d`: u8 -> u32 would give 1 differing line */
     if (!(rec->f38.y < h - d)) {
         rec->f38.y = h - d;
         if (rand() % 6 == 0) {
-            func_80113E10(rec);
+            St00_spawn_effect_random_x(rec);
         }
     }
 }
@@ -1409,8 +1408,8 @@ void func_80113280(StgRec *obj) {
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
 
 /* The word holding f0C..f0F = 0, state++; the record at D_800C4C94 gets f09 = 1 and state = 0. */
-void func_801132BC(StgRec *rec) {
-    *(u32 *)&rec->f0C = 0; /* PS1-layout: f0C..f0F cleared as one word */
+void St00_init_rise_set_scene_obj_mode_1(StgRec *rec) {
+    STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
     rec->state++;
     PS1_P(StgRec, D_800C4C94)->f09 = 1;
     PS1_P(StgRec, D_800C4C94)->state = 0;
@@ -1450,7 +1449,7 @@ void St00_init_descent_from_y(StgRec *rec) {
     rec->state++;
 }
 
-/* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls func_80113E10(rec); once f38.y > 0: state++. */
+/* The word at 0x44 += 0x14000, f38.y = word >> 16; when rand() % 6 == 0 it calls St00_spawn_effect_random_x(rec); once f38.y > 0: state++. */
 void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44 + 0x14000; /* PS1-layout: the word at 0x44 */
     s32 r;
@@ -1458,7 +1457,7 @@ void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     rec->f38.y = v >> 16;
     r = rand();
     if (r % 6 == 0) {
-        func_80113E10(rec);
+        St00_spawn_effect_random_x(rec);
     }
     if (rec->f38.y > 0) {
         rec->state++;
@@ -1791,7 +1790,7 @@ void St00_spawn_effect_beside_source(StgRec *rec) {
 }
 
 /* Spawns a kind-1 effect (sub-kind 3) at the record's f38 position, x spread by a random byte (-0x7F..0x80). */
-void func_80113E10(StgRec *rec) {
+void St00_spawn_effect_random_x(StgRec *rec) {
     StgFx *e;
     e = (StgFx *)func_80031618();
     if (e != NULL) {
@@ -1801,7 +1800,7 @@ void func_80113E10(StgRec *rec) {
         e->f0C = 3;
         e->f0D = 0;
         e->f0F = 1;
-        e->f1C = rec->f38.x + (rand() & 0xFF) - 0x7F;
+        e->f1C = rec->f38.x + (rand() & 0xFF) - 0x7F; /* formlint: mask `& 0xFF` removed would give 1 differing line */
         e->f1E = rec->f38.y;
         e->f20 = rec->f38.z;
         e->f08 = 0;
@@ -2072,7 +2071,7 @@ void func_801145D4(StgRec *h) {
     func_80031A4C(record_bytes);
 }
 
-s32 func_801159F8(StgRec *, u8 *);
+s32 St00_test_record_in_entry_box(StgRec *, u8 *);
 void func_8001D648(u32);
 
 /* Request stream cue 0 in the entry bounds while flag 0x610 is clear. */
@@ -2084,7 +2083,7 @@ void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
         state = entry[8]; /* PS1-layout */
         if (state < 2) {
             if (state >= 0) {
-                if (func_801159F8(rec, entry) != 0) {
+                if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     func_8001D648(0);
                 }
@@ -2103,7 +2102,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x610) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 D_800B526D |= 0x40;
@@ -2130,7 +2129,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x612) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
@@ -2151,7 +2150,7 @@ void St00_step_scene_flag_613_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x613) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
@@ -2174,7 +2173,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
         PL_WORK *player = (PL_WORK *)D_800B51B0;
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 if (((D_800B5206[0] - 0x200) & 0xFFF) < 0x400) {
                     func_80053A08(0, (s8)entry[1]); /* PS1-layout */
@@ -2207,7 +2206,7 @@ void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
         state = entry[8]; /* PS1-layout */
         if (state < 2) {
             if (state >= 0) {
-                if (func_801159F8(rec, entry) != 0) {
+                if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     func_8001D648(0xA);
                 }
@@ -2227,7 +2226,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x60A) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 if (Sce_flag_test(0x607) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     *(u16 *)(entry + 0xC) = 0; /* PS1-layout */
@@ -2277,7 +2276,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x616) == 0) {
         switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, trigger) != 0) {
+            if (St00_test_record_in_entry_box(rec, trigger) != 0) {
                 trigger[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2304,7 +2303,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x617) == 0) {
         switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, trigger) != 0) {
+            if (St00_test_record_in_entry_box(rec, trigger) != 0) {
                 trigger[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2330,7 +2329,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x618) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(actor, entry) != 0 && D_800B51C6[0] == -0xC1) {
+            if (St00_test_record_in_entry_box(actor, entry) != 0 && D_800B51C6[0] == -0xC1) {
                 /* s16 kept: widening `pose_frames` to s32 gives 19 differing lines (328 -> 324 B) (formlint) */
                 s16 pose_frames = *(s16 *)(entry + 0xC); /* PS1-layout */
                 if (pose_frames >= 0x5A) {
@@ -2367,7 +2366,7 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x619) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 func_8001DA8C(0x618);
@@ -2393,7 +2392,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61A) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x256, 1);
@@ -2425,7 +2424,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61B) == 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2452,7 +2451,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
         PL_WORK *player = (PL_WORK *)D_800B51B0;
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
+            if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
                 entry[8] = 1; /* PS1-layout */
                 if (Sce_flag_test(0x61B) != 0) {
                     func_80053A08(0, (s8)entry[1]); /* PS1-layout */
@@ -2509,7 +2508,7 @@ void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61E) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(actor, entry) != 0) {
+            if (St00_test_record_in_entry_box(actor, entry) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2538,7 +2537,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x621) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(actor, entry) != 0) {
+            if (St00_test_record_in_entry_box(actor, entry) != 0) {
                 if (Sce_flag_test(0x620) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     D_800B526D |= 0x40;
@@ -2587,7 +2586,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             /* fall through */
         case 1:
             if (D_8011CCE0 >= 0x3D) {
-                if (func_801159F8(rec, cue) != 0) {
+                if (St00_test_record_in_entry_box(rec, cue) != 0) {
                     cue[8] = 2; /* PS1-layout */
                     func_80017C30(0xA);
                 }
@@ -2626,7 +2625,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
  * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard-m7-swfix13.md). */
-s32 func_801159F8(StgRec *rec, u8 *entry) {
+s32 St00_test_record_in_entry_box(StgRec *rec, u8 *entry) {
     StgBoxEnt *box = (StgBoxEnt *)entry;
 
     if ((u16)(rec->f38.x - box->ox) < box->w) {
@@ -3518,15 +3517,15 @@ void St00_spawn_effect_rows_twice_then_advance(StgFx *a) {
 
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
  * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
-void func_80117640(StgFx *a) {
-    u8 step;
-    u8 left;
-    s8 step24;
+void St00_step_effect_motion_rows(StgFx *a) {
+    u32 step;
+    u32 left;
+    s8 step24; /* formlint: local `step24`: s8 -> s32 would give 18 differing lines, 224 -> 216 B */
     step = D_8011CDCD[a->f0A * 4];
-    a->f20 += (s8)a->f0E;
-    a->f1E += (s8)step;
+    a->f20 += (s8)a->f0E; /* formlint: cast `(s8)` removed would give 18 differing lines, 224 -> 216 B */
+    a->f1E += (s8)step; /* formlint: cast `(s8)` removed would give 34 differing lines, 224 -> 216 B */
     a->f22 = D_8011CDCC[a->f0A * 4];
-    step24 = (s8)D_8011CDCF[a->f0A * 4];
+    step24 = D_8011CDCF[a->f0A * 4];
     a->f09--;
     left = a->f09;
     a->f24 += step24;
