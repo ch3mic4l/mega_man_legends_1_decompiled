@@ -163,3 +163,4 @@ St0b_step_lake_sway_phase_2 = 0x8010E72C; // type:func
 St0b_step_lake_sway_phase_3 = 0x8010E7C0; // type:func
 St0b_step_lake_flag_1D_transition = 0x8010069C; // type:func
 St0b_load_lake_stage_request_placed = 0x80101070; // type:func
+Stg_spawn_effect_pair_below = 0x8010D6AC; // type:func

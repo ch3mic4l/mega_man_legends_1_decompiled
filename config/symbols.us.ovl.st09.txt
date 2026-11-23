@@ -165,3 +165,4 @@ Stg_ground_obj_mode7_release = 0x8010F8B4; // type:func
 Stg_ground_obj_mode3_end = 0x8010EEF4; // type:func
 Stg_ground_obj_mode6_end = 0x8010F888; // type:func
 Stg_ground_obj_mode2_after_shot = 0x8010ED68; // type:func
+Stg_two_child_actor_update = 0x8010FBB8; // type:func

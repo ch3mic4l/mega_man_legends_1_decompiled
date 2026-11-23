@@ -1,4 +1,5 @@
 /* DATA-OK: synthetic animation rows and assembly-derived call snapshots. */
+/* Test of st13 Stg_five_tile_anim_init (was func_8011465C), MATCHING in src/ovl/st13/text_8011417C.c. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -6,7 +7,7 @@
 #include "runtime.h"
 #include <string.h>
 
-void st13__func_8011465C(StgRec *rec);
+void st13__Stg_five_tile_anim_init(StgRec *rec);
 #define REC 0x140000u
 #define SIZE 0x400u
 static u8 snapshots[3][SIZE];
@@ -25,7 +26,7 @@ static void free_rec(u8 *p) {
     memcpy(snapshots[2], ps1ram + REC, SIZE);
 }
 static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
-void functest_st13_func_8011465C(void) {
+void functest_st13_Stg_five_tile_anim_init(void) {
     u8 saved[SIZE], table[5], initial[SIZE], expected[SIZE], second[SIZE];
     unsigned scenario, seed, j, killed=0;
     memcpy(saved, ps1ram + REC, SIZE);
@@ -46,7 +47,7 @@ void functest_st13_func_8011465C(void) {
             if (expected[8] != initial[8]) killed++;
         }
         memcpy(ps1ram + REC, initial, SIZE); nlookup = nfree = 0; freed = NULL;
-        st13__func_8011465C((StgRec *)(ps1ram + REC));
+        st13__Stg_five_tile_anim_init((StgRec *)(ps1ram + REC));
         FT_CHECK(nlookup == (scenario == 0 ? 1u : 2u));
         FT_CHECK(keys[0] == 0x130000 && (scenario == 0 || keys[1] == 0x130200));
         FT_CHECK(memcmp(snapshots[0], initial, SIZE) == 0);
