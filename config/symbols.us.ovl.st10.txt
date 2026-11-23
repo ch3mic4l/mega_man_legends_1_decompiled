@@ -182,3 +182,4 @@ Stg_watch_player_fidget = 0x801051A0; // type:func
 St10_step_yass_scene_controller = 0x801011B8; // type:func
 Stg_init_yass_scene_controller = 0x801010C8; // type:func
 St10_flag_1FF_set_with_flag_21B_spawn = 0x80100ADC; // type:func
+Stg_hold_marker_init = 0x8010DC1C; // type:func
