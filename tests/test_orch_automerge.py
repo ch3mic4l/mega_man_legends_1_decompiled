@@ -435,3 +435,19 @@ def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, caps
     out = capsys.readouterr().out
     assert out.count("is held") == 1, out
     assert json.loads((tmp_path / am.HELD_FILE).read_text()) == {"t243": {"rev": "4" * 40, "said": True}}
+
+
+def test_harden2_row3_3_a_dry_run_persists_no_hold_change():
+    """Carried row 3 #3 (m7-orchtool2 review P2 #3): step(..., dry_run=True) saved the held map (a stale hold dropped, a current one
+    marked said) without the service lock, so it could overwrite a CHECK FAILED hold the running service recorded meanwhile."""
+    held = {"t243": {"rev": "4" * 40, "said": False}, "t9": {"rev": "9" * 40, "said": True}}
+    sh, notes, saves = Fake([dict(T243), dict(T243, id="t9", rev="8" * 40, created=2.0)]), [], []
+    sh.held = json.loads(json.dumps(held))
+    real_save = sh.save_held
+    sh.save_held = lambda d: (saves.append(d), real_save(d))
+    event, _ = am.step(sh, "mml", "m", dry_run=True, note=notes.append)
+    assert event.startswith(f"AUTOMERGE dry run: would merge decomp {'8' * 40} (tip t9)"), event
+    assert saves == [] and sh.held == held and not sh.ran, (saves, sh.held)
+    assert len(notes) == 1 and "t243" in notes[0]
+    assert am.step(sh, "mml", "m", note=notes.append)[0].startswith("AUTOMERGE merged decomp")   # the service still saves
+    assert sh.held == {"t243": {"rev": "4" * 40, "said": True}}

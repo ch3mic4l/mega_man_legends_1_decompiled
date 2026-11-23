@@ -34,9 +34,31 @@ file and branch in your report. Conflicts it lists as "not counted" (docs, regis
 sides at merge time. Put the last `branchclash:` line in your report. A brief that still says "skip a function whose file another branch
 changed" means this rule.
 
-**Naming tasks: preflight (retro 2026-11-21).** At Tested, run `.venv/bin/python tools/namepreflight.py BASE..<tip>` (add `--skipped <your report>`
-once it lists the deferrals) and paste its table, skipped-file list and last line into the report; an `UNRELEASED` row is a deferral (a task merge is no release:
-only a `docs/claims.md` row closed at or before the rename's parent releases it).
+**Stale claims: when a claim row is released (orchestrator 2026-11-22).** For a rename into a file a `docs/claims.md` row covers:
+- **Base rule (10:40):** a claim row is released when its task is `done` in Servbot, its bare task name appears as a whole word in a
+  master commit subject (merge titles count), and no fix round of it (`<task>fix*`) is open. Read Servbot with `servbot ls --all --json`
+  (the fields of `servbot show` for every task, so fix rounds and reviews are found; the orchestrator accepted this, m7-claimevid1fix).
+  "Open" is any state but `done`. The subject must record the work's landing: a claim announcement (`[docs] Claim ...`, `[docs] claims:
+  ...`) or any commit from before the task's work reached master never counts.
+- **(i) Own lane (12:22):** a row of this lane's own earlier task does not block a rename on the same branch once that task is `done` in
+  Servbot with no open fix round (the work is already on the branch; claims guard against other lanes). Cite the task and its state.
+- **(ii) Before the queue log (12:22):** a row of a task from before Servbot's queue log (created before 2026-10-23) counts as released
+  when its bare name appears in a master commit subject and the row itself says done, merged or released. Cite the subject and the row line.
+- **(iii) Late release (13:05):** a rename made while another lane's claim on its file was still live is reverted, unless at the fix
+  round both hold: that claim's task now meets the base rule, and the fix round's own Step 0 master merge brought the claiming lane's merge
+  in with no conflict in those files. Then the rename stays (it equals reverting and reapplying after release). Cite per file: the claim
+  row, the task's done state, the master merge sha and subject, and the clean Step 0 merge. A rename whose claiming task is not yet on
+  master is reverted to a proposal.
+- Never edit the text of historical claim rows. Never cite a preflight sha as release evidence.
+
+**Naming tasks: preflight (retro 2026-11-21; one release rule since m7-claimevid1fix).** The "Stale claims" rule above is the only
+release rule, and `tools/namepreflight.py --evidence` applies it: at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip>
+--evidence --task <your Servbot id>` (add `--late <your Step 0 merge sha> --base <the same sha>` in a fix round that relies on clause (iii): your BASE,
+the first master merge since the task started; a later master merge never counts, and `--late` without `--base` exits 2) for your range,
+table and last line, instead of hand-written evidence; a `LIVE` row is a deferral. Also paste the plain run `.venv/bin/python
+tools/namepreflight.py BASE..<tip> --skipped <your report>` (its table, skipped-file list and last line), which `tools/reportlint.py`
+checks: it lists the claim rows by the claims table alone, so its `UNRELEASED` rows are the ones the `--evidence` verdict decides
+(a `released`, `own-lane`, `pre-log` or `late-release` verdict for the same row clears it; a `LIVE` one is a deferral).
 
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in
@@ -132,6 +154,8 @@ sheet's longer "Before the report" list instead (it contains these four).
   an item not done. An item still open after the full time box (a fight lost, a route not reached) stays `STATUS: DONE`, with the
   item named as not done in the summary, its best result and its lever; `STATUS: BLOCKED` only when the task cannot go on at all
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
+  Its own line goes in the checks before you run it, above `Tested:` and the STATUS line: `- reportlint: 0 findings (run last)`
+  (replace it with the real findings if the run prints any, then run it once more).
 
 Put task scratch in `~/.cache/mml-tmp/<task>` (home disk), never bare `/tmp` and never the session scratchpad (it sits on the `/tmp` tmpfs, whose inode cap fills; user 2026-11-18). Big pytest, capture or trace runs point `--basetemp` / `TMPDIR` there too. Delete all of it when the task is done, and say so in the report.
 
