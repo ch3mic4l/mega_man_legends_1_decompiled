@@ -2132,9 +2132,8 @@ void func_8010A464(StgRec *rec) {
     }
 }
 
-/* State 2 of the foe's hop mode (table D_80114D30): when the animation ends (fA7 == -1) the foe walks its patrol again: animation 1, f44 = 0x50,
- * f09 = 0, state 0, f0F = 0, f385 = 0x78, the look count +0x384 = 0, fCA bits 0-1 cleared. */
-void Stg_actor_hop_end(StgRec *rec) {
+/* When fA7 is -1: fAC = 1 with func_800322A8(rec, 1, 0), f44 = 0x50, f09 = 0, state = 0, f0F = 0, f385 = 0x78, the byte at +0x384 = 0 and fCA &= 0xFC. */
+void func_8010A500(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->fAC = 1;
         func_800322A8((u8 *)rec, 1, 0);
