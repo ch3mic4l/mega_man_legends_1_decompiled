@@ -238,21 +238,21 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
     }
 }
 
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_8001EAE8(u8 *rec);
 extern u32 D_800BC7F0;
 extern u8 D_801036FC[];
 extern u8 D_80103738[];
 extern u8 D_801038C8[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
+/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
  * D_801038C8; then three times func_8001EAE8(rec) with rec starting at D_801036FC and advancing by
  * 0x14 each time. */
 void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     s32 i;
     u8 *rec;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     rec = D_801036FC;
     D_800BC7F0 = PS1_A(&D_80103738);
@@ -281,7 +281,7 @@ void func_8001B33C(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001DA8C(u32 n);
@@ -301,7 +301,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         if (func_80042238((u8 *)&D_800B51B0) == 0) {
             return;
         }
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         h->f04 += 1;
         return;
     case 1:
@@ -356,7 +356,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     case 10:
         func_80100668(h);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (h->f04 == 0xA && D_80098A72[0] == 0) {
             D_800C356C = 2;
             D_800C356E = 0x13;

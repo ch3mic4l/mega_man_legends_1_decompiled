@@ -516,7 +516,7 @@ extern u32 D_80122894;
 
 /* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
  * for St06_release_record_pair and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
- * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is Camera_run_script and func_8001F070.
+ * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is Camera_run_script and Scene_step_script_record.
  * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
  * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
 /* Prepare the dialogue and its two sprite references, then stage the player.
@@ -527,7 +527,7 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = D_80122894;
         *(u32 *)((u8 *)controller + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
         func_8001EAE8(D_8012271C);
@@ -559,7 +559,7 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
         break;
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u8 D_80122754[];
@@ -744,10 +744,10 @@ void func_80101470(TitleCtl *h) {
     }
 }
 
-/* Camera_run_script(), func_8001F070(). h is unused. */
+/* Camera_run_script(), Scene_step_script_record(). h is unused. */
 void func_80101A38(StgHdlRec *h) {
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u32 D_801228A8[];
@@ -767,7 +767,7 @@ void St06_step_scene_and_object_slots(StgHdlRec *h) {
     }
 }
 
-/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: func_8001F1DC(), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), func_8001DCD0 on 0x607, 0x608, 0x609 and 0x604, func_801023F4(), func_80102388(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, func_8001DCD0(0x604), func_80017C30(0xA), f06 += 1. Case 3: when D_80098A72 is 0: func_801023D0(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, D_800C356E = 6, D_800C356F = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and func_8001DE84() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), func_8001B314(), func_8001DA8C(0x604), f06 = 2. */
+/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: func_8001F1DC(), Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), func_8001DCD0 on 0x607, 0x608, 0x609 and 0x604, func_801023F4(), func_80102388(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, func_8001DCD0(0x604), func_80017C30(0xA), f06 += 1. Case 3: when D_80098A72 is 0: func_801023D0(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, D_800C356E = 6, D_800C356F = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and func_8001DE84() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), func_8001B314(), func_8001DA8C(0x604), f06 = 2. */
 /* Open the scene and spawn three actors after the player is staged.
  * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
@@ -777,7 +777,7 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
             func_8001F1DC();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_80123140);
             controller->fA4 = PS1_A(D_80123130);
             func_80053A08(0, 0xA);

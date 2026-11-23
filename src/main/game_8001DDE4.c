@@ -102,7 +102,7 @@ extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
  * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
-void func_8001DF10(void *data) {
+void Scene_spawn_list(void *data) {
     u32 *list = data;
     s16 i; /* s16: an s32 gives 41 differing lines (see above); asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     u8 *rec;
@@ -236,7 +236,7 @@ void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
-void func_8001E3F0(s32 step_index) {
+void Scene_add_fade_step(s32 step_index) {
     s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
 
     D_800C1B70[0] = level;
@@ -358,7 +358,7 @@ void func_800398E0(s32 arg0);
  * the low 12 bits of each angle as 16.16 values and clears the three rate
  * vectors and the motion flag. The free camera worker adds the supplied
  * 16.16 offsets to the eye. Stage handlers usually pass zero offsets. */
-void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC7D0 = (u32)offset_x << 16;
     D_800A395C[0] = 3;
     D_800BC7D4 = (u32)offset_y << 16;
@@ -671,7 +671,7 @@ void Camera_run_script(void) {
  * (signed halfword at +2), takes both selector bytes from the next record,
  * resets the current frame count and clears counters for changed selectors.
  * A duration of -1 keeps the current record. */
-void func_8001F070(void) {
+void Scene_step_script_record(void) {
     u8 *record = PS1_P(u8, Scene_script_record_address);
     s32 record_frame;
 
@@ -697,7 +697,7 @@ void func_8001F070(void) {
 /* Forces the next eight-byte scene script record and clears its frame count.
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only D_800C4C64 resets. */
-void func_8001F158(void) {
+void Scene_advance_script_record(void) {
     u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
     Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */

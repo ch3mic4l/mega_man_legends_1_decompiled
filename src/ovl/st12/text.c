@@ -22,7 +22,7 @@ void Stg_leash_obj_hover(StgRec *);
 
 extern u8 D_801087A0[];
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80108798[];
 
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -119,18 +119,18 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_80108798); f04++. */
+/* When f04 is 0: Scene_spawn_list(D_80108798); f04++. */
 void St12_spawn_list_8798_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80108798);
+        Scene_spawn_list(D_80108798);
         obj->f04++;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_801087A0); f04++. */
+/* When f04 is 0: Scene_spawn_list(D_801087A0); f04++. */
 void St12_spawn_list_87A0_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_801087A0);
+        Scene_spawn_list(D_801087A0);
         obj->f04++;
     }
 }
@@ -151,7 +151,7 @@ void St12_step_transition_33(StgRec *scene) {
         if (step != 0) {
             return;
         }
-        func_8001DF10(D_801087A0);
+        Scene_spawn_list(D_801087A0);
         scene->f04++;
         return;
     }
@@ -176,7 +176,7 @@ void Stg_apply_entry_tiles_A(StgRec *controller) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
             func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
-        func_8001DF10(D_801087A8);
+        Scene_spawn_list(D_801087A8);
         controller->f04++;
     }
 }
@@ -191,7 +191,7 @@ void Stg_apply_entry_tiles_B(StgRec *controller) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
             func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
-        func_8001DF10(D_801087B0);
+        Scene_spawn_list(D_801087B0);
         controller->f04++;
     }
 }
@@ -206,7 +206,7 @@ void Stg_apply_entry_tiles_C(StgRec *controller) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
             func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
-        func_8001DF10(D_801087B8);
+        Scene_spawn_list(D_801087B8);
         controller->f04++;
     }
 }
@@ -409,19 +409,19 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 extern u32 D_800BC7F0;
 extern u8 D_80108804[];
 extern u8 D_801088F4[];
 extern u8 D_80108AF0[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then func_8001EAE8 on each of the 12 entries of D_80108804 (stride 0x14). */
+/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then func_8001EAE8 on each of the 12 entries of D_80108804 (stride 0x14). */
 void St12_init_entry_scene_records(StgHdlRec *controller) {
     u8 *entry;
     s32 i;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     entry = D_80108804;
     D_800BC7F0 = PS1_A(D_801088F4);
@@ -448,7 +448,7 @@ void func_8001B33C(void);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void func_80030150(s32 *, s16 *);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -467,7 +467,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             player->kind = 3;
             player->f09 = 1;
             player->fBD |= 0x10;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             scene->state++;
             player->f00 ^= 2;
         }
@@ -512,7 +512,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
     case 10:
         func_80100D48((StgHdlRec *)scene);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (scene->state == 0xA && D_80098A72 == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */
             D_800C356E = 0x13;

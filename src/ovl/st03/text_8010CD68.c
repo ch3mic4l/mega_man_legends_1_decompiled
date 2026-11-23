@@ -18,7 +18,7 @@ void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -83,7 +83,7 @@ void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void func_80104A74(StgRec *rec);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -237,7 +237,7 @@ void func_8010C934(StgRec *rec);
 void func_8010C954(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void func_8010D020(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u8 D_800C4C51;
@@ -279,7 +279,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         break;
     case 3: /* cases 3 and 5 stay separate copies: one shared body (grouped labels) shrinks the function from 696 to 608 bytes */
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             ((StgRec *)rec)->f08++;
         }
         break;
@@ -293,7 +293,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         break;
     case 5: /* a copy of case 3, kept separate for the match */
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             ((StgRec *)rec)->f08++;
         }
         break;
@@ -325,7 +325,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         St03_play_lead_walk_sound((StgRec *)rec);
         ((StgRec *)rec)->state--;
         if (((StgRec *)rec)->state == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
             ((StgRec *)rec)->f08 = 0xA;
         }
         break;

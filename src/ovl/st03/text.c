@@ -29,7 +29,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 
 void Stg_leash_obj_hover(StgRec *);
 
@@ -906,9 +906,9 @@ extern s8 D_800C1B11;
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void func_80030150(s32 *, s16 *);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -933,7 +933,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
             break;
         }
         func_8001F1DC();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80115FC4);
         controller->cb = PS1_A(D_80115FB4);
         controller->f06++;
@@ -967,7 +967,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         ((u8 *)controller)[7] = 1; /* PS1-layout: TitleCtl byte 7 */
         controller->f06++;
         func_8001F1DC();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116034);
         controller->cb = PS1_A(D_8011600C);
     case 4:
@@ -1009,7 +1009,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             goto wait_cb;
         }
-        func_8001F158();
+        Scene_advance_script_record();
         func_80053A08(0, 3);
         controller->f06++;
         actor = PS1_P(StgRec, D_8011CB30[0]);
@@ -1022,7 +1022,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             goto wait_cb;
         }
-        func_8001F158();
+        Scene_advance_script_record();
         controller->f06++;
         actor = PS1_P(StgRec, D_8011CB30[1]);
         actor->f09 = 4;
@@ -1131,7 +1131,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         }
         func_8001A008(0x10E, 0, 0);
         func_8001F1DC();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80116164);
         controller->cb = PS1_A(D_8011614C);
         player->savedFix.x = 0xF6400000;
@@ -1255,7 +1255,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->fBD &= 0xBF;
         controller->f06++;
         func_8001F1DC();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_801161F8);
         controller->cb = PS1_A(D_801161D0);
         func_80053A08(0, 0x2E);
@@ -1290,7 +1290,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         }
         controller->f06++;
         player->f00 |= 2;
-        func_8001F158();
+        Scene_advance_script_record();
         actor = PS1_P(u8, D_8011CB3C[0]);
         actor[9] = 1; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
@@ -1370,7 +1370,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        func_8001F158();
+        Scene_advance_script_record();
         controller->f06++;
         player->savedFix.x = 0xF5D70000;
         player->savedFix.y = 0xFFFF0000;
@@ -1499,7 +1499,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         }
         Camera_start_player();
         func_8001F1DC();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011644C);
         controller->cb = PS1_A(D_8011642C);
         player->kind = 3;
@@ -1562,7 +1562,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         player->f00 &= 0xFD;
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x9B2;
-        func_8001F158();
+        Scene_advance_script_record();
         func_8001A008(0x150, 0, 0);
         func_8001A008(0x150, 0, 0);
         func_80103BA0();
@@ -1624,7 +1624,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        func_8001F158();
+        Scene_advance_script_record();
         func_80103BA0();
         Stg_spawn_list_by_index(0xF);
         controller->f0C = 0x1E;
@@ -1739,7 +1739,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         Stg_spawn_list_by_index(0xB);
         func_8001F1DC();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         if (Sce_flag_test(0x16) != 0) {
             D_800BC7F0 = PS1_A(D_8011639C);
         } else {
@@ -1784,7 +1784,7 @@ void Stg_step_officer_scene(StgRec *record) {
     case 3:
         Player_move_saved_position(player, 0x200, 0, 0);
         if (controller->f0C == 5) {
-            func_8001F158();
+            Scene_advance_script_record();
             first_actor->f09 = 3;
             STG_SET_BYTE_PAIR(first_actor->state, first_actor->f0B, 0, 0);
         }
@@ -1891,10 +1891,10 @@ void Stg_step_officer_scene(StgRec *record) {
     }
 }
 
-/* Calls Camera_run_script() then func_8001F070(); the argument is not used. */
+/* Calls Camera_run_script() then Scene_step_script_record(); the argument is not used. */
 void func_80103A88(StgHdlRec *scene) {
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern StgEnt8 D_80116578[];
@@ -2084,7 +2084,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         PS1_P(StgRec, ctl->obj)->f0E = 8;
         PS1_P(StgRec, ctl->obj)->pos.z = 0x413C;
         PS1_P(StgRec, ctl->obj)->f24 = 0x413C0000;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         *(u32 *)(scene_obj + 0x10) = 0x19A10000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x14) = 0xFF740000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x18) = 0x41B20000; /* PS1-layout */
@@ -2238,7 +2238,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         player->fBD |= 0x10;
         player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
         player->savedRot.z = 0;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC740 = 0xF6400000;
         D_800BC744 = 0xFF7C0000;
         D_800BC748 = 0xAEB90000;

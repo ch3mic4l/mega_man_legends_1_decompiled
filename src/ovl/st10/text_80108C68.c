@@ -24,11 +24,11 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s8 Game_stage[];
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -171,7 +171,7 @@ void func_801096CC(StgRec *arg0, u32 arg1);
 void func_80109800(StgRec *arg0, u32 arg1);
 void func_8010988C(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 s32 func_800302E4(u8 *, u8 *);
@@ -193,7 +193,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        func_8001E3F0(2);
+        Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;

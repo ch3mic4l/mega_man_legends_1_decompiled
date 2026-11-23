@@ -164,7 +164,7 @@ void functest_Nearobj_pick_screen_centre(void);
 void functest_func_8002C8CC(void);
 void functest_Pool_free_below_entry_area(void);
 void functest_Scene_alloc_actor_for_slot(void);
-void functest_func_8001F070(void);
+void functest_Scene_step_script_record(void);
 void functest_Camera_run_script(void);
 void functest_Map_part_slope_height(void);
 void functest_Effect_scale_step_fade(void);

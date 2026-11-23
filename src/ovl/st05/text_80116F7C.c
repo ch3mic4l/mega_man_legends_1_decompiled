@@ -25,7 +25,7 @@ void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -74,7 +74,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
@@ -187,7 +187,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -1275,7 +1275,7 @@ void func_801187DC(StgRec *rec) {
 }
 
 extern u16 D_801318B8[];
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 
 void func_80033A28(u8 *);
 
@@ -1305,7 +1305,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         rec->f0F++;
         pl->fBD |= 0x20;
         func_8001D854(0x10);
-        func_8001E3F0(3);
+        Scene_add_fade_step(3);
         D_800AD146 = 0x64;
         break;
     case 1:

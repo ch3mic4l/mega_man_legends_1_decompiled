@@ -911,10 +911,10 @@ s32 func_8001D878(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32 a, s32 b);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 extern u32 D_800BC7F0;
 void Cd_enqueue_4_id(u32);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
 extern u8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -944,7 +944,7 @@ void St17_start_cd_scene(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121318);
@@ -1011,13 +1011,13 @@ void St17_start_cd_scene(StgRec *rec) {
         rec->state = rec->state | 1;
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 /* When f08 == 0xFF, func_80017C30(0x14), f05 = 0 and f04 += 1. Otherwise it first calls the
  * handler (word 1 of the table at fA4) with the record, and only if func_8001DE84() is nonzero or
  * state == 1 does it then do func_80017C30(8), f05 = 0, f04 += 1. In both cases Camera_run_script and
- * func_8001F070 follow. */
+ * Scene_step_script_record follow. */
 void Stg_run_scene_script(StgRec *r) {
     u32 transition_value;
 
@@ -1035,7 +1035,7 @@ void Stg_run_scene_script(StgRec *r) {
     r->f04 = r->f04 + 1;
 skip_reset:
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern s8 D_800C356C[];
@@ -1106,7 +1106,7 @@ void St17_start_playable_scene(StgRec *scene) {
     }
     if (scene->state != 0) {
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
     }
 }
 
@@ -1587,7 +1587,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121ABC);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_80121B08);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -1632,7 +1632,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
         scene->state = scene->state | 1;
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u8 D_80121B18[];
@@ -1695,7 +1695,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
     if (func_8001DE84() != 0) {
         controller->state = controller->state | 1;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 /* Prepares the player and screen effect for stage 0x17 area 3.
@@ -1895,7 +1895,7 @@ void func_8011864C(StgRec *unused_0) {}
 /* Empty handler; the argument is unused. */
 void func_80118654(StgRec *unused_0) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
 /* Releases two linked records, then queues CD cue 0xB0 on tick 0x14.
  * Later queues CD data 0x20010004 and waits for completion. */
@@ -1949,7 +1949,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
             func_8001A008(0x182, 0, 0);
             func_8001A008(0x184, 0, 0);
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -2171,7 +2171,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122088);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_801220D4);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -2221,7 +2221,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
         scene->state = scene->state | 1;
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u8 D_801220E4[];
@@ -2278,7 +2278,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
     if (func_8001DE84() != 0) {
         controller->state = controller->state | 1;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 /* Prepares the player and screen effect for stage 0x17 area 3.

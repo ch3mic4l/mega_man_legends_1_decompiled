@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_801067CC` of the st06 overlay (src/ovl/st06/text_80106618.c; the C symbol of the PC build is st06__func_801067CC): a step handler on the record
- * s0 = arg0. The asm (176 bytes), in order: func_8001E6C0(0, 0, 0); word D_800BC7F0 = &D_80124484; word +0xA4 = &D_801245B0; then twice, with s1 = &D_80124434 and then s1 + 0x14:
+ * s0 = arg0. The asm (176 bytes), in order: Camera_init_scene_motion(0, 0, 0); word D_800BC7F0 = &D_80124484; word +0xA4 = &D_801245B0; then twice, with s1 = &D_80124434 and then s1 + 0x14:
  * v = func_8001EAE8(s1); byte v[6] = v[6] & 0xDF; finally byte D_800B51B8 = 3, byte D_800B51B9 = 1, word D_800B51BC = 0.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only):
  * one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record, the three globals and D_800BC7F0 at the call) and the scripted results (func_8001EAE8: a pointer
  * into RAM, a different one per call, whose byte 6 is noise). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the
  * model): the fields of the finished handler. Model-only controls (each must differ from the asm model on at least three cases): mask 0xEF, one pass, three passes, stride 0x10, no stride, D_800B51B8 = 2,
- * D_800B51B9 = 0, D_800B51BC cleared as a byte, D_800BC7F0 and +0xA4 swapped, func_8001E6C0's last argument 1, func_8001E6C0 called last, the mask applied to the argument instead of the result,
+ * D_800B51B9 = 0, D_800B51BC cleared as a byte, D_800BC7F0 and +0xA4 swapped, Camera_init_scene_motion's last argument 1, Camera_init_scene_motion called last, the mask applied to the argument instead of the result,
  * byte 7 masked instead of byte 6. */
 #include "functest.h"
 #include "wraps.h"

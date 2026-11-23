@@ -586,12 +586,12 @@ extern u8 Scene_takeoff_spawn_records[]; /* four 0x14-byte spawn records; incomp
 extern u8 Scene_takeoff_camera_commands[];
 extern u8 Scene_takeoff_handler_rows[];
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array preserves absolute addressing */
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 
 /* Initializes the camera and its command cursor for the takeoff. Places the first handler row in the scene record,
  * spawns its four objects and clears the color overlay enable word at +0x64. */
 void Scene_start_takeoff_script(StateRec *rec) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0[0] = PS1_A(Scene_takeoff_camera_commands);
     rec->wordA4 = PS1_A(Scene_takeoff_handler_rows);
     func_8001EAE8(Scene_takeoff_spawn_records);
@@ -624,7 +624,7 @@ s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E390(u32 which);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
@@ -674,7 +674,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             Scene_draw_color_overlay(rec[0x68], rec[0x6C], rec[0x70], *(u16 *)(rec + 0x74));
         }
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (*(s32 *)(rec + 0x14) == 0x4680) { /* PS1-layout */
             Scene_idle_takeoff_hook();
         }

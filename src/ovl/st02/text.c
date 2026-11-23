@@ -1125,7 +1125,7 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
     D_8010A5F4 = 2;
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
@@ -1133,7 +1133,7 @@ extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
 extern u32 D_8010738C[];
 
-/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
+/* Calls Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
@@ -1144,7 +1144,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     /* unused frame slot shared with the sibling functions st03:Stg_walker_step, st08:Stg_walker_step, st09:func_8010D838 (in other stage overlays): the same 48 B frame, registers saved at sp+24/28/32/36/40, unused local area sp+16..23, sp+44..47 */
     s32 unused_frame[2]; /* unused: the original frame is 8 bytes larger than the locals need */
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80106C30);
     func_8001EAE8(D_80107328);
     func_8001EAE8(D_80107328 + 0x14);
@@ -1196,7 +1196,7 @@ void func_80042314(u8 *);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Cd_enqueue_2(s32, s32, s32);
 extern s16 D_80098A72;
 extern s32 D_800BC7D0;
@@ -1266,7 +1266,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             D_800BC7D0 = D_801074BC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
             break;
         }
-        func_8001F070();
+        Scene_step_script_record();
         if (((StgRec *)scene)->f04 == 6 && D_80098A72 == 0) {
             D_800C356E = 3;
             D_800C356F = 1;

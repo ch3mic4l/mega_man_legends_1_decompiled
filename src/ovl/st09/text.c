@@ -31,7 +31,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010BCC8(StgRec *arg0);
 
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 
 
 void func_80031988(u8 *arg0);
@@ -196,7 +196,7 @@ void func_8010074C(StgRec *r) {
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 void func_8001B314(void);
 s32 func_8001DE84(void);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 void func_8001F1DC(void);
 void func_80100BF0(void);
 void Player_clear_request(void);
@@ -243,7 +243,7 @@ void func_80100788(StgRec *h) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011DD8C);
             cut->fA4 = PS1_A(D_8011DD7C);
             pl->kind = 3;
@@ -325,10 +325,10 @@ void func_80100788(StgRec *h) {
     }
 }
 
-/* Calls Camera_run_script() then func_8001F070(). */
+/* Calls Camera_run_script() then Scene_step_script_record(). */
 void func_80100AF8(void) {
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */

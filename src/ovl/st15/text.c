@@ -443,19 +443,19 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
     scene->f0C = scene->f0C + 1u;
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Scene_start_script(u8 *, u8 *);
 u8 *func_8001EAE8(u8 *);
 extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-/* func_8001E6C0(0, 0, 0), Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
+/* Camera_init_scene_motion(0, 0, 0), Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
 void func_80100A84(StgRec *r) {
     u8 *rec;
     s32 i;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     Scene_start_script(D_80102A78, D_801027B8);
     rec = D_80102A00;
@@ -481,7 +481,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
 void Thread_request_reopen(void (*)(void));
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Title_run_task(void);
 extern s32 D_80098AA8;
 extern u8 D_800A395C;
@@ -524,7 +524,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
     case 5:
         func_80100AF4((StgHdlRec *)scene);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (scene->state == 5 && D_80098A72 == 0) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;

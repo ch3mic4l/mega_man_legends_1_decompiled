@@ -232,19 +232,19 @@ void func_801007D0(TitleCtl *h) {
 /* Does nothing (empty body). */
 void func_80100800(TitleCtl *h) {}
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80117294[];
 
-/* When state is 0: func_8001DF10(D_80117294) and state = 0xFF. */
+/* When state is 0: Scene_spawn_list(D_80117294) and state = 0xFF. */
 void func_80100808(TitleCtl *h) {
     if (h->state == 0) {
-        func_8001DF10(D_80117294);
+        Scene_spawn_list(D_80117294);
         h->state = 0xFF;
     }
 }
 
 void St13_clear_scene_flags_621_to_63A(void);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 
 extern s32 D_8011729C;
 
@@ -252,7 +252,7 @@ extern s32 D_8011729C;
  * Marks the entry controller complete so it only runs once. */
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
     if (controller->state == 0) {
-        func_8001DF10(&D_8011729C);
+        Scene_spawn_list(&D_8011729C);
         St13_clear_scene_flags_621_to_63A();
         controller->state = 0xFF;
     }

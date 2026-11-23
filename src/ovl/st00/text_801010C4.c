@@ -115,7 +115,7 @@ extern u32 D_80098934[];
 extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 extern s16 D_80098A72;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
@@ -127,7 +127,7 @@ void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
 void func_80017C30(u32);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
@@ -199,7 +199,7 @@ void func_801010C4(TitleCtl *ctl) {
     case 6:
         St00_step_cue_callback_with_scroll_sway(ctl);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (D_80098A72 == 0) {
             if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || func_8001DE84() != 0) {
                 func_80017C30(10);
@@ -210,7 +210,7 @@ void func_801010C4(TitleCtl *ctl) {
     case 7:
         St00_step_cue_callback_with_scroll_sway(ctl);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (D_80098A72 == 0) {
             D_800C356C[0] = 2;
             D_800C356F = 1;
@@ -534,13 +534,13 @@ extern u8 D_8011B4B4[];
 extern u8 D_8011BA4C[];
 u8 *func_8001EAE8(u8 *);
 
-/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
+/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
  * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
 void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011B4B4);
     i = 0;
     p = D_8011B388;
@@ -568,7 +568,7 @@ void func_8010190C(TitleCtl *c) {
  * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
- * which runs func_8010190C, Camera_run_script and func_8001F070; if the state is 7 by then and
+ * which runs func_8010190C, Camera_run_script and Scene_step_script_record; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
 void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
@@ -617,7 +617,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
     case 7:
         func_8010190C(ctl);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (ctl->state == 7 && D_80098A72 == 0) {
             D_800C356C[0] = 2;
             D_800C356E = 2;
@@ -797,7 +797,7 @@ extern u8 D_8011BB14[0x28];
 extern u8 D_8011BB3C[];
 extern u8 D_8011BE44[];
 
-/* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
+/* Clears the low two bits of f00 in the record D_800B51B0, calls Camera_init_scene_motion(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
  * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
@@ -806,7 +806,7 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011BB3C);
     D_800C3588 = 2;
     func_8001EAE8(D_8011BB14);
@@ -836,7 +836,7 @@ void Player_refill_life(void);
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * func_80017C30(10), and falls into state 6, which runs func_80102018, Camera_run_script and
- * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
+ * Scene_step_script_record; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
 void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
@@ -876,7 +876,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
     case 6:
         func_80102018(ctl);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (ctl->state == 6 && D_80098A72 == 0) {
             Player_refill_life();
             D_800C356C[0] = 2;

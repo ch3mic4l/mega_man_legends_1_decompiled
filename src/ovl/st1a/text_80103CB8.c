@@ -91,7 +91,7 @@ void Stg_transition_step(StgRec *record) {
     case 6:
         if (func_8001D878() != 0) {
             func_80017C30(7);
-            func_8001F158();
+            Scene_advance_script_record();
             record->f06 = 0;
         }
         return;
@@ -525,7 +525,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         D_800B5320 = 0;
         player->f00 &= 0xFD;
         func_8002EE90(0x7E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(D_8012FFB4);
         controller->cb = PS1_A(D_80130000);
@@ -548,7 +548,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         break;
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u8 D_80130010[];
@@ -604,7 +604,7 @@ void MainGate_step_title_input(StgRec *record) {
     if (func_8001DE84() != 0) {
         D_80139710 |= 1;
     }
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern u8 D_800B526D;

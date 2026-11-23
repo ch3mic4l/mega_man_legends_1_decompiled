@@ -168,7 +168,7 @@ void func_80100564(StgRec *rec) {
 #include "cdqueue.h"
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001E6C0(s32 x, s32 y, s32 z);
+void Camera_init_scene_motion(s32 x, s32 y, s32 z);
 u8 *func_8001EAE8(u8 *arg0);
 void func_8001F1DC(void);
 extern u8 D_80098788;
@@ -179,10 +179,10 @@ extern u8 D_8010FFC8[];
 extern u32 D_80110118[];
 extern u32 D_80110128[];
 
-/* State machine on f05; cases 2, 3 and 4 always end by calling Camera_run_script and func_8001F070 (case 1 calls them only inside its when, case 0 never).
+/* State machine on f05; cases 2, 3 and 4 always end by calling Camera_run_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: func_8001D854(0x10), f05++.
- * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
- * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); Camera_run_script(); func_8001F070(); f05++.
+ * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
+ * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); Camera_run_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when D_80098A72 is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); func_80017C30(1); f05++.
  * case 4: when func_8001D878() is non-zero and D_80098A72 is 0: func_8001F1DC(); D_800BC7F0 = the address of D_8010FFC8; fA4 = the address of D_80110128; f05 = 0; state &= 3; f04++.
@@ -202,7 +202,7 @@ void func_801005A0(StgRec *rec) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             rec->state = 2;
             *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
             D_800BC7F0 = PS1_A(D_8010FF78);
@@ -210,7 +210,7 @@ void func_801005A0(StgRec *rec) {
             func_8001EAE8(D_8010FF50);
             func_8001EAE8(D_8010FF50 + 0x14);
             Camera_run_script();
-            func_8001F070();
+            Scene_step_script_record();
             rec->f05 += 1;
         }
         break;
@@ -219,13 +219,13 @@ void func_801005A0(StgRec *rec) {
             rec->f05 += 1;
         }
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         break;
     case 3:
         Cd_enqueue_4_id(0x20000016);
         func_80017C30(1);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         rec->f05 += 1;
         break;
     case 4:
@@ -239,7 +239,7 @@ void func_801005A0(StgRec *rec) {
             rec->f04 = next;
         }
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         break;
     }
     if (func_8001DE84() != 0) {
@@ -251,7 +251,7 @@ void func_801005A0(StgRec *rec) {
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
  * func_80017C30 with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
- * plays func_80017C30 with 8 and moves to the next phase. Ends with Camera_run_script and func_8001F070. */
+ * plays func_80017C30 with 8 and moves to the next phase. Ends with Camera_run_script and Scene_step_script_record. */
 void St0e_step_skippable_cutscene(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
         func_80017C30(0x14);
@@ -274,7 +274,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
         }
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 /* The last step (D_8010FF44[2], after St0e_step_skippable_cutscene) of the Cardon Sub-Gate cutscene: it frees the
@@ -283,8 +283,8 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * When D_80098A72 is 0, a state machine on f05:
  * case 0: func_8003187C(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
- * Then, whether or not D_80098A72 was 0, when state is non-zero: Camera_run_script(); func_8001F070(). */
+ * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
+ * Then, whether or not D_80098A72 was 0, when state is non-zero: Camera_run_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
 
@@ -307,7 +307,7 @@ advance_state:
         case 2:
             func_8002EE90(0x56, 0xA);
             func_8001DA8C(0x528U);
-            func_8001E3F0(0xD);
+            Scene_add_fade_step(0xD);
             Game_advance_pending_chapter();
             func_8001D854(0x20);
             rec->f00 = 0;
@@ -317,7 +317,7 @@ advance_state:
     }
     if (rec->state != 0) {
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
     }
 }
 

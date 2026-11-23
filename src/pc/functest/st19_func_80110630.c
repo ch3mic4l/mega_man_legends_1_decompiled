@@ -3,16 +3,16 @@
  * st19__func_80110630): the per-frame step of a stage record s0 (148 bytes). The asm, in order: if the byte +8 is 0xFF the block below runs
  * without calling anything first; else the handler word [[s0+0xA4]+4] is called with s0 (jalr, argument in the delay slot), then
  * func_8001DE84(); if its result is nonzero, or the byte +0xA (read after the handler ran) is 1, the block runs. The block: func_80017C30(0xA);
- * byte +5 = 0; byte +4 += 1. The tail, always: Camera_run_script(); func_8001F070().
+ * byte +5 = 0; byte +4 += 1. The tail, always: Camera_run_script(); Scene_step_script_record().
  *
  * Expectations. (1) `model()`: the asm above on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook
- * `ft_gen_hook`, reached by Camera_run_script and func_8001F070 only with ft_st1a_wrap set; the handler through an R4 table): one log record per
+ * `ft_gen_hook`, reached by Camera_run_script and Scene_step_script_record only with ft_st1a_wrap set; the handler through an R4 table): one log record per
  * call (callee, arguments, a snapshot of the record); the handler stand-in stores a scripted byte to +0xA (so the read order shows) and
  * func_8001DE84 returns a scripted word (0, 1, 0x100, a word with only the top bit, -1). The C's call log and the whole of ps1ram afterwards
  * must equal the model's. (2) By construction: the final fields. Model-only controls (each must differ from the asm model on >= 3 cases):
  * the state test dropped, the 0xFF skip not taken, byte +4 += 2, func_8001DE84's result ignored, byte +5 left, func_80017C30(0xB), the tail
  * swapped, the state test against 2, the state read before the handler, func_8001DE84's result narrowed to a byte, byte +4 = 1, the
- * 0xFF test against 0xFE, func_8001F070 left out of the block case. */
+ * 0xFF test against 0xFE, Scene_step_script_record left out of the block case. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"

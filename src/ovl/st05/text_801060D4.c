@@ -26,7 +26,7 @@ void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -75,7 +75,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
@@ -181,7 +181,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -242,7 +242,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
             ((PL_WORK *)D_800B51B0)->f448 = 0;
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
             *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
             camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
@@ -367,9 +367,9 @@ void Title_intro_camera_request(TitleCtl *h) {
     }
 }
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
-/* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state = 0, func_8001F158(). */
+/* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state = 0, Scene_advance_script_record(). */
 void func_80106670(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80053A08(0, 0x78);
@@ -377,7 +377,7 @@ void func_80106670(TitleCtl *h) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80017C30(9);
         ((StgRec *)h)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -398,23 +398,23 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
         ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
         ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
         ((StgRec *)scene)->f07 = 1;
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130788);
         func_80017C30(1);
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 
-/* When D_80098A72 == 0: state = 1, func_8001F158(). */
+/* When D_80098A72 == 0: state = 1, Scene_advance_script_record(). */
 void func_801067A0(TitleCtl *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
-/* When f10 == 1: func_80053A08(0, 0x79) and the record at f24 gets f0E = 8, f0D = 1. When f10 == 0x3D: func_8001F158(). */
+/* When f10 == 1: func_80053A08(0, 0x79) and the record at f24 gets f0E = 8, f0D = 1. When f10 == 0x3D: Scene_advance_script_record(). */
 void func_801067D0(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x79);
@@ -422,22 +422,22 @@ void func_801067D0(TitleCtl *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
     }
     if (((StgRec *)h)->f10 == 0x3D) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 
 void func_80017C30(u32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u32 D_80098A58;
 
-/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, func_8001F158(). */
+/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, Scene_advance_script_record(). */
 void func_80106840(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (obj->f10 >= 0xB6)) {
         func_80017C30(9);
         obj->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -474,11 +474,11 @@ void func_801068F4(StgHdlRec *handler) {
 
 void func_80053AA4(s32);
 extern u8 D_800B51B9;
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
- * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), Camera_run_script() when f07 != 0, func_8001F070(). 4: when
- * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), func_8001E3F0(0xF), func_80039820(). 5: when D_80098A72 == 0:
+ * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), Camera_run_script() when f07 != 0, Scene_step_script_record(). 4: when
+ * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -517,7 +517,7 @@ void func_80106934(StgRec *h) {
         if (h->f07 != 0) {
             Camera_run_script();
         }
-        func_8001F070();
+        Scene_step_script_record();
         break;
     case 4:
         if (D_80098A72 == 0) {
@@ -527,7 +527,7 @@ void func_80106934(StgRec *h) {
             h->f04++;
             func_80031824((u8 *)PS1_P(u8, h->f24));
             func_8002EE90(0x56, 0xA);
-            func_8001E3F0(0xF);
+            Scene_add_fade_step(0xF);
             func_80039820();
         }
         break;
@@ -1104,7 +1104,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 func_8001DA8C(0x213);
                 func_8001DA8C(0x214);
                 func_8001E390(0x2E4);
-                func_8001E3F0(6);
+                Scene_add_fade_step(6);
                 D_800C1B88 = 1;
                 title->state = 0xFE;
                 goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */

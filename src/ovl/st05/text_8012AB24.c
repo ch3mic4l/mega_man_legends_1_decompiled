@@ -25,7 +25,7 @@ void func_80052528(s32 arg0);
 void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -74,7 +74,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
@@ -187,7 +187,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -867,7 +867,7 @@ void func_8012AB24(StgRec *record) {
         }
         break;
     case 1:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         *(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */
@@ -996,10 +996,10 @@ void func_8012AB24(StgRec *record) {
 }
 
 void func_8001E390(u32 which);
-void func_8001E3F0(s32 which);
+void Scene_add_fade_step(s32 which);
 extern s8 D_800C1B88;
 
-/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and func_8001E390: with the flags 0x575 and 0x576 both set scene 8
+/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (Scene_add_fade_step and func_8001E390: with the flags 0x575 and 0x576 both set scene 8
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
 s32 St05_finish_scene_from_flags(void) {
@@ -1012,14 +1012,14 @@ s32 St05_finish_scene_from_flags(void) {
     if (Sce_flag_test(0x575) == 0 || Sce_flag_test(0x576) == 0) {
         /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
         if (Sce_flag_test(0x575) == 0 && Sce_flag_test(0x576) == 0) {
-            func_8001E3F0(5);
+            Scene_add_fade_step(5);
         } else {
-            func_8001E3F0(4);
+            Scene_add_fade_step(4);
         }
         func_8001DA8C(0x205);
         func_8001E390(0x2E6);
     } else {
-        func_8001E3F0(8);
+        Scene_add_fade_step(8);
         func_8001E390(0x2E5);
     }
     func_8001DCD0(0x7E0);

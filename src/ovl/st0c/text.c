@@ -28,8 +28,8 @@ void func_8010012C(StgRec *rec) {
     PS1_FN(StgFn, D_8010BE80[rec->f04])(rec);
 }
 
-void func_8001F158(void);
-void func_8001E6C0(s32, s32, s32);
+void Scene_advance_script_record(void);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *func_80031418(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
@@ -65,7 +65,7 @@ PS1_LAYOUT(StgSpawnInit, 0x14);
 extern StgSpawnInit D_8010BE8C[4];
 extern StgSpawnInit D_8010BEDC[4];
 
-/* Step machine on the byte f05 (cases 0..11), then always Camera_run_script() and func_8001F070().
+/* Step machine on the byte f05 (cases 0..11), then always Camera_run_script() and Scene_step_script_record().
  * Afterwards, when func_8001DE84() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
  * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
@@ -85,7 +85,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BF2C);
         ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C078);
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
@@ -213,7 +213,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         if (player->pos.z < 0x1C20) {
             D_800C0F96 = 0;
             PS1_P(StgRec, D_801129A0)->f00 |= 6;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BF78);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C088);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
@@ -244,7 +244,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             PS1_P(StgRec, D_801129A0)->f0C = 0;
             func_8001A050(0x17B, &PS1_P(StgRec, D_801129A0)->pos);
             controller->f05 = controller->f05 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     case 10:
@@ -264,7 +264,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         break;
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
     if (func_8001DE84() != 0 && controller->f05 >= 2) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
         func_80053AA4(0);
@@ -305,7 +305,7 @@ void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
         }
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 /* A one-shot setup step of a scene handler (st0c). It writes the camera words (D_800B51C4.. and the D_800B55D8.. block) to a fixed
@@ -456,20 +456,20 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB40), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB40), f04 = 0xFF. */
 void func_80100F58(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB40);
+        Scene_spawn_list(D_8010CB40);
         rec->f04 = 0xFF;
     }
 }
 
 void func_80100FA4(StgRec *rec) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100FAC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010CB40);
+        Scene_spawn_list(D_8010CB40);
         obj->f04 = 0xFF;
     }
 }
@@ -512,55 +512,55 @@ void St0c_step_flag_28_transition(StgRec *rec) {
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801010DC(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB48);
+        Scene_spawn_list(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101130(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB48);
+        Scene_spawn_list(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101184(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB50);
+        Scene_spawn_list(D_8010CB50);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801011D8(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB58);
+        Scene_spawn_list(D_8010CB58);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
 void func_8010122C(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB60);
+        Scene_spawn_list(D_8010CB60);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101280(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB68);
+        Scene_spawn_list(D_8010CB68);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
@@ -797,7 +797,7 @@ extern u8 D_8010CC3C[];
 extern u8 D_8010CD3C[];
 extern u8 D_8010CE4C[];
 
-/* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when
+/* Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when
  * *Game_stage == STAGE_LAKE_JYUN, else D_8010CC3C; fA4 = the address of D_8010CE4C; func_8001EAE8 on the ten
  * 0x14-byte entries from D_8010CC00; player kind = 3, f09 = 1, word at +0x0C = 0. */
 void func_8010189C(StgHdlRec *rec) {
@@ -805,7 +805,7 @@ void func_8010189C(StgHdlRec *rec) {
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     func_8002EE90(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_8010CD3C);
@@ -838,7 +838,7 @@ void func_80101968(StgHdlRec *rec) {
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and func_8001B314 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for func_8001D878 and loads the
  * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
  * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
- * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_run_script and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
+ * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs Camera_run_script and Scene_step_script_record and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
 void func_801019A8(StgHdlRec *hdl) {
@@ -896,7 +896,7 @@ void func_801019A8(StgHdlRec *hdl) {
             D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (((StgRec *)hdl)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
                 *mode = 2;

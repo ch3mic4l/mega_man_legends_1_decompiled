@@ -19,7 +19,7 @@
 void Stg_spawn_list_by_index(s32 arg0);
 
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -871,7 +871,7 @@ void func_80101B44(StgRec *obj) {
     PS1_FN(StgFn, D_8010AFC0[obj->f04])(obj);
 }
 
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_8010BFCC[];
@@ -884,7 +884,7 @@ void St04_step_scene_script_table(StgRec *obj) {
 
     if (obj->f06 == 0) {
         func_8001F1DC();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BFD4);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_8010BFCC);
         obj->f06 += 1;
@@ -903,7 +903,7 @@ extern u32 D_80098A58;
 extern u8 D_800B51B9;
 void func_80042314(u8 *);
 
-/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls func_8001F1DC and func_8001E6C0(0, 0, 0), sets
+/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls func_8001F1DC and Camera_init_scene_motion(0, 0, 0), sets
  * D_800BC7F0 and fA4 to table addresses, sets pl kind 3, f09 1, savedFix x/y/z to constants, ORs mask 0x10 into
  * pl->fBD, calls func_80030150(&savedFix, &savedPos), zeroes savedRot, sets pl->f448 = 0x30, the word at +0xC to
  * 0xA, f06++ and calls func_80053A08(1, 0). Case 1: decrements the word at +0xC; when it is below 0 sets pl->f448
@@ -919,7 +919,7 @@ void func_80101C1C(StgRec *rec) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BFE8);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010BFD8);
             pl->kind = 3;
@@ -972,10 +972,10 @@ void func_80101C1C(StgRec *rec) {
     }
 }
 
-/* Calls Camera_run_script(), then func_8001F070(). */
+/* Calls Camera_run_script(), then Scene_step_script_record(). */
 void func_80101E40(void) {
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 extern StgEnt8 D_8010C010[];

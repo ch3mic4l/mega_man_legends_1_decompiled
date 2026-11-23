@@ -2,7 +2,7 @@
 /* Behaviour test of st1b `Flutter_begin_ending_departure` (src/ovl/st1b/text.c), the ending's start (review m7-mainname13 r1, P2 #2):
  * the clear count D_800C1B28[0] (u16) goes up by one below 0xFFFF and stays at 0xFFFF; D_800C1B24 takes the play time D_800C1B1C; the
  * ending flag D_800C1B2A is set to 1 when the time is at most 0x4F19F or the mode D_800C1B6B is 2, else left as it was. The calls:
- * func_8001E6C0(0, 0, 0) once, then func_8001EAE8 on the six 0x14-byte entries from D_8010DEB0 in order (both through the generic hook);
+ * Camera_init_scene_motion(0, 0, 0) once, then func_8001EAE8 on the six 0x14-byte entries from D_8010DEB0 in order (both through the generic hook);
  * Scene_release_spawned_actors runs for real with no spawned actor, and Scene_start_script installs D_8010DF28 and D_8010DDC8. */
 #include "functest.h"
 #include "wraps.h"

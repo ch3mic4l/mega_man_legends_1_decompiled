@@ -215,7 +215,7 @@ void St08_set_stage_entry_request(s8 stage, s8 entry, s16 x, s16 y, u16 z) {
 extern u32 D_80098A58;
 extern s8 D_800C1B88;
 extern u8 D_80112F78[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 
 /* Spawns the area's actor list on entry. Then routes the three scene flags into
  * stage-entry requests while the message gate is clear, and mirrors the player's
@@ -225,7 +225,7 @@ void Stg_step_area_entry_requests(StgRec *controller) {
 
     switch (controller->f04) {
     case 0:
-        func_8001DF10(D_80112F78);
+        Scene_spawn_list(D_80112F78);
         controller->f04 = controller->f04 + 1;
         break;
     case 1:
@@ -314,10 +314,10 @@ void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
 
 extern u8 D_80112F90[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F90 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F90 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100A48(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80112F90);
+        Scene_spawn_list(D_80112F90);
         obj->f04 = 0xFF;
     }
 }
@@ -325,11 +325,11 @@ void func_80100A48(StgRec *obj) {
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80112F80[];
 
-/* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100A94(StgRec *r) {
     switch (r->f04) {
     case 0:
-        func_8001DF10(D_80112F80);
+        Scene_spawn_list(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -347,19 +347,19 @@ void func_80100A94(StgRec *r) {
 
 extern u8 D_80112F70[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F70 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F70 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100B48(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80112F70);
+        Scene_spawn_list(D_80112F70);
         obj->f04 = 0xFF;
     }
 }
 
-/* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100B94(StgRec *r) {
     switch (r->f04) {
     case 0:
-        func_8001DF10(D_80112F80);
+        Scene_spawn_list(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -375,19 +375,19 @@ void func_80100B94(StgRec *r) {
     }
 }
 
-/* When f04 is 0 it calls func_8001DF10(D_80112F70) and sets f04 = 0xFF. */
+/* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
 void func_80100C48(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DF10(D_80112F70);
+        Scene_spawn_list(D_80112F70);
         r->f04 = 0xFF;
     }
 }
 
-/* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100C94(StgRec *r) {
     switch (r->f04) {
     case 0:
-        func_8001DF10(D_80112F80);
+        Scene_spawn_list(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -403,19 +403,19 @@ void func_80100C94(StgRec *r) {
     }
 }
 
-/* When f04 is 0 it calls func_8001DF10(D_80112F70) and sets f04 = 0xFF. */
+/* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
 void func_80100D48(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DF10(D_80112F70);
+        Scene_spawn_list(D_80112F70);
         r->f04 = 0xFF;
     }
 }
 
-/* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100D94(StgRec *r) {
     switch (r->f04) {
     case 0:
-        func_8001DF10(D_80112F80);
+        Scene_spawn_list(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -431,10 +431,10 @@ void func_80100D94(StgRec *r) {
     }
 }
 
-/* When f04 is 0 it calls func_8001DF10(D_80112F70) and sets f04 = 0xFF. */
+/* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
 void func_80100E48(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DF10(D_80112F70);
+        Scene_spawn_list(D_80112F70);
         r->f04 = 0xFF;
     }
 }
@@ -442,7 +442,7 @@ void func_80100E48(StgRec *r) {
 extern u8 D_80112F88[];
 
 /* Slot 0 of the area handler table D_80113040; _b (D_80113058) and _c (D_80113070, list D_80112F98) are the same function. */
-/* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(D_80112F88); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void St08_spawn_area_list_then_clear_lock_4_a(StgRec *r) {
     u32 v;
     u32 next;
@@ -450,7 +450,7 @@ void St08_spawn_area_list_then_clear_lock_4_a(StgRec *r) {
     v = r->f04;
     switch (v) {
     case 0:
-        func_8001DF10(D_80112F88);
+        Scene_spawn_list(D_80112F88);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(5);
             Scene_release_spawned_actor(6);
@@ -471,7 +471,7 @@ void St08_spawn_area_list_then_clear_lock_4_a(StgRec *r) {
 }
 
 /* Slot 0 of the area handler table D_80113058; the same function as St08_spawn_area_list_then_clear_lock_4_a and _c. */
-/* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(D_80112F88); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void St08_spawn_area_list_then_clear_lock_4_b(StgRec *r) {
     u32 v;
     u32 next;
@@ -479,7 +479,7 @@ void St08_spawn_area_list_then_clear_lock_4_b(StgRec *r) {
     v = r->f04;
     switch (v) {
     case 0:
-        func_8001DF10(D_80112F88);
+        Scene_spawn_list(D_80112F88);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(5);
             Scene_release_spawned_actor(6);
@@ -501,7 +501,7 @@ void St08_spawn_area_list_then_clear_lock_4_b(StgRec *r) {
 
 extern u8 D_80112F98[];
 /* Slot 0 of the area handler table D_80113070; the same function as St08_spawn_area_list_then_clear_lock_4_a and _b. */
-/* State byte f04. 0: func_8001DF10(D_80112F98); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(D_80112F98); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void St08_spawn_area_list_then_clear_lock_4_c(StgRec *r) {
     u32 v;
     u32 next;
@@ -509,7 +509,7 @@ void St08_spawn_area_list_then_clear_lock_4_c(StgRec *r) {
     v = r->f04;
     switch (v) {
     case 0:
-        func_8001DF10(D_80112F98);
+        Scene_spawn_list(D_80112F98);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(5);
             Scene_release_spawned_actor(6);
@@ -532,7 +532,7 @@ void St08_spawn_area_list_then_clear_lock_4_c(StgRec *r) {
 void func_80101424(void);
 extern u8 D_80112FA0[];
 
-/* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA0); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: func_80101424(), Scene_spawn_list(&D_80112FA0); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_801010B0(StgRec *r) {
     u32 v;
 
@@ -540,7 +540,7 @@ void func_801010B0(StgRec *r) {
     switch (v) {
     case 0:
         func_80101424();
-        func_8001DF10(&D_80112FA0);
+        Scene_spawn_list(&D_80112FA0);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(5);
             Scene_release_spawned_actor(6);
@@ -557,7 +557,7 @@ void func_801010B0(StgRec *r) {
 }
 
 extern u8 D_80112FA8[];
-/* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA8); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: func_80101424(), Scene_spawn_list(&D_80112FA8); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_8010116C(StgRec *r) {
     u32 v;
 
@@ -565,7 +565,7 @@ void func_8010116C(StgRec *r) {
     switch (v) {
     case 0:
         func_80101424();
-        func_8001DF10(&D_80112FA8);
+        Scene_spawn_list(&D_80112FA8);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(5);
             Scene_release_spawned_actor(6);
@@ -619,20 +619,20 @@ s32 func_80101280(StgRec *r) {
     return 0;
 }
 
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 u8 *func_8001EB98(u8 *);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 
 /* Area 5 of the flag table D_80113110, a Stg_flag_1FF_set variant: on its first step with scene flag 0x233 set it spawns
- * D_801131B8 and calls func_8001E3F0(0xB) (flag 0x234 clear) or spawns D_801131CC (0x234 set), then the two records at
+ * D_801131B8 and calls Scene_add_fade_step(0xB) (flag 0x234 clear) or spawns D_801131CC (0x234 set), then the two records at
  * D_801131E0 (func_8001EB98). It always sets 0x1FF and returns 0. */
 s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x233U) != 0)) {
         if (Sce_flag_test(0x234U) == 0) {
             func_8001EB98(D_801131B8);
-            func_8001E3F0(0xB);
+            Scene_add_fade_step(0xB);
         } else {
             func_8001EB98(D_801131CC);
         }
@@ -858,7 +858,7 @@ void St08_set_message_value_by_count(void) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void func_80039820(void);
 void func_80042314(u8 *arg0);
 s32 func_80042238(u8 *);
@@ -892,7 +892,7 @@ void Stg_update_score_scene(void *record) {
         if (func_80042238(D_800B51B0)) {
             func_8001D854(0x10); Stg_spawn_score_scene_objects();
             D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)player, 0);
-            D_800B55FB = 1; func_8001E6C0(0, 0, 0);
+            D_800B55FB = 1; Camera_init_scene_motion(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
             motion->f40 = 0x08000000; motion->f44 = 0x00700000;
             motion->f10 = 0; motion->f48 = 0x02000000;
@@ -947,7 +947,7 @@ void Stg_update_score_scene(void *record) {
                 func_8001A008(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
                 D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
-                func_8001E3F0(7);
+                Scene_add_fade_step(7);
                 flag = Sce_flag_test(0x314);
                 if (D_80118510 == 0) {
                     if (!flag && D_800C1C30 == 3) {
@@ -1019,9 +1019,9 @@ extern u32 D_800BC7F0;
 extern u8 D_80113238[];
 extern u8 D_8011324C[];
 extern u8 D_801132EC[];
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
-/* State byte f05. 0: func_8001EAE8(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
+/* State byte f05. 0: func_8001EAE8(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and Scene_advance_script_record(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
@@ -1030,7 +1030,7 @@ void St08_step_scene_actor_setup(StgRec *r) {
     case 0:
         obj = func_8001EAE8(D_80113238);
         obj[6] &= 0xDF; /* PS1-layout */
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_801132EC);
         r->f05 = r->f05 + 1;
@@ -1044,7 +1044,7 @@ void St08_step_scene_actor_setup(StgRec *r) {
             r->f06 = 0;
             r->f07 = 0;
             r->f04 = r->f04 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1052,10 +1052,10 @@ void St08_step_scene_actor_setup(StgRec *r) {
 
 s32 func_8001DE84(void);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void func_80017C30(u32);
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_run_script() and func_8001F070(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_run_script() and Scene_step_script_record(). */
 void St08_step_scene_script_skippable(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
@@ -1069,10 +1069,10 @@ void St08_step_scene_script_skippable(StgRec *r) {
         r->f04 += 2;
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
-/* When f08 is not 0xFF it calls the handler fA4[1] with the record. When D_80098A72 is 0 the byte at +4 is incremented. Ends with Camera_run_script() and func_8001F070(). */
+/* When f08 is not 0xFF it calls the handler fA4[1] with the record. When D_80098A72 is 0 the byte at +4 is incremented. Ends with Camera_run_script() and Scene_step_script_record(). */
 void func_80102158(StgRec *h) {
     if (((StgHdlRec *)h)->f08 != 0xFF) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
@@ -1081,7 +1081,7 @@ void func_80102158(StgRec *h) {
         ((StgHdlRec *)h)->pad0[4] = (u8) (((StgHdlRec *)h)->pad0[4] + 1);
     }
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 void func_8003697C(void);
@@ -1130,7 +1130,7 @@ void func_80102320(StgRec *r) {}
 
 void func_80017C30(u32);
 
-/* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
+/* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls Scene_advance_script_record(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {
     u32 state;
 
@@ -1142,7 +1142,7 @@ void St08_fade_and_advance_scene_script(StgRec *r) {
         break;
     case 1:
         if (D_80098A72 == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

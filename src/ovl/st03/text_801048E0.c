@@ -22,7 +22,7 @@ void func_8010FB38(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Camera_run_script(void);
-void func_8001F070(void);
+void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -150,7 +150,7 @@ void func_80104A74(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -158,10 +158,10 @@ extern u32 D_800BC7F0;
 extern u8 D_801166C0[];
 extern u8 D_80116768[];
 
-/* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at D_80116768, then sets
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_801166C0 and fA4 at D_80116768, then sets
  * D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene) {
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_801166C0);
     scene->fA4 = PS1_A(D_80116768);
     D_800B51B8 = 3;
@@ -190,7 +190,7 @@ extern s8 D_800C1B91;
 /* Per frame: a switch on f04. Case 0 calls St03_init_scene_camera_and_player_mode and adds 1 to f04 once
  * func_80042238(D_800B51B0) is nonzero. Case 1 adds 1 to f04 when the byte at fA4's target is
  * 0xFF, then sets f04 = 0xA when func_8001DE84() is nonzero, and falls into case 2. Case 2 calls
- * func_80104B40(rec), func_80104A74(D_800B51B0), Camera_run_script() and func_8001F070(), then sets
+ * func_80104B40(rec), func_80104A74(D_800B51B0), Camera_run_script() and Scene_step_script_record(), then sets
  * f04 = 0xB if f04 is still 2. Case 10 calls func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
  * func_8003697C(), sets D_800A395C = 1, calls func_80039820(), clears mask 0x01 of f06 in the
  * record at f24 and adds 1 to f04. Case 11 calls func_80042314(D_800B51B0), sets D_800C1B91 = 1
@@ -216,7 +216,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         func_80104B40(scene);
         func_80104A74((StgRec *)D_800B51B0);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (((StgRec *)scene)->f04 == 2) {
             ((StgRec *)scene)->f04 = 0xB;
         }
@@ -242,7 +242,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
 /* No-op handler; leaves the supplied record unchanged. */
 void func_80104CFC(StgHdlRec *scene) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
 extern u32 D_80098A58;
@@ -294,7 +294,7 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             player->f0D++;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -315,13 +315,13 @@ extern u8 D_80116794[];
 extern u8 D_801167E8[];
 extern u8 D_80116810[];
 
-/* Calls func_8001E6C0(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
+/* Calls Camera_init_scene_motion(0, 0, 0), points D_800BC7F0 at D_80116794 and fA4 at D_80116810, clears
  * mask 0x20 of byte 6 of the record returned by func_8001EAE8(D_801167E8), calls
  * func_8001EAE8(D_801167E8 + 0x14), then sets D_800B51B8 = 3, D_800B51B9 = 0 and D_800B51BC = 0. */
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
     u8 *rec;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80116794);
     scene->fA4 = PS1_A(D_80116810);
     rec = func_8001EAE8(D_801167E8);
@@ -345,7 +345,7 @@ void Camera_reset_behind_player(void);
 /* Step of the title controller of the st03 screen (a switch on the state byte f04): state 0 waits for func_80042238, runs
  * St03_init_skip_52A_scene_scripts_and_actors and Camera_run_script and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when func_8001DE84 reports an input, and falls into state 2, which runs func_80104FB4, func_80104EBC for the player,
- * Camera_run_script and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
+ * Camera_run_script and Scene_step_script_record and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
  * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
  * state 11 hands the player back (func_80042314), runs Camera_reset_behind_player and clears f00. */
 void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
@@ -371,7 +371,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         func_80104FB4(ctl);
         func_80104EBC((StgRec *)D_800B51B0);
         Camera_run_script();
-        func_8001F070();
+        Scene_step_script_record();
         if (((StgRec *)ctl)->f04 == 2) {
             ((StgRec *)ctl)->f04 = 0xB;
         }

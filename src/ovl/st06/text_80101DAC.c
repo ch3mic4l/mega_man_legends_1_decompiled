@@ -159,10 +159,10 @@ void St06_step_timed_actor_mode_flag_609(StgRec *r) {
     }
 }
 
-/* Calls Camera_run_script() and func_8001F070(); h is unused. */
+/* Calls Camera_run_script() and Scene_step_script_record(); h is unused. */
 void func_80102124(StgHdlRec *h) {
     Camera_run_script();
-    func_8001F070();
+    Scene_step_script_record();
 }
 
 typedef struct {
