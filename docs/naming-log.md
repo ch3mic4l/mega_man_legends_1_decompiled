@@ -10167,3 +10167,11 @@ body's stores; `_ids` for several stores, `_entry_sound_id` for one entry, `_sou
 - index 0x10 (0x8008984C) `func_8001FD3C` -> `Stage_set_yass_plateau_sound_ids` (bank and entry 0).
 - index 0x11 (0x80089850) `func_8001FD90` -> `Stage_set_clozer_woods_sound_ids` (bank and entry 0).
 - index 0x1B (0x80089878) `func_8001FDE4` -> `Stage_set_cardon_forest_flutter_sound_ids` (entries 0..2).
+
+### `game_8005ECE0.c`: the START screen's weapon charge pair
+
+- `func_80062118` -> `Start_weapon_charge_draw`. Its two numbers are the slot's charge halfword (Player_work +0x4FA,
+  written by the slot charge setter in `game_80037534.c`) and `func_80037604`, the charge limit read from the slot's weapon
+  table (its own comment, and `Weapon_refill_normal_row_one` refills to it); both go through `Start_pair_digits_draw`
+  inside one frame packet, and a limit of 0x7FFF or more draws nothing. The earlier proposal `Status_pair_draw` (row
+  0x80062118) said "a pair of numbers"; the START-screen siblings are all `Start_*`, so the family prefix is used.

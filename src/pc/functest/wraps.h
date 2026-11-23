@@ -327,7 +327,7 @@ enum {
     FTG_ST1A_3B34, FTG_ST1A_3A14, FTG_ST1A_39DC, FTG_ST1A_3A4C, FTG_ST1A_6FBC, FTG_ST1A_6FF4, FTG_ST1A_6F38, FTG_ST1A_2000,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
-    /* func_80062118's callees */
+    /* Start_weapon_charge_draw's callees */
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync Stage_sync_player_sounds and the player-record copy Actor_pad_masks_load (main, --wrap) */
     FTG_1F5E4, FTG_425FC,

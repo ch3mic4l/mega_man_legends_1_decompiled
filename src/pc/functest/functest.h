@@ -229,7 +229,7 @@ void functest_func_8003EEC0(void);
 void functest_Actor_turn_heading(void);
 void functest_Actor_aim_turn_step(void);
 void functest_Start_status_strip_draw(void);
-void functest_func_80062118(void);
+void functest_Start_weapon_charge_draw(void);
 void functest_Start_bar_draw(void);
 void functest_Start_buster_bar_draw(void);
 void functest_Moji_cmd_DD_list_choice(void);

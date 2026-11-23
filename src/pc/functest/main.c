@@ -322,7 +322,7 @@ static const struct {
     {"Actor_turn_heading", functest_Actor_turn_heading},
     {"Actor_aim_turn_step", functest_Actor_aim_turn_step},
     {"Start_status_strip_draw", functest_Start_status_strip_draw},
-    {"func_80062118", functest_func_80062118},
+    {"Start_weapon_charge_draw", functest_Start_weapon_charge_draw},
     {"Start_bar_draw", functest_Start_bar_draw},
     {"Start_buster_bar_draw", functest_Start_buster_bar_draw},
     {"Moji_cmd_DD_list_choice", functest_Moji_cmd_DD_list_choice},

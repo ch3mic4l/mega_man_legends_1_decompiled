@@ -770,13 +770,13 @@ void Start_buster_bars_begin_blend(u32 *state_word) {
     bars[0x33] = bars[0x35];
 }
 
-void func_80062118(s32 n);
+void Start_weapon_charge_draw(s32 n);
 
 /* A START-screen helper (state word `state_word`, whose record holds five pairs of "from" (+0x10, +0x13, ...) and "to" cells (+0x11, +0x14, ...) and the blended results in front of them): with the
  * step counter in byte 6 (signed) non-zero, every result cell (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35) is the "to" cell minus ((to - from) * counter >> 2) and the
  * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then mode == 0 draws the eight cells +0x12 ... +0x2D with Start_bar_draw (x 0xCB, rows 0x28,
  * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through Start_buster_bar_draw (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
- * byte 5 is non-zero, func_80062118(byte 5). */
+ * byte 5 is non-zero, Start_weapon_charge_draw(byte 5). */
 void Start_buster_bars_blend(u32 *state_word, s32 mode) {
     s32 last; /* artificial local: the last cell's byte (ST(0x34)) is read once into a register, as the original does (the same ST() expression twice gives a second load) */
     s8 count = ST(6);
@@ -823,7 +823,7 @@ void Start_buster_bars_blend(u32 *state_word, s32 mode) {
     Start_buster_bar_draw(0xA4, 0xBC, ST(0x2A), ST(0x2E));
     Start_buster_bar_draw(0xA4, 0xC6, ST(0x32), ST(0x36));
     if (ST(5) != 0) {
-        func_80062118(ST(5));
+        Start_weapon_charge_draw(ST(5));
     }
 }
 
@@ -1740,7 +1740,7 @@ extern s16 D_800B56AA[];
  * A limit of 0x7FFF or higher suppresses the display.
  * Build the frame and both digit runs at the scratchpad packet cursor.
  * Link the chain into the current display buffer and advance the cursor. */
-void func_80062118(s32 slot_index) {
+void Start_weapon_charge_draw(s32 slot_index) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
@@ -1770,7 +1770,7 @@ void func_80062118(s32 slot_index) {
     }
 }
 
-/* Appends narrow decimal digit sprites to the supplied packet cursor (the START screen pair func_80062118 calls it twice).
+/* Appends narrow decimal digit sprites to the supplied packet cursor (the START screen pair Start_weapon_charge_draw calls it twice).
  * The low flag byte limits width; upper flags select zero handling.
  * Returns the advanced cursor, retaining its PS1 address segment. */
 #ifdef NON_MATCHING
