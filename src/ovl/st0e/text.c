@@ -392,7 +392,7 @@ void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
 
 /* Calls D_80110150[f09](h); when f0D is 0: func_80032488(h); then, always, func_801010D8(h, the record at 0x500). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
-void func_80100B38(ObjHdr *h) {
+void Stg_title_controller_run(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
     PS1_FN(StgFn, D_80110150[((StgRec *)h)->f09])((StgRec *)h);

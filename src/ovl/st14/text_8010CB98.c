@@ -836,9 +836,9 @@ extern u32 D_80115C58[];
 
 /* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
  * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
-/* Equivalence test (kept): src/pc/functest/st14_func_8010E03C.c (handler dispatch, the signed flag, callback mutations, all calls). */
+/* Equivalence test (kept): src/pc/functest/st14_Stg_title_controller_run.c (handler dispatch, the signed flag, callback mutations, all calls). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
-void func_8010E03C(ObjHdr *object) {
+void Stg_title_controller_run(ObjHdr *object) {
     u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
     PS1_FN(StgFn, D_80115C58[((u8 *)object)[9]])((StgRec *)object); /* PS1-layout */

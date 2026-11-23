@@ -2263,11 +2263,11 @@ void St0e_free_spawned_child_actor(StgRec *h) {
  * RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x200, 0x200, 0x200)).
  * When f00 has mask 2: v = f58 << 16; func_8002C8CC(h, 0x32 - (v >> 22), 0x2C0 - (v >> 20) * 3, 0).
  * When f00 has mask 1 and fBC has mask 2: pos.y -= 0x20 (f20 = pos.y << 16); func_800341BC(&pos, 0x20, 0, 0x8000, f01, h + 0xC4, 0x04880000, 0, 0x80); pos.y += 0x20 (f20 = pos.y << 16). */
-void func_801057F8(ObjHdr *h) {
+void Stg_eighth_scale_actor_frame_update(ObjHdr *h) {
     VECTOR scale;
     MATRIX *mtx;
     s32 v;
-    u16 y;
+    u16 y; /* NEEDED: u16 as the asm's halfword; u32 or s32 gives 2 differing lines (formlint) */
     u32 val;
 
     *(Bytes8 *)((u8 *)h + 0x2C) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */

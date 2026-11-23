@@ -82,3 +82,4 @@ St02_step_flight_actor_effect_cue = 0x801010D4; // type:func
 St02_place_flight_actor_and_step_modes = 0x80100874; // type:func
 St02_step_flight_actor_modes_5_and_3 = 0x80100970; // type:func
 St02_step_flight_motion_object_subtype_0 = 0x80104154; // type:func
+Stg_texture_update = 0x801066E4; // type:func

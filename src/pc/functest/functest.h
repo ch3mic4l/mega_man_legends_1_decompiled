@@ -357,8 +357,8 @@ void functest_st14_Stg_actor_face_player_fade(void);
 void functest_st14_Stg_actor_update_fade(void);
 void functest_st14_St14_step_walk_and_turn(void);
 void functest_st14_Stg_snapshot_anim_step(void);
-void functest_st14_func_8010E03C(void);
-void functest_st0e_func_80100B38(void);
+void functest_st14_Stg_title_controller_run(void);
+void functest_st0e_Stg_title_controller_run(void);
 void functest_st03_Stg_forest_script_turn_on_cue(void);
 void functest_st03_Stg_forest_script_walk_on_cue(void);
 void functest_st05_func_8010CE38(void);
@@ -717,7 +717,7 @@ void functest_st06_func_80112C9C(void);
 
 void functest_st06_func_80112F34(void);
 
-void functest_st06_func_8010C408(void);
+void functest_st06_Stg_step_actor_motion_snapshot(void);
 
 void functest_st00_St00_set_matrix_at_slot0_actor_midpoint(void);
 void functest_st00_Stg_step_sequences_ab(void);
@@ -894,7 +894,7 @@ void functest_st07_func_801026F8(void);
 
 void functest_st07_Stg_init_scene_actor(void);
 
-void functest_st07_func_80102B28(void);
+void functest_st07_Stg_step_actor_motion_snapshot(void);
 
 void functest_st07_func_80103EDC(void);
 void functest_st07_func_80102D84(void);
@@ -1045,6 +1045,7 @@ void functest_st05_St05_step_timed_trial_setup(void);
 void functest_st1d_Stg_init_actor_with_children(void);
 
 
+void functest_st04_func_80100594(void);
 void functest_st04_func_80106568(void);
 
 void functest_st04_func_80107C24(void);

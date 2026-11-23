@@ -50,11 +50,11 @@ static long long hook(int id, long long a, long long b, long long c) {
 void functest_st10_Stg_turning_actor_init(void) {
     static const u16 stages[] = {0, 9, 10, 11, 0x100A, 0xFFFF};
     u8 saved[SIZE], tables[0x1400], globals[4], oldstage[2];
-    FtGenHook *old = ft_gen_hook, *oldf9ec = ft_hook_st06_func_8010C408;
+    FtGenHook *old = ft_gen_hook, *oldf9ec = ft_hook_st06_Stg_step_actor_motion_snapshot;
     unsigned s, k, i, j;
     memcpy(saved, ps1ram + BASE, SIZE); memcpy(tables, ps1ram + PT, 0x400); memcpy(tables + 0x400, ps1ram + DB, 0x1000);
     memcpy(globals, ps1ram + 0x98844, 4); memcpy(oldstage, ps1ram + 0xC1B60, 2);
-    ft_gen_hook = hook; ft_hook_st06_func_8010C408 = hook;
+    ft_gen_hook = hook; ft_hook_st06_Stg_step_actor_motion_snapshot = hook;
     for (i = 0; i < 256; i++) { u32 addr = PS1_A(ps1ram + DB + i * 16); memcpy(ps1ram + PT + i * 4, &addr, 4);
         for (j = 0; j < 16; j++) ps1ram[DB + i * 16 + j] = (u8)(i * 37 + j * 19); }
     { u32 addr = PS1_A(ps1ram + PT); memcpy(ps1ram + 0x98844, &addr, 4); }
@@ -68,7 +68,7 @@ void functest_st10_Stg_turning_actor_init(void) {
         st10__Stg_turning_actor_init(ps1ram + BASE);
         FT_CHECK(step == 4 && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
-    ft_gen_hook = old; ft_hook_st06_func_8010C408 = oldf9ec;
+    ft_gen_hook = old; ft_hook_st06_Stg_step_actor_motion_snapshot = oldf9ec;
     memcpy(ps1ram + BASE, saved, SIZE); memcpy(ps1ram + PT, tables, 0x400); memcpy(ps1ram + DB, tables + 0x400, 0x1000);
     memcpy(ps1ram + 0x98844, globals, 4); memcpy(ps1ram + 0xC1B60, oldstage, 2);
 }
