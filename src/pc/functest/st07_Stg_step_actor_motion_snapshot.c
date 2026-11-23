@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes and state boundaries, no game data.
- * st07 func_80102B28 (asm). State f08 == 0: f00 |= 2, F9C4(r, 0), then words
+ * st07 Stg_step_actor_motion_snapshot (asm). State f08 == 0: f00 |= 2, F9C4(r, 0), then words
  * +0x158 = 0x02000200, +0x15C = 0x200 and halfword +0x15E = 0x4210 before
  * 22A8(r, 0, 0); f08 reloaded after it, +1. Nonzero: copy 8 bytes +0x14 ->
  * +0x2C, 16 bytes +0x1C -> +0x34 and 8 bytes +0x54 -> +0x5C, then 2488(r).
@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st07__func_80102B28(StgRec *);
+void st07__Stg_step_actor_motion_snapshot(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -49,11 +49,11 @@ static void exercise(unsigned flag, unsigned value, unsigned seed) {
         memcpy(expected + 0x34, expected + 0x1c, 16);
         memcpy(expected + 0x5c, expected + 0x54, 8);
     }
-    st07__func_80102B28((StgRec *)(ps1ram + REC));
+    st07__Stg_step_actor_motion_snapshot((StgRec *)(ps1ram + REC));
     if (state == 0) expected[8] = (u8)(counter + 1);
     FT_CHECK(phase == (state == 0 ? 2u : 1u) && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st07_func_80102B28(void) {
+void functest_st07_Stg_step_actor_motion_snapshot(void) {
     static const u8 states[] = {0, 1, 2, 127, 255};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;

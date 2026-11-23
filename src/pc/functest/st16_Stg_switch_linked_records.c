@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Stg_switch_linked_records(h)` of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__Stg_switch_linked_records): a state handler that closes a pair of records.
  * The asm (168 bytes), in order:
  *   - the gate: word h+0x10 != 0 skips everything (the whole word, not its low byte);
- *   - func_80100970(2), a C callee run for real (it stores D_800C356C = -1, D_800C356E = 0xA, D_800C356F = 2, the halfwords D_800C3560, 3562, 3564 and 356A = 0,
+ *   - Stg_request_0A(2), a C callee run for real (it stores D_800C356C = -1, D_800C356E = 0xA, D_800C356F = 2, the halfwords D_800C3560, 3562, 3564 and 356A = 0,
  *     D_800C356D = 0 and D_800C3570 = D_800C3571 = 0xFF);
  *   - the record at word h+0x24 (A): byte +9 = 2, byte +0xA = 0, byte +0 |= 3;
  *   - the record at word h+0x28 (B), then the one at word h+0x2C (C): byte +0 &= 0xFD (each read after the stores before it, so aliased pointers show);
@@ -47,7 +47,7 @@ static void wr32(u8 *ram, u32 off, u32 v) {
     ram[off + 3] = (u8)(v >> 24);
 }
 
-/* func_80100970(arg) */
+/* Stg_request_0A(arg) */
 static void callee(u8 *ram, u8 arg) {
     ram[G + 0xC] = 0xFF;
     ram[G + 0xE] = 0x0A;

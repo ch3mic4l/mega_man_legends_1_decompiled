@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st19__func_80104E94(StgRec *);
+void st19__St19_start_clip_01_with_sound_1B4(StgRec *);
 static u8 *active;
 static u8 at_animation[sizeof(StgRec)], at_sound[sizeof(StgRec)], final[sizeof(StgRec)];
 static u8 animation_state, sound_flags;
@@ -36,7 +36,7 @@ static void release(int kind, long long a) {
     phase = 3;
 }
 
-void functest_st19_func_80104E94(void) {
+void functest_st19_St19_start_clip_01_with_sound_1B4(void) {
     static const unsigned offsets[] = {0x170000, 0x184000};
     static const u8 states[] = {0, 1, 127, 255};
     u8 saved[sizeof(StgRec)];
@@ -68,7 +68,7 @@ void functest_st19_func_80104E94(void) {
             final[0x34D] = sound_flags;
             memcpy(final + 0x310, &sound_link, 4);
             phase = 0;
-            st19__func_80104E94((StgRec *)active);
+            st19__St19_start_clip_01_with_sound_1B4((StgRec *)active);
             FT_CHECK(phase == ((flags & 1) ? 3 : 2));
             FT_CHECK(memcmp(active, final, sizeof final) == 0);
         }

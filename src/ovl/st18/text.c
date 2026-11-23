@@ -26,7 +26,7 @@ extern u32 D_801078CC;
 extern s16 D_801078D0;
 
 void St18_init_object_and_set_y_neg_190(StgRec *);
-void func_80101B60(StgRec *);
+void St18_step_phase_and_transform(StgRec *);
 
 void func_80101644(StgRec *);
 void Stg_step_scheduled_animation(StgRec *);
@@ -1060,10 +1060,9 @@ void Stg_step_sine_height(StgRec *r) {
 
 void func_800334C4(StgRec *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
-/* Runs the f09 phase, rounds fixed-point position and updates the object
- * transform through func_80032538/func_800334C4. The object kind is unknown,
- * so its address name remains. */
-void func_80101B60(StgRec *rec) {
+/* Runs the f09 phase handler from D_801027E8, rounds the fixed-point position to pos
+ * (func_80030150) and updates the object transform through func_80032538/func_800334C4. */
+void St18_step_phase_and_transform(StgRec *rec) {
     PS1_FN(StgFn, D_801027E8[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032538(rec);
@@ -1075,7 +1074,7 @@ void func_80101BC4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St18_init_object_and_set_y_neg_190((StgRec *)h);
     }
-    func_80101B60((StgRec *)h);
+    St18_step_phase_and_transform((StgRec *)h);
 }
 
 /* When f08 is 0, sets mask 0x04 in f00, calls func_8002F9C4(obj, NULL), clears the halfword at
@@ -1083,23 +1082,20 @@ void func_80101BC4(ObjHdr *h) {
  * 0x1000, 0, 0x1000, 0, 0, 0 at +0x18..+0x34, writes the same eight words into a local matrix,
  * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
  * the matrix at +0x18 and the local one. */
-/* Proposed Stg_build_object_matrix: initializes object flags, writes monochrome intensity, and builds
- * the object matrix from halfword rotation. Retained for main ObjCall caller.
- */
-void func_80101C08(ObjHdr *obj) {
-    s32 mat[8];
-    s16 sv[4];
+void Stg_build_object_matrix(ObjHdr *obj) {
+    s32 rotation[8];
+    s16 angles[4];
 
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 4;
         func_8002F9C4((u8 *)obj, NULL);
-        *(u16 *)&((StgRec *)obj)->f0C = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(((StgRec *)obj)->f0C, ((StgRec *)obj)->f0D, 0, 0);
         ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
     }
     ((StgRec *)obj)->f40 = ((StgRec *)obj)->f0E * 0x10101;
-    sv[0] = 0;
-    sv[1] = 0x800;
-    sv[2] = *(u16 *)&((StgRec *)obj)->f0C; /* PS1-layout */
+    angles[0] = 0;
+    angles[1] = 0x800;
+    angles[2] = STG_GET_BYTE_PAIR_HALF(((StgRec *)obj)->f0C, ((StgRec *)obj)->f0D);
     *(s32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout: the matrix at 0x18 */
     *(s32 *)((u8 *)obj + 0x1C) = 0;
     *(s32 *)((u8 *)obj + 0x20) = 0x1000;
@@ -1108,16 +1104,16 @@ void func_80101C08(ObjHdr *obj) {
     *(s32 *)((u8 *)obj + 0x2C) = 0;
     *(s32 *)((u8 *)obj + 0x30) = 0;
     *(s32 *)((u8 *)obj + 0x34) = 0;
-    mat[0] = 0x1000;
-    mat[1] = 0;
-    mat[2] = 0x1000;
-    mat[3] = 0;
-    mat[4] = 0x1000;
-    mat[5] = 0;
-    mat[6] = 0;
-    mat[7] = 0;
-    RotMatrix((SVECTOR *)sv, (MATRIX *)mat);
-    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)mat);
+    rotation[0] = 0x1000;
+    rotation[1] = 0;
+    rotation[2] = 0x1000;
+    rotation[3] = 0;
+    rotation[4] = 0x1000;
+    rotation[5] = 0;
+    rotation[6] = 0;
+    rotation[7] = 0;
+    RotMatrix((SVECTOR *)angles, (MATRIX *)rotation);
+    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)rotation); /* PS1-layout: the matrix at 0x18 */
 }
 
 

@@ -191,6 +191,7 @@ St14_move_down_3_while_f0E_zero = 0x8010E934; // type:func
 St14_move_up_6_while_f0E_zero = 0x8010E8A0; // type:func
 St14_boss_enter_turn_cue_state = 0x8010F8E4; // type:func
 Stg_actor_reaction_turn_hold_tint = 0x8010B450; // type:func
+Stg_title_controller_run = 0x8010E03C; // type:func
 St14_step_expanding_fading_effect = 0x801121D0; // type:func
 St14_lake_group_apply_hit_damage = 0x8010DEF8; // type:func
 St14_move_yz_by_clip_frame = 0x8010E95C; // type:func

@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st17__func_8010B458(StgRec *);
+void st17__St17_step_orbit_actor_defeated(StgRec *);
 extern u8 D_80098788;
 #define REC 0x140000u
 #define SIZE 0x580u
@@ -47,7 +47,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     }
     return 0;
 }
-void functest_st17_func_8010B458(void) {
+void functest_st17_St17_step_orbit_actor_defeated(void) {
     static const u8 states[] = {0, 1, 0x80, 0xFF};
     static const u8 gates[] = {0, 1, 0x80, 0xFF};
     static const u16 timers[] = {0, 1, 2, 0x7FFF, 0x8000, 0xFFFF};
@@ -60,7 +60,7 @@ void functest_st17_func_8010B458(void) {
             expected[0xA] = states[s] ^ 0xFF; p16(0x4E2, timers[t] ^ 0xFFFF);
             memcpy(ps1ram + REC, expected, SIZE); D_80098788 = gates[g] ^ 0xFF;
             state_after = states[s]; gate_after = gates[g]; timer_after = timers[t]; mode = m; calls = pending = 0;
-            st17__func_8010B458((StgRec *)(ps1ram + REC));
+            st17__St17_step_orbit_actor_defeated((StgRec *)(ps1ram + REC));
             FT_CHECK(pending == 3 && calls == (states[s] == 0 && gates[g] == 0 ? 3u : 1u));
             FT_CHECK(D_80098788 == gate_after && memcmp(ps1ram + REC, expected, SIZE) == 0);
         }

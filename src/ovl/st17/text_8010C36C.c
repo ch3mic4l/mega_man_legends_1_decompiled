@@ -4565,9 +4565,11 @@ void func_80114D30(void) {}
 void func_8011475C(StgRec *arg0);
 extern u32 D_8011C60C[];
 
-/* When the signed byte at +0x0F is 0, calls func_8011475C(h) and returns; otherwise calls the
- * handler D_8011C60C[f03] with h. */
-void func_80114D38(ObjHdr *h) {
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_8011475C, which spawns up to
+ * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
+ * and then frees itself; otherwise it calls the
+ * subtype's handler D_8011C60C[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
+void Stg_texture_update(ObjHdr *h) {
     if (*(s8 *)((u8 *)h + 0x0F) /* PS1-layout */ == 0) {
         func_8011475C((StgRec *)h);
         return;

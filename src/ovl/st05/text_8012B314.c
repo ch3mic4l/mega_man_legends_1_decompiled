@@ -24,7 +24,7 @@
 #include "actorhelpers.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
-void func_80105C18(s32);
+void Stg_spawn_list_by_index(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -230,7 +230,7 @@ extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
-void func_80106C08(void);
+void Stg_run_area_scene_handler(void);
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void St05_spawn_uptown_kind_32_pair(void);
