@@ -273,7 +273,7 @@ extern s8 D_80132F10[];
  * (func_8001A050(0x1ED)) and spawns a func_80031618 effect at the position at record offset
  * 0x1D8 or 0x1F8 (by mask 0x01 of the scratchpad halfword at +2), with y -0x1F; 5 sets sub
  * fields; 6 lowers pos.y by 0xA (floor -0x33) and turns toward a target built from the pos; 7
- * calls func_8002FEA4(record, -0x1E0, 0, 0) until func_8011EAC0(&pos) is nonzero; 8 sets f09 to 1,
+ * calls func_8002FEA4(record, -0x1E0, 0, 0) until MainGate_pos_in_circle_900_at_z_400(&pos) is nonzero; 8 sets f09 to 1,
  * state to 0, f0B to 0. */
 void Stg_boss_step_charge_attack(StgRec *record) {
     u8 *attack = (u8 *)record + 0x440; /* PS1-layout: the sub-record at record offset 0x440 */
@@ -380,7 +380,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         return;
     case 7:
         func_8002FEA4((u8 *)record, -0x1E0, 0, 0);
-        if (func_8011EAC0((s16 *)&record->pos) != 0) {
+        if (MainGate_pos_in_circle_900_at_z_400((s16 *)&record->pos) != 0) {
             record->state = record->state + 1;
             return;
         }
@@ -496,7 +496,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             sub->fC0 = sub->fC0 + 1;
             if (sub->fC0 >= 0x14) {
                 sub->fA4 = sub->fA4 + 1;
-                if (func_8011EAC0((s16 *)&record->pos) != 0) {
+                if (MainGate_pos_in_circle_900_at_z_400((s16 *)&record->pos) != 0) {
                     func_8001A050(0x1F0, &record->pos);
                     sub->f98 = 1;
                     sub->f9A = 0x12;
@@ -1117,7 +1117,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
 }
 
 /* Sets f08 to 2, f09 to 0, state to 0 and f0B to 0. */
-void func_8011E9D0(StgRec *record) {
+void Stg_boss_step_enter_defeat(StgRec *record) {
     record->f08 = 2;
     record->f09 = 0;
     record->state = 0;
@@ -1156,7 +1156,7 @@ s32 St1a_pos_in_octagon_outer(s16 *pos) {
 
 /* Returns 1 when the squared distance of the s16 pair (pos[0], pos[2] - 0x400) is at most
  * 0xC5C0F, else 0. */
-s32 func_8011EAC0(s16 *pos) {
+s32 MainGate_pos_in_circle_900_at_z_400(s16 *pos) {
     s32 dx = pos[0];
     s32 dy = pos[2] - 0x400;
 
@@ -1375,7 +1375,7 @@ s32 func_8011F150(StgRec *record, s32 height_step) {
 
 /* Adds height_step to pos.y (16-bit); when the result is -1 or more sets pos.y to -1 and returns 1,
  * else returns 0. Always sets f1C, f20, f24 to pos.x, pos.y, pos.z shifted left by 16. */
-s32 func_8011F1AC(StgRec *record, s32 height_step) {
+s32 MainGate_add_height_clamp_at_minus_1(StgRec *record, s32 height_step) {
     s16 next_height;
     s32 clamped;
 
@@ -2363,7 +2363,7 @@ void MainGate_init_owner_aimed_mover(StgRec *record) {
 
 /* Sets f0F (an s8) to 0x40 when it is 0x40 or more, else adds 8. When the s8 f0E is nonzero it
  * calls func_800318D8(rec) and returns. Otherwise: func_80121710(rec) nonzero becomes the new
- * f0F; fB4 is 0x02404040 when func_801218D0(rec) is nonzero, else 0x02202020; then
+ * f0F; fB4 is 0x02404040 when MainGate_any_cc_slot_tag_length_set(rec) is nonzero, else 0x02202020; then
  * MainGate_place_along_owner_matrix(rec) and St1a_register_motion_segments(rec). */
 void func_801210B8(StgRec *record) {
     s8 speed; /* narrow copy of the speed byte: keeps the original's register copy */
@@ -2379,7 +2379,7 @@ void func_801210B8(StgRec *record) {
     if (ret != 0) {
         record->f0F = ret;
     }
-    if (func_801218D0(record) != 0) {
+    if (MainGate_any_cc_slot_tag_length_set(record) != 0) {
         record->fB4 = 0x02404040;
     } else {
         record->fB4 = 0x02202020;
@@ -2547,7 +2547,7 @@ s32 func_80121710(StgRec *record) {
 
 /* Returns 1 when, for any index i below f0F / 8 (f0F is an s8), the word at 0xCC + i * 8 has a
  * nonzero byte at PSX_TAG_LEN_SHIFT; else 0. */
-s32 func_801218D0(StgRec *record) {
+s32 MainGate_any_cc_slot_tag_length_set(StgRec *record) {
     s8 n = record->f0F;
     u8 i; /* matching: a byte index (an s32 i changes 13 lines and the size, though the bound is below 0x100); asm: `andi v1,a1,0xff` narrows the counter (a1) that an addiu steps */
 
