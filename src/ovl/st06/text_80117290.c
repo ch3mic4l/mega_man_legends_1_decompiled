@@ -782,7 +782,8 @@ s32 func_80118B2C(StgRec *r) {
                     r->f440 = r->f440 & 0xFFF3;
                     r->fB2 = 0;
                     r->f6E = 0;
-                    step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */ /* formlint: reread `r->f02` x2 cached in a new local of the field's own type would give 19 differing lines, 440 -> 444 B */
+                    /* formlint: reread `r->f02` x2 cached in a new local of the field's own type would give 19 differing lines, 440 -> 444 B */
+                    step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
                     r->f09 = 4;
                     ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: halfword store over 0xA, the original stores a halfword */
                 } else {

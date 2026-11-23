@@ -2935,7 +2935,7 @@ s32 func_80106550(StgRec *rec) {
     s32 a;
     u8 *q;
     u32 fl;
-    u16 c; /* formlint: local `c`: u16 -> u32 would give 1 differing line */ /* formlint: local `c`: u16 -> s32 would give 2 differing lines */
+    u16 c; /* formlint: local `c` as u32 would give 1 differing line, as s32 2 differing lines */
     s32 k;
 
     i = 0;

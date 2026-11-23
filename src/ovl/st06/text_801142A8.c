@@ -141,7 +141,7 @@ void func_801144DC(StgRec *r) {
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
 void func_80114648(StgRec *r) {
     u8 *row;
-    u8 count; /* formlint: local `count`: u8 -> u32 would give 1 differing line */ /* formlint: local `count`: u8 -> s32 would give 1 differing line */
+    u8 count; /* formlint: local `count` as u32 would give 1 differing line, as s32 1 differing line */
 
     if (r->f09 == 0) {
         row = &D_801254A4[r->f08 * 4];

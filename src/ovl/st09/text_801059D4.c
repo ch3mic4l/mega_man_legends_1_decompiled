@@ -328,7 +328,7 @@ void func_80106238(StgRec *r) {
     s32 hit;
     s16 cnt; /* formlint: local `cnt`: s16 -> s32 would give 5 differing lines, 364 -> 356 B */
     s32 y;
-    s16 y2; /* formlint: local `y2`: s16 -> s32 would give 4 differing lines */
+    s32 y2; /* formlint: local `y2`: s16 -> s32 would give 4 differing lines */
     s32 d;
 
     sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */

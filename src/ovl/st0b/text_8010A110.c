@@ -1314,7 +1314,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
 
     func_8010BE88(obj, sub);
     if (obj->state == 0) {
-        u32 heading = (u16)obj->f56;
+        u32 heading = (u16)obj->f56; /* formlint: cast `(u16)` removed would give 1 differing line */
         *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
         *(s16 *)((u8 *)sub + 0x1A) = (heading + 0x800) & 0xFFF; /* PS1-layout */
         obj->state = obj->state + 1;
@@ -1803,8 +1803,8 @@ void func_8010CEE0(ObjHdr *h) {
     s16 probe_y; /* formlint: local `probe_y`: s16 -> s32 would give 23 differing lines, 568 -> 548 B */
     s32 probe;
     u32 v58;
-    u8 cur; /* formlint: local `cur`: u8 -> u32 would give 1 differing line */ /* formlint: local `cur`: u8 -> s32 would give 1 differing line */
-    u8 cur2; /* formlint: local `cur2`: u8 -> u32 would give 2 differing lines */ /* formlint: local `cur2`: u8 -> s32 would give 2 differing lines */
+    u8 cur; /* formlint: local `cur` as u32 would give 1 differing line, as s32 1 differing line */
+    u8 cur2; /* formlint: local `cur2` as u32 would give 2 differing lines, as s32 2 differing lines */
     u16 *scr;
     s32 f14_mask;
 
@@ -2165,7 +2165,7 @@ void func_8010DA20(StgRec *rec, u8 *blk) {
     s32 dx;
     s32 dz;
     s16 t; /* formlint: local `t`: s16 -> s32 would give 29 differing lines, 348 -> 304 B */
-    s16 x;
+    s32 x;
     s16 limit; /* formlint: local `limit`: s16 -> s32 would give 10 differing lines, 348 -> 344 B */
 
     x = rec->pos.x;
@@ -2236,31 +2236,31 @@ void func_8010DC28(StgRec *rec, u8 *blk) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->state == 0) {
-        *(s16 *)(blk + 0x18) = (*(s16 *)(blk + 0x16) % 40) + 0x5A;
+        *(s16 *)(blk + 0x18) = (*(s16 *)(blk + 0x16) % 40) + 0x5A; /* PS1-layout */
         rec->state = rec->state + 1;
     }
     r = func_8003648C(blk + 0x40, (u8 *)rec);
     func_8002FEA4((u8 *)rec, 0x300, 0, 0);
     v26 = *(s16 *)(blk + 0x26);
     if (v26 >= 0) {
-        *(s16 *)(blk + 0x26) = v26 - 0x30;
+        *(s16 *)(blk + 0x26) = v26 - 0x30; /* PS1-layout */
     }
     if (r != 0) {
-        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x20;
+        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x20; /* PS1-layout */
     } else {
-        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) & 0xFFDF;
+        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) & 0xFFDF; /* PS1-layout */
         if ((rec->f0C == 2) && (*(s16 *)(blk + 0x18) < 0) && ((s8)rec->f0F == 0)) {
             if ((s32)((u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) << 16) > 0) {
-                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x11;
+                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x11; /* PS1-layout */
             } else {
-                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 9;
+                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 9; /* PS1-layout */
             }
         }
     }
     if ((rec->f0C == 1) && (*(s16 *)(blk + 0x26) < 0)) {
-        *(u16 *)(blk + 0x14) = (*(u16 *)(blk + 0x14) & 0xFFDF) | 9;
+        *(u16 *)(blk + 0x14) = (*(u16 *)(blk + 0x14) & 0xFFDF) | 9; /* PS1-layout */
     }
-    *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1;
+    *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1; /* PS1-layout */
 }
 
 s32 func_8010DB7C(StgRec *);
@@ -5562,7 +5562,7 @@ void func_80114C94(StgRec *rec) {
     u32 cnt;
     s32 k;
     u32 st;
-    u8 next; /* formlint: local `next`: u8 -> u32 would give 27 differing lines, 280 -> 276 B */ /* formlint: local `next`: u8 -> s32 would give 27 differing lines, 280 -> 276 B */
+    u8 next; /* formlint: local `next` as u32 would give 27 differing lines, 280 -> 276 B, as s32 27 differing lines, 280 -> 276 B */
 
     *(s32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */

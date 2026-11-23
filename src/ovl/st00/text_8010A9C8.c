@@ -2083,7 +2083,7 @@ void func_8010E474(StgRec *obj) {
  * meaning are not known, so the name stays. */
 void func_8010E500(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 f0B_value;
+    u32 f0B_value;
 
     D_800B51DC[0] = rec->pos.x;
     D_800B51DE[0] = rec->pos.y;

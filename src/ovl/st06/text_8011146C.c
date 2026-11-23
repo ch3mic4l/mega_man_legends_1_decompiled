@@ -506,7 +506,7 @@ void func_8011227C(StgRec *r) {
     u32 cur;
 
     cur = r->state;
-    st = cur & 0xFF;
+    st = cur & 0xFF; /* formlint: mask `& 0xFF` removed would give 9 differing lines, 176 -> 168 B */
     if (st != 1) {
         if (st >= 2) {
             return;
