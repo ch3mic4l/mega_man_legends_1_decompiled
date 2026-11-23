@@ -214,3 +214,4 @@ St03_spawn_actor_list_12_4F58_1 = 0x80100F10; // type:func
 St03_spawn_actor_list_1B_500C_1 = 0x80101390; // type:func
 St03_init_pool_object_eighth_scale = 0x801132F8; // type:func
 Stg_walker_wake_when_near = 0x8010EFB0; // type:func
+Stg_particle_fade_step = 0x8010FA58; // type:func

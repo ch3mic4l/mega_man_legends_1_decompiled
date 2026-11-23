@@ -29,7 +29,7 @@ extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_8010E6D8(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

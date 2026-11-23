@@ -21,7 +21,7 @@
 #include "stage_id.h"
 void func_801134F0(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
-void func_80113410(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_801033C8(void *, StgTabRec *, s32);
@@ -4715,7 +4715,7 @@ void func_80113324(StgRec *obj) {
 /* f0D-- (s8); when f0D is 0 or the record at f2C (the parent) has f08 == 2: f0D = 0, f08++. Then
  * the word at +0x18 = c + (c << 8) + (c << 16) + 0x2E000000 with c = f0D; the halfword at +0x24
  * += (s8)f0F; the halfword at +0x1E += f28. */
-void func_80113410(StgRec *rec) {
+void Stg_particle_fade_step(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 c;
 
@@ -4731,11 +4731,11 @@ void func_80113410(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
 }
 
-/* f00 |= 2; f08++; calls func_80113410(rec). */
+/* f00 |= 2; f08++; calls Stg_particle_fade_step(rec). */
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
-    func_80113410(rec);
+    Stg_particle_fade_step(rec);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

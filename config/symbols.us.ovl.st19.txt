@@ -295,3 +295,4 @@ St19_wrap_state_6_to_1_when_fA7_minus_1 = 0x80106A8C; // type:func
 St19_reset_speed_y_on_fA6_mask_01 = 0x80104F04; // type:func
 St19_count_down_f35E_then_step_1 = 0x80108044; // type:func
 St19_back_to_choose_direction_when_fA7_minus_1 = 0x80106AC0; // type:func
+Stg_particle_fade_step = 0x8010E6D8; // type:func

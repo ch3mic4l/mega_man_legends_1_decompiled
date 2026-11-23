@@ -92,7 +92,7 @@ void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
-void func_80116A9C(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
@@ -3171,10 +3171,10 @@ void func_80116A7C(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/* The same function as st02's func_80104184 (identical asm: tools/families.py). */
+/* The same function as st02's Stg_particle_fade_step (identical asm: tools/families.py). */
 /* Ticks the effect countdown and advances its state on expiry or when
  * the parent reaches f08 == 2. Updates colour and the halfword positions. */
-void func_80116A9C(StgRec *rec) {
+void Stg_particle_fade_step(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 c;
 
@@ -3190,11 +3190,11 @@ void func_80116A9C(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout */
 }
 
-/* Sets mask 0x02 of f00, f08++, then calls func_80116A9C(arg0). */
+/* Sets mask 0x02 of f00, f08++, then calls Stg_particle_fade_step(arg0). */
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
-    func_80116A9C(rec);
+    Stg_particle_fade_step(rec);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

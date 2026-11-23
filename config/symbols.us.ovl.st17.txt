@@ -252,3 +252,4 @@ St17_cue_timeline_03_mask_80_and_request_0A = 0x8011892C; // type:func
 St17_cue_0A_01_clear_titles_set_link_mode_5 = 0x801177F0; // type:func
 St17_cue_timeline_03_release_link_f38 = 0x801188F8; // type:func
 St17_cue_timeline_06_advance_link_f08 = 0x80119444; // type:func
+Stg_particle_fade_step = 0x8010526C; // type:func

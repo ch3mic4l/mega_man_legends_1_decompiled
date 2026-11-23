@@ -34,7 +34,7 @@ extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *arg0);
-void func_8010E6D8(StgRec *arg0);
+void Stg_particle_fade_step(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -1999,7 +1999,7 @@ s32 Stg_award_b_ready(StgRec *r) {
 
 /* parent = the record pointed to by f2C. f0D--; if f0D == 0 or parent f08 == 2, f0D = 0 and f08++. With c = f0D,
  * word at 0x18 = c + (c << 8) + (c << 16) + 0x2E000000; u16 at 0x24 += signed f0F; u16 at 0x1E += f28. */
-void func_8010E6D8(StgRec *r) {
+void Stg_particle_fade_step(StgRec *r) {
     StgRec *parent = PS1_P(StgRec, r->f2C);
     s32 c;
 
@@ -2015,11 +2015,11 @@ void func_8010E6D8(StgRec *r) {
     *(u16 *)((u8 *)r + 0x1E) += r->f28;
 }
 
-/* f00 |= 2, f08++, func_8010E6D8(rec). */
+/* f00 |= 2, f08++, Stg_particle_fade_step(rec). */
 void Stg_particle_start(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
-    func_8010E6D8(r);
+    Stg_particle_fade_step(r);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

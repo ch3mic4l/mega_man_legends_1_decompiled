@@ -19,7 +19,7 @@ void StgFx_step_growing_fade(StgRec *);
 void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
-void func_80104184(StgRec *);
+void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -350,7 +350,7 @@ void func_80104154(ObjHdr *h) {
 
 /* Steps a child from Stg_particle_emitter_step: fades its grey intensity, changes size and y,
  * and ends it when the countdown expires or the parent enters state 2. The effect identity is unknown. */
-void func_80104184(StgRec *rec) {
+void Stg_particle_fade_step(StgRec *rec) {
     StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 intensity;
 
@@ -371,7 +371,7 @@ void func_80104184(StgRec *rec) {
 void Stg_particle_start(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
-    func_80104184(rec);
+    Stg_particle_fade_step(rec);
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
