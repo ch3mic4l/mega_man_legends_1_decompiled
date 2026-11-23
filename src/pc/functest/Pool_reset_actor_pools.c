@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_8002E7A8` (src/main/game_8002D004.c): the actor-pool reset. Boot rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_8002E7A8.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Pool_reset_actor_pools` (src/main/game_8002D004.c): the actor-pool reset. Boot rung of `build/pc/fncov/default.json`.
+ * The expectation comes from the original asm, read instruction by instruction (Pool_reset_actor_pools.s of the matching build's split):
  *
  *   - the player pool (D_800B51B0) is reset only when the argument is nonzero (beqz on the whole word); the other seven pools always are;
  *   - a pool reset is: func_800177CC over the words from the pool's first word up to and including the last-word address (given as an offset in the
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002E7A8(s32 arg0);
+void Pool_reset_actor_pools(s32 arg0);
 
 #define W1_LO 0x00098000u
 #define W1_LEN 0x2D400u
@@ -161,7 +161,7 @@ static void run_case(s32 arg0, int fill) {
     FT_CHECK(memcmp(want1, am1, W1_LEN) == 0 && memcmp(want2, am2, W2_LEN) == 0);
     memcpy(ps1ram + W1_LO, img1, W1_LEN);
     memcpy(ps1ram + W2_LO, img2, W2_LEN);
-    func_8002E7A8(arg0);
+    Pool_reset_actor_pools(arg0);
     {
         int ok = memcmp(ps1ram + W1_LO, want1, W1_LEN) == 0 && memcmp(ps1ram + W2_LO, want2, W2_LEN) == 0;
 
@@ -170,7 +170,7 @@ static void run_case(s32 arg0, int fill) {
 
             while (d < W1_LEN && ps1ram[W1_LO + d] == want1[d])
                 d++;
-            fprintf(stderr, "func_8002E7A8(%d, fill %d): memory differs from the expected image (first window-1 difference %s at offset 0x%X)\n", arg0, fill,
+            fprintf(stderr, "Pool_reset_actor_pools(%d, fill %d): memory differs from the expected image (first window-1 difference %s at offset 0x%X)\n", arg0, fill,
                     d < W1_LEN ? "found" : "none", W1_LO + d);
         }
         FT_CHECK(ok);
@@ -181,7 +181,7 @@ static void run_case(s32 arg0, int fill) {
         nnoplayer++;
 }
 
-void functest_func_8002E7A8(void) {
+void functest_Pool_reset_actor_pools(void) {
     static const s32 args[] = {0, 1, -1, 0x100, 0x10000, (s32)(1u << 31), 0x7FFFFFFF, 0x1000000, 2, 0xFF};
     u32 i, k;
 

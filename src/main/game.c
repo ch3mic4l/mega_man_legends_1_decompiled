@@ -946,7 +946,7 @@ void Title_toggle_stage(u8 *task) {
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
-void func_8002E7A8(s32 arg0);
+void Pool_reset_actor_pools(s32 arg0);
 void func_8003697C(void);
 void Stage_reset_low_work(void);
 void func_800371A0(u8 *a, u8 *b);
@@ -963,7 +963,7 @@ void Title_start_scene(u8 *task) {
         if (D_80098A72[0] == 0) {
             D_80098810[0] = 1;
             D_80098864[0] = 0;
-            func_8002E7A8(1);
+            Pool_reset_actor_pools(1);
             func_8003697C();
             Stage_reset_low_work();
             func_800371A0(D_800808D0, Title_scene_environment);

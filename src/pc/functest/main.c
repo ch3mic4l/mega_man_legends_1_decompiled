@@ -231,7 +231,7 @@ static const struct {
     {"func_8001DA8C", functest_func_8001DA8C},
     {"Moji_cmd_D1_patch_weapon_text", functest_Moji_cmd_D1_patch_weapon_text},
     {"Stage_sync_player_sounds", functest_Stage_sync_player_sounds},
-    {"func_8002E7A8", functest_func_8002E7A8},
+    {"Pool_reset_actor_pools", functest_Pool_reset_actor_pools},
     {"func_80033A28", functest_func_80033A28},
     {"Table_lookup_entry", functest_Table_lookup_entry},
     {"Actor_anim_decode_frames", functest_Actor_anim_decode_frames},

@@ -9593,3 +9593,4 @@ functest, `tools/pc/configure_pc.py` and symbol row; historical claim rows and h
 - `src/main/game_8005ECE0.c`: `func_80061C50` -> `Start_buster_bar_draw`, `func_80060DB8` -> `Start_reset_player_if_changed`
   (proposal pass m7-fnname5 r1).
 - `src/main/game_8001DDE4.c`: `func_8001E550` -> `Camera_build_eye` (proposal pass m7-fnname5 r1).
+- `src/main/game_8002D004.c`: `func_8002E7A8` -> `Pool_reset_actor_pools` (proposal pass m7-fnname5 r1).

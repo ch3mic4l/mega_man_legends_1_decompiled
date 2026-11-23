@@ -118,7 +118,7 @@ void Game_run_main_task(void) {
     }
 }
 
-void func_8002E7A8(s32);
+void Pool_reset_actor_pools(s32);
 void Game_reset_start_work(void);
 void Game_restore_saved_work(void);
 void Player_stage_reset(s32);
@@ -145,7 +145,7 @@ void Game_init_state(GameRec *game) {
     game->b81 = 0;
     game->b83 = 0;
     D_800C356C[0] = 0;
-    func_8002E7A8(1);
+    Pool_reset_actor_pools(1);
     if (restore_mode == 0) {
         Game_reset_start_work();
     } else {

@@ -55,7 +55,7 @@ u8 *func_80031618(void) {
     return 0;
 }
 
-extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool func_8002E7A8 empties) */
+extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool Pool_reset_actor_pools empties) */
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 
 #ifdef NON_MATCHING
