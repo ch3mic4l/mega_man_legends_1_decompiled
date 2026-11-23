@@ -277,12 +277,15 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
     func_8001F070();
 }
 
-/* When D_80098A72 is 0, a state machine on f05:
+/* The last step (D_8010FF44[2], after St0e_step_skippable_cutscene) of the Cardon Sub-Gate cutscene: it frees the
+ * linked actor, gives the camera and the player back, sets scene flag 0x528 (the Refractor, docs/pc-playthrough.md),
+ * advances the pending chapter and ends the record.
+ * When D_80098A72 is 0, a state machine on f05:
  * case 0: func_8003187C(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(player); the player's f00 |= 3; f05++.
  * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
  * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
-void func_80100870(StgRec *rec) {
+void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
 
     if (D_80098A72 == 0) {
