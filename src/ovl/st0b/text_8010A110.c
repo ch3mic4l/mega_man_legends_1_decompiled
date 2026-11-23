@@ -1307,17 +1307,17 @@ s32 func_8003648C(void *arg0, u8 *arg1);
  * to the player's, limit 0x800) is positive, else 0x25; any other type uses func_8003648C and, when that returns nonzero, sets flag bits 5 if the low
  * nibble of sub+0x18 and the low two bits of sub+0x16 are zero, and counts sub+0x18 up. What the object is is not known, so the function keeps its address name. */
 void func_8010C060(StgRec *obj, s32 *sub) {
-    u32 timer;
-    u32 flags;
+    u16 timer;
+    u16 flags;
     u8 *chase;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_8010BE88(obj, sub);
     if (obj->state == 0) {
-        u32 heading = (u16)obj->f56; /* formlint: cast `(u16)` removed would give 1 differing line */
+        u16 heading = (u16)obj->f56;
         *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)sub + 0x1A) = (heading + 0x800) & 0xFFF; /* PS1-layout */
-        obj->state = obj->state + 1;
+        *(s16 *)((u8 *)sub + 0x1A) = (s16)((heading + 0x800) & 0xFFF); /* PS1-layout */
+        obj->state = (u8)(obj->state + 1);
     }
     flags = *(u16 *)((u8 *)sub + 0x14); /* PS1-layout */
     if (!(flags & 0x800)) {
@@ -1327,7 +1327,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
             *(u16 *)((u8 *)sub + 0x24) = timer; /* PS1-layout */
             if ((s32)((u32)timer << 16) <= 0) {
                 *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
-                *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) & 0xFFF7; /* PS1-layout */
+                *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) & 0xFFF7); /* PS1-layout */
             }
         } else {
             chase = (u8 *)sub + 0x3C; /* PS1-layout */
@@ -1335,16 +1335,16 @@ void func_8010C060(StgRec *obj, s32 *sub) {
                 if (func_800364B0(chase, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A)) != 0) { /* PS1-layout */
                     *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
                     if ((s32)((u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */, 0x800) << 16) > 0) {
-                        *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 0x15; /* PS1-layout */
+                        *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x15); /* PS1-layout */
                         return;
                     }
-                    *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 0x25; /* PS1-layout */
+                    *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x25); /* PS1-layout */
                 }
             } else if (func_8003648C(chase, (u8 *)obj) != 0) {
                 if (!(*(u16 *)((u8 *)sub + 0x18) & 0xF) && !(*(u16 *)((u8 *)sub + 0x16) & 3)) { /* PS1-layout */
-                    *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 5; /* PS1-layout */
+                    *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 5); /* PS1-layout */
                 }
-                *(u16 *)((u8 *)sub + 0x18) = *(u16 *)((u8 *)sub + 0x18) + 1; /* PS1-layout */
+                *(u16 *)((u8 *)sub + 0x18) = (u16)(*(u16 *)((u8 *)sub + 0x18) + 1); /* PS1-layout */
             }
         }
     }
