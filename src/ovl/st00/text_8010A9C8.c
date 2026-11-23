@@ -1467,7 +1467,7 @@ void St00_start_anim_19_and_set_other_mode(StgRec *rec) {
 }
 
 /* fAC = 0x30, func_800322A8(rec, 0x30, 0), state++. */
-void func_8010D09C(StgRec *rec) {
+void St00_start_anim_30(StgRec *rec) {
     rec->fAC = 0x30;
     func_800322A8((u8 *)rec, 0x30, 0);
     rec->state++;
@@ -1501,7 +1501,7 @@ void func_8010D18C(StgRec *obj) {
 }
 
 /* fAC = 0x1A, func_800322A8(rec, 0x1A, 0), state++. */
-void func_8010D1C8(StgRec *rec) {
+void St00_start_anim_1A(StgRec *rec) {
     rec->fAC = 0x1A;
     func_800322A8((u8 *)rec, 0x1A, 0);
     rec->state++;
@@ -1534,7 +1534,7 @@ void St00_start_anim_1B_once(StgRec *rec) {
 }
 
 /* fAC = 0x1C, func_800322A8(rec, 0x1C, 0), state++. */
-void func_8010D2EC(StgRec *rec) {
+void St00_start_anim_28(StgRec *rec) {
     rec->fAC = 0x1C;
     func_800322A8((u8 *)rec, 0x1C, 0);
     rec->state++;
@@ -1636,7 +1636,7 @@ void func_8010D5A4(StgRec *rec) {
 }
 
 /* fAC = 0x1F, func_800322A8(rec, 0x1F, 0), state++. */
-void func_8010D61C(StgRec *rec) {
+void St00_start_anim_1F(StgRec *rec) {
     rec->fAC = 0x1F;
     func_800322A8((u8 *)rec, 0x1F, 0);
     rec->state++;
@@ -2001,7 +2001,7 @@ void St00_start_anim_1C_once(StgRec *obj) {
 }
 
 /* State step: starts animation 0x1A, sets f0C to 0x2C (meaning unknown) and advances state. */
-void func_8010E29C(StgRec *obj) {
+void St00_start_anim_1A_and_timer_2C(StgRec *obj) {
     obj->fAC = 0x1A;
     func_800322A8((u8 *)obj, 0x1A, 0);
     obj->f0C = 0x2C;
