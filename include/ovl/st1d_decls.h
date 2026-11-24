@@ -359,7 +359,7 @@ void St1d_actor_hop_launch_on_fa6(StgRec *arg0);
 void St1d_actor_hop_end_then_patrol(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint_alt(StgRec *arg0);
 void Subcity_start_actor_anim_02(StgRec *actor);
-void func_8010F918(ObjHdr *arg0);
+void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 void func_8010FEBC(ObjHdr *arg0);

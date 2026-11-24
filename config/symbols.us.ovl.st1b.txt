@@ -244,3 +244,4 @@ St1b_spawn_list_set_FF_D198_2 = 0x80101204; // type:func
 Stg_step_exit_to_stage16_on_scene_flag = 0x8010C3EC; // type:func
 Stg_set_slot2_flag = 0x80105BD4; // type:func
 Stg_set_slot01_flags = 0x80105BF4; // type:func
+Stg_npc_rise_away_run = 0x80105E94; // type:func
