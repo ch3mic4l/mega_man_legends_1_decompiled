@@ -93,7 +93,7 @@ void functest_func_8001B33C(void);
 void functest_func_80031418(void);
 void functest_Pool_take_classE0_object(void);
 void functest_Pool_take_classC0_object(void);
-void functest_func_80031498(void);
+void functest_Pool_take_class40_actor(void);
 void functest_func_80031618(void);
 void functest_func_8001DCD0(void);
 void functest_func_80039820(void);

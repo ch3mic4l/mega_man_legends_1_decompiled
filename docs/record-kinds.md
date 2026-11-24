@@ -95,7 +95,7 @@ take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was mea
 [the typed record trials](hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
 
 The scratchpad +0x5C table `D_80114634[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
-The main dispatcher `Actor_step_pool_40` and the allocator `func_80031498` both use 0x5A4-byte `D_800C3580` slots.
+The main dispatcher `Actor_step_pool_40` and the allocator `Pool_take_class40_actor` both use 0x5A4-byte `D_800C3580` slots.
 The gate word at +0x574 fits within the boss type's 0x578-byte extent.
 
 ## st0b kind 0x1D

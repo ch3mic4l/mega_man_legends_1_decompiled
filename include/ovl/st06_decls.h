@@ -406,7 +406,7 @@ void func_80030150(s32 *fix, s16 *pos);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classE0_object(void);

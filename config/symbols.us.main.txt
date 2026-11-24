@@ -1197,3 +1197,4 @@ Scene_update_paired_slot_flags = 0x8001E460; // type:func
 Sce_flag_select_in_group = 0x8001E390; // type:func
 Scene_start_transition = 0x8001DDE4; // type:func
 Cd_enqueue_7_id = 0x8001D648; // type:func
+Pool_take_class40_actor = 0x80031498; // type:func

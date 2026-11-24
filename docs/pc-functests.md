@@ -53,7 +53,7 @@ offsets against edge and random pending / in-use words, only the one byte and th
 shift amounts kept below 32 because the C's shift by more is undefined; 86,853) and `func_80031418` (the pool allocation: the first clear bit among
 bits 31..16, the low 16 bits ignored, a full word returning 0 with nothing written, the eight fields; 2,044). Each expectation is derived from the
 asm twice (by construction, and an instruction-by-instruction model in the test) and was shown to catch hand mutations of the C (2-5 each, in the tasks' reports).
-Round 3 added the four remaining pool allocators of `func_80031418`'s family and two more title-rung functions: `func_80031498` (4 records of 0x5A4 bytes, in-use
+Round 3 added the four remaining pool allocators of `func_80031418`'s family and two more title-rung functions: `Pool_take_class40_actor` (4 records of 0x5A4 bytes, in-use
 word D_80098B20: only the top 4 bits are looked at, the low 28 are kept in the stored word, the eight header fields incl. +0x74 / +0x78; 1,784 checks),
 `func_80031618` (two banks of 32 records of 0x48 bytes, in-use words D_80098838 / D_8009883C: bank 0 first, record = (i + 32 bank) * 0x48, the bank's own
 word updated, six fields, every pair of 12 edge words, bank 0 full, only record k free / used for all 64, random pairs; 3,616), `Pool_take_classC0_object` (16 slots of
@@ -454,10 +454,10 @@ one real call (all rejected). `func_8004AC8C` is a leaf and needs no such bounda
 m7-userpath23 (decomp lane, r1): `st00:Stg_step_launched_object_blink_out`, `func_80040764`, `Weapon_dispatch_normal` and `func_80042F78` matched; `Player_start_hit_effect` and `Pool_take_child_effect_slot` FUNCTIONAL with
 tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helpers of `Player_start_hit_effect` at their entry). The play path now stops at `pc_missing_func: func_800437F8`
 (660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
-then the next stop. `Pool_take_child_effect_slot` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard-ptrorder.md`).
+then the next stop. `Pool_take_child_effect_slot` and its siblings `func_80031418`, `Pool_take_class40_actor`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard-ptrorder.md`).
 
 m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/pool_alloc.c` at `-G0` holds the four
-pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `Pool_take_child_effect_slot`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
+pool allocators `func_80031418`, `Pool_take_class40_actor`, `func_80031518` and `Pool_take_child_effect_slot`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
 at `-G32`; `Nearobj_append_pair` FUNCTIONAL with a test (`Nearobj_append_pair` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard-ptrorder.md`).
 The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard-ptrorder.md`; 13 of 21 presses down); the
 user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (the flag argument of `func_80043E00` and the `lhu` order), then the next stop.

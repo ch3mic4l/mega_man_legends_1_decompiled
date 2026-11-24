@@ -291,7 +291,7 @@ typedef struct {
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *arg0);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);

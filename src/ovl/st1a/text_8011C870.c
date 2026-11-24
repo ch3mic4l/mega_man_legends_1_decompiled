@@ -1407,14 +1407,14 @@ void Stg_boss_spawn_kind_32_above_player(void) {
     }
 }
 
-/* Allocates a record with func_80031498. When non-NULL: sets f00 to 1, f02 to 0x16, pos to (0,
+/* Allocates a record with Pool_take_class40_actor. When non-NULL: sets f00 to 1, f02 to 0x16, pos to (0,
  * -0x33, 0x400), clears f04, f44 to f58, sets mask 0x20 of f06, sets fix to pos shifted left by
  * 16 and copies pos, fix and rot to pos2, fix2 and rot2, calls Hud_rows_clear, stores byte 8 of
  * the D_8009884C entry for f02, shifted left by 8, in f6E, fB0 and fB2, then calls
  * Hud_row_take(r, 0, 0, 0x81, 0x806468) and func_8005D4D4. Returns the record, or NULL when the
  * allocation failed. */
 StgRec *MainGate_spawn_kind_16_hud_actor(void) {
-    StgRec *r = (StgRec *)func_80031498();
+    StgRec *r = (StgRec *)Pool_take_class40_actor();
     s32 v;
 
     if (r != NULL) {

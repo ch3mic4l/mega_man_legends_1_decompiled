@@ -363,7 +363,7 @@ void St17_step_air_battle_607(StgFx *header) {
 }
 
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Hud_row5_setup(s16, s16, u8);
 extern u16 D_800C1B6E;
@@ -448,7 +448,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
             D_80122B4C = PS1_A(cam);
         }
     } else {
-        pod = (StgRec *)func_80031498();
+        pod = (StgRec *)Pool_take_class40_actor();
         if (pod != NULL) {
             pod->f00 = 1;
             if (owner->f03 == 1) {

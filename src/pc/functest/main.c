@@ -183,7 +183,7 @@ static const struct {
     {"func_80031418", functest_func_80031418},
     {"Pool_take_classE0_object", functest_Pool_take_classE0_object},
     {"Pool_take_classC0_object", functest_Pool_take_classC0_object},
-    {"func_80031498", functest_func_80031498},
+    {"Pool_take_class40_actor", functest_Pool_take_class40_actor},
     {"func_80031618", functest_func_80031618},
     {"func_8001DCD0", functest_func_8001DCD0},
     {"func_80039820", functest_func_80039820},

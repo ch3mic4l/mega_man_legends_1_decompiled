@@ -433,7 +433,7 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
 
 /* Equivalence test: src/pc/functest/Scene_alloc_actor_for_slot.c (kept). */
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 
@@ -455,7 +455,7 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
             break;
         }
     case 0x40:
-        p = func_80031498();
+        p = Pool_take_class40_actor();
         break;
     case 0xE0:
         p = Pool_take_classE0_object();

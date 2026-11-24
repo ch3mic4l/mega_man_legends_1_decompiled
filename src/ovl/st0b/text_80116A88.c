@@ -989,14 +989,14 @@ void St0b_spawn_kind_12_actor(StgRec *parent) {
     }
 }
 
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 
-/* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
+/* Takes a record from Pool_take_class40_actor(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
  * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
 void St0b_spawn_kind_C_actor(StgRec *caller) {
     StgRec *r;
 
-    r = (StgRec *)func_80031498();
+    r = (StgRec *)Pool_take_class40_actor();
     if (r != NULL) {
         r->f02 = 0xC;
         r->pos.x = -0x200;

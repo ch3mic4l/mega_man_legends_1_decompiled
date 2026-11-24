@@ -3407,7 +3407,7 @@ void St0a_shift_woods_model_parts(StgRec *r, s32 side) {
     } while (i < 3);
 }
 
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
@@ -3417,7 +3417,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 s32 Stg_spawn_woods_boss(void) {
     StgRec *boss;
 
-    boss = (StgRec *)func_80031498();
+    boss = (StgRec *)Pool_take_class40_actor();
     if (boss != NULL) {
         boss->f00 = 1;
         boss->f02 = 1;
