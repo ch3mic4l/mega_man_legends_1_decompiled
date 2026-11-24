@@ -637,7 +637,7 @@ static const struct {
     {"st0b_Stg_step_launched_object_blink_out", functest_st0b_Stg_step_launched_object_blink_out},
     {"st14_Stg_step_launched_object_blink_out", functest_st14_Stg_step_launched_object_blink_out},
     {"st14_Stg_countdown_gate_step", functest_st14_Stg_countdown_gate_step},
-    {"st14_func_8010AF40", functest_st14_func_8010AF40},
+    {"st14_Stg_actor_knockback_step", functest_st14_Stg_actor_knockback_step},
     {"st14_Stg_fx_spark_line", functest_st14_Stg_fx_spark_line},
     {"st1a_St1a_actor_init_with_owner", functest_st1a_St1a_actor_init_with_owner},
     {"st1a_St1a_choose_next_state", functest_st1a_St1a_choose_next_state},

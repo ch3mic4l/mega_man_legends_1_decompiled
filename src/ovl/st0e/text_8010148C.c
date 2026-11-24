@@ -1645,10 +1645,11 @@ void Stg_actor_hop_end(StgRec *rec) {
     }
 }
 
+/* The Stg_actor_knockback_step family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st13, st1d. */
 /* Per-frame step of a drifting object with a tint ramp: ramps the colour bytes at +0x64..+0x66 into f15E (f03 == 2),
  * moves along f56 in states 0/1, waits for the animation in states 2..4 (4 also turns toward the player), then
  * bounces (fC4) and, on a floor hit with mask 0x300000 == 0x100000, plays animation 9 or 0xB and enters state 2. */
-void func_80104624(StgRec *rec) {
+void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *blk;
     StgHitC4 *hit;
     u8 *ch;

@@ -189,7 +189,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F189 (1032 x6) | st17 func_801128C4 | text_8010C36C | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44-56, sweep98 | regalloc local + store order | st05/st0c/st10 MATCHING; 11-01 | n | IN(a): drop the local, use sibling C |
 | F443 (628 x3) | st0e func_8010B9D0 | text_80109094 | FUNCTIONAL | 15 | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr &rec->f2C (D7) + call per arm | - | n | OUT: D7 single-field pointer; direct read 12 lines |
 | F443 (628 x3) | st14 func_80103B10 | text_801011D4 | FUNCTIONAL | 15 | devsweep2, families14, farmhits23, stageasm39-55, stagefam4, swfix15 | single-field ptr (D7) | - | n | OUT: D7 device |
-| F274 (724 x5) | st14 func_8010AF40 | text_80108290 | FUNCTIONAL | 15 | stageasm28/45/51/55, farmhits17 | stageasm28 refused duplicated shared store/call | st09 func_8010CDEC, st0e func_80104624, st13, st1d MATCHING | y | IN(a): port sibling form; risk the duplicated-tail form must pass review |
+| F274 (724 x5) | st14 Stg_actor_knockback_step | text_80108290 | FUNCTIONAL | 15 | stageasm28/45/51/55, farmhits17 | stageasm28 refused duplicated shared store/call | st09 func_8010CDEC, st0e Stg_actor_knockback_step, st13, st1d MATCHING | y | IN(a): port sibling form; risk the duplicated-tail form must pass review |
 | F371 (260 x4) | st11 func_80106D00 | text_801041A4 | FUNCTIONAL | 16 | stage rounds | regalloc a0 vs s0 | - | y | OUT: regalloc, permuter exhausted |
 | F164 (352 x7) | st13 func_8010C0DC | text_80104F90 | FUNCTIONAL | 16 | sw29, smallasm2, stageasm7/31/47/52, farmhits23, devsweep2, functd7 | D7 raw rec+0x308 single use | - | n | OUT: D7 raw byte ptr single use |
 | F22 (364 x18) | st11 func_801022CC | text | FUNCTIONAL | 16 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
@@ -339,7 +339,7 @@ The r2 dispositions supersede the F18/F354/F499 tier claims and settle F274. Oth
 | F68 | st08/st0b/st17/st1d, st03/st05 `Stg_anim_palette_step` | 1333ba190, 234f8a9cc | st00 one-store body, `StgAnim *` | st03/st05 kept |
 | F403/F404 | st0a `Stg_step_angle_away/toward` | 2bee3f838 | st0c famport3 body | kept (one test, both) |
 | F378 | st0a `Stg_timed_retreat_step` | 5aba8ad8c | famport3 typed `StgSub2E8` body | kept |
-| F274 | st14 func_8010AF40 | ce75de925 | st09 func_8010CDEC body (duplicated arms; ruling question) | kept, PASS |
+| F274 | st14 Stg_actor_knockback_step | ce75de925 | st09 func_8010CDEC body (duplicated arms; ruling question) | kept, PASS |
 | F301 | st00 func_80111718 | 99929b9d6 | st09 func_801178B4 body | kept, PASS |
 | F354 | st0a `Stg_entry_setup` | 7043c7ca6 | st11 func_8010011C body | kept, PASS |
 | F62 | st05 func_8010E244 | 990f18b99 | new form: if / else-if on `StgSubTail` f1A (36882a13a), no reload device | kept, PASS |
