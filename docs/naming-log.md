@@ -11184,6 +11184,6 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
 - Batch 4 (rows in `docs/naming.md` "m7-stgapply26 r1"): st03 `St03_player_dialog_frame_update` (8010AEEC),
   `St03_forest_dialog_partner_frame_update` (8010B370), `St03_forest_dialog_lead_frame_update` (8010CC94); st17
   `St17_step_entry_actor` (8010F724), `St17_step_kind_1_effect_rows` / `_2_` (80105EC8, 80105F90; the m7-stgsingle19 r1
-  proposal); st04 `St04_spawn_actor_list_0F_37_AE14_1` / `_AE2C_1` (80100F00, 801010A0); st08
-  `St08_area_release_5_6_wait_flag_225_3088_0` / `_30A0_0` (801010B0, 8010116C); st19 `St19_start_anim_9_once_a` / `_b`
-  (80105408, 8010767C).
+  proposal); st04 `St04_spawn_actor_list_0F_37_AE14_1` / `_AE2C_1` (80100F00, 801010A0); st19 `St19_start_anim_9_once_a` / `_b`
+  (80105408, 8010767C). The st08 pair `St08_area_release_5_6_wait_flag_225_3088_0` / `_30A0_0` (801010B0, 8010116C) was
+  applied and reverted in the next commit (branchclash CONFLICT in st08 `text.c` with decomp m7-mainname17 r1); it stays a proposal.

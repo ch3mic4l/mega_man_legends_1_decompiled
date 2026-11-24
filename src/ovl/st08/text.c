@@ -532,8 +532,8 @@ void St08_spawn_area_list_then_clear_lock_4_c(StgRec *r) {
 void func_80101424(void);
 extern u8 D_80112FA0[];
 
-/* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA0); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. Area step, slot 0 of D_80113088 (twin: _30A0_0). */
-void St08_area_release_5_6_wait_flag_225_3088_0(StgRec *r) {
+/* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA0); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+void func_801010B0(StgRec *r) {
     u32 v;
 
     v = r->f04;
@@ -557,8 +557,8 @@ void St08_area_release_5_6_wait_flag_225_3088_0(StgRec *r) {
 }
 
 extern u8 D_80112FA8[];
-/* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA8); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. Area step, slot 0 of D_801130A0 (twin: _3088_0). */
-void St08_area_release_5_6_wait_flag_225_30A0_0(StgRec *r) {
+/* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA8); when scene flag 0x37 is set it calls Scene_release_spawned_actor(5) and Scene_release_spawned_actor(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
+void func_8010116C(StgRec *r) {
     u32 v;
 
     v = r->f04;
