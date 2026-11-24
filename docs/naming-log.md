@@ -11487,3 +11487,5 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
   with, `St05_offset_actor_frame_update` / `_b` (st05 8010BD0C / 80117490): new names; functest, wraps and configure list renamed.
 - `St05_run_scene_0C_with_slots` / `St05_run_scene_0E_with_slots` (st05 80105220 / 80103A58, byte-identical, words 0x0C and 0x0E
   of main's scene table `D_80089024`) and `St05_dispatch_f0C_handler_a` / `_b` (st05 8012563C / 80125FF8): new names.
+- `Stg_turn_z_unless_mode_0` (st0b 80118594, st0c 8010B698; 2 x 64 B): the m7-stgpair8 r1 proposal; the st0c line of
+  `include/ovl/st0c_decls.h` by hand.

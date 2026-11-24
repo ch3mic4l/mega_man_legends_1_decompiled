@@ -156,3 +156,4 @@ Stg_hold_marker_init = 0x8010B838; // type:func
 Stg_hold_marker_cycle_sprite_u = 0x8010BE64; // type:func
 Stg_hold_marker_wait_interact = 0x8010BAE8; // type:func
 Stg_hold_marker_hold_player = 0x8010BBD4; // type:func
+Stg_turn_z_unless_mode_0 = 0x8010B698; // type:func
