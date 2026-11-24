@@ -63,11 +63,11 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
 - `StgProbeRec` (0x350): `SVECTOR probe` at +0xC4, the position the walking and shooting kinds of st0a/st0c/st10/st11 copy from
   `f180[0..2]` (one eight-byte SVECTOR copy). The reader of those positions is `func_80030418`: it subtracts the record's
   +0xC4/+0xC6/+0xC8 from the player's (`src/main/game_8002D004.c`, `func_80030418`); the walker (st0a `func_8010A6C0`) calls it right
-  after the `f180[0]` copy. The probe `func_80030628` these kinds also call reads the positions at +0x14/+0x16/+0x18 instead, writes
+  after the `f180[0]` copy. The probe `Actor_probe_player_direction` these kinds also call reads the positions at +0x14/+0x16/+0x18 instead, writes
   the turned offset through its fourth argument and returns the test bits; it neither reads nor writes +0xC4 (m7-matchsweep4fix2 r1).
 - `StgShooterRec` (0x370): the probe plus `StgShooter308 shooter` at +0x308, the shooter's 0x308..0x36F as one region struct
   (the generic `STG_REC_308_HEAD` to 0x347; the kind's own `s32 prev_f80` at 0x348, `SVECTOR probe_shift` at 0x34C and
-  `VECTOR probe_offset` at 0x354..0x363, `func_80030628`'s third and fourth arguments; then `364_GENERIC`, `cooldown` 0x36C,
+  `VECTOR probe_offset` at 0x354..0x363, `Actor_probe_player_direction`'s third and fourth arguments; then `364_GENERIC`, `cooldown` 0x36C,
   `burst` 0x36D, `countdown` 0x36E). Evidence for 0x348..0x363 (m7-matchsweep4fix r1; st0a state tables `D_801161BC` and
   `D_801161C8`): the init `func_8010AC9C` stores f80 at 0x348 (`sw`) and 2, 9, 4 at 0x34C/0x34E/0x350 (`sh`); `func_8010B548`
   compares f80 with the word at 0x348 and stores the current f80 back there before it returns (so it holds the previous update's

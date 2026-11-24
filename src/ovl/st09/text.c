@@ -680,10 +680,10 @@ void Stg_obj_links_step_spin(StgRec *r) {
     if (g->flags & 2) {
         func_801031E8(r);
     }
-    r->f364 = (s16)(((u16)r->f364 - 0x80 - *(u8 *)&r->f32A) & 0xFFF);
+    r->f364 = ((u16)r->f364 - 0x80 - *(u8 *)&r->f32A) & 0xFFF;
     PS1_FN(StgFn, D_8011DDE8[r->f09])(r);
     if (g->flags & 1) {
-        switch (r->f09) {
+        switch (r->f09) { /* f09 read again after the handler call, which may change it (one cached local: 18 differing lines, formlint) */
         case 6:
             r->f09 = 8;
             break;
@@ -694,7 +694,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             r->f09 = 2;
             break;
         }
-        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         g->flags &= 0xFFFE;
     }
     if (g->fA != 0) {
@@ -707,7 +707,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             g->f50 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, g->f50)->f2 = 0x80;
+                PS1_P(StgFx, g->f50)->f2 = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 448 -> 440 B (formlint) */
                 PS1_P(StgFx, g->f50)->f3 = 0x41;
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }
@@ -1200,8 +1200,8 @@ PS1_LAYOUT(Stg02Timer, 0x1C);
 /* State machine on state with a countdown at +0x32C (group at +0x328). 0: fAC = 0x1C, timer = 7, f08 of the group = 0. States 1, 2 and 3 each count the timer down and advance when it is below 0 (timers 7, 6, 0xA then 7). While counting in state 3 it follows the ground (func_8002FEA4(0xF0), func_8004B414, func_80048E6C into pos.y and f20) and, if pos.y differs from pos2.y by more than 0x20, sets f09 = 0xA, clears the halfword at +0xA and restores pos.y and f20 from pos2 and fix2. State 4 (also reached by falling through from 3 in the same call): counts the timer down and, when it is below 0, ORs 0x21 into the group flags. */
 void func_801024C0(StgRec *r) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
-    s16 y;
-    s16 y2;
+    s32 y;
+    s32 y2;
     s32 d;
 
     switch (r->state) {
@@ -1236,13 +1236,13 @@ void func_801024C0(StgRec *r) {
             func_8002FEA4((u8 *)r, 0xF0, 0, 0);
             func_8004B414((u8 *)r);
             r->pos.y = func_80048E6C((u8 *)r);
-            r->f20 = (u32)(s32)r->pos.y << 16;
+            r->f20 = (u32)(s32)r->pos.y << 16; /* matching form: pos.y read again here and below (one cached local changes 15 lines, tools/formlint.py) */
             y = r->pos.y;
             y2 = ((StgMove *)r)->pos2.y;
             d = y - y2;
             if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
                 r->f09 = 0xA;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 r->pos.y = ((StgMove *)r)->pos2.y;
                 r->f20 = ((StgMove *)r)->fix2.y;
             }
@@ -1291,7 +1291,7 @@ void Stg_timed_step_back(StgRec *r) {
             d = y - y2;
             if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
                 r->f09 = 0xA;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 r->pos.y = ((StgMove *)r)->pos2.y;
                 r->f20 = ((StgMove *)r)->fix2.y;
             }
@@ -1328,7 +1328,7 @@ void Stg_timed_step_back(StgRec *r) {
         d = y - y2;
         if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
             r->f09 = 0xA;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             r->pos.y = ((StgMove *)r)->pos2.y;
             r->f20 = ((StgMove *)r)->fix2.y;
         }
@@ -1990,7 +1990,7 @@ block_15:
         } else {
 block_16:
             r->f09 = 3;
-            *(u16 *)((u8 *)r + 0x0A) = 0; /* PS1-layout */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         }
         break;
     }
@@ -2029,6 +2029,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 void func_80103CC4(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
+    s32 y;
 
     switch (rec->state) {
     case 0:
@@ -2045,11 +2046,12 @@ void func_80103CC4(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        y = rec->pos.y;
+        if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store over state and f0B (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {
@@ -2057,7 +2059,7 @@ void func_80103CC4(StgRec *rec) {
             }
         } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store over state and f0B (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {

@@ -548,14 +548,14 @@ void St17_step_fast_growing_glow_spark(StgRec *unused, s32 *spark_words) {
     }
 }
 
-u32 *func_8002D464(void);
-/* Fills a sprite packet from func_8002D464 for a spark: word 1 is the color minus step * 0x10101,
+u32 *Effect_take_sprite_primitive(void);
+/* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
 void func_80106848(void *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -582,7 +582,7 @@ typedef struct {
 } StgGlowEnt;
 PS1_LAYOUT(StgGlowEnt, 0x10);
 
-/* Fills a glow packet from func_8002D464(): colour faded by f05, f0A | f0C << 16, f0E, f08,
+/* Fills a glow packet from Effect_take_sprite_primitive(): colour faded by f05, f0A | f0C << 16, f0E, f08,
  * and four words built from id = D_8011B534[f06 >> 2]. */
 void func_801068EC(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
@@ -590,7 +590,7 @@ void func_801068EC(void *h, s32 color) {
     u32 *packet;
 
     id = D_8011B534[glow->f06 >> 2];
-    packet = func_8002D464();
+    packet = Effect_take_sprite_primitive();
     packet[1] = color - glow->f05 * 0x10101;
     packet[2] = glow->f0A | ((u32)glow->f0C << 16);
     packet[4] = glow->f0E;
@@ -613,7 +613,7 @@ void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
 
     if (glow->f04 < 2U) {
         id = D_8011B534[glow->f06 >> 2];
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         packet[1] = color - glow->f05 * 0x10101;
         packet[2] = glow->f0A | ((u32)glow->f0C << 16);
         packet[4] = glow->f0E;
@@ -634,7 +634,7 @@ void func_80106AA0(void *h, s32 color) {
     u32 *packet;
 
     id = D_8011B534[glow->f06 >> 2];
-    packet = func_8002D464();
+    packet = Effect_take_sprite_primitive();
     packet[1] = color - glow->f05 * 0x10101;
     packet[2] = glow->f0A | ((u32)glow->f0C << 16);
     packet[4] = glow->f0E;

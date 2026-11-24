@@ -424,7 +424,7 @@ void func_8010D374(StgRec *rec) {
         if ((rec->f32C & 0x80) && rec->f366 < 3) {
             rec->f362 = func_80031198((SVECTOR *)((u8 *)rec + 0x370) /* PS1-layout */, (SVECTOR *)&pl->pos);
         } else {
-            s16 v = 0xC00;
+            s32 v = 0xC00;
 
             if (*(u16 *)(g + 6) & 1) { /* PS1-layout */
                 v = 0x400;
@@ -433,6 +433,7 @@ void func_8010D374(StgRec *rec) {
             *(s16 *)(g + 0x48) = -0x200; /* PS1-layout */
         }
         {
+            /* a and b stay s16: as s32 they are 16 and 15 lines off */
             s16 a = *(s16 *)(g + 0x3A); /* PS1-layout */
             s16 b = *(s16 *)(g + 0x38); /* PS1-layout */
 
@@ -462,6 +463,7 @@ void func_8010D374(StgRec *rec) {
         rec->f330 = rec->f330 - 1;
         rec->f46 = rec->f46 + 0x40;
         func_8002FEA4((u8 *)rec, 0, rec->f46, 0);
+        /* f332 and f362 are read again, not cached: a local is 19 lines off (840 B) and 32 lines off (848 B) against 844 B */
         rec->pos.x = (rec->f330 * (s16)rec->f368 + (rec->f332 - rec->f330) * (s16)rec->f370) / rec->f332;
         rec->f56 = (rec->f330 * rec->f360 + (rec->f332 - rec->f330) * rec->f362) / rec->f332;
         if (rec->f330 == 0) {
@@ -3017,7 +3019,7 @@ void St14_init_expanding_effect(StgRec *rec) {
     rec->f0F = 0;
 }
 
-/* Per frame: when func_80037694(rec, 0) != 0, or f0F + 1 (stored back into f0F; compared as s8) ==
+/* Per frame: when Contact_probe_and_damage(rec, 0) != 0, or f0F + 1 (stored back into f0F; compared as s8) ==
  * 0x40, func_800318D8(rec) and return. Otherwise n = (s8)f0F: fB4 = 0x02808080 when n < 0x30, else
  * with c = (-0x80 - (n - 0x30) * 8) & 0xFF, fB4 = 0x02000000 + (c << 16) + (c << 8) + c. rot =
  * ((f64 + 0x400) & 0xFFF, f66 & 0xFFF, 0) goes through RotMatrixYXZ into the matrix at +0x8C;
@@ -3033,7 +3035,7 @@ void St14_step_expanding_fading_effect(StgRec *r) {
     u8 *q = (u8 *)r + 0x88; /* PS1-layout; the sub-record the position is also copied into (the original keeps its address in a register) */
     u32 n;
 
-    if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
+    if (Contact_probe_and_damage((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
         func_800318D8((u8 *)r);
         return;
     }
@@ -3533,15 +3535,15 @@ s32 func_80113330(void) {
     return 1;
 }
 
-u8 *func_800317AC(s32 arg0);
-/* For i = 0x1F down to 0: p = func_800317AC(i); at the first p != NULL, the byte p[0] = 1, p[2] =
+u8 *Pool_take_classE0_object_at(s32 arg0);
+/* For i = 0x1F down to 0: p = Pool_take_classE0_object_at(i); at the first p != NULL, the byte p[0] = 1, p[2] =
  * 0 and the loop stops. Always, last: func_800319F4(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 
     do {
-        p = func_800317AC(i);
+        p = Pool_take_classE0_object_at(i);
         if (p != NULL) {
             p[0] = 1;
             p[2] = 0;

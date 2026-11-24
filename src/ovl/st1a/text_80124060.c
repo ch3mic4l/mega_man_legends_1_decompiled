@@ -733,14 +733,14 @@ void MainGate_apply_actor_scale_and_rotation(StgRec *record, s16 *sub) {
     RotMatrixZ(sub[3], matrix);
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
 /* Draws a textured red quad at the actor's position. The linked
  * record's age ramps the colour up, holds it and ramps it down. */
 void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
     u32 age = ((u32)linked->f10 - 5) & 255;
     StgPos *position = &actor->f38;
-    u32 *packet = func_8002D464();
+    u32 *packet = Effect_take_sprite_primitive();
 
     if (age < 16) {
         packet[1] = 0x2E000000 | age * 8;

@@ -1484,7 +1484,7 @@ void func_801138D8(StgRec *rec) {
     }
 }
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_8011C810[][8];
@@ -1492,7 +1492,7 @@ extern u8 D_8011C910[];
 
 /* One tick of a tile script (byte pairs at D_8011C8C0[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
- * into row 0 of pair D_8011C910[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_8011C8D0; also steps 1 and 4 of func_801138D8. */
+ * into row 0 of pair D_8011C910[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_8011C8D0; also steps 1 and 4 of func_801138D8. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -1501,7 +1501,7 @@ void Stg_tile_script_step(StgRec *rec) {
     /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
     entry = PS1_P(u8, D_8011C8C0[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
-        func_8002DC84(pair_info, rec->f20, 0, D_8011C910[rec->f03]);
+        Stage_node_pair_read(pair_info, rec->f20, 0, D_8011C910[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             entry += 2;
@@ -1630,7 +1630,7 @@ extern u8 D_8011CA4C[];
 extern u8 D_8011CA38[][4];
 /* Mode 1 of the five-tile animation (f08 table D_8011CA5C): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
- * in pair 2 of node f1C or f20 as the base U + frame * 64 (func_8002DC84, Table_copy_row8, func_8002DE04). */
+ * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). */
 void Stg_five_tile_anim_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -1650,7 +1650,7 @@ void Stg_five_tile_anim_step(StgRec *rec) {
                 strip_bytes[0xC] = 0; /* PS1-layout */
             }
             strip_bytes[0x11] = D_8011C914[strip][strip_bytes[0xC]].time; /* PS1-layout */
-            func_8002DC84(pair_info, *(s32 *)((u8 *)rec + D_8011CA54[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + D_8011CA54[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
             Table_copy_row8(uvs, pair_info[2], D_8011CA4C[strip]);
             uvs[0] = D_8011CA38[strip][0] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
             uvs[2] = D_8011CA38[strip][1] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */

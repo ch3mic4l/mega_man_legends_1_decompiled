@@ -2588,14 +2588,14 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgPos *spark) {
     }
 }
 
-u32 *func_8002D464(void);
-/* Fills a sprite packet from func_8002D464 for a spark: word 1 is the color minus step * 0x10101,
+u32 *Effect_take_sprite_primitive(void);
+/* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
 void func_80109324(StgPos *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -2617,7 +2617,7 @@ void func_801093C8(StgPos *entry, s32 color) {
     u32 *packet;
 
     base = D_8010E4C0[spark->life >> 2];
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -2641,8 +2641,8 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
 
     if (spark->phase < 2U) {
         uv_left = D_8010E4C0[spark->life >> 2];
-        packet = (u8 *)func_8002D464();
-        /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
+        packet = (u8 *)Effect_take_sprite_primitive();
+        /* PS1-layout: the packet from Effect_take_sprite_primitive, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
         *(s32 *)(packet + 4) = color - spark->step * 0x10101;
         *(s32 *)(packet + 8) = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10); /* NEEDED: removing (u16): 1 differing line, same size. */
         /* Carry Q1 (2026-11-11): read spark before the may-alias packet stores. */
@@ -3682,7 +3682,7 @@ static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *pos
     packet[8] = 0;
     packet[6] = w6;
 }
-/* Spawns two effect packets (func_8002D464) on a circle around rec's position at f1C/f20: the radius and the angle grow
+/* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around rec's position at f1C/f20: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
  * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
 void func_8010B29C(void *record, s32 angle, s8 step_arg) {
@@ -3700,14 +3700,14 @@ void func_8010B29C(void *record, s32 angle, s8 step_arg) {
     if (step < 0x11) {
         position.vy -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
     }
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(rec->f0D) - (u32)(step * 2));
 
     b = (a - 0x800 - step * 32) & 0xFFF;
     k = (s16)k;
     position.vx = (u16)(u32)rec->f1C + ((rsin(b) * k) >> 12); /* PS1-layout */
     position.vz = (u16)rec->f20 + ((rcos(b) * k) >> 12); /* PS1-layout */
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(rec->f0D) - (u32)(step * 2));
 }
 #else
@@ -3788,7 +3788,7 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
     position.vy = (u16)((u32)rec->f1C >> 16) + step * 4; /* PS1-layout */
     position.vx += (rsin(a) * 100) >> 12;
     position.vz += (rcos(a) * 100) >> 12;
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 
     b = (a - 0x800) & 0xFFF;
@@ -3796,7 +3796,7 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
     position.vz = (u16)rec->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
     position.vx += (rsin(b) * 100) >> 12;
     position.vz += (rcos(b) * 100) >> 12;
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 }
 #else
@@ -3857,7 +3857,7 @@ void func_8010B9B8(StgRec *rec) {
 
 /* sx = rsin(arg1) * 0x1E, sz = rcos(arg1) * 0x1E; builds a StgPos p with x = f1C + ((sx *
  * arg2) >> 12), z = f20 + ((sz * arg2) >> 12), y = f1E + arg2 * 4. Takes a primitive from
- * func_8002D464() and fills ten words with constants (0x2EF0A0A0, 0x3D484080, 0xE409F, 0x5F80,
+ * Effect_take_sprite_primitive() and fills ten words with constants (0x2EF0A0A0, 0x3D484080, 0xE409F, 0x5F80,
  * 0x5F9F), 0x40 - arg2 * 4, 0 and the two words of p. Functest st0d_func_8010BB48. */
 /* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
 void func_8010BB48(StgRec *rec, s32 angle, s8 steps) {
@@ -3876,7 +3876,7 @@ void func_8010BB48(StgRec *rec, s32 angle, s8 steps) {
     p.z = fx->f20 + ((sz * steps) >> 12);
     step = steps * 4;
     p.y = fx->f1E + step;
-    packet = func_8002D464();
+    packet = Effect_take_sprite_primitive();
     packet[1] = 0x2EF0A0A0;
     packet[3] = 0x3D484080;
     packet[5] = 0xE409F;

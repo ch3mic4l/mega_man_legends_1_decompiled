@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_probe_ceiling` (src/main/game_800485E4.c): the ceiling probe, "what is the highest top of a part that lies below the point?" (the callee
- * of func_80049448, which passes a record's position, vector and class byte). The asm is read from Map_probe_ceiling.s of the matching build's split (0x2FC bytes). The callees are
- * the production ones, nothing is replaced: Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index and the box tests through the table D_8008AA24 (E304
+ * of Map_probe_record_ceiling, which passes a record's position, vector and class byte). The asm is read from Map_probe_ceiling.s of the matching build's split (0x2FC bytes). The callees are
+ * the production ones, nothing is replaced: Map_cells_around_point, Map_set_probe_vector, func_8002FE74, Map_tile_by_index, Map_cell_index and the box tests through the table D_8008AA24 (E304
  * at the indices 0 and 1, E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4)
  * hold three recording test callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write
  * nothing but their own counters). S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the 8 bytes at pos go to S+0xC0 (both words loaded before either store: lwl/lwr x2, swl/swr x2; pos can lie on S+0xBC..0xCB);
- *   - n = Map_cells_around_point(S+0xC0, 0) (mode 0: a cell is listed when its tile is not 0, except a positive tile equal to one already listed); func_8004B3C0(vec) (the three words
+ *   - n = Map_cells_around_point(S+0xC0, 0) (mode 0: a cell is listed when its tile is not 0, except a positive tile equal to one already listed); Map_set_probe_vector(vec) (the three words
  *     S+0x124, 0x128, 0x12C, zeros for NULL); mask = 0x8000 when func_8002FE74(arg2) is not 0, else 0. The best candidate starts at -0x7FFF and is the result. n == 0 returns it
  *     at once. The cells are walked from the last listed to the first, all of them (nothing ends the walk early);
  *   - a cell with tile = Map_tile_by_index(cell) <= 0 (a floor): only when cell == Map_cell_index(S+0xC0) (the point's own cell) and tile & 0x6000 is non-zero, h = -((tile &
@@ -53,7 +53,7 @@ s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
 s32 func_8002FE74(u32 arg0);
-s32 func_8004E304(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
@@ -102,18 +102,18 @@ static s32 sb_accept2(s16 *box, s32 type) {
 }
 
 static const Ps1FnEntry r4_e[] = {
-    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
+    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
     {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))Map_clip_octagon}, {PS1_KSEG0_BASE + 0x4F200u, (void (*)(void))sb_accept},
     {PS1_KSEG0_BASE + 0x4F240u, (void (*)(void))sb_reject},    {PS1_KSEG0_BASE + 0x4F280u, (void (*)(void))sb_accept2}};
-static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom",
+static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom",
                                    "Map_clip_diamond", "Map_clip_octagon", "sb_accept",     "sb_reject",     "sb_accept2"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 10, NULL, 0};
 
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(func_8004E304);
-    s->table[1] = PS1_FN_ADDR(func_8004E304);
+    s->table[0] = PS1_FN_ADDR(Map_clip_box);
+    s->table[1] = PS1_FN_ADDR(Map_clip_box);
     s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_FN_ADDR(Map_clip_wall_right_bottom);
@@ -328,7 +328,7 @@ static s32 model(const u8 *p, const s32 *vec, u32 arg2, Stat *st) {
     wr32(sc, 0xC4, w1);
     s4 = Map_cells_around_point((SVECTOR *)(sc + 0xC0), model_wrong == 3 ? 1 : 0); /* PS1-layout */
     if (model_wrong != 26)
-        func_8004B3C0((Vec3i *)vec);
+        Map_set_probe_vector((Vec3i *)vec);
     t = func_8002FE74(arg2);
     v1 = s4;
     n0 = s4;

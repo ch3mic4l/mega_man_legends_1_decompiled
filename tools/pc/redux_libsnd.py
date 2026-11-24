@@ -91,7 +91,7 @@ WATCHED = (
     "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted", "SpuGetKeyStatus", "SpuSetKeyOnWithAttr",
     "SsUtGetVagAddr", "SsVabClose", "SsSetRVol", "SsUtSetReverbDepth",
     # the sequence calls of Sound_command_start_sep / Sound_command_start_sequence / func_8001B33C (task m7-sndsep) and the sound-set-up calls Sound_mixer_step and
-    # func_8001A0A8 make that the first probe did not watch
+    # Sound_seq_slot_is_playing make that the first probe did not watch
     "SsSepOpen", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c",
     "SsIsEos", "SsSetMono", "func_80070634", "func_80070694",
     "SsSeqOpen", "SsSeqPlay",

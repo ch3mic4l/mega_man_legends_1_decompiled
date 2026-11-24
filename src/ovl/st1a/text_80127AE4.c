@@ -20,7 +20,7 @@
 #include "ovl/stganim.h"
 #include "ovl/st1a_decls.h"
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
 /* Switch on f09 (pl is the player record D_800B51B0). Case 0: when Sce_flag_test(0x57) == 0:
  * f09++; otherwise f09 = 0xFF. Case 1: when the word D_800C1C84[0] has mask 0x20: clear it, f09++.
@@ -1066,7 +1066,7 @@ void St1a_draw_packet_row(void *record) {
         point.half[1] = rec->f1E;
         point.half[2] = 512;
         point.half[3] = 0;
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         /* Texture/color fields, then the captured point and panel coordinates. */
         packet[1] = 0x2E202020;
         packet[3] = 0x3D480040;
@@ -1683,7 +1683,7 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
             g = D_80138F49[palette_index * 4];
             r2 = r + D_80138F4A[palette_index * 4];
             g2 = g + D_80138F4B[palette_index * 4];
-            packet = func_8002D464();
+            packet = Effect_take_sprite_primitive();
             gs = (u32)g << 8;
             rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
             r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */

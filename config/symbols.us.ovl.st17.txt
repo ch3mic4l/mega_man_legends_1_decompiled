@@ -294,3 +294,4 @@ Stg_texture_spawn_set = 0x8011475C; // type:func
 St17_step_entry_actor = 0x8010F724; // type:func
 St17_step_kind_1_effect_rows = 0x80105EC8; // type:func
 St17_step_kind_2_effect_rows = 0x80105F90; // type:func
+St17_step_player_byte_script_pair = 0x80118BB4; // type:func

@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_draw_slot_pair_spread` of the st0d overlay (src/ovl/st0d/text_8010A110.c; the C symbol of the PC build is st0d__Stg_draw_slot_pair_spread): two
- * 9-word packets taken from the primitive allocator func_8002D464 and filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20), an angle and a signed step. The
+ * 9-word packets taken from the primitive allocator Effect_take_sprite_primitive and filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20), an angle and a signed step. The
  * expectation comes from the original asm, read instruction by instruction (Stg_draw_slot_pair_spread.s of the matching build's split, 660 bytes). With step the signed byte of the
  * third argument, s = (s16)angle, a = (angle + 0x400) & 0xFFF, b = (a - 0x800) & 0xFFF, the stack vector (halfwords x at sp+0x10, y at +0x12, z at +0x14; sp+0x16 is never
  * written):
  *   - y = (u16)f1E + 4 * step; for the first packet c = a, for the second c = b:
  *     x = (u16)f1C + (rsin(s) * 30 * step >> 12) + (rsin(c) * 100 >> 12), z = (u16)f20 + (rcos(s) * 30 * step >> 12) + (rcos(c) * 100 >> 12) (each sum stored as a halfword
  *     between its two terms);
- *   - packet = func_8002D464(): [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [2] = the word at sp+0x10, [4] = the word at sp+0x14,
+ *   - packet = Effect_take_sprite_primitive(): [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [2] = the word at sp+0x10, [4] = the word at sp+0x14,
  *     [6] = 0x80 - 4 * step, [8] = 0.
  * The high half of word [4] is the never-written halfword sp+0x16: the model sets it from a poisoned stack and both sides are masked there, so only defined outputs are
  * compared. The allocator is the real one (the cursor at the scratchpad and the count D_800988FC are set up): it queues the packet's address at D_800BE6D8 + 4 * count, counts

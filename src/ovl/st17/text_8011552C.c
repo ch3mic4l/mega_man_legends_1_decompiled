@@ -215,7 +215,7 @@ void St17_step_air_battle_605(StgFx *header) {
     }
 }
 
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 
 /* Runs air-battle variant 1, waits for the linked record and restores the player.
  * Completes by cleaning up the linked record and setting scene event 0x606. */
@@ -272,7 +272,7 @@ void St17_step_air_battle_606(StgFx *header) {
         if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
             if (D_80098A58 & 0x08000000) {
                 func_80053AA4(0);
-                func_80063F28(-1);
+                Screen_fx_stop(-1);
             }
             player->kind = 3;
             player->f09 = 0;
@@ -1774,7 +1774,7 @@ void St17_step_timeline_cue_00_signal_links(StgRec *scene) {
 }
 
 void St17_draw_subtractive_fade_tile(StgRec *);
-void func_80118BB4(PL_WORK *);
+void St17_step_player_byte_script_pair(PL_WORK *);
 void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
 
@@ -1832,7 +1832,7 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         func_80118B7C(2);
     }
     St17_draw_subtractive_fade_tile(scene);
-    func_80118BB4((PL_WORK *)D_800B51B0);
+    St17_step_player_byte_script_pair((PL_WORK *)D_800B51B0);
 }
 
 
@@ -1856,7 +1856,7 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
         break;
     }
     St17_draw_subtractive_fade_tile(scene);
-    func_80118BB4((PL_WORK *)D_800B51B0);
+    St17_step_player_byte_script_pair((PL_WORK *)D_800B51B0);
 }
 
 extern u8 D_80121A6C[];
@@ -2074,40 +2074,11 @@ void St17_draw_subtractive_fade_tile(StgRec *obj) {
     addPrim(&db->ot, dm);
 }
 
-extern u8 D_80122B82;
-extern u8 D_80122B81;
-extern u8 D_80122B80;
 extern u32 D_80121FBC[];
-extern u32 D_80122B78;
-/* Clears the bytes D_80122B80, D_80122B81 and D_80122B82 and sets the word D_80122B78 =
- * D_80121FBC[script_index]. */
-void func_80118B44(s32 script_index) {
-    u32 *p = &D_80121FBC[script_index];
-
-    D_80122B82 = 0;
-    D_80122B81 = 0;
-    D_80122B80 = 0;
-    D_80122B78 = *p;
-}
-
-extern u8 D_80122B85;
-extern u8 D_80122B84;
-extern u8 D_80122B83;
 extern u32 D_80121FCC[];
-extern u32 D_80122B7C;
-/* Clears the bytes D_80122B83, D_80122B84 and D_80122B85 and sets the word D_80122B7C =
- * D_80121FCC[script_index]. */
-void func_80118B7C(s32 script_index) {
-    u32 *p = &D_80121FCC[script_index];
 
-    D_80122B85 = 0;
-    D_80122B84 = 0;
-    D_80122B83 = 0;
-    D_80122B7C = *p;
-}
-
-/* Two byte scripts stepped together (the setters above load them): per script its address, the entry read now and the one
- * before, and the position in it. At D_80122B78, which the setters write as separate u32/u8 globals. */
+/* Two byte scripts stepped together (the setters below load them): per script its address, the entry read now and the one
+ * before, and the position in it. */
 typedef struct {
     u32 script1;
     u32 script2;
@@ -2119,21 +2090,45 @@ typedef struct {
     s8 idx2;
 } StgVoicePair;
 
+extern StgVoicePair D_80122B78[]; /* one record (unsized: St17_step_player_byte_script_pair steps it through a pointer) */
+
+/* Clears the first script's position and entries (D_80122B78 idx1, prev1, cur1) and sets its address =
+ * D_80121FBC[script_index]. */
+void func_80118B44(s32 script_index) {
+    u32 *p = &D_80121FBC[script_index];
+
+    D_80122B78[0].idx1 = 0;
+    D_80122B78[0].prev1 = 0;
+    D_80122B78[0].cur1 = 0;
+    D_80122B78[0].script1 = *p;
+}
+
+/* Clears the second script's position and entries (D_80122B78 idx2, prev2, cur2) and sets its address =
+ * D_80121FCC[script_index]. */
+void func_80118B7C(s32 script_index) {
+    u32 *p = &D_80121FCC[script_index];
+
+    D_80122B78[0].idx2 = 0;
+    D_80122B78[0].prev2 = 0;
+    D_80122B78[0].cur2 = 0;
+    D_80122B78[0].script2 = *p;
+}
+
 /* One step of the two byte scripts: each reads the entry after its position, 0x7E holds the position, 0x7F wraps it to the start,
  * anything else advances it; the entry now at each position is kept (cur, prev) and copied to the player's bytes 0x168 and 0x169
  * (`player` is Player_work, D_800B51B0). */
-void func_80118BB4(PL_WORK *player) {
-    StgVoicePair *voice = (StgVoicePair *)&D_80122B78; /* PS1-layout */
+void St17_step_player_byte_script_pair(PL_WORK *player) {
+    StgVoicePair *voice = D_80122B78;
     s8 next; /* s8: as s32 it is 22 lines off, 220 B against 224 B */
 
-    /* the first script's position is read through its own symbol, not voice, as the original does; script1 is read from voice twice, not cached in a
+    /* the first script's position is read through the symbol, not voice, as the original does; script1 is read from voice twice, not cached in a
      * local: the cached form is 220 B against 224 B (6 lines differ) */
-    next = *(s8 *)((s8)D_80122B82 + 1 + PS1_P(u8, voice->script1));
+    next = *(s8 *)(D_80122B78[0].idx1 + 1 + PS1_P(u8, voice->script1));
     if (next != 0x7E) {
         if (next == 0x7F) {
-            D_80122B82 = 0;
+            D_80122B78[0].idx1 = 0;
         } else {
-            D_80122B82 = D_80122B82 + 1;
+            D_80122B78[0].idx1 = D_80122B78[0].idx1 + 1;
         }
     }
     voice->prev1 = voice->cur1 = *(PS1_P(u8, voice->script1) + voice->idx1);
