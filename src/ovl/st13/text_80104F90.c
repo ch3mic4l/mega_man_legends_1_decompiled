@@ -2157,7 +2157,7 @@ void func_80108978(StgRec *r) {
 /* Decrements f0B; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). In
  * every case it then rebuilds the matrix at +0x18 (diagonal 0x1000, first halfword (0x10 - f0B) <<
  * 8, RotMatrixY(f0C << 0xA)). */
-void func_80108AA4(StgRec *rec) {
+void Stg_obj_regrow_x(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         rec->f08++;

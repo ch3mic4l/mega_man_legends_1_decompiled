@@ -1166,7 +1166,7 @@ void func_801194C8(StgRec *r) {
 }
 
 /* Decrements f0B; at 0: f08 += 1, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Then the matrix at +0x18 gets the diagonal 0x1000, zeros, halfword +0x18 = (0x10 - f0B) << 8, and RotMatrixY with f0C << 10. */
-void func_801195F4(StgRec *r) {
+void Stg_obj_regrow_x_E5CC(StgRec *r) {
     r->f0B = r->f0B - 1;
     if (r->f0B == 0) {
         r->f08++;
@@ -1456,7 +1456,7 @@ void func_80119EA4(StgRec *r) {
 }
 
 /* Decrements f0B; at 0: f08 += 1, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Then the matrix at +0x18 gets the diagonal 0x1000, zeros, halfword +0x18 = (0x10 - f0B) << 8, and RotMatrixY with f0C << 10. */
-void func_80119FD0(StgRec *r) {
+void Stg_obj_regrow_x_E914(StgRec *r) {
     r->f0B = r->f0B - 1;
     if (r->f0B == 0) {
         r->f08++;
