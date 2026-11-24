@@ -220,3 +220,4 @@ Stg_watcher_clear_player_selection = 0x80105360; // type:func
 Stg_hold_marker_hold_player = 0x8010DFB8; // type:func
 Stg_roaming_npc_step = 0x8010558C; // type:func
 Stg_install_kind_handlers = 0x801002EC; // type:func
+Stg_cue_player_run_mode = 0x80101068; // type:func

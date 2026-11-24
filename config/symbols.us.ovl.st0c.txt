@@ -172,3 +172,4 @@ St0c_scene_spawn_list_once_c = 0x80101184; // type:func
 St0c_scene_spawn_list_once_d = 0x801011D8; // type:func
 St0c_scene_spawn_list_once_e = 0x8010122C; // type:func
 St0c_scene_spawn_list_once_f = 0x80101280; // type:func
+Stg_cue_player_run_mode = 0x801014BC; // type:func

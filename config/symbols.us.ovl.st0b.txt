@@ -313,3 +313,4 @@ Stg_install_kind_handlers = 0x8010037C; // type:func
 StgFx_dispatch_source_or_child = 0x801137DC; // type:func
 Stg_start_animation_1 = 0x8010B470; // type:func
 Stg_start_animation_0 = 0x8010E854; // type:func
+Stg_cue_player_run_mode = 0x80118854; // type:func
