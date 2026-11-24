@@ -2781,9 +2781,10 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
+/* The Stg_actor_slot_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d. */
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010D64C[f03] with the record, then
  * when mask 0x02 of f00 is set: func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_801056C8(ObjHdr *h) {
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;

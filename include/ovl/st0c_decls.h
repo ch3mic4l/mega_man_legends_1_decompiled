@@ -322,7 +322,7 @@ s32 func_80105580(s32 arg0);
 s32 Stg_near_walk_anim(u8 arg0);
 s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_801056C8(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void Stg_talk_npc_setup(StgRec *);
 void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void func_80105F60(u8 *arg0, u8 arg1);
