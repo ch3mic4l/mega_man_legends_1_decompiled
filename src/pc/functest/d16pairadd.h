@@ -17,7 +17,7 @@ void PA_SYM(StgRec *);
 #define PA_REC 0x140000u
 #define PA_WIN 0x40u
 
-static u16 pa_rd16(const u8 *p, unsigned o) { return (u16)(p[o] | p[o + 1] << 8); }
+static u16 pa_rd16(const u8 *p, unsigned o) { return (u16)((u32)p[o] | (u32)p[o + 1] << 8); }
 static void pa_wr16(u8 *p, unsigned o, u16 v) { p[o] = (u8)v; p[o + 1] = (u8)(v >> 8); }
 
 void PA_ENTRY(void) {

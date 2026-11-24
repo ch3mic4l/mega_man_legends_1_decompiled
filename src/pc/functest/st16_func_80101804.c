@@ -30,7 +30,7 @@ extern u32 D_8010E058;
 static unsigned cd_moves;
 static u8 cd_pre_move[CD_RWIN];
 
-static u16 cd_rd16(const u8 *p, unsigned o) { return (u16)(p[o] | p[o + 1] << 8); }
+static u16 cd_rd16(const u8 *p, unsigned o) { return (u16)((u32)p[o] | (u32)p[o + 1] << 8); }
 static void cd_wr16(u8 *p, unsigned o, u16 v) { p[o] = (u8)v; p[o + 1] = (u8)(v >> 8); }
 
 static void cd_move(u8 *rec, s32 a, s32 b, s32 c) {
