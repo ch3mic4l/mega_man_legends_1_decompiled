@@ -9013,3 +9013,11 @@ New names for free 4+-copy families of the live-claim census (every copy read wi
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st08 0x80100A94`, `0x80100B94`, `0x80100C94`, `0x80100D94` | `St08_spawn_list_and_clear_slot_4_flags_2FE0`, `_2FF8`, `_3010`, `_3028` (was `func_`) | func | m7-stgapply37 r1 (proposed and applied, ruling 23; family 388, 180 B, four identical copies, all in st08 `text.c`): slot 0 of the area records `D_80112FE0`, `D_80112FF8`, `D_80113010`, `D_80113028` (the suffix names the record, as the st0d `St0d_spawn_list_and_set_flags_7E1_7E3_<table>` rows do). State f04 0 spawns the list `D_80112F80` (`Scene_spawn_list`), releases spawned actors 2 and 3 when scene flag 0x37 is set, and moves to state 1; state 1 waits for scene flag 0x225 or 0x37, then `Scene_update_paired_slot_flags(4, 0, 0)` clears slot 4's flags 0x7E4 and 0x7C4 and f04 = 0xFF (done). Each copy keeps its comment. |
+
+### m7-stgapply39 r1: 4+-copy stage families, proposed and applied (ruling 23, live claims only)
+
+Proposed and applied by m7-stgapply39 r1 under ruling 23 (live claims only). Each family has the same masked full-extent hash (`tools/families.py --extent`) in every copy; every copy was read with its callers. Copies that share a unit take `_a`, `_b` by address, as m7-stgapply37 r1 did for st17.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80103CC4`, `st05 0x80105E2C`, `st05 0x80105F2C`, `st06 0x80102288` | `Stg_run_queued_obj_slot`; st05 `0x80105E2C` `Stg_run_queued_obj_slot_a`, `0x80105F2C` `Stg_run_queued_obj_slot_b` (was `func_`) | func | m7-stgapply39 r1 (proposed and applied, ruling 23; family 377, 256 B, four copies, two in st05): behaviour: when bit (31 - slot) of the unit's pending mask (st03 D_8011536C, st05 D_8012F454, st06 D_801228A4) is set, takes the slot's record from the unit's record table, sets its state f08 to 2 and calls its handler by its kind (`func_8002FE74` of byte +1): kind 0x20 the table at scratchpad +0x58 (row f02, entry f04), kind 0x60 the table at +0x60 (entry f02); then clears the bit. The one-slot step of the per-unit loop (st03 `func_80103BA0`, st05 `func_80105D08`, the family the m7-stgname13 r1 row proposes as `Stg_run_queued_obj_handlers`). Callers: the stage scripts (st03 `text.c`, st05 `text_801060D4.c` and `text.c`, st06 `text.c`). |

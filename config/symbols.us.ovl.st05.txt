@@ -421,3 +421,5 @@ St05_step_talk_npc_turn_and_talk = 0x80116F7C; // type:func
 St05_play_anim_C_on_ground_once = 0x8010B8B0; // type:func
 St05_init_turned_model_object = 0x8012B0B4; // type:func
 Stg_roaming_npc_step = 0x80110D38; // type:func
+Stg_run_queued_obj_slot_a = 0x80105E2C; // type:func
+Stg_run_queued_obj_slot_b = 0x80105F2C; // type:func
