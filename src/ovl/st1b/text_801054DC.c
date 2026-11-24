@@ -447,7 +447,7 @@ void Flutter_init_actor_model_anim_0_b(StgRec *obj) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_801060AC(StgRec *obj) {
+void Stg_start_animation_1_a(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 1, 0);
         obj->state++;

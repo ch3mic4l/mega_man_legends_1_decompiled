@@ -903,10 +903,7 @@ void Stg_init_vertex_schedules(StgRec *rec) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 1, 0) and adds 1 to state. */
-/* Proposed Stg_start_animation_1: selects animation 0x1 through func_800322A8 once at state zero, then
- * advances state. Other overlay copies defer the family rename.
- */
-void func_801016B8(StgRec *r) {
+void Stg_start_animation_1(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;

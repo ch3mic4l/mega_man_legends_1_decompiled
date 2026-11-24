@@ -156,7 +156,7 @@ void func_801032B8(StgRec *arg0);
 void Stg_step_sequence_triggers_ab(StgRec *a);
 void St02_scene_update_actor_b(ObjHdr *h);
 void St02_step_sequence_actor_ab(ObjHdr *h);
-void func_80103788(StgRec *arg0);
+void Stg_start_animation_1(StgRec *arg0);
 void func_801037D4(StgRec *arg0);
 void func_80103818(StgRec *arg0);
 void func_80103850(StgRec *arg0);

@@ -1548,9 +1548,7 @@ void func_80102760(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_801027AC(StgRec *r) {
+void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -1995,9 +1993,7 @@ void func_8010351C(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103568(StgRec *r) {
+void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -2005,9 +2001,7 @@ void func_80103568(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_801035B4(StgRec *r) {
+void Stg_start_animation_1_c(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -2357,9 +2351,7 @@ void func_80103F90(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103FDC(StgRec *r) {
+void Stg_start_animation_1_d(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -2410,9 +2402,7 @@ void Stg_start_animation_5_scheduled_alt_slot5(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80104158(StgRec *r) {
+void Stg_start_animation_1_e(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;

@@ -2104,7 +2104,7 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_init_sequence_actor_cd);
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
 /* Proposed: Stg_scene_start_animation_01. */
-void func_80103788(StgRec *rec) {
+void Stg_start_animation_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state++;

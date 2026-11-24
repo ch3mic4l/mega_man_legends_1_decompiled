@@ -656,7 +656,7 @@ void Stg_init_vertex_schedules(StgRec *rec) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_80101064(StgRec *r) {
+void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -803,7 +803,7 @@ void St15_init_object_vertex_schedules_10_13(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_801015A0(StgRec *r) {
+void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;

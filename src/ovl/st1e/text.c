@@ -1147,7 +1147,7 @@ void Ending_start_actor_anim_02_at_3B(StgRec *actor) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 1, 0) and does state++. */
-void func_80101D44(StgRec *r) {
+void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;

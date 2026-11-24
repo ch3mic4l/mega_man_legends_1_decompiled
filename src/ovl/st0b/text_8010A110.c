@@ -864,7 +864,7 @@ void St0b_init_actor_anim_1_mode_1(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. */
-void func_8010B470(StgRec *rec) {
+void Stg_start_animation_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state++;

@@ -48,3 +48,4 @@ St18_run_type_0E_object = 0x801006C0; // type:func
 Stg_build_object_matrix = 0x80101C08; // type:func
 St18_step_phase_and_transform = 0x80101B60; // type:func
 Stg_init_vertex_schedules = 0x80101644; // type:func
+Stg_start_animation_1 = 0x801016B8; // type:func

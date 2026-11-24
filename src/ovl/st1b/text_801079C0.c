@@ -992,7 +992,7 @@ void Flutter_init_scene_animation_tracks(StgRec *actor) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_801097F8(StgRec *obj) {
+void Stg_start_animation_1_b(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 1, 0);
         obj->state++;
