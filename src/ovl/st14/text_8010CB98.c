@@ -630,10 +630,10 @@ void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
 #endif
 
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 /* Returns r. pl->fC4 = the StgPos at player +0x3A8 and the StgPos at record +0xC4 = f180[0];
- * sp20 = {probe_range, 9, 4} (s16); r = Actor_probe_target_direction(rec, player work, sp20, sp10). When mask 0x2 of r
+ * sp20 = {probe_range, 9, 4} (s16); r = func_80030418(rec, player work, sp20, sp10). When mask 0x2 of r
  * is clear: f56 = f56 - turn_step if mask 0x1 of r is set, else f56 + turn_step, then & 0xFFF. When mask
  * 0x2 is set, f56 is left alone. */
 s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_step) {
@@ -647,7 +647,7 @@ s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_st
     probe_args[1] = 9;
     probe_args[0] = probe_range;
     probe_args[2] = 4;
-    r = Actor_probe_target_direction((u8 *)rec, D_800B51B0, probe_args, probe_result);
+    r = func_80030418((u8 *)rec, D_800B51B0, probe_args, probe_result);
     if (!(r & 2)) {
         if (r & 1) {
             rec->f56 = rec->f56 - turn_step;
@@ -1075,11 +1075,11 @@ void func_8010E5DC(void *obj, void *sel) {
 }
 
 void func_8003346C(u8 *);
-void Actor_anim_unpack_pose(u8 *);
+void func_80033A28(u8 *);
 extern u32 D_80115D9C[];
 
 /* Calls D_80115D9C[f09](rec); then pos2, fix2 and rot2 = pos, fix and rot. When f0D == 0:
- * func_80032488(rec); else Actor_anim_unpack_pose(rec) and func_8003346C(rec). */
+ * func_80032488(rec); else func_80033A28(rec) and func_8003346C(rec). */
 void func_8010E728(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -1088,7 +1088,7 @@ void func_8010E728(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         func_80032488(h);
     } else {
-        Actor_anim_unpack_pose((u8 *)h);
+        func_80033A28((u8 *)h);
         func_8003346C((u8 *)h);
     }
 }
@@ -2615,7 +2615,7 @@ void Stg_hoverer_init(StgRec *rec) {
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
- * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
 void Stg_hoverer_idle(StgRec *r) {
@@ -2635,7 +2635,7 @@ void Stg_hoverer_idle(StgRec *r) {
     if (r->f44 < 0) {
         r->f44 = 0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     if (func_8004B414((u8 *)r) == 0) {
         h = func_80048E6C((u8 *)r);
         d = h - r->fDE;
@@ -2704,7 +2704,7 @@ void func_801115E0(StgRec *rec) {
     if (rec->f44 > 0xA0) {
         rec->f44 = 0xA0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
+    func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
     if (hit == 0) {
         ground_height = func_80048E6C((u8 *)rec);
@@ -2729,7 +2729,7 @@ void func_801115E0(StgRec *rec) {
 }
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
- * f66 at speed 0x200 (Position_add_rotated_offset). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
@@ -2739,7 +2739,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->f54 = r->f54 + 0x190;
-        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;

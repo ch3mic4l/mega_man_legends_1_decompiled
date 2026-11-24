@@ -53,7 +53,7 @@ void functest_st19_St19_track_target_and_turn(void) {
     static const s8 ids[] = {-128, -1, 0, 1, 127};
     u8 saved_owner[sizeof(StgRec)], saved_target[sizeof(StgRec)];
     FtObjectLookup *oldlookup = ft_hook_func_80036294;
-    FtPosMove *oldoffset = ft_hook_Position_add_rotated_offset;
+    FtPosMove *oldoffset = ft_hook_func_8002FFC4;
     FtTurn *oldturn = ft_hook_func_80031BEC;
     unsigned mask, t, state, i;
     owner = ps1ram + 0x180000;
@@ -61,7 +61,7 @@ void functest_st19_St19_track_target_and_turn(void) {
     memcpy(saved_owner, owner, sizeof saved_owner);
     memcpy(saved_target, target, sizeof saved_target);
     ft_hook_func_80036294 = lookup;
-    ft_hook_Position_add_rotated_offset = offset;
+    ft_hook_func_8002FFC4 = offset;
     ft_hook_func_80031BEC = turn;
     for (mask = 0; mask < 256; mask++) for (t = 0; t < 9; t++) for (state = 4; state <= 6; state++) {
         for (i = 0; i < sizeof initial; i++) {
@@ -105,7 +105,7 @@ void functest_st19_St19_track_target_and_turn(void) {
         FT_CHECK(memcmp(target, target_final, sizeof target_final) == 0);
     }
     ft_hook_func_80036294 = oldlookup;
-    ft_hook_Position_add_rotated_offset = oldoffset;
+    ft_hook_func_8002FFC4 = oldoffset;
     ft_hook_func_80031BEC = oldturn;
     memcpy(owner, saved_owner, sizeof saved_owner);
     memcpy(target, saved_target, sizeof saved_target);

@@ -2,12 +2,12 @@
 /* Equivalence test of the MATCHING `Stg_timed_retreat_step` of the st10 overlay (src/ovl/st10/text_8010558C.c; the C symbol of the PC build is st10__Stg_timed_retreat_step) and of its
  * identical-asm twins with C: `func_801072D0` of st0c (st0c__Stg_timed_retreat_step) and `func_80105C0C` of st11 (st11__Stg_timed_retreat_step) (m7-stageasm15 r1). 212 bytes of asm, s0 = rec:
  *   if the halfword +0x32E == 0: byte +9 = 1; byte +0x336 = 0; byte +0x33B = 0; return.
- *   else: t = (s8)byte +0x330. t == 0: func_8001A050(0xDB, &rec->pos (+0x14)), t = 0x30; else t -= 1. byte +0x330 = t (stored before Position_add_rotated_offset runs).
- *   Position_add_rotated_offset(&pos (+0x14), &fix (+0x1C), (s16)+0x56 + 0x800, (s16)+0x44, 0, 0).
+ *   else: t = (s8)byte +0x330. t == 0: func_8001A050(0xDB, &rec->pos (+0x14)), t = 0x30; else t -= 1. byte +0x330 = t (stored before func_8002FFC4 runs).
+ *   func_8002FFC4(&pos (+0x14), &fix (+0x1C), (s16)+0x56 + 0x800, (s16)+0x44, 0, 0).
  *   if (func_8004B414(rec) & 0x3000) == 0: v = func_80048E6C(rec); halfword +0x16 = v; word +0x20 = v << 16.
  *   halfword +0x32E (= s1 + 0x46, s1 = rec + 0x2E8) = +0x32E - 1. Return.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_func_8001A050, ft_hook_Position_add_rotated_offset,
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_func_8001A050, ft_hook_func_8002FFC4,
  * ft_hook_func_8004B414, ft_hook_func_80048E6C; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at
  * the call). The C's call log and the whole of ps1ram afterwards equal the model's. (2) By construction (independent of the model): the fields each path leaves. Model-only controls
  * (each must differ from the asm model on at least three cases): sound 0xDC; reload 0x2F; the timer test `<= 0`; the halfword +0x32E tested as a byte; the mask 0x1000; the +0x20 store
@@ -163,12 +163,12 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     clog.n = 0;
     curlog = &clog;
     ft_hook_func_8001A050 = h_snd;
-    ft_hook_Position_add_rotated_offset = h_move;
+    ft_hook_func_8002FFC4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_ang;
     step((StgRec *)(ps1ram + REC));
     ft_hook_func_8001A050 = NULL;
-    ft_hook_Position_add_rotated_offset = NULL;
+    ft_hook_func_8002FFC4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
 
@@ -256,7 +256,7 @@ void functest_st10_Stg_timed_retreat_step(void) {
             fprintf(stderr, "st10 Stg_timed_retreat_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    FT_CHECK(ft_hook_func_8001A050 == NULL && ft_hook_Position_add_rotated_offset == NULL);
+    FT_CHECK(ft_hook_func_8001A050 == NULL && ft_hook_func_8002FFC4 == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

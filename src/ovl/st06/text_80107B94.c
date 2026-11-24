@@ -126,17 +126,17 @@ void St06_collect_flags_243_to_245_mask(StgRec *r) {
     }
 }
 
-/* For each of the masks 1, 2 and 4 set in the byte f05, calls Scene_add_fade_step with D_8012462C,
+/* For each of the masks 1, 2 and 4 set in the byte f05, calls func_8001E3F0 with D_8012462C,
  * D_8012462E and D_80124630 respectively. */
 void St06_apply_scene_palette_fade_steps(StgRec *r) {
     if (r->f05 & 1) {
-        Scene_add_fade_step(D_8012462C);
+        func_8001E3F0(D_8012462C);
     }
     if (r->f05 & 2) {
-        Scene_add_fade_step(D_8012462E);
+        func_8001E3F0(D_8012462E);
     }
     if (r->f05 & 4) {
-        Scene_add_fade_step(D_80124630);
+        func_8001E3F0(D_80124630);
     }
 }
 
@@ -176,7 +176,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            Cd_enqueue_7_id(0x70003);
+            func_8001D648(0x70003);
             player->f0E = 10;
             PL(player)->f0D++;
         }
@@ -184,7 +184,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
     case 4:
         /* the timer is tested as a signed byte (sll 24 / bnez in the original) */
         if (--*(s8 *)&player->f0E == 0) {
-            Scene_advance_script_record();
+            func_8001F158();
             PL(player)->f0D++;
         }
         break;

@@ -186,7 +186,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -722,7 +722,7 @@ STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, offset_position) == 0x374, st05_kind0sub
 
 extern u8 D_80130B18[];
 void func_8010BD0C(StgRec *arg0);
-/* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by Position_add_rotated_offset (distance 0x100, direction f56);
+/* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by func_8002FFC4 (distance 0x100, direction f56);
  * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); func_8010BD0C(rec). */
 void St05_init_offset_actor(StgRec *obj) {
     StgPos32Arr fix;
@@ -736,7 +736,7 @@ void St05_init_offset_actor(StgRec *obj) {
     PS1_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix = ((St05Kind0Sub5Rec *)obj)->fix;
     ((St05Kind0Sub5Rec *)obj)->offset_position.point = ((St05Kind0Sub5Rec *)obj)->pos;
-    Position_add_rotated_offset(((St05Kind0Sub5Rec *)obj)->offset_position.values, fix.values, ((St05Kind0Sub5Rec *)obj)->rot.y, 0x100, 0, 0);
+    func_8002FFC4(((St05Kind0Sub5Rec *)obj)->offset_position.values, fix.values, ((St05Kind0Sub5Rec *)obj)->rot.y, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;

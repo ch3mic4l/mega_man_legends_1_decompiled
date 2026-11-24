@@ -37,7 +37,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_update_paired_slot_flags(s32, s32, s32);
+void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -61,7 +61,7 @@ extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
 extern u8 D_80112F70[];
@@ -72,9 +72,9 @@ void func_80100E48(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -101,7 +101,7 @@ void func_8001F070(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -322,7 +322,7 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
+ * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, func_8001E3F0, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * func_80039820() and sets f00 = 0. */
 void func_80102A24(StgRec *r) {
@@ -345,11 +345,11 @@ void func_80102A24(StgRec *r) {
         Cd_enqueue_2(0, 1, 0);
         func_8001DCD0(0x549);
         func_8001DA8C(0x37);
-        Scene_add_fade_step(0x18);
+        func_8001E3F0(0x18);
         Sce_flag_select_in_group(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        ((PL_WORK *)D_800B51B0)->f0A += 1;
+        *(u8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0xA) += 1; /* PS1-layout: the unnamed byte at Player_work + 0xA */
         func_80039820();
         r->f00 = 0;
         return;
@@ -2069,7 +2069,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
 }
 
 void func_8003346C(u8 *);
-void Actor_anim_unpack_pose(u8 *);
+void func_80033A28(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
  * Advance rotation, animation and draw state after either branch. */
@@ -2103,7 +2103,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);
-    Actor_anim_unpack_pose((u8 *)rec);
+    func_80033A28((u8 *)rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
     func_8003346C((u8 *)rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
@@ -2134,7 +2134,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
         obj->f54 = obj->f54 - 0x400;
     }
     func_80032538(obj);
-    Actor_anim_unpack_pose((u8 *)obj);
+    func_80033A28((u8 *)obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->f54;
     func_8003346C((u8 *)obj);
     func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);

@@ -34,7 +34,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -58,7 +58,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -456,7 +456,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
     case 3:
         if (r->f10 == 0x1F4) {
             r->f05 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
             for (i = 0; i < 4; i++) {
                 func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
             }
@@ -813,7 +813,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
             if (scene->state & 1) {
                 func_8003697C();
             }
-            Scene_advance_script_record();
+            func_8001F158();
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
@@ -844,9 +844,9 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
     }
 }
 
-/* Calls Scene_advance_script_record. */
+/* Calls func_8001F158. */
 void func_801026E4(StgHdlRec *handler) {
-    Scene_advance_script_record();
+    func_8001F158();
 }
 
 
@@ -900,7 +900,7 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
         break;
     case 3:
         if (D_80098A72 == 0) {
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -2042,7 +2042,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void func_80033A28(u8 *arg0);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_emit_lake_actor_effect(StgRec *arg0);
 extern s16 D_800BBCF8[];
@@ -2173,7 +2173,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = y;
         func_8003346C((u8 *)actor);
     } else {
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
     }
     func_80051B68((u8 *)actor, 1, 0, 0);
@@ -2184,7 +2184,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
             PS1_P(StgMultipartActor, tail->companion)->fix = actor->fix;
             PS1_P(StgMultipartActor, tail->companion)->rot.y = actor->rot.y;
             companion = PS1_P(StgMultipartActor, tail->companion);
-            Position_add_rotated_offset((s16 *)((u8 *)companion + 0x14), /* PS1-layout */
+            func_8002FFC4((s16 *)((u8 *)companion + 0x14), /* PS1-layout */
                          (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, actor->rot.y,
                          D_8011AB54[0] * 16, D_8011AB54[1] * 16, D_8011AB54[2] * 16);
             tail->effects2[2].pos = PS1_P(StgMultipartActor, tail->companion)->pos;
@@ -2239,7 +2239,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
  * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
  * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (func_80032304/func_80032538 or
- * Actor_anim_unpack_pose). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
+ * func_80033A28). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
 void St0b_step_bobbing_lake_actor(StgRec *rec) {
     u8 *sub;
     s32 tick;
@@ -2303,7 +2303,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
             func_80032538(rec);
         }
     } else {
-        Actor_anim_unpack_pose((u8 *)rec);
+        func_80033A28((u8 *)rec);
     }
     func_8003346C((u8 *)rec);
     func_80051B68((u8 *)rec, 1, 0, 0);
@@ -2738,7 +2738,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         shot->fix.z = (u32)(s32)shot->pos.z << 16;
                         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
                         entry->cooldown = 0x14;
-                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
+                        func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
                         ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
                         ((StgRec *)shot)->fA0 = ((pl->pos.y - rec->pos.y) < 0 ? -(pl->pos.y - rec->pos.y) : (pl->pos.y - rec->pos.y)) / 20;
                         func_8001A050(0x145, &shot->pos);
@@ -2866,7 +2866,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
                 child = spawned; /* the child record, as step 2 reads it back from sub->f60 */
                 ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
                 ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
-                Position_add_rotated_offset((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
+                func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
                 sub->f00 |= 0x800;
                 seq->step++;
             }
@@ -2883,7 +2883,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
             }
             ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
             ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
-            Position_add_rotated_offset((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
+            func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
             break;
         }
         seq->step = step + 1;
@@ -3125,9 +3125,9 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         motion->fix.y = (u32)motion->pos.y << 16;
         motion->fix.z = (u32)motion->pos.z << 16;
         if (positive_z != 0) {
-            Position_add_rotated_offset((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, D_8011ABE8 * 0x10);
+            func_8002FFC4((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, D_8011ABE8 * 0x10);
         } else {
-            Position_add_rotated_offset((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, -D_8011ABE8 * 0x10);
+            func_8002FFC4((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, -D_8011ABE8 * 0x10);
         }
         matrix = (u8 *)child + 0x8C; /* PS1-layout */
         *(s32 *)(transform + 0x48) = 0; /* PS1-layout */
@@ -3152,7 +3152,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
 void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
 /* Copies the player's pos and fix into the work area at +0x3C8/+0x3D0, then moves it with
- * Position_add_rotated_offset by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
+ * func_8002FFC4 by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
  * func_80031198 (player pos, pos) plus a small random offset. Fills two effects from func_80031618
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
  * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
@@ -3168,7 +3168,7 @@ void func_80106C90(StgRec *rec) {
     *(StgPos32 *)((u8 *)rec + 0x3D0) = pl->fix; /* PS1-layout */
     dist = ((rand() & 3) << 7) + 0x100;
     bearing = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos);
-    Position_add_rotated_offset((s16 *)pos, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
+    func_8002FFC4((s16 *)pos, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
@@ -3203,7 +3203,7 @@ void Stg_emit_lake_actor_effect(StgRec *rec) {
         if (fx != NULL) {
             sub->fx_pos = ((StgMove *)rec)->pos;
             sub->fx_fix = ((StgMove *)rec)->fix;
-            Position_add_rotated_offset((s16 *)&sub->fx_pos, (s32 *)&sub->fx_fix, rec->f56, 0x1000, 0, 0);
+            func_8002FFC4((s16 *)&sub->fx_pos, (s32 *)&sub->fx_fix, rec->f56, 0x1000, 0, 0);
             fx->kind = 5;
             fx->f2 = 0x10;
             fx->f3 = 1;
@@ -3220,7 +3220,7 @@ void Stg_emit_lake_actor_effect(StgRec *rec) {
 }
 
 /* Copies pos into the work area at +0x3C8 and the triple at +0x1C into +0x3D0, moves it by 0x1000
- * along f56 with Position_add_rotated_offset and fills two effects from func_80031618 when non-NULL (kind 5, f2
+ * along f56 with func_8002FFC4 and fills two effects from func_80031618 when non-NULL (kind 5, f2
  * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls Stg_fx_spawn_radial_burst(1, 0,
  * 8, that position). */
 void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
@@ -3232,7 +3232,7 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     *(StgPos32 *)((u8 *)rec + 0x3D0) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     pos = (StgPos *)((u8 *)rec + 0x3C8);                     /* PS1-layout */
     fix = (s32 *)((u8 *)rec + 0x3D0);                        /* PS1-layout */
-    Position_add_rotated_offset((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);
+    func_8002FFC4((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;

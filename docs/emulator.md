@@ -1313,7 +1313,7 @@ Changes in the three runs (pass: flag, writer `ra`):
 and calls `D_8011CB24[op]`. Ops 1, 2, 3, 4, 7 and 8 have the same shape: while their flag (and 0x622) is clear, **state 0**: when `func_801159F8` says the player is in
 the box (the player's `s16` x and z shifted right by 9, so cells of 512 units: `(u16)(cx - ox) < w` and `(u16)(cz - oy) < h`) it sets state 1 and shows the message
 `b1` (`func_80053A08(0, b1)`); **state 1**: once the message window has closed (`D_80098A58` bit 0x08000000 clear) it sets the flag and may start a voice
-(`Cd_enqueue_7_id(n)`: a CD request kind 7) or a sound (`func_8002EE90`). So these flags mean "the player walked in the box and read its message". Ops 0 and 5 are voice triggers only (box entered: state 1 and `Cd_enqueue_7_id(0)` / `(0xA)`, no message, no flag), and op 6 is gated by flag 0x607. The box of cell
+(`func_8001D648(n)`: a CD request kind 7) or a sound (`func_8002EE90`). So these flags mean "the player walked in the box and read its message". Ops 0 and 5 are voice triggers only (box entered: state 1 and `func_8001D648(0)` / `(0xA)`, no message, no flag), and op 6 is gated by flag 0x607. The box of cell
 (ox, oy, w, h) is x in [512 ox, 512 (ox+w) - 1], z in [512 oy, 512 (oy+h) - 1] in world coordinates (player fields x = 0x800B51C4, z = 0x800B51C8):
 
 | op | handler | b1 | box x | box z | flag (effect) |

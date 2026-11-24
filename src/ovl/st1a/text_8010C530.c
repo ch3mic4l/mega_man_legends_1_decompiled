@@ -554,9 +554,9 @@ s32 func_8010D468(StgRec *obj) {
     return 1;
 }
 
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at +0x180 of rec to +0xC4 and the player's pos to the player's fC4, builds
- * the three halfwords {2, 9, 4} and calls Actor_probe_target_direction(rec, player, those, buffer); returns 0
+ * the three halfwords {2, 9, 4} and calls func_80030418(rec, player, those, buffer); returns 0
  * when its result has mask 0x10 set, else 1. */
 s32 func_8010D4B4(StgRec *obj) {
     s32 result_words[4];
@@ -567,7 +567,7 @@ s32 func_8010D4B4(StgRec *obj) {
     test_params[0] = 2;
     test_params[1] = 9;
     test_params[2] = 4;
-    if (Actor_probe_target_direction((u8 *)obj, D_800B51B0, test_params, result_words) & 0x10) {
+    if (func_80030418((u8 *)obj, D_800B51B0, test_params, result_words) & 0x10) {
         return 0;
     }
     return 1;
@@ -1485,7 +1485,7 @@ block_7:
 
 /* When fA7 is negative and f350 is 0: takes a pool slot with func_80031518 and, if it is non-
  * NULL, sets its flag = 1, kind = 9, byte 3 = 3, copies f180[1] to its pos, sets its fix to pos
- * << 16, calls Position_add_rotated_offset with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
+ * << 16, calls func_8002FFC4 with f56 & 0xFFF, 0x800, 0x140, 0, and stores f56 in the halfword
  * at +0x64. Then, null or not, sets f350 = 0xF, fAC = 4 and increments f09. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
     u8 *spawned;
@@ -1503,7 +1503,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             /* Caching both f56 reads gives 41 differing lines (260 B either way). */
-            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
+            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
             *(u16 *)(spawned + 0x64) = rec->f56; /* PS1-layout */
         }
         rec->f350 = 0xF;
@@ -2749,7 +2749,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
             o->fix.x = (u32)o->pos.x << 16;
             o->fix.y = (u32)o->pos.y << 16;
             o->fix.z = (u32)o->pos.z << 16;
-            Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
+            func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
             pl->fC4.x = (u16)o->pos.x + ((sinv * len) >> 12);
             if ((flags & 0xFF) == 0) {
                 pl->fC4.y = pl->f3AA + ((sub->f6A & 0x3F) + 0xFFE0);
@@ -2766,7 +2766,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
         o->fix.x = (u32)o->pos.x << 16;
         o->fix.y = (u32)o->pos.y << 16;
         o->fix.z = (u32)o->pos.z << 16;
-        Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
+        func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
         pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
         pl->fC4.z = (u16)o->pos.z + ((value * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
@@ -3118,7 +3118,7 @@ void MainGate_step_object_kind_5a(ObjHdr *header) {
         actor->f08++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = actor->f58;
         func_8003346C((u8 *)actor);
         return;

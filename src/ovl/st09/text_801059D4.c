@@ -968,7 +968,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *r) {
 
 /* Entry 2 of the f09 table of the actor with children (st09 D_8011DF18; entries 0 and 1 Stg_actor_with_children_turn_in_place and
  * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
- * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; Position_add_rotated_offset, 0x600 out, -0x7C0 up)
+ * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; func_8002FFC4, 0x600 out, -0x7C0 up)
  * and starts over. Stays on the ground. */
 void Stg_actor_with_children_launch_pair(StgRec *obj) {
     StgGrp328 *grp;
@@ -1004,7 +1004,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
                             ang = (u16)obj->f56 + (u16)grp->f46;
                             fx->f64 = ang & 0xFFF;
                         }
-                        Position_add_rotated_offset((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
+                        func_8002FFC4((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
                     }
                     i = i + 1;
                 } while (i < 2);
@@ -1340,7 +1340,7 @@ extern s16 D_8011DF68[4][4];
 extern StgPos D_8011E968[1];
 extern StgPos32 D_8011E970[1];
 
-/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, func_8001DA8C(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from D_8011DF68[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
+/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, func_8001DA8C(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with func_8002FFC4 from pos and fix, angle f56 + 0x800 and values from D_8011DF68[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
 void Stg_step_husband_scene_approach(StgRec *r) {
     Stg09Tail *s;
     StgFx *fx;
@@ -1382,7 +1382,7 @@ void Stg_step_husband_scene_approach(StgRec *r) {
                 fx->f3 = 0;
                 D_8011E968[0] = r->pos;
                 D_8011E970[0] = ((StgMove *)r)->fix;
-                Position_add_rotated_offset((s16 *)D_8011E968, (s32 *)D_8011E970, (r->f56 + 0x800) & 0xFFF, D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][0], /* PS1-layout: the halfword over f2 and cnt (the asm reads it with lhu) */
+                func_8002FFC4((s16 *)D_8011E968, (s32 *)D_8011E970, (r->f56 + 0x800) & 0xFFF, D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][0], /* PS1-layout: the halfword over f2 and cnt (the asm reads it with lhu) */
                               -((rand() & 0x1F) * 0x10), D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][2]); /* PS1-layout */
                 fx->f1C = D_8011E968[0].x;
                 fx->f1E = D_8011E968[0].y;

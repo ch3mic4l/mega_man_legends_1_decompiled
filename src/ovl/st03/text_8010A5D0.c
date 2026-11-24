@@ -221,7 +221,7 @@ void Stg_init_forest_script_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8011CA98[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -555,7 +555,7 @@ INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", D_80100294);
 
 extern SVECTOR D_80100294;
 void St03_init_dialog_actor_on_floor(StgRec *);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
 /* Runs an actor's player-bound dialogue sequence: messages, turns and animation changes.
@@ -604,7 +604,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -634,7 +634,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -646,7 +646,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;

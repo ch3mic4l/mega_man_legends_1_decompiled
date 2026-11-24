@@ -166,7 +166,7 @@ void func_8001D854(u8);
 void Game_advance_pending_chapter(void);
 void func_8001DA8C(u32);
 void func_8001DCD0(u32 arg0);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
 void func_8001EC0C(void);
 void func_8001F070(void);

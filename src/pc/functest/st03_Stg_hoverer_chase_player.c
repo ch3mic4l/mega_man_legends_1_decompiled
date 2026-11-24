@@ -9,7 +9,7 @@
  *   halfword +0x56 = (+0x56 + 0x14) & 0xFFF.
  *   halfword +0x66 = (+0x66 + func_80031BEC(rec + 0x14, D_800B51B0 + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
  *   halfword +0x44 += 5; if (s16)+0x44 > 0xA0: +0x44 = 0xA0.
- *   Position_add_rotated_offset(rec + 0x14, rec + 0x1C, (s16)+0x66, (s16)+0x44, 0, 0).
+ *   func_8002FFC4(rec + 0x14, rec + 0x1C, (s16)+0x66, (s16)+0x44, 0, 0).
  *   hit = func_8004B414(rec). hit != 0: Map_reflect_collision_heading(rec + 0x66, hit) (a real function, mirrored in the model); return.
  *   else h = (u16)func_80048E6C(rec); h == +0xDE: return. d = (s16)(h - +0xDE); |d| >= 0xB: +0xDE += 0xA (d > 0) or -= 0xA (d < 0), else +0xDE = h;
  *   word +0x20 recomputed as above; func_80030150(rec + 0x1C, rec + 0x14).
@@ -278,13 +278,13 @@ static int run_case(const char *what, const char *fn, StepFn *step, int kind, u3
     curlog = &clog;
     cb_kind = kind;
     ft_hook_func_80031BEC = h_turn;
-    ft_hook_Position_add_rotated_offset = h_move;
+    ft_hook_func_8002FFC4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_ang;
     ft_gen_hook = h_gen;
     step((StgRec *)(ps1ram + REC));
     ft_hook_func_80031BEC = NULL;
-    ft_hook_Position_add_rotated_offset = NULL;
+    ft_hook_func_8002FFC4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
     ft_gen_hook = NULL;
@@ -378,7 +378,7 @@ void functest_st03_Stg_hoverer_chase_player(void) {
             fprintf(stderr, "st03 Stg_hoverer_chase_player: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
+    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_func_8002FFC4 == NULL && ft_gen_hook == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);
@@ -402,7 +402,7 @@ static void run_copy(const char *fn, StepFn *step, int kind, u32 base, u32 mul) 
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, fn, step, kind, base + i * mul, i, NULL));
     }
-    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
+    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_func_8002FFC4 == NULL && ft_gen_hook == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

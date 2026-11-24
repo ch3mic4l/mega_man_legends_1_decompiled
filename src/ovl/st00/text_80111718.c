@@ -226,7 +226,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec);
 u8 *func_80031518(void);
 /* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
- * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
+ * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
 extern StgPos D_8011BF08;
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
@@ -2072,7 +2072,7 @@ void func_801145D4(StgRec *h) {
 }
 
 s32 St00_test_record_in_entry_box(StgRec *, u8 *);
-void Cd_enqueue_7_id(u32);
+void func_8001D648(u32);
 
 /* Request stream cue 0 in the entry bounds while flag 0x610 is clear. */
 void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
@@ -2085,7 +2085,7 @@ void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    Cd_enqueue_7_id(0);
+                    func_8001D648(0);
                 }
             }
         }
@@ -2112,7 +2112,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(5);
+                func_8001D648(5);
                 func_8001DA8C(0x610);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2136,7 +2136,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(6);
+                func_8001D648(6);
                 func_8001DA8C(0x612);
             }
             break;
@@ -2208,7 +2208,7 @@ void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    Cd_enqueue_7_id(0xA);
+                    func_8001D648(0xA);
                 }
             }
         }
@@ -2286,7 +2286,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(0xE);
+                func_8001D648(0xE);
                 func_8001DA8C(0x616);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2313,7 +2313,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(7);
+                func_8001D648(7);
                 func_8001DA8C(0x617);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2349,7 +2349,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                Cd_enqueue_7_id(0x15);
+                func_8001D648(0x15);
                 func_8001DA8C(0x618);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);

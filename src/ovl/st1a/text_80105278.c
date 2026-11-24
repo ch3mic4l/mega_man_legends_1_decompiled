@@ -184,7 +184,7 @@ void MainGate_cue_00_start_intro_actors(StgRec *scene) {
         if (scene->f10 >= 0x78) {
             func_8001EAE8(D_80130520);
             scene->f06 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -571,7 +571,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
         if (func_8001D878() != 0) {
             rec->f05 = 2;
             rec->f06 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }

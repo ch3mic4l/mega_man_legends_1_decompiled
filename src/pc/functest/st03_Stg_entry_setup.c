@@ -189,7 +189,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *   Scene_apply_environment(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
  *   Map_overlay_select_stage_row(0)      nothing but its argument: a zero argument stores Map_overlay_flags and returns before the table;
  *   st03 Stg_setup_area_locks()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
- *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> Scene_update_paired_slot_flags read and write for
+ *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> func_8001E460 read and write for
  *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
  *                         superset: the second table's byte 0xFF skips an entry, which this does not look at), and, when D_801152E0 is 1, the four words at D_8011CA70
  *                         (St03_set_forest_landing_effects_state_2 writes one byte through each; nothing else of those records is read).
@@ -813,7 +813,7 @@ static void run_controls(const Case *k, const Log *base, const u8 *base_ram, con
     for (act = 0; act < 8 && init_ram[O_7E4 + act] != 0; act++) {
     }
     n0 = ntgt;
-    for (i = 0; i < 8 && init_ram[O_7E4 + i] != 0; i++) { /* func_8001E4C4 -> Scene_update_paired_slot_flags: flags a + 0x7C0 and a + 0x7E0 of each active entry (the exact bit of the flag) */
+    for (i = 0; i < 8 && init_ram[O_7E4 + i] != 0; i++) { /* func_8001E4C4 -> func_8001E460: flags a + 0x7C0 and a + 0x7E0 of each active entry (the exact bit of the flag) */
         u32 fa = init_ram[O_7E4 + i] + 0x7C0u, fb = init_ram[O_7E4 + i] + 0x7E0u;
 
         add_tgt(K_7B, 0, O_SCEF + (fa >> 3), (u8)(0x80u >> (fa & 7u)));

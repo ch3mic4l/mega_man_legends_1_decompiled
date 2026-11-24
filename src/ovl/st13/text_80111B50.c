@@ -38,7 +38,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);

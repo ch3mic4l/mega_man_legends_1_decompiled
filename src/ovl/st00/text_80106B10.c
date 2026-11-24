@@ -227,7 +227,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec);
 u8 *func_80031518(void);
 /* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
- * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
+ * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
 extern StgPos D_8011BF08;
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
@@ -604,10 +604,10 @@ s32 func_801073A4(StgRec *obj) {
 }
 
 /* The check of Stg_interactive_object_state's state 2 (the player is bound to the record): copies the record's 8-byte point +0x180 to its +0xC4 and the player's position into the player's
- * word group at +0xC4, then asks Actor_probe_target_direction whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
+ * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
  * else 0 (the caller releases the player). */
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
-/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls Actor_probe_target_direction(obj, D_800B51B0, {2, 9, 4},
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls func_80030418(obj, D_800B51B0, {2, 9, 4},
  * buffer); returns 0 when the result has bit 0x10 set, else 1. */
 s32 func_801073F0(u8 *obj) {
     s32 res[4];
@@ -618,7 +618,7 @@ s32 func_801073F0(u8 *obj) {
     probe[0] = 2;
     probe[1] = 9;
     probe[2] = 4;
-    if (Actor_probe_target_direction(obj, D_800B51B0, probe, res) & 0x10) {
+    if (func_80030418(obj, D_800B51B0, probe, res) & 0x10) {
         return 0;
     }
     return 1;
@@ -728,11 +728,11 @@ typedef struct {
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
 extern u32 D_8011C054[];
-void Actor_anim_unpack_pose(u8 *arg0);
+void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 /* Per-frame update of the two-child actor (kind table D_8011A4A8): copies pos, fix and rot to their second copies, sets f15E
  * to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011C054[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
+ * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -756,7 +756,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
             func_80032488(rec);
         }
     } else {
-        Actor_anim_unpack_pose((u8 *)rec);
+        func_80033A28((u8 *)rec);
         func_8003346C((u8 *)rec);
     }
     if (rec->f00 & 2) {

@@ -34,7 +34,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        Scene_add_fade_step(2);
+        func_8001E3F0(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;
@@ -467,7 +467,7 @@ void func_801085E4(StgRec *obj, s32 advance) {
     }
 }
 
-/* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at D_800B51C4; hit_params = {2, 9, 4}. If Actor_probe_target_direction(rec, player, hit_params, hit_result) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: func_800322A8(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
+/* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at D_800B51C4; hit_params = {2, 9, 4}. If func_80030418(rec, player, hit_params, hit_result) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: func_800322A8(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
 s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
@@ -482,7 +482,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
-        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
+        if (!(func_80030418((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */

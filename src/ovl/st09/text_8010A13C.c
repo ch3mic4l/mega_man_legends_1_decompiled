@@ -405,8 +405,8 @@ s32 func_8010A9D0(StgRec *obj) {
     return 1;
 }
 
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
-/* Copies the position at +0x180 to +0xC4, and the player's pos to fC4. Calls Actor_probe_target_direction (record, the player, {2, 9, 4}, out); returns 0 when the result has mask 0x10, else 1. */
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position at +0x180 to +0xC4, and the player's pos to fC4. Calls func_80030418 (record, the player, {2, 9, 4}, out); returns 0 when the result has mask 0x10, else 1. */
 s32 func_8010AA1C(StgRec *r) {
     s32 out[4];
     s16 spec[3];
@@ -416,7 +416,7 @@ s32 func_8010AA1C(StgRec *r) {
     spec[0] = 2;
     spec[1] = 9;
     spec[2] = 4;
-    if (Actor_probe_target_direction((u8 *)r, D_800B51B0, spec, out) & 0x10) {
+    if (func_80030418((u8 *)r, D_800B51B0, spec, out) & 0x10) {
         return 0;
     }
     return 1;
@@ -1553,7 +1553,7 @@ void Stg_actor_hop_end(StgRec *r) {
 }
 
 /* Per-frame step of a stage record (same code as st0e func_80104624 and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
- * colour bytes at +0x64 into f15E; switch on state moves it with Position_add_rotated_offset or plays animations when fA7 is -1, state 4 turns f56 toward
+ * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
  * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *p348;
@@ -1585,11 +1585,11 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 1:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:
@@ -2627,7 +2627,7 @@ block_7:
     }
 }
 
-/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, Position_add_rotated_offset (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
+/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, func_8002FFC4 (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
     u8 *fx;
     StgMove *m;
@@ -2643,7 +2643,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
-            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
+            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
             *(u16 *)(fx + 0x64) = r->f56; /* PS1-layout */
         }
         r->f350 = 0xF;
@@ -3181,7 +3181,7 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
 }
 
 void func_8003346C(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 
 /* The sub-record at 0x4E0 and the two words after it, as Stg_two_child_actor_update keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
@@ -3201,7 +3201,7 @@ PS1_LAYOUT(StgTabLink, 0x1C);
 
 /* Per-frame update of the two-child actor (kind table D_8011CCB8): copies pos, fix and rot to their second copies, sets the
  * halfword at +0x15E to 0x4210, seeds the tail halfword +0x4E2 with rand() and runs the mode D_8011E154[f08]; then animates (func_800322A8 on an fAC
- * change or func_80032488 with tail mask 0x10, else Actor_anim_unpack_pose and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
+ * change or func_80032488 with tail mask 0x10, else func_80033A28 and func_8003346C), calls func_8002C8CC on f00 mask 0x02,
  * func_800341BC at +0x4EC on f00 mask 0x01 with tail mask 0x08, and clears the link word +0x4F4. */
 void Stg_two_child_actor_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -3225,7 +3225,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
             func_80032488(rec);
         }
     } else {
-        Actor_anim_unpack_pose((u8 *)rec);
+        func_80033A28((u8 *)rec);
         func_8003346C((u8 *)rec);
     }
     if (rec->f00 & 2) {

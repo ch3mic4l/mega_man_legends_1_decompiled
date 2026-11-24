@@ -12,7 +12,7 @@
 #include "stgmove.h"
 #include "ovl/st1d_decls.h"
 /* Per frame. While f03 == 2 it fades the colour in f15E (5-bit channel bytes at +0x64..+0x66). Switch on
- * state: 0/1 move with Position_add_rotated_offset, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
+ * state: 0/1 move with func_8002FFC4, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
  * state, 4 also turns f56. Then func_80048E6C == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
  * animation 9 or 0xB and sets state 2. Slot 6 of the alt table D_80114E54, whose base table D_80114CC0 holds Stg_actor_knockback_step
  * there: the same function with f44 0x80, not 0x50. */
@@ -46,11 +46,11 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 1:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:

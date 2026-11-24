@@ -109,7 +109,7 @@ void Stg_ground_obj_mode3_run(StgRec *arg0);
 extern u32 D_8011E134[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_8003346C(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void func_8005D6E8(u8 *);

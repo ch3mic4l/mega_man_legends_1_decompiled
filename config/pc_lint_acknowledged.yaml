@@ -22,7 +22,7 @@ rules:
     src/pc/functest/st02_Stg_scene_pair_start.c: {"0x80000000": 2, "0x80000001": 1, "0x801018DC": 1, "0x80104184": 2, "0x80104210": 2, "0x80104244": 2}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_Stg_glow_draw.c: {"0x8010469C": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
   otmask:
-    src/main/actor_anim.c: {"0xFF000000": 3}  # Actor_anim_unpack_pose: the top byte of a word of a packed animation frame (12-bit fields), not an OT link
+    src/main/actor_anim.c: {"0xFF000000": 3}  # func_80033A28: the top byte of a word of a packed animation frame (12-bit fields), not an OT link
     src/main/game_80017618.c: {"0xFFFFFF": 3}
     src/main/game_80037534.c: {"0xFF000000": 1}  # Contact_probe_and_damage: the top byte of the word at +0xC4 of an actor record, not an OT link
     src/main/game_800485E4.c: {"0xFFFFFF": 1}  # Hud_draw_sprite_coloured: the colour (low 24 bits) of the extra word of a HUD sprite, not an OT link

@@ -174,16 +174,16 @@ static void exercise(unsigned seed) {
 }
 void functest_st0a_Stg_woods_boss_step_circle(void) {
     u8 saved[WIN], savedpl[PLWIN], savedvec[24];
-    FtPosMove *oldmove = ft_hook_Position_add_rotated_offset;
+    FtPosMove *oldmove = ft_hook_func_8002FFC4;
     FtTurn *oldturn = ft_hook_func_80031BEC;
     FtBearing *oldbear = ft_hook_func_80031198;
     FtSound *oldsound = ft_hook_func_8001A050;
     unsigned i;
     memcpy(saved, ps1ram + REC, WIN); memcpy(savedpl, ps1ram + PL, PLWIN); memcpy(savedvec, ps1ram + VEC, 24);
     memset(hits, 0, sizeof hits);
-    ft_hook_Position_add_rotated_offset = ffc4; ft_hook_func_80031BEC = bec; ft_hook_func_80031198 = bear; ft_hook_func_8001A050 = sound;
+    ft_hook_func_8002FFC4 = ffc4; ft_hook_func_80031BEC = bec; ft_hook_func_80031198 = bear; ft_hook_func_8001A050 = sound;
     for (i = 0; i < 6000; i++) exercise(i * 2654435761u + 7);
     for (i = 0; i <= 10; i++) FT_CHECK(hits[i] != 0); /* every branch taken */
-    ft_hook_Position_add_rotated_offset = oldmove; ft_hook_func_80031BEC = oldturn; ft_hook_func_80031198 = oldbear; ft_hook_func_8001A050 = oldsound;
+    ft_hook_func_8002FFC4 = oldmove; ft_hook_func_80031BEC = oldturn; ft_hook_func_80031198 = oldbear; ft_hook_func_8001A050 = oldsound;
     memcpy(ps1ram + REC, saved, WIN); memcpy(ps1ram + PL, savedpl, PLWIN); memcpy(ps1ram + VEC, savedvec, 24);
 }

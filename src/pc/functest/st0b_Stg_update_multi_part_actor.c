@@ -103,7 +103,7 @@ static void model(void){
 void functest_st0b_Stg_update_multi_part_actor(void){
     u8 *save=malloc(PS1_RAM_SIZE),saved_scratch[PS1_SCRATCH_SIZE];u32 i,j,k;int want;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);memcpy(saved_scratch,g_scratch,sizeof saved_scratch);
-    ft_gen_hook=hook;ft_hook_func_80031EF0=cone;ft_hook_Position_add_rotated_offset=move;ft_hook_func_800341BC=fx;pc_r4_install(&table);
+    ft_gen_hook=hook;ft_hook_func_80031EF0=cone;ft_hook_func_8002FFC4=move;ft_hook_func_800341BC=fx;pc_r4_install(&table);
     for(i=0;i<1600;i++){
         ram=initial;for(j=0;j<PS1_RAM_SIZE;j++)ram[j]=(u8)(j*13u+i);
         sw(REC+0x450,PS1_KSEG0_BASE+(i%13==0?REC:CHILD));sw(REC+0x44C,i%64);ram[REC+9]=(u8)(i%8);
@@ -121,6 +121,6 @@ void functest_st0b_Stg_update_multi_part_actor(void){
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         k=0;while(k<PS1_RAM_SIZE&&expected[k]==ps1ram[k])k++;FT_CHECK(k==PS1_RAM_SIZE);FT_CHECK(memcmp(scratch_expected,g_scratch,PS1_SCRATCH_SIZE)==0);
     }
-    ft_gen_hook=NULL;ft_hook_func_80031EF0=NULL;ft_hook_Position_add_rotated_offset=NULL;ft_hook_func_800341BC=NULL;pc_r4_install(NULL);
+    ft_gen_hook=NULL;ft_hook_func_80031EF0=NULL;ft_hook_func_8002FFC4=NULL;ft_hook_func_800341BC=NULL;pc_r4_install(NULL);
     memcpy(ps1ram,save,PS1_RAM_SIZE);memcpy(g_scratch,saved_scratch,sizeof saved_scratch);free(save);
 }

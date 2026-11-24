@@ -749,14 +749,14 @@ STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
 #endif
 
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
- * walking kin. The reader of those +0xC4 positions is Actor_probe_target_direction (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
+ * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
  * player's); the walker (st0a Stg_turning_actor_check_attack) calls it right after the f180[0] copy. The probe Actor_probe_player_direction these kinds also call
  * reads the positions at +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument, not at +0xC4. */
 typedef struct StgProbeRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F */
     STG_REC_010
-    SVECTOR probe;  /* 0xC4, the position Actor_probe_target_direction reads (a copy of one of f180[0..2]) */
+    SVECTOR probe;  /* 0xC4, the position func_80030418 reads (a copy of one of f180[0..2]) */
     STG_REC_0CC
     STG_REC_180_GENERIC
     STG_REC_2C8
@@ -1215,7 +1215,7 @@ STATIC_ASSERT(STG_OFF(StgMoveArr, pos2) == 0x2C, stgmovearr_pos2);
 STATIC_ASSERT(STG_OFF(StgMoveArr, fix2) == 0x34, stgmovearr_fix2);
 #endif
 
-/* PL_WORK's fC4 position as an array, for Position_add_rotated_offset (main), which indexes its pos argument [0..2] (PS1-layout view over the player
+/* PL_WORK's fC4 position as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2] (PS1-layout view over the player
  * work, as StgMotionArr). */
 typedef struct {
     u8 pad0[0xC4];

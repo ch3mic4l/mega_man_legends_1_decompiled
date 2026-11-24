@@ -353,8 +353,8 @@ s32 func_80101D20(StgRec *obj) {
     return 1;
 }
 
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
-/* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls Actor_probe_target_direction(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls func_80030418(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
 s32 func_80101D6C(StgRec *rec) {
     s32 out[4];
     s16 req[3];
@@ -364,7 +364,7 @@ s32 func_80101D6C(StgRec *rec) {
     req[0] = 2;
     req[1] = 9;
     req[2] = 4;
-    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, req, out) & 0x10) {
+    if (func_80030418((u8 *)rec, D_800B51B0, req, out) & 0x10) {
         return 0;
     }
     return 1;
@@ -1683,11 +1683,11 @@ void func_80104624(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 1:
-        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:
@@ -3034,7 +3034,7 @@ void Stg_hoverer_init(StgRec *r, s32 unused) {
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
- * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  */
 void Stg_hoverer_idle(StgRec *r) {
@@ -3054,7 +3054,7 @@ void Stg_hoverer_idle(StgRec *r) {
     if (r->f44 < 0) {
         r->f44 = 0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     if (func_8004B414((u8 *)r) == 0) {
         h = func_80048E6C((u8 *)r);
         d = h - r->fDE;
@@ -3075,7 +3075,7 @@ void Stg_hoverer_idle(StgRec *r) {
 s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Per-frame flight step of a stage record (r) with its sub-record at +0xCC: the vertical speed f46 steps toward the player's height (PL_WORK fix.y)
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
- * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and Position_add_rotated_offset moves r.
+ * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and func_8002FFC4 moves r.
  * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
 /* The same function in st03 (func_801125F8), st05 (func_8012478C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
@@ -3124,7 +3124,7 @@ void func_8010714C(StgRec *r) {
     if (r->f44 > 0xA0) {
         r->f44 = 0xA0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     hit = func_8004B414((u8 *)r);
     if (hit == 0) {
         h = func_80048E6C((u8 *)r);
@@ -3149,7 +3149,7 @@ void func_8010714C(StgRec *r) {
 }
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
- * f66 at speed 0x200 (Position_add_rotated_offset). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
@@ -3159,7 +3159,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->f54 = r->f54 + 0x190;
-        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;

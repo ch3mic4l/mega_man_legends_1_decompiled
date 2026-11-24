@@ -5,11 +5,11 @@
  *   - sets bit 1 of the first byte (before the first call), calls the bank wrapper func_8002F9C4 on the record with its byte +3 (the address, when the byte is not 0, else 0);
  *   - stores the words 0x158 (0x021A021A) and 0x15C (0x21A), the halfword 0x15E (0x4210); the sub-record at +0x348: halfword +0 and word +4 cleared;
  *   - loads the four words at +0x1C..+0x28 and then stores them to D_80137F58 (RAM offset 0x137F58, 16 bytes); loads the two words at +0x14 and +0x18 (the 8-byte position; after those stores)
- *     and stores them at the sub-record's +0xC and +0x10; reads the signed halfword +0x56; calls Position_add_rotated_offset(sub + 0xC, D_80137F58, that angle, 0x100, 0, 0);
+ *     and stores them at the sub-record's +0xC and +0x10; reads the signed halfword +0x56; calls func_8002FFC4(sub + 0xC, D_80137F58, that angle, 0x100, 0, 0);
  *   - halfword sub +0xA = 0, halfwords +0x6E, +0xB0, +0xB2 = 0x80, word +0x78 = the address of D_80131814, halfwords +0x54, +0x58 = 0, words +0x44, +0x48, +0x10 = 0, +8 = 1, +9 = 0, halfword +0xA = 0 (in the delay
  *     slot of the next call); func_800322A8(record, 0, 0); func_80116B70(record).
  *
- * The four callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, FTG_F9C4, FTG_22A8, FTG_ST05_6B70, and ft_hook_Position_add_rotated_offset, its own hook; test doubles of pc_functest only):
+ * The four callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, FTG_F9C4, FTG_22A8, FTG_ST05_6B70, and ft_hook_func_8002FFC4, its own hook; test doubles of pc_functest only):
  * one log record per call (callee, arguments as RAM offsets, a snapshot of the record, of the 16 bytes at D_80137F58 and of the 8 bytes at the position it is given), then the case's scripted
  * effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"). The expectation is `model()`, the asm in its order on the whole 2 MiB RAM. The call log (count,
  * order, arguments, snapshots) and the final image must equal the C run's. Records are placed over D_80137F58 at every 4-aligned distance, so that the copies' loads and stores overlap the
@@ -91,8 +91,8 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "first byte read after the callee", "second argument always the address", "the second part stored before the first call",
                                                "+0xA stored after func_800322A8", "+0x78 = the address + 1", "the two last calls swapped", "+8 = 0", "+0x10 not cleared",
                                                "func_800322A8(rec, 0, 1)", "stray RAM store", "the position loaded before the fixed-point stores", "each fixed-point word loaded and stored in turn",
-                                               "the angle read before the copies", "Position_add_rotated_offset given a null fix", "Position_add_rotated_offset with 0x101", "the position copied before the fixed-point words",
-                                               "+0x6E.. stored before Position_add_rotated_offset", "the angle read unsigned", "a stray scratchpad store"};
+                                               "the angle read before the copies", "func_8002FFC4 given a null fix", "func_8002FFC4 with 0x101", "the position copied before the fixed-point words",
+                                               "+0x6E.. stored before func_8002FFC4", "the angle read unsigned", "a stray scratchpad store"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE], init_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE], m_scr[PS1_SCRATCH_SIZE], tmp_scr[PS1_SCRATCH_SIZE];
@@ -191,11 +191,11 @@ static void h_ffc4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
 }
 static void install(void) {
     ft_gen_hook = gen;
-    ft_hook_Position_add_rotated_offset = h_ffc4;
+    ft_hook_func_8002FFC4 = h_ffc4;
 }
 static void uninstall(void) {
     ft_gen_hook = NULL;
-    ft_hook_Position_add_rotated_offset = NULL;
+    ft_hook_func_8002FFC4 = NULL;
 }
 
 /* the stores after the position rounding (halfword +0xA of the sub-record to the stores that precede func_800322A8's delay slot) */
@@ -706,7 +706,7 @@ void functest_st05_Stg_init_support_choice_actor(void) {
     }
     sweep(1500);
     overlap_sweep();
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_Position_add_rotated_offset == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_8002FFC4 == NULL);
     printf("Stg_init_support_choice_actor: %d cases (%d literal rows, %d overlapping placements); %d stray-byte controls; flawed models rejected:", ncases, nlit, novl, ncontrols);
     for (i = F_F00_AFTER; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

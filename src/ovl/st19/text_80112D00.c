@@ -18,7 +18,7 @@
 #include "stgreq_ids.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -60,7 +60,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -397,7 +397,7 @@ void St19_setup_actor_cue_table(StgHdlRec *arg0);
 void func_80112CC0(StgHdlRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_busy(void);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 void Stage_queue_sound_entry(s16, s32, s32);
 void func_80042314(u8 *);
 extern u8 D_80098788[];
@@ -415,7 +415,7 @@ extern u8 D_8011F4E0;
 void func_80030150(s32 *fix, s16 *pos);
 
 /* Switch on state (the player record is D_800B51B0).
- * 0: when D_80098788[0] == 0 and func_80042238(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, func_80030150(&savedFix, &savedPos); f170 and f171 are kept in D_8011F4DC and D_8011F4E0, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; Scene_add_fade_step(0xF), func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), Moji_work_stop_all(); state++.
+ * 0: when D_80098788[0] == 0 and func_80042238(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, func_80030150(&savedFix, &savedPos); f170 and f171 are kept in D_8011F4DC and D_8011F4E0, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; func_8001E3F0(0xF), func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80), Moji_work_stop_all(); state++.
  * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when func_8001D878() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: St19_setup_actor_cue_table(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or func_8001DE84() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
  * 10: func_80112CC0(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
@@ -447,7 +447,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
             player->f170 = 0;
             D_8011F4DC = saved_f170;
             D_8011F4E0 = saved_f171;
-            Scene_add_fade_step(0xF);
+            func_8001E3F0(0xF);
             func_8001E6C0(0, 0, 0);
             func_8002EE90(0x56, 0x80);
             Moji_work_stop_all();
@@ -530,7 +530,7 @@ void func_80113A2C(void *arg0, void *arg1);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119858[f09], saves
  * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
- * Actor_anim_unpack_pose and func_8003346C otherwise, and calls func_80113A2C for the object and the block at +0x4E0. */
+ * func_80033A28 and func_8003346C otherwise, and calls func_80113A2C for the object and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void func_80113048(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -544,7 +544,7 @@ void func_80113048(ObjHdr *h) {
     if (obj->f0D == 0) {
         func_80032488((u8 *)obj);
     } else {
-        Actor_anim_unpack_pose((u8 *)obj);
+        func_80033A28((u8 *)obj);
         func_8003346C((u8 *)obj);
     }
     func_80113A2C(obj, blk);
@@ -891,14 +891,14 @@ void func_80113A2C(void *rec, void *tab) {
     t->f08 = (s16)t->f06;
 }
 
-/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then Actor_anim_unpack_pose(rec), func_8003346C(rec). */
+/* If state == 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. Then func_80033A28(rec), func_8003346C(rec). */
 void func_80113B78(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
         func_800322A8((u8 *)r, 1, 0);
         r->state = (u8) (r->state + 1);
     }
-    Actor_anim_unpack_pose((u8 *)r);
+    func_80033A28((u8 *)r);
     func_8003346C((u8 *)r);
 }
 
@@ -924,7 +924,7 @@ void St19_group_09_step_clip_02(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -1084,7 +1084,7 @@ void St19_group_09_step_clips_0A_and_0B(StgRec *actor) {
         actor->state = 3;
         break;
     case 2:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         break;
     case 3:

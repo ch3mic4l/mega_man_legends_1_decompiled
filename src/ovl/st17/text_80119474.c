@@ -150,7 +150,7 @@ s32 Cd_is_busy(void);
 s32 func_8001D878(void);
 void func_80017C30(u32);
 void func_8002EE90(s32 a, s32 b);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 extern s16 D_80098A72;
 
 /* Positions and hides linked actors on timed steps of the scene.
@@ -212,7 +212,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         if (func_8001D878() != 0) {
             controller->f06 = 0;
             func_80017C30(7);
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -601,7 +601,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         func_8001EAE8(D_80122740 + 0x14);
         func_80017C30(7);
         record->f06 = 0;
-        Scene_advance_script_record();
+        func_8001F158();
         break;
     }
 }

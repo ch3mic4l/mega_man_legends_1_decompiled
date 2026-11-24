@@ -193,7 +193,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -1074,7 +1074,7 @@ void func_8011B094(StgRec *rec) {
 }
 
 extern StgPos D_80131A14[];
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 #ifdef NON_MATCHING
 /* Runs the eight-state landing sequence selected by f09. The flags/counter tail
@@ -1305,7 +1305,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
                 *(s16 *)((u8 *)obj + 0x508) = 2; /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
-                contact = Actor_probe_target_direction((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+                contact = func_80030418((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
                 bearing = (func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) + 0x1000) & 0xFFF; /* PS1-layout */
                 if (contact & 1) {
                     *(s8 *)(cycle_block + 0xEF) = -1; /* PS1-layout */
@@ -2178,10 +2178,10 @@ void func_8011D044(StgRec *obj, s32 variant) {
 
 extern u8 D_800B5558[];
 
-/* Adjusts the record's heading by the answer of Actor_probe_target_direction (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
- * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls Actor_probe_target_direction with the record, the player record, the halfwords at +0x508
+/* Adjusts the record's heading by the answer of func_80030418 (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
+ * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls func_80030418 with the record, the player record, the halfwords at +0x508
  * and the words at +0x510. Unless bit 1 of its result is set, the heading f56 (12 bits) goes down by turn_step when bit 0 is set and up otherwise (kept to 12 bits). Returns the result. What
- * Actor_probe_target_direction computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
+ * func_80030418 computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
 s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     s32 result;
 
@@ -2190,7 +2190,7 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x508) = query_value; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
-    result = Actor_probe_target_direction((u8 *)obj, D_800B51B0, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+    result = func_80030418((u8 *)obj, D_800B51B0, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
     if (!(result & 2)) {
         if (result & 1) {
             obj->f56 = obj->f56 - turn_step;
@@ -5598,16 +5598,16 @@ snap:
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_turn_advance);
 #endif
 
-void Cd_enqueue_7_id(u32);
+void func_8001D648(u32);
 extern u8 D_801321E8[];
 
 /* Runs on the byte +0xEC (the table index) of the record; the byte +0xEE holds contact masks. Case 2 by state: 0 plays func_80053A08(0, 0x17)
- * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls Cd_enqueue_7_id(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
+ * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls func_8001D648(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
  * plays sound 0x17C, clears f44, calls Stg_route_aim_point and sets state 0 (states 0, 1 and 3 only with the mask 0x08000000
  * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
  * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls Stg_route_aim_point, sets state 0
- * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
+ * (case 10 then calls func_8001D648(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
  * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
@@ -5630,7 +5630,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                Cd_enqueue_7_id(0x140006);
+                func_8001D648(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -5703,7 +5703,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            Cd_enqueue_7_id(0x140009);
+            func_8001D648(0x140009);
         }
         break;
     case 12:
@@ -5760,7 +5760,7 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 extern u8 D_801321F8[];
-/* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with Position_add_rotated_offset (angle f56 + 0x800, distance
+/* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with func_8002FFC4 (angle f56 + 0x800, distance
  * f44) and calls func_80123F4C. It stores in +0xDC the func_800302E4 distance from the position to the D_801321F8 entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
@@ -5779,7 +5779,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     func_80123F4C((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -6013,7 +6013,7 @@ void Stg_hoverer_init(StgRec *rec) {
 s32 Stg_hoverer_chase_step_nonzero(u8 *arg0);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
- * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
 void Stg_hoverer_idle(StgRec *r) {
@@ -6033,7 +6033,7 @@ void Stg_hoverer_idle(StgRec *r) {
     if (r->f44 < 0) {
         r->f44 = 0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     if (func_8004B414((u8 *)r) == 0) {
         h = func_80048E6C((u8 *)r);
         d = h - r->fDE;
@@ -6103,7 +6103,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     if (rec->f44 > 0xA0) {
         rec->f44 = 0xA0;
     }
-    Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
+    func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->f44, 0, 0);
     collision_flags = func_8004B414((u8 *)rec);
     if (collision_flags == 0) {
         floor_height_bits = func_80048E6C((u8 *)rec);
@@ -6128,7 +6128,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 }
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
- * f66 at speed 0x200 (Position_add_rotated_offset). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
@@ -6138,7 +6138,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->f54 = r->f54 + 0x190;
-        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;
@@ -6537,7 +6537,7 @@ void func_80125724(StgRec *obj) {
 }
 
 
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 /* Dispatches the actor's mode, consumes hit status
  * and updates its life, cooldown and spin. It moves the actor, rebuilds its
  * matrix and emits a collision effect after drawing. The actor identity and
@@ -6599,7 +6599,7 @@ void Stg_hit_spin_step(StgRec *obj) {
                     phase = (s8)obj->f0F;
                     sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
                     obj->f0F = (phase + 1) % 4;
-                    Scene_add_fade_step(0x1C);
+                    func_8001E3F0(0x1C);
                 }
                 if (sound != 0) func_80053A08(0, sound);
             }
@@ -6833,7 +6833,7 @@ void func_801260D0(StgRec *rec) {
 }
 
 extern u8 D_80132354[];
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 
 /* Handles the Downtown object's burst phase. Turns and drains f44 until a hit or the cutoff, then
  * spawns fragments and a marker, links the effect and advances. */
@@ -6843,22 +6843,22 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
     StgRec *effect;
 
     if (obj->f44 < 0x20 || func_8004B414((u8 *)obj) != 0) {
-        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
+        fragment = (StgRec *)func_8001EB98(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
+        fragment = (StgRec *)func_8001EB98(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        marker = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x14);
+        marker = (StgRec *)func_8001EB98(D_80132354 + 0x14);
         marker->f38 = obj->pos;
         marker->f0F = (u8)obj->f56 >> 6;
-        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x28);
+        fragment = (StgRec *)func_8001EB98(D_80132354 + 0x28);
         fragment->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
@@ -8112,7 +8112,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_add_fade_step(0);
+            func_8001E3F0(0);
             obj->state++;
         }
         break;
@@ -8206,7 +8206,7 @@ void Stg_chance_event_step(StgRec *obj) {
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            Scene_add_fade_step(1);
+            func_8001E3F0(1);
             obj->f0C |= 4;
             Stg_flag_681_set(obj->f0D, 0);
             obj->state++;

@@ -3352,7 +3352,7 @@ void Cd_enqueue_4_id(u32 id) {
 void Cd_enqueue_7(s32 arg0);
 
 /* Looks chunk `id` up as Cd_enqueue_4_id does and appends a kind-7 request for its start sector (the file's first sector plus the low 24 bits of the record's first word). */
-void Cd_enqueue_7_id(u32 id) {
+void func_8001D648(u32 id) {
     u32 sel = id >> 28;
     u32 *words = PS1_P(u32, D_80088F9C[sel]);
     u32 *recs = PS1_P(u32, D_80088EF8[sel]);

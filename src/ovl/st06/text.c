@@ -154,10 +154,10 @@ void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
     }
 }
 
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 
-/* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else Scene_update_paired_slot_flags(5, 1, 0), Scene_update_paired_slot_flags(0, 1, 0), func_8001DA8C(0x620), Scene_start_transition(0xF), o = Pool_take_classC0_object(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: Scene_start_transition(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x641) and Scene_start_transition(0x11); f04 = 2. Case 2: Scene_start_transition(0x13), f04 = 0xFF. */
+/* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else func_8001E460(5, 1, 0), func_8001E460(0, 1, 0), func_8001DA8C(0x620), Scene_start_transition(0xF), o = Pool_take_classC0_object(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: Scene_start_transition(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x641) and Scene_start_transition(0x11); f04 = 2. Case 2: Scene_start_transition(0x13), f04 = 0xFF. */
 /* Queue the City Hall raid intro and advance its scenes on the raid flags.
  * Finish with scene 0x13 in the Mayor's office. */
 void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
@@ -170,8 +170,8 @@ void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
             stage->f04 = 2;
             return;
         }
-        Scene_update_paired_slot_flags(5, 1, 0);
-        Scene_update_paired_slot_flags(0, 1, 0);
+        func_8001E460(5, 1, 0);
+        func_8001E460(0, 1, 0);
         func_8001DA8C(0x620);
         Scene_start_transition(0xF);
         raid_actor = (StgRec *)Pool_take_classC0_object();

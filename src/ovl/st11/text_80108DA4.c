@@ -21,7 +21,7 @@ extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];
 extern u8 D_80109B94[];
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80109B8C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);

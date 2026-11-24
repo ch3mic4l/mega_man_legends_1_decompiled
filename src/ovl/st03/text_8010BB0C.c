@@ -650,11 +650,11 @@ typedef struct {
 PS1_LAYOUT(Quad4, 0x10);
 extern u8 D_801170F8[];
 extern Quad4 D_8011CAB8[];
-void Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
+void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 void func_8010C7E8(StgRec *rec);
 
 /* Init step of the stage object: flag bit 1, its stage-bank entry (keyed by f03 when that is set), the words +0x158/+0x15C, the sub-record at +0x348
- * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to Position_add_rotated_offset with the turn f56 and
+ * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to func_8002FFC4 with the turn f56 and
  * 0x100; f6E, fB0, fB2 = 0x80, f78 = D_801170F8, the words +0x10, +0x44, +0x48 and f54/f58 cleared, state 1; then func_800322A8 and the per-frame
  * step func_8010C7E8. */
 void func_8010C6A8(StgRec *rec) {
@@ -674,7 +674,7 @@ void func_8010C6A8(StgRec *rec) {
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
     D_8011CAB8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAB8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAB8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;

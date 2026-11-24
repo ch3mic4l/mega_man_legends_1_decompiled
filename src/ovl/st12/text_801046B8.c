@@ -14,7 +14,7 @@
 #include "actorhelpers.h"
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80108798[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);

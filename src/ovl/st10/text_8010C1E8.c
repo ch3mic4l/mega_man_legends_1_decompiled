@@ -23,7 +23,7 @@ void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -326,7 +326,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
     }
 }
 
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 s32 Actor_has_weapon_action(s8 *);
 void func_8002F9C4(u8 *, u8 *);
 void func_80031A4C(u8 *);
@@ -339,12 +339,12 @@ extern s16 D_8011493C[4][2];
  * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
  * 10: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--. 11: when f0E is 0: func_8005382C(0, D_8008CE00, -1), state++; else f0E--.
  * 12: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(pl->fB0, 0), state++.
- * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: Scene_add_fade_step(0), state++. 15: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
+ * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: func_8001E3F0(0), state++. 15: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 16: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: pl->f09 = 0x10, pl byte 0xA = 0, state++. 17: same test: state = 0x28.
  * 20: f03 += 4; func_8002F9C4(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; func_8001A050(0xA4, &f38).
  * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + D_8011493C[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
  * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
- * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: Scene_add_fade_step(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
+ * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: func_8001E3F0(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
  * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o).
@@ -411,7 +411,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_add_fade_step(0);
+            func_8001E3F0(0);
             obj->state++;
         }
         break;
@@ -504,7 +504,7 @@ void Stg_chance_event_step(StgRec *obj) {
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            Scene_add_fade_step(1);
+            func_8001E3F0(1);
             obj->f0C |= 4;
             Stg_flag_681_set(obj->f0D, 0);
             obj->state++;

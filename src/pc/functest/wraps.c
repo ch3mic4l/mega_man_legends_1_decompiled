@@ -286,7 +286,7 @@ FtGenHook *ft_gen_hook;
 
 /* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
 FtMove *ft_hook_func_8002FEA4;
-FtPosMove *ft_hook_Position_add_rotated_offset;
+FtPosMove *ft_hook_func_8002FFC4;
 FtProbeRec *ft_hook_func_8004B414;
 FtProbeRec *ft_hook_func_80048E6C;
 FtProbeRec *ft_hook_func_80049C24;
@@ -308,7 +308,7 @@ FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
 FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void __real_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
+void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
 s32 __real_func_80049C24(u8 *rec);
@@ -324,11 +324,11 @@ void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
     }
 }
 
-void __wrap_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
-    if (ft_hook_Position_add_rotated_offset != NULL) {
-        ft_hook_Position_add_rotated_offset(pos, fix, ang, a, b, c);
+void __wrap_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
+    if (ft_hook_func_8002FFC4 != NULL) {
+        ft_hook_func_8002FFC4(pos, fix, ang, a, b, c);
     } else {
-        __real_Position_add_rotated_offset(pos, fix, ang, a, b, c);
+        __real_func_8002FFC4(pos, fix, ang, a, b, c);
     }
 }
 
@@ -563,11 +563,11 @@ void __wrap_func_8001D854(u8 a) {
     else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
     else __real_func_8001D854(a);
 }
-void __real_Scene_add_fade_step(s32 a);
-void __wrap_Scene_add_fade_step(s32 a) {
+void __real_func_8001E3F0(s32 a);
+void __wrap_func_8001E3F0(s32 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
     else if ((ft_st08_wrap || ft_st05_fade_wrap || ft_st06_event_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
-    else __real_Scene_add_fade_step(a);
+    else __real_func_8001E3F0(a);
 }
 s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
 s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
@@ -720,7 +720,7 @@ s32 __wrap_func_8001D878(void) {
     return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_func_8001D878();
 }
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
-FTG_V(FTG_F158, Scene_advance_script_record, (void), (), 0, 0, 0)
+FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
 FTG_D(FTG_5C18, st05__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
@@ -851,11 +851,11 @@ s32 __wrap_Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | (long long)((u32)(u16)lim << 16)) : __real_Bearing_step_pitch(a, b, base, lim);
 }
 FTG_V(FTG_36470, Chase_reset, (u8 * block), (block), block, 0, 0)
-/* Actor_probe_target_direction as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
-FtPlProbe *ft_hook_Actor_probe_target_direction;
-s32 __real_Actor_probe_target_direction(u8 *obj, u8 *pl, s16 *a, s32 *b);
-s32 __wrap_Actor_probe_target_direction(u8 *obj, u8 *pl, s16 *a, s32 *b) {
-    return ft_hook_Actor_probe_target_direction != NULL ? ft_hook_Actor_probe_target_direction(obj, pl, a, b) : __real_Actor_probe_target_direction(obj, pl, a, b);
+/* func_80030418 as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
+FtPlProbe *ft_hook_func_80030418;
+s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
+s32 __wrap_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
+    return ft_hook_func_80030418 != NULL ? ft_hook_func_80030418(obj, pl, a, b) : __real_func_80030418(obj, pl, a, b);
 }
 /* st05's func_8011CF8C (C now, called inside its overlay by Stg_landing_sequence_step: a double like the Stg_actor_shadow_take_hit one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;
@@ -1004,7 +1004,7 @@ FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 FTG_V(FTG_1E550, Camera_build_eye, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
-FTG_V(FTG_33A28, Actor_anim_unpack_pose, (u8 * a), (a), a, 0, 0)
+FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__St08_add_actor_near_entry_raised, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
 
 /* Support_draw_weapon_list's callees (support_Support_draw_weapon_list.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
@@ -1310,9 +1310,9 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001E4C4, func_8001E4C4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001E4C4, func_8001E4C4), "__wrap_func_8001E4C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8002FEA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8002FEA4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Position_add_rotated_offset, Position_add_rotated_offset), "__real_Position_add_rotated_offset vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Position_add_rotated_offset, Position_add_rotated_offset), "__wrap_Position_add_rotated_offset vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_Position_add_rotated_offset, Position_add_rotated_offset), "the position hook vs the declaration of Position_add_rotated_offset");
+_Static_assert(FT_SAME_TYPE(__real_func_8002FFC4, func_8002FFC4), "__real_func_8002FFC4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002FFC4, func_8002FFC4), "__wrap_func_8002FFC4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002FFC4, func_8002FFC4), "the position hook vs the declaration of func_8002FFC4");
 _Static_assert(FT_SAME_TYPE(__real_func_800176DC, func_800176DC), "__real_func_800176DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800176DC, func_800176DC), "__wrap_func_800176DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_800176DC, func_800176DC), "the block copy hook vs the declaration of func_800176DC");

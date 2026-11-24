@@ -22,7 +22,7 @@ void Stg_leash_obj_hover(StgRec *);
 
 extern u8 D_801087A0[];
 
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80108798[];
 
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -119,18 +119,18 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_80108798); f04++. */
+/* When f04 is 0: func_8001DF10(D_80108798); f04++. */
 void St12_spawn_list_8798_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80108798);
+        func_8001DF10(D_80108798);
         obj->f04++;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_801087A0); f04++. */
+/* When f04 is 0: func_8001DF10(D_801087A0); f04++. */
 void St12_spawn_list_87A0_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801087A0);
+        func_8001DF10(D_801087A0);
         obj->f04++;
     }
 }
@@ -151,7 +151,7 @@ void St12_step_transition_33(StgRec *scene) {
         if (step != 0) {
             return;
         }
-        Scene_spawn_list(D_801087A0);
+        func_8001DF10(D_801087A0);
         scene->f04++;
         return;
     }
@@ -176,7 +176,7 @@ void Stg_apply_entry_tiles_A(StgRec *controller) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
             func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
-        Scene_spawn_list(D_801087A8);
+        func_8001DF10(D_801087A8);
         controller->f04++;
     }
 }
@@ -191,7 +191,7 @@ void Stg_apply_entry_tiles_B(StgRec *controller) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
             func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
-        Scene_spawn_list(D_801087B0);
+        func_8001DF10(D_801087B0);
         controller->f04++;
     }
 }
@@ -206,19 +206,19 @@ void Stg_apply_entry_tiles_C(StgRec *controller) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
             func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
-        Scene_spawn_list(D_801087B8);
+        func_8001DF10(D_801087B8);
         controller->f04++;
     }
 }
 
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_801087F0[];
 
 /* Spawns the entry record when the scene flags and area permit it.
  * Sets flag 0x1FF after either outcome, closing the entry handler gate. */
 s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through D_80108410 with the controller block D_800989F8; controller */
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
-        Scene_spawn_preserving_slot(D_801087F0);
+        func_8001EB98(D_801087F0);
     }
     func_8001DA8C(0x1FF);
     return 0;

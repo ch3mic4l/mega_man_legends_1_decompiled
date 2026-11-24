@@ -81,13 +81,13 @@ extern FtNone *ft_hook_st05__func_80107DB4;
 
 /* the callees of st00's func_80102FC0 (st00_func_80102FC0.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
-typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* Position_add_rotated_offset (st05_Stg_init_support_choice_actor.c) */
+typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
 typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (func_8002CA10.c) */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
-extern FtPosMove *ft_hook_Position_add_rotated_offset;
+extern FtPosMove *ft_hook_func_8002FFC4;
 /* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 func_80119580's test records it (st00_func_80119580.c): a NULL hook calls the production function */
 typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
@@ -303,7 +303,7 @@ enum {
     FTG_5D6E8,
     /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in game_8001DDE4.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
-    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's Actor_anim_unpack_pose (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
+    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
@@ -570,16 +570,16 @@ enum { FTA_D320 = 1, FTA_D404 };
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
 
-/* Actor_probe_target_direction (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
+/* func_80030418 (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
  * NULL (every other test) calls the production function. */
 typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
-extern FtPlProbe *ft_hook_Actor_probe_target_direction;
+extern FtPlProbe *ft_hook_func_80030418;
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
- * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, Position_add_rotated_offset) is not reached. */
+ * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 extern FtTurnVec *ft_hook_Offset_rotate_y;
 /* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_Stg_player_in_front_box.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five

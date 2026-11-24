@@ -393,7 +393,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8012BA50 = ((StgMove *)rec)->fix;
     rec->f354 = rec->pos;
-    Position_add_rotated_offset((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
+    func_8002FFC4((s16 *)&rec->f354, (s32 *)&D_8012BA50, rec->f56, 0x100, 0, 0);
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -630,7 +630,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -666,7 +666,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             if (!(D_80098A58 & 0xFF)) {
-                Scene_advance_script_record();
+                func_8001F158();
                 actor->f08 = 0xA;
                 break;
             }

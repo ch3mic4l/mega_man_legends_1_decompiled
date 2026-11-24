@@ -1895,7 +1895,7 @@ void func_8011864C(StgRec *unused_0) {}
 /* Empty handler; the argument is unused. */
 void func_80118654(StgRec *unused_0) {}
 
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 
 /* Releases two linked records, then queues CD cue 0xB0 on tick 0x14.
  * Later queues CD data 0x20010004 and waits for completion. */
@@ -1949,7 +1949,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
             func_8001A008(0x182, 0, 0);
             func_8001A008(0x184, 0, 0);
             scene->f06 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }

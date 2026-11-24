@@ -102,7 +102,7 @@ extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
  * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
-void Scene_spawn_list(void *data) {
+void func_8001DF10(void *data) {
     u32 *list = data;
     s16 i; /* s16: an s32 gives 41 differing lines (see above); asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     u8 *rec;
@@ -236,7 +236,7 @@ void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
-void Scene_add_fade_step(s32 step_index) {
+void func_8001E3F0(s32 step_index) {
     s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
 
     D_800C1B70[0] = level;
@@ -252,7 +252,7 @@ void Scene_add_fade_step(s32 step_index) {
  * follows enable_primary. The secondary flag at slot + 0x7C0 is set
  * only when both enables are set. The table reader passes bits 0 and 1
  * of the second byte as those enables. */
-void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary) {
+void func_8001E460(s32 slot, s32 enable_primary, s32 enable_secondary) {
     if (enable_primary != 0) {
         func_8001DA8C(slot + 0x7E0);
         if (enable_secondary != 0) {
@@ -267,7 +267,7 @@ void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_sec
 
 /* Applies up to eight area lock entries from parallel ID and flag rows.
  * A zero ID ends the row and flag byte 0xFF skips that entry. Otherwise
- * Scene_update_paired_slot_flags applies flag bits 0 and 1 to the two slot families.
+ * func_8001E460 applies flag bits 0 and 1 to the two slot families.
  * Equivalence test: src/pc/functest/func_8001E4C4.c. */
 /* FAKEMATCH(F1, edited body): the counter and first-table steps each in a one-statement do { } while (0) (refused 2026-11-03; F1 class 2026-11-18) */
 void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
@@ -275,14 +275,14 @@ void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
 
     do {
         u32 a = *tab_a;
-        u8 b; /* u8: the original masks the byte for Scene_update_paired_slot_flags's arguments as a byte (u32 or s32 differ) */
+        u8 b; /* u8: the original masks the byte for func_8001E460's arguments as a byte (u32 or s32 differ) */
 
         if (a == 0) {
             return;
         }
         b = *tab_b;
         if (b != 0xFF) {
-            Scene_update_paired_slot_flags(a, b & 1, (b >> 1) & 1);
+            func_8001E460(a, b & 1, (b >> 1) & 1);
         }
         do {
             i++;
@@ -529,7 +529,7 @@ u8 *func_8001EAE8(u8 *spawn_record) {
 /* Spawns the supplied record and clears bit 5 of the new actor's byte 6.
  * Restores the previous saved actor address for the slot in the record's
  * first byte and returns the new actor. */
-u8 *Scene_spawn_preserving_slot(u8 *spawn_record) {
+u8 *func_8001EB98(u8 *spawn_record) {
     u32 saved_actor_addr = D_800C4C6C[*spawn_record];
     u8 *actor = func_8001EAE8(spawn_record);
 
@@ -697,7 +697,7 @@ void func_8001F070(void) {
 /* Forces the next eight-byte scene script record and clears its frame count.
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only D_800C4C64 resets. */
-void Scene_advance_script_record(void) {
+void func_8001F158(void) {
     u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
     Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */

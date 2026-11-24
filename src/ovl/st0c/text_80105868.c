@@ -889,12 +889,12 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 shot->f1C = (u32)(s32)shot->pos.x << 16;
                 shot->f20 = (u32)(s32)shot->pos.y << 16;
                 shot->f24 = (u32)(s32)shot->pos.z << 16;
-                Position_add_rotated_offset(((StgMotionArr *)shot)->pos.values, ((StgMotionArr *)shot)->fix.values, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
+                func_8002FFC4(((StgMotionArr *)shot)->pos.values, ((StgMotionArr *)shot)->fix.values, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
                 pl->fC4 = shot->pos;
                 ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
                 ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                func_8002FFC4(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
@@ -952,7 +952,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
         } else {
             sub->sound_timer = timer - 1;
         }
-        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+        func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
             height = func_80048E6C((u8 *)rec);
             rec->pos.y = height;
@@ -967,7 +967,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
 }
 
 /* Per frame: stores a zero byte at f330. Switch on state. 0 and 1: while the counter s->f4B (s =
- * the record at +0x2E8) is nonzero, it is decremented, Position_add_rotated_offset(&pos, &fix, angle, f44, 0, 0)
+ * the record at +0x2E8) is nonzero, it is decremented, func_8002FFC4(&pos, &fix, angle, f44, 0, 0)
  * is called with angle = f56 + 0x800 in state 0 and f56 in state 1, and f44 -= 0xA; when it is 0:
  * f09 = 1, a zero byte at f336 and at +0x33B, and s->f4A &= 0xFB. 2: when fAD differs from
  * (u8)fAC, func_80032304(rec, (u8)fAC, 0) and fAD = fAC; else when fA7 == -1: f09 = 1, zero bytes
@@ -985,7 +985,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 0:
         if (s->f4B != 0) {
             s->f4B--;
-            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+            func_8002FFC4((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->f44, 0, 0);
             rec->f44 = rec->f44 - 0xA;
         } else {
             rec->f09 = 1;
@@ -997,7 +997,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 1:
         if (s->f4B != 0) {
             s->f4B--;
-            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->f44, 0, 0);
+            func_8002FFC4((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->f44, 0, 0);
             rec->f44 = rec->f44 - 0xA;
         } else {
             rec->f09 = 1;
@@ -1058,14 +1058,14 @@ void Stg_launch_from_second_point(StgRec *rec) {
     ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* the original copies the rotation onto itself */
 }
 
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 void Stg_turning_actor_fire_burst(StgRec *);
 void Stg_turning_actor_throw_fragments(StgRec *);
 
 /* Per-frame step of an actor with state f09 (PS1-layout: the block at +0x2E8 holds saved state bytes at +0x4C/+0x4D, flag bits at +0x4E, a timer +0x50, counters +0x4F,
  * +0x51, +0x52 and a cooldown +0x53). It copies the player position (pl->pos) to pl->fC4 and the actor position at +0x188 to +0xC4. When f80 is below 0x800000 and bit 7
  * of f06 is set it probes with Actor_probe_player_direction: a hit (bit 1) with the cooldown at zero saves f09 and byte +0xA, sets state 3 and flag bit 4; otherwise the cooldown counts
- * down. Outside state 3 a second probe (Actor_probe_target_direction) starts a short reaction (flag bit 1, timer 0x14, counter 3) unless flag bits 2 or 8 are set. In state 3 it sets
+ * down. Outside state 3 a second probe (func_80030418) starts a short reaction (flag bit 1, timer 0x14, counter 3) unless flag bits 2 or 8 are set. In state 3 it sets
  * fAC = 1, +0x52 = 3, clears the cooldown and flag bits 2 and 8, and runs Stg_turning_actor_fire_burst; otherwise it runs Stg_turning_actor_throw_fragments.
  * The turning actor's per-frame step (called by Stg_turning_actor_step): probes the player and enters the attack state 3, else runs Stg_turning_actor_throw_fragments. */
 void Stg_turning_actor_check_attack(StgRec *actor) {
@@ -1087,7 +1087,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
+        if ((func_80030418((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
             s[0x4E] |= 2; /* PS1-layout */
             s[0x50] = 0x14; /* PS1-layout */
             s[0x4F] = 3; /* PS1-layout */
@@ -1107,7 +1107,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
 
 /* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s[0x54]` is set when the actor's f80 is below
  * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
- * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by Position_add_rotated_offset along the
+ * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by func_8002FFC4 along the
  * actor's heading, to one side or the other (the loop's two passes).
  * The same function as st0a's Stg_turning_actor_throw_fragments (identical asm: tools/families.py).
  * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
@@ -1147,9 +1147,9 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
                                 o->pos.y = y;
                                 o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x8F0);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x8F0);
                                 } else {
-                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFF710);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFF710);
                                 }
                             } else {
                                 y = rec->f180[1].vy + 0x78;
@@ -1157,9 +1157,9 @@ void Stg_turning_actor_throw_fragments(StgRec *rec) {
                                 o->pos.y = y;
                                 o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x280);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0x280);
                                 } else {
-                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFFD80);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, rec->f56 & 0xFFF, 0x800, 0, 0xFFD80);
                                 }
                             }
                         }

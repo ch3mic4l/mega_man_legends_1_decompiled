@@ -52,7 +52,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
@@ -4094,10 +4094,10 @@ s32 func_8010C420(StgRec *obj) {
     return 1;
 }
 
-s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 /* Copies the StgPos at +0x180 to +0xC4 of r and the player pos to the player fC4, then calls
- * Actor_probe_target_direction(r, player, {2, 9, 4}, out); returns 0 when mask 0x10 of its result is set, else 1. */
+ * func_80030418(r, player, {2, 9, 4}, out); returns 0 when mask 0x10 of its result is set, else 1. */
 s32 func_8010C46C(StgRec *rec) {
     s32 out[4];
     s16 ids[3];
@@ -4107,7 +4107,7 @@ s32 func_8010C46C(StgRec *rec) {
     ids[0] = 2;
     ids[1] = 9;
     ids[2] = 4;
-    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, ids, out) & 0x10) {
+    if (func_80030418((u8 *)rec, D_800B51B0, ids, out) & 0x10) {
         return 0;
     }
     return 1;
@@ -5352,12 +5352,12 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 = rec->f46 + rec->f4E;
         break;
 
     case 1:
-        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 = rec->f46 + rec->f4E;
         break;
 
@@ -5859,7 +5859,7 @@ block_7:
 }
 
 /* Only when fA7 < 0 and f350 == 0: func_80031518() gives a record; when it is non-NULL its bytes
- * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, Position_add_rotated_offset(pos, fix, f56
+ * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, func_8002FFC4(pos, fix, f56
  * & 0xFFF, 0x800, 0x140, 0) and the halfword at +0x64 = f56. Then, NULL or not: f350 = 0xF, fAC =
  * 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
@@ -5878,7 +5878,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             /* matching form: `rec->f56` read twice (cached in a local: 41 differing lines, same size) */
-            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
+            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
             *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
         }
         rec->f350 = 0xF;

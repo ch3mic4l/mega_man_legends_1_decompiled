@@ -42,7 +42,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_update_paired_slot_flags(s32, s32, s32);
+void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -66,7 +66,7 @@ extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
 extern u8 D_80112F70[];
@@ -77,9 +77,9 @@ void func_80100E48(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -106,7 +106,7 @@ void func_8001F070(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -283,7 +283,7 @@ void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
 void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
-void Cd_enqueue_7_id(u32);
+void func_8001D648(u32);
 void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
@@ -309,7 +309,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                Cd_enqueue_7_id(0x140006);
+                func_8001D648(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -382,7 +382,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            Cd_enqueue_7_id(0x140009);
+            func_8001D648(0x140009);
         }
         break;
     case 12:
@@ -440,7 +440,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 void func_8010B774(StgMove *arg0);
 extern u8 D_8011403C[];
-/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_8010B774(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
+/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_8010B774(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
  * Slot 4 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
@@ -456,7 +456,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     func_8010B774((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_8011403C + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
@@ -1528,8 +1528,8 @@ extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
 /* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
- * Scene_add_fade_step(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
- * func_8005382C) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
+ * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
+ * func_8005382C) ending in func_8001E3F0(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
  * Slot 3 of the event object's four-entry handler table D_80114134. */
 void Stg_chance_event_step(StgRec *r) {
@@ -1593,7 +1593,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_add_fade_step(0);
+            func_8001E3F0(0);
             r->state++;
         }
         break;
@@ -1686,7 +1686,7 @@ void Stg_chance_event_step(StgRec *r) {
             if (!(r->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            Scene_add_fade_step(1);
+            func_8001E3F0(1);
             r->f0C |= 4;
             Stg_flag_681_set(r->f0D, 0);
             r->state++;

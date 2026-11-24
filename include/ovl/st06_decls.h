@@ -348,7 +348,7 @@ extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
 extern s16 D_8012BA38;
-extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands Position_add_rotated_offset */
+extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands func_8002FFC4 */
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;
 extern u16 D_8012BAA0;
@@ -387,13 +387,13 @@ void func_8001DA8C(u32);
 void func_8001DCD0(u32);
 s32 func_8001DE84(void);
 void Sce_flag_select_in_group(u32 arg0);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Scene_advance_script_record(void);
-void Cd_enqueue_7_id(u32);
+void func_8001F158(void);
+void func_8001D648(u32);
 void func_8001F1DC(void);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002CA10(void *, s32, s32, s32);

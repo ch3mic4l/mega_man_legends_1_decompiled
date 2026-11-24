@@ -1581,7 +1581,7 @@ void Player_move_saved_position(PL_WORK *player, s32 forward, s32 up, s32 side) 
 
 /* Rotate a local offset by heading and add it to the fixed-point
  * position. Refresh the 16-bit position from the updated coordinates. */
-void Position_add_rotated_offset(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
+void func_8002FFC4(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* A VECTOR: Offset_rotate_y writes all four words */
 
     Offset_rotate_y(offset, heading, (s16)forward, (s16)up, (s16)side);
@@ -1711,7 +1711,7 @@ s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag);
 /* Rotate the target's offset into the stage object's local axes using its heading.
  * Store the rotated offset and return its component signs and relative magnitude tests.
  * Each halfword in scales controls one magnitude test, as in Actor_probe_player_direction. */
-s32 Actor_probe_target_direction(u8 *object, u8 *target, s16 *scales, s32 *offset) {
+s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
     MATRIX rotation;
     SVECTOR delta;
     s32 flag;

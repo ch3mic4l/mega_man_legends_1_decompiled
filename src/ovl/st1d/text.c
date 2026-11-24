@@ -91,7 +91,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x66U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -99,7 +99,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x616U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -111,7 +111,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x67U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -119,7 +119,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x617U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -131,7 +131,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x68U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -139,7 +139,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x618U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -332,7 +332,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0x320, 0, 0);
+        func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0x320, 0, 0);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0xC8, 0, 0x8000, rec->f01, (u8 *)&fx->eff18, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
@@ -342,7 +342,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0x820);
+        func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0x820);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff28, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
@@ -352,7 +352,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, -0x820);
+        func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, -0x820);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff30, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
@@ -362,7 +362,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
-        Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0);
+        func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0);
         memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff20, effect_flags | 0x04080000, 0, 0);
         if (!(rec->f0C & 1) && (rec->fA6 & 2)) {

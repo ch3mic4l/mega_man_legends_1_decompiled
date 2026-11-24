@@ -17,7 +17,7 @@
 #include "plwork.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -59,7 +59,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -617,7 +617,7 @@ void func_801146B8(StgRec *r, St19ScriptCur *sc) {
     sc->f10 = sc->fF;
 }
 
-/* When state is 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. In every case Actor_anim_unpack_pose
+/* When state is 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
  * and func_8003346C. */
 void func_80114800(StgRec *r) {
     if (r->state == 0) {
@@ -625,7 +625,7 @@ void func_80114800(StgRec *r) {
         func_800322A8((u8 *)r, 1, 0);
         r->state = (u8) (r->state + 1);
     }
-    Actor_anim_unpack_pose((u8 *)r);
+    func_80033A28((u8 *)r);
     func_8003346C((u8 *)r);
 }
 
@@ -642,7 +642,7 @@ void St19_step_actor_clip_02(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -698,7 +698,7 @@ void St19_step_actor_clip_04(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -719,7 +719,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -762,7 +762,7 @@ extern u32 D_80119D68[];
 void func_80115008(void *arg0, void *arg1);
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119D68[f09], saves
  * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
- * Actor_anim_unpack_pose and func_8003346C otherwise, and calls func_80115008 for the object and the block at +0x4E0.
+ * func_80033A28 and func_8003346C otherwise, and calls func_80115008 for the object and the block at +0x4E0.
  * The same function as st19's func_80113048 (identical asm: tools/families.py). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void func_80114CC0(ObjHdr *h) {
@@ -778,7 +778,7 @@ void func_80114CC0(ObjHdr *h) {
     if (obj->f0D == 0) {
         func_80032488((u8 *)obj);
     } else {
-        Actor_anim_unpack_pose((u8 *)obj);
+        func_80033A28((u8 *)obj);
         func_8003346C((u8 *)obj);
     }
     func_80115008(obj, blk);
@@ -902,7 +902,7 @@ void func_80115008(void *rec, void *tab) {
 }
 
 /* Group 0B actor mode 0 (D_8011A3A8[0]): on entry sets the heading f56 to -0x380 and selects clip 1 (func_800322A8);
- * every frame it only unpacks and poses the current frame (Actor_anim_unpack_pose, func_8003346C) without ticking the clip, so the
+ * every frame it only unpacks and poses the current frame (func_80033A28, func_8003346C) without ticking the clip, so the
  * actor holds the clip's pose. */
 void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
     if (actor->state == 0) {
@@ -910,7 +910,7 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
         func_800322A8((u8 *)actor, 1, 0);
         actor->state = actor->state + 1;
     }
-    Actor_anim_unpack_pose((u8 *)actor);
+    func_80033A28((u8 *)actor);
     func_8003346C((u8 *)actor);
 }
 
@@ -1007,7 +1007,7 @@ void St19_step_actor_clip_0B(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -1016,6 +1016,7 @@ void St19_step_actor_clip_0B(StgRec *actor) {
     }
 }
 
+void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 
 /* Selects clip 0x0C on entry. Reloads the pose in state one and
@@ -1027,7 +1028,7 @@ void St19_step_actor_clip_0C(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -1046,7 +1047,7 @@ void St19_step_actor_clip_0D(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        Actor_anim_unpack_pose((u8 *)actor);
+        func_80033A28((u8 *)actor);
         func_8003346C((u8 *)actor);
         return;
     case 2:
@@ -1102,10 +1103,10 @@ void St19_place_actor_and_step_left(StgRec *actor) {
     }
 }
 
-/* Calls Actor_anim_unpack_pose and func_8003346C on the record. */
+/* Calls func_80033A28 and func_8003346C on the record. */
 void func_80115734(StgRec *h) {
     u8 *p = (u8 *)h;
-    Actor_anim_unpack_pose(p);
+    func_80033A28(p);
     func_8003346C(p);
 }
 

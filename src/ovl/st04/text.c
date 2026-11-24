@@ -148,7 +148,7 @@ void Stg_area_handler_run(void) {
     }
 }
 
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80042238(u8 *);
 void func_8010207C(s8);
 extern u8 D_8010C9DC[0x50];
@@ -156,7 +156,7 @@ extern u8 D_8010C9DC[0x50];
 /* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling func_8010207C(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
- * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
+ * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else func_8001EB98 on D_8010C9DC, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
@@ -204,12 +204,12 @@ void func_80100594(StgRec *obj) {
             if (Sce_flag_test(0x20) != 0) {
                 obj->f04 = 0xFF;
             } else {
-                a = Scene_spawn_preserving_slot(D_8010C9DC);
-                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x14);
+                a = func_8001EB98(D_8010C9DC);
+                b = func_8001EB98(D_8010C9DC + 0x14);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x28);
+                b = func_8001EB98(D_8010C9DC + 0x28);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                Scene_spawn_preserving_slot(D_8010C9DC + 0x3C);
+                func_8001EB98(D_8010C9DC + 0x3C);
                 obj->f04 = 0xA;
             }
         } else {
@@ -2839,7 +2839,7 @@ void func_801055F0(StgRec *);
 extern u8 D_8010C9C0[];
 
 /* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4 (with &f03 when f03 != 0), the scale words and colour 0x4210,
- * sub flags 2, the +0x354 position at pos moved from the fixed-point position (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80,
+ * sub flags 2, the +0x354 position at pos moved from the fixed-point position (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80,
  * f10 = D_8010C9C0, mode 1, the work fields cleared; then animation 0 and the step func_801055F0. Same asm as st10 func_80104D84. */
 void func_801054B0(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -2859,7 +2859,7 @@ void func_801054B0(StgRec *obj) {
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
-    Position_add_rotated_offset((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
+    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;

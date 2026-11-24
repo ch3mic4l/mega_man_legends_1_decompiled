@@ -648,7 +648,7 @@ s32 Stg_turn_pick_weighted(StgRec *rec) {
  * the word +0x374; nothing more when it is NULL), sets its byte 0 = 1 and, by the kind field f32E: when f32E == 0 bytes 2/3 = 6/0, its
  * fix Y = f20 - 0x3C0000 (0x3C above the actor, negative Y is up), +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else 9/3 and
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
- * Position_add_rotated_offset with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
+ * func_8002FFC4 with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-rec at +0x328, viewed as StgGrp328 */
     u8 *shot = func_80031518();
@@ -672,7 +672,7 @@ void Stg_actor_spawn_shot(StgRec *rec) {
         *(s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x24) = (s32)rec->f24;
         *(u16 *)(PS1_P(u8, (u32)grp->f4C) + 0x64) = rec->f56;
         func_80030150(((StgMotionArr *)PS1_P(u8, (u32)grp->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, (u32)grp->f4C))->pos.values);
-        Position_add_rotated_offset((s16 *)(PS1_P(u8, (u32)grp->f4C) + 0x14), (s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x1C),
+        func_8002FFC4((s16 *)(PS1_P(u8, (u32)grp->f4C) + 0x14), (s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x1C),
                       *(s16 *)(PS1_P(u8, (u32)grp->f4C) + 0x64), 0x6E0, 0, 0);
     }
 }
@@ -986,7 +986,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *rec) {
 
 /* Entry 2 of the f09 table of the actor with children (st1d D_80114C88; entries 0 and 1 Stg_actor_with_children_turn_in_place and
  * _defeat): turns its launch angle +0x36E by 0x40 a frame until it lines up on a quarter turn, waits 15 frames, then launches two
- * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; Position_add_rotated_offset, 0x600 out, -0x7C0 up)
+ * kind-9 records from its position in opposite directions (the heading + f46 and that + 0x800; func_8002FFC4, 0x600 out, -0x7C0 up)
  * and starts over. Stays on the ground. */
 void Stg_actor_with_children_launch_pair(StgRec *rec) {
     StgGrp328 *grp;
@@ -1022,7 +1022,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
                             ang = (u16)rec->f56 + (u16)grp->f46;
                             fx->f64 = ang & 0xFFF;
                         }
-                        Position_add_rotated_offset((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
+                        func_8002FFC4((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
                     }
                     i = i + 1;
                 } while (i < 2);

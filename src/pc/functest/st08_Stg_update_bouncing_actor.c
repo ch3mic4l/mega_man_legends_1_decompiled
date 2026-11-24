@@ -3,12 +3,12 @@
  * It copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), adds the speeds +0x44/+0x46/+0x48 to the halfword position +0x14/+0x16/+0x18, rebuilds the 16.16 position +0x1C/+0x20/+0x24,
  * and then either (the height +0x18 is at least 0x400 as a signed halfword, or the flag 0x04000000 of the word +0x350 is set) plays the sound 0x161 (0x162 when the flag is set) at the position
  * and bounces (+0x44 = +-0x50 by the sign of +0x44, +0x46 = -0x3C, +0x48 = 0, byte +9 += 1), or calls the overlay's St08_add_actor_near_entry_raised on the record and its block +0x348. The join adds 0x400
- * to +0x58 (stored before the call of func_80032538), calls Actor_anim_unpack_pose, stores the halfword +0x58 (read again after that call) to the scratchpad halfword 0x12C, and calls func_8003346C and
+ * to +0x58 (stored before the call of func_80032538), calls func_80033A28, stores the halfword +0x58 (read again after that call) to the scratchpad halfword 0x12C, and calls func_8003346C and
  * func_8002C8CC(record, 0x28, 0x200, 0).
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for func_80032538, Actor_anim_unpack_pose, func_8003346C, func_8002C8CC and the overlay's St08_add_actor_near_entry_raised, and
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for func_80032538, func_80033A28, func_8003346C, func_8002C8CC and the overlay's St08_add_actor_near_entry_raised, and
  * `ft_hook_func_8001A050` for the sound; test doubles of pc_functest only). A double logs one entry at its call: the callee, its arguments (a pointer as the RAM offset it points to), a
- * snapshot of the record (0x358 bytes) and of the scratchpad halfword 0x12C; Actor_anim_unpack_pose and the sound then apply the case's scripted effect (a changed +0x58 / +0x44), which the asm
+ * snapshot of the record (0x358 bytes) and of the scratchpad halfword 0x12C; func_80033A28 and the sound then apply the case's scripted effect (a changed +0x58 / +0x44), which the asm
  * reads again after the call. The expectation is `model()`, the asm in its order on a copy of the start image (one record region and the scratchpad). Independent of the model:
  * literal rows (the expected call list and results as numbers). Flawed models (a swapped sound id, a wrong mask, the height compare moved by one, the sign test of +0x44 wrong, a missed
  * store, a stale value, a swapped or reordered call, a wrong constant, a stray store) run on the same cases and **must each be rejected** at least 3 times. */
@@ -56,7 +56,7 @@ typedef struct {
     u32 w350;
     u16 scr;
     int set58, setsnd;
-    u16 v58, vsnd; /* the scripted effects: Actor_anim_unpack_pose stores v58 to +0x58, the sound stores vsnd to +0x44 */
+    u16 v58, vsnd; /* the scripted effects: func_80033A28 stores v58 to +0x58, the sound stores vsnd to +0x44 */
 } Case;
 
 enum {
@@ -65,7 +65,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "sound ids swapped", "flag mask 0x02000000", "height compare 0x401", "height compare 0x3FF", "+0x44 test > 0", "bounce sign reversed",
                                                "+0x46 = -0x3B", "+0x48 kept", "+9 kept", "fix shifted by 15", "fix2 not copied", "rot2 not copied", "+0x58 added after func_80032538",
-                                               "scratch store before Actor_anim_unpack_pose", "scratch store missing", "func_8003346C before Actor_anim_unpack_pose", "func_8002C8CC b = 0x20", "func_8002C8CC c = 0x100",
+                                               "scratch store before func_80033A28", "scratch store missing", "func_8003346C before func_80033A28", "func_8002C8CC b = 0x20", "func_8002C8CC c = 0x100",
                                                "stray store", "pos2 not copied", "fix before the position add", "sound position = record", "hit needs height and flag", "+9 += 2",
                                                "St08_add_actor_near_entry_raised second argument +0x34C", "scratch store from the stale +0x58", "bounce before the sound"};
 

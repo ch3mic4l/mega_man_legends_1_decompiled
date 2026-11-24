@@ -16,7 +16,7 @@
 #include "stgreq_ids.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
@@ -58,7 +58,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -962,7 +962,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
         pl->savedFix.z = (s32)((u32)pl->savedPos.z << 16);
     }
 }
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 void St19_spawn_kind_1F_pair(s32 mode);
 
 /* Queues the phase 5 sequence and waits for its data before spawning two actors.
@@ -1016,7 +1016,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         break;
     case 4:
         if (scene->f10 == 0x8C) {
-            Scene_advance_script_record();
+            func_8001F158();
             func_8002EE90(0x60, 0x80);
             scene->f05 = 0;
         }

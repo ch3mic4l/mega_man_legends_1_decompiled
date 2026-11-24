@@ -10,12 +10,12 @@
  *        D_80131A14) at the indices +0x52E and +0x52D added;
  *     1: cnt odd: func_8011CF8C(R); then the halfword +0x44 = 0x400 and func_8002FEA4(R, 0x400, 0, 0); cnt = cnt - 1 (halfword); not 0: done. At 0: +0x44 = 0, the 8 bytes of the table entry at
  *        the index +0x52E go to R + 0x14, the 8 bytes of the player's position (PL_WORK + 0x14 = 0x800B51C4) to D_800B5274 (PL_WORK + 0xC4), the 8 bytes at R + 0x14 to R + 0xC4, the halfwords
- *        +0x508 = 2, +0x50A = 9, +0x50C = 4; hit = Actor_probe_target_direction(R, 0x800B51B0, R + 0x508, R + 0x510); bearing = func_80031198(R + 0x14, 0x800B51C4); ang = (bearing + 0x1000) & 0xFFF;
+ *        +0x508 = 2, +0x50A = 9, +0x50C = 4; hit = func_80030418(R, 0x800B51B0, R + 0x508, R + 0x510); bearing = func_80031198(R + 0x14, 0x800B51C4); ang = (bearing + 0x1000) & 0xFFF;
  *        bit 0 of hit set: dir = -1 and t = f56 - (ang - 0x1000); else dir = 1 and t = ang - (f56 - 0x1000); cnt = (t & 0xFFF) / 64; st = st + 1;
  *     2: cnt odd: func_8011CF8C(R); f56 = (f56 + 64 * (signed byte dir)) & 0xFFF; cnt = cnt - 1 (halfword); a halfword above 0: done; else f0B = 0, st = st + 1;
  *     3: fA7 == -1: the halfword +0x440 |= 1; any other state: nothing.
  *
- * The callees are **recording doubles** (wraps.h: ft_hook_func_8001A050, ft_hook_func_8002FEA4, ft_hook_st05_8011CF8C, ft_hook_Actor_probe_target_direction, ft_hook_func_80031198; test doubles of pc_functest only):
+ * The callees are **recording doubles** (wraps.h: ft_hook_func_8001A050, ft_hook_func_8002FEA4, ft_hook_st05_8011CF8C, ft_hook_func_80030418, ft_hook_func_80031198; test doubles of pc_functest only):
  * one log entry per call (the callee, the arguments as RAM offsets, and the state of R at the call: f44, cnt, the halfwords +0x508..+0x50C and the 8 bytes at R + 0x14, so the order of the stores
  * against the calls is pinned), and the two probes return the test's values. Two layers: a set of literal rows (the stores and calls written by hand from the table above) and a seeded sweep,
  * both against `model()` (the asm's control flow on a shadow copy of the RAM): model == literal == C is required of each row, the C against the model and a whole-RAM compare (no stray store)
@@ -467,7 +467,7 @@ void functest_st05_St05_step_dash_to_point_face_player(void) {
     ft_hook_func_8001A050 = h_sound;
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_st05_8011CF8C = h_cf;
-    ft_hook_Actor_probe_target_direction = h_hit;
+    ft_hook_func_80030418 = h_hit;
     ft_hook_func_80031198 = h_bear;
     memset(rej, 0, sizeof rej);
     (void)args_ok;
@@ -695,7 +695,7 @@ void functest_st05_St05_step_dash_to_point_face_player(void) {
     ft_hook_func_8001A050 = NULL;
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_st05_8011CF8C = NULL;
-    ft_hook_Actor_probe_target_direction = NULL;
+    ft_hook_func_80030418 = NULL;
     ft_hook_func_80031198 = NULL;
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
 }

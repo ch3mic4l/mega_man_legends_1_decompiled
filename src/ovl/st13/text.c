@@ -176,7 +176,7 @@ void St13_init_area_0_counters(TitleCtl *area) {
     }
 }
 
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
 /* Enables entry 3 once if flag 0x4C is clear. Flag 0x7B0 selects scene 0. */
 void St13_enable_area_1_entry_3(TitleCtl *area) {
@@ -185,7 +185,7 @@ void St13_enable_area_1_entry_3(TitleCtl *area) {
         return;
     }
     if ((area->state == 0) && (Sce_flag_test(0x4C) == 0)) {
-        Scene_update_paired_slot_flags(3, 1, 0);
+        func_8001E460(3, 1, 0);
         area->state = 0xFF;
     }
 }
@@ -201,7 +201,7 @@ void St13_step_console_exit_gate(TitleCtl *area) {
     switch (controller->f04) {
     case 0:
         if (Sce_flag_test(0x21) == 0) {
-            Scene_update_paired_slot_flags(2, 1, 0);
+            func_8001E460(2, 1, 0);
             controller->f04 = controller->f04 + 1;
         } else {
             controller->f04 = 0xFF;
@@ -209,7 +209,7 @@ void St13_step_console_exit_gate(TitleCtl *area) {
         break;
     case 1:
         if (Sce_flag_test(0x4C) != 0) {
-            Scene_update_paired_slot_flags(2, 0, 0);
+            func_8001E460(2, 0, 0);
             controller->f04 = controller->f04 + 1;
         }
         break;
@@ -232,18 +232,19 @@ void func_801007D0(TitleCtl *h) {
 /* Does nothing (empty body). */
 void func_80100800(TitleCtl *h) {}
 
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80117294[];
 
-/* When state is 0: Scene_spawn_list(D_80117294) and state = 0xFF. */
+/* When state is 0: func_8001DF10(D_80117294) and state = 0xFF. */
 void func_80100808(TitleCtl *h) {
     if (h->state == 0) {
-        Scene_spawn_list(D_80117294);
+        func_8001DF10(D_80117294);
         h->state = 0xFF;
     }
 }
 
 void St13_clear_scene_flags_621_to_63A(void);
+void func_8001DF10(void *);
 
 extern s32 D_8011729C;
 
@@ -251,25 +252,25 @@ extern s32 D_8011729C;
  * Marks the entry controller complete so it only runs once. */
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
     if (controller->state == 0) {
-        Scene_spawn_list(&D_8011729C);
+        func_8001DF10(&D_8011729C);
         St13_clear_scene_flags_621_to_63A();
         controller->state = 0xFF;
     }
 }
 
 void St13_step_flag_23A_23B_phase_and_spawn_records(void);
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_8011738C[];
 
 /* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, St13_step_flag_23A_23B_phase_and_spawn_records(); otherwise sets flag 0x239
- * (func_8001DA8C) and calls Scene_spawn_preserving_slot(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
+ * (func_8001DA8C) and calls func_8001EB98(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
 s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             St13_step_flag_23A_23B_phase_and_spawn_records();
         } else {
             func_8001DA8C(0x239);
-            Scene_spawn_preserving_slot(D_8011738C);
+            func_8001EB98(D_8011738C);
         }
     }
     func_8001DA8C(0x1FF);
@@ -314,7 +315,7 @@ extern u8 D_801174FC[];
  * D_800C1B72 has reached 0xB, 0x15 and 0x1F respectively, the timer is reset to 0 after calls on flags 0x23A and
  * 0x23B: func_8001DA8C, func_8001DCD0 (sel 0); func_8001DCD0, func_8001DA8C (sel 1); func_8001DA8C on both (sel 2).
  * sel 3 does nothing. Then reads the count byte D_801174FC[sel] (when D_800C1B61[0] is 0xD, base 9) or
- * D_801174F8[sel] (base 1) and calls Scene_spawn_preserving_slot(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
+ * D_801174F8[sel] (base 1) and calls func_8001EB98(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
 void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     s32 hi;
     s32 sel;
@@ -364,7 +365,7 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     i = 0;
     if (*cnt != 0) {
         do {
-            Scene_spawn_preserving_slot(D_8011738C + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            func_8001EB98(D_8011738C + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }

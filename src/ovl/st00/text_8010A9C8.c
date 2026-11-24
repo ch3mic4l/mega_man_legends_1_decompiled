@@ -227,7 +227,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec);
 u8 *func_80031518(void);
 /* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
- * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
+ * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
 extern StgPos D_8011BF08;
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
@@ -2062,15 +2062,15 @@ void St00_step_fixed_position_animation_1B(StgRec *actor) {
 
 extern u32 D_8011C72C[];
 void func_8003346C(u8 *);
-void Actor_anim_unpack_pose(u8 *);
-/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise Actor_anim_unpack_pose and
+void func_80033A28(u8 *);
+/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise func_80033A28 and
  * func_8003346C; then func_8002C8CC (0x32, 0x2AB). */
 void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C72C[obj->f09])(obj);
     if (obj->f0C == 0) {
         func_80032488(obj);
     } else {
-        Actor_anim_unpack_pose((u8 *)obj);
+        func_80033A28((u8 *)obj);
         func_8003346C((u8 *)obj);
     }
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);

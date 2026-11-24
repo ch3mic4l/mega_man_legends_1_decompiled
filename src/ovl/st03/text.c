@@ -730,9 +730,9 @@ s32 func_801017D8(TitleCtl *h) {
 }
 
 void func_80101B70(void);
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_801151DC[];
-/* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), Scene_spawn_preserving_slot(D_801151DC).
+/* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), func_8001EB98(D_801151DC).
  * Then func_8001DA8C(0x1FF); returns 0. */
 s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
@@ -740,7 +740,7 @@ s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
             func_80101B70();
         } else {
             func_8001DA8C(0x239);
-            Scene_spawn_preserving_slot(D_801151DC);
+            func_8001EB98(D_801151DC);
         }
     }
     func_8001DA8C(0x1FF);
@@ -836,7 +836,7 @@ extern u8 D_801151C8[];
 
 /* Scene-flag timer step. The scene flags 0x23B and 0x23A form a two-bit state (sel). When the timer halfword at D_800C1B72 reaches 0xB (state 0), 0x15 (state 1)
  * or 0x1F (state 2), the state advances (0 -> 1, 1 -> 2, 2 -> 3) by setting or clearing the two flags, and the timer restarts. Then the first cnt entries of a record
- * table (base 2, or 10 when D_800C1B61[0] is 8) selected by the state are handed to Scene_spawn_preserving_slot, one record of 0x14 bytes each. */
+ * table (base 2, or 10 when D_800C1B61[0] is 8) selected by the state are handed to func_8001EB98, one record of 0x14 bytes each. */
 void func_80101B70(void) {
     s32 flag_hi;
     s32 sel;
@@ -886,7 +886,7 @@ void func_80101B70(void) {
     i = 0;
     if (*cnt != 0) {
         do {
-            Scene_spawn_preserving_slot(D_801151C8 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            func_8001EB98(D_801151C8 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }
@@ -908,7 +908,7 @@ void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 void func_80030150(s32 *, s16 *);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
@@ -1009,7 +1009,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             goto wait_cb;
         }
-        Scene_advance_script_record();
+        func_8001F158();
         func_80053A08(0, 3);
         controller->f06++;
         actor = PS1_P(StgRec, D_8011CB30[0]);
@@ -1022,7 +1022,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             goto wait_cb;
         }
-        Scene_advance_script_record();
+        func_8001F158();
         controller->f06++;
         actor = PS1_P(StgRec, D_8011CB30[1]);
         actor->f09 = 4;
@@ -1290,7 +1290,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         }
         controller->f06++;
         player->f00 |= 2;
-        Scene_advance_script_record();
+        func_8001F158();
         actor = PS1_P(u8, D_8011CB3C[0]);
         actor[9] = 1; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
@@ -1370,7 +1370,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        Scene_advance_script_record();
+        func_8001F158();
         controller->f06++;
         player->savedFix.x = 0xF5D70000;
         player->savedFix.y = 0xFFFF0000;
@@ -1562,7 +1562,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         player->f00 &= 0xFD;
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x9B2;
-        Scene_advance_script_record();
+        func_8001F158();
         func_8001A008(0x150, 0, 0);
         func_8001A008(0x150, 0, 0);
         func_80103BA0();
@@ -1624,7 +1624,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        Scene_advance_script_record();
+        func_8001F158();
         func_80103BA0();
         Stg_spawn_list_by_index(0xF);
         controller->f0C = 0x1E;
@@ -1784,7 +1784,7 @@ void Stg_step_officer_scene(StgRec *record) {
     case 3:
         Player_move_saved_position(player, 0x200, 0, 0);
         if (controller->f0C == 5) {
-            Scene_advance_script_record();
+            func_8001F158();
             first_actor->f09 = 3;
             STG_SET_BYTE_PAIR(first_actor->state, first_actor->f0B, 0, 0);
         }

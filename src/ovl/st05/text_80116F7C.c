@@ -187,7 +187,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -589,12 +589,12 @@ void func_80117490(StgRec *arg0);
 
 /* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
  * f15E = 0x4210, f368 = 0, the word at +0x36C = 0; copies pos to the StgPos at +0x374 and calls
- * Position_add_rotated_offset on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
+ * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
 /* The st05 kind whose state table is D_80131830 (init func_80117380, then func_80117490 and func_801175C8; dispatcher
  * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
- * hands to Position_add_rotated_offset as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
+ * hands to func_8002FFC4 as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
     STG_REC_HEAD
     STG_REC_350_GENERIC
@@ -602,7 +602,7 @@ typedef struct St05HomeRec {
     STG_REC_364_GENERIC
     STG_REC_36C_GENERIC
     u32 f370;       /* 0x370 */
-    StgPosArr home; /* 0x374, pos at init, moved by Position_add_rotated_offset (which indexes it [0..2]) */
+    StgPosArr home; /* 0x374, pos at init, moved by func_8002FFC4 (which indexes it [0..2]) */
 } St05HomeRec;
 PS1_LAYOUT(St05HomeRec, 0x37C);
 #ifndef VERSION_PC
@@ -624,7 +624,7 @@ void func_80117380(StgRec *obj) {
     STG_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix.point = ((StgMove *)obj)->fix;
     ((St05HomeRec *)obj)->home.point = ((StgMove *)obj)->pos;
-    Position_add_rotated_offset(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
+    func_8002FFC4(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
@@ -1275,9 +1275,9 @@ void func_801187DC(StgRec *rec) {
 }
 
 extern u16 D_801318B8[];
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 
-void Actor_anim_unpack_pose(u8 *);
+void func_80033A28(u8 *);
 
 s32 func_8004B414(u8 *);
 
@@ -1305,7 +1305,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         rec->f0F++;
         pl->fBD |= 0x20;
         func_8001D854(0x10);
-        Scene_add_fade_step(3);
+        func_8001E3F0(3);
         D_800AD146 = 0x64;
         break;
     case 1:
@@ -1319,7 +1319,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         rec->f54 = (s16)((u16)rec->f54 + 0x200);
         rec->f56 = (s16)((u16)rec->f56 + 0x100);
         func_80032538(rec);
-        Actor_anim_unpack_pose((u8 *)rec);
+        func_80033A28((u8 *)rec);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->f54;
         func_8003346C((u8 *)rec);
         rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
