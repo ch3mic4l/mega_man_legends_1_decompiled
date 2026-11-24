@@ -58,7 +58,7 @@ is proposed for promotion. Rulings: D12 and the 2026-11-04 frame refusal.
 Approximately 2 minutes of function-specific inspection and probes, excluding
 shared setup, documentation and checks.
 
-## st02: func_80101FD8 — unchanged FUNCTIONAL
+## st02: St02_init_scaled_object_anim_0 — unchanged FUNCTIONAL
 
 Baseline: MATCH; original symbol 104 B. The baseline contains the
 refused cast word store at +0x15C.
@@ -284,7 +284,7 @@ overlapping union was restored as a promotion. All probes were reverted.
 Approximately 0.5 minute(s) of function-specific inspection and probes,
 excluding shared setup, documentation and checks.
 
-## st02: func_80102D54 — unchanged FUNCTIONAL
+## st02: St02_init_object_anim_10_and_trigger_cursors — unchanged FUNCTIONAL
 
 Baseline: 3 differing lines (score 15); original symbol 136 B. The baseline contains the
 refused cast word store at +0x15C.

@@ -45,7 +45,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_801002C8(s8 arg0);
+void St02_request_stage_2_entry(s8 arg0);
 extern u32 D_8010A5D4;
 extern s8 D_800BBB00;
 extern s8 D_800BBAC8;
@@ -94,14 +94,14 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *h);
 void func_80101C80(StgHdlRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
-void func_80101FD8(StgRec *arg0);
+void St02_init_scaled_object_anim_0(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_800334C4(u8 *record); /* include/poseangles.h */
 void St02_update_actor_pos_and_pose(StgRec *arg0);
 void func_80102080(StgRec *r);
 void func_801021D0(StgRec *arg0);
 extern u32 D_801074C0[];
-void func_801021D8(StgRec *arg0);
+void St02_scene_step_drifting_actor(StgRec *arg0);
 void func_80102244(StgRec *arg0);
 void func_80102270(StgRec *arg0);
 extern u32 D_801074CC[];
@@ -187,7 +187,7 @@ void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
-void func_80103D18(ObjHdr *h);
+void St02_step_sequence_actor_cd(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
 extern s16 D_801079E4[];
 extern s16 D_80107A26[];
