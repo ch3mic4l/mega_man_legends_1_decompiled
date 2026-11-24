@@ -11,7 +11,7 @@
 s32 func_8003648C(void *, u8 *);
 s32 func_80053A08(s32 slot, s32 entry);
 
-void func_80109E1C(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 
 
 void St14_boss_enter_state_1(StgRec *arg0);

@@ -577,7 +577,7 @@ u32 *Effect_take_sprite_primitive(void);
 
 /* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
-void func_801091F0(StgSpark *spark, s32 color) {
+void Stg_spark_write_sprite_packet(StgSpark *spark, s32 color) {
     u32 *packet;
 
     packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
@@ -594,9 +594,9 @@ void func_801091F0(StgSpark *spark, s32 color) {
 
 extern u8 D_80116174[];
 
-/* Like func_801091F0 above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
+/* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
  * (base + 0x1F in words 5 and 9) in their low byte. */
-void func_80109294(StgSpark *spark, s32 color) {
+void Stg_spark_write_aged_sprite_packet(StgSpark *spark, s32 color) {
     u32 base;
     u32 *packet;
 
@@ -3608,11 +3608,11 @@ void func_8010F0D4(void *record_bytes) {
 }
 
 extern u32 D_801162B0[];
-void func_8010FA88(StgRec *, void *);
+void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 
 /* The per-frame step of an st0a stage object (queued-object table entry). It saves the position, fixed-point position and angle
  * into their previous-frame copies, copies fAC to fAD, calls the state handler the table D_801162B0 gives for f03 (the record, the
- * scene record, the sub-record at 0x480), runs func_8010FA88 on the sub-record, then calls func_800322A8 (animation change to fAC)
+ * scene record, the sub-record at 0x480), runs Stg_step_model_row_script_pair_2A_40 on the sub-record, then calls func_800322A8 (animation change to fAC)
  * if fAC changed, else func_80032488 (the animation tick). h: the object. The state handlers' common job is not known, so the
  * name stays. */
 void func_8010F0F4(ObjHdr *h) {
@@ -3624,7 +3624,7 @@ void func_8010F0F4(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fAD = rec->fAC;
     PS1_FN(StgFnArgs, D_801162B0[rec->f03])(rec, (StgOwnerRec *)D_800C4C48, (StgTimerRec *)((u8 *)rec + 0x480 /* PS1-layout: the sub-record */));
-    func_8010FA88(rec, (u8 *)rec + 0x480 /* PS1-layout */);
+    Stg_step_model_row_script_pair_2A_40(rec, (u8 *)rec + 0x480 /* PS1-layout */);
     new_anim = rec->fAC;
     /* the u8 * casts below take h: a cast of the local copy rec adds a register move (4 lines differ) */
     if (new_anim != rec->fAD) {

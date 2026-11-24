@@ -237,7 +237,7 @@ void St0e_run_cardon_scene_actor(ObjHdr *h);
 void St0e_free_actor_drop_selection(StgRec *h, s32 arg1, s32 arg2);
 void Stg_actor_variant_run(ObjHdr *h);
 void Stg_actor_variant_release(StgRec *arg0);
-void func_80103500(StgRec *);
+void Stg_actor_reaction_turn_quarter(StgRec *);
 void func_80103644(StgRec *arg0);
 void Stg_actor_patrol_turn_back(StgRec *);
 void Stg_actor_approach_give_up(StgRec *);

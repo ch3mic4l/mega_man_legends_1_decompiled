@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_80112F34(StgRec *);
+void st06__Stg_talker_init_keep_f09_513C(StgRec *);
 #define REC 0x140000u
 #define WIN 0x600u
 static u8 expected[WIN];
@@ -18,7 +18,7 @@ static void put32(u8 *p,u32 v) { memcpy(p,&v,4); }
 static void initialize(void) {
     unsigned axis;
     put32(expected+0x158,0x02000200);
-    put32(expected+0x10,PS1_KSEG0_BASE+0x1253f8u);
+    put32(expected+0x10,PS1_KSEG0_BASE+0x125158u);
     put32(expected+0x15c,0x200);put16(expected+0x15e,0x4210);
     put16(expected+0x54,0);put16(expected+0x58,0);put32(expected+0x78,0);
     for(axis=0;axis<3;axis++) {
@@ -52,7 +52,7 @@ static long long call(int kind,long long a,long long b,long long c) {
     }
     return 0;
 }
-void functest_st06_func_80112F34(void) {
+void functest_st06_Stg_talker_init_keep_f09_513C(void) {
     static const u16 pos[]={0,1,0x7fff,0x8000,0xffff};
     u8 saved[WIN];FtGenHook *oldhook=ft_gen_hook;
     unsigned flag,j,k,i;
@@ -63,7 +63,7 @@ void functest_st06_func_80112F34(void) {
         for(i=0;i<3;i++) put16(expected+0x14+2*i,pos[(j+i)%5]);
         memcpy(ps1ram+REC,expected,WIN);expected[0]|=2;
         changed=k;counter=flag;phase=0;
-        st06__func_80112F34((StgRec *)(ps1ram+REC));
+        st06__Stg_talker_init_keep_f09_513C((StgRec *)(ps1ram+REC));
         expected[0xD]=0;expected[8]=(u8)(counter+1);
         FT_CHECK(phase==2 && memcmp(ps1ram+REC,expected,WIN)==0);
     }

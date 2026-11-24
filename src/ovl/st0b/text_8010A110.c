@@ -145,7 +145,7 @@ void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
 void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_80103C10(void *, void *);
+void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
 void func_8010355C(ObjHdr *h);
 void St0b_step_animation_8_script_rows_1_0(StgRec *arg0);
@@ -156,7 +156,7 @@ void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
 void func_80103BC8(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_8010444C(void *, void *);
+void Stg_step_model_row_halfword_script_pair_2A_40_b(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 void func_80103D5C(ObjHdr *h);
@@ -603,9 +603,8 @@ void Stg_spark_step_slow_rise(StgRec *rec, s32 spark_addr) {
 u32 *Effect_take_sprite_primitive(void);
 
 /* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at spark_ref,
- * fading color by the spark's step. The packet primitive and effect identity are
- * not identified, so the function keeps its address name. */
-void func_8010AB6C(s32 spark_ref, s32 color) {
+ * fading color by the spark's step: slot 0 of the spark packet writer table. */
+void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
 
@@ -627,7 +626,7 @@ extern u8 D_8011B3D8[];
 /* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
  * The packet primitive and effect identity are not identified, so the function
  * and coordinate table keep their address names. */
-void func_8010AC10(s32 spark_ref, s32 color) {
+void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
     u32 *packet;

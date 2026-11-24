@@ -32,9 +32,9 @@ void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_St17_spark_write_aged_sprite_packet_early(void);
 void functest_st1d_Subcity_request_area_reentry(void);
-void functest_st17_func_80102974(void);
-void functest_st17_func_801068EC(void);
-void functest_st17_func_80106AA0(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void);
 void functest_st17_func_80107478(void);
 void functest_st17_func_80107498(void);
 void functest_st17_func_801084C4(void);
@@ -792,11 +792,11 @@ static const struct {
     {"st13_Stg_five_tile_anim_init", functest_st13_Stg_five_tile_anim_init},
     {"st17_func_8010787C", functest_st17_func_8010787C},
     {"st17_func_80109CA4", functest_st17_func_80109CA4},
-    {"st06_func_8010DD70", functest_st06_func_8010DD70},
-    {"st06_func_8010E234", functest_st06_func_8010E234},
-    {"st06_func_8010C0F4", functest_st06_func_8010C0F4},
+    {"st06_Stg_talker_init_keep_f09_51A4", functest_st06_Stg_talker_init_keep_f09_51A4},
+    {"st06_Stg_talker_init_keep_f09_51CC", functest_st06_Stg_talker_init_keep_f09_51CC},
+    {"st06_Stg_talker_init_keep_f09_513C", functest_st06_Stg_talker_init_keep_f09_513C},
     {"st06_func_80112C9C", functest_st06_func_80112C9C},
-    {"st06_func_80112F34", functest_st06_func_80112F34},
+    {"st06_Stg_talker_init_keep_f09_53DC", functest_st06_Stg_talker_init_keep_f09_53DC},
     {"st06_Stg_step_actor_motion_snapshot", functest_st06_Stg_step_actor_motion_snapshot},
     {"st00_St00_set_matrix_at_slot0_actor_midpoint", functest_st00_St00_set_matrix_at_slot0_actor_midpoint},
     {"st00_Stg_step_sequences_ab", functest_st00_Stg_step_sequences_ab},
@@ -1085,9 +1085,9 @@ static const struct {
     {"st17_St17_step_table_roll_actor", functest_st17_St17_step_table_roll_actor},
     {"st17_St17_step_actor_depth_braking", functest_st17_St17_step_actor_depth_braking},
     {"st1d_Subcity_request_area_reentry", functest_st1d_Subcity_request_area_reentry},
-    {"st17_func_80102974", functest_st17_func_80102974},
-    {"st17_func_801068EC", functest_st17_func_801068EC},
-    {"st17_func_80106AA0", functest_st17_func_80106AA0},
+    {"st17_Stg_spark_write_aged_sprite_packet_AF38", functest_st17_Stg_spark_write_aged_sprite_packet_AF38},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot1", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot3", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3},
     {"st17_func_80107478", functest_st17_func_80107478},
     {"st17_func_80107498", functest_st17_func_80107498},
     {"st17_func_801084C4", functest_st17_func_801084C4},

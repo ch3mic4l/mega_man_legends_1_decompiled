@@ -6,9 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 void st17__St17_spark_write_aged_sprite_packet_early(void *, s32);
-void st17__func_80102974(u8 *, s32);
-void st17__func_801068EC(void *, s32);
-void st17__func_80106AA0(void *, s32);
+void st17__Stg_spark_write_aged_sprite_packet_AF38(u8 *, s32);
+void st17__Stg_spark_write_aged_sprite_packet_B524_slot1(void *, s32);
+void st17__Stg_spark_write_aged_sprite_packet_B524_slot3(void *, s32);
 extern u8 D_8011AF44[], D_8011B534[];
 #define REC 0x1a0000u
 #define PKT 0x1b0000u
@@ -22,9 +22,9 @@ static void put16(u8 *p,unsigned n,u16 v){memcpy(p+n,&v,2);}
 static u16 get16(const u8 *p,unsigned n){u16 v;memcpy(&v,p+n,2);return v;}
 static u32 get32(const u8 *p,unsigned n){u32 v;memcpy(&v,p+n,4);return v;}
 static void b9bc(void *h,s32 c){st17__St17_spark_write_aged_sprite_packet_early(h,c);}
-static void a974(void *h,s32 c){st17__func_80102974((u8 *)h,c);}
-static void b8ec(void *h,s32 c){st17__func_801068EC(h,c);}
-static void baa0(void *h,s32 c){st17__func_80106AA0(h,c);}
+static void a974(void *h,s32 c){st17__Stg_spark_write_aged_sprite_packet_AF38((u8 *)h,c);}
+static void b8ec(void *h,s32 c){st17__Stg_spark_write_aged_sprite_packet_B524_slot1(h,c);}
+static void baa0(void *h,s32 c){st17__Stg_spark_write_aged_sprite_packet_B524_slot3(h,c);}
 /* The packet call: nothing written yet; the table byte is read before it (rewriting it here must not
  * change id) and the step and the four halfwords after it (the rewritten values must show up). */
 static long long alloc(int kind,long long a,long long b,long long c){
@@ -85,14 +85,14 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
 void functest_st17_St17_spark_write_aged_sprite_packet_early(void){
     run_case(b9bc,D_8011B534,0x4e0000u);
 }
-/* The ungated members (byte +4 not read; otherwise the asm of St17_spark_write_aged_sprite_packet_early): func_80102974 (text_80101E74.c, table D_8011AF44),
- * func_801068EC and func_80106AA0 (text_80105A0C.c, table D_8011B534), word 5 from `lui 0x4E` (K = 0x4E0000). */
-void functest_st17_func_80102974(void){
+/* The ungated members (byte +4 not read; otherwise the asm of St17_spark_write_aged_sprite_packet_early): Stg_spark_write_aged_sprite_packet_AF38 (text_80101E74.c, table D_8011AF44),
+ * Stg_spark_write_aged_sprite_packet_B524_slot1 and Stg_spark_write_aged_sprite_packet_B524_slot3 (text_80105A0C.c, table D_8011B534), word 5 from `lui 0x4E` (K = 0x4E0000). */
+void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void){
     ungated=1;run_case(a974,D_8011AF44,0x4e0000u);ungated=0;
 }
-void functest_st17_func_801068EC(void){
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void){
     ungated=1;run_case(b8ec,D_8011B534,0x4e0000u);ungated=0;
 }
-void functest_st17_func_80106AA0(void){
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void){
     ungated=1;run_case(baa0,D_8011B534,0x4e0000u);ungated=0;
 }

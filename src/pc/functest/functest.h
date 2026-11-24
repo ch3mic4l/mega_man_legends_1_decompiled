@@ -717,15 +717,15 @@ void functest_st17_func_8010787C(void);
 
 void functest_st17_func_80109CA4(void);
 
-void functest_st06_func_8010DD70(void);
+void functest_st06_Stg_talker_init_keep_f09_51A4(void);
 
-void functest_st06_func_8010E234(void);
+void functest_st06_Stg_talker_init_keep_f09_51CC(void);
 
-void functest_st06_func_8010C0F4(void);
+void functest_st06_Stg_talker_init_keep_f09_513C(void);
 
 void functest_st06_func_80112C9C(void);
 
-void functest_st06_func_80112F34(void);
+void functest_st06_Stg_talker_init_keep_f09_53DC(void);
 
 void functest_st06_Stg_step_actor_motion_snapshot(void);
 
