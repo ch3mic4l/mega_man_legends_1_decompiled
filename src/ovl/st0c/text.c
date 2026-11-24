@@ -1059,13 +1059,12 @@ void func_80102114(u8 *rec) {
     func_80031824(rec);
 }
 
-/* The hopper family's wait step (the same function as the st05/st06/st0a/st10/st11 copies).
- * Switch on state; the record's tail at +0x348 is the sub-record. State 0: state += 1, fAC = 0,
+/* Switch on state; the record's tail at +0x348 is the sub-record. State 0: state += 1, fAC = 0,
  * falls through. State 1: when mask 0x10 of the sub flags is set or the sub word at +0x14 has a
  * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags. */
-void Stg_hopper_wait_hit(StgRec *obj) {
+void func_80102134(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u8 state = obj->state; /* u8: a u32 or s32 local changes 4 lines, 108 -> 104 B (tools/formlint.py) */
+    u8 state = obj->state;
 
     switch (state) {
     case 0:
