@@ -2302,7 +2302,7 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
             rec->fB2 = rec->f6E;
             rec->f6E = rec->f6E - damage;
             if (rec->f6E <= 0) {
-                if (func_80042208() != 0) {
+                if (Player_disable_hits_if_alive() != 0) {
                     hit->f00 &= 0xFFF3;
                     rec->fB2 = 0;
                     rec->f6E = 0;

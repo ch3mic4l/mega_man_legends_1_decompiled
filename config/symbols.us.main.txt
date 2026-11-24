@@ -1230,3 +1230,6 @@ Cd_dispatch_nop = 0x8001B63C; // type:func
 Hud_life_gauge_mode1_nop = 0x8005C858; // type:func
 Hud_life_gauge_mode2_nop = 0x8005C860; // type:func
 Hud_row_update_nop = 0x8005C9B4; // type:func
+Moji_set_call_index = 0x8005C218; // type:func
+Player_disable_hits_if_alive = 0x80042208; // type:func
+Actor_init_effect_80 = 0x800424D4; // type:func

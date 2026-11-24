@@ -415,7 +415,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                 Scene_add_fade_step(7);
                 if (Sce_flag_test(0x315) == 0) {
                     if (*round_ptr == 3) {
-                        func_8005C218(0x5C);
+                        Moji_set_call_index(0x5C);
                         func_80053A08(0, 0x12);
                         func_8001DA8C(0x315);
                     } else {

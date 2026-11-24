@@ -757,7 +757,7 @@ s32 func_801189B4(StgRec *owner) {
     return 0;
 }
 
-/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and func_80042208() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
+/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
@@ -778,7 +778,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
             r->fB2 = r->f6E;
             r->f6E = r->f6E - step;
             if (r->f6E <= 0) {
-                if (r->f09 != 2 && func_80042208() != 0) {
+                if (r->f09 != 2 && Player_disable_hits_if_alive() != 0) {
                     r->f440 = r->f440 & 0xFFF3;
                     r->fB2 = 0;
                     r->f6E = 0;
@@ -1921,28 +1921,28 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     St06_update_raid_progress_effects(progress);
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
-            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
+            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
                 if (Sce_flag_test(0x629) == 0) {
                     func_8001DA8C(0x629);
                 }
-            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
+            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
                 scene->f09 = scene->f09 + 1;

@@ -898,7 +898,7 @@ s32 Start_down_menu_step(u32 *state_word) {
                 } else if ((s8)pl->f44E <= 0) {
                     func_8005382C(0, START_TEXT, 0x60);
                 } else if (pl->f44F == 0) {
-                    func_8005C218(slot + 0x80);
+                    Moji_set_call_index(slot + 0x80);
                     func_8005382C(0, START_TEXT, 0x5E);
                     pl->f44F = 1;
                     pl->f170 = pl->f172;

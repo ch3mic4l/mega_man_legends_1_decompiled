@@ -3440,10 +3440,10 @@ s32 Stg_spawn_woods_boss(void) {
     }
 }
 
-s32 func_80042208(void);
+s32 Player_disable_hits_if_alive(void);
 
 /* Damage intake (the group at 0x440 is read as blk): dmg is the low 24 bits of the word at 0x454. When dmg is not 0 and mask 0x20000000 of that word is clear: with mask
- * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and dmg is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless func_80042208() is not 0, in which case
+ * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and dmg is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless Player_disable_hits_if_alive() is not 0, in which case
  * f440 &= 0xFFF3, f6E = 0, f09 = 8, the halfword at 0x0A = 0 and dmg = byte 9 of the entry D_8009884C[f02]. Then, with mask 8 of f440 set, dmg is added to the halfword at
  * 0x44A and, when the mask 0x20000000 is set or the sum (as a signed halfword) reaches byte 9 of that entry, it is reset to 0 and sound 0xA2 plays; without the mask 8, sound 0xA0. The 15
  * halfwords at 0x186 + 8 * k are set to 0x7FFF and the halfword at 0x538 = f6E. Without the mask 0x18000000, sound 0xA3. Returns 1. */
@@ -3461,7 +3461,7 @@ s32 func_8010EBE8(StgRec *r) {
                 r->fB2 = r->f6E;
                 r->f6E = r->f6E - dmg;
                 if (r->f6E <= 0) {
-                    if (func_80042208() != 0) {
+                    if (Player_disable_hits_if_alive() != 0) {
                         r->f440 = r->f440 & 0xFFF3;
                         r->f6E = 0;
                         /* NEEDED (formlint): f02 read here and in the blk +0xA test below; cached, 20 differing lines, size 424 -> 428 B. */

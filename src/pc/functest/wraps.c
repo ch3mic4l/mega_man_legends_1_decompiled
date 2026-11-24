@@ -957,7 +957,7 @@ s32 __wrap_rsin(s32 a) {
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, Chase_step_toward_player_with_yaw, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
-/* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
+/* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. Moji_set_call_index is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
 FTG_V(FTG_63F28, Screen_fx_stop, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
@@ -970,7 +970,7 @@ u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
     return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_Start_pair_digits_draw(prim, xy, value, flags);
 }
 FTG_R(FTG_37604, Weapon_get_slot_max_charge, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
-FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
+FTG_V(FTG_5C218, Moji_set_call_index, (s32 value), (value), value, 0, 0)
 FTG_D(FTG_602A4, Start_buster_bars_blend, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
 FTG_D(FTG_60EC0, Start_choice_cycle, (u32 * state_word), (state_word), state_word, 0, 0)
 FTG_D(FTG_61840, Start_load_bar_targets, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
@@ -1407,8 +1407,8 @@ _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_4_id, Cd_enqueue_4_id), "__real_Cd
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Player_change_life, Player_change_life), "__real_Player_change_life vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Player_change_life, Player_change_life), "__wrap_Player_change_life vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C218, func_8005C218), "__real_func_8005C218 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005C218, func_8005C218), "__wrap_func_8005C218 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_set_call_index, Moji_set_call_index), "__real_Moji_set_call_index vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Moji_set_call_index, Moji_set_call_index), "__wrap_Moji_set_call_index vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Screen_fx_stop, Screen_fx_stop), "__real_Screen_fx_stop vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_stop, Screen_fx_stop), "__wrap_Screen_fx_stop vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_7_file, Cd_enqueue_7_file), "__real_Cd_enqueue_7_file vs its declaration");

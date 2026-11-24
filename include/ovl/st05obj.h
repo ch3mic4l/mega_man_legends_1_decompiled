@@ -108,7 +108,7 @@ typedef struct {
     u32 pairs;    /* +0x04 address of the (x, z) halfword pairs */
     u32 limit[4]; /* +0x08 timer limits per count (D_800C1BA0[index].count) */
     u32 f18[4];   /* +0x18 per-count values passed to Moji_set_price */
-    u8 f28;       /* +0x28 passed to func_8005C218 */
+    u8 f28;       /* +0x28 passed to Moji_set_call_index */
     u8 pad29[3];
     u16 posX;     /* +0x2C the player position and y-rotation func_8012B680 sets */
     u16 posZ;

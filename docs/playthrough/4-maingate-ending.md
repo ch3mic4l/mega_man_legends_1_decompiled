@@ -1382,7 +1382,7 @@ nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_ch9_u
 **The record.** St19 area 0's chapter-9 record has life 8128 (`foe` on the probe's state line). Its top table is `D_80117B38[f08]`.
 Alive is `func_80105818`; dying is `func_80107090` (its step table `D_80117B70`).
 - `func_80106CF4` subtracts each hit's damage (`f314 & 0xFFFFFF`) from `f6E` and, below 0, sets f08 = 3.
-- The end step `func_8010720C` counts `f35E` down. Then, if the player's life is not negative (`func_80042208`), it sets 0x52
+- The end step `func_8010720C` counts `f35E` down. Then, if the player's life is not negative (`Player_disable_hits_if_alive`), it sets 0x52
   (`func_8001DA8C(0x52)`, sound 0xA4); else it waits again.
 - The record's ranged hits do 12 and 15 after cut 3: 27 life survives two and dies on the third.
 

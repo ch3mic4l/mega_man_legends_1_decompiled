@@ -3661,17 +3661,17 @@ void St19_step_move_reverse_heading(StgRec *r) {
 
 /* Idle step of a record with fA7 == -1: plays sound 0x1B5 once (byte 0x36A), then counts f35E down
  * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
- * plays 0x52/0xA4 and bumps f09 if func_80042208() is set, else re-arms f35E = 0x78. */
+ * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
 #ifdef NON_MATCHING
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u8 D_80117B84[];
 extern u8 D_80117B86[];
-s32 func_80042208(void);
+s32 Player_disable_hits_if_alive(void);
 
 /* Runs only when fA7 is -1: plays sound 0x1B5 once (f36A), then while the f35E countdown runs spawns kind 5 effects
- * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, func_80042208 decides: either
+ * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, Player_disable_hits_if_alive decides: either
  * func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
 void St19_step_point_fx_then_flag(StgRec *r) {
     StgFx *fx;
@@ -3698,7 +3698,7 @@ void St19_step_point_fx_then_flag(StgRec *r) {
                 }
             }
             r->f35E--;
-        } else if (func_80042208() != 0) {
+        } else if (Player_disable_hits_if_alive() != 0) {
             func_8001DA8C(0x52);
             func_8001A050(0xA4, &r->pos);
             r->f09++;

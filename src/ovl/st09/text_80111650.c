@@ -727,12 +727,12 @@ void Stg_wait_player_in_entry_box(StgRec *r) {
 
 
 extern u32 D_8009884C;
-s32 func_80042208(void);
+s32 Player_disable_hits_if_alive(void);
 
 #define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
 
 /* Hit test of the two-child actor (its +0x4E0 group): a hit word whose low 24 bits are the damage and with mask
- * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where func_80042208 keeps it alive), flashes it
+ * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where Player_disable_hits_if_alive keeps it alive), flashes it
  * (f15E 0x7FFF), marks both linked children (f0E mask 0x20) and plays 0xA0 or 0xA2; other hits play 0xA3. Returns 1.
  * Also in st00. */
 s32 Stg_take_hit_mark_children(StgRec *r) {
@@ -757,7 +757,7 @@ s32 Stg_take_hit_mark_children(StgRec *r) {
                     dmg = HIT_TAB_BYTE9(r);
                     r->f09 = 4;
                     STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-                } else if (func_80042208() != 0) {
+                } else if (Player_disable_hits_if_alive() != 0) {
                     r->f6E = 0;
                     t->f00 &= 0xFFFD;
                 } else {

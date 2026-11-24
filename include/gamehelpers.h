@@ -150,7 +150,7 @@ void Model_draw_jointed(u8 *obj);
 void Player_refill_selected_weapon(void);
 void func_8005C24C(s32 value);
 /* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
-void func_8005C218(s32 value);
+void Moji_set_call_index(s32 value);
 void func_80053AA4(s32 slot);
 /* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
 void Moji_set_price(s32 value);

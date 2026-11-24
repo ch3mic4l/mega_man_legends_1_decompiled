@@ -8739,8 +8739,9 @@ void func_8005C150(s32 text_row, u32 mode, u32 value, s32 window) {
     }
 }
 
-/* Sets the byte D_80098830. */
-void func_8005C218(s32 value) {
+/* Sets the byte D_80098830, the index into D_8008CBA4 of the text that the call opcodes (Moji_cmd_C1_call, Moji_draw_C1_call,
+ * Moji_draw_C7_call, Moji_cmd_call_selected) jump to. Start_down_menu_step and the st05 / st08 stage scripts set it before a message. */
+void Moji_set_call_index(s32 value) {
     D_80098830 = value;
 }
 

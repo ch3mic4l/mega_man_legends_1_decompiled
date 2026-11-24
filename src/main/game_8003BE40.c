@@ -3748,8 +3748,10 @@ clear:
 
 extern s8 D_800B55F9[];  /* not $gp in the asm: [] */
 
-/* Sets the flag D_800B55F9 and returns 1, unless the halfword D_800B521E is negative: then returns 0. */
-s32 func_80042208(void) {
+/* While the player's life D_800B521E (PL_WORK.life) is not negative, sets the byte D_800B55F9 (PL_WORK.f449) and returns 1; else returns 0.
+ * A nonzero f449 skips the player's hit registration (func_800341BC in Player_records_update) and Player_hit_react. Boss damage steps
+ * and scripted stage events call it; in a boss step whose boss life reached 0, the boss dies only while the player is alive. */
+s32 Player_disable_hits_if_alive(void) {
     if (D_800B521E[0] >= 0) {
         D_800B55F9[0] = 1;
         return 1;
@@ -3911,8 +3913,8 @@ typedef struct {
 PS1_LAYOUT(PairDst, 0x40);
 
 /* Fills the command header dst (kind 7, flag 0x80, count 2) and copies the 8-byte entry of src's table at +0x3A8 picked by src's byte +0xA halved
- * (a pair index) to dst+0x38. What the command is for is not known. */
-void func_800424D4(PairSrc *src, PairDst *dst) {
+ * (a pair index) to dst+0x38. The flag-0x80 twin of Actor_init_effect_83 (named after it); no caller found in the EXE or the overlays. */
+void Actor_init_effect_80(PairSrc *src, PairDst *dst) {
     dst->kind = 7;
     dst->flag = 0x80;
     dst->count = 2;

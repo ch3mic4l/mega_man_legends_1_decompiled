@@ -954,12 +954,12 @@ void Stg_update_score_scene(void *record) {
                 flag = Sce_flag_test(0x314);
                 if (D_80118510 == 0) {
                     if (!flag && D_800C1C30 == 3) {
-                        func_8005C218(100); func_80053A08(0, 7); func_8001DA8C(0x314);
+                        Moji_set_call_index(100); func_80053A08(0, 7); func_8001DA8C(0x314);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 6); }
                     func_8001A008(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
                 } else {
                     if (!flag && D_800C1C30 == 3) {
-                        func_8005C218(100); func_8001DA8C(0x314); func_80053A08(0, 5);
+                        Moji_set_call_index(100); func_8001DA8C(0x314); func_80053A08(0, 5);
                     } else { St08_set_message_value_by_count(); func_80053A08(0, 4); }
                     func_8001A008(0x1B, 1, 0);
                 }
