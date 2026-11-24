@@ -8762,8 +8762,10 @@ void Moji_set_number_value(s32 value) {
 }
 
 
-/* Sets the byte D_800989D4. */
-void func_8005C24C(s32 value) {
+/* Stores the message parameter byte D_800989D4 for the next text: Moji_cmd_CC_copy_name_glyphs and Moji_cmd_CE_name_entry read it as
+ * the name row, Moji_cmd_D1_patch_weapon_text and Moji_cmd_D4_call_by_weapon_row as the weapon bank, the DC / DD list commands as the
+ * entry count. The callers set it just before they request a message (st05, st08, the support shop). */
+void Moji_set_text_param(s32 value) {
     D_800989D4 = value;
 }
 

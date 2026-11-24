@@ -971,7 +971,7 @@ void Stg_update_score_scene(void *record) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             message = 0x1D;
-            if (D_80118510 < 3) { func_8005C24C(D_80118510 + 9); message = 0x1C; }
+            if (D_80118510 < 3) { Moji_set_text_param(D_80118510 + 9); message = 0x1C; }
             func_80053A08(0, message); controller->f04 = 9;
         }
         break;

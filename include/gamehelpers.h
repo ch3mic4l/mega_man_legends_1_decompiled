@@ -145,10 +145,10 @@ void Model_draw_block_mode1(u8 *data, s32 depth);
 void Model_draw_jointed(u8 *obj);
 
 /* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): Player_refill_selected_weapon (src/main/game_80037534.c, C, no arguments);
- * func_8005C24C (src/main/game_800485E4.c, C) takes a word and stores its low byte; func_80053AA4 (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
+ * Moji_set_text_param (src/main/game_800485E4.c, C) takes a word and stores its low byte; func_80053AA4 (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
 void Player_refill_selected_weapon(void);
-void func_8005C24C(s32 value);
+void Moji_set_text_param(s32 value);
 /* Sets the byte Moji_call_index from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void Moji_set_call_index(s32 value);
 void func_80053AA4(s32 slot);

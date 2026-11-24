@@ -797,7 +797,7 @@ extern u8 D_800B56A4[];
 
 /* The weapon list's cursor for "Enhance Weapon": Support_roll_enhance_weapon's step 4 runs it every frame (the twin of
  * Support_roll_change_weapon_cursor). The same up/down move of Support_menu_selection; on an owned weapon a move calls
- * func_8005C24C with the position (the whole word, as the original) and text 0x83; mask 0x1000 answers 2 and steps Support_sub_step_2,
+ * Moji_set_text_param with the position (the whole word, as the original) and text 0x83; mask 0x1000 answers 2 and steps Support_sub_step_2,
  * mask 0x4008 passes one halfword of D_8008D8EC (row by position, column by the weapon's byte in D_800B56A4) times ten to Moji_set_price, starts
  * text 0x99 and answers 1. The first half reaches the position through the state block's address (+0x56 of D_801DC212), as the original. */
 void Support_roll_enhance_weapon_cursor(void) {
@@ -826,7 +826,7 @@ void Support_roll_enhance_weapon_cursor(void) {
                 D_801DC212[0] = D_801DC212[0x44] * 16;
                 D_801DC212[0x44] = 0;
                 func_80053AA4(0);
-                func_8005C24C(*(s32 *)((u8 *)D_801DC212 + 0x56)); /* the word is passed whole */
+                Moji_set_text_param(*(s32 *)((u8 *)D_801DC212 + 0x56)); /* PS1-layout: the word at Support_menu_selection (0x56 on from D_801DC212), passed whole */
                 func_8005382C(0, SUPPORT_TEXT, 0x83);
                 D_801DC294 = 0;
                 D_801DC292 = 0;
@@ -1534,7 +1534,7 @@ extern s32 D_801DC2A0;
 extern s16 D_801DC2A4;
 
 /* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte Support_sub_step_2 (thirteen steps; any
- * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after func_8005C24C(Support_menu_selection));
+ * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after Moji_set_text_param(Support_menu_selection));
  * step 4 starts the text in slot 3 (entry 2), runs Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 and takes the halfword Support_list_answer: 1 starts slot 1's entry 0x84, goes to step 5 and clears Support_list_answer and D_801DC29E and
  * sets D_801DC2A4 to 1, 2 goes to step 10 and clears Support_list_answer; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs Support_weapon_list_frame_2 and takes Support_list_answer: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
  * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run Support_weapon_list_frame_2 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
@@ -1596,7 +1596,7 @@ void Support_roll_enhance_weapon(void) {
         D_801DC26C += 0xD;
         if (D_801DC26C >= 0) {
             Support_sub_step_2 += 1;
-            func_8005C24C(Support_menu_selection);
+            Moji_set_text_param(Support_menu_selection);
             func_8005382C(0, SUPPORT_TEXT, 0x83);
             func_8005382C(1, SUPPORT_TEXT, 0x82);
             Support_model_b_anim_request = 8;
@@ -1640,7 +1640,7 @@ void Support_roll_enhance_weapon(void) {
             func_80053AA4(1);
             break;
         case 2:
-            func_8005C24C(Support_menu_selection);
+            Moji_set_text_param(Support_menu_selection);
             func_8005382C(0, SUPPORT_TEXT, 0x83);
             func_8005382C(1, SUPPORT_TEXT, 0x82);
             Support_model_b_anim_request = 8;

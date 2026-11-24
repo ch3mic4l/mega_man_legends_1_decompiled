@@ -815,7 +815,7 @@ FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9794, support__Support_roll_enhance_weapon_cursor, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_99CC, support__Support_roll_enhance_choice, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__Support_weapon_list_frame_2, (void), (), 0, 0, 0)
-FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
+FTG_V(FTG_C24C, Moji_set_text_param, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
 FTG_V(FTG_5C224, Moji_set_price, (s32 value), (value), value, 0, 0)
@@ -1476,8 +1476,8 @@ _Static_assert(FT_SAME_TYPE(__real_RotMatrixY, RotMatrixY), "__real_RotMatrixY v
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixY, RotMatrixY), "__wrap_RotMatrixY vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_is_busy, Cd_is_busy), "__real_Cd_is_busy vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_is_busy, Cd_is_busy), "__wrap_Cd_is_busy vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C24C, func_8005C24C), "__real_func_8005C24C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005C24C, func_8005C24C), "__wrap_func_8005C24C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_set_text_param, Moji_set_text_param), "__real_Moji_set_text_param vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Moji_set_text_param, Moji_set_text_param), "__wrap_Moji_set_text_param vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053AA4, func_80053AA4), "__real_func_80053AA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053AA4, func_80053AA4), "__wrap_func_80053AA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_80031CA4 vs its declaration");
