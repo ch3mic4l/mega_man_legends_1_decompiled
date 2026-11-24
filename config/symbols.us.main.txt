@@ -1221,3 +1221,5 @@ Moji_set_number_value = 0x8005C23C; // type:func
 Cd_enqueue_7_id = 0x8001D648; // type:func
 Actor_pose_build_yxz = 0x800334C4; // type:func
 Hud_life_gauge_blink_clear = 0x8005D4E8; // type:func
+Scene_add_fade_step = 0x8001E3F0; // type:func
+Actor_probe_target_direction = 0x80030418; // type:func

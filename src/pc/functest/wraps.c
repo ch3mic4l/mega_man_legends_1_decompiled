@@ -563,11 +563,11 @@ void __wrap_func_8001D854(u8 a) {
     else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
     else __real_func_8001D854(a);
 }
-void __real_func_8001E3F0(s32 a);
-void __wrap_func_8001E3F0(s32 a) {
+void __real_Scene_add_fade_step(s32 a);
+void __wrap_Scene_add_fade_step(s32 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
     else if ((ft_st08_wrap || ft_st05_fade_wrap || ft_st06_event_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
-    else __real_func_8001E3F0(a);
+    else __real_Scene_add_fade_step(a);
 }
 s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
 s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
@@ -851,11 +851,11 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | (long long)((u32)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, Chase_reset, (u8 * block), (block), block, 0, 0)
-/* func_80030418 as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
-FtPlProbe *ft_hook_func_80030418;
-s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
-s32 __wrap_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
-    return ft_hook_func_80030418 != NULL ? ft_hook_func_80030418(obj, pl, a, b) : __real_func_80030418(obj, pl, a, b);
+/* Actor_probe_target_direction as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
+FtPlProbe *ft_hook_Actor_probe_target_direction;
+s32 __real_Actor_probe_target_direction(u8 *obj, u8 *pl, s16 *a, s32 *b);
+s32 __wrap_Actor_probe_target_direction(u8 *obj, u8 *pl, s16 *a, s32 *b) {
+    return ft_hook_Actor_probe_target_direction != NULL ? ft_hook_Actor_probe_target_direction(obj, pl, a, b) : __real_Actor_probe_target_direction(obj, pl, a, b);
 }
 /* st05's func_8011CF8C (C now, called inside its overlay by Stg_landing_sequence_step: a double like the Stg_actor_shadow_take_hit one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;

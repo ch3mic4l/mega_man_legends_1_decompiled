@@ -4,7 +4,7 @@
 
 ## m7-swfix10 (swfix lane, r1): main's next easiest functions
 
-Converted (MATCHING, 12 functions): `Thread_close_slot` (`game.c`), `func_8001E390`, `func_8001E3F0`, `func_8001DFEC` (`game_8001DDE4.c`), `func_8006849C`, `Scene_start_takeoff_script` (`game_envelope.c`),
+Converted (MATCHING, 12 functions): `Thread_close_slot` (`game.c`), `func_8001E390`, `Scene_add_fade_step`, `func_8001DFEC` (`game_8001DDE4.c`), `func_8006849C`, `Scene_start_takeoff_script` (`game_envelope.c`),
 `func_80019AA4`, `Music_set_stage13_sequence`, `Music_set_stage1B_sequence` (`game_80017618.c`), `func_8001FC50` (`game_8001F23C.c`), `func_80036A88` (`game_800358F0.c`), `StgFx_step_growing_model` (`game_80043F34.c`).
 
 What made the matches:
@@ -20,7 +20,7 @@ What made the matches:
 - **`func_8006849C`** is `func_8006890C`'s sibling; the record tests the word at +0xC, not the one at +0x10 (a field `word0C` in `StateRec`).
 - **`Scene_start_takeoff_script`**: `D_800BC7F0` has to be declared as an incomplete array: as a scalar the store goes through `$gp` (the file is `-G32`).
   `StateRec` grew a field at +0xA4 (`wordA4`, layout size 0xA8: it is a prefix of the actor record).
-- `func_8001E390`, `func_8001E3F0`, `Thread_close_slot`, `func_80036A88`, `StgFx_step_growing_model` matched at the first try. `func_8001E3F0` calls `func_800179FC(void)` although the asm sets `a0`/`a1`; the C leaves them out.
+- `func_8001E390`, `Scene_add_fade_step`, `Thread_close_slot`, `func_80036A88`, `StgFx_step_growing_model` matched at the first try. `Scene_add_fade_step` calls `func_800179FC(void)` although the asm sets `a0`/`a1`; the C leaves them out.
 
 The ones that stay `INCLUDE_ASM`:
 

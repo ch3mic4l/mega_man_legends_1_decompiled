@@ -603,10 +603,10 @@ s32 func_801073A4(StgRec *obj) {
 }
 
 /* The check of Stg_interactive_object_state's state 2 (the player is bound to the record): copies the record's 8-byte point +0x180 to its +0xC4 and the player's position into the player's
- * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
+ * word group at +0xC4, then asks Actor_probe_target_direction whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
  * else 0 (the caller releases the player). */
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls func_80030418(obj, D_800B51B0, {2, 9, 4},
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls Actor_probe_target_direction(obj, D_800B51B0, {2, 9, 4},
  * buffer); returns 0 when the result has bit 0x10 set, else 1. */
 s32 func_801073F0(u8 *obj) {
     s32 res[4];
@@ -617,7 +617,7 @@ s32 func_801073F0(u8 *obj) {
     probe[0] = 2;
     probe[1] = 9;
     probe[2] = 4;
-    if (func_80030418(obj, D_800B51B0, probe, res) & 0x10) {
+    if (Actor_probe_target_direction(obj, D_800B51B0, probe, res) & 0x10) {
         return 0;
     }
     return 1;

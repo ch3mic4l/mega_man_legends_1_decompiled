@@ -1074,7 +1074,7 @@ void func_8011B094(StgRec *rec) {
 }
 
 extern StgPos D_80131A14[];
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
 #ifdef NON_MATCHING
 /* Runs the eight-state landing sequence selected by f09. The flags/counter tail
@@ -1305,7 +1305,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
                 *(s16 *)((u8 *)obj + 0x508) = 2; /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
-                contact = func_80030418((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+                contact = Actor_probe_target_direction((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
                 bearing = (func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) + 0x1000) & 0xFFF; /* PS1-layout */
                 if (contact & 1) {
                     *(s8 *)(cycle_block + 0xEF) = -1; /* PS1-layout */
@@ -2178,10 +2178,10 @@ void func_8011D044(StgRec *obj, s32 variant) {
 
 extern u8 D_800B5558[];
 
-/* Adjusts the record's heading by the answer of func_80030418 (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
- * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls func_80030418 with the record, the player record, the halfwords at +0x508
+/* Adjusts the record's heading by the answer of Actor_probe_target_direction (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
+ * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls Actor_probe_target_direction with the record, the player record, the halfwords at +0x508
  * and the words at +0x510. Unless bit 1 of its result is set, the heading f56 (12 bits) goes down by turn_step when bit 0 is set and up otherwise (kept to 12 bits). Returns the result. What
- * func_80030418 computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
+ * Actor_probe_target_direction computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
 s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     s32 result;
 
@@ -2190,7 +2190,7 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x508) = query_value; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
-    result = func_80030418((u8 *)obj, D_800B51B0, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+    result = Actor_probe_target_direction((u8 *)obj, D_800B51B0, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
     if (!(result & 2)) {
         if (result & 1) {
             obj->f56 = obj->f56 - turn_step;
@@ -6537,7 +6537,7 @@ void func_80125724(StgRec *obj) {
 }
 
 
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 /* Dispatches the actor's mode, consumes hit status
  * and updates its life, cooldown and spin. It moves the actor, rebuilds its
  * matrix and emits a collision effect after drawing. The actor identity and
@@ -6599,7 +6599,7 @@ void Stg_hit_spin_step(StgRec *obj) {
                     phase = (s8)obj->f0F;
                     sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
                     obj->f0F = (phase + 1) % 4;
-                    func_8001E3F0(0x1C);
+                    Scene_add_fade_step(0x1C);
                 }
                 if (sound != 0) func_80053A08(0, sound);
             }
@@ -8112,7 +8112,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001E3F0(0);
+            Scene_add_fade_step(0);
             obj->state++;
         }
         break;
@@ -8206,7 +8206,7 @@ void Stg_chance_event_step(StgRec *obj) {
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            func_8001E3F0(1);
+            Scene_add_fade_step(1);
             obj->f0C |= 4;
             Stg_flag_681_set(obj->f0D, 0);
             obj->state++;

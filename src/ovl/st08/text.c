@@ -623,19 +623,19 @@ s32 func_80101280(StgRec *r) {
     return 0;
 }
 
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 
 /* Area 5 of the flag table D_80113110, a Stg_flag_1FF_set variant: on its first step with scene flag 0x233 set it spawns
- * D_801131B8 and calls func_8001E3F0(0xB) (flag 0x234 clear) or spawns D_801131CC (0x234 set), then the two records at
+ * D_801131B8 and calls Scene_add_fade_step(0xB) (flag 0x234 clear) or spawns D_801131CC (0x234 set), then the two records at
  * D_801131E0 (Scene_spawn_preserving_slot). It always sets 0x1FF and returns 0. */
 s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x233U) != 0)) {
         if (Sce_flag_test(0x234U) == 0) {
             Scene_spawn_preserving_slot(D_801131B8);
-            func_8001E3F0(0xB);
+            Scene_add_fade_step(0xB);
         } else {
             Scene_spawn_preserving_slot(D_801131CC);
         }
@@ -950,7 +950,7 @@ void Stg_update_score_scene(void *record) {
                 func_8001A008(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
             } else {
                 D_80118510 = St08_insert_score_rank(D_800C1C24, D_800C4C52[0]);
-                func_8001E3F0(7);
+                Scene_add_fade_step(7);
                 flag = Sce_flag_test(0x314);
                 if (D_80118510 == 0) {
                     if (!flag && D_800C1C30 == 3) {

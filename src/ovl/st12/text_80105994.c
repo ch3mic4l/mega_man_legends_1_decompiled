@@ -147,7 +147,7 @@ void func_801063F8(StgRec *arg0, u32 arg1);
 void func_8010652C(StgRec *arg0, u32 arg1);
 void func_801065B8(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 s32 func_800302E4(u8 *, u8 *);
@@ -170,7 +170,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        func_8001E3F0(2);
+        Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;
@@ -609,9 +609,9 @@ typedef struct {
 PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4, the
- * StgPos at D_800B51C4 into D_800B5274, and calls func_80030418(r, D_800B51B0, {2, 9, 4}, hit_result);
+ * StgPos at D_800B51C4 into D_800B5274, and calls Actor_probe_target_direction(r, D_800B51B0, {2, 9, 4}, hit_result);
  * when mask 0x10 of its result is set returns 1. Otherwise: pos = pos2, copies the four words at
  * +0x34 to +0x1C; if the byte at +0xAC is nonzero it calls func_800322A8(r, 0, 0) and sets f0B to
  * 0; else it increments f0B and, once f0B >= 0x3D, calls func_800322A8(r, 1, 0), sets f09 to 0x14
@@ -630,7 +630,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
-        if (!(func_80030418((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */

@@ -1187,7 +1187,7 @@ pickup (a separate passive function-entry trace observes the request
 between press events 49478 and 49490), and `func_80100870` sets `0x528`
 and increments the pending
 chapter when its scene wait clears. The parameter `0x0d` passed to
-`func_8001E3F0` is a **fade-table selector**, not a stage transfer;
+`Scene_add_fade_step` is a **fade-table selector**, not a stage transfer;
 the measured finish remains stage 14/area 0.
 
 Release entry **`card-cardon-chapter4`**, milestone `seg_cardon_chained`,

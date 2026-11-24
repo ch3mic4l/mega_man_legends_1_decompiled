@@ -284,8 +284,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_800176DC",
                         # Full-angle pose builder used by st06_Stg_step_saved_path_return.
                         "Actor_pose_build_yxz",
-                        # st05's St05_step_dash_to_point_face_player: the player probe (src/pc/functest/st05_St05_step_dash_to_point_face_player.c; ft_hook_func_80030418)
-                        "func_80030418",
+                        # st05's St05_step_dash_to_point_face_player: the player probe (src/pc/functest/st05_St05_step_dash_to_point_face_player.c; ft_hook_Actor_probe_target_direction)
+                        "Actor_probe_target_direction",
                         # st1a Stg_enemy_shot_fly_aimed's test: the actor record's hit probe (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c; ft_hook_func_80049C24)
                         "func_80049C24",
                         # cone probe of st19 St19_step_aim_release_child
@@ -315,7 +315,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
-FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "Player_clear_request",
+FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "func_8001D854", "Scene_add_fade_step", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "Player_clear_request",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "Nearobj_append_pair", "func_80036478", "func_8002F9C4",

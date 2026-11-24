@@ -996,10 +996,10 @@ void func_8012AB24(StgRec *record) {
 }
 
 void Sce_flag_select_in_group(u32 which);
-void func_8001E3F0(s32 which);
+void Scene_add_fade_step(s32 which);
 extern s8 D_800C1B88;
 
-/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and Sce_flag_select_in_group: with the flags 0x575 and 0x576 both set scene 8
+/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (Scene_add_fade_step and Sce_flag_select_in_group: with the flags 0x575 and 0x576 both set scene 8
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
 s32 St05_finish_scene_from_flags(void) {
@@ -1012,14 +1012,14 @@ s32 St05_finish_scene_from_flags(void) {
     if (Sce_flag_test(0x575) == 0 || Sce_flag_test(0x576) == 0) {
         /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
         if (Sce_flag_test(0x575) == 0 && Sce_flag_test(0x576) == 0) {
-            func_8001E3F0(5);
+            Scene_add_fade_step(5);
         } else {
-            func_8001E3F0(4);
+            Scene_add_fade_step(4);
         }
         func_8001DA8C(0x205);
         Sce_flag_select_in_group(0x2E6);
     } else {
-        func_8001E3F0(8);
+        Scene_add_fade_step(8);
         Sce_flag_select_in_group(0x2E5);
     }
     func_8001DCD0(0x7E0);

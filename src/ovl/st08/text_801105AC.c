@@ -76,7 +76,7 @@ extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *Scene_spawn_preserving_slot(u8 *);
 s32 func_80101280(StgRec *arg0);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -412,7 +412,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                 func_8001A008(0x22, 1, 0);
                 D_80118598 = 0xFF;
             } else {
-                func_8001E3F0(7);
+                Scene_add_fade_step(7);
                 if (Sce_flag_test(0x315) == 0) {
                     if (*round_ptr == 3) {
                         func_8005C218(0x5C);

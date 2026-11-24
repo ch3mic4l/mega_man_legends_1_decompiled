@@ -1063,7 +1063,7 @@ void St05_step_message_34(StgRec *obj) {
 }
 
 
-void func_8001E3F0(s32 which);
+void Scene_add_fade_step(s32 which);
 void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
 
@@ -1082,7 +1082,7 @@ void St05_step_message_35(StgRec *rec) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St05_set_message_value_by_count(rec);
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x35);
             /* device: mid-record extern view (D8), refused */
             count = D_800C1BA0[(s8)rec->f0F].count;
@@ -1132,7 +1132,7 @@ void St05_step_message_36(StgRec *trial) {
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28);
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
         }
@@ -1176,7 +1176,7 @@ void St05_step_message_37(StgRec *obj) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St05_set_message_value_by_count(obj);
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
             count = D_800C1B94[(s8)obj->f0F * 3].zero;
@@ -1222,7 +1222,7 @@ void St05_step_message_4D(StgRec *trial) {
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
         }

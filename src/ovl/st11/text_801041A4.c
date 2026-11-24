@@ -1182,7 +1182,7 @@ void Stg_launch_from_second_point(StgRec *obj) {
     ((StgMove *)obj)->rot = ((StgMove *)obj)->rot; /* the original copies the rotation onto itself */
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 void Stg_turning_actor_fire_burst(StgRec *);
 void Stg_turning_actor_throw_fragments(StgRec *);
 
@@ -1207,7 +1207,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((func_80030418((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
+        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
             s[0x4E] |= 2; /* PS1-layout */
             s[0x50] = 0x14; /* PS1-layout */
             s[0x4F] = 3; /* PS1-layout */

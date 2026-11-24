@@ -473,11 +473,11 @@ void func_801068F4(StgHdlRec *handler) {
 
 void func_80053AA4(s32);
 extern u8 D_800B51B9;
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: func_801068A4(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, func_80017C30(1). 2: waits for D_80098A72 == 0.
  * 3: f08 == 0xFF advances; when func_8001DE84() != 0, state == 1 and D_80098A72 == 0: func_80053AA4(0), func_80017C30(9), advance; else func_801068F4(rec), func_8001EC0C() when f07 != 0, func_8001F070(). 4: when
- * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), func_8001E3F0(0xF), func_80039820(). 5: when D_80098A72 == 0:
+ * D_80098A72 == 0: func_80017C30(1), D_800A395C = 1, func_80039820(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), func_80039820(). 5: when D_80098A72 == 0:
  * func_80042314(player) and f00 = 0. */
 void func_80106934(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -526,7 +526,7 @@ void func_80106934(StgRec *h) {
             h->f04++;
             func_80031824((u8 *)PS1_P(u8, h->f24));
             func_8002EE90(0x56, 0xA);
-            func_8001E3F0(0xF);
+            Scene_add_fade_step(0xF);
             func_80039820();
         }
         break;
@@ -1103,7 +1103,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 func_8001DA8C(0x213);
                 func_8001DA8C(0x214);
                 Sce_flag_select_in_group(0x2E4);
-                func_8001E3F0(6);
+                Scene_add_fade_step(6);
                 D_800C1B88 = 1;
                 title->state = 0xFE;
                 goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */

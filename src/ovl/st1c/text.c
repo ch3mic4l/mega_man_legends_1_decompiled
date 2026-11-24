@@ -1747,7 +1747,7 @@ void Museum_step_receptionist_intro(StgRec *receptionist) {
     }
 }
 
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 
 /* Holds the camera on the receptionist during the dialogue and
  * animations. For a donation it marks the displayed relic and clears
@@ -1806,7 +1806,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
             if (relic_index != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
                 func_8001DA8C(relic_index + 0x38);
                 func_8001DCD0(relic_index + 0x54B);
-                func_8001E3F0(0x19);
+                Scene_add_fade_step(0x19);
             }
             player->f00 |= 2;
             receptionist->state++;

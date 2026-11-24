@@ -266,7 +266,7 @@ void func_8010F6B8(StgRec *rec, u32 bits);
 void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
 
@@ -288,7 +288,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        func_8001E3F0(2);
+        Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;
@@ -703,12 +703,12 @@ typedef struct {
 PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and D_800B51C4's vector to D_800B5274, and calls
- * func_80030418(rec, player, {2, 9, 4}, out); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
+ * Actor_probe_target_direction(rec, player, {2, 9, 4}, out); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
  * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0.
  * Mask 0x10 is a negative local Z of the player against the heading, the side behind the object (Offset_rotate_y moves forward along
- * local -Z through RotMatrixY(heading); func_80030418 turns by 0x800 - heading): so Stg_walker_step (its sub-states 1 and 11) walks on
+ * local -Z through RotMatrixY(heading); Actor_probe_target_direction turns by 0x800 - heading): so Stg_walker_step (its sub-states 1 and 11) walks on
  * while the player is behind and, with the player ahead, steps back to pos2 and after 0x3D frames turns half round. */
 s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 out[4];
@@ -724,7 +724,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         parm[0] = 2;
         parm[1] = 9;
         parm[2] = 4;
-        if (!(func_80030418((u8 *)r, D_800B51B0, parm, out) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, parm, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */

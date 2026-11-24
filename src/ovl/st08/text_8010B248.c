@@ -79,7 +79,7 @@ extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *Scene_spawn_preserving_slot(u8 *);
 s32 func_80101280(StgRec *arg0);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -1528,8 +1528,8 @@ extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
 /* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
- * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
- * func_8005382C) ending in func_8001E3F0(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
+ * Scene_add_fade_step(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
+ * func_8005382C) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
  * Slot 3 of the event object's four-entry handler table D_80114134. */
 void Stg_chance_event_step(StgRec *r) {
@@ -1593,7 +1593,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001E3F0(0);
+            Scene_add_fade_step(0);
             r->state++;
         }
         break;
@@ -1686,7 +1686,7 @@ void Stg_chance_event_step(StgRec *r) {
             if (!(r->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            func_8001E3F0(1);
+            Scene_add_fade_step(1);
             r->f0C |= 4;
             Stg_flag_681_set(r->f0D, 0);
             r->state++;

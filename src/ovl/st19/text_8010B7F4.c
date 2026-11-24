@@ -1170,7 +1170,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
     }
 }
 
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 Actor_has_weapon_action(s8 *);
 void Stg_flags_220_advance(void);
 extern s32 D_8008CE0C;
@@ -1180,7 +1180,7 @@ extern u16 D_80118280[8];
  * 0: pl fBD |= 0x40; if Actor_has_weapon_action(pl) == 0, pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: if f0C has mask 2,
  * state = 0x1E; else if (rand() & 1), Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
  * 10, 11: as cases 6, 7 of Stg_paid_heal_event_step. 12: as its case 8 without the f0C |= 1 and Stg_flag_681_set call.
- * 13: as its case 9. 14: if !W, func_8001E3F0(0), state++. 15: as its case 10. 16: if !W and pl fA7 < 0, pl f09 =
+ * 13: as its case 9. 14: if !W, Scene_add_fade_step(0), state++. 15: as its case 10. 16: if !W and pl fA7 < 0, pl f09 =
  * 0x10, pl byte 0x0A = 0, state++. 17: if !W and pl fA7 < 0, state = 0x28.
  * 20: f03 += 4, func_8002F9C4(rec, &f03), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
  * RotMatrixY((f03 & 3) << 10, m), f0B = 0, state++, func_8001A050(0xA4, &f38). 21: fx = func_80031618(); if
@@ -1188,7 +1188,7 @@ extern u16 D_80118280[8];
  * f1E = f38.y - 0xC8, f20 = f38.z, f09 = 4; then rec f0E = 2, state++. 22: if f0E != 0, f0E--; else if f0B < 8,
  * state-- and f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: if !W, state = 0x28.
  * 30: fx = func_80031618(); if non-null: kind = 5, f2 = 0x80, f3 = 0x41, fx f38 = rec f38 with y - 0x64, rec f44 =
- * fx, f00 &= 0xFD, Stg_flags_220_advance() unless f0C has mask 8, func_8001E3F0(1), f0C |= 4, Stg_flag_681_set(f0D, 0), state++.
+ * fx, f00 &= 0xFD, Stg_flags_220_advance() unless f0C has mask 8, Scene_add_fade_step(1), f0C |= 4, Stg_flag_681_set(f0D, 0), state++.
  * 31: if the signed byte kind of the record at f44 is 0, state = 0x28. 40: if func_8003A13C() == 0: unless f0C has
  * mask 8, pl f09 = 0x10, pl byte 0x0A = 2, pl f184 = 0, pl fBD &= 0xBF; state++. 41: f08 = 1, f09 = 0, state = 0,
  * and func_80031A4C(rec) if f0C has mask 4.
@@ -1254,7 +1254,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001E3F0(0);
+            Scene_add_fade_step(0);
             r->state++;
         }
         break;
@@ -1352,7 +1352,7 @@ void Stg_chance_event_step(StgRec *r) {
             if (!(r->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            func_8001E3F0(1);
+            Scene_add_fade_step(1);
             r->f0C |= 4;
             Stg_flag_681_set(*(u8 *)&r->f0D, 0);
             r->state++;

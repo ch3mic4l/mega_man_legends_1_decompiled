@@ -73,7 +73,7 @@ void St06_step_intro(StgRec *rec) {
             D_800A395C = 1;
             func_80039820();
             rec->f04++;
-            if (!Sce_flag_test(0x629)) func_8001E3F0(0x12);
+            if (!Sce_flag_test(0x629)) Scene_add_fade_step(0x12);
         }
         break;
     case 6:
