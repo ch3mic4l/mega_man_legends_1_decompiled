@@ -74,7 +74,7 @@ byte and halfword +0xC and the halfword +0x328 (299 + 157 checks), and four hand
 took the st00 `text_801010C4.c`, st02 and st06 `text_80117290.c` sites). The classifier names a macro only for the two hopper clears and
 the carried st14 pair (above), so the pass looked again at its "by hand" rows.
 
-**Converted: the 8 E sites, compound halfword stores over two byte fields.** `--classify` says "by hand: a compound store reads the word
+**Converted in r1, reverted by m7-d16sweep8fix r1 (below): the 8 E sites, compound halfword stores over two byte fields.** `--classify` says "by hand: a compound store reads the word
 (no allowed form)", a reason written before question 31 of 2026-11-10 ruled the read macro `PS1_GET_BYTE_PAIR_HALF` (stage name
 `STG_GET_BYTE_PAIR_HALF`). Read and store are both ruled, so the plain form is `STG_SET_BYTE_PAIR_HALF(lo, hi,
 STG_GET_BYTE_PAIR_HALF(lo, hi) + K)`, the form st08 `Stg_step_looping_scene_actor` already has (remh0b review fix `5e12e569c5`, citing
@@ -105,3 +105,25 @@ function fails its test.
 - main `game_8006259C.c` `Island_map_reset` (2 C-wide): array members in the span (a typing pass).
 
 After the pass: 26 sites in 16 functions, 12 files (E 0).
+
+## m7-d16sweep8fix r1 (the 8 E sites back by hand)
+
+The m7-d16sweep8 review (finding 1) held that a site `--classify` marks "by hand" stays, as the task brief said, so this round put the
+eight E stores back to their BASE bodies in new commits (no history rewrite) and dropped their functests (`d16pairadd.h`,
+`st07_func_80104520`, `st0b_func_80118580`, `st0c_func_8010B684`, `st16_func_80101804`) and registry lines. The form question
+(the computed-pair store `STG_SET_BYTE_PAIR_HALF` composed with the Q31 read macro `STG_GET_BYTE_PAIR_HALF`) is open with the user;
+until it is ruled, these sites stay by hand, cast compound stores tagged `/* PS1-layout */`:
+
+| file | line | function | store | `--classify` |
+|---|---|---|---|---|
+| st07 `src/ovl/st07/text.c` | 2559 | `func_80104520` | `*(u16 *)&r->f0C += 0x18` over f0C, f0D | E, by hand: a compound store reads the word (no allowed form) |
+| st07 `src/ovl/st07/text.c` | 2560 | `func_80104520` | `*(u16 *)&r->f0E += 0x14` over f0E, f0F | E, same |
+| st0b `src/ovl/st0b/text_80116A88.c` | 1394 | `func_80118580` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
+| st0c `src/ovl/st0c/text_80109B1C.c` | 922 | `func_8010B684` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
+| st16 `src/ovl/st16/text_80100F68.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
+
+The r1 measurement stands as evidence for the ruling: with the composed form all four functions were `tools/diff.py` MATCH and
+`make check` byte-identical (r1 commit `e0b0d2e741`), and st16's zero tests must stay signed halfword reads (r1 note above).
+
+After the fix round (`devicelint --classify --summary`): 34 sites in 20 functions, 16 files (A1 3, A2 1, A-neg 0, B 3, C-wide 4,
+C-wide-computed 7, C-prim 8, E 8), the pass's BASE count.
