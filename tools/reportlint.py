@@ -7,10 +7,13 @@
   .venv/bin/python tools/reportlint.py REPORT --brief BRIEF --pre-review [--tree DIR]
 
 --pre-review (m7-prereview1, Servbot's `pre_review` check before a review is dispatched): the same lint, but a finding counts only when the
-report does not account for it. A report accounts for a finding by naming its rule tag (e.g. `[D1]`) on its own reportlint result line
-(`- reportlint: 1 finding ([D1] ...: why it is wrong)`, a line that starts with `reportlint:` after an optional list mark), as the coder
-rules ask ("settle each line it prints, or say in the report why it is wrong"). It prints only the findings not accounted for and one
-summary line `reportlint: pre-review: N not accounted for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
+report does not account for it. The report accounts for findings one by one (m7-prereview1fix), as the coder rules ask ("settle each line it
+prints, or say in the report why it is wrong"): a line of its own per finding, `- reportlint ack [D1] `<words of its message>`: <why it is
+wrong>`, whose tag is the finding's rule, whose quoted subject (backticks or double quotes, at least 8 characters) is a part of that
+finding's message, and whose rationale has at least 3 words. Each ack line covers at most one finding, so a second finding of the same rule
+needs its own; a raw pasted `reportlint: [D1] ...` diagnostic, or a tag named on the `- reportlint:` result line, acknowledges nothing. It
+prints the findings not accounted for, any malformed or unmatched ack line, and one summary line `reportlint: pre-review: N not accounted
+for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
 finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
@@ -517,6 +520,23 @@ def result_line_for(lines, words):
     # m7-harden3 (m7-harden2 review P3): the label alone is no result: a word (a result or the reason it was skipped) must follow
     return any((m := pat.match(x)) and re.search(r"\w", m.group(1)) for x in lines)
 
+DIAG_PREFIX_RE = re.compile(r"^[\s>*_`-]*(?:\.venv/bin/python\s+)?(?:tools/)?reportlint(?:\.py)?`?")
+DIAG_TAG_RE = re.compile(r"\[[A-Z][0-9]+\]")
+
+
+def diagnostic_cut(line):
+    """A report line without the reportlint diagnostics it quotes: an ack line (`- reportlint ack [C1] ...`) goes whole, a line that starts
+    with reportlint (a pasted `reportlint: [C1] ...` finding, or a result line `- reportlint: 1 finding ([C1] ...)`) keeps only what comes
+    before its first rule tag; any other line is kept as it is."""
+    m = DIAG_PREFIX_RE.match(line)
+    if not m:
+        return line
+    if re.match(r"\s+ack\b", line[m.end():]):
+        return ""
+    tag = DIAG_TAG_RE.search(line, m.end())
+    return line[:tag.start()] if tag else line
+
+
 def elapsed_hours(lines):
     """Hours between the first two clock times of the `Times` section (or of the first 12 lines); None when there are not two."""
     start = next((i for i, x in enumerate(lines) if re.match(r"#+\s*Times?\b", x)), None)
@@ -993,9 +1013,11 @@ def lint_text(text, brief, tree, revision=None):
     out += retrypool.check_report(text, brief or "", summary_lines, tree, read_at, read_base, changed)
     out += naming_evidence(text, lines, brief, tree, rng)
     if brief is not None:
-        low = text.lower()
+        # m7-prereview1fix: a pasted reportlint diagnostic or ack line quotes the check it names; it is no result line for it
+        own = [diagnostic_cut(x) for x in lines]
+        low = "\n".join(own).lower()
         for cmd, words in brief_checks(brief):
-            if all(w.lower() in low for w in words) or result_line_for(lines, words):
+            if all(w.lower() in low for w in words) or result_line_for(own, words):
                 continue
             stem = Path(words[0]).stem if words[0].endswith(".py") else None
             want = ("`- reportlint: 0 findings (run last)` (or its real findings) among the checks, above `Tested:` and the "
@@ -1057,28 +1079,60 @@ def review_packet(brief, report, report_path, tree, tip, review_rev):
     return tested, []
 
 
-ACK_LINE_RE = re.compile(r"^\s*(?:[-*]\s+)?`?(?:\.venv/bin/python\s+)?(?:tools/)?reportlint(?:\.py)?`?[^:\n]{0,40}:(.*)$")
-TAG_RE = re.compile(r"\[([A-Z][0-9]+)\]")
+ACK_RE = re.compile(r"^\s*(?:[-*]\s+)?reportlint ack \[([A-Z][0-9]+)\]\s+(?:`([^`\n]+)`|\"([^\"\n]+)\")\s*(?::|--|\u2014)\s*(.*?)\s*$")
+ACK_MIN_SUBJECT = 8   # non-blank characters of the quoted subject: a short quote would match any finding of its rule
+ACK_MIN_WORDS = 3     # words of the rationale
 
 
-def accounted_tags(report):
-    """The rule tags the report names on its own reportlint result line(s) (`- reportlint: 1 finding ([D1] ...)`): findings it accounts for."""
-    tags = set()
-    for line in report.splitlines():
-        m = ACK_LINE_RE.match(line)
-        if m:
-            tags.update(TAG_RE.findall(m.group(1)))
-    return tags
+def acknowledgments(report):
+    """The report's acknowledgment lines, one per finding: `- reportlint ack [D1] `<words of its message>`: <why it is wrong>`.
+    Returns (line, rule, subject, rationale) for each well-formed line and (line, problem) for each malformed one."""
+    acks, bad = [], []
+    for n, line in enumerate(report.splitlines(), 1):
+        if not re.match(r"^\s*(?:[-*]\s+)?reportlint ack\b", line):
+            continue
+        m = ACK_RE.match(line)
+        if not m:
+            bad.append((n, "an ack line is `reportlint ack [RULE] `<words of the finding's message>`: <rationale>`"))
+            continue
+        rule, subject, rationale = m[1], (m[2] or m[3]).strip(), m[4]
+        if len(re.sub(r"\s", "", subject)) < ACK_MIN_SUBJECT:
+            bad.append((n, f"the ack's quoted subject `{subject}` is shorter than {ACK_MIN_SUBJECT} characters: quote enough of the finding's message to name it"))
+        elif len(re.findall(r"[A-Za-z]{2,}", rationale)) < ACK_MIN_WORDS:
+            bad.append((n, f"the ack for [{rule}] gives no rationale (at least {ACK_MIN_WORDS} words after the quoted subject): say why the finding is wrong"))
+        else:
+            acks.append((n, rule, subject, rationale))
+    return acks, bad
+
+
+def account(found, report):
+    """Split the findings into those the report acknowledges and those left. Each ack line covers at most one finding: the first one
+    not yet covered whose rule is the ack's tag and whose message holds the quoted subject (a second finding of that rule needs its
+    own ack line). A raw pasted `reportlint: [D1] ...` diagnostic or a tag named on a result line acknowledges nothing."""
+    acks, bad = acknowledgments(report)
+    covered, unused = set(), []
+    for n, rule, subject, _ in acks:
+        hit = next((i for i, f in enumerate(found) if i not in covered and f[0] == rule and subject in f[2]), None)
+        if hit is None:
+            unused.append((n, rule, subject))
+        else:
+            covered.add(hit)
+    left = [f for i, f in enumerate(found) if i not in covered]
+    return left, len(covered), bad, unused
 
 
 def print_pre_review(path, found, report):
-    """--pre-review: print only the findings the report does not account for, then one summary line; 1 when any is left."""
-    tags = accounted_tags(report)
-    left = [f for f in found if f[0] not in tags]
+    """--pre-review: print only the findings the report does not acknowledge one by one, then one summary line; 1 when any is left."""
+    left, done, bad, unused = account(found, report)
     for rule, line, message in left:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
-    print(f"reportlint: pre-review: {len(left)} not accounted for ({len(found) - len(left)} accounted)"
-          + ("; fix each, or name its rule tag (e.g. [D1]) on the report's `- reportlint:` result line with why it is wrong" if left else ""))
+    for line, problem in bad:
+        print(f"reportlint: ack {path}:{line}: {problem}")
+    for line, rule, subject in unused:
+        print(f"reportlint: ack {path}:{line}: no [{rule}] finding left whose message holds `{subject}` (each ack covers one finding)")
+    print(f"reportlint: pre-review: {len(left)} not accounted for ({done} accounted)"
+          + ("; fix each, or acknowledge it on a line of its own: `- reportlint ack [RULE] `<words of its message>`: <why it is wrong>`"
+             if left else ""))
     return 1 if left else 0
 
 
@@ -1097,7 +1151,7 @@ def main(argv=None):
     ap.add_argument("--review-packet", nargs=2, metavar=("BRIEF", "REPORT"))
     ap.add_argument("--review-rev", help="require this exact dispatch revision in --review-packet mode")
     ap.add_argument("--pre-review", action="store_true",
-                    help="with REPORT: only findings the report does not account for (their rule tag named on its own reportlint result line) count; "
+                    help="with REPORT: only findings the report does not acknowledge one by one (`reportlint ack [RULE] `<subject>`: <why>`) count; "
                          "short output, exit 0/1 (Servbot's pre_review check)")
     a = ap.parse_args(argv)
     if (a.review_packet and (a.report or a.brief)
