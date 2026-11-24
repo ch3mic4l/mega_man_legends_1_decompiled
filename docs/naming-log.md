@@ -11472,3 +11472,8 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
 - `Stg_actor_faces_player` (st05 80119D90, st0b 8010DB7C; 2 x 172 B) and `Stg_bind_window_node_to_tile` (st05 80107DB4, st08
   80101424; 2 x 84 B, with its functest wraps and the `tools/pc/configure_pc.py` list): the m7-stgpair10 r1 and m7-stgpair8 r1
   proposals.
+- `Stg_scene_cue_arm_skip_after_fade` (st05 801067A0, st06 8010772C; 2 x 48 B): the m7-stgpair10 r1 proposal, which m7-stgapply33
+  r1 kept as one because its st06 reader was not traced. Traced: phase 3 of `St06_step_scene_selection_script` runs word 1 of the
+  fA4 table (`D_801247F4`, stored by st06 `func_80107908`) and ends the scene on a skip press only when state == 1, as in st05.
+- `Stg_cue_linked_actor_phase_4` (st0e 80100AC0, st14 80100C9C; 2 x 40 B): the m7-stgpair10 r1 proposal. Its entry-0 sibling
+  `Stg_cue_linked_actor_phases_1_to_3` stays a proposal: st14 80100B88 has a formlint NEEDED without a comment at BASE.

@@ -406,8 +406,9 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
 }
 
 
-/* When D_80098A72 == 0: state = 1, func_8001F158(). */
-void func_801067A0(TitleCtl *h) {
+/* When D_80098A72 == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (func_80106934) end the scene
+ * on a skip press (func_8001DE84). */
+void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
         func_8001F158();
