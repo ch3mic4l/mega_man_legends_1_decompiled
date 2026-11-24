@@ -543,10 +543,10 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_80107DB4(void);
+void Stg_bind_window_node_to_tile(void);
 
 /* func_8001E4C4(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
- * D_800C1B61[0] == 0: func_80107DB4(). Then D_800989FC = 0. */
+ * D_800C1B61[0] == 0: Stg_bind_window_node_to_tile(). Then D_800989FC = 0. */
 void func_80106B28(void) {
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
@@ -557,7 +557,7 @@ void func_80106B28(void) {
         }
     }
     if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
-        func_80107DB4();
+        Stg_bind_window_node_to_tile();
     }
     D_800989FC = 0;
 }
@@ -1177,7 +1177,7 @@ s32 func_80107D68(void) {
 extern StgPos D_801002E0;
 s32 func_8003AC9C(s32 slot, s32 key);
 /* Copies the StgPos D_801002E0 to a local, then func_8003AC9C(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
-void func_80107DB4(void) {
+void Stg_bind_window_node_to_tile(void) {
     StgPos tmp = D_801002E0;
 
     func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);

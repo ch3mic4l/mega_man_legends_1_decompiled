@@ -422,3 +422,5 @@ St05_play_anim_C_on_ground_once = 0x8010B8B0; // type:func
 St05_init_turned_model_object = 0x8012B0B4; // type:func
 Stg_actor_step_shadow_and_hit = 0x8011A7E8; // type:func
 Stg_actor_init_with_anim_f0E = 0x8011A87C; // type:func
+Stg_actor_faces_player = 0x80119D90; // type:func
+Stg_bind_window_node_to_tile = 0x80107DB4; // type:func

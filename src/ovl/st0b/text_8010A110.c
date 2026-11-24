@@ -2215,8 +2215,8 @@ void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
 }
 
 /* Returns 1 when f56 is within 0x50 of Bearing_between_vec(rec + 0x1C, player fix) (difference tested
- * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
-s32 func_8010DB7C(StgRec *rec) {
+ * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy's form). */
+s32 Stg_actor_faces_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
@@ -2268,7 +2268,7 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
     *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1; /* PS1-layout */
 }
 
-s32 func_8010DB7C(StgRec *);
+s32 Stg_actor_faces_player(StgRec *);
 
 /* Advances while the contact timer runs. The selected contact mode
  * determines whether contact can finish the step early. */
@@ -2291,7 +2291,7 @@ void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
         }
     } else if (rec->f0C == 2) {
         func_8003648C((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
-        if (func_8010DB7C(rec) != 0) {
+        if (Stg_actor_faces_player(rec) != 0) {
             goto set_flag;
         }
         if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {

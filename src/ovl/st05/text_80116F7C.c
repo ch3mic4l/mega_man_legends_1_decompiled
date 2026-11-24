@@ -222,7 +222,7 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_80107DB4(void);
+void Stg_bind_window_node_to_tile(void);
 extern u32 D_80130970[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
@@ -2075,8 +2075,8 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b);
 
 /* Whether the object faces the player: 1 if its yaw f56 is within 0x50 of the bearing from its fixed position (+0x1C) to the player's, else 0.
  * The difference goes through an abs()-style ternary that evaluates its argument in the test and again in the chosen arm, so the original calls
- * Bearing_between_vec twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:func_8010DB7C has the same bytes. */
-s32 func_80119D90(StgRec *rec) {
+ * Bearing_between_vec twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:Stg_actor_faces_player has the same bytes. */
+s32 Stg_actor_faces_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
@@ -2161,7 +2161,7 @@ void Stg_obj_phase2_step(u8 *rec, u16 *s) {
     func_8002FEA4(rec, 0xC0, 0, 0);
     if (s[0] & 8) {
         func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
-        if (func_80119D90((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
+        if (Stg_actor_faces_player((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
             s[0] = (s[0] & 0xFF9F) | 1;
         }
     } else {

@@ -11469,3 +11469,6 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
   `func_8010602C` and `func_80106074` twice (24 extentlint findings at BASE), which the rename would bring into the range.
 - `Stg_bob_init_spawn_fx_pair` (st0b 80111A9C, st0d 80103EDC; 2 x 280 B) and `Stg_hover_bob_init` (st0b 801127A0, st0d 80104BE0;
   2 x 188 B): the m7-stgpair9 r1 and m7-stgpair10 r1 proposals.
+- `Stg_actor_faces_player` (st05 80119D90, st0b 8010DB7C; 2 x 172 B) and `Stg_bind_window_node_to_tile` (st05 80107DB4, st08
+  80101424; 2 x 84 B, with its functest wraps and the `tools/pc/configure_pc.py` list): the m7-stgpair10 r1 and m7-stgpair8 r1
+  proposals.

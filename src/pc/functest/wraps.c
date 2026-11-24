@@ -174,7 +174,7 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
     }
 }
 
-/* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
+/* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
 FtSupportLookup *ft_hook_func_8002FA10;
 void __real_func_8002FA10(void *rec, void *key);
@@ -199,7 +199,7 @@ FtSpawn *ft_hook_func_8002EA50;
 FtEnv *ft_hook_Scene_apply_environment;
 FtMode *ft_hook_Map_overlay_select_stage_row;
 FtRow *ft_hook_func_8001E4C4;
-FtNone *ft_hook_st05__func_80107DB4;
+FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 s32 __real_Sce_flag_test(u32 n);
 void __real_func_80022FD4(u32 *tab);
@@ -209,7 +209,7 @@ void __real_func_8002EA50(u8 *list, s32 place);
 void __real_Scene_apply_environment(u8 *src, u8 *p);
 void __real_Map_overlay_select_stage_row(s32 arg);
 void __real_func_8001E4C4(u8 *a, u8 *b);
-void __real_st05__func_80107DB4(void);
+void __real_st05__Stg_bind_window_node_to_tile(void);
 
 s32 __wrap_Sce_flag_test(u32 n) {
     return ft_hook_Sce_flag_test != NULL ? ft_hook_Sce_flag_test(n) : __real_Sce_flag_test(n);
@@ -264,11 +264,11 @@ void __wrap_func_8001E4C4(u8 *a, u8 *b) {
 }
 
 /* C since the swarm's wave 6c, called by func_80106B28 in its own overlay: no --wrap reaches it (FUNCTEST_OVL_DOUBLES); the strong definition replaces the weakened original */
-void st05__func_80107DB4(void) {
-    if (ft_hook_st05__func_80107DB4 != NULL) {
-        ft_hook_st05__func_80107DB4();
+void st05__Stg_bind_window_node_to_tile(void) {
+    if (ft_hook_st05__Stg_bind_window_node_to_tile != NULL) {
+        ft_hook_st05__Stg_bind_window_node_to_tile();
     } else {
-        __real_st05__func_80107DB4();
+        __real_st05__Stg_bind_window_node_to_tile();
     }
 }
 
@@ -1279,7 +1279,7 @@ void __wrap_Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b) {
 
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
- * Math_steer_direction and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
+ * Math_steer_direction and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's Stg_bind_window_node_to_tile (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
 _Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_probe_player_direction, Actor_probe_player_direction), "__real_Actor_probe_player_direction vs its declaration");
