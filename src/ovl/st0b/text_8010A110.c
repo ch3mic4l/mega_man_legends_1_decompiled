@@ -46,7 +46,7 @@ extern u8 D_801191DC[];
 extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
-void func_8010037C(void);
+void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);
@@ -169,7 +169,7 @@ void St0b_step_animation_4_script_cues(StgRec *arg0);
 void St0b_step_animation_5_script_cues(StgRec *arg0);
 void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
 void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
@@ -623,9 +623,10 @@ void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
 
 extern u8 D_8011B3D8[];
 
-/* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
- * The packet primitive and effect identity are not identified, so the function
- * and coordinate table keep their address names. */
+/* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at
+ * spark_ref, fading color by its step; the coordinate words come from D_8011B3D8 indexed by
+ * the spark's life (the aged sprite writer). The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
@@ -647,9 +648,9 @@ void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     packet[8] = 8;
 }
 
-/* Builds the table-driven spark packet only while phase is below 2, with an
- * alternate word-5 marker. The packet primitive and effect identity are not
- * identified, so the function and coordinate table keep their address names. */
+/* The aged sprite writer's early form: builds the life-indexed packet only while phase is
+ * below 2, with an alternate word-5 marker. The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
@@ -863,7 +864,7 @@ void St0b_init_actor_anim_1_mode_1(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. */
-void func_8010B470(StgRec *rec) {
+void Stg_start_animation_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state++;
@@ -1037,7 +1038,7 @@ typedef struct {
 PS1_LAYOUT(StgDash, 0x24);
 
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher St0b_step_lake_actor_dispatch passes it), a halfword of flag bits at +0x14 (the record's f31C). */
-/* The per-frame step of an object with a small state machine (f09: 1 to 4; the object kind is not known): `obj` is the record, `grp` its
+/* Mode 1 of the lake actor (D_8011B404[1], after the set-up func_8010B6D8; St0b_step_lake_actor_dispatch runs it), a state machine on f09 (1 to 4): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
  *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and St0b_apply_hit_damage_and_flash (which reads a damage word at +0x34 of the record it gets) run first;
  *   fAC (animation number): 0 goes to 1 on 0x04 when f03 == 1 and to 2 on 0x800; 1 goes back to 0 when fA7 is -1 and to 2 on 0x800;
@@ -1056,7 +1057,7 @@ void St0b_apply_hit_damage_and_flash(StgRec *arg0, StgRec *arg1);
  * 1: 2 on mask 0x04, 2: 1 with the halfword at grp+0x24 = 0x2D and flags |= 8; 3: 4 unless mask
  * 0x400 is set, which falls into 4: f08 = 2, f09 = 0), state = 0 in every case, then clears mask
  * 0x01 of flags. */
-void func_8010B914(StgRec *obj, s32 *grp) {
+void St0b_step_lake_actor_states(StgRec *obj, s32 *grp) {
     if (*(u16 *)((u8 *)grp + 0x14) & 2) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
         if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             Stg_step_lake_actor_dash(obj, (StgDash *)grp);
@@ -1355,7 +1356,7 @@ void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
     }
 }
 
-/* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
+/* The record St0b_step_lake_actor_shoot hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
  * at 0x18 and a heading at 0x1A. */
 typedef struct {
     u8 pad00[0x14];
@@ -1370,10 +1371,10 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 void func_8010C264(StgRec *obj, StgChase *sub);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
-/* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
- * advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and continues in Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and continues in
- * func_8010C264. Both continuations are asm, so what the object does with the result is not known; the function keeps its address name. */
-void func_8010C1EC(StgRec *obj, s32 *sub) {
+/* State 2 of the lake actor (D_8011B410[2], run by St0b_step_lake_actor_states; StgFn2: the record and its group at +0x308, `sub`). After the asm helper
+ * func_8010BE88 a type-0 record (byte +3) advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and fires
+ * through Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and fires through func_8010C264 (the two-effect paired shot). */
+void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
     func_8010BE88(obj, sub);
     if (obj->f03 == 0) {
         Chase_step_toward_player_with_yaw((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
@@ -1858,10 +1859,10 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
 
 extern u8 D_8011B454[];
 
-/* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
- * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
-/* Address name retained: group initializer; owning actor identity unproven. */
-void func_8010D118(StgRec *rec, s32 *group_words) {
+/* Mode 0 of the actor St0b_step_ground_probe_actor_dispatch runs (D_8011B43C[0]; mode 1 is St0b_step_flagged_substates): sets up the group
+ * at +0x308 (fields +0x14 to +0x3C) and calls func_80036478(group + 0x40, 0xB, 0). Writes f158, the word at +0x15C and f15E, sets f6E, fB0
+ * and fB2 from byte 0xB of D_80098844[f02], times 16, points f78 at D_8011B454 and moves to mode 1. */
+void St0b_init_ground_probe_actor(StgRec *rec, s32 *group_words) {
     u8 *group = (u8 *)group_words;
     s32 kind_x16;
 
@@ -2576,7 +2577,7 @@ void St0b_step_lake_sway_phase_3(StgRec *actor) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0), state++. */
-void func_8010E854(StgRec *rec) {
+void Stg_start_animation_0(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;
@@ -3968,7 +3969,7 @@ void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
-/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
+/* f00 |= 6; Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080, f10 = 0; state_data's halfword 0 = 0, halfword 1 = pos.y; f44, f46, f48 = 0. Then two
  * func_80031618() records, each when non-NULL: kind = 1, f2 = 0x15, f3 = 0 (first) or 1
  * (second), f0C = f01, f06 |= 0x20 (the first also f0D = 0). f08++. */
@@ -3978,7 +3979,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *state_data) {
 
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, 0);
+        Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
@@ -4345,13 +4346,13 @@ void Stg_hover_bob_frame_update(StgRec *rec, s32 *bob) {
 
 extern u8 D_8011BBC0[];
 
-/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
+/* f00 |= 6; Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080; f10 = the address of D_8011BBC0; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
  * f44, f46, f48 = 0; f09 = 0; f08++. */
 void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, 0);
+        Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
@@ -4850,7 +4851,7 @@ extern u32 D_8011BC6C[];
 extern u32 D_8011BC74[];
 
 /* Calls D_8011BC74[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
-void func_801137DC(ObjHdr *h) {
+void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
@@ -5619,10 +5620,10 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     RotMatrixY((u32)rec->f09 << 7, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
 }
 
-/* Effect step of the handler table D_8011BD50: f09 counts up, the countdown at +0x0A down; at 0 the record is freed.
+/* Effect step D_8011BD50[5] (a grey fade-out): f09 counts up, the countdown at +0x0A down; at 0 the record is freed.
  * A kind-4 record (f03) grows with f09 (halfwords +0x18 and +0x28 = (f09 + 12) * 64); the colour word f40 fades
  * as a grey of countdown << 3 (code 0x02). The fields go through `rec`: an `StgFx *` alias costs 17 lines. */
-void func_80114DAC(StgRec *rec) {
+void St0b_step_grey_fade_out_effect(StgRec *rec) {
     u32 countdown;
     s32 size;
 

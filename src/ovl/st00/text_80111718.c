@@ -73,7 +73,6 @@ typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
-void func_8010C5D0(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
@@ -83,7 +82,6 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
-void func_8010C820(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
@@ -134,7 +132,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
-void func_80100324(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
@@ -242,7 +240,7 @@ extern u32 D_8011BF2C[];
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
@@ -269,7 +267,7 @@ void St00_matrix_actor_dash_and_stretch(StgRec *rec);
 void func_80107384(u8 *record_bytes);
 void func_8010ACE8(StgRec *rec);
 void func_8010C5D0(StgRec *rec, s32 table_index);
-void func_8010C644(StgRec *rec, s32 table_index);
+void Stg_start_sequence_b(StgRec *rec, s32 table_index);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
@@ -282,7 +280,7 @@ void St00_cue_slot3_actor_on_frame(StgRec *rec);
 void St00_wait_anim_frame_3D(StgRec *rec);
 void St00_start_anim_11(StgRec *rec);
 void St00_wait_anim_frame_17_arm_timer_1E(StgRec *rec);
-void func_8010CB7C(StgRec *rec);
+void St00_count_down_f0C_then_next_state(StgRec *rec);
 void St00_step_move_z_until_frame_2C(StgRec *rec);
 void St00_start_anim_12_on_pose_3D(StgRec *rec);
 void St00_wait_anim_frame_20_arm_timer_1E(StgRec *rec);
@@ -343,9 +341,9 @@ extern u32 D_8011C4C4[];
 void func_8010D768(StgRec *obj);
 void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
-void func_8010ED88(StgRec *rec);
+void Stg_start_animation_0_a(StgRec *rec);
 void Stg_start_animation_13(StgRec *rec);
-void func_8010F260(StgRec *rec);
+void Stg_start_animation_0_b(StgRec *rec);
 extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
@@ -939,7 +937,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_tile_trigger_wait)
 /* State 2 of the stage object that Stg_tile_trigger_wait opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
  * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
  * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (func_8001DCD0) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
-void func_801126DC(StgRec *door) {
+void Stg_tile_trigger_open(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -960,7 +958,7 @@ void func_801126DC(StgRec *door) {
     }
 }
 
-/* The door's state 3 (after func_801126DC): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
+/* The door's state 3 (after Stg_tile_trigger_open): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
  * kept in word +0x44 (that arm also clears event 0x7B1 with func_8001DCD0). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
  * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (func_8001DA8C), sound 0x106 at the door's point
  * (+0x38). (Named from the asm; what the next state does with the phase is for that state.) */
@@ -1535,10 +1533,10 @@ void St00_init_fall_velocity(StgRec *rec) {
     rec->state++;
 }
 
-void func_80113C30(StgRec *rec);
+void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
 
-/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
+/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
@@ -1546,7 +1544,7 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     *(s32 *)&rec->f44 = v;
     rec->f38.y += v >> 16;
     if (rec->f38.y > 0) {
-        func_80113C30(rec);
+        St00_spawn_land_fx(rec);
         D_800BC744[0] += 0x100000;
         rec->state++;
     } else {
@@ -1709,9 +1707,9 @@ void func_80113BF0(StgRec *rec) {
     rec->f38.z = src->f38.z;
 }
 
-/* Spawns a kind-1, sub-kind-4 effect at the record's f38 x/z position, y 0.
- * The owning object and its caller are unidentified, so the function keeps its offset name. */
-void func_80113C30(StgRec *rec) {
+/* The landing effect of St00_step_fall_to_y0_then_land_fx (its only caller, once f38.y passes 0): spawns a kind-1, sub-kind-4 effect at the
+ * record's f38 x/z position, y 0. */
+void St00_spawn_land_fx(StgRec *rec) {
     StgFx *fx;
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -2009,7 +2007,7 @@ extern u32 D_8011CC9C[];
 
 /* State 0 of the entry-op object (D_8011CB18[0]; state 1 is func_80114504, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
  * with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every non-null entry points to a list of
- * 0x10-byte entries ending in tag -1, and each entry's state byte f8 is cleared, so every entry's event can run again. */
+ * 0x10-byte entries ending in tag -1, and each entry's word at +8 (f8, its state byte included) is cleared, so every entry's event can run again. */
 void St00_init_entry_op_lists(StgRec *rec) {
     s16 slot; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
     StgRow *row;
@@ -3299,7 +3297,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
-void func_80116E68(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
         PS1_FN(StgFxFn, D_8011CD68[((StgFx *)h)->f3])((StgFx *)h);
     } else {
@@ -3420,7 +3418,7 @@ void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
 }
 
 /* The effect dispatcher of another table pair: the handler D_8011CD9C[kind byte +3] (byte +0xD is 0) or D_8011CD94[byte +8]. */
-void func_801172FC(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_b(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
         PS1_FN(StgFxFn, D_8011CD9C[((StgFx *)h)->f3])(((StgFx *)h));
     } else {
@@ -3494,7 +3492,7 @@ void func_80117538(StgFx *h) {
 }
 
 /* The effect dispatcher of a third table pair: the handler D_8011CDC0[kind byte +3] (byte +0xD is 0) or D_8011CDC4[byte +8]. */
-void func_80117558(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_c(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
         PS1_FN(StgFxFn, D_8011CDC0[((StgFx *)h)->f3])(((StgFx *)h));
     } else {
@@ -3596,7 +3594,7 @@ extern u32 D_8011CDE0[], D_8011CDE8[];
 typedef void StgBytesFn(u8 *);
 /* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler D_8011CDE8[f3] with the record,
  * otherwise the handler D_8011CDE0[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
-void func_80117904(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_d(ObjHdr *h) {
     /* the object table calls it with the slot header: viewed as the effect record at each use */
     if (*(s8 *)&((StgFx *)h)->f0D == 0) { /* lb: f0D is u8 here */
         PS1_FN(StgFxFn, D_8011CDE8[((StgFx *)h)->f3])((StgFx *)h);

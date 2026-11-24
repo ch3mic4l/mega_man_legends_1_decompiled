@@ -132,7 +132,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
-void func_80100324(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
@@ -1191,7 +1191,7 @@ void Stg_kind_actor_init(StgRec *actor) {
 
 extern u32 D_8011BF38[];
 s32 func_8003648C(void *, u8 *);
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 
 /* Mode slot 1 of the kind actor (st00 D_8011BF2C; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
  * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011BF38[f09] runs; when it is done
@@ -1247,7 +1247,7 @@ void Stg_kind_actor_update(StgRec *rec) {
                 fx->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
-            func_80047148(rec, (u8 *)rec + 0x180); /* PS1-layout */
+            Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
     }

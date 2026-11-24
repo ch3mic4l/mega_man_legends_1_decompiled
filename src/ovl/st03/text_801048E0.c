@@ -37,7 +37,7 @@ extern u8 D_801144E8[];
 extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
-void func_801004BC(void);
+void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
@@ -62,7 +62,7 @@ void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
 void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
-void func_801013D4(TitleCtl *h);
+void St03_spawn_actor_list_1C_500C_2(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
@@ -640,7 +640,7 @@ void Stg_roamer_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 
 /* Roaming actor behaviour f09 8 (st03 D_80116870 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
@@ -682,7 +682,7 @@ void Stg_roamer_defeat(StgRec *rec) {
         *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
         *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
         *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
-        func_80047148(rec, rec->f180);
+        Stage_pickup_drop_first(rec, rec->f180);
         /* fall through */
     case 1:
         left = *(u16 *)&sub->f4 - 1;

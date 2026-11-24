@@ -44,7 +44,7 @@ extern u8 D_801191DC[];
 extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
-void func_8010037C(void);
+void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);
@@ -167,7 +167,7 @@ void St0b_step_animation_4_script_cues(StgRec *arg0);
 void St0b_step_animation_5_script_cues(StgRec *arg0);
 void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
 void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
@@ -283,13 +283,13 @@ void St0b_place_below_first_spawned_actor(StgRec *arg0);
 extern u32 D_8011B3FC[];
 void St0b_step_phase_and_animate_b(ObjHdr *h);
 void St0b_init_actor_anim_1_mode_1(StgRec *arg0);
-void func_8010B470(StgRec *arg0);
+void Stg_start_animation_1(StgRec *arg0);
 void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
 s32 func_8003648C(void *arg0, u8 *arg1);
 void St0b_step_lake_actor_chase(StgRec *arg0, s32 *arg1);
 void func_8010C264(u8 *arg0, u8 *arg1);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
-void func_8010C1EC(StgRec *arg0, s32 *arg1);
+void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
 void func_8010CC38(StgRec *h, s32 *arg1);
 extern u32 D_8011B42C[];
 void func_8010CC58(ObjHdr *arg0);
@@ -315,7 +315,7 @@ void func_8010E5F0(StgRec *arg0);
 void St0b_step_lake_sway_phase_1(StgRec *actor);
 void St0b_step_lake_sway_phase_2(StgRec *actor);
 void St0b_step_lake_sway_phase_3(StgRec *actor);
-void func_8010E854(StgRec *arg0);
+void Stg_start_animation_0(StgRec *arg0);
 extern u32 D_8011B610[];
 void func_8010E8A0(ObjHdr *arg0);
 void func_8010F0FC(StgRec *arg0);
@@ -358,7 +358,7 @@ void func_801134F0(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_8011BC6C[];
 extern u32 D_8011BC74[];
-void func_801137DC(ObjHdr *h);
+void StgFx_dispatch_source_or_child(ObjHdr *h);
 extern s32 D_8011BC7C[];
 void Stg_colour_pulse_step(StgRec *arg0);
 void func_80113A40(StgRec *h);
@@ -1389,9 +1389,9 @@ void func_8011853C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_80118578(void) {}
 
-/* The halfword at 0x0C += 0x11. */
+/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24). */
 void func_80118580(StgRec *rec) {
-    *(s16 *)((u8 *)rec + 0x0C) += 0x11; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
 void func_80118580(StgRec *arg0);

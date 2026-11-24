@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of `Stg_actor_apply_hit_damage` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__Stg_actor_apply_hit_damage; m7-card-t9zo): the damage step
- * of the stage object that func_8011AFA0 steps. The expectation comes from the original asm (Stg_actor_apply_hit_damage.s of the matching build's split), read instruction by instruction:
+ * of the stage object that St05_step_landing_actor_states steps. The expectation comes from the original asm (Stg_actor_apply_hit_damage.s of the matching build's split), read instruction by instruction:
  *
  *   fB2 (+0xB2) = f6E (+0x6E, the hit points, signed halfword). The nine rows are the words at +0x450 + 0x10 * i; a row hits when its low 24 bits (the damage) are not 0 and one of the bits
  *   0x08000000 / 0x10000000 is set. The type record is the word table D_8009884C -> [f02] -> record (bytes +9, +0xB, +0xC are read).

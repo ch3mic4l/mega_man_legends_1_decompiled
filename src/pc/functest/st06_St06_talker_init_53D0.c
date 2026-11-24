@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_80112C9C(StgRec *);
+void st06__St06_talker_init_53D0(StgRec *);
 #define REC 0x140000u
 #define WIN 0x600u
 static u8 expected[WIN];
@@ -52,7 +52,7 @@ static long long call(int kind,long long a,long long b,long long c) {
     }
     return 0;
 }
-void functest_st06_func_80112C9C(void) {
+void functest_st06_St06_talker_init_53D0(void) {
     static const u16 pos[]={0,1,0x7fff,0x8000,0xffff};
     u8 saved[WIN];FtGenHook *oldhook=ft_gen_hook;
     unsigned flag,j,k,i;
@@ -63,7 +63,7 @@ void functest_st06_func_80112C9C(void) {
         for(i=0;i<3;i++) put16(expected+0x14+2*i,pos[(j+i)%5]);
         memcpy(ps1ram+REC,expected,WIN);expected[0]|=2;
         changed=k;counter=flag;phase=0;
-        st06__func_80112C9C((StgRec *)(ps1ram+REC));
+        st06__St06_talker_init_53D0((StgRec *)(ps1ram+REC));
         expected[0xD]=0;expected[8]=(u8)(counter+1);
         FT_CHECK(phase==2 && memcmp(ps1ram+REC,expected,WIN)==0);
     }

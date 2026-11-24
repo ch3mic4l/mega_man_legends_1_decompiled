@@ -254,7 +254,7 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     obj->fAD = obj->fAC;
 }
 
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
 
 /* The block St17_init_row_table sets up (its second argument, the record's 0x328 group; PS1-layout, offsets from the block): a flag
@@ -277,7 +277,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
 
     obj->f00 |= 0x42;
-    func_8002F9EC((u8 *)obj, NULL);
+    Table_lookup_entry_alt((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;

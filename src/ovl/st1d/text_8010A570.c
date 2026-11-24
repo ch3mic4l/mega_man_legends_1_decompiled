@@ -110,7 +110,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
 }
 
 /* Allocates an effect with func_80031618; when it is non-NULL sets kind 5, f2 0x80, f3 0x40, f38 =
- * the StgPos at +0x180 and calls func_80047148(rec, +0x180). Always f08 = 2 and f00 &= 0xFD. */
+ * the StgPos at +0x180 and calls Stage_pickup_drop_first(rec, +0x180). Always f08 = 2 and f00 &= 0xFD. */
 void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
@@ -120,7 +120,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
         effect->f2 = 0x80;
         effect->f3 = 0x40;
         effect->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_80047148(rec, (u8 *)rec + 0x180); /* PS1-layout */
+        Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
     }
     rec->f08 = 2;
     rec->f00 &= 0xFD;
@@ -1174,7 +1174,7 @@ void Stg_gunner_recover_to_attack(StgRec *r) {
 }
 
 /* The gunner's defeat state (entry 5 of its f09 table): every 4 frames a kind 5 effect at one of its f180 points (from
- * a small point table by the count f1DD); the eighth calls func_80047148 at f180[0] and sets f08 2. Also in st1a. */
+ * a small point table by the count f1DD); the eighth calls Stage_pickup_drop_first at f180[0] and sets f08 2. Also in st1a. */
 void Stg_gunner_defeat_bursts(StgRec *r) {
     StgFx *fx;
     u32 point_index;
@@ -1195,7 +1195,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
                 fx->f38.y = r->f180[0].vy;
                 fx->f38.z = r->f180[0].vz;
             }
-            func_80047148(r, r->f180);
+            Stage_pickup_drop_first(r, r->f180);
             r->f08 = 2;
         } else {
             point_index = D_80114DF0[animation_marker * 2];
@@ -1891,9 +1891,10 @@ masked:
     r->f56 = (u16) r->f56 & 0xFFF;
 }
 
-/* Decrements f385 (byte); when it reaches 0 sets f44 = 0x80, f385 = 0x78, state = 0, fAC = 1, fCA
- * &= 0xFE and calls func_800322A8(rec, 1, 0). */
-void func_8010E0F0(StgRec *rec) {
+/* Slot 2 of the second foe's patrol table D_80114E78: the alt twin of Stg_actor_patrol_resume_walk (slot 2 of D_80114CE4),
+ * with walk speed f44 = 0x80 instead of 0x50. Counts the byte f385 down; at 0 sets f44 = 0x80, reloads f385 = 0x78,
+ * state = 0, fAC = 1, clears mask 0x01 of fCA and starts animation 1 (func_800322A8(rec, 1, 0)). */
+void Stg_actor_patrol_resume_walk_alt(StgRec *rec) {
     u8 remaining;
 
     remaining = rec->f385 - 1;

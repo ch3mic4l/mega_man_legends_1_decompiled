@@ -37,7 +37,7 @@ void Stg_step_tracking_fire(StgRec *obj);
 void Stg_shot_init(StgRec *obj);
 /* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by func_8011A9EC by the byte f08): the state machine of the object that St05_init_landing_actor sets up (the byte f09 picks the state); StgFn. */
 void Stg_landing_sequence_step(StgRec *obj);
-s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object func_8011AFA0 steps (text_8011A194.c); always returns 1 */
+s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object St05_step_landing_actor_states steps (text_8011A194.c); always returns 1 */
 void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
 /* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
 void func_8011CF8C(StgRec *obj);
@@ -54,9 +54,9 @@ void St05_actor_shadow_step(StgRec *obj);
 s32 Stg_actor_shadow_take_hit(StgRec *obj);
 void func_80105D08(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
-void func_80105F2C(s8 slot);
+void Stg_run_queued_obj_slot_b(s8 slot);
 /* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of text_801060D4.c and by text.c. */
-void func_80105E2C(s8 slot);
+void Stg_run_queued_obj_slot_a(s8 slot);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table D_8012D8C4, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
 void Stg_roamer_frame(ObjHdr *h);

@@ -40,9 +40,9 @@ extern u32 D_801066D4[], D_801066E4[];
 extern u8 D_801054D4[], D_80105584[], D_801055B4[], D_801055B8[], D_801055F0[], D_80105604[];
 
 /* Scratchpad words +0x58, +0x5C, +0x60, +0x64, +0x68, +0x6C = the addresses D_801054D4, D_80105584, D_801055B4, D_801055B8, D_801055F0, D_80105604. */
-/* Proposed Stg_set_dispatch_tables. Installs six stage dispatch table addresses at scratchpad +0x58
+/* (Proposed as Stg_set_dispatch_tables; reconciled into the family name.) Installs six stage dispatch table addresses at scratchpad +0x58
  * through +0x6C. */
-void func_80100048(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801054D4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80105584);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_801055B4);
@@ -1539,9 +1539,7 @@ void func_801026F8(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80102760(StgRec *r) {
+void Stg_start_animation_0_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -1549,9 +1547,7 @@ void func_80102760(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_801027AC(StgRec *r) {
+void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -1712,9 +1708,7 @@ void func_80102C18(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80102C80(StgRec *r) {
+void Stg_start_animation_0_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -1825,9 +1819,7 @@ void func_80102FCC(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103034(StgRec *r) {
+void Stg_start_animation_0_c(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -1984,9 +1976,7 @@ void St07_init_scheduled_actor(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_8010351C(StgRec *r) {
+void Stg_start_animation_0_d(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -1994,9 +1984,7 @@ void func_8010351C(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103568(StgRec *r) {
+void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -2004,9 +1992,7 @@ void func_80103568(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_801035B4(StgRec *r) {
+void Stg_start_animation_1_c(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -2344,9 +2330,7 @@ void St07_init_scheduled_actor_alt(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103F90(StgRec *r) {
+void Stg_start_animation_0_e(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -2354,9 +2338,7 @@ void func_80103F90(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103FDC(StgRec *r) {
+void Stg_start_animation_1_d(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -2407,9 +2389,7 @@ void Stg_start_animation_5_scheduled_alt_slot5(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 1, 0), state += 1. */
-/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80104158(StgRec *r) {
+void Stg_start_animation_1_e(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -2551,10 +2531,11 @@ void Stg_step_swaying_transform(StgRec *r) {
 }
 
 /* Adds 0x18 to the halfword at +0xC and 0x14 to the halfword at +0xE. */
-/* Proposed Stg_step_transform_angles. Adds 0x18 and 0x14 to the angle halfwords at offsets 0x0C and 0x0E. */
+/* Proposed Stg_step_transform_angles. Adds 0x18 and 0x14 to the angle halfwords at offsets 0x0C and 0x0E (each over two byte
+ * fields: the computed-pair store of the pair read, user 2026-11-24). */
 void func_80104520(StgRec *r) {
-    *(u16 *)&r->f0C += 0x18; /* PS1-layout */
-    *(u16 *)&r->f0E += 0x14; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) + 0x18);
+    STG_SET_BYTE_PAIR_HALF(r->f0E, r->f0F, STG_GET_BYTE_PAIR_HALF(r->f0E, r->f0F) + 0x14);
 }
 
 extern u32 D_80106C08[];

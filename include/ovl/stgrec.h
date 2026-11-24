@@ -14,7 +14,7 @@
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
 
 /* An 8-byte entry of the per-stage tables at the start of an overlay's data (indexed by D_800C1B62, handed to
- * func_8001E4C4); the words are not understood yet, stored addresses would be u32 (PS1-layout, 8 bytes). */
+ * Scene_apply_area_lock_rows); the words are not understood yet, stored addresses would be u32 (PS1-layout, 8 bytes). */
 typedef struct { u32 f0, f4; } StgEnt8;
 STATIC_ASSERT(sizeof(StgEnt8) == 8, stgent8_size);
 
@@ -289,7 +289,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 fF8;        /* 0xF8 */ \
     u8 fFC;         /* 0xFC */ \
     u8 padFD[0x2]; \
-    s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 St00_matrix_actor_setup, st06 func_8010C698) */ \
+    s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 St00_matrix_actor_setup, st06 Stg_roaming_npc_step) */ \
     u8 f100;        /* 0x100 */ \
     u8 pad101[0x2]; \
     s8 f103;        /* 0x103, the slot flags at 4n+3 (0x103..0x14F) are s8, mostly set to -1 */ \

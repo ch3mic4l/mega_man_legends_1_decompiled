@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are flag numbers, record offsets and byte masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8001E4C4` (src/main/game_8001DDE4.c): applies a row of up to eight (id, state) byte pairs to the scenario flags. The
+/* Equivalence test of the FUNCTIONAL `Scene_apply_area_lock_rows` (src/main/game_8001DDE4.c): applies a row of up to eight (id, state) byte pairs to the scenario flags. The
  * callee Scene_update_paired_slot_flags (MATCHING, C) and, below it, func_8001DA8C and func_8001DCD0 (FUNCTIONAL, their own tests) are the real compiled game functions.
- * The expectation comes from the original asm, read instruction by instruction (func_8001E4C4.s and Scene_update_paired_slot_flags.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Scene_apply_area_lock_rows.s and Scene_update_paired_slot_flags.s of the matching build's split):
  *
  *   - the arguments are two byte tables A (a0) and B (a1); a counter i starts at 0; each round reads the byte a = A[i] (unsigned): zero ENDS the whole function (the epilogue,
  *     not a skip) before B[i] is read; else b = B[i] (unsigned); b == 0xFF skips the call; else Scene_update_paired_slot_flags(a, b & 1, (b >> 1) & 1) is called; then A, B and i advance and the
@@ -86,7 +86,7 @@ static void construct(u8 *img) {
     }
 }
 
-/* the asm: func_8001E4C4's loop, Scene_update_paired_slot_flags inlined at its call with its a0 (id), a1 (p), a2 (q) and its two exits */
+/* the asm: Scene_apply_area_lock_rows's loop, Scene_update_paired_slot_flags inlined at its call with its a0 (id), a1 (p), a2 (q) and its two exits */
 static void asm_model(u8 *img) {
     u32 s0 = TAB_A, s2 = TAB_B, s1 = 0, s3 = 0xFF;
 
@@ -196,13 +196,13 @@ static void report(const char *what, const u8 *got, const u8 *exp) {
 
     for (i = 0; i < FLAG_LEN; i++)
         if (got[FLAG_LO + i] != exp[FLAG_LO + i]) {
-            fprintf(stderr, "func_8001E4C4: %s: flag byte +0x%X: got 0x%02X want 0x%02X (A %02X %02X %02X %02X %02X %02X %02X %02X B %02X %02X %02X %02X %02X %02X %02X %02X)\n",
+            fprintf(stderr, "Scene_apply_area_lock_rows: %s: flag byte +0x%X: got 0x%02X want 0x%02X (A %02X %02X %02X %02X %02X %02X %02X %02X B %02X %02X %02X %02X %02X %02X %02X %02X)\n",
                     what, 0xE0u + i, got[FLAG_LO + i], exp[FLAG_LO + i], ps1ram[TAB_A], ps1ram[TAB_A + 1], ps1ram[TAB_A + 2], ps1ram[TAB_A + 3], ps1ram[TAB_A + 4],
                     ps1ram[TAB_A + 5], ps1ram[TAB_A + 6], ps1ram[TAB_A + 7], ps1ram[TAB_B], ps1ram[TAB_B + 1], ps1ram[TAB_B + 2], ps1ram[TAB_B + 3], ps1ram[TAB_B + 4],
                     ps1ram[TAB_B + 5], ps1ram[TAB_B + 6], ps1ram[TAB_B + 7]);
             return;
         }
-    fprintf(stderr, "func_8001E4C4: %s: a table or list byte differs\n", what);
+    fprintf(stderr, "Scene_apply_area_lock_rows: %s: a table or list byte differs\n", what);
 }
 
 /* the image the case starts from: random everywhere in the windows (the flag bytes mixed ones and zeros), then the tables as given */
@@ -242,7 +242,7 @@ static void run_case(const u8 *a, const u8 *b) {
     flawed_preload_b(tmp);
     preload_b_differs += !windows_equal(tmp, want);
 
-    func_8001E4C4(ps1ram + TAB_A, ps1ram + TAB_B);
+    Scene_apply_area_lock_rows(ps1ram + TAB_A, ps1ram + TAB_B);
     ncases++;
 
     ok = windows_equal(ps1ram, shadow);
@@ -295,7 +295,7 @@ static void run_lit(const Lit *l) {
         FT_CHECK(!windows_equal(tmp, want) || l->rejects_preload == 2);
     }
 
-    func_8001E4C4(ps1ram + TAB_A, ps1ram + TAB_B);
+    Scene_apply_area_lock_rows(ps1ram + TAB_A, ps1ram + TAB_B);
     ncases++;
     ok = windows_equal(ps1ram, want);
     if (!ok)
@@ -338,7 +338,7 @@ static void gen_row(u8 *a, u8 *b) {
     }
 }
 
-void functest_func_8001E4C4(void) {
+void functest_Scene_apply_area_lock_rows(void) {
     /* flag n: byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7): 0x7C0 = byte 0xF8, 0x7E0 = byte 0xFC, 0x800 = byte 0x100 */
     static const Lit lits[] = {
         /* (5,3): set 0x7E5 (byte 0xFC bit 0x04) and 0x7C5 (byte 0xF8 bit 0x04); (6,1): set 0x7E6 (byte 0xFC, 0x02), clear 0x7C6 (byte 0xF8, 0x02); then id 0 stops */

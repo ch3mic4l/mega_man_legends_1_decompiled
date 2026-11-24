@@ -36,7 +36,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
-void func_8010088C(void);
+void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
 extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
@@ -209,8 +209,8 @@ void func_8010651C(void);
 void Stg_run_row_handler_c(StgHdlRec *arg0);
 void func_80017C30(u32);
 extern u32 D_80098A58;
-void func_80106670(TitleCtl *h);
-void func_801067D0(TitleCtl *h);
+void St05_scene_cue_message_78_then_fade(TitleCtl *h);
+void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
@@ -419,7 +419,7 @@ s32 Stg_npc_move_or_free(StgRec *, u32 *);
  * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
  * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
-void func_80110D38(StgRec *obj, s32 *unused_context) {
+void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     u32 query_value;
     u8 *sub;
     PL_WORK *pl;

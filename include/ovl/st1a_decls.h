@@ -606,7 +606,7 @@ s32 func_8003AC9C(s32 slot, s32 key);
 s32 Player_disable_hits_if_alive(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void func_80047228(void *, void *, s32);
 s32 Map_cell_tile(s16 *arg0);
 s32 func_80048E6C(u8 *);
@@ -682,7 +682,7 @@ void MainGate_cue_group1_0C_start_fade(StgRec *rec);
 void St1a_draw_screen_flash(s32 arg0, s32 arg1);
 void Stg_sequence_pair_select_first_9700(s32 arg0);
 void Stg_sequence_pair_select_second_9700(s32 arg0);
-void func_801024A8(void);
+void Stg_sequence_pair_step_player(void);
 void MainGate_set_stage1A_entry_request(s32 event_index);
 void MainGate_spawn_arena_effect(StgRec *rec, s32 effect_variant);
 void MainGate_arena_cue_01_advance_linked_actor(StgRec *scene);
@@ -699,7 +699,7 @@ void MainGate_arena_cue_10_advance_linked_actor(StgRec *scene);
 void func_801039A0(StgRec *arg0);
 void Stg_sequence_pair_select_first_9714(s32 arg0);
 void Stg_sequence_pair_select_second_9714(s32 arg0);
-void func_80103A4C(void);
+void Stg_sequence_pair_step_player_b(void);
 void MainGate_set_stage1A_entry_request_at(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4);
 /* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's
  * ordering-table head (0x74) with addPrim. */

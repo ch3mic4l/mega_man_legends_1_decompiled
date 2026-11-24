@@ -40,7 +40,7 @@ extern u8 D_801144E8[];
 extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
-void func_801004BC(void);
+void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
@@ -65,7 +65,7 @@ void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
 void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
-void func_801013D4(TitleCtl *h);
+void St03_spawn_actor_list_1C_500C_2(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
@@ -658,10 +658,11 @@ typedef struct {
 } Quad4;
 extern u32 D_80117414[];
 
-/* Sets up a stage object as it is spawned: copies its position (+0x14) to +0x2C, the 16 bytes at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword
- * into +0xBE, runs the object's first handler (D_80117414 indexed by the step byte f08), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with mask 0x01 of
+/* The eighth-scale actor's per-frame class handler (entry 21 of D_801144E8; the twin of St03_forest_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes
+ * at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword into +0xBE, runs the mode D_80117414[f08] (0 St03_eighth_scale_actor_init_then_step,
+ * then func_80112190, func_80112220), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with mask 0x01 of
  * f00 set, queues a collision test of kind 1 against the object with the offset index -1 (func_80051B68; the PC build gives it the value 0, PC_HOOK(hit_queue)). */
-void func_80111F98(ObjHdr *obj) {
+void St03_eighth_scale_actor_run(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
     s32 scale[3];
 
@@ -931,12 +932,12 @@ void Stg_hoverer_chase_player(StgRec *r) {
     }
 }
 
-void func_80047148(void *rec, void *pos);
+void Stage_pickup_drop_first(void *rec, void *pos);
 u8 *func_80031618(void);
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
- * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame. */
+ * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame. */
 void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
     s32 timer;
@@ -957,7 +958,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
             fx->f38 = r->pos;
         }
         r->f08 = 2;
-        func_80047148(r, &r->pos);
+        Stage_pickup_drop_first(r, &r->pos);
     }
     func_8004B414((u8 *)r);
 }

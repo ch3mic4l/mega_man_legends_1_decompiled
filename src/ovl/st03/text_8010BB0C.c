@@ -34,7 +34,7 @@ extern u8 D_801144E8[];
 extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
-void func_801004BC(void);
+void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
@@ -59,7 +59,7 @@ void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
 void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
-void func_801013D4(TitleCtl *h);
+void St03_spawn_actor_list_1C_500C_2(TitleCtl *h);
 void St03_spawn_area_list_1D(TitleCtl *h);
 void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
@@ -233,10 +233,10 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 turn_flags);
 void Stg_npc_pick_mode_by_distance(StgRec *rec);
 void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
+/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
- * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010BB0C(StgRec *actor, s32 unused) {
+ * is not read. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
+void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
     u32 probe;
     s32 turn;
     s32 ground_y;

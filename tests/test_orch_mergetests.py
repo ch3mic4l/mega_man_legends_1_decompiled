@@ -552,44 +552,54 @@ def test_a_final_unreadable_line_under_the_cap_fails(monkeypatch, tmp_path, caps
 ZOMBIE_GROUP = """import os, sys, time
 r, w = os.pipe()
 if os.fork() == 0:                       # M: forks Z inside the leader's group, then leaves the group (or not) and never reaps
-    if os.fork() == 0:
+    z = os.fork()
+    if z == 0:
         os._exit(0)                      # Z: exits at once and stays a zombie of M, in the leader's group
+    os.waitid(os.P_PID, z, os.WEXITED | os.WNOWAIT)   # Z has exited (state Z) before anyone looks; WNOWAIT leaves it unreaped
     if sys.argv[2] == "leave":
         os.setpgid(0, 0)
-    open(sys.argv[1], "w").write(str(os.getpid()))
+    with open(sys.argv[1], "w") as f:
+        f.write(f"{os.getpid()} {z}")
     os.write(w, b"x")
-    time.sleep(600)
+    time.sleep(60)
     os._exit(0)
 os.read(r, 1)
-time.sleep(0.2)
 """
 
 
 def test_the_group_wait_skips_a_zombie_but_waits_for_a_live_member(tmp_path, monkeypatch):
     """Review P3 #3: the leader gone and one unreaped member in state Z kept group_alive true, and the wait with no limit hung.
     A zombie member is no live member; a live member still holds the wait.
-    m7-parpytest1: the census scans all of /proc and a scan that loses any process (one that exited mid-scan) does not count, so
-    on a busy host (load 16: 146 of 200 scans lost one) 50 tries often never see two clean scans and the zombie-only group stays
-    live (fail closed, as meant); so the zombie-only group must be seen gone within 300 s of asking again (M sleeps 600 s), the
-    rule unchanged (a live member still answers at the first census)."""
+    m7-flakefix1: group_alive and wait_group read a /proc view that holds only the fake's own processes (links to their real
+    /proc entries). On the whole host's /proc an unrelated process that exits mid-scan makes the census lost (41% of censuses idle,
+    ~80% under the pinned-contention recipe), so the fail-closed rule (two lossless censuses in a row) sometimes did not settle in
+    CENSUS_TRIES and group_alive stayed true (the t349 merge checks of 2026-11-24 11:50 and 12:18). The lost-census rule has its own
+    tests (harden2 row 3 #2, harden3 row 1 #3); the real-/proc census of the group is still checked through group_members."""
     (tmp_path / "z.py").write_text(ZOMBIE_GROUP)
+    real_census = mt.group_census
     for mode, alive in (("leave", False), ("stay", True)):
         pidf = tmp_path / f"m-{mode}"
         p = subprocess.Popen([sys.executable, str(tmp_path / "z.py"), str(pidf), mode], start_new_session=True)
         p.wait(timeout=30)
-        m = int(pidf.read_text())
+        m, z = map(int, pidf.read_text().split())
         try:
-            members = mt.group_members(p.pid)
-            assert members is not None and set(members.values()) <= ({"Z"} if mode == "leave" else {"Z", "S", "R"}), members
-            assert "Z" in members.values(), members
-            if alive:
-                assert mt.group_alive(p) is True
-                assert mt.wait_group(p, 0.5) is False
-            else:
-                assert mt.wait_group(p, 300) is True        # asks again until two clean censuses in a row agree
+            def settled(members):                   # Z a zombie member; M a live member only when it stayed
+                return members is not None and members.get(z) == "Z" and set(members) == ({z} if mode == "leave" else {z, m}) \
+                    and (mode == "leave" or members[m] in ("S", "R"))
+            members = mt.group_members(p.pid)       # the whole host's /proc
+            assert settled(members), members
+            view = tmp_path / f"proc-{mode}"
+            view.mkdir()
+            for pid in (m, z):
+                (view / str(pid)).symlink_to(f"/proc/{pid}")
+            members, lost = real_census(p.pid, str(view))
+            assert settled(members) and not lost, (members, lost)
+            monkeypatch.setattr(mt, "group_census", lambda pgid, proc="/proc": real_census(pgid, str(view)))
+            assert mt.group_alive(p) is alive
+            assert mt.wait_group(p, 0.5) is (not alive)
         finally:
-            with contextlib.suppress(ProcessLookupError):
-                os.kill(m, signal.SIGKILL)
+            monkeypatch.setattr(mt, "group_census", real_census)
+            os.kill(m, __import__("signal").SIGKILL)
 
 
 def test_harden2_row3_2_a_member_lost_mid_scan_keeps_the_group_live(tmp_path, monkeypatch):
