@@ -32,6 +32,8 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
     s32 ground_y2;
     s32 ground_y3;
     s32 turn_8;
+    u32 fa4;
+    s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -98,7 +100,8 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
-        if (actor->fA4 == 0 || actor->fA4 == 8) {
+        fa4 = actor->fA4;
+        if (fa4 == 0 || fa4 == 8) {
             func_8001A050(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             func_80105BF4((u8 *)actor, 1U);
@@ -147,9 +150,10 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
          * 1080 B.
          */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
-        if (probe < (u32)actor->pos.y) {
+        pos_y = actor->pos.y;
+        if (probe < (u32)pos_y) {
             actor->f46 = -0x100;
-        } else if ((u32)actor->pos.y < probe) {
+        } else if ((u32)pos_y < probe) {
             actor->f46 = 0x40;
         } else {
             actor->f46 = 0;

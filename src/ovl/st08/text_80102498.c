@@ -2402,6 +2402,8 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
     s32 ground_y2;
     s32 ground_y3;
     s32 turn_8;
+    u32 fa4;
+    s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -2417,7 +2419,7 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
@@ -2444,10 +2446,10 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 38 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y2 = func_80048E6C((u8 *)actor);
@@ -2459,7 +2461,8 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
         Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
-        if (actor->fA4 == 0 || actor->fA4 == 8) {
+        fa4 = actor->fA4;
+        if (fa4 == 0 || fa4 == 8) {
             func_8001A050(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             func_80107028((u8 *)actor, 1U);
@@ -2470,7 +2473,7 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 36 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y3 = func_80048E6C((u8 *)actor);
@@ -2489,7 +2492,7 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 34 differing lines, 1088 -> 1084 B */
             return;
         }
         if (probe != 0) {
@@ -2498,15 +2501,16 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
         break;
     case 6:
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
-        if (probe < (u32)actor->pos.y) {
+        probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
+        pos_y = actor->pos.y;
+        if (probe < (u32)pos_y) {
             actor->f46 = -0x100;
-        } else if ((u32)actor->pos.y < probe) {
+        } else if ((u32)pos_y < probe) {
             actor->f46 = 0x40;
         } else {
             actor->f46 = 0;
         }
-        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
+        if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 30 differing lines, 1088 -> 1084 B */
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {
