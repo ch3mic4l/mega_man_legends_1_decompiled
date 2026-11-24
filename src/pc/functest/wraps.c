@@ -2581,7 +2581,7 @@ u8 *Pool_take_classE0_object(void) { if (ft_hook_Pool_take_classE0_object) retur
 FTG_D(FTG_ST14_80F4, st14__Stg_interactive_object_setup, (StgRec *a), (a), a, 0, 0)
 
 FTG_DR(FTG_ST14_8B70, st14__func_80108B70, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_ST14_8B24, st14__func_80108B24, (StgRec *a), (a), a, 0, 0) /* st14_func_80108290.c (m7-d16sweep5) */
+FTG_DR(FTG_ST14_8B24, st14__func_80108B24, (StgRec *a), (a), a, 0, 0) /* st14_Stg_interactive_object_state.c (m7-d16sweep5) */
 
 FtGenHook *ft_hook_st14_B840;
 
@@ -2722,7 +2722,7 @@ void st0e__Stg_interactive_object_setup(StgRec *a) { if (ft_stage_sixmode_wrap &
 s32 __real_st0e__func_80101D6C(StgRec *a);
 s32 st0e__func_80101D6C(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D6C, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D6C(a); }
 s32 __real_st0e__func_80101D20(StgRec *a);
-s32 st0e__func_80101D20(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D20, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D20(a); } /* st0e_func_8010148C.c (m7-d16sweep5) */
+s32 st0e__func_80101D20(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D20, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D20(a); } /* st0e_Stg_interactive_object_state.c (m7-d16sweep5) */
 
 int ft_st1a_damage_step_wrap;
 
