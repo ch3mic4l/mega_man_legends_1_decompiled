@@ -474,7 +474,7 @@ void func_80101470(TitleCtl *h);
 void func_80101A38(StgHdlRec *arg0);
 void St06_step_timed_actor_mode_flag_609(StgRec *arg0);
 void func_80102124(StgHdlRec *arg0);
-void func_8010214C(s32);
+void St06_spawn_list_into_slots(s32);
 void St06_set_spawned_actors_state_2(void);
 void func_80102288(s8 which);
 void func_80102388(s32 arg0, s32 arg1);
