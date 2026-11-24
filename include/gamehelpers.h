@@ -153,7 +153,7 @@ void func_8005C24C(s32 value);
 void func_8005C218(s32 value);
 void func_80053AA4(s32 slot);
 /* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
-void func_8005C224(s32 value);
+void Moji_set_price(s32 value);
 /* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's Stg_turn_shoot_substate) */
 void Chase_reset(u8 *chase);
 /* Steps the stage actor's chase record using actor_yaw and reports contact.

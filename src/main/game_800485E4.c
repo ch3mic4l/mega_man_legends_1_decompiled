@@ -6859,7 +6859,7 @@ void Moji_draw_D0_call(MojiSlot *slot) {
 
 extern s32 D_80098AF4;
 
-/* A MojiCmdFn (the command table D_8008A91C holds it at the opcode 0xC8: (0x8008AC3C - 0x8008A91C) / 4): adds the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to func_8005C224) to the
+/* A MojiCmdFn (the command table D_8008A91C holds it at the opcode 0xC8: (0x8008AC3C - 0x8008A91C) / 4): adds the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to Moji_set_price) to the
  * Zenny through Game_zenny_add (mode and selector 0), steps the parse position by 1 and returns 1. */
 s32 Moji_cmd_C8_add_price_zenny(MojiSlot *slot) {
     Game_zenny_add(D_80098AF4, 0, 0);
@@ -6875,7 +6875,7 @@ s32 Moji_cmd_D2_pay_price_zenny(MojiSlot *slot) {
 }
 
 /* A MojiDrawFn (the draw table D_8008AAC4 holds it at the opcodes 0xC8, 0xD2 and 0xD3: (0x8008ADE4 - 0x8008AAC4) / 4 = 0xC8): the text carries a six-digit number field after the opcode, as for
- * Moji_draw_BA_copy_game_word, and this one fills it with the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to func_8005C224) in mode 1 (the glyph of 0 follows the six digits: the word 340 shows as 3400, the Zenny count being in tens). The draw position steps by 1
+ * Moji_draw_BA_copy_game_word, and this one fills it with the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to Moji_set_price) in mode 1 (the glyph of 0 follows the six digits: the word 340 shows as 3400, the Zenny count being in tens). The draw position steps by 1
  * (past the opcode) first; no result. */
 void Moji_draw_price_number(MojiSlot *slot) {
     slot->draw++;
@@ -8745,18 +8745,20 @@ void func_8005C218(s32 value) {
 }
 
 
-/* Sets the word D_80098AF4. */
-void func_8005C224(s32 value) {
+/* Sets the price word D_80098AF4 for the message text: opcodes C8 / D2 add it to or take it off the Zenny, and the
+ * number draw shows it. The SUPPORT screen's weapon steps and the stage shops (st05, st06) set it. */
+void Moji_set_price(s32 value) {
     D_80098AF4 = value;
 }
 
-/* Sets the word D_800989E0. */
-void func_8005C230(s32 value) {
+/* Sets the word D_800989E0 that Moji_draw_CD_write_number_glyphs writes as a timer for number kind 0 (Timer_write_glyphs).
+ * The st05 / st08 trials set it. */
+void Moji_set_timer_value(s32 value) {
     D_800989E0 = value;
 }
 
-/* Sets the word D_800989EC. */
-void func_8005C23C(s32 value) {
+/* Sets the word D_800989EC that Moji_draw_CD_write_number_glyphs writes as two digits for number kind 3. Set by st08. */
+void Moji_set_number_value(s32 value) {
     D_800989EC[0] = value;
 }
 

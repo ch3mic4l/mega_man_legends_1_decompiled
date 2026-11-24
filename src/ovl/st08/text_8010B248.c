@@ -283,7 +283,7 @@ void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
 void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
@@ -309,7 +309,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                func_8001D648(0x140006);
+                Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -382,7 +382,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            func_8001D648(0x140009);
+            Cd_enqueue_7_id(0x140009);
         }
         break;
     case 12:
@@ -2936,7 +2936,7 @@ extern s32 D_8011422C[]; /* 8-byte entries, extent unknown */
 extern s32 D_80114244;
 extern s32 D_80114248;
 
-/* The number the trial result message prints (func_8005C224), set by Stg_step_timed_trial: in round 3 a time bonus,
+/* The number the trial result message prints (Moji_set_price), set by Stg_step_timed_trial: in round 3 a time bonus,
  * D_80114244 + q * q with q = (D_80114248 - (the trial time at +0x48 & ~3)) / 15 taken as an unsigned division; in the
  * other rounds the round's D_8011422C entry. */
 void St08_set_trial_message_value(StgRec *r) {
@@ -2944,9 +2944,9 @@ void St08_set_trial_message_value(StgRec *r) {
 
     if ((*(s32 *)D_800C1C60) == 3) {
         q = (u32)(D_80114248 - (*(u32 *)((u8 *)r + 0x48) & ~3)) / 15; /* PS1-layout: the word at 0x48 */
-        func_8005C224(D_80114244 + (s32)q * (s32)q);
+        Moji_set_price(D_80114244 + (s32)q * (s32)q);
     } else {
-        func_8005C224(D_8011422C[(*(s32 *)D_800C1C60) * 2]);
+        Moji_set_price(D_8011422C[(*(s32 *)D_800C1C60) * 2]);
     }
 }
 

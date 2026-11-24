@@ -11502,3 +11502,5 @@ findings, formlint after `make expected`); each finding was traced to the rename
   Rows in `docs/naming.md`.
 - **Fix the renames needed, own commit (comments only):** the formlint NEEDED sites of st0c `Stg_route_point_event` (the `u8 st`
   local) and of the st0c / st11 `Stg_shot_init` rereads now carry their figures.
+- **Named, second commit (4 functions):** `game_800485E4.c`: `Moji_set_price`, `Moji_set_timer_value`, `Moji_set_number_value`
+  (the message text's price, timer and two-digit number words); `game_80017618.c`: `Cd_enqueue_7_id` (the m7-mainname16 r1 proposal).

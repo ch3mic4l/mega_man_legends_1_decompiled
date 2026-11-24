@@ -818,7 +818,7 @@ FTG_D(FTG_SUP_B1C0, support__Support_weapon_list_frame_2, (void), (), 0, 0, 0)
 FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
-FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
+FTG_V(FTG_5C224, Moji_set_price, (s32 value), (value), value, 0, 0)
 FTG_R(FTG_4327C, Game_zenny_cannot_pay, (s32 cost), (cost), cost, 0, 0)
 
 /* St05_actor_shadow_step's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
@@ -1484,8 +1484,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031CA4, func_80031CA4), "__wrap_func_80031CA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Chase_reset, Chase_reset), "__real_Chase_reset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Chase_reset, Chase_reset), "__wrap_Chase_reset vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_set_price, Moji_set_price), "__real_Moji_set_price vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Moji_set_price, Moji_set_price), "__wrap_Moji_set_price vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__real_Game_zenny_cannot_pay vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__wrap_Game_zenny_cannot_pay vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game_zenny_add vs its declaration");
@@ -2104,8 +2104,8 @@ FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0
 
 /* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
  * are packed losslessly into the generic hook's third word pair. */
-FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
-FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_C230, Moji_set_timer_value, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_C23C, Moji_set_number_value, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_A0A8, Sound_seq_slot_is_playing, (s32 a), (a), a, 0, 0)
 FTG_DR(FTG_ST08_1508, st08__St08_insert_score_rank, (u8 *a, u32 b), (a,b), a, b, 0)
 FTG_D(FTG_ST08_159C, st08__St08_set_uptown_entry_request, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
