@@ -6914,7 +6914,7 @@ void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
 
 /* When func_80042238 on the player returns nonzero it sets the player's kind to 3, its f09 to 0 and its word at +0xC to 0, and adds 1 to this
  * record's f0C. */
-void St05_hold_player_when_free(StgRec *obj) {
+void func_80126508(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_80042238((u8 *)pl) != 0) {

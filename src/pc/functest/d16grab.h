@@ -12,7 +12,7 @@
  * The fixture saves and puts back Player_work +0..+0x1F, f448 and the record: later functests share the same RAM
  * (src/pc/functest/d16grab_restore.c runs every user of this header and checks those bytes are put back).
  * A file defines DG_SYM (the overlay symbol), DG_ENTRY, DG_CASE (the step value), DG_F448 when the grab stores f448,
- * DG_STEP when the step byte is not +9 (m7-d16sweep6 r1: st05 St05_hold_player_when_free grabs on every call and steps +0xC),
+ * DG_STEP when the step byte is not +9 (m7-d16sweep6 r1: st05 func_80126508 grabs on every call and steps +0xC),
  * and includes this header. */
 #include "functest.h"
 #include "wraps.h"

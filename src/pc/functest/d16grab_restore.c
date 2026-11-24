@@ -27,7 +27,7 @@ void functest_d16grab_restore(void) {
         functest_st0c_Stg_hold_marker_hold_player, functest_st10_Stg_hold_marker_hold_player, functest_st10_Stg_walker_appear_at_player,
         functest_st11_Stg_hold_marker_hold_player, functest_st12_Stg_walker_appear_at_player, functest_st13_func_8011417C,
         functest_st13_Stg_walker_appear_at_player, functest_st1b_func_8010B9DC, functest_st1b_Stg_walker_appear_at_player,
-        functest_st05_St05_hold_player_when_free, functest_st08_Stg_walker_appear_at_player,
+        functest_st05_func_80126508, functest_st08_Stg_walker_appear_at_player,
     };
     u8 savepl[DR_WIN], saverec[DR_RECWIN], savef448;
     unsigned i, k;
