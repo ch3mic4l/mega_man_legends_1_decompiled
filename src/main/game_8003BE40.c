@@ -2549,24 +2549,24 @@ void Actor_action_check_aim_exit(u8 *actor) {
 void Actor_action_first_nop_15(void) {
 }
 
-/* Does nothing. */
-void func_8004029C(void) {
+/* Entry 16 of Actor_action_first_handlers (linked word 0x8008A038), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_16(void) {
 }
 
-/* Does nothing. */
-void func_800402A4(void) {
+/* Entry 17 of Actor_action_first_handlers (linked word 0x8008A03C), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_17(void) {
 }
 
-/* Does nothing. */
-void func_800402AC(void) {
+/* Entry 18 of Actor_action_first_handlers (linked word 0x8008A040), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_18(void) {
 }
 
-/* Does nothing. */
-void func_800402B4(void) {
+/* Entry 19 of Actor_action_first_handlers (linked word 0x8008A044), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_19(void) {
 }
 
-/* Does nothing. */
-void func_800402BC(void) {
+/* Entry 20 of Actor_action_first_handlers (linked word 0x8008A048), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_20(void) {
 }
 
 /* A check on an actor record: when the held buttons (+0x11C) meet the mask at +0x124 and the mask at +0x134, sets the byte +9 to 1 and clears the

@@ -13,7 +13,7 @@
  *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last func_80051BAC(R) (the list, real).
  *
  * The two handler tables in dispatch order (Actor_action_first_handlers, then Actor_action_second_handlers, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
- * (the same function), 9, 10, 12 and 15..20 are production C (Actor_action_first_nop_5, Actor_action_choose_jump_followup, Actor_action_first_nop_9, Actor_action_first_nop_10, Actor_action_first_nop_12, Actor_action_first_nop_15.. func_800402BC);
+ * (the same function), 9, 10, 12 and 15..20 are production C (Actor_action_first_nop_5, Actor_action_choose_jump_followup, Actor_action_first_nop_9, Actor_action_first_nop_10, Actor_action_first_nop_12, Actor_action_first_nop_15.. Actor_action_first_nop_20);
  * the other 9 of the before table (0..4, 6, 11, 13, 14) and ALL 21 of the after table are still asm and are not run by the PC build. Two table modes:
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
  *     Actor_action_choose_jump_followup (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
@@ -75,11 +75,11 @@ void Actor_action_first_nop_9(void);
 void Actor_action_first_nop_10(void);
 void Actor_action_first_nop_12(void);
 void Actor_action_first_nop_15(void);
-void func_8004029C(void);
-void func_800402A4(void);
-void func_800402AC(void);
-void func_800402B4(void);
-void func_800402BC(void);
+void Actor_action_first_nop_16(void);
+void Actor_action_first_nop_17(void);
+void Actor_action_first_nop_18(void);
+void Actor_action_first_nop_19(void);
+void Actor_action_first_nop_20(void);
 extern u32 Actor_action_second_handlers[21];
 extern u32 Actor_action_first_handlers[21];
 extern u32 D_80098898[1];
@@ -115,10 +115,10 @@ static const u32 prod_after[21] = {PS1_KSEG0_BASE + 0x03CB20u, PS1_KSEG0_BASE + 
                                    PS1_KSEG0_BASE + 0x03E6B0u, PS1_KSEG0_BASE + 0x03E860u, PS1_KSEG0_BASE + 0x03EB08u, PS1_KSEG0_BASE + 0x03EEC0u, PS1_KSEG0_BASE + 0x03F288u, PS1_KSEG0_BASE + 0x03F3E8u, PS1_KSEG0_BASE + 0x03F498u, PS1_KSEG0_BASE + 0x03F4E8u, PS1_KSEG0_BASE + 0x03F538u, PS1_KSEG0_BASE + 0x03F588u};
 /* the production C functions among the before table's entries (NULL: still asm, bound to a stand-in); the whole after table is asm */
 static void (*const before_c[21])(void) = {NULL, NULL, NULL, NULL, NULL, Actor_action_first_nop_5, NULL, (void (*)(void))Actor_action_choose_jump_followup, (void (*)(void))Actor_action_choose_jump_followup, Actor_action_first_nop_9,
-                                           Actor_action_first_nop_10, NULL, Actor_action_first_nop_12, NULL, NULL, Actor_action_first_nop_15, func_8004029C, func_800402A4, func_800402AC, func_800402B4,
-                                           func_800402BC};
+                                           Actor_action_first_nop_10, NULL, Actor_action_first_nop_12, NULL, NULL, Actor_action_first_nop_15, Actor_action_first_nop_16, Actor_action_first_nop_17, Actor_action_first_nop_18, Actor_action_first_nop_19,
+                                           Actor_action_first_nop_20};
 static const char *const before_c_name[21] = {NULL, NULL, NULL, NULL, NULL, "Actor_action_first_nop_5", NULL, "Actor_action_choose_jump_followup", "Actor_action_choose_jump_followup", "Actor_action_first_nop_9", "Actor_action_first_nop_10", NULL,
-                                              "Actor_action_first_nop_12", NULL, NULL, "Actor_action_first_nop_15", "func_8004029C", "func_800402A4", "func_800402AC", "func_800402B4", "func_800402BC"};
+                                              "Actor_action_first_nop_12", NULL, NULL, "Actor_action_first_nop_15", "Actor_action_first_nop_16", "Actor_action_first_nop_17", "Actor_action_first_nop_18", "Actor_action_first_nop_19", "Actor_action_first_nop_20"};
 
 /* The labelled stand-ins of the asm handlers (id 0..8: the before table's entries that are asm, in index order; id 9..29: the after table's 21): only a log line, "x<i>"
  * or "y<i>" (the table and its index), no effect on the record. Each id is a function of its own so that the address the table read selected shows in the log. */
@@ -635,7 +635,7 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 9: Actor_action_first_nop_9 (C), y9", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 9}}, .expect = {{6, 1, 3}, Z}, .log = "y9", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 11: phase 2 attempts a sideways leap (x11 y11)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 11}}, .expect = {{6, 1, 3}, Z}, .log = "x11 y11", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 14: Actor_action_check_aim_exit is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 20: Actor_action_first_nop_20 (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
     /* Actor_action_choose_jump_followup (entries 7 and 8) through its three helpers, all production C now (Actor_try_ledge_step, Actor_try_steered_leap, Actor_try_weapon_request, the last through the real Weapon_dispatch_attack_request /
      * Weapon_apply_attack_selection / Actor_test_pool_room): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
      * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and Weapon_dispatch_attack_request gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: Actor_test_pool_room
