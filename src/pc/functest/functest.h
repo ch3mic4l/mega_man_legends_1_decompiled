@@ -1165,4 +1165,5 @@ void functest_st06_St06_setup_city_hall_intro(void);
 void functest_st06_func_8010374C(void);
 void functest_st02_func_80104AB8(void);
 void functest_st06_func_80119514(void);
+void functest_st06_func_801196E8(void);
 void functest_st0e_func_801005A0(void);
