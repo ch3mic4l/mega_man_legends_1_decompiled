@@ -473,12 +473,12 @@ void Actor_pose_build(void *rec) {
     Actor_pose_stack_pop(POSE_MAT);
 }
 
+void func_80017684(s32 *src, s32 *dst, s32 count);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the native test compares two independent packed-frame models.
  * Explicit vectors improve 522 to 474 lines off, 2008/1996 B; the assembly's
  * in-place unpacking and register allocation still differ. */
-void func_80017684(s32 *src, s32 *dst, s32 count);
-
 /* Selects a frame-list slot by animation number and the record's bank flags. */
 /* PS1-layout */
 static inline u32 Pose_slot(u8 *r, u32 num_off) {
@@ -890,8 +890,6 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
     }
 }
 #undef SHIFT
-
-void func_80017684(s32 *src, s32 *dst, s32 count);
 
 /* Copy the selected packed frame to scratchpad +0x180 and decode its 25
  * vectors at +0x120, preserving the pads. Output stays behind unread input.
