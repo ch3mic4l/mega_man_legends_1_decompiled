@@ -33,3 +33,15 @@ st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the o
 computed stores, st10's two and st14's computed store.
 The two hopper clears (st10 `Stg_hopper_bounce_drop`, st0c `func_80102568`) have a macro but no observation point for a
 functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
+
+## m7-sceneuse1 r3 (the d16sweep8 item)
+
+Five of the sites above went to the ruled macros once their claims were no longer live (ruling 23: stgapply33 and stgapply34
+done, no queued or running task's row names the files): st02 `text_80103D8C.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
+over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `text_80117290.c` `func_80119514` and
+`func_801196E8`, 2 C-wide (`STG_SET_BYTE_QUAD` over `f08`/`f09`/`state`/`f0B`). `make check` byte-identical; new functests
+`st02_func_80104AB8` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`
+(both functions); a hand mutant storing only part of the field failed at each of the five sites. `devicelint --classify
+--summary`: 44 sites to 39 (24 functions, 18 files). Left: st06's two computed words at +0xC (C-wide-computed over four fields,
+no allowed form) and st00 `text_801010C4.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the
+stgapply16 D16 patch).
