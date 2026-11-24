@@ -20,9 +20,9 @@
 #include "stage_id.h"
 typedef struct {
     u8 pad00[8];
-    u32 hit; /* func_80107C94 clears the marker hit word after spawning. */
+    u32 hit; /* St0e_init_hurtable_marker_object clears the marker hit word after spawning. */
     u8 pad0C[0x23];
-    u8 enabled; /* func_80107C94 sets the marker byte before spawning. */
+    u8 enabled; /* St0e_init_hurtable_marker_object sets the marker byte before spawning. */
 } St0eMarkerBlock;
 PS1_LAYOUT(St0eMarkerBlock, 0x30);
 STATIC_ASSERT(STG_OFF(St0eMarkerBlock, hit) == 8, marker_hit_offset);
@@ -3387,10 +3387,11 @@ void func_80107C58(StgRec *obj) {
     PS1_FN(StgFn, D_801104D4[obj->f08])(obj);
 }
 
-/* Initializes the damageable object stepped by func_80107DE0: saves its position,
- * resets motion and transform, enables the marker and requests a heading-selected effect.
- * The object and effect identities remain unknown, so the address name is kept. */
-void func_80107C94(StgRec *object) {
+/* The init (D_801104D4[0], state 0) of the hurtable object that func_80107DE0 steps (state 1): saves its position to +0xAC,
+ * clears its angles, speeds and +0x64/+0x70 words, registers it (func_8002F9C4), builds a unit-scale matrix at +0x8C, sets
+ * light 0x808080, state 1 and hit points 1, enables the marker block at +0xCC and calls func_8003AC9C(tile, 0x31802) or
+ * (tile, 0x31702) on one of two fixed points' tiles, picked by the heading +0x56. What the object is in the game is not known. */
+void St0e_init_hurtable_marker_object(StgRec *object) {
     s32 scale[3];
     s16 spawn_position[3];
     MATRIX *matrix;
