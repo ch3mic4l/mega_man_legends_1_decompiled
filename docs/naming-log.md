@@ -11412,3 +11412,19 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   replaces the m7-solsw87 r1 note `Stg_scene_update_animated_actor` (nothing in the body ties it to a scene).
 - Skipped: `Stg_watcher_clear_player_selection` (st04 80105A8C, st10 80105360; the m7-stgpair6 proposal) because the live
   mainname17 r1 edits those bodies; families whose range is not lint-clean at BASE or whose files a live task claims (the report).
+## m7-stgapply31 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
+symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- First, the m7-stgapply28 r1 review's two P3 comment fixes: the st19 frame updates snapshot pos/fix/rot after the state handler
+  (not last frame's values), and `Stg_hold_marker_wait_interact` steps its sprite only for f3 nonzero and not 3, before it queues
+  the marker (all three copies and their naming rows).
+- Two proposals applied: `Stg_watcher_frame_update` (m7-stgpair6 r1; st04 801055F0, st10 80104EC4) and
+  `Stg_select_halfword_script_pair` (m7-stgpair10 r1; st17 8010A364, st19 80114FC4); new comments.
+- New names (rows in `docs/naming.md`, section m7-stgapply31 r1): `Stg_actor4e0_frame_update` (st00 8010A68C, st13 80111814; it
+  runs the `Stg_actor4e0_*` state table); `St03_slow_walk_actor_frame_update` / `St03_fixed_point_walk_actor_frame_update` (st03
+  8010C7E8 / 8010DAE8, named per kind table; m7-macretry1 r1 had kept them for want of the walk names their handlers now carry);
+  `St1a_start_script_track_0_a` / `_b` and `St1a_start_script_track_1_a` / `_b` (st1a 80111F40 / 80117910, 80111F60 / 80117930).
+- Kept as proposals: `Stg_gunner_run` (st1a 8010FFD8, st1d 8010B8D0; an inherited formlint PLAIN MATCHES in st1d at BASE) and
+  `Stg_watcher_clear_player_selection` (the live mainname17 r1 edits both bodies). Families whose files a live task claims are
+  listed in the report.

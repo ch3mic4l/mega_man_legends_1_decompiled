@@ -20,3 +20,4 @@ stg_ground_obj_mode_starts # st09 and st1a Stg_ground_obj_mode2_after_shot, _mod
 d16grab_restore          # the order test of the 15 d16grab.h users: Player_work and f448 put back (m7-d16sweep4fix)
 stgapply12_d16           # the D16 split-macro sites of st06 St06_setup_intro_scene_cues and St06_init_scene_selection_cues (m7-stgapply12 r1)
 stgapply17_d16           # the D16 named-macro sites of st00/st06/st08/st09/st0b/st0d that m7-stgapply12 r1 took back for want of a test (m7-stgapply17 r1)
+d16sweep6_spark_pair     # the D16 pair STG_SET_HALF_PAIR_WORD over f38 of st0b func_80115270 (m7-d16sweep6 r1; beside st0b_func_80115270)
