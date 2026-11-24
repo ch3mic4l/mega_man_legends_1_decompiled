@@ -95,7 +95,9 @@ typedef struct {
     s16 f04;
     u8 pad06[0x2];
     u32 f08;
-    u8 pad0C[0x54];
+    u8 pad0C[0xC];
+    u8 chase[0x10]; /* 0x18 (record +0x360): the chase record func_80036478 sets up (kind +6, state +7, height +0xF) */
+    u8 pad28[0x38];
     s32 f60;
     s16 f64;
     u16 f66;
@@ -104,6 +106,8 @@ typedef struct {
     u8 pad6D[0x3];
 } StgActTail;
 PS1_LAYOUT(StgActTail, 0x70);
+STATIC_ASSERT(STG_OFF(StgActTail, chase) == 0x18, stgacttail_off_chase);
+STATIC_ASSERT(STG_OFF(StgActTail, f60) == 0x60, stgacttail_off_f60);
 /* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
  * 16.16 position at +0x1C). */
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
