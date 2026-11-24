@@ -1525,7 +1525,7 @@ void func_80118824(StgRec *rec) {
 extern u32 D_80120314[];
 
 /* Calls the handler D_80120314[f0C](record_bytes), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
-void Stg_cue_player_run_mode(u8 *record_bytes) {
+void func_80118854(u8 *record_bytes) {
     PS1_FN(StgFn, D_80120314[((StgRec *)record_bytes)->f0C])((StgRec *)record_bytes);
     func_80030150(((PlSavedMotionArr *)record_bytes)->savedFix.values, ((PlSavedMotionArr *)record_bytes)->savedPos.values);
     func_80030150(((StgMotionArr *)record_bytes)->fix.values, ((StgMotionArr *)record_bytes)->pos.values);

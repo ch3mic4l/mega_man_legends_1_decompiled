@@ -65,7 +65,7 @@ extern u32 D_801245AC[];
 
 /* Calls the function D_801245AC[f0C] (f0C at +0x0C) with the record, then func_80030150 with the address of the record's
  * s32 at +0x428 and of its s16 at +0x438, and again with the addresses of its fix and pos fields. */
-void Stg_cue_player_run_mode_a(u8 *h) {
+void func_80106720(u8 *h) {
     PS1_FN(StgFn, D_801245AC[((StgRec *)h)->f0C])((StgRec *)h);
     func_80030150(((PlSavedMotionArr *)h)->savedFix.values, ((PlSavedMotionArr *)h)->savedPos.values);
     func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
@@ -151,7 +151,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         /* fallthrough */
     case 4:
         func_8010687C(scene);
-        Stg_cue_player_run_mode_a(D_800B51B0);
+        func_80106720(D_800B51B0);
         func_8001EC0C();
         func_8001F070();
         if (scene->pad0[4] == 4) {

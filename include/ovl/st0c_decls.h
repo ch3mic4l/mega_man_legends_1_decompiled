@@ -248,7 +248,7 @@ void func_80101398(StgRec *arg0);
 void func_801013C0(StgRec *arg0);
 void func_8010143C(StgRec *arg0);
 void func_8010148C(StgRec *arg0);
-void Stg_cue_player_run_mode(u8 *);
+void func_801014BC(u8 *);
 void func_801015E0(StgHdlRec *h);
 void func_801016DC(StgHdlRec *h);
 void func_8010189C(StgHdlRec *);
