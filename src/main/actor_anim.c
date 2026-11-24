@@ -725,8 +725,9 @@ void func_8003346C(u8 *rec) {
     Actor_joint_pose_build(rec, &rot_matrix);
 }
 
-/* Like func_8003346C but from the record's three angle halfwords at +0x54 (rotated in Y, X, Z order). */
-void func_800334C4(u8 *rec) {
+/* Like func_8003346C (yaw only) but from all three angle halfwords at +0x54 of the record, rotated in Y, X, Z order
+ * (RotMatrixYXZ); Actor_joint_pose_build then poses the joints with that matrix. The stage actors call it after each anim step. */
+void Actor_pose_build_yxz(u8 *rec) {
     MATRIX rot_matrix;
 
     RotMatrixYXZ((SVECTOR *)(rec + 0x54), &rot_matrix);
@@ -781,7 +782,7 @@ void Actor_reset_13_joint_scales(u8 *actor) {
     scales->flags |= 0x40;
 }
 
-/* Builds the pose of a jointed record from its root matrix m (func_8003346C turns the record by its yaw, func_800334C4 by its three angles; st1d's
+/* Builds the pose of a jointed record from its root matrix m (func_8003346C turns the record by its yaw, Actor_pose_build_yxz by its three angles; st1d's
  * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through func_8002FE74, where the joint matrices go
  * (+0x240 for class 0x40, else +0x1E8, 0x20 bytes each); m is kept at +0x160 and joint 0's matrix is m times the rotation of the scratchpad vector
  * 0x128. The signed byte +0xF9 is the joint count; joint i's entry is the four bytes at +0xF8 + 4 * i (byte 1 the parent, -1 for none, which leaves

@@ -393,8 +393,8 @@ for the current release criteria.
    (`PSX_TAG_ADDR_MASK`, KUSEG on the PS1) and were read with `PS1_P`, which aborts on KUSEG on the PC; they now go through
    `PS1_KUSEG_P` (also in `func_8011917C`). Same PS1 code (`make check` green).
 8. **P8, fixed by m7-pcplay3: the flight scene (stage 2) crashed in `RotMatrixYXZ` (SIGSEGV, pass ~17900).** The pose call
-   `func_800334C4(rec)` from st02's `func_80102990` (the record of slot 1 of `D_8009F108`, kind 0x27 sub 4) got a PS1 address as a
-   host pointer: st02's two local prototypes said `void func_800334C4(s32);` and its three callers passed `(s32)PS1_A(rec)`, where
+   `Actor_pose_build_yxz(rec)` from st02's `func_80102990` (the record of slot 1 of `D_8009F108`, kind 0x27 sub 4) got a PS1 address as a
+   host pointer: st02's two local prototypes said `void Actor_pose_build_yxz(s32);` and its three callers passed `(s32)PS1_A(rec)`, where
    `include/poseangles.h` takes `u8 *`. They now pass the record. Same PS1 code. Proposed (S): a whole-tree mode for
    `tools/xdeclcheck.py`, which compares only the declarations a range changes, so a wrong local prototype written before the
    lint (this one) is never compared with main's definition.

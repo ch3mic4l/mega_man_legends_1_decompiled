@@ -617,7 +617,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void Hud_life_gauge_blink_hold(void);
-void func_8005D4E8(void);
+void Hud_life_gauge_blink_clear(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Hud_rows_clear(void);
 void func_80063BC8(s32, s32, s32, s32);

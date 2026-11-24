@@ -194,7 +194,7 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);

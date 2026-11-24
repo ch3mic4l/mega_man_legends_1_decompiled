@@ -23,7 +23,7 @@
 extern u16 Game_stage;
 
 void func_8003346C(u8 *arg0);
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
@@ -2613,7 +2613,7 @@ void St19_init_kind_40_scene_actor(StgRec *actor) {
         func_8002F9C4((u8 *)actor, &actor->f03);
         func_800322A8((u8 *)actor, 8, 0);
         func_80032538(actor);
-        func_800334C4((u8 *)actor);
+        Actor_pose_build_yxz((u8 *)actor);
         actor->f0D = actor->f0D + 1;
         actor->state = actor->state + 1;
         if (D_800C4C50 == 5) {
@@ -2624,22 +2624,22 @@ void St19_init_kind_40_scene_actor(StgRec *actor) {
 }
 
 
-/* Only when state is 0: pos.y = -0x82, func_80032538, func_800334C4, state += 1. */
+/* Only when state is 0: pos.y = -0x82, func_80032538, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = -0x82;
         func_80032538(r);
-        func_800334C4((u8 *)r);
+        Actor_pose_build_yxz((u8 *)r);
         r->state = r->state + 1;
     }
 }
 
-/* Only when state is 0: pos.y = 0x46, func_80032538, func_800334C4, state += 1. */
+/* Only when state is 0: pos.y = 0x46, func_80032538, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_40_actor_at_y_46(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = 0x46;
         func_80032538(r);
-        func_800334C4((u8 *)r);
+        Actor_pose_build_yxz((u8 *)r);
         r->state = r->state + 1;
     }
 }
@@ -3747,7 +3747,7 @@ void St19_init_kind_41_scene_actor(StgRec *actor) {
         func_8002F9C4((u8 *)actor, &actor->f03);
         func_800322A8((u8 *)actor, 8, 0);
         func_80032538(actor);
-        func_800334C4((u8 *)actor);
+        Actor_pose_build_yxz((u8 *)actor);
         actor->f0D = actor->f0D + 1;
         actor->state = actor->state + 1;
         if (D_800C4C50 == 5) {
@@ -3757,22 +3757,22 @@ void St19_init_kind_41_scene_actor(StgRec *actor) {
     }
 }
 
-/* Only when state is 0: pos.y = -0x50, func_80032538, func_800334C4, state += 1. */
+/* Only when state is 0: pos.y = -0x50, func_80032538, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_41_actor_at_y_minus_50(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = -0x50;
         func_80032538(r);
-        func_800334C4((u8 *)r);
+        Actor_pose_build_yxz((u8 *)r);
         r->state += 1;
     }
 }
 
-/* Only when state is 0: pos.y = 0, func_80032538, func_800334C4, state += 1. */
+/* Only when state is 0: pos.y = 0, func_80032538, Actor_pose_build_yxz, state += 1. */
 void St19_pose_kind_41_actor_at_y_0(StgRec *r) {
     if (r->state == 0) {
         r->pos.y = 0;
         func_80032538(r);
-        func_800334C4((u8 *)r);
+        Actor_pose_build_yxz((u8 *)r);
         r->state += 1;
     }
 }

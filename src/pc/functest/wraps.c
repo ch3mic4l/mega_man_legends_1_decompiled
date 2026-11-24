@@ -2190,14 +2190,14 @@ void st11__Stg_turning_actor_check_attack(StgRec *r) {
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");
 
 /* Cross-object pose call; the hook is set only by st06_Stg_step_saved_path_return. */
-FtPoseAngles *ft_hook_func_800334C4;
-void __real_func_800334C4(u8 *);
-void __wrap_func_800334C4(u8 *rec) {
-    if (ft_hook_func_800334C4) ft_hook_func_800334C4(rec);
-    else __real_func_800334C4(rec);
+FtPoseAngles *ft_hook_Actor_pose_build_yxz;
+void __real_Actor_pose_build_yxz(u8 *);
+void __wrap_Actor_pose_build_yxz(u8 *rec) {
+    if (ft_hook_Actor_pose_build_yxz) ft_hook_Actor_pose_build_yxz(rec);
+    else __real_Actor_pose_build_yxz(rec);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_800334C4, __real_func_800334C4), "pose wrapper signature");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800334C4, __real_func_800334C4), "pose hook signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Actor_pose_build_yxz, __real_Actor_pose_build_yxz), "pose wrapper signature");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Actor_pose_build_yxz, __real_Actor_pose_build_yxz), "pose hook signature");
 
 FtMapValue *ft_hook_Map_tile_in_stage_rect;
 s32 __real_Map_tile_in_stage_rect(s32, s16 *);
@@ -2209,7 +2209,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Map_tile_in_stage_rect, __real_Map_tile_in_st
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_tile_in_stage_rect, __real_Map_tile_in_stage_rect), "map lookup hook type");
 
 _Static_assert(FT_SAME_TYPE(__real_Map_tile_in_stage_rect, Map_tile_in_stage_rect), "map production prototype");
-_Static_assert(FT_SAME_TYPE(__real_func_800334C4, func_800334C4), "pose production prototype");
+_Static_assert(FT_SAME_TYPE(__real_Actor_pose_build_yxz, Actor_pose_build_yxz), "pose production prototype");
 
 FtOuterProduct *ft_hook_OuterProduct0;
 FtVectorNormal *ft_hook_VectorNormal;
@@ -2938,8 +2938,8 @@ FTG_D(FTG_ST17_A364, st17__Stg_select_halfword_script_pair, (u8 *a, St19Ent *b, 
 int ft_st17_timer_wrap;
 void __real_st17__St17_step_cursor_effect_group(u8 *);
 void st17__St17_step_cursor_effect_group(u8 *a) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_ST17_B7A4, FTG_ARG(a), 0, 0); else __real_st17__St17_step_cursor_effect_group(a); }
-void __real_func_8005D4E8(void);
-void __wrap_func_8005D4E8(void) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_5D4E8, 0, 0, 0); else __real_func_8005D4E8(); }
+void __real_Hud_life_gauge_blink_clear(void);
+void __wrap_Hud_life_gauge_blink_clear(void) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_5D4E8, 0, 0, 0); else __real_Hud_life_gauge_blink_clear(); }
 
 FTG_D(FTG_ST03_NEAR_STEP, st03__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 

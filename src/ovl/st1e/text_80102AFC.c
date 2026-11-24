@@ -80,7 +80,7 @@ void Stg_start_animation_3(StgRec *arg0);
 void Ending_step_actor_z_rotation(StgRec *actor);
 extern u32 D_80104A38[];
 void func_80101EA4(StgRec *h);
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 extern u32 D_80104A4C[];
 void Ending_step_actor_pose(ObjHdr *h);
 void Stg_apply_slot5_vertex_pair_10(StgRec *arg0);

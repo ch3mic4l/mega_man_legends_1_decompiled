@@ -773,7 +773,7 @@ s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     return 0;
 }
 
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 
 /* Raises the object's Y angle rot.y by 0x20 a frame up to 0x400 (a quarter turn) while f46 counts up by 4, then steps its animation and builds its matrix from the angles. */
 void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
@@ -788,7 +788,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
         obj->f54 = 0x400;
     }
     func_80032538(obj);
-    func_800334C4((u8 *) obj);
+    Actor_pose_build_yxz((u8 *) obj);
 }
 
 extern u32 D_8013136C[];

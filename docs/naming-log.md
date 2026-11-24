@@ -11504,3 +11504,5 @@ findings, formlint after `make expected`); each finding was traced to the rename
   local) and of the st0c / st11 `Stg_shot_init` rereads now carry their figures.
 - **Named, second commit (4 functions):** `game_800485E4.c`: `Moji_set_price`, `Moji_set_timer_value`, `Moji_set_number_value`
   (the message text's price, timer and two-digit number words); `game_80017618.c`: `Cd_enqueue_7_id` (the m7-mainname16 r1 proposal).
+- **Named, third commit (2 functions):** `actor_anim.c`: `Actor_pose_build_yxz`; `game_800485E4.c`: `Hud_life_gauge_blink_clear`
+  (its FAKEMATCH caller in st17 takes it as a proved `[sym]` callee rename).

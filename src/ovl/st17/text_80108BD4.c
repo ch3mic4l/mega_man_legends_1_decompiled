@@ -11,7 +11,7 @@
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
-void func_800334C4(u8 *arg0);
+void Actor_pose_build_yxz(u8 *arg0);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 void St17_step_cursor_effect_group(u8 *arg0);

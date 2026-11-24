@@ -1572,7 +1572,7 @@ void St14_boss_state_4_return_on_fA7(StgRec *rec) {
 }
 
 void func_80047148(void *, void *);
-void func_8005D4E8(void);
+void Hud_life_gauge_blink_clear(void);
 void func_8005D6E8(void *);
 
 /* On completion of the defeat clip, create the effect if a slot is available.
@@ -1590,7 +1590,7 @@ void St14_boss_finish_defeat_clip(StgRec *boss) {
             fx->f0D = 2;
         }
         func_80047148(boss, &boss->pos);
-        func_8005D4E8();
+        Hud_life_gauge_blink_clear();
         func_8005D6E8(boss);
         boss->f08 = 2;
         boss->f09 = 0;

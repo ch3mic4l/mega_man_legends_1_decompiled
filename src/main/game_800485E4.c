@@ -9437,7 +9437,7 @@ void Hud_life_gauge_blink_hold(void) {
 }
 
 /* Stops drawing the life gauge blink sprite by clearing the draw gate. */
-void func_8005D4E8(void) {
+void Hud_life_gauge_blink_clear(void) {
     Hud_life_gauge_blink[0] = 0;
 }
 

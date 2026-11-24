@@ -11,7 +11,7 @@
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
-void func_800334C4(u8 *arg0);
+void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -110,7 +110,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
             return;
         }
         func_80032304((u8 *)actor, mode, actor->f0C);
-        func_800334C4((u8 *)actor);
+        Actor_pose_build_yxz((u8 *)actor);
         return;
     }
     if (actor->f0D == 0) {
@@ -118,7 +118,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         return;
     }
     func_80032538(actor);
-    func_800334C4((u8 *)actor);
+    Actor_pose_build_yxz((u8 *)actor);
 }
 
 extern u32 D_8011B028[];
@@ -252,7 +252,7 @@ anim_done:
         } else {
             func_80032538(actor);
         }
-        func_800334C4((u8 *)actor);
+        Actor_pose_build_yxz((u8 *)actor);
     } else if (actor->fAD != (u8)actor->fAC) {
         func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     } else {

@@ -12,7 +12,7 @@
 
 /* The full-angle pose builder (st06_Stg_step_saved_path_return). */
 typedef void FtPoseAngles(u8 *);
-extern FtPoseAngles *ft_hook_func_800334C4;
+extern FtPoseAngles *ft_hook_Actor_pose_build_yxz;
 
 typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
 extern FtLaunchAim *ft_hook_Math_aim_at_target_with_lead;

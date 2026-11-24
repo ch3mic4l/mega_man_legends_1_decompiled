@@ -1300,7 +1300,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create
 #endif
 
 /* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
- * Updates the shared slot state through Hud_life_gauge_blink_hold or func_8005D4E8 and returns whether D_8012BAA4 has reached 0x12. */
+ * Updates the shared slot state through Hud_life_gauge_blink_hold or Hud_life_gauge_blink_clear and returns whether D_8012BAA4 has reached 0x12. */
 s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
     u32 slot_values[3];
     s16 any; /* a halfword flag: the plain s32 makes cc1 copy it to v0 before the final test */
@@ -1361,7 +1361,7 @@ s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
     if (any != 0) {
         Hud_life_gauge_blink_hold();
     } else {
-        func_8005D4E8();
+        Hud_life_gauge_blink_clear();
     }
     return D_8012BAA4 >= 0x12;
 }
