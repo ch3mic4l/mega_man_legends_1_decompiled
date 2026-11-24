@@ -532,10 +532,11 @@ void Stg_step_roll_dialog(StgRec *actor) {
 }
 
 void Stg_player_dialog_step(StgRec *);
-/* Per-frame update of the object whose step is Stg_player_dialog_step: saves the previous position, rotation and
- * scale blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the shadow (func_8002C8CC) when
- * mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame on (f09 counts the first).
- * Same family (212 B) as St03_forest_dialog_partner_frame_update and St03_forest_dialog_lead_frame_update. */
+/* Per-frame update of the object whose step is Stg_player_dialog_step: saves the previous position, fixed-point
+ * position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the
+ * shadow (func_8002C8CC) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame
+ * on (f09 counts the first). Same family (212 B) as St03_forest_dialog_partner_frame_update and
+ * St03_forest_dialog_lead_frame_update. */
 void St03_player_dialog_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
@@ -708,10 +709,11 @@ void St03_init_dialog_actor_on_floor(StgRec *rec) {
 }
 
 void Stg_step_forest_dialog_partner(u8 *);
-/* Per-frame update of the object whose step is Stg_step_forest_dialog_partner: saves the previous position, rotation
- * and scale blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the shadow (func_8002C8CC)
- * when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame on (f09 counts the first).
- * Same family (212 B) as St03_player_dialog_frame_update and St03_forest_dialog_lead_frame_update. */
+/* Per-frame update of the object whose step is Stg_step_forest_dialog_partner: saves the previous position, fixed-
+ * point position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues
+ * the shadow (func_8002C8CC) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second
+ * frame on (f09 counts the first). Same family (212 B) as St03_player_dialog_frame_update and
+ * St03_forest_dialog_lead_frame_update. */
 void St03_forest_dialog_partner_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
