@@ -769,8 +769,8 @@ void func_8010711C(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. */
-void func_80107198(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table D_80130854. */
+void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xb);
@@ -794,8 +794,8 @@ void func_801071DC(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. */
-void func_80107258(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table D_80130868. */
+void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xb);
@@ -822,8 +822,8 @@ void func_801072A4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xC), f04 = 0xFF. */
-void func_80107320(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0xC), f04 = 0xFF. Slot 2 of the area step table D_8013087C. */
+void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xc);

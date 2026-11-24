@@ -425,3 +425,6 @@ Stg_actor_init_with_anim_f0E = 0x8011A87C; // type:func
 Stg_actor_faces_player = 0x80119D90; // type:func
 Stg_bind_window_node_to_tile = 0x80107DB4; // type:func
 Stg_scene_cue_arm_skip_after_fade = 0x801067A0; // type:func
+St05_spawn_actor_list_0B_0854_2 = 0x80107198; // type:func
+St05_spawn_actor_list_0B_0868_2 = 0x80107258; // type:func
+St05_spawn_actor_list_0C_087C_2 = 0x80107320; // type:func

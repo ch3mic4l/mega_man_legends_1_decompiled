@@ -11477,3 +11477,6 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
   fA4 table (`D_801247F4`, stored by st06 `func_80107908`) and ends the scene on a skip press only when state == 1, as in st05.
 - `Stg_cue_linked_actor_phase_4` (st0e 80100AC0, st14 80100C9C; 2 x 40 B): the m7-stgpair10 r1 proposal. Its entry-0 sibling
   `Stg_cue_linked_actor_phases_1_to_3` stays a proposal: st14 80100B88 has a formlint NEEDED without a comment at BASE.
+- The area steps of lists 0x0B and 0x0C (st04 8010098C, 801009D0, 80100B40; st05 80107198, 80107258, 80107320; 68 B each, two
+  3-copy families): new names in the area-step style (`St04_spawn_actor_list_0B_ADB4_3`, ...; list, table low half, slot, read
+  from the overlay ELFs), with the slot added to each comment.
