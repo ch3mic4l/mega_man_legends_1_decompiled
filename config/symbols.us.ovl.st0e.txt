@@ -132,3 +132,4 @@ St0e_test_pos_in_zone_box = 0x8010ECB0; // type:func
 Stg_actor_close_face_player = 0x80103E6C; // type:func
 Stg_actor_close_end = 0x80103F90; // type:func
 Stg_actor_patrol_look_start = 0x801035EC; // type:func
+Stg_actor_approach_start = 0x8010392C; // type:func

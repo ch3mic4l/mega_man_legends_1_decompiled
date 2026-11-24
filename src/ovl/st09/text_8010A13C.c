@@ -1126,8 +1126,9 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* fAC = 0, func_800322A8 (record, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
-void func_8010C0F4(StgRec *r) {
+/* State 0 of the foe's approach table (slot 0 of D_8011E04C).
+ * fAC = 0, func_800322A8 (record, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void Stg_actor_approach_start(StgRec *r) {
     r->fAC = 0;
     func_800322A8((u8 *)r, 0, 0);
     r->f385 = 0xA;
