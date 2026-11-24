@@ -1045,7 +1045,7 @@ def test_a_wrapped_function_that_is_asm_or_has_no_caller_in_its_overlay_is_fine(
     game = _wrap_tree(tmp_path, {
         "src/ovl/st05/text.c": 'INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);\nvoid func_80105D08(void);\nvoid caller(void) {\n    func_80105D08();\n}\n',
         "src/ovl/st05/text_8010.c": "void func_80106098(void) {\n}\n"})
-    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08", "st05__func_80106098"], doubles=set()) == []
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08", "st05__Stg_scene_slots_reset"], doubles=set()) == []
 
 
 @pytest.mark.parametrize("caller", [

@@ -11464,6 +11464,6 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
   of scene 1 in `D_801242C4` and of scene 0xB in `D_80124374`.
 - `Stg_actor_step_shadow_and_hit` (st05 8011A7E8, st06 801158B8; 2 x 148 B) and its f08 slot 0 `Stg_actor_init_with_anim_f0E`
   (st05 8011A87C, st06 8011594C; 2 x 268 B, functests renamed): the m7-stgpair8 r1 and m7-stgpair9 r1 proposals.
-- The scene callback slots, st05 `D_80137E18` and st06 `D_8012B990` (2 copies each): `Stg_scene_slot_start` (8010602C / 80102388,
-  72 B), `Stg_scene_slot_stop` (80106074 / 801023D0, 36 B) and `Stg_scene_slots_reset` (80106098 / 801023F4, 60 B): the
-  m7-stgpair10 r1 proposals; the st06 lines of `include/ovl/st06_decls.h` and a `tools/pc/configure_pc.py` comment by hand.
+- Kept as proposals (applied in f9825e2737, reverted in the next commit): `Stg_scene_slot_start`, `Stg_scene_slot_stop` and
+  `Stg_scene_slots_reset` (st05 8010602C / 80106074 / 80106098, st06 80102388 / 801023D0 / 801023F4): twelve st05 files declare
+  `func_8010602C` and `func_80106074` twice (24 extentlint findings at BASE), which the rename would bring into the range.

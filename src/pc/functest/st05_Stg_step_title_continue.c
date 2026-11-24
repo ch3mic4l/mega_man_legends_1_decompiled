@@ -13,7 +13,7 @@
  * The expectation is `model()`, the asm of Stg_step_title_continue step by step in its order (Stg_step_title_continue.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range
  * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before func_8001F158 / func_8001DA8C(0x60C),
- * the 0x430 word before func_80030150, the byte at 0x448 before Stg_scene_slots_reset, the controller's +0xC word before the join). It makes the calls through the same record function, so
+ * the 0x430 word before func_80030150, the byte at 0x448 before func_80106098, the controller's +0xC word before the join). It makes the calls through the same record function, so
  * the call log (count, order, arguments, snapshots) and the final 2 MiB image must equal the C run's.
  *
  * Independent of the model: (1) **literal rows** (16): the expected call list (callee, arguments) and the expected stores as numbers; the expected complete image is the initial image plus
@@ -117,7 +117,7 @@ enum {
     F_NONE, F_CACHE_INC, F_CACHE_TAIL, F_SWAP_602C, F_NO_A395C, F_F0C_NOSTORE, F_TAIL_LE5, F_TAIL2_LE3, F_CB_F08, F_CB_W8, F_STRAY, F_SWAP_30150, F_CB_AFTER, F_STORE16, F_F0C_1F,
     F_NO_F158, F_CD_ORDER, F_S7_ORDER, F_DA8C_FIRST, F_C1B11_GE, F_R42_LOW8, F_RDE_LOW8, F_Q_LOW8, F_NFLAW
 };
-static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "Stg_scene_slot_start arguments swapped",
+static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "func_8010602C arguments swapped",
                                                "D_800A395C store skipped", "f0C store skipped when nonzero", "range test < 6", "range test <= 3", "callback test on f08",
                                                "callback word at +8", "stray RAM store", "func_80030150 arguments swapped", "callback pointer stored after the call",
                                                "0x448 stored as a halfword", "f0C = 0x1F", "func_8001F158 skipped", "Moji_work_stop_all and Player_clear_request swapped",
@@ -366,7 +366,7 @@ static void model(u32 c) {
                 if (flaw == F_STORE16) {
                     wr16(PW + 0x448, 0);
                 } else {
-                    wb(PW + 0x448, 0); /* the delay slot of the jal Stg_scene_slots_reset */
+                    wb(PW + 0x448, 0); /* the delay slot of the jal func_80106098 */
                 }
                 call(FTG_6098, 0, 0, 0);
             }
