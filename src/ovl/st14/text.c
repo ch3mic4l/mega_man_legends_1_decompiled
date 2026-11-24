@@ -11,7 +11,7 @@
 s32 func_8003648C(void *, u8 *);
 s32 func_80053A08(s32 slot, s32 entry);
 
-void func_80109E1C(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 
 
 void St14_boss_enter_state_1(StgRec *arg0);
@@ -428,7 +428,7 @@ void func_80100B88(StgHdlRec *h) {
 void func_80100C94(StgHdlRec *h) {}
 
 /* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */
-void func_80100C9C(StgHdlRec *h) {
+void Stg_cue_linked_actor_phase_4(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *child;
 

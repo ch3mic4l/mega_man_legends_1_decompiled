@@ -1440,7 +1440,7 @@ void Stg_tile_event_post_request(void);
  * Case 2: Stg_tile_event_post_request(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script D_8011C8C0[f0C], f09++.
  * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: func_80042314(pl), pl->f00 |= 2, func_8001DCD0(0x60D), f0C = 1, f0D = 0, f0E = the first byte
  * of D_8011C8C0[1]'s script, f08 = 1. */
-void func_801138D8(StgRec *rec) {
+void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {
@@ -1492,7 +1492,7 @@ extern u8 D_8011C910[];
 
 /* One tick of a tile script (byte pairs at D_8011C8C0[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
- * into row 0 of pair D_8011C910[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_8011C8D0; also steps 1 and 4 of func_801138D8. */
+ * into row 0 of pair D_8011C910[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_8011C8D0; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];

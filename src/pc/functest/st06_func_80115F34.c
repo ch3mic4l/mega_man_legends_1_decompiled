@@ -59,7 +59,7 @@ void functest_st06_func_80115F34(void) {
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
     u32 oldtable[4];
     FtGenHook *oldgen = ft_gen_hook;
-    FtSt06SubStep *oldfinal = ft_hook_st06_func_80116AD4;
+    FtSt06SubStep *oldfinal = ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
     unsigned place, i;
     memcpy(oldtable, D_801255A0, sizeof oldtable);
     for (i = 0; i < 4; i++) {
@@ -68,7 +68,7 @@ void functest_st06_func_80115F34(void) {
     }
     pc_r4_install(&table);
     ft_gen_hook = animate;
-    ft_hook_st06_func_80116AD4 = final_step;
+    ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40 = final_step;
     for (place = 0; place < sizeof offsets / sizeof offsets[0]; place++) {
         active = ps1ram + offsets[place];
         memcpy(saved, active, sizeof saved);
@@ -97,6 +97,6 @@ void functest_st06_func_80115F34(void) {
     }
     memcpy(D_801255A0, oldtable, sizeof oldtable);
     ft_gen_hook = oldgen;
-    ft_hook_st06_func_80116AD4 = oldfinal;
+    ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40 = oldfinal;
     pc_r4_install(NULL);
 }

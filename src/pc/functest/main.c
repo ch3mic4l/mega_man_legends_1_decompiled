@@ -32,9 +32,9 @@ void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_St17_spark_write_aged_sprite_packet_early(void);
 void functest_st1d_Subcity_request_area_reentry(void);
-void functest_st17_func_80102974(void);
-void functest_st17_func_801068EC(void);
-void functest_st17_func_80106AA0(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void);
 void functest_st17_func_80107478(void);
 void functest_st17_func_80107498(void);
 void functest_st17_func_801084C4(void);
@@ -792,11 +792,11 @@ static const struct {
     {"st13_Stg_five_tile_anim_init", functest_st13_Stg_five_tile_anim_init},
     {"st17_func_8010787C", functest_st17_func_8010787C},
     {"st17_func_80109CA4", functest_st17_func_80109CA4},
-    {"st06_func_8010DD70", functest_st06_func_8010DD70},
-    {"st06_func_8010E234", functest_st06_func_8010E234},
-    {"st06_func_8010C0F4", functest_st06_func_8010C0F4},
+    {"st06_Stg_talker_init_keep_f09_51A4", functest_st06_Stg_talker_init_keep_f09_51A4},
+    {"st06_Stg_talker_init_keep_f09_51CC", functest_st06_Stg_talker_init_keep_f09_51CC},
+    {"st06_Stg_talker_init_keep_f09_513C", functest_st06_Stg_talker_init_keep_f09_513C},
     {"st06_func_80112C9C", functest_st06_func_80112C9C},
-    {"st06_func_80112F34", functest_st06_func_80112F34},
+    {"st06_Stg_talker_init_keep_f09_53DC", functest_st06_Stg_talker_init_keep_f09_53DC},
     {"st06_Stg_step_actor_motion_snapshot", functest_st06_Stg_step_actor_motion_snapshot},
     {"st00_St00_set_matrix_at_slot0_actor_midpoint", functest_st00_St00_set_matrix_at_slot0_actor_midpoint},
     {"st00_Stg_step_sequences_ab", functest_st00_Stg_step_sequences_ab},
@@ -913,7 +913,7 @@ static const struct {
     {"st06_St06_init_forward_motion_launch", functest_st06_St06_init_forward_motion_launch},
     {"st06_St06_init_table_cue_actor", functest_st06_St06_init_table_cue_actor},
     {"st06_St06_init_tab_actor_and_slide_x", functest_st06_St06_init_tab_actor_and_slide_x},
-    {"st06_func_8011594C", functest_st06_func_8011594C},
+    {"st06_Stg_actor_init_with_anim_f0E", functest_st06_Stg_actor_init_with_anim_f0E},
     {"st06_Stg_leash_obj_init", functest_st06_Stg_leash_obj_init},
 
     {"st19_St19_init_group_actor_script_cursors", functest_st19_St19_init_group_actor_script_cursors},
@@ -986,7 +986,7 @@ static const struct {
 
     {"st03_Stg_actor_init_on_floor", functest_st03_Stg_actor_init_on_floor},
     {"st03_Stg_leash_obj_init", functest_st03_Stg_leash_obj_init},
-    {"st05_func_8011A87C", functest_st05_func_8011A87C},
+    {"st05_Stg_actor_init_with_anim_f0E", functest_st05_Stg_actor_init_with_anim_f0E},
     {"st05_St05_init_kind9_scene_actor", functest_st05_St05_init_kind9_scene_actor},
     {"st1c_Stg_near_actor_init", functest_st1c_Stg_near_actor_init},
     {"st05_St05_step_scene_actor_intro", functest_st05_St05_step_scene_actor_intro},
@@ -1007,7 +1007,7 @@ static const struct {
 
     {"st1b_Flutter_init_actor_model_b", functest_st1b_Flutter_init_actor_model_b},
     {"st03_Stg_walker_appear_at_player", functest_st03_Stg_walker_appear_at_player},
-    {"st03_func_801138D8", functest_st03_func_801138D8},
+    {"st03_Stg_tile_script_event_run", functest_st03_Stg_tile_script_event_run},
     {"st04_func_8010A044", functest_st04_func_8010A044},
     {"st04_func_8010A32C", functest_st04_func_8010A32C},
     {"st05_func_8012AB24", functest_st05_func_8012AB24},
@@ -1018,9 +1018,9 @@ static const struct {
     {"st11_Stg_hold_marker_hold_player", functest_st11_Stg_hold_marker_hold_player},
     {"st12_Stg_walker_appear_at_player", functest_st12_Stg_walker_appear_at_player},
     {"st13_Stg_walker_appear_at_player", functest_st13_Stg_walker_appear_at_player},
-    {"st13_func_8011417C", functest_st13_func_8011417C},
+    {"st13_Stg_tile_script_event_run", functest_st13_Stg_tile_script_event_run},
     {"st1b_Stg_walker_appear_at_player", functest_st1b_Stg_walker_appear_at_player},
-    {"st1b_func_8010B9DC", functest_st1b_func_8010B9DC},
+    {"st1b_Stg_tile_script_event_run", functest_st1b_Stg_tile_script_event_run},
     {"st09_func_80117248", functest_st09_func_80117248},
     {"st13_func_8010BB8C", functest_st13_func_8010BB8C},
     {"st0e_func_8010148C", functest_st0e_func_8010148C},
@@ -1074,7 +1074,7 @@ static const struct {
     {"Stack_switch_scratchpad", functest_Stack_switch_scratchpad},
     {"Stack_switch_high", functest_Stack_switch_high},
     {"Cd_enqueue_4_id", functest_Cd_enqueue_4_id},
-    {"st05_func_80117380", functest_st05_func_80117380},
+    {"st05_St05_init_offset_actor_b", functest_st05_St05_init_offset_actor_b},
     {"Start_reset_player_if_changed", functest_Start_reset_player_if_changed},
     {"Camera_build_eye", functest_Camera_build_eye},
     {"Map_draw_queued_tiles", functest_Map_draw_queued_tiles},
@@ -1085,9 +1085,9 @@ static const struct {
     {"st17_St17_step_table_roll_actor", functest_st17_St17_step_table_roll_actor},
     {"st17_St17_step_actor_depth_braking", functest_st17_St17_step_actor_depth_braking},
     {"st1d_Subcity_request_area_reentry", functest_st1d_Subcity_request_area_reentry},
-    {"st17_func_80102974", functest_st17_func_80102974},
-    {"st17_func_801068EC", functest_st17_func_801068EC},
-    {"st17_func_80106AA0", functest_st17_func_80106AA0},
+    {"st17_Stg_spark_write_aged_sprite_packet_AF38", functest_st17_Stg_spark_write_aged_sprite_packet_AF38},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot1", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot3", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3},
     {"st17_func_80107478", functest_st17_func_80107478},
     {"st17_func_80107498", functest_st17_func_80107498},
     {"st17_func_801084C4", functest_st17_func_801084C4},
@@ -1122,7 +1122,7 @@ static const struct {
     {"st0b_func_80118C34", functest_st0b_func_80118C34},
     {"st14_func_8010E594", functest_st14_func_8010E594},
     {"d16sweep6_spark_pair", functest_d16sweep6_spark_pair},
-    {"st06_func_8010246C", functest_st06_func_8010246C},
+    {"st06_St06_setup_city_hall_intro", functest_st06_St06_setup_city_hall_intro},
     {"st06_func_8010374C", functest_st06_func_8010374C},
     {"st02_func_80104AB8", functest_st02_func_80104AB8},
     {"st06_func_80119514", functest_st06_func_80119514},

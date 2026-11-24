@@ -875,7 +875,7 @@ void func_80115800(void *arg0, StgInitB *arg1, s32 arg2);
 void MainGate_step_kind_0B_actor(ObjHdr *h);
 void func_801165AC(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801165D4(void *arg0, StgInitB *arg1, s32 arg2);
-void func_801165FC(StgRec *, void *);
+void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 void func_80116744(ObjHdr *arg0);
 void func_80116D08(StgRec *arg0);
 void Stg_actor_idle_until_hit(StgRec *r);

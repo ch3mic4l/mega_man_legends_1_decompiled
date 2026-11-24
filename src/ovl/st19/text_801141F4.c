@@ -432,7 +432,7 @@ void St19_group_09_step_clip_09(StgRec *arg0);
 void St19_group_09_step_clips_0A_and_0B(StgRec *actor);
 extern u32 D_80119D20[];
 void func_801141B8(StgRec *arg0);
-void func_801146B8(StgRec *, St19ScriptCur *);
+void Stg_step_model_row_script_pair_rows_10_12(StgRec *, St19ScriptCur *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
 void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
@@ -551,7 +551,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         }
         break;
     }
-    func_801146B8((StgRec *)h, sub);
+    Stg_step_model_row_script_pair_rows_10_12((StgRec *)h, sub);
     sub->f00 += 1;
 }
 
@@ -581,7 +581,7 @@ s32 func_8002D404(u32, s32, s32, u32);
  * when (s8)fC differs from fD calls func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)fC, 0x33,
  * 0x37, 5)); fD = fC. The same for the string at f08 with f11, fF, f10, calling func_8002D320 with
  * 0x120011. */
-void func_801146B8(StgRec *r, St19ScriptCur *sc) {
+void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
@@ -757,11 +757,11 @@ void func_80114BDC(ObjHdr *h) {
 }
 
 extern u32 D_80119D68[];
-void func_80115008(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 /* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
  * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
  * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
- * func_8003346C) and its script cursors at +0x4E0 (func_80115008). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
+ * func_8003346C) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_2A_40). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_group_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -779,7 +779,7 @@ void St19_group_actor_frame_update(ObjHdr *h) {
         func_80033A28((u8 *)obj);
         func_8003346C((u8 *)obj);
     }
-    func_80115008(obj, blk);
+    Stg_step_model_row_halfword_script_pair_2A_40(obj, blk);
 }
 
 void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
@@ -868,10 +868,13 @@ void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
  * f00 = the u16 at [f04]; when (s16)f00 differs from f02 calls func_8002D320(rec->f88, 0x110010,
  * func_8002D404(value, 0x2A, 0x40, 6)); f02 = f00. The same for the string at f10 with f0A, f06,
  * f08, using 0x130012. */
-void func_80115008(void *rec, void *tab) {
+void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     StgTabRec *t = (StgTabRec *)tab;
-    u16 val;
+    u32 val;
 
+    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -884,8 +887,11 @@ void func_80115008(void *rec, void *tab) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
+    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;
@@ -898,7 +904,7 @@ void func_80115008(void *rec, void *tab) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 /* Group 0B actor mode 0 (D_8011A3A8[0]): on entry sets the heading f56 to -0x380 and selects clip 1 (func_800322A8);
@@ -1155,7 +1161,7 @@ void func_80115888(StgRec *obj) {
     PS1_FN(StgFn, D_8011A3A8[obj->f09])(obj);
 }
 
-void func_80116088(StgRec *, St19ScriptCur *);
+void Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
 void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
@@ -1354,7 +1360,7 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
         }
         break;
     }
-    func_80116088((StgRec *)h, sub);
+    Stg_step_model_row_script_pair_2A_40((StgRec *)h, sub);
     sub->f00 += 1;
 }
 
@@ -1376,9 +1382,9 @@ void func_80116060(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f04 = D_8011A378[idx];
 }
 
-/* The same function as st17's func_801091EC (identical asm: tools/families.py).
- * The same function as st0a's func_8010FA88 (identical asm: tools/families.py). */
-void func_80116088(StgRec *r, St19ScriptCur *sc) {
+/* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py).
+ * The same function as st0a's Stg_step_model_row_script_pair_2A_40 (identical asm: tools/families.py). */
+void Stg_step_model_row_script_pair_2A_40(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 

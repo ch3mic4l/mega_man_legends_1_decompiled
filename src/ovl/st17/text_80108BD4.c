@@ -314,7 +314,7 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x14);
 /* Steps the two byte scripts (f04 indexed by fE, f08 indexed by f11): the next byte 0x7E holds the index, 0x7F wraps it to 0, anything else advances it.
  * The byte at the index goes to fC (fF); when it differs from fD (f10), func_8002D320(rec f88, 0x110010 (0x130012), func_8002D404(byte, 0x2A, 0x40, 6)) is called. fD (f10) then takes the byte. */
-void func_801091EC(StgRec *obj, void *cur) {
+void Stg_step_model_row_script_pair_2A_40_a(StgRec *obj, void *cur) {
     StgScriptCur *cursor = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */

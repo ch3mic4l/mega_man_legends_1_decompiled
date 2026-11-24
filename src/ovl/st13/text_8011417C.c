@@ -16,7 +16,7 @@
 #include "objhdr.h"
 #include "stgreq_ids.h"
 #include "stage_id.h"
-void func_8010D718(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -238,12 +238,12 @@ void Stg_tile_event_post_request(void);
 extern u32 D_80118A98[];
 void Stg_tile_script_step(StgRec *arg0);
 void func_80042314(u8 *);
-/* The same function as st1b's func_8010B9DC and st03's func_801138D8: one masked instruction fingerprint (tools/families.py),
+/* The same function as the st1b and st03 copies of Stg_tile_script_event_run: one masked instruction fingerprint (tools/families.py),
  * 344 bytes each; not byte-identical (the three raw hashes differ in their call and data addresses). */
 /* Runs the player and actor sequence through Stg_tile_script_step and waits
  * on D_80098A58 before picking a script from D_80118A98. Calls
  * func_80042314 for the player and clears event flag 0x60D at the end. */
-void func_8011417C(StgRec *rec) {
+void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {
@@ -297,7 +297,7 @@ extern u8 D_801189E8[][8];
 
 /* One tick of a tile script (byte pairs at D_80118A98[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
- * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of func_8011417C. */
+ * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];

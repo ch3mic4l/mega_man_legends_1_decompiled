@@ -2183,7 +2183,7 @@ extern u32 D_80125150[];
 /* Sets f15E = 0x4210. When the mask 0x02 of f00 is set, calls func_8002C8CC(h, 0x30, 0x200, 0).
  * Calls the handler D_80125150[f03] with h, then func_80051B68(h, 3, -1, 0) when f09 is nonzero,
  * else func_80051B68(h, 1, -1, 0). */
-void func_8010BD58(ObjHdr *h) {
+void Stg_talker_frame_update_1AD8(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
@@ -2254,7 +2254,7 @@ void St06_init_interaction_actor_pose(StgRec *actor) {
  * func_800322A8(rec, 1, 0), sets D_8012BA08 = func_80031198(&pos, player pos), f08 = 2 and returns.
  * In the other case, when f0D is 0 it calls func_80032488(r) and returns, else it calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
-void func_8010BF78(StgRec *r) {
+void Stg_talker_wait_select_5130(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;
@@ -2300,7 +2300,7 @@ extern u8 D_80125158[];
 /* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_80125158, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-void func_8010C0F4(StgRec *rec) {
+void Stg_talker_init_keep_f09_513C(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
@@ -2373,12 +2373,12 @@ void func_8010C2B4(StgRec *r) {
  * is 0 and func_8003A13C() is 0: calls func_800322A8(r, 0, 0), sets f09 = 0, clears the mask
  * 0x80 of D_800B526D, ORs the player's f00 with 2, sets f08 = 1 and returns. Otherwise calls
  * func_80032488(r). */
-void func_8010C318(StgRec *r) {
-    s16 delta;
+void Stg_talker_turn_back_release_513C(StgRec *r) {
+    s32 delta;
     PL_WORK *pl;
 
     delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);

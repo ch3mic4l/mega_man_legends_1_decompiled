@@ -471,7 +471,7 @@ void func_80107AEC(void *owner_bytes, void *cursor_bytes) {
 
 void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
-void func_80107EF8(u8 *rec, void *cur);
+void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur);
 extern u8 D_800C4C51;
 
 /* Group 9 mode 1 saves the pose and starts the two byte-script cursors.
@@ -528,7 +528,7 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
         }
         break;
     }
-    func_80107EF8((u8 *)actor, cursor);
+    Stg_step_model_row_script_pair_rows_10_12_a((u8 *)actor, cursor);
     clip = actor->fAC;
     if (clip != actor->fAD) {
         func_800322A8((u8 *)actor, clip, cursor->f02);
@@ -556,7 +556,7 @@ void func_80107ED0(void *unused_owner, StgInitB *cursor, s32 script_index) {
 }
 
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
-void func_80107EF8(u8 *rec, void *cur) {
+void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *cursor = (StgScriptCur *)cur;
     /* NEEDED (formlint plain variants): local idx: s8 -> s32: 16 differing lines.
@@ -603,7 +603,7 @@ void func_80107EF8(u8 *rec, void *cur) {
 
 void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
-void func_8010837C(u8 *rec, void *cur);
+void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur);
 
 /* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
  * The phase 3 and 4 cues reset the cursors and select clip 2. */
@@ -674,7 +674,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         }
         break;
     }
-    func_8010837C((u8 *)obj, t);
+    Stg_step_model_row_script_pair_rows_10_12_b((u8 *)obj, t);
     a = obj->fAC;
     if (a != obj->fAD) {
         func_800322A8((u8 *)obj, a, t->f02);
@@ -702,7 +702,7 @@ void func_80108354(void *unused_owner, StgInitB *cursor, s32 script_index) {
 }
 
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
-void func_8010837C(u8 *rec, void *cur) {
+void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur) {
     StgRec *obj = (StgRec *)rec;
     StgScriptCur *cursor = (StgScriptCur *)cur;
     /* NEEDED (formlint plain variants): local idx: s8 -> s32: 16 differing lines.
@@ -913,12 +913,12 @@ void St17_step_clip_00_actor(ObjHdr *hdr) {
 
 typedef void StgFnArgs(StgRec *, void *, void *);
 extern u32 D_8011B844[];
-void func_801091EC(StgRec *, void *);
+void Stg_step_model_row_script_pair_2A_40_a(StgRec *, void *);
 
 /* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
- * fAC, calls the state handler D_8011B844[f08] and func_801091EC with the cursor at +0x4E0, then func_800322A8 (animation change, the
+ * fAC, calls the state handler D_8011B844[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then func_800322A8 (animation change, the
  * cursor's f02 as third argument) if fAC changed, else func_80032488. */
-/* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and func_801091EC, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
+/* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and Stg_step_model_row_script_pair_2A_40_a, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
 void func_80108A28(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
@@ -930,7 +930,7 @@ void func_80108A28(ObjHdr *h) {
     rec->fAD = rec->fAC;
     cursor = (StgTabRec *)rec->f4E0;
     PS1_FN(StgFnArgs, D_8011B844[rec->f08])(rec, D_800C4C48, cursor);
-    func_801091EC(rec, cursor);
+    Stg_step_model_row_script_pair_2A_40_a(rec, cursor);
     new_anim = rec->fAC;
     if (new_anim != rec->fAD) {
         func_800322A8((u8 *)h, (s32)new_anim, (s32)cursor->f02);

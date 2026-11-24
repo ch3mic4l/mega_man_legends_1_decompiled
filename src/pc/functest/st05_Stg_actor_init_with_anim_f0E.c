@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_8011A87C(StgRec *);
+void st05__Stg_actor_init_with_anim_f0E(StgRec *);
 #define R 0x180000u
 #define WIN 0x620u
 #define MAXEV 24
@@ -58,7 +58,7 @@ static void model(void) {
     sh(R+0x48,0); sh(R+0x4C,0); sh(R+0x4E,0); sh(R+0x50,0); ram[R+9]=0;
     event(FTG_22A8,R,(u32)(s32)(s8)ram[R+14],0); ram[R+13]=0; ram[R+8]++;
 }
-void functest_st05_func_8011A87C(void) {
+void functest_st05_Stg_actor_init_with_anim_f0E(void) {
     static const u8 states[]={0,1,254,255};
     unsigned i,j,k,m; u8 saved[WIN]; FtGenHook *oldhook=ft_gen_hook;
     memcpy(initial,ps1ram,sizeof initial); memcpy(saved,ps1ram+R-16,WIN); ft_gen_hook=hook;
@@ -67,7 +67,7 @@ void functest_st05_func_8011A87C(void) {
         initial[R+8]=states[k]; initial[R+14]=(u8)j;
         memcpy(expected,initial,sizeof expected); memcpy(ps1ram,initial,sizeof initial); memset(logs,0,sizeof logs); mode=m;
         ram=expected; which=0; count=0; model(); model_count=count;
-        ram=ps1ram; which=1; count=0; st05__func_8011A87C((StgRec *)(ps1ram+R));
+        ram=ps1ram; which=1; count=0; st05__Stg_actor_init_with_anim_f0E((StgRec *)(ps1ram+R));
         FT_CHECK(count==2 && count==model_count);
         FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         FT_CHECK(memcmp(expected,ps1ram,sizeof expected)==0);

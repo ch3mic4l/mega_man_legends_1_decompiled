@@ -923,7 +923,7 @@ void func_8010B684(StgRec *rec) {
 }
 
 /* Calls func_8010B67C() when f09 is 0, else func_8010B684(r). */
-void func_8010B698(StgRec *r) {
+void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
         func_8010B67C();
     } else {

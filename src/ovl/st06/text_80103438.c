@@ -506,11 +506,12 @@ void func_8010400C(StgHdlRec *h) {
     }
 }
 
+/* Cue 0 of scene 1 in D_801242C4; the same 376 B code as St06_cue_walk_actor_then_place_actor_and_player_b (cue 0 of scene 0xB in D_80124374). */
 /* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
  * f44 = 0. From 0x5B on, once mask 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
  * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls func_8001F158(). */
-void func_80104084(StgHdlRec *h) {
+void St06_cue_walk_actor_then_place_actor_and_player_a(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;
@@ -897,11 +898,12 @@ void func_80104DF8(StgHdlRec *h) {
     }
 }
 
+/* Cue 0 of scene 0xB in D_80124374; the same 376 B code as St06_cue_walk_actor_then_place_actor_and_player_a (cue 0 of scene 1 in D_801242C4). */
 /* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
  * f44 = 0. From 0x5B on, once mask 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
  * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls func_8001F158(). */
-void func_80104E70(StgHdlRec *h) {
+void St06_cue_walk_actor_then_place_actor_and_player_b(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;

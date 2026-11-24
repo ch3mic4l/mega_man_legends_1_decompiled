@@ -6,8 +6,8 @@
  * the player's bytes +0..+0x1F one by one: the four macro fields cleared, nothing beside them touched. Its own
  * negative controls: the check refuses a clear of f0C/f0D only (the store the PC side would make if the macro
  * wrote two fields) and a clear that spills into +0x10.
- * Player byte +0x448 (f448): four of the handlers (st03 func_801138D8, st05 func_8012AB24, st13 func_8011417C, st1b
- * func_8010B9DC) also store 0x30 there on a grab; their files define DG_F448 0x30. Each case seeds f448 with a value
+ * Player byte +0x448 (f448): four of the handlers (st03 Stg_tile_script_event_run, st05 func_8012AB24, st13 Stg_tile_script_event_run, st1b
+ * Stg_tile_script_event_run) also store 0x30 there on a grab; their files define DG_F448 0x30. Each case seeds f448 with a value
  * other than 0x30, and the test checks the grab's store (DG_F448) or that the byte is kept (no DG_F448, or no grab).
  * The fixture saves and puts back Player_work +0..+0x1F, f448 and the record: later functests share the same RAM
  * (src/pc/functest/d16grab_restore.c runs every user of this header and checks those bytes are put back).
