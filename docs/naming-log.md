@@ -11434,3 +11434,4 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_talk_npc_setup`: st0c 80105794 (named copies: st03, st05, st06, st08, st0a, st10, st11, st12, st1b).
 - `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
 - `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
+- `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).
