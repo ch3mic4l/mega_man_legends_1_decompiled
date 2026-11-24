@@ -200,3 +200,4 @@ St14_play_clip_1_and_count_frame_56 = 0x8010E8C8; // type:func
 St14_cue_02_step_linked_actor_phases_3_4 = 0x801010A8; // type:func
 St14_init_phase_actor_play_clip_0 = 0x8010E800; // type:func
 Stg_actor_setup = 0x80105FC4; // type:func
+St14_step_interpolated_leap_and_turn = 0x8010D374; // type:func

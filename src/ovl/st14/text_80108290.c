@@ -570,7 +570,8 @@ void Stg_actor_variant_step(u8 *);
 void Actor_reset_13_joint_scales(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
-/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the exact form loads descriptor byte 0xB (type_flags) ahead of the independent f1DC/f1D8/f1DD/sound_latch/fCA stores and stores it after them, a read moved above independent stores (refused 2026-11-04; not named in the former D7 marker, m7-stmatch1); it also holds the hit member address across func_800322A8 for the damage store (D7, 2026-10-26). */
 void Stg_actor_variant_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     StgVariantHit *hit;
@@ -626,6 +627,9 @@ void Stg_actor_variant_init(u8 *obj) {
     hit->damage = 0;
     Stg_actor_variant_step((u8 *)actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_variant_init);
+#endif
 
 extern u32 D_80115B44[];
 void func_8010B650(StgRec *arg0);
