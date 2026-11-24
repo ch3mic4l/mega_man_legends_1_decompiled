@@ -1122,10 +1122,8 @@ void Stg_anim_palette_step(StgAnim *a) {
 s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
-    s32 pad; /* an unused local: the original frame is 8 bytes */
-    u32 prev = a->cur_image;
     c = PS1_P(StgAnimCmd, a->entry);
-    a->prev_image = prev;
+    a->prev_image = a->cur_image;
     ctl = c->ctl;
     if (ctl < 0) {
         if (ctl == -1) {
