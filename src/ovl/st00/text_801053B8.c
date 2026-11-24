@@ -92,7 +92,7 @@ void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -249,7 +249,7 @@ void Stg_kind_actor_release(StgRec *rec);
  * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (Chase_reset). Phase 1 counts +0x4 down: from 3 up the record is moved (func_8002FEA4 -0x50) and takes its height
  * from func_80048E6C (a height more than 0x20 from +0x2E restores the motion block from its second copy); below 0 it goes on to phase 2 with +0xAC = 0xC + the low bit of the
  * group's +0x2, +0x4 = 6 and group flag 0x20. Phase 2 counts +0x4 down; below 0 it goes to phase 3 (+0xAC += 2), takes +0x4 = 8 + the low 3 bits of the group's +0x2 and +0x6 = the
- * number of rounds: 1 + the low 2 bits when Bearing_in_opposed_windows_vec finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
+ * number of rounds: 1 + the low 2 bits when func_80031DCC finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
  * Phase 3 counts +0x4 down: below 0 it counts +0x6 down, and below 0 it goes to phase 4 (+0xAC += 2, +0x4 = 0xD), else toggles bit 0 of +0xAC and reloads +0x4 with 7 + the low 3 bits;
  * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (func_8002FEA4 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
 void func_801053B8(StgRec *rec) {
@@ -299,7 +299,7 @@ void func_801053B8(StgRec *rec) {
             rec->state = 3;
             rec->fAC += 2;
             s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
-            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
                 s->f6 = (*(u16 *)((u8 *)s + 2) & 3) + 1; /* PS1-layout */
             } else {
                 s->f6 = (*(u16 *)((u8 *)s + 2) & 7) + 3; /* PS1-layout */

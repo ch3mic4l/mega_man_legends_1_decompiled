@@ -430,7 +430,7 @@ void func_80109C8C(StgRec *h) {
 }
 
 /* func_80031A4C(rec); when f0D != 0 also func_80031A4C on the record whose address is at +0x48. Then for i in
- * 0..6: Pool_defer_small_effect_free on the object at D_80110D58[i]. */
+ * 0..6: func_80031988 on the object at D_80110D58[i]. */
 void func_80109D00(StgRec *rec) {
     u32 i;
 
@@ -440,7 +440,7 @@ void func_80109D00(StgRec *rec) {
     }
     i = 0;
     do {
-        Pool_defer_small_effect_free(PS1_P(u8, D_80110D58[i]));
+        func_80031988(PS1_P(u8, D_80110D58[i]));
         i++;
     } while (i < 7);
 }
@@ -1097,7 +1097,7 @@ void Stg_player_contact_state_run(StgRec *obj) {
 }
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
- * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
+ * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
@@ -1109,7 +1109,7 @@ void Stg_player_contact(StgRec *obj) {
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
-        if (Bearing_in_opposed_windows_vec((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+        if (func_80031DCC((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
                 fx_offset[0] = -0x900;
@@ -2372,9 +2372,9 @@ void Stg_effect_fade_step(StgRec *h) {
     *(u16 *)(((u8 *)h) + 0x20) = *(u16 *)(((u8 *)h) + 0x20) + *(u16 *)(((u8 *)h) + 0x2C);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010D9D8(StgRec *rec) {
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_Stg_fx_spawn_radial_burst.c). Defined C (m7-cgen1c r2): each arm reads its row through the
@@ -2636,9 +2636,9 @@ void Stg_fx_sparks_update(StgRec *effect) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_sparks_update);
 #endif
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010E2B4(StgRec *rec) {
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 #ifdef NON_MATCHING

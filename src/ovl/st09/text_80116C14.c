@@ -21,7 +21,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -245,12 +245,12 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0 the record is freed with Pool_defer_small_effect_free. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
+/* f0B--; when it reaches 0 the record is freed with func_80031988. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) D_8011E398. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
-        Pool_defer_small_effect_free((u8 *)r);
+        func_80031988((u8 *)r);
         return;
     }
     *(s32 *)((u8 *)r + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -298,22 +298,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     obj->f18 += obj->f26;
 }
 
-/* When f24 is 0 or less, the record is freed with Pool_defer_small_effect_free. Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is 0 or less, the record is freed with func_80031988. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) D_8011E398. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        Pool_defer_small_effect_free((u8 *)h);
+        func_80031988((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, the record is freed with Pool_defer_small_effect_free. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
+/* When f09 is 0, the record is freed with func_80031988. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
  * Slot 4 of the sprite effect's state table (by f08) D_8011E398. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
-        Pool_defer_small_effect_free((u8 *)r);
+        func_80031988((u8 *)r);
         return;
     }
     *(s32 *)((u8 *)r + 0x18) += 0xFFF5F5F6; /* PS1-layout */

@@ -30,7 +30,7 @@ void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 extern u8 D_801144F4[];
 extern u8 D_80114634[];
@@ -488,7 +488,7 @@ void func_80101DCC(StgRec *h) {
 }
 
 
-/* func_80031A4C(rec); if f0D != 0, func_80031A4C on the record pointed to by the word at +0x48. Then Pool_defer_small_effect_free on each of the 7 pointers D_801162E0[0..6]. */
+/* func_80031A4C(rec); if f0D != 0, func_80031A4C on the record pointed to by the word at +0x48. Then func_80031988 on each of the 7 pointers D_801162E0[0..6]. */
 void func_80101E40(StgRec *rec) {
     u32 i;
 
@@ -498,7 +498,7 @@ void func_80101E40(StgRec *rec) {
     }
     i = 0;
     do {
-        Pool_defer_small_effect_free(PS1_P(u8, D_801162E0[i]));
+        func_80031988(PS1_P(u8, D_801162E0[i]));
         i++;
     } while (i < 7);
 }
@@ -1200,7 +1200,7 @@ void Stg_player_contact_state_run(StgFx *hdr) {
 
 s32 func_800302E4(u8 *, u8 *);
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
- * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
+ * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
@@ -1212,7 +1212,7 @@ void Stg_player_contact(StgRec *obj) {
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
-        if (Bearing_in_opposed_windows_vec((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+        if (func_80031DCC((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
                 fx_offset[0] = -0x900;
@@ -2217,12 +2217,12 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0: Pool_defer_small_effect_free(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8.
+/* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) D_801159E0. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -2270,22 +2270,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* If f24 <= 0: Pool_defer_small_effect_free(rec), return. Otherwise f24 -= 8 and f18 -= f26.
+/* If f24 <= 0: func_80031988(rec), return. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) D_801159E0. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        Pool_defer_small_effect_free((u8 *)h);
+        func_80031988((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* If f09 == 0: Pool_defer_small_effect_free(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--.
+/* If f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--.
  * Slot 4 of the sprite effect's state table (by f08) D_801159E0. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
@@ -2347,7 +2347,7 @@ PS1_LAYOUT(St14Motion, 0x0C);
 
 /* Per-frame step of the effect St14_init_growing_fading_effect sets up: steps the motion halfwords at +0x2C and the colour word f40 (f03 != 0: shade from f0B,
  * counting down; else shade from state, falling by 0x10, after a grow phase whose end spawns one kind-5 effect via func_80031618).
- * Frees the record (Pool_defer_small_effect_free) when it runs out, else rebuilds the matrix at +0x18 (RotMatrixYXZ, ScaleMatrix). */
+ * Frees the record (func_80031988) when it runs out, else rebuilds the matrix at +0x18 (RotMatrixYXZ, ScaleMatrix). */
 void St14_step_growing_fading_effect(StgRec *rec) {
     St14Motion *motion = (St14Motion *)((u8 *)rec + 0x2C); /* PS1-layout */
     SVECTOR rot;
@@ -2367,7 +2367,7 @@ void St14_step_growing_fading_effect(StgRec *rec) {
         }
         rec->f40 = 0x02000000 | (colour << 16) | (colour << 8) | colour;
         if (motion->v0 < 0) {
-            Pool_defer_small_effect_free((u8 *)rec);
+            func_80031988((u8 *)rec);
             return;
         }
         scale.vx = scale.vy = scale.vz = motion->v2;
@@ -2409,7 +2409,7 @@ void St14_step_growing_fading_effect(StgRec *rec) {
         }
         scale.vz = motion->v5 * 2;
         if (motion->v5 < 0 || rec->state == 0) {
-            Pool_defer_small_effect_free((u8 *)rec);
+            func_80031988((u8 *)rec);
             return;
         }
     }
@@ -2420,9 +2420,9 @@ void St14_step_growing_fading_effect(StgRec *rec) {
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010583C(StgRec *rec) {
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_80115A74[];
@@ -2536,9 +2536,9 @@ void Stg_fx_sparks_update(StgRec *effect) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_sparks_update);
 #endif
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80105D08(StgRec *rec) {
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 #ifdef NON_MATCHING

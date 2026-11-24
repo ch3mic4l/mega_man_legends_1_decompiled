@@ -30,7 +30,7 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
  * 1024-literal limit as more of its functions became C. */
 void func_8010D718(StgRec *arg0);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_801069B8(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -1168,7 +1168,7 @@ void Stg_player_contact_state_run(StgRec *obj) {
 s32 func_800302E4(u8 *, u8 *);
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
- * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
+ * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
@@ -1180,7 +1180,7 @@ void Stg_player_contact(StgRec *obj) {
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
-        if (Bearing_in_opposed_windows_vec((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+        if (func_80031DCC((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
                 fx_offset[0] = -0x900;
@@ -4426,7 +4426,7 @@ void Stg_actor_variant_step(StgRec *rec) {
                 } else {
                     rec->f1DD = 0x1E;
                     rec->f1DC = 0;
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
+                    if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                         rec->f09 = 6;
                         rec->state = 4;
                         func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
@@ -4442,7 +4442,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         }
         if (rec->fCA & 8) {
             if (rec->f09 != 1) {
-                if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                     if ((u32)rec->f80 > 0x80000) {
                         rec->f09 = 1;
                         rec->state = 0;
@@ -4910,13 +4910,13 @@ void Stg_actor_approach_give_up(StgRec *);
 void Stg_actor_update_fade(StgRec *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
-/* Approach step of a stage enemy (rec): when the player leaves its bearing windows (Bearing_in_opposed_windows_vec) or the timer f1DE runs
+/* Approach step of a stage enemy (rec): when the player leaves its bearing windows (func_80031DCC) or the timer f1DE runs
  * out, it goes back to state 0 with animation 6 (f03 2, timer out) or to state 3 through Stg_actor_approach_give_up. Otherwise it counts
  * f1DE down; within range (f80 <= 0x1387F) it starts animation 4 with sound 0x15B, copies byte 0xC of its D_80098844
  * descriptor to +0xC8 and calls Stg_actor_update_fade, else Stg_chase_player_timed. */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* f1DE is read again below, not cached in a local: the local form differs in 26 lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;

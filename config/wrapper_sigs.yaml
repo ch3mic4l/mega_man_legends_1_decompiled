@@ -3,12 +3,12 @@
 # `source` says where the signature was established (never guessed: the callee's own C, or its asm's use of the
 # argument registers and of v0 by its callers).
 callees:
-  func_80031824: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C): sets the slot's byte to 0 and updates a bitmask; same shape as Pool_defer_small_effect_free's C"}
-  func_8003187C: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as Pool_defer_small_effect_free's C"}
-  func_800318D8: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as Pool_defer_small_effect_free's C"}
-  Pool_defer_small_effect_free: {ret: void, args: ["u8 *"], source: "C in src/main/game_8001F23C.c"}
-  func_800319F4: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as Pool_defer_small_effect_free's C"}
-  func_80031A4C: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as Pool_defer_small_effect_free's C"}
+  func_80031824: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C): sets the slot's byte to 0 and updates a bitmask; same shape as func_80031988's C"}
+  func_8003187C: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as func_80031988's C"}
+  func_800318D8: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as func_80031988's C"}
+  func_80031988: {ret: void, args: ["u8 *"], source: "C in src/main/game_8001F23C.c"}
+  func_800319F4: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as func_80031988's C"}
+  func_80031A4C: {ret: void, args: ["u8 *"], source: "slot-release family of main (game_8001F23C), same shape as func_80031988's C"}
   # main functions, still asm: a0..a3 read before written by the callee's own asm, v0 not
   # deliberately left at any exit (the last write before `jr ra` is a store or a callee's unused result), so void.
   func_80032488: {ret: void, args: ["void *"], source: "asm of actor_anim: reads a0 only (an object pointer: fields at +0x94/+0x98/+0xA4/+0xA5), no deliberate v0"}

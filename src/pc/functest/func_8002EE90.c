@@ -2,7 +2,7 @@
  * (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `func_8002EE90` (src/main/game_8002D004.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
  * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: func_80052528 (the holders'
- * reference clear, tested by func_80052528.c), func_80031824 / func_8003187C / func_800318D8 / Pool_defer_child_effect_free / Pool_defer_small_effect_free / func_800319F4 / func_80031A4C
+ * reference clear, tested by func_80052528.c), func_80031824 / func_8003187C / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / func_800319F4 / func_80031A4C
  * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
  * matching build's split), read instruction by instruction:
  *
@@ -24,12 +24,12 @@
  *     byte 0 & 3 is nonzero (lbu, andi 3); kill: func_80052528(rec), func_800318D8(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bits 5 and 6: the 64 records of 0x48 at D_800A3B40 as two groups of 32 (s5 walks D_80098838, one word per group, loaded at the start of each group; s1 runs
  *     on over the 64 records), live by the group's word bit; bit 5 takes the live records whose byte +2 is 0x80 or more (sltiu v0, v0, 0x80; skip when set),
- *     bit 6 those below 0x80 (skip when clear); kill: Pool_defer_small_effect_free(rec); else Pool_apply_hold_flags(rec, flags);
+ *     bit 6 those below 0x80 (skip when clear); kill: func_80031988(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bit 9: the 11 title records of 0x38 at D_800BBA90 (no word): a record is live when byte 0 & 3 is nonzero; with flags & 0x80 byte 0 = 0; else, in this
  *     order, flags & 1: byte 0 ^= 1 (xori of the loaded byte, stored), flags & 4: byte 0 ^= 2, flags & 2: byte 0 |= 1, flags & 8: byte 0 |= 2 (each reloaded);
  *   - Pool_apply_hold_flags(rec, flags): the same four steps on byte +6;
  *   - the callees' effects, for the model and the literal rows: free(rec) (31824 / 3187C / 318D8 / 31930 / 319F4 / 31A4C): pending word = (pending | 0x80000000 >> k)
- *     & in-use word, k the record's index, and byte 0 = 0; Pool_defer_small_effect_free(rec): the same with the pending word D_800988C8[g] and in-use word D_80098838[g] of the
+ *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word D_800988C8[g] and in-use word D_80098838[g] of the
  *     record's group g = index / 32, bit by index & 31; func_80052528(a): for the in-use records of the four pools players, D_8009F108, D_800C3580, D_8009CF88 (in
  *     this order, each word loaded just before its loop): when byte +0x76 is nonzero and the word +0xC0 equals a (the freed record's PS1 address), both are
  *     cleared. The in-use words are only changed by the player kill.
@@ -288,7 +288,7 @@ static void m_free(Img *im, u32 rec, u32 base, u32 stride, u32 pend, u32 inuse) 
     *ip(im, rec) = 0;
 }
 
-/* Pool_defer_small_effect_free: the group g = index / 32 picks both words */
+/* func_80031988: the group g = index / 32 picks both words */
 static void m_free_bank(Img *im, u32 rec) {
     u32 k = (rec - 0x000A3B40u) / 0x48u;
     u32 g = k / 32;

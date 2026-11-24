@@ -288,7 +288,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         # st1a Stg_enemy_shot_fly_aimed's test: the actor record's hit probe (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c; ft_hook_func_80049C24)
                         "func_80049C24",
                         # cone probe of st19 St19_step_aim_release_child
-                        "Bearing_in_opposed_windows_vec",
+                        "func_80031DCC",
                         # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
                         "func_80031BEC", "func_80031824", "func_800319F4",
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
@@ -357,7 +357,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       # the second pick-up routine (Game_zenny_add is above), doubled for the Stage_effect_pickup_test fixture
                       "Player_change_life",
                       # Pool_free_below_entry_area's test (src/pc/functest/Pool_free_below_entry_area.c): the holders' reference clear and the five pool releases (ft_hook_pool; func_80031824 has its own hook, above)
-                      "func_80052528", "func_8003187C", "Pool_defer_child_effect_free", "func_800318D8", "Pool_defer_small_effect_free", "func_80031A4C",
+                      "func_80052528", "func_8003187C", "Pool_defer_child_effect_free", "func_800318D8", "func_80031988", "func_80031A4C",
                       # st1a: 80036A88 fade callback (ft_hook_fade), 8001D878 CD-ready (ft_hook_cd_ready, 80103CB8); tone is above
                       "Fog_set_far_color_and_near", "func_8001D878",
                       # st05 Stg_step_animation_block's test (src/pc/functest/st05_Stg_step_animation_block.c): the sound-effect starter and the effect-id lookup (ft_hook_anim; rand, func_800322A8 and func_80032488 are above)

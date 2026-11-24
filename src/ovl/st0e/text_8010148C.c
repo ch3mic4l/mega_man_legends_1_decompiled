@@ -736,7 +736,7 @@ extern u32 D_80110308[];
 void func_80104D34(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
- * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and Bearing_in_opposed_windows_vec, then runs
+ * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
  * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC).
  * Slot 1 of the actor variant's state table (D_801102F8), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
@@ -810,7 +810,7 @@ void Stg_actor_variant_step(StgRec *rec) {
                 } else {
                     rec->f1DD = 0x1E;
                     rec->f1DC = 0;
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
+                    if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                         rec->f09 = 6;
                         rec->state = 4;
                         func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
@@ -826,7 +826,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         }
         if (rec->fCA & 8) {
             if (rec->f09 != 1) {
-                if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                     if ((u32)rec->f80 > 0x80000U) {
                         rec->f09 = 1;
                         rec->state = 0;
@@ -1256,14 +1256,14 @@ void Stg_actor_approach_aim(StgRec *rec) {
 /* Here, not in st0e_decls.h: st14 includes that header and its own copy takes StgRec *. */
 void Stg_actor_update_fade(u8 *);
 
-/* When Bearing_in_opposed_windows_vec(the position at 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0:
+/* When func_80031DCC(the position at 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0:
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; returns.
  * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up(rec); returns.
  * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(rec, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(rec).
  * Otherwise Stg_chase_player_timed(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;
@@ -2855,7 +2855,7 @@ void func_80106A08(StgRec *rec) {
 }
 
 /* When func_80106738(rec) returns 0: f54 += the halfword at 0x10A; that halfword becomes 0x20 when f54 is 0x40 and -0x20 when f54 is 0x180.
- * When the halfword at 0xD2 is non-zero: it decrements, func_8002FEA4(rec, f44, f46, f48), and Bearing_in_opposed_windows_vec(the vector at 0x1C, f56, 0x400, &Player_work.fix, D_800B5206[0], 0x800) is tested:
+ * When the halfword at 0xD2 is non-zero: it decrements, func_8002FEA4(rec, f44, f46, f48), and func_80031DCC(the vector at 0x1C, f56, 0x400, &Player_work.fix, D_800B5206[0], 0x800) is tested:
  * non-zero with f80 <= 0x9C40 calls func_801067E8(rec); zero with f80 > 0x3D08F falls to the exit below.
  * When the halfword at 0xD2 is 0 (or on that exit): the halfword at 0xD0 = 0x1E; f09 = 3; state = 0. */
 void func_80106A7C(StgRec *rec) {
@@ -2877,7 +2877,7 @@ void func_80106A7C(StgRec *rec) {
             left--;
             *(u16 *)((u8 *)rec + 0xD2) = left; /* PS1-layout */
             func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) rec->f80 <= 0x9C40U) {
                     func_801067E8(rec);
                 }
@@ -3636,12 +3636,12 @@ void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
     PS1_FN(StgFn, D_801104F8[rec->f09])(rec);
 }
 
-/* When func_80030254(&Player_work, rec) is below 0x384 and Bearing_in_opposed_windows_vec(the vector at 0x1C, f56 + 0x400, 0x100, &Player_work.fix, D_800B5206[0], 0x800) is non-zero: f09 = 1,
+/* When func_80030254(&Player_work, rec) is below 0x384 and func_80031DCC(the vector at 0x1C, f56 + 0x400, 0x100, &Player_work.fix, D_800B5206[0], 0x800) is non-zero: f09 = 1,
  * then func_8003AC9C(Map_tile_in_stage_rect(2, v), mask) with v = (-0x900, -0x12B, -0x2300) and mask = 0x60302 when f0C is 0, or v = (-0x1700, -0x2AB, -0x2300) and mask = 0x60402 otherwise. */
 void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
     s16 probe_pos[3];
 
-    if ((func_80030254(D_800B51B0, rec) < 0x384) && (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
+    if ((func_80030254(D_800B51B0, rec) < 0x384) && (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
         rec->f09 = 1;
         if (rec->f0C == 0) {
             probe_pos[0] = -0x900;

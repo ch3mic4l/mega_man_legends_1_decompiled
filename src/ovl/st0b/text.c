@@ -43,7 +43,7 @@ void Scene_advance_script_record(void);
 
 void func_800319F4(u8 *arg0);
 
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 u8 *func_8001EAE8(u8 *arg0);

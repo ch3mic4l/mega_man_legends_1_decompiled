@@ -1038,7 +1038,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 
 void func_8003187C(u8 *rec);
 void func_800318D8(u8 *rec);
-void Pool_defer_small_effect_free(u8 *rec);
+void func_80031988(u8 *rec);
 void func_80031A4C(u8 *rec);
 
 #ifdef NON_MATCHING
@@ -1120,7 +1120,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             for (i = 0; i < 0x20; i++, rec += 0x48) {
                 if (((s32)(b << i) < 0) && rec[2] >= 0x80) {
                     if (flags & 0x80) {
-                        Pool_defer_small_effect_free(rec);
+                        func_80031988(rec);
                     } else {
                         Pool_apply_hold_flags(rec, flags);
                     }
@@ -1138,7 +1138,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             for (i = 0; i < 0x20; i++, rec += 0x48) {
                 if (((s32)(b << i) < 0) && rec[2] < 0x80) {
                     if (flags & 0x80) {
-                        Pool_defer_small_effect_free(rec);
+                        func_80031988(rec);
                     } else {
                         Pool_apply_hold_flags(rec, flags);
                     }
@@ -1296,7 +1296,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        Pool_defer_small_effect_free(rec64);
+                        func_80031988(rec64);
                     }
                 }
             }
@@ -1313,7 +1313,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        Pool_defer_small_effect_free(rec64);
+                        func_80031988(rec64);
                     }
                 }
             }
@@ -1519,7 +1519,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
         bits = D_80098838[i];
         for (j = 0; j < 0x20; j++, bank_rec += 0x48) {
             if ((s32)(bits << j) < 0 && *(u32 *)(bank_rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-                Pool_defer_small_effect_free(bank_rec);
+                func_80031988(bank_rec);
             }
         }
     }

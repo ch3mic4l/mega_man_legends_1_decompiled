@@ -386,11 +386,11 @@ void StgFx_idle_effect_substate_1(void) {
 void StgFx_idle_effect_substate_2(void) {
 }
 
-void Pool_defer_small_effect_free(u8 *rec);
+void func_80031988(u8 *rec);
 
-/* Handler that frees its record (Pool_defer_small_effect_free returns it to its 0x48-byte pool). */
+/* Handler that frees its record (func_80031988 returns it to its 0x48-byte pool). */
 void StgFx_finish_effect(u8 *rec) {
-    Pool_defer_small_effect_free(rec);
+    func_80031988(rec);
 }
 
 extern u32 StgFx_growing_model_handlers[]; /* per f08 of the record: PS1 code address of its handler */
@@ -444,7 +444,7 @@ void StgFx_step_growing_model(u8 *effect) {
 /* Clears the growing-model effect's flag byte and returns the record to its pool. */
 void StgFx_finish_growing_model(u8 *effect) {
     *effect = 0;
-    Pool_defer_small_effect_free(effect);
+    func_80031988(effect);
 }
 
 /* Empty handler for growing-model state 3. */
@@ -488,7 +488,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
 }
 
 /* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
- * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else Pool_defer_small_effect_free frees the record (the asm leaves a0 as it was: the record). */
+ * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void StgFx_step_animated_sprite(u8 *rec) {
     u32 frame_index;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
@@ -508,7 +508,7 @@ void StgFx_step_animated_sprite(u8 *rec) {
         frame_index = (u8)(rec[0xA] + 1); /* PS1-layout */
         rec[0xA] = rec[0xA] + 1;
         if (frame_index >= 6) {
-            Pool_defer_small_effect_free(rec);
+            func_80031988(rec);
         } else {
             /* PS1-layout: hold at +0xB, U/V at +0x22/+0x23 and radius at +0x24. */
             rec[0xB] = StgFx_animated_sprite_frame_holds[frame_index];
@@ -671,11 +671,11 @@ void StgFx_step_sprite_phase_3(StgFx *fx) {
     }
 }
 
-/* Counts the byte at +0xB down; at 0 the record is ended (kind byte cleared) and freed with Pool_defer_small_effect_free. */
+/* Counts the byte at +0xB down; at 0 the record is ended (kind byte cleared) and freed with func_80031988. */
 void StgFx_countdown_free(StgFx *fx) {
     if (--fx->f0B == 0) {
         fx->kind = 0;
-        Pool_defer_small_effect_free((u8 *)fx);
+        func_80031988((u8 *)fx);
     }
 }
 
@@ -724,7 +724,7 @@ void StgFx_step_scaled_sprite(StgFx *fx) {
         fx->f0A++;
         step = fx->f0A;
         if (step >= 6) {
-            Pool_defer_small_effect_free((u8 *)fx);
+            func_80031988((u8 *)fx);
         } else {
             fx->f0B = StgFx_scaled_sprite_frame_holds[step];
             fx->f22 = D_8008A26C[step * 2];
@@ -828,7 +828,7 @@ void StgFx_prepare_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
     if (fx->f40 == 0xFFFF) {
-        Pool_defer_small_effect_free(rec);
+        func_80031988(rec);
     } else {
         fx->f22 = 0xA0;
         fx->f23 = 0x40;
@@ -887,7 +887,7 @@ void StgFx_move_shot_effect(u8 *rec) {
 
 /* Releases the shot effect record in state 4, after movement or the sprite sequence. */
 void StgFx_free_shot_effect(u8 *rec) {
-    Pool_defer_small_effect_free(rec);
+    func_80031988(rec);
 }
 
 /* State 5 begins the alternate shot sprite sequence selected by row 1 of D_80097DF0.
@@ -1020,7 +1020,7 @@ void StgFx_countdown_next(u8 *rec) {
 
 /* Releases the kind 0x86 spray in state 4 when its countdown ends. */
 void StgFx_spray_release(u8 *rec) {
-    Pool_defer_small_effect_free(rec);
+    func_80031988(rec);
 }
 
 /* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). Stage_pickup_take_hop does the same. */
@@ -1057,10 +1057,10 @@ void StgFx_spray_hop(u8 *rec) {
     }
 }
 
-/* Plays sound 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (Pool_defer_small_effect_free). */
+/* Plays sound 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
 void StgFx_spray_finish(u8 *rec) {
     func_8001A050(0xCF, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
-    Pool_defer_small_effect_free(rec);
+    func_80031988(rec);
 }
 
 /* The turn matrix of an effect record, the same as Stage_pickup_tumble (which has the same body) for the record this state handler belongs to: the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
@@ -1422,9 +1422,9 @@ void Stage_pickup_blink(u8 *rec) {
     }
 }
 
-/* Handler that frees its record (Pool_defer_small_effect_free). */
+/* Handler that frees its record (func_80031988). */
 void Stage_pickup_free(u8 *rec) {
-    Pool_defer_small_effect_free(rec);
+    func_80031988(rec);
 }
 
 /* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). StgFx_spray_start_hop does the same. */
@@ -1465,7 +1465,7 @@ void Stage_pickup_take_rise(u8 *rec) {
     }
 }
 
-/* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (Pool_defer_small_effect_free). */
+/* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
 void Stage_pickup_take_end(u8 *rec) {
     s32 id = 0x9D;
 
@@ -1473,7 +1473,7 @@ void Stage_pickup_take_end(u8 *rec) {
         id = 0x9E;
     }
     func_8001A050(id, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
-    Pool_defer_small_effect_free(rec);
+    func_80031988(rec);
 }
 
 /* The turn matrix of a stage effect record, the arm of Stage_pickup_start / Stage_pickup_move for the byte +3 not 0 (the other arm is Stage_pickup_spin): the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
@@ -1582,6 +1582,7 @@ extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
 extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first spray) */
 extern u32 D_8009A710[]; /* the entry of the second spray */
+void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/Stage_pickup_spray.c). Not matched (docs/hard-m7-retry41m.md): 32
@@ -1629,7 +1630,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         type_roll = rand();
         type = types_a[type_roll & 0xF];
         if (type >= 5) {
-            Pool_defer_small_effect_free(rec);
+            func_80031988(rec);
             continue;
         }
         rec[0xA] = type;
@@ -1675,7 +1676,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         type_roll = rand();
         type = types_b[type_roll & 0xF];
         if (type >= 5) {
-            Pool_defer_small_effect_free(rec);
+            func_80031988(rec);
             continue;
         }
         rec[0xA] = type;

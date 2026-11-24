@@ -21,7 +21,7 @@ extern u8 D_80110054[];
 extern u8 D_80110084[];
 void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -280,13 +280,13 @@ void Stg_sprite_fx_init(StgRec *rec) {
     }
 }
 
-/* f0B--; when it reaches 0: Pool_defer_small_effect_free(obj) and return. Otherwise the word at +0x18 +=
+/* f0B--; when it reaches 0: func_80031988(obj) and return. Otherwise the word at +0x18 +=
  * 0xFFDFDFE0 (that is, minus 0x202020) and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) D_80114A80. */
 void Stg_sprite_fx_fade_grow(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
-        Pool_defer_small_effect_free((u8 *)obj);
+        func_80031988((u8 *)obj);
         return;
     }
     *(s32 *)((u8 *)obj + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -335,22 +335,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     obj->f18 += obj->f26;
 }
 
-/* When f24 is 0 or less: Pool_defer_small_effect_free(arg0). Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is 0 or less: func_80031988(arg0). Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) D_80114A80. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        Pool_defer_small_effect_free((u8 *)h);
+        func_80031988((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0: Pool_defer_small_effect_free(obj). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C and f09 -= 1.
+/* When f09 is 0: func_80031988(obj). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C and f09 -= 1.
  * Slot 4 of the sprite effect's state table (by f08) D_80114A80. */
 void Stg_sprite_fx_fade_spread(StgRec *obj) {
     if (obj->f09 == 0) {
-        Pool_defer_small_effect_free((u8 *)obj);
+        func_80031988((u8 *)obj);
         return;
     }
     *(s32 *)((u8 *)obj + 0x18) += 0xFFF5F5F6; /* PS1-layout */

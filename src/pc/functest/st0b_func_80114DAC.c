@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_80114DAC` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80114DAC): the per-frame step of an effect record
  * of the 0x48-byte pool (D_800A3B40). The expectation comes from the original asm, read instruction by instruction (func_80114DAC.s of the matching build's split, 144 bytes):
  *   - byte 9 = lbu 9 + 1 (wraps at 0x100), a = (lbu 0xA - 1) & 0xFF, byte 0xA = the low byte of that;
- *   - a == 0: Pool_defer_small_effect_free(rec) (the pool's free: the record's bit goes into the pending word of its bank, masked by the bank's in-use word, byte 0 = 0), and nothing else;
+ *   - a == 0: func_80031988(rec) (the pool's free: the record's bit goes into the pending word of its bank, masked by the bank's in-use word, byte 0 = 0), and nothing else;
  *   - else: if byte 3 == 4, byte 9 is loaded again (the incremented value) and halfwords 0x28 and 0x18 = (byte 9 + 0xC) << 6, truncated to 16 bits;
  *     then word 0x40 = (a << 19) | (a << 11) | 0x02000000 | (a << 3), for every a != 0, whatever byte 3 is.
  *

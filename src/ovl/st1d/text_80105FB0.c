@@ -827,7 +827,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
 
 /* Sets up an actor of this stage (`rec` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
  * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
- * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; if one cannot be had it gives back the ones taken (Pool_defer_small_effect_free) and leaves. It reads
+ * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; if one cannot be had it gives back the ones taken (func_80031988) and leaves. It reads
  * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
  * the table row D_80113FC0[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
@@ -859,7 +859,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
                 func_80031824((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
-                    Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
+                    func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
                 }
                 return;
             }
@@ -891,7 +891,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
             func_80031824((u8 *)rec);
             i = 0;
             do {
-                Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -957,17 +957,17 @@ void Stg_actor_with_children_step(StgRec *rec) {
 }
 
 /* Mode slot 2 of the actor with children (st1d D_80114C7C): hands the record back to the actor pool (func_80031824) and, unless
- * f0F mask 0x40, its children at +0x378 and +0x37C (Pool_defer_small_effect_free); with f0F mask 0x02 also clear, the linked record at +0x374
+ * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
  * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *rec) {
     func_80031824((u8 *)rec);
     if (!(rec->f0F & 0x40)) {
-        Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
-        Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x37C))); /* PS1-layout: a word over f37C and f37E */
+        func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
+        func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x37C))); /* PS1-layout: a word over f37C and f37E */
         if (!(rec->f0F & 2)) {
             func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))); /* PS1-layout: a word over f374 and f376 */
-            Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))); /* PS1-layout: a word over f380 and f382 */
-            Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x384))); /* PS1-layout: a word over f385 and f387 */
+            func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))); /* PS1-layout: a word over f380 and f382 */
+            func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x384))); /* PS1-layout: a word over f385 and f387 */
         }
     }
 }
@@ -1088,8 +1088,8 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
         if (!(rec->f0F & 0x40)) {
             if (rec->f0F & 2) {
                 func_80031824((u8 *)rec);
-                Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
-                Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
             }
         } else {
             func_80031824((u8 *)rec);
@@ -1242,7 +1242,7 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114CC0[];
 void func_8010AC80(StgRec *arg0);
 
-/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when Bearing_in_opposed_windows_vec against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the Bearing_in_opposed_windows_vec test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls func_8010AC80(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
+/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when func_80031DCC against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the func_80031DCC test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls func_8010AC80(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
  * Slot 1 of the actor variant's state table (D_80114CB0), after Stg_actor_variant_init: the per-frame step. */
 void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR sv;
@@ -1315,7 +1315,7 @@ void Stg_actor_variant_step(StgRec *rec) {
                 } else {
                     rec->f1DD = 0x1E;
                     rec->f1DC = 0;
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
+                    if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                         rec->f09 = 6;
                         rec->state = 4;
                         func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
@@ -1332,7 +1332,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             }
             if (rec->fCA & 8) {
                 if (rec->f09 != 1) {
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                    if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                         if ((u32)rec->f80 > 0x80000) {
                             rec->f09 = 1;
                             rec->state = 0;
@@ -1767,10 +1767,10 @@ void Stg_actor_approach_aim(StgRec *rec) {
     rec->f382 = 0x10;
 }
 
-/* When Bearing_in_opposed_windows_vec(the point at +0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) returns 0 or f1DE is 0: if f03 is 2 and f1DE is 0 it sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0), sets mask 0x40 of fCA and returns; otherwise state = 3, f385 = 0x14, clears the byte at +0xCB, sets mask 0x80 of fCA and calls Stg_actor_approach_give_up(rec). Otherwise decrements f1DE and, when f80 (unsigned) <= 0x1387F: fAC = 4, f09 = 2, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), plays sound 0x15B, sets the halfword at +0xC8 to descriptor byte [0xC] of D_80098844[f02] and calls Stg_actor_update_fade(rec); else calls func_8010965C(rec). */
+/* When func_80031DCC(the point at +0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) returns 0 or f1DE is 0: if f03 is 2 and f1DE is 0 it sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0), sets mask 0x40 of fCA and returns; otherwise state = 3, f385 = 0x14, clears the byte at +0xCB, sets mask 0x80 of fCA and calls Stg_actor_approach_give_up(rec). Otherwise decrements f1DE and, when f80 (unsigned) <= 0x1387F: fAC = 4, f09 = 2, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), plays sound 0x15B, sets the halfword at +0xC8 to descriptor byte [0xC] of D_80098844[f02] and calls Stg_actor_update_fade(rec); else calls func_8010965C(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;

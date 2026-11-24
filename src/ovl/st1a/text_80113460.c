@@ -1966,7 +1966,7 @@ void Stg_actor_chase_lead_in(StgRec *record) {
 }
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
- * a bearing window (Bearing_in_opposed_windows_vec). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
+ * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
  * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80117820 or Stg_actor_start_charge);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_801176FC) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
@@ -1986,7 +1986,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 
     new_heading = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF; /* NEEDED: unsigned heading sum; removing u16 differs by 1 line. */
     rec->f56 = new_heading;
-    in_window = Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
+    in_window = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
         flagged_frames = tail->f38;
         if (flagged_frames < 0x1EU) {

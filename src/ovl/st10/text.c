@@ -37,7 +37,7 @@ extern u8 D_80110084[];
 void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
 
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 

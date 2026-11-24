@@ -25,7 +25,7 @@ s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_8010D718(StgRec *arg0);
 
 
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -654,7 +654,7 @@ void func_80101BF8(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
- * a bearing window (Bearing_in_opposed_windows_vec). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
+ * a bearing window (func_80031DCC). The attack cooldown tail f36 counts down while non-zero; only at tail->f36 == 0,
  * after 0x1E frames with f06 mask 0x80, within 0x9C400 and in the window, it attacks at random (func_80101C4C or Stg_actor_start_charge);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (func_80101B28) by f56 against
  * f5E and moves (func_8002FEA4), sound 0x1B8 when fA4 is 2. */
@@ -674,7 +674,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 
     new_heading = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF;
     rec->f56 = new_heading;
-    in_window = Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
+    in_window = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
         flagged_frames = tail->f38;
         if (flagged_frames < 0x1EU) {
@@ -2230,7 +2230,7 @@ void func_801041CC(StgRec *rec) {
 
 /* Does nothing unless func_80103EFC(rec) is 0. Then f54 = (u16)f54 + the +0x10A halfword; at f54 == 0x40 sets
  * +0x10A = 0x20, at f54 == 0x180 sets +0x10A = -0x20. When the +0xD2 halfword is nonzero: decrements it, calls
- * func_8002FEA4, and tests Bearing_in_opposed_windows_vec(rec+0x1C, f56, 0x400, &pl->fix, D_800B5206[0], 0x800): a nonzero result
+ * func_8002FEA4, and tests func_80031DCC(rec+0x1C, f56, 0x400, &pl->fix, D_800B5206[0], 0x800): a nonzero result
  * calls func_80103FAC(rec) only when (u32)f80 <= 0x9C40; a zero result with (u32)f80 > 0x3D08F falls to the same
  * code as a zero +0xD2 halfword, which sets the +0xD0 halfword = 0x1E, f09 = 3, state = 0. */
 void func_80104240(StgRec *rec) {
@@ -2252,7 +2252,7 @@ void func_80104240(StgRec *rec) {
             cnt--;
             *(u16 *)((u8 *)rec + 0xD2) = cnt; /* PS1-layout */
             func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) rec->f80 <= 0x9C40U) {
                     func_80103FAC(rec);
                 }
@@ -2474,13 +2474,13 @@ void func_80104654(StgRec *rec) {
     }
 }
 
-/* Decrements f0B; at 0 calls Pool_defer_small_effect_free(rec), else adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword
+/* Decrements f0B; at 0 calls func_80031988(rec), else adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword
  * at +0x24.
  * Slot 1 of the sprite effect's state table (by f08) D_80117630. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -2530,23 +2530,23 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 (signed) is <= 0 calls Pool_defer_small_effect_free(rec); otherwise subtracts 8 from f24 and f26 from f18.
+/* When f24 (signed) is <= 0 calls func_80031988(rec); otherwise subtracts 8 from f24 and f26 from f18.
  * Slot 3 of the sprite effect's state table (by f08) D_80117630. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        Pool_defer_small_effect_free((u8 *)h);
+        func_80031988((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0 calls Pool_defer_small_effect_free(rec); otherwise adds 0xFFF5F5F6 to the word at +0x18, adds f0C to the halfword
+/* When f09 is 0 calls func_80031988(rec); otherwise adds 0xFFF5F5F6 to the word at +0x18, adds f0C to the halfword
  * at +0x24 and decrements f09.
  * Slot 4 of the sprite effect's state table (by f08) D_80117630. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
@@ -2731,11 +2731,11 @@ void func_80104C9C(StgRec *h) {
     }
 }
 
-/* obj = func_80036294((s8)f0C); decrements the byte at obj+0xC, then calls Pool_defer_small_effect_free(rec). */
+/* obj = func_80036294((s8)f0C); decrements the byte at obj+0xC, then calls func_80031988(rec). */
 void func_80104F10(StgRec *rec) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
     obj->f0C--;
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_80117670[];

@@ -965,7 +965,7 @@ void Stg_actor_turn_to_heading(StgRec *obj) {
 
 /* When the word at +0x35C has mask 0x5 set it calls func_8010E624(rec) and returns. Otherwise
  * f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x40)) & 0xFFF and func_8002FEA4(rec, f44,
- * f46, f48); then when Bearing_in_opposed_windows_vec(rec + 0x1C, f56, 0x400, &player fix, D_800B5206[0], 0x800)
+ * f46, f48); then when func_80031DCC(rec + 0x1C, f56, 0x400, &player fix, D_800B5206[0], 0x800)
  * is nonzero and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -976,7 +976,7 @@ void Stg_actor_chase_until_dash_range(StgRec *obj) {
     }
     obj->f56 = ((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x40)) & 0xFFF;
     func_8002FEA4((u8 *)obj, (s32)obj->f44, (s32)obj->f46, (s32)obj->f48);
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)obj->f80 <= 0xF4240U)) {
+    if ((func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)obj->f80 <= 0xF4240U)) {
         obj->f380 = 0x10;
         obj->fAC = 2;
         obj->f09 = 4;

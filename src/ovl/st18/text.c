@@ -37,7 +37,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 
 #include "memmap.h"
 #include "stgmove.h"
@@ -263,10 +263,10 @@ void St18_step_type_0E_frame_pairs(StgRec *h) {
     ((StgFx *)h)->f23 = pair[(s8)((StgFx *)h)->f0E * 2 + 1];
 }
 
-/* Calls Pool_defer_small_effect_free with the record. */
+/* Calls func_80031988 with the record. */
 void func_801005B0(StgRec *h) {
     u8 *p = (u8 *)h;
-    Pool_defer_small_effect_free(p);
+    func_80031988(p);
 }
 
 /* D_80102178[0], the first state of the emitter record (St18_run_type_0E_object runs D_80102178[f08] while f0C
@@ -307,10 +307,10 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
     }
 }
 
-/* Calls Pool_defer_small_effect_free with the record. */
+/* Calls func_80031988 with the record. */
 void func_801006A0(StgRec *h) {
     u8 *p = (u8 *)h;
-    Pool_defer_small_effect_free(p);
+    func_80031988(p);
 }
 
 /* Calls the handler at index f08 of D_80102178 when f0C is 0, otherwise of D_80102184, with the

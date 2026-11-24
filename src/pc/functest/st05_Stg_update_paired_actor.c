@@ -126,7 +126,7 @@ void functest_st05_Stg_update_paired_actor(void) {
     u32 i,j,k,changed=0;int want;
     FT_CHECK(save!=NULL);if(!save)return;
     memcpy(save,ps1ram,PS1_RAM_SIZE);memcpy(scratch,g_scratch,sizeof scratch);
-    pc_r4_install(&table);ft_gen_hook=hook;ft_st1a_wrap=1;ft_hook_Bearing_in_opposed_windows_vec=cone;
+    pc_r4_install(&table);ft_gen_hook=hook;ft_st1a_wrap=1;ft_hook_func_80031DCC=cone;
     for(i=0;i<1400;i++) {
         ram=initial;for(j=0;j<PS1_RAM_SIZE;j++)ram[j]=(u8)(j*17u+i);
         for(j=0;j<6;j++) {
@@ -156,6 +156,6 @@ void functest_st05_Stg_update_paired_actor(void) {
         FT_CHECK(k==PS1_RAM_SIZE);
     }
     FT_CHECK(changed>20);
-    ft_gen_hook=NULL;ft_st1a_wrap=0;ft_hook_Bearing_in_opposed_windows_vec=NULL;pc_r4_install(NULL);
+    ft_gen_hook=NULL;ft_st1a_wrap=0;ft_hook_func_80031DCC=NULL;pc_r4_install(NULL);
     memcpy(ps1ram,save,PS1_RAM_SIZE);memcpy(g_scratch,scratch,sizeof scratch);free(save);
 }

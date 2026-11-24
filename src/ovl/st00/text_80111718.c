@@ -94,7 +94,7 @@ void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -300,7 +300,7 @@ void func_8001A008(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void func_8010CEB8(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
-extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to Pool_defer_small_effect_free */
+extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void St00_step_pose_linked_actor_transition(StgRec *rec);
@@ -1200,7 +1200,7 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     MATRIX combined;
 
     if (rec->f0C != 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
     }
     actor = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
     angles.vx = 0x400;
@@ -3200,9 +3200,9 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80116B5C(StgRec *rec) {
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011CD54[];
@@ -3262,7 +3262,7 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    Pool_defer_small_effect_free((u8 *)h);
+    func_80031988((u8 *)h);
 }
 
 /* The same function as st02's Stg_particle_emitter_spawn_warmed (identical asm: tools/families.py). */
@@ -3344,7 +3344,7 @@ void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
 }
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
- * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to Pool_defer_small_effect_free. */
+ * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void func_80117094(StgFx *a) {
     StgFx *e;
     s32 t;
@@ -3370,12 +3370,12 @@ void func_80117094(StgFx *a) {
         e->f0B = 0x20;
         e->f28 = 0x100;
         e->f23 = 0;
-        e->f18 = ((u32)t << 7) | 0x2E000000;
-        e->f2C = (u32)(u16)e->f24 << 8;
+        e->f18 = (t << 7) | 0x2E000000;
+        e->f2C = (u16)e->f24 << 8;
     }
     a->f0B++;
     if (a->f0B > 0x10) {
-        Pool_defer_small_effect_free((u8 *)a);
+        func_80031988((u8 *)a);
     }
 }
 
@@ -3413,9 +3413,9 @@ void St00_step_pulse_effect_piece(StgFx *effect) {
     }
 }
 
-/* Calls Pool_defer_small_effect_free with the record. */
+/* Calls func_80031988 with the record. */
 void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
-    Pool_defer_small_effect_free((u8 *)a);
+    func_80031988((u8 *)a);
 }
 
 /* The effect dispatcher of another table pair: the handler D_8011CD9C[kind byte +3] (byte +0xD is 0) or D_8011CD94[byte +8]. */
@@ -3486,10 +3486,10 @@ void Stg_step_jittered_sprite(StgFx *sprite) {
     }
 }
 
-/* Calls Pool_defer_small_effect_free(h). */
+/* Calls func_80031988(h). */
 void func_80117538(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
-    Pool_defer_small_effect_free(record_bytes);
+    func_80031988(record_bytes);
 }
 
 /* The effect dispatcher of a third table pair: the handler D_8011CDC0[kind byte +3] (byte +0xD is 0) or D_8011CDC4[byte +8]. */
@@ -3538,10 +3538,10 @@ void St00_step_effect_motion_rows(StgFx *a) {
     }
 }
 
-/* Calls Pool_defer_small_effect_free(h). */
+/* Calls func_80031988(h). */
 void func_80117720(StgFx *h) {
     u8 *record_bytes = (u8 *)h;
-    Pool_defer_small_effect_free(record_bytes);
+    func_80031988(record_bytes);
 }
 
 /* Spawn two rows of up to twelve kind-3 effects around the source.
@@ -3606,7 +3606,7 @@ void func_80117904(ObjHdr *h) {
 
 /* When the low four bits of f0B are 0: n = func_80031618(); n->kind = 3, n->f2 and n->f0C = a->f0C, n->f3 = a->f3, n->f0D = 1,
  * n->f0E, f1C, f1E and f20 copied from a; n->f14 = 0x3D48000E if (s8)n->f0E == 7, else 0x3D48002E; n->f18 = 0x2E000000,
- * f22 = 0xA0, f23 = 0x60, f24 = 0x10; n->f0B = 0x4E if n->f3 == 0, else 0xF0. Then, if a->f0B >= 0x10, Pool_defer_small_effect_free(a); f0B++ on every call. */
+ * f22 = 0xA0, f23 = 0x60, f24 = 0x10; n->f0B = 0x4E if n->f3 == 0, else 0xF0. Then, if a->f0B >= 0x10, func_80031988(a); f0B++ on every call. */
 void Stg_colour_pulse_emit_step(StgFx *a) {
     StgFx *n;
 
@@ -3638,7 +3638,7 @@ void Stg_colour_pulse_emit_step(StgFx *a) {
         }
     }
     if (a->f0B >= 0x10) {
-        Pool_defer_small_effect_free((u8 *)a);
+        func_80031988((u8 *)a);
     }
     a->f0B++;
 }
@@ -3669,15 +3669,15 @@ void Stg_colour_pulse_step(u8 *record_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80117B68(u8 *rec) {
-    Pool_defer_small_effect_free(rec);
+    func_80031988(rec);
 }
 
 /* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* The stage copy of st16 StgFx_step_radial_fall: radial motion under acceleration.
  * Updates the effect's radial movement and rotates its offset into
- * world position relative to its parent. Releases it through Pool_defer_small_effect_free
+ * world position relative to its parent. Releases it through func_80031988
  * when the radius becomes negative. */
 void StgFx_step_radial_fall(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
@@ -3697,7 +3697,7 @@ void StgFx_step_radial_fall(StgRec *rec) {
     angular_step = m->fix2.x >> 16;
     m->pos2.x = (m->pos2.x + angular_step) & 0xFFF;
     if (m->pos2.y < 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
@@ -3911,12 +3911,12 @@ void Stg_fx_parent_sprite_update(StgFx *fx) { /* a D_8011CE50 handler, called th
 
 extern s32 D_8011CE30[];
 /* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
- * Step of an effect record that fades out: counts f0F up; at 8 frees the record (Pool_defer_small_effect_free) and returns, otherwise loads f18 from the table D_8011CE30
+ * Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
  * indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_80118264 and installed as a handler elsewhere. Argument: the effect record. No return value. */
 void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
-        Pool_defer_small_effect_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     fx->f18 = D_8011CE30[fx->f0F];
@@ -4041,10 +4041,10 @@ void func_80118520(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 }
 
 extern u32 D_8011CE50[];
-/* Object step: with f08 == 2 frees the record (Pool_defer_small_effect_free), else runs the handler D_8011CE50[f3]. */
+/* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler D_8011CE50[f3]. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgFx *)h)->f08 == 2) {
-        Pool_defer_small_effect_free((u8 *)h);
+        func_80031988((u8 *)h);
     } else {
         PS1_FN(StgFxFn, D_8011CE50[((StgFx *)h)->f3])((StgFx *)h);
     }
@@ -4146,7 +4146,7 @@ void St00_step_drifting_effect_piece(StgRec *obj) {
     life = obj->f0E - 1;
     obj->f0E = life;
     if ((s8)life == 0) {
-        Pool_defer_small_effect_free((u8 *)obj);
+        func_80031988((u8 *)obj);
         return;
     }
     age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
@@ -4216,7 +4216,7 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         emitter->f0E++;
         emitter->f34 += 0x10000;
         if ((s8)emitter->f0E == 0x1E) {
-            Pool_defer_small_effect_free((u8 *)emitter);
+            func_80031988((u8 *)emitter);
         }
         break;
     }

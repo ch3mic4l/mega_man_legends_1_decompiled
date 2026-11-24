@@ -1532,7 +1532,7 @@ void func_8010F890(StgRec *arg0);
  * <= 0 sets f09 = 7, otherwise f15E = 0x7FFF with sound 0xA2 and f09 = 6 (when f09 != 5; f1D8
  * reaches byte [9] of the D_80098844 record with mask 0x10 of fCA clear, or mask 0x20000000 of the
  * word is set) or sound 0xA0 with f09 = 5 or 6. With no damage and f09 not in 2, 3, 4, 5, 8 and
- * mask 0x10 of fCA clear, picks f09 and state from f80 and Bearing_in_opposed_windows_vec. Then
+ * mask 0x10 of fCA clear, picks f09 and state from f80 and func_80031DCC. Then
  * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, func_8010F890 unless f09
  * is 5, 6 or 7, func_800341BC spawns at f180[0] (two more through ApplyMatrix when mask 0x02 of
  * fCA is set), and func_8002C8CC when f03 != 2 and mask 0x02 of f00 is set. */
@@ -1608,7 +1608,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
                 } else {
                     rec->f1DD = 0x1E;
                     rec->f1DC = 0;
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
+                    if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && rec->f09 != 8) {
                         rec->f09 = 6;
                         rec->state = 4;
                         func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f382);
@@ -1625,7 +1625,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
             }
             if (rec->fCA & 8) {
                 if (rec->f09 != 1) {
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                    if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                         if ((u32)rec->f80 > 0x120000) {
                             rec->f09 = 1;
                             rec->state = 0;
@@ -2070,13 +2070,13 @@ void St1d_actor_turn_to_player_then_run(StgRec *rec) {
     rec->f382 = 0x10;
 }
 
-/* If Bearing_in_opposed_windows_vec(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
+/* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
  * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
  * St1d_actor_move_on_or_turn_at_wall; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
  * record in the halfword at +0xC8 and calls Stg_actor_update_fade_alt; otherwise calls Stg_chase_player_timed. */
-/* If Bearing_in_opposed_windows_vec(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
+/* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
  * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
  * St1d_actor_move_on_or_turn_at_wall; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
@@ -2084,7 +2084,7 @@ void St1d_actor_turn_to_player_then_run(StgRec *rec) {
  * record in the halfword at +0xC8 and calls Stg_actor_update_fade_alt; otherwise calls Stg_chase_player_timed. */
 void Stg_actor_approach_chase_alt(StgRec *rec) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;

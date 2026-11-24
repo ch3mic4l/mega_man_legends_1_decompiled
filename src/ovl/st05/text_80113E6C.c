@@ -141,7 +141,7 @@ void func_801037CC(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -493,7 +493,7 @@ void Stg_update_paired_actor(StgRec *obj) {
         switch (obj->f09) {
         case 1: obj->f09 = D_801317C8[obj->f03]; break;
         case 9:
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
                     (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) func_80116528(obj);
             else ctrl->flags &= ~0x20;
             obj->f09 = 5; break;

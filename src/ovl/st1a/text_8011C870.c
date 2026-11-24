@@ -978,7 +978,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
             PS1_P(StgFx, attack->fD0)->f0D -= 0x10;
         } else if (anim_frame == 8) {
-            Pool_defer_small_effect_free(PS1_P(u8, attack->fD0));
+            func_80031988(PS1_P(u8, attack->fD0));
         }
         record->f56 += func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
         if (record->fA7 < 0) {

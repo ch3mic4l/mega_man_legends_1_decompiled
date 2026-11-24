@@ -21,7 +21,7 @@ void func_80104264(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_801067A4[];
 extern u8 D_80106844[];
@@ -374,9 +374,9 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80104244(StgRec *rec) {
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_80107AB8[];
@@ -425,7 +425,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
 }
 
 /* Object-loop slot 0x64: steps subtype-1 children, emits children for other live records,
- * or releases a state-2 emitter through Pool_defer_small_effect_free. The visible effect identity is unknown. */
+ * or releases a state-2 emitter through func_80031988. The visible effect identity is unknown. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_80104264((StgRec *)h);
@@ -435,7 +435,7 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    Pool_defer_small_effect_free((u8 *)h);
+    func_80031988((u8 *)h);
 }
 
 u8 *func_80031618(void);
@@ -604,7 +604,7 @@ void Stg_glow_update(ObjHdr *header) {
 }
 
 /* Per frame: f34 += 0x8000; fix2.y -= 0x147A; pos2.y += fix2.y >> 16; pos2.x = (pos2.x + (fix2.x
- * >> 16)) & 0xFFF. When pos2.y < 0 calls Pool_defer_small_effect_free(rec) and returns. Otherwise builds local_offset =
+ * >> 16)) & 0xFFF. When pos2.y < 0 calls func_80031988(rec) and returns. Otherwise builds local_offset =
  * (rcos(pos2.x) * pos2.y >> 12, rsin(pos2.x) * pos2.y >> 12, 0), rotates it by RotMatrixY(pos2.z)
  * / ApplyMatrixSV, and sets the halfwords f1C, f1E, f20 to the same fields of the record whose
  * address is in f28 plus the rotated x, y, z. */
@@ -627,7 +627,7 @@ void StgFx_step_radial_fall(StgRec *rec) {
     angular_step = motion->fix2.x >> 16;
     motion->pos2.x = (motion->pos2.x + angular_step) & 0xFFF;
     if (motion->pos2.y < 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     local_offset.vx = (rcos(motion->pos2.x) * motion->pos2.y) >> 12;
@@ -845,7 +845,7 @@ void StgFx_step_growing_fade(StgRec *rec) {
     ((StgFx *)rec)->f0F = ((StgFx *)rec)->f0F + 1;
     frame = ((StgFx *)rec)->f0F;
     if (frame == 8) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
     } else {
         ((StgFx *)rec)->f18 = D_80107AE4[frame];
         ((StgFx *)rec)->f24 = ((StgFx *)rec)->f24 + 0x10;
@@ -979,7 +979,7 @@ extern u32 Stg_fx6_handlers[];
 /* Releases kind-6 records in state 2; otherwise dispatches Stg_fx6_handlers by subtype f03. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
-        Pool_defer_small_effect_free((u8 *)(StgRec *)h);
+        func_80031988((u8 *)(StgRec *)h);
         return;
     }
     PS1_FN(StgFn, Stg_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
@@ -1023,7 +1023,7 @@ void Stg_fx_fade_expand(StgFx *fx) {
     timer = fx->f26;
     timer -= 0x80;
     if (timer == 0) {
-        Pool_defer_small_effect_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     fx->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
@@ -1051,7 +1051,7 @@ void Stg_fx_fade_expand_fast(StgFx *fx) {
     fx->f24 += 8;
     fx->f1E -= 8;
     if (timer == 0) {
-        Pool_defer_small_effect_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     fx->f26 = timer;
@@ -1073,7 +1073,7 @@ void Stg_fx_follow_parent(StgFx *fx) {
         fx->f08++;
     }
     if (fx->f08 == 2) {
-        Pool_defer_small_effect_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     parent = PS1_P(StgRec, fx->f28);
@@ -1105,7 +1105,7 @@ void Stg_burst_step(StgFx *fx) {
 
     fx->f1E = fx->f1E - 1;
     if (fx->f1E <= 0) {
-        Pool_defer_small_effect_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     entry = Stg_burst_entries;

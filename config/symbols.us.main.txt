@@ -1201,7 +1201,5 @@ Actor_probe_target_direction = 0x80030418; // type:func
 Pool_take_class20_actor = 0x80031418; // type:func
 Pool_take_class40_actor = 0x80031498; // type:func
 Bearing_step_pitch = 0x80031CA4; // type:func
-Bearing_in_opposed_windows_vec = 0x80031DCC; // type:func
-Pool_defer_small_effect_free = 0x80031988; // type:func
 Position_add_rotated_offset = 0x8002FFC4; // type:func
 Load_read_stream_halfword = 0x8001DD88; // type:func

@@ -745,7 +745,7 @@ void func_8010225C(ObjHdr *h) {
     func_800334C4((u8 *)r);
 }
 
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 /* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
@@ -768,7 +768,7 @@ void StgFx_step_radial_fall(StgRec *rec) {
     angular_step = motion->fix2.x >> 16;
     motion->pos2.x = (motion->pos2.x + angular_step) & 0xFFF;
     if (motion->pos2.y < 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     in.vx = (rcos(motion->pos2.x) * motion->pos2.y) >> 12;
@@ -989,14 +989,14 @@ void Stg_fx_parent_sprite_update(StgRec *r) {
 }
 
 extern s32 D_80103C90[];
-/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (Pool_defer_small_effect_free),
+/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */
 void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
-        Pool_defer_small_effect_free((u8 *)fx);
+        func_80031988((u8 *)fx);
         return;
     }
     fx->f18 = D_80103C90[fx->f0F];
@@ -1127,11 +1127,11 @@ void func_80102C58(StgRec *r) {
 
 extern u32 D_80103CB0[];
 
-/* When f08 == 2: Pool_defer_small_effect_free(rec) and return. Otherwise calls the function at D_80103CB0[f03]
+/* When f08 == 2: func_80031988(rec) and return. Otherwise calls the function at D_80103CB0[f03]
  * with rec. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
-        Pool_defer_small_effect_free((u8 *)h);
+        func_80031988((u8 *)h);
         return;
     }
     PS1_FN(StgFn, D_80103CB0[((StgRec *)h)->f03])((StgRec *)h);

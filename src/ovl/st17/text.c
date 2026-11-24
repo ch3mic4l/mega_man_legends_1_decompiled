@@ -29,7 +29,7 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void func_800319F4(u8 *arg0);
 
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 
 extern u8 D_800B5320;
 extern u8 D_8011A82C[];

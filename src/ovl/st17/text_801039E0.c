@@ -21,7 +21,7 @@ void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -1073,9 +1073,9 @@ void Stg_particle_start(StgRec *obj) {
     Stg_particle_fade_step(obj);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010532C(StgRec *rec) {
-    Pool_defer_small_effect_free((u8 *)rec);
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011B0AC[];
@@ -1141,7 +1141,7 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    Pool_defer_small_effect_free((u8 *)h);
+    func_80031988((u8 *)h);
 }
 
 /* Takes a record p from func_80031618(); when non-NULL: p[0] = 1, p[2] = 0, p[3] = 0, p[0xC] = 0,

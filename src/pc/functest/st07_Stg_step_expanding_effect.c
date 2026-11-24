@@ -2,11 +2,11 @@
 /* Equivalence test of the effect handler `Stg_step_expanding_effect(a)` of the st07 overlay (src/ovl/st07/text.c; the C symbol of the PC build is st07__Stg_step_expanding_effect), 292 bytes.
  * The asm, in order:
  *   - byte 0 of the record: |= 2 when the byte D_800C4C50 is 1, else &= 0xFD;
- *   - n = the signed byte +0x0E; if n <= 0: Pool_defer_small_effect_free(rec) (the pool free: the record's pending bit, masked by the in-use word, byte 0 cleared) and return;
+ *   - n = the signed byte +0x0E; if n <= 0: func_80031988(rec) (the pool free: the record's pending bit, masked by the in-use word, byte 0 cleared) and return;
  *   - byte +0x22 += 0x20 when n is 5, 10 or 15;
  *   - byte +0x0E = n - 1 (stored before the two halfwords);
  *   - halfword +0x1E = +0x1E - 1 - n / 3, halfword +0x24 = +0x24 + n / 6 + 1 (n / 3 and n / 6 truncated, n in 1..127).
- * Pool_defer_small_effect_free is C in the main binary and runs for real; the model replays its effect (the record sits in the pool at 0x000A3B40 in the callee cases). The expectation is `model()`,
+ * func_80031988 is C in the main binary and runs for real; the model replays its effect (the record sits in the pool at 0x000A3B40 in the callee cases). The expectation is `model()`,
  * the asm in its order, on a copy of the whole of ps1ram; the C's whole image must equal it, and the scratchpad must not change. Independent of the model: `lit_row`, the stores as numbers.
  * Flawed models (the flag test inverted, the mask 0xFC, f22 only at 5 and 10, f22 also at 20, f22 += 0x10, n / 2 for f1E, n / 3 for f24, the +1 of f1E or of f24 missing, f1E raised instead
  * of lowered, f0E not decremented, f0E read as unsigned, the callee skipped) run on the same cases and each must differ from the asm model on at least three cases. */
@@ -26,7 +26,7 @@
 void st07__Stg_step_expanding_effect(StgFx *a);
 
 #define REC 0x001F0000u   /* a record outside the pool */
-#define POOL 0x000A3B40u  /* the 0x48-byte record pool of func_80031618 / Pool_defer_small_effect_free */
+#define POOL 0x000A3B40u  /* the 0x48-byte record pool of func_80031618 / func_80031988 */
 #define PEND 0x000988C8u  /* its pending words, one per bank of 32 */
 #define USED 0x00098838u  /* its in-use words */
 #define FLG 0x000C4C50u   /* D_800C4C50 */

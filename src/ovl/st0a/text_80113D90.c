@@ -21,7 +21,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_801146A8[];
@@ -410,12 +410,12 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* Effect update. f0B counts down; at 0 the record is released with Pool_defer_small_effect_free. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8.
+/* Effect update. f0B counts down; at 0 the record is released with func_80031988. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) D_80116580. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
-        Pool_defer_small_effect_free((u8 *)r);
+        func_80031988((u8 *)r);
         return;
     }
     *(s32 *)((u8 *)r + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -463,22 +463,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     effect->f18 += effect->f26;
 }
 
-/* Effect update. When f24 is 0 or below the record is released with Pool_defer_small_effect_free; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26.
+/* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26.
  * Slot 3 of the sprite effect's state table (by f08) D_80116580. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        Pool_defer_small_effect_free((u8 *)h);
+        func_80031988((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* Effect update. When f09 is 0 the record is released with Pool_defer_small_effect_free; otherwise the word at +0x18 += 0xFFF5F5F6, the halfword at +0x24 += f0C and f09 counts down.
+/* Effect update. When f09 is 0 the record is released with func_80031988; otherwise the word at +0x18 += 0xFFF5F5F6, the halfword at +0x24 += f0C and f09 counts down.
  * Slot 4 of the sprite effect's state table (by f08) D_80116580. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
-        Pool_defer_small_effect_free((u8 *)r);
+        func_80031988((u8 *)r);
         return;
     }
     *(s32 *)((u8 *)r + 0x18) += 0xFFF5F5F6; /* PS1-layout */

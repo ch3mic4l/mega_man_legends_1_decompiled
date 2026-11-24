@@ -40,7 +40,7 @@ extern FtNormalColour *ft_hook_NormalColorCol;
 
 /* Cone probe for st19_St19_step_aim_release_child. */
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
-extern FtCone *ft_hook_Bearing_in_opposed_windows_vec;
+extern FtCone *ft_hook_func_80031DCC;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
 extern FtShortCone *ft_hook_func_80031EF0;
 
@@ -143,7 +143,7 @@ s32 ft_real_func_8003AC24(s32 key);
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_func_80031198;
 
-/* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of Bearing_in_opposed_windows_vec). */
+/* Bearing_between_vec (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_Bearing_between_vec (the test of func_80031DCC). */
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
 extern FtBearingW *ft_hook_Bearing_between_vec;
 

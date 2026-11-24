@@ -3,7 +3,7 @@
  * of the 0x48-byte pool (D_800A3B40). The expectation comes from the original asm, read instruction by instruction (St0b_step_fading_matrix_effect.s of the matching build's split, 272 bytes), with h[i] the
  * halfword at 0x2C + 2 i:
  *   - h0 += h1; h2 += h0 (the new h0); then byte 3 == 0: h3 += h4, h5 += h3 (the new h3); byte 3 != 0: b = byte 0xB, byte 0xB = b - 1 when b != 0, word 0x40 = (b << 18) | (b << 10) | 0x02000000 | (b << 2);
- *   - if signed h5 < 0 or signed h0 < 0: Pool_defer_small_effect_free(rec) (the pool's free: the record's bit goes into the pending word of its bank, masked by the bank's in-use word, byte 0 = 0) and nothing else;
+ *   - if signed h5 < 0 or signed h0 < 0: func_80031988(rec) (the pool's free: the record's bit goes into the pending word of its bank, masked by the bank's in-use word, byte 0 = 0) and nothing else;
  *   - else the words 0x18, 0x20, 0x28 = 0x1000, words 0x1C, 0x24 = 0; halfwords 0x28 and 0x18 = h2, halfword 0x20 = h5; byte 9 = byte 9 + 1 (wraps), and RotMatrixY(((byte 9 as stored) & 0xFF) << 7, rec + 0x18).
  *
  * Expectations. (1) By construction (neither the C nor the model): a record whose signed output h0 or h5 is negative has byte 0 = 0 and its bank's pending word (old | bit) & in-use word (bit =

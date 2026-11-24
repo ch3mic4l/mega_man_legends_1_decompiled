@@ -36,7 +36,7 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void Scene_advance_script_record(void);
 void func_800319F4(u8 *arg0);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80119D28[];

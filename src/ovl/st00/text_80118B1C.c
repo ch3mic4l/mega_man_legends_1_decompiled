@@ -89,7 +89,7 @@ void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -296,7 +296,7 @@ void func_8001A008(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void func_8010CEB8(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
-extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to Pool_defer_small_effect_free */
+extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void St00_step_pose_linked_actor_transition(StgRec *rec);
@@ -607,7 +607,7 @@ void Stg_particle_emitter_run(ObjHdr *h);
 void func_80116E68(ObjHdr *h);
 void St00_emit_jittered_fx_every_fourth_call(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
- * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to Pool_defer_small_effect_free. */
+ * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void func_80117094(StgFx *a);
 void St00_step_pulse_effect_piece(StgFx *a);
 void func_801172DC(StgFx *a);
@@ -726,12 +726,12 @@ void Stg_sprite_fx_init(StgRec *h) {
 
 /* The same function as st09's Stg_sprite_fx_fade_grow (identical asm: tools/families.py). */
 /* Ticks the effect countdown and adjusts colour and f24 while active.
- * Releases the effect through Pool_defer_small_effect_free when the countdown expires.
+ * Releases the effect through func_80031988 when the countdown expires.
  * Slot 1 of the sprite effect's state table (by f08) D_8011CE60. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -781,11 +781,11 @@ void Stg_sprite_fx_brighten(StgRec *rec) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is <= 0 it calls Pool_defer_small_effect_free(slot); otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) D_8011CE60. */
 void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f24 -= 8;
@@ -794,11 +794,11 @@ void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a D_8011CE60 handler, called th
 
 /* The same function as st09's Stg_sprite_fx_fade_spread (identical asm: tools/families.py). */
 /* Adjusts the effect's colour and f24 and ticks f09. Releases the
- * effect through Pool_defer_small_effect_free when f09 has reached zero.
+ * effect through func_80031988 when f09 has reached zero.
  * Slot 4 of the sprite effect's state table (by f08) D_8011CE60. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
-        Pool_defer_small_effect_free((u8 *)rec);
+        func_80031988((u8 *)rec);
         return;
     }
     *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
@@ -949,7 +949,7 @@ void func_80119398(ObjHdr *h) {
 }
 
 /* Sets script and entry to D_8011CF28[script_id], entry_ticks to the entry's dur, ticks_shown to 0 and cur_image to D_800AD168 + 2 * (lo + (hi << 8))
- * of the first command; calls func_8011974C(a) and, when it is not 0, Pool_defer_small_effect_free(slot); sets f08 = 1. */
+ * of the first command; calls func_8011974C(a) and, when it is not 0, func_80031988(slot); sets f08 = 1. */
 void func_801193D4(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -957,9 +957,9 @@ void func_801193D4(StgAnim *a) {
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     if (func_8011974C(a) != 0) {
-        Pool_defer_small_effect_free((u8 *)a);
+        func_80031988((u8 *)a);
     }
     a->f08 = 1;
 }
@@ -971,7 +971,7 @@ void St00_step_animation_script_switch(StgAnim *anim) {
     StgAnimCmd *command = PS1_P(StgAnimCmd, anim->entry);
     anim->ticks_shown++;
     if (anim->entry_ticks < anim->ticks_shown && func_8011974C(anim) != 0) {
-        Pool_defer_small_effect_free((u8 *)anim);
+        func_80031988((u8 *)anim);
     }
     if (anim->script_id == 1 && command->lo == 0x70) {
         u32 next_script = D_8011CF2C;
@@ -982,11 +982,11 @@ void St00_step_animation_script_switch(StgAnim *anim) {
     func_80119580(anim);
 }
 
-/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls Pool_defer_small_effect_free(slot); then func_80119580(a). */
+/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot); then func_80119580(a). */
 void func_80119518(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && func_8011974C(a) != 0) {
-        Pool_defer_small_effect_free((u8 *)a);
+        func_80031988((u8 *)a);
     }
     func_80119580(a);
 }
@@ -1048,7 +1048,7 @@ s32 func_8011974C(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 

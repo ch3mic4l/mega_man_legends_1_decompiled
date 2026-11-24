@@ -89,7 +89,7 @@ void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void Pool_defer_small_effect_free(u8 *arg0);
+void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -742,11 +742,11 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
         /* NEEDED: the original also reloads ctl->obj. Caching the field shrinks 268 -> 260 B (formlint). */
         PS1_P(StgRec, ctl->obj)->f09 = 0;
         PS1_P(StgRec, ctl->obj)->state = 0;
-        Pool_defer_small_effect_free(PS1_P(u8, D_8012243C));
-        Pool_defer_small_effect_free(PS1_P(u8, D_80122440));
-        Pool_defer_small_effect_free(PS1_P(u8, D_80122444));
-        Pool_defer_small_effect_free(PS1_P(u8, D_80122448));
-        Pool_defer_small_effect_free(PS1_P(u8, D_8012244C));
+        func_80031988(PS1_P(u8, D_8012243C));
+        func_80031988(PS1_P(u8, D_80122440));
+        func_80031988(PS1_P(u8, D_80122444));
+        func_80031988(PS1_P(u8, D_80122448));
+        func_80031988(PS1_P(u8, D_8012244C));
     }
     if (ctl->f10 == 0x3C) {
         fx = (StgFx *)func_80031618();
