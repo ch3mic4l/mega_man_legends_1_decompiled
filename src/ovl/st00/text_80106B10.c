@@ -2261,12 +2261,12 @@ s32 Stg_take_hit_mark_children(StgRec *rec) {
 extern u32 D_8011C178[];
 void func_80032304(u8 *, s32, s32);
 
-/* The per-frame wrapper of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of Stg_actor_frame_update, whose group is at +0x328, with the state handler row
- * D_8011C178): remembers the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random
- * halfword at +0x4E2, runs the handler, restarts the animation (func_80032304) if it changed it or else steps it (func_80032538), copies the group's halfword +0x38 to
- * scratchpad 0x13C, runs func_8003346C, func_8002C8CC with 0x80 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 8, copies the 8 bytes at
- * +0x180 to +0x4EC and starts the effect func_800341BC on them. Clears the word +0x4F4. The group is the typed StgNear4E0 sub-record (D7 ruling 2026-10-26). */
-void func_8010A68C(ObjHdr *hdr) {
+/* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_8011A4AC; the twin of Stg_actor_frame_update, whose group is
+ * at +0x328): saves fAC into fAD, snapshots pos/fix/rot, sets colour 0x4210 and a rand() halfword at +0x4E2, runs the state
+ * handler D_8011C178[f08] (0 Stg_actor4e0_init, 1 Stg_actor4e0_step), restarts or steps the animation, then the common tail; with
+ * f00 mask 0x01 and group flag 8 it queues a near object from +0x180, and it clears the word +0x4F4. Same family as st13's copy
+ * (relocation-masked match). The group is the typed StgNear4E0 sub-record (D7 ruling 2026-10-26). */
+void Stg_actor4e0_frame_update(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgNear4E0 *grp;
 

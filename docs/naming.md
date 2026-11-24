@@ -8752,3 +8752,13 @@ commit per family.
 | `st02 0x80102990` | `Stg_animated_actor_frame_update` (was `func_80102990`) | func | named by m7-stgapply28 r1 (ruling 23): outer ObjCall handler `D_80106754[4]`: runs the state table `D_80107520[f08]`, rounds the fixed-point position into pos (`func_80030150`), steps the animation (`func_80032538`) and builds the pose (`func_800334C4`). 100 B, 3 copies (st16 `_a` `D_80103238[49]`, `_b` `D_80103238[50]`). Replaces the m7-solsw87 r1 log note `Stg_scene_update_animated_actor` (naming-log only, never a naming.md row): nothing in the body ties it to a scene. |
 | `st16 0x80101790` | `Stg_animated_actor_frame_update_a` (was `func_80101790`) | func | named by m7-stgapply28 r1 (ruling 23): outer ObjCall handler `D_80103238[49]`, state table `D_80103BB8`; same family as st02 `Stg_animated_actor_frame_update` (100 B); `_a`/`_b` in address order. |
 | `st16 0x8010225C` | `Stg_animated_actor_frame_update_b` (was `func_8010225C`) | func | named by m7-stgapply28 r1 (ruling 23): outer ObjCall handler `D_80103238[50]`, state table `D_80103C64`; same family as st02 `Stg_animated_actor_frame_update` (100 B). |
+
+### m7-stgapply31 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)
+
+Families with no proposal row before this pass, found as in m7-stgapply28 r1 (full-extent masked hash over every ELF function symbol
+above 16 B, `dupes.mask_function`; exactly the listed copies, none in main); every copy read with its table slot, one commit per family.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st00 0x8010A68C` | `Stg_actor4e0_frame_update` (was `func_8010A68C`) | func | named by m7-stgapply31 r1 (ruling 23): the one-slot ObjCall table `D_8011A4AC`; runs the state table `D_8011C178[f08]` (0 `Stg_actor4e0_init`, 1 `Stg_actor4e0_step`), after saving fAC and snapshotting pos/fix/rot; the animation restart or step, the common tail, the near-object record on group flag 8. 440 B, 2 copies (twin st13). The name follows the `Stg_actor4e0_*` handlers it runs. |
+| `st13 0x80111814` | `Stg_actor4e0_frame_update` (was `func_80111814`) | func | named by m7-stgapply31 r1 (ruling 23): the one-slot ObjCall table `D_80116070`; state table `D_801185D0` (0 `Stg_actor4e0_init`, 1 `Stg_actor4e0_step`). Same family as the st00 row. |

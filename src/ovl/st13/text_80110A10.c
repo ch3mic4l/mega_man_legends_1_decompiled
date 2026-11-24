@@ -717,11 +717,12 @@ void func_8003346C(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u32 D_801185D0[];
 
-/* Per-frame step of a stage object: saves the previous animation, position and rotation, runs the state handler D_801185D0[f08],
- * restarts or steps the animation, then the common tail (func_8003346C, func_8002C8CC). With f00 bit 0 and the near-object
- * flag it appends a near-object record from the object's position. The st00 copy is func_8010A68C; the +0x4E0 area is the typed
- * StgNear4E0 (D7 typed sub-record ruling, 2026-10-26). */
-void func_80111814(ObjHdr *h) {
+/* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_80116070): saves fAC into fAD, snapshots pos/fix/rot, sets
+ * colour 0x4210 and a rand() halfword at +0x4E2, runs the state handler D_801185D0[f08] (0 Stg_actor4e0_init, 1
+ * Stg_actor4e0_step), restarts or steps the animation, then the common tail (func_8003346C, func_8002C8CC); with f00 mask 0x01 and
+ * group flag 8 it queues a near object from +0x180, and it clears the word +0x4F4. Same family as st00's copy (relocation-masked
+ * match). The +0x4E0 area is the typed StgNear4E0 (D7 typed sub-record ruling, 2026-10-26). */
+void Stg_actor4e0_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgNear4E0 *near;
     StgMove *mv = (StgMove *)obj;
