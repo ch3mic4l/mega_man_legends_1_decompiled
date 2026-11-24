@@ -562,7 +562,7 @@ void func_80106904(StgRec *r) {
         diff = r->pos.y - ((StgMove *)r)->pos2.y;
         if (diff >= 0x21) {
             r->f09 = 6;
-            *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: state and f0B together, one halfword store */
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             return;
@@ -572,7 +572,7 @@ void func_80106904(StgRec *r) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
         }
-        sub->f4 = sub->f4 - 1;
+        sub->f4 = sub->f4 - 1; /* NEEDED: `sub->f4` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 504 -> 500 B */
         if (sub->f4 < 0) {
             sub->flags |= 0x81;
         }
@@ -1642,7 +1642,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store on the PS1 (two named byte clears change the code and grow the function) */
             return;
         }
         /* The turn-and-snap block is written in both arms (a single |d| test or a shared tail changes the branch layout and compare registers). */
@@ -1657,7 +1657,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        sub->f4 = sub->f4 - 1;
+        sub->f4 = sub->f4 - 1; /* NEEDED: `sub->f4` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 644 -> 640 B */
         if (sub->f4 < 0) {
             sub->flags = sub->flags | 1;
         }
@@ -1707,7 +1707,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 4;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store on the PS1 (two named byte clears change the code and grow the function) */
             rec->fAC = rec->fAD;
             return;
         }
@@ -1719,7 +1719,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
         if ((u32)rec->f80 <= 0x1E847) {
             if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                 rec->f09 = 5;
-                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store on the PS1 (two named byte clears change the code and grow the function) */
                 rec->fAC = rec->fAD;
                 return;
             }

@@ -2,9 +2,9 @@
 /* Equivalence test of the FUNCTIONAL `Stg_scene_pair_start` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_pair_start): the setup step of a scene.
  * The expectation comes from the original asm (Stg_scene_pair_start.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object is 0: the byte at the address in the word +0x28 &= 0xFD (three times, each time reloading the word); Stg_particle_emitter_spawn_warmed(pos {0x12C, -0x1F4, 0x1900}, 0x30, 1, 0x1E, -3, 1);
- *   Stg_particle_emitter_spawn_warmed(pos {-0x12C, -0x190, 0x1900}, 0x30, 1, 0x1E, -2, 1); func_801002C8(3).
+ *   Stg_particle_emitter_spawn_warmed(pos {-0x12C, -0x190, 0x1900}, 0x30, 1, 0x1E, -2, 1); St02_request_stage_2_entry(3).
  *   if the word +0x10 is 0x3B: func_8002EE90(0x40, 0x80).
- * Stg_particle_emitter_spawn_warmed and func_801002C8 are overlay-local, so the model runs the production ones in place (Stg_particle_emitter_spawn_warmed takes a pool record from func_80031618 and runs the handlers of the
+ * Stg_particle_emitter_spawn_warmed and St02_request_stage_2_entry are overlay-local, so the model runs the production ones in place (Stg_particle_emitter_spawn_warmed takes a pool record from func_80031618 and runs the handlers of the
  * spawned record, which draw rand values: rand is a recording double here, answering from a sequence restarted before each run, and the pool's in-use words are set per case: free, partly
  * used, full). func_8002EE90 and the other main callees go through the generic hook, which logs the call; the logs, ps1ram and the scratchpad are compared after each call. Flawed
  * models run on the same cases and must each be rejected at least once. */
@@ -24,7 +24,7 @@
 #include <string.h>
 
 void st02__Stg_scene_pair_start(StgHdlRec *h);
-void st02__func_801002C8(s8 arg0);
+void st02__St02_request_stage_2_entry(s8 arg0);
 void st02__Stg_particle_fade_step(StgRec *);
 void st02__Stg_particle_start(StgRec *);
 void st02__func_80104244(StgRec *);
@@ -42,7 +42,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {
     "gate f10 != 0", "mask 0xFE", "mask 0xFB", "no clear", "clear on byte +1", "pos x 0x12D", "pos y -0x1F3", "pos z 0x1901", "pos2 x -0x12D", "pos2 y -0x18F", "pos2 z 0x1901",
     "call 1 a 0x31", "call 1 b 0", "call 1 n 0x1F", "call 1 w -2", "call 1 flag 0", "call 2 a 0x31", "call 2 b 0", "call 2 n 0x1F", "call 2 w -3", "call 2 flag 0", "calls swapped",
-    "no call 1", "no call 2", "func_801002C8(2)", "no func_801002C8", "gate 0x3C", "no func_8002EE90", "func_8002EE90(0x41, ..)", "func_8002EE90(.., 0x81)", "func_8002EE90 always",
+    "no call 1", "no call 2", "St02_request_stage_2_entry(2)", "no St02_request_stage_2_entry", "gate 0x3C", "no func_8002EE90", "func_8002EE90(0x41, ..)", "func_8002EE90(.., 0x81)", "func_8002EE90 always",
     "setup tail for every f10",
 };
 
@@ -132,7 +132,7 @@ static void model(int flaw) {
             st02__Stg_particle_emitter_spawn_warmed(pb, flaw == F_A2 ? 0x31 : 0x30, flaw == F_B2 ? 0 : 1, flaw == F_N2 ? 0x1F : 0x1E, (u32)(flaw == F_W2 ? -3 : -2), flaw == F_FLAG2 ? 0 : 1);
         }
         if (flaw != F_NOC2C8) {
-            st02__func_801002C8(flaw == F_ARG3 ? 2 : 3);
+            st02__St02_request_stage_2_entry(flaw == F_ARG3 ? 2 : 3);
         }
     }
     if (f10 == (flaw == F_GATE3B ? 0x3Cu : 0x3Bu) || flaw == F_EEALWAYS) {

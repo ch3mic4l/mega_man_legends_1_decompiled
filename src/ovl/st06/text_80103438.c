@@ -125,7 +125,7 @@ void func_8010374C(StgRec *r) {
     case 0:
         func_8001E6C0(0, 0, 0);
         r->state = 0x80;
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80123A30);
         h->fA4 = PS1_A(D_80123E70);
         func_8001EAE8(D_801239F4);

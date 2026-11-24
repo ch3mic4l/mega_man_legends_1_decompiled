@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
 /* Equivalence test of the 32-byte FUNCTIONAL table helpers `f(rec, i)` of st17 (func_80107478, func_80107498, func_801084C4, func_801084E4, func_801098B4,
  * func_801098D4: src/ovl/st17/text_8010702C.c, text_80109334.c).
- * st1a func_80117910 and func_80117930 (text_80113460.c) are MATCHING; their cases left with m7-retry23d, func_80111F40 and func_80111F60 (text_8010C530.c) with m7-retry26d. The asm of each, with a byte pair B and a word offset W of its own:
+ * st1a St1a_start_script_track_0_b and St1a_start_script_track_1_b (text_80113460.c) are MATCHING; their cases left with m7-retry23d, St1a_start_script_track_0_a and St1a_start_script_track_1_a (text_8010C530.c) with m7-retry26d. The asm of each, with a byte pair B and a word offset W of its own:
  *   byte rec+B = 0; v = the word TAB[i] (i shifted left by 2 and added to the table, so i is signed); byte rec+B+1 = 0; word rec+W = v.
  * Shapes: (B 4, W 8) 80107478, 801084C4, 801098B4; (B 6, W 0xC) 80107498, 801084E4, 801098D4.
  * The members of one shape have the same asm but for the table (the run_cases below).

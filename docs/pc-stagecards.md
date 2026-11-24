@@ -145,7 +145,7 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
     the story scenes that stage 10 (`st0a` `text_80114268.c`, area 5) and stage 25 (`st19` `func_80111FE4`, area = its argument)
     transfer to; `st07` moves between its own areas the same way.
   - Stage 2 (`st02`, 4 areas) is a scene stage: stage 0's controller `func_8010194C` (`st00` `text_801010C4.c`, its step 7) sends the
-    player there (area 0), and its entry picks one of its scenes by scene flags (`func_80100238`).
+    player there (area 0), and its entry picks one of its scenes by scene flags (`St02_start_transition_by_scene_flag`).
   So a card into them starts a scene, not play; the origin fallback is what the game itself uses, and the "FALLS" verdict only says
   the player record is not standing on anything there. The table marks the three "not a play stage".
 - **Stop 2 (stage 24, area 0): fixed.** On Redux the cursors `D_801078B4` and `D_801078BC` (and the slot-6 pair `D_801078CC` /

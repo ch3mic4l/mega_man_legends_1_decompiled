@@ -32,7 +32,7 @@ void func_8010246C(StgRec *r) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(&D_801231F4);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123240);
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->state = 0;
         r->f05 += 1;
         /* fall through */

@@ -619,12 +619,12 @@ FTG_D(FTG_ST03_B2CC, st03__St03_init_dialog_actor_on_floor, (StgRec *p), (p), p,
 _Static_assert(FT_SAME_TYPE(st03__St03_init_dialog_actor_on_floor, __real_st03__St03_init_dialog_actor_on_floor), "scene setup signature");
 FTG_D(FTG_ST03_A788, st03__func_8010A788, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010A788, __real_st03__func_8010A788), "record update signature");
-FTG_D(FTG_ST03_C7E8, st03__func_8010C7E8, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010C7E8, __real_st03__func_8010C7E8), "stage object step signature");
+FTG_D(FTG_ST03_C7E8, st03__St03_slow_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_slow_walk_actor_frame_update, __real_st03__St03_slow_walk_actor_frame_update), "stage object step signature");
 FTG_D(FTG_ST03_D268, st03__func_8010D268, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010D268, __real_st03__func_8010D268), "record update signature");
-FTG_D(FTG_ST03_DAE8, st03__func_8010DAE8, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010DAE8, __real_st03__func_8010DAE8), "record update signature");
+FTG_D(FTG_ST03_DAE8, st03__St03_fixed_point_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_fixed_point_walk_actor_frame_update, __real_st03__St03_fixed_point_walk_actor_frame_update), "record update signature");
 FTG_D(FTG_SHL05_94C0, shl_05__Shl05_update_distance_value, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_SHL05_90B0, shl_05__Shl05_resolve_shot_contact, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(shl_05__Shl05_update_distance_value, __real_shl_05__Shl05_update_distance_value), "spawn distance signature");
@@ -1123,8 +1123,8 @@ FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
 /* st19's Stg_route_point_event and func_8010BD20 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST19_B7F4, st19__Stg_route_point_event, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
-/* st19's func_80114FC4 and Stg_select_script_pair (C, called by St19_setup_stage_entry and St19_step_phase_02_stage_request in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c) */
-FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
+/* st19's Stg_select_halfword_script_pair and Stg_select_script_pair (C, called by St19_setup_stage_entry and St19_step_phase_02_stage_request in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c) */
+FTG_D(FTG_ST19_4FC4, st19__Stg_select_halfword_script_pair, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_1C08, st19__Stg_select_script_pair, (s32 a), (a), a, 0, 0)
 /* st19's func_80111C6C (C, called by St19_step_phase_02_stage_request in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)
@@ -2042,8 +2042,8 @@ void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
  * two void-pointer arguments of the sub-record handler. */
 FTG_D(FTG_ST1A_7AB4, st1a__St1a_init_record_eighth_scale, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_8138, st1a__MainGate_step_kind_13_scene_indexed_mode, (void *a, void *b), (a, b), a, b, 0)
-FTG_D(FTG_ST1A_7910, st1a__func_80117910, (StgRec *a, s32 b), (a, b), a, b, 0)
-FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_7910, st1a__St1a_start_script_track_0_b, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_7930, st1a__St1a_start_script_track_1_b, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1A_2CC8, st1a__MainGate_set_matrix_from_velocity, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_282C, st1a__MainGate_spawn_arena_effect, (StgRec *a, s32 b), (a, b), a, b, 0)
@@ -2933,7 +2933,7 @@ FTG_D(FTG_ST05_20268, st05__func_80120268, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_20348, st05__func_80120348, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST17_A364, st17__func_8010A364, (u8 *a, St19Ent *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST17_A364, st17__Stg_select_halfword_script_pair, (u8 *a, St19Ent *b, s32 c), (a, b, c), a, b, c)
 
 int ft_st17_timer_wrap;
 void __real_st17__St17_step_cursor_effect_group(u8 *);
@@ -2958,7 +2958,7 @@ FtGenHook *ft_hook_solsw118;
             __real_##NAME(a);                                             \
     }
 FTG_SOLSW118_D(FTG_ST04_4CB8, st04__St04_step_scene_mark_walker, StgRec)
-FTG_SOLSW118_D(FTG_ST04_55F0, st04__func_801055F0, StgRec)
+FTG_SOLSW118_D(FTG_ST04_55F0, st04__Stg_watcher_frame_update, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__Stg_actor_shadow_step, u8)
 FTG_SOLSW118_D(FTG_ST04_NEAR_STEP, st04__Stg_near_actor_step, StgRec)
 FTG_SOLSW118_D(FTG_ST05_NEAR_STEP, st05__Stg_near_actor_step, StgRec)
@@ -2990,7 +2990,7 @@ FTG_D(FTG_ST10_80101510, st10__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_801007CC, st11__Stg_actor_shadow_step, (u8 *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST10_4EC4, st10__Stg_watcher_frame_update, (StgRec *a), (a), a, 0, 0)
 
 
 FTG_D(FTG_ST11_NEAR_STEP, st11__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
