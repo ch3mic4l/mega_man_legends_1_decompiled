@@ -2906,6 +2906,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 
     rec->f00 |= 0x22;
     *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    /* NEEDED (formlint plain variants): f0F is read at each test, as the original: caching it changes 27 lines, 452 -> 432 B. */
     if (!(rec->f0F & 1)) {
         *(u8 *)((u8 *)rec + 0x96) = 0x40; /* PS1-layout */
         *(u8 *)((u8 *)rec + 0x97) = 0x80; /* PS1-layout */

@@ -1764,7 +1764,7 @@ void func_8011FCA4(ObjHdr *hdr) {
  * func_8001A050(0x1AF, &pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80133090. */
 void Stg_enemy_shot_init(StgRec *rec) {
-    u16 x, y, z;
+    u32 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
 
@@ -1824,7 +1824,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f50 = 0;
         rec->f54 = 0;
         rec->f58 = 0;
-        rec->f56 = (u16)rec->f64;
+        rec->f56 = rec->f64;
         break;
     case 2:
         rec->f08 = 3;
@@ -1840,7 +1840,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f54 = 0;
         rec->f58 = 0;
         rec->f44 = (s32)((u32)(u8)rec->f0C << 24) >> 20;
-        rec->f56 = (u16)rec->f64;
+        rec->f56 = rec->f64;
         break;
     }
     if (func_80049C24((u8 *)rec) != 0) {

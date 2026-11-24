@@ -1272,7 +1272,7 @@ s32 func_80049C24(u8 *);
 /* Init step. f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; pos and the +0x90/+0x92/+0x94 halfwords from the upper halves of the words at +0x1C/+0x20/+0x24; pos2/fix2 copied; +0x96 = 0xE0, +0x97 = 0x20, +0x98 = 0x20, f0D = 0x14. Then switch on f03: 3 sets +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0: f08 = 1, f0B = 0x78, velocity f44 = -rsin(f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((func_80030254 distance + 0x24) / 36), f48 from rcos. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f56 = low half of f64. Case 2: f08 = 3, f0B = 0x3C, f44 = the byte f0C * 16 (sign-extended), f56 = low half of f64. Each case sets f09 = 0, state = 0, f0E = 0; func_80049C24 nonzero frees the record; f9C = 0; sound 0x1AF.
  * Slot 0 of the enemy shot's state table (by f08) D_8011E2BC. */
 void Stg_enemy_shot_init(StgRec *r) {
-    u16 x, y, z;
+    u32 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
 
@@ -1332,7 +1332,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f50 = 0;
         r->f54 = 0;
         r->f58 = 0;
-        r->f56 = (u16)r->f64;
+        r->f56 = r->f64;
         break;
     case 2:
         r->f08 = 3;
@@ -1348,7 +1348,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f54 = 0;
         r->f58 = 0;
         r->f44 = (s32)((u32)(u8)r->f0C << 24) >> 20;
-        r->f56 = (u16)r->f64;
+        r->f56 = r->f64;
         break;
     }
     if (func_80049C24((u8 *)r) != 0) {

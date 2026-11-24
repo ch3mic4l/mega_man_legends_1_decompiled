@@ -1868,7 +1868,7 @@ s32 func_80030254(u8 *, StgRec *);
 /* Init, by f03. f88 = 0x3D08000E, f8C = 0x2C808080, f10 and f78 = 0, mask 0x22 set in f00; pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26; fix2 and pos2 = fix and pos; the bytes at +0x96 = 0xE0 and +0x97 = 0x20, the halfword at +0x98 = 0x20, f0D = 0x14, the halfword at +0x9A = 0. f03 = 3: the halfword at +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then as 0. f03 = 0: f08 = 1, f09, state and f0E = 0, f0B = 0x78; f44 = -rsin (f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((func_80030254 (record, player) + 0x24) / 36), f48 = -rcos (f64) * 9 >> 10; f4C, f4E and f50 = 0. f03 = 1: f08 = 2, f0B = 0x3C, f09, state and f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f56 = f64. f03 = 2: f08 = 3, f0B = 0x3C, f09, state, f0E, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f44 = the signed byte f0C * 16, f56 = f64. Then func_800318D8 (record) when func_80049C24 (record) is not 0; f9C = 0; func_8001A050 (0x1AF, pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80116544. */
 void Stg_enemy_shot_init(StgRec *r) {
-    u16 x, y, z;
+    u32 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
 
@@ -1928,7 +1928,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f50 = 0;
         r->f54 = 0;
         r->f58 = 0;
-        r->f56 = (u16)r->f64;
+        r->f56 = r->f64;
         break;
     case 2:
         r->f08 = 3;
@@ -1944,7 +1944,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f54 = 0;
         r->f58 = 0;
         r->f44 = (s32)((u32)(u8)r->f0C << 24) >> 20;
-        r->f56 = (u16)r->f64;
+        r->f56 = r->f64;
         break;
     }
     if (func_80049C24((u8 *)r) != 0) {
@@ -2019,12 +2019,13 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
 void Stg_enemy_shot_fly_kind1(StgRec *r) {
     StgFx *fx;
     s8 cnt;
-    s8 dec;
-    u8 st;
+    s8 dec; /* matching: the countdown locals cnt and dec stay signed bytes (widening them separately changes ten or thirteen listing lines and shrinks the function by 4 or 12 bytes) */
+    u32 st;
     s32 nst;
 
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    /* NEEDED (formlint plain variants): f0B is read again after the store, as the original: caching it in a local of its type changes 11 lines, 536 -> 528 B. */
     r->f0B = r->f0B - 1;
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
@@ -2079,6 +2080,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
 
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    /* NEEDED (formlint plain variants): f0B is read again after the store, as the original: caching it in a local of its type changes 11 lines, 536 -> 528 B. */
     r->f0B = r->f0B - 1;
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
