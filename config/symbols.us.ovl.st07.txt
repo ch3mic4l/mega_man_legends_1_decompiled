@@ -79,3 +79,6 @@ Stg_start_animation_4 = 0x801028A8; // type:func
 Stg_start_animation_4_scheduled = 0x80103698; // type:func
 Stg_start_animation_4_scheduled_alt_slot4 = 0x801040C0; // type:func
 Stg_start_animation_4_scheduled_alt_slot9 = 0x8010423C; // type:func
+Stg_start_animation_6 = 0x80102940; // type:func
+Stg_start_animation_6_scheduled = 0x80103730; // type:func
+Stg_start_animation_6_scheduled_alt = 0x801042D4; // type:func
