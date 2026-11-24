@@ -544,6 +544,7 @@ Stg_step_model_row_script_pair_rows_10_12 = 0x80115828; // type:func
 Stg_obj_regrow_x = 0x80125DB4; // type:func
 Stg_obj_regrow_start_on_flags = 0x80125C88; // type:func
 Stg_ground_obj_mode6_walk = 0x8010F9A8; // type:func
+Stg_actor_enter_phase2_clip_01 = 0x801177CC; // type:func
 Stg_watch_init = 0x80124060; // type:func
 Stg_area_row_handler_run = 0x8010098C; // type:func
 Stg_actor_hop_wall_stop = 0x8010E564; // type:func

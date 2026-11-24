@@ -2087,7 +2087,7 @@ s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
     return __real_func_80031DCC(a,b,c,d,e,f);
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone double type");
-FTG_DR(FTG_ST05_6254, st05__func_80116254, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST05_6254, st05__St05_paired_actor_take_hit, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6528, st05__func_80116528, (StgRec *a), (a), a, 0, 0)
 
 /* m7-ovlbig2 st0b dispatcher: preserve all six bearing arguments. */
@@ -2819,7 +2819,7 @@ FTG_D(FTG_ST1A_7820, st1a__func_80117820, (StgRec *a), (a), a,0,0)
 
 FTG_D(FTG_ST1A_7868, st1a__Stg_actor_start_charge, (StgRec *a), (a), a,0,0)
 
-FTG_D(FTG_ST1A_77CC, st1a__func_801177CC, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST1A_77CC, st1a__Stg_actor_enter_phase2_clip_01, (StgRec *a), (a), a,0,0)
 
 FTG_D(FTG_ST1A_76FC, st1a__func_801176FC, (StgRec *a, s32 b), (a,b), a,b,0)
 
@@ -2921,7 +2921,7 @@ FTG_D(FTG_ST1C_NEAR_STEP, st1c__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST13_1B28, st13__func_80101B28, (StgRec *a, s32 b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST13_1BF8, st13__func_80101BF8, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST13_1BF8, st13__Stg_actor_enter_phase2_clip_01, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST13_1C4C, st13__func_80101C4C, (StgRec *a), (a), a, 0, 0)
 

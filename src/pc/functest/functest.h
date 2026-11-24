@@ -335,7 +335,7 @@ void functest_st0b_Stg_lake_trigger_row_reached(void);
 void functest_st0b_Stg_draw_slot_pair_spiral(void);
 void functest_st0d_Stg_draw_slot_pair_spiral(void);
 void functest_st0b_Stg_draw_slot_pair_spread(void);
-void functest_st0b_func_8011602C(void);
+void functest_st0b_Stg_draw_slot_single(void);
 void functest_st0d_Stg_draw_slot_pair_spread(void);
 void functest_st0b_St0b_draw_homing_trail_quads(void);
 void functest_st1a_Stg_actor_init(void);
@@ -702,7 +702,7 @@ void functest_st0e_Stg_reset_cardon_spinning_object(void);
 
 void functest_st0e_func_80105228(void);
 
-void functest_st0e_func_80107C94(void);
+void functest_st0e_St0e_init_hurtable_marker_object(void);
 
 
 void functest_st05_func_80101420(void);
@@ -1136,7 +1136,7 @@ void functest_st17_St17_step_actor_negative_x(void);
 void functest_st17_St17_step_table_roll_actor(void);
 void functest_st17_St17_step_actor_depth_braking(void);
 void functest_st0a_Stg_woods_boss_step_circle(void);
-void functest_st0d_func_8010BB48(void);
+void functest_st0d_Stg_draw_slot_single(void);
 void functest_st13_Stg_ground_obj_run(void);
 void functest_stepper_low_cursor(void);
 void functest_st13_cursor_low(void);

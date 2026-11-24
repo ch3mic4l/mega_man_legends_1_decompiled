@@ -20,9 +20,9 @@
 #include "stage_id.h"
 typedef struct {
     u8 pad00[8];
-    u32 hit; /* func_80107C94 clears the marker hit word after spawning. */
+    u32 hit; /* St0e_init_hurtable_marker_object clears the marker hit word after spawning. */
     u8 pad0C[0x23];
-    u8 enabled; /* func_80107C94 sets the marker byte before spawning. */
+    u8 enabled; /* St0e_init_hurtable_marker_object sets the marker byte before spawning. */
 } St0eMarkerBlock;
 PS1_LAYOUT(St0eMarkerBlock, 0x30);
 STATIC_ASSERT(STG_OFF(St0eMarkerBlock, hit) == 8, marker_hit_offset);
@@ -3364,9 +3364,11 @@ void func_80107B94(StgRec *h) {
 
 extern u32 D_801104B0[];
 
-/* An actor slot's per-frame wrapper (PS1-layout: the second copy of the motion block at +0x2C..+0x43): saves the position (8 bytes, unaligned) and the four words
- * +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40, runs the handler D_801104B0[byte +3] and clears the word +0xD4. The plain form matches. */
-void func_80107BB4(ObjHdr *hdr) {
+/* An outer handler of the object table D_8010F624 (entry 0x1C; the sibling of St0e_step_object_save_prev_state, entry 0x1B), per frame: saves the position
+ * (8 bytes, unaligned) and the four words +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40 (PS1-layout: the second copy of the motion block),
+ * runs the kind handler D_801104B0[f03] (kind 3 func_80107C58, the hurtable marker object; kind 4 St0e_step_and_build_rotation; the others empty) and
+ * clears the hit word +0xD4. The plain form matches. */
+void St0e_step_object_kind_save_prev_pos(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
     *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: the copy of the position at +0x2C */
@@ -3389,10 +3391,11 @@ void func_80107C58(StgRec *obj) {
     PS1_FN(StgFn, D_801104D4[obj->f08])(obj);
 }
 
-/* Initializes the damageable object stepped by func_80107DE0: saves its position,
- * resets motion and transform, enables the marker and requests a heading-selected effect.
- * The object and effect identities remain unknown, so the address name is kept. */
-void func_80107C94(StgRec *object) {
+/* The init (D_801104D4[0], state 0) of the hurtable object that func_80107DE0 steps (state 1): saves its position to +0xAC,
+ * clears its angles, speeds and +0x64/+0x70 words, registers it (func_8002F9C4), builds a unit-scale matrix at +0x8C, sets
+ * light 0x808080, state 1 and hit points 1, enables the marker block at +0xCC and calls func_8003AC9C(tile, 0x31802) or
+ * (tile, 0x31702) on one of two fixed points' tiles, picked by the heading +0x56. What the object is in the game is not known. */
+void St0e_init_hurtable_marker_object(StgRec *object) {
     s32 scale[3];
     s16 spawn_position[3];
     MATRIX *matrix;

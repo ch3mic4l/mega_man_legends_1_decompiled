@@ -808,16 +808,17 @@ void func_80118B04(StgRec *door) {
 
 extern u32 D_8011E4D8[];
 
-/* Dispatches D_8011E4D8[f08] with the record, then clears f30. */
-void func_80118B30(ObjHdr *h) {
+/* The per-frame call slot of the shootable object (the twin of st00's): runs its row handler D_8011E4D8[f08] (row 0 Stg_shootable_object_init,
+ * row 1 Stg_shootable_object_frame_update) with the record, then clears the hit word f30 so each frame's damage starts from nothing. */
+void Stg_shootable_object_update(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, D_8011E4D8[r->f08])(r);
     r->f30 = 0;
 }
 
-void func_80118C3C(StgRec *);
+void Stg_shootable_object_frame_update(StgRec *);
 
-/* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, func_8002F9C4 on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls func_80118C3C. */
+/* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, func_8002F9C4 on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls Stg_shootable_object_frame_update. */
 void Stg_shootable_object_init(StgRec *r) {
     /* PS1-layout: the words at 0x30/0x34 through a pointer to 0x2C taken up front (a plain f30/f34 store takes another register) */
     u32 *tail = (u32 *)((u8 *)r + 0x2C);
@@ -844,7 +845,7 @@ void Stg_shootable_object_init(StgRec *r) {
     r->f46 = r->f38.w;
     tail[1] = 0;
     tail[2] = 0;
-    func_80118C3C(r);
+    Stg_shootable_object_frame_update(r);
 }
 
 s32 func_80118FC0(StgRec *);
@@ -853,7 +854,7 @@ extern s32 D_8011E4EC[];
 extern s32 D_8011E4F4[];
 
 /* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls func_80118FC0. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
-void func_80118C3C(StgRec *r) {
+void Stg_shootable_object_frame_update(StgRec *r) {
     u16 *flags = (u16 *)((u8 *)r + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
         r->f40 = 0x808080;
@@ -986,7 +987,7 @@ extern u32 D_8011E5CC[];
  * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
  * "behind", else 0x808080. Class 0x21's handler (D_8011CEF0[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
- * state table shares (D_8011E5CC[3] Stg_obj_regrow_start_on_flags, [4] Stg_obj_regrow_x_E5CC).
+ * state table shares (D_8011E5CC[3] Stg_obj_regrow_start_on_flags_E5CC, [4] Stg_obj_regrow_x_E5CC).
  */
 void St09_obj_squash_run_E5CC(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;

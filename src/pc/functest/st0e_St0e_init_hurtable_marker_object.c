@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0e__func_80107C94(StgRec *);
+void st0e__St0e_init_hurtable_marker_object(StgRec *);
 static u8 *object;
 static u8 expected[sizeof(StgRec)];
 static unsigned phase;
@@ -50,7 +50,7 @@ static s32 spawn(s32 slot,s32 key) {
     put32(object+0xD4,0xFEDCBA98u); put32(expected+0xD4,0xFEDCBA98u);
     phase=5; return 0;
 }
-void functest_st0e_func_80107C94(void) {
+void functest_st0e_St0e_init_hurtable_marker_object(void) {
     static const s16 headings[]={-32768,-1,0,1,0xFFF,32767};
     u8 saved[sizeof(StgRec)]; unsigned flag,h,late,i;
     FtGenHook *oldgen=ft_gen_hook; FtRotYXZ *oldrot=ft_hook_RotMatrixYXZ;
@@ -66,7 +66,7 @@ void functest_st0e_func_80107C94(void) {
         memcpy(expected+0xAC,expected+0x14,8); put16(expected+0x54,0); put16(expected+0x58,0);
         put32(expected+0x44,0); put32(expected+0x48,0); put32(expected+0x64,0);
         put32(expected+0x70,0); put32(expected+0x74,0); expected[0]|=6;
-        final_heading=headings[late]; phase=0; st0e__func_80107C94((StgRec *)object);
+        final_heading=headings[late]; phase=0; st0e__St0e_init_hurtable_marker_object((StgRec *)object);
         put32(expected+0xD4,0);
         FT_CHECK(phase==5 && memcmp(object,expected,sizeof expected)==0);
     }

@@ -2193,7 +2193,7 @@ void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
 
 extern u32 D_8010DBCC[];
 /* ObjCallR handler (objhdr.h): no result. */
-void func_80103D74(ObjHdr *h) {
+void Stg_variant_dispatch(ObjHdr *h) {
     PS1_FN(StgFn2, D_8010DBCC[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
 }
 
@@ -2208,7 +2208,7 @@ extern u32 D_8010DBE0[];
  * builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with ScaleMatrix by the
  * vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls func_80051B68(rec,
  * 1, -1, 0). */
-void func_80103DB0(StgRec *rec, s32 *sub) {
+void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
@@ -2275,7 +2275,7 @@ extern s16 D_800BBCF8[];
  * and otherwise when the scene word is 0x78 does f09 += 1. Case 3, when f44 < 0x300, adds 0x10 to
  * f44. After the switch, on every call, it calls func_8002FEA4(rec, f44, 0, 0) and
  * func_80030150(fix, pos). */
-void func_80103FF4(StgRec *r, s32 *h) {
+void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
     u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
     u32 base_y;
 
@@ -2312,15 +2312,15 @@ void func_80103FF4(StgRec *r, s32 *h) {
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
 }
 
-void func_8010494C(StgRec *arg0, s32 *arg1);
+void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
 
 /* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler D_8010DBE8[f08](rec, the
  * sub-record at +0xCC), builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with
  * ScaleMatrix by the vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls
- * func_80051B68(rec, 1, -1, 0). It then calls func_8010494C(rec, the sub-record) and sets the word
+ * func_80051B68(rec, 1, -1, 0). It then calls Stg_actor_queue_near_pair(rec, the sub-record) and sets the word
  * at fBC and the field fC4 to 0. */
-void func_80104184(StgRec *rec, s32 *unused) {
+void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
@@ -2337,7 +2337,7 @@ void func_80104184(StgRec *rec, s32 *unused) {
     ScaleMatrix(mtx, &scale);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     func_80051B68((u8 *)rec, 1, -1, 0U);
-    func_8010494C(rec, sub);
+    Stg_actor_queue_near_pair(rec, sub);
     *(u32 *)&rec->fBC = 0; /* PS1-layout */
     rec->fC4 = 0;
 }
@@ -2565,7 +2565,7 @@ void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim) {
  * subtracts 0x280 from the y of sub+0x38, and calls func_800341BC(sub+0x30, 0x100, 0, 0, f01,
  * rec+0xBC, 0x02000000, 0, 0) and func_800341BC(sub+0x38, 0x60, 0, 0, f01, rec+0xC4, 0x02000000,
  * 0, 0). */
-void func_8010494C(StgRec *rec, s32 *sub_words) {
+void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words) {
     u8 *sub = (u8 *)sub_words;
 
     if (rec->f00 & 1) {
