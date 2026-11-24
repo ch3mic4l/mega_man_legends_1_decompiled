@@ -545,15 +545,15 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
 
-/* func_8001E4C4(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
+/* Scene_apply_area_lock_rows(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
  * D_800C1B61[0] == 0: Stg_bind_window_node_to_tile(). Then D_800989FC = 0. */
 void func_80106B28(void) {
-    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(1) != 0) {
-            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[13]);
+            Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_801309BC[13]);
         } else if (Sce_flag_test(2) != 0) {
-            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[12]);
+            Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_801309BC[12]);
         }
     }
     if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
@@ -630,7 +630,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
         Scene_start_transition(5);
         func_8001DA8C(1);
-        func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
+        Scene_apply_area_lock_rows((u8 *)&D_801309B4, D_80130A24);
         ctl->state = 0xFF;
         Stg_run_queued_obj_slot_a(1);
         Stg_run_queued_obj_slot_a(2);
@@ -676,7 +676,7 @@ s0:
         ctl->state = 3;
     } else {
         Scene_start_transition(0xE);
-        func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
+        Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
         St05_spawn_uptown_kind_32_pair();
         ctl->state++;
@@ -697,7 +697,7 @@ s2:
     }
     return;
 s3:
-    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
+    Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
     ctl->state++;
     return;
 s4:
@@ -709,7 +709,7 @@ s4:
     return;
 s5:
     Stg_spawn_list_by_index(6);
-    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A34);
+    Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_80130A34);
     ctl->state = 0xFF;
 }
 
@@ -1421,7 +1421,7 @@ void Stg_roamer_release(StgRec *obj) {
     func_80031824((u8 *)obj);
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 /* Roaming actor behaviour f09 8 (st05 D_80130A50 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
@@ -1465,7 +1465,7 @@ void Stg_roamer_defeat(StgRec *obj) {
         obj->f107 = -1;
         obj->f10B = -1;
         obj->f10F = -1;
-        func_80047148(obj, obj->f180);
+        Stage_pickup_drop_first(obj, obj->f180);
         /* fall through */
     case 1:
         timer = *(u16 *)&sub->f4 - 1;

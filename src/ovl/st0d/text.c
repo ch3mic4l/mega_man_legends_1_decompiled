@@ -107,11 +107,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
  * D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -2226,7 +2226,7 @@ void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
 }
 
 extern s8 Game_stage[];
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 /* Sets the bobbing record up (base height = pos.y) and takes two effect records; the same function as the st0b copy
  * (identical asm: tools/families.py). */
 void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
@@ -2235,7 +2235,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
 
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, NULL);
+        Table_lookup_entry_alt((u8 *)rec, NULL);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
@@ -2608,7 +2608,7 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
 }
 
 extern u8 D_8010DC08[];
-/* Sets mask 0x06 in f00, then calls func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
+/* Sets mask 0x06 in f00, then calls Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
  * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of D_8010DC08, f0C
  * = 0 and f0E = 1, the halfwords h[0] = 0 and h[1] = pos.y, f44, f46 and f48 = 0 and f09 = 0, and
  * does f08 += 1. */
@@ -2616,7 +2616,7 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
     s16 *halves = (s16 *)h;
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, 0);
+        Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }

@@ -88,9 +88,9 @@ extern u8 D_80114FFC[];
 extern u8 D_80115004[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-/* func_8001E4C4(D_80114FFC, D_80115004 + D_800C1B62[0] * 8); D_800989FC = 0. */
+/* Scene_apply_area_lock_rows(D_80114FFC, D_80115004 + D_800C1B62[0] * 8); D_800989FC = 0. */
 void Stg_apply_scene_area_locks(void) {
-    func_8001E4C4(D_80114FFC, D_80115004 + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(D_80114FFC, D_80115004 + D_800C1B62[0] * 8);
     D_800989FC = 0;
 }
 
@@ -188,14 +188,14 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
         if (St14_test_player_in_cell_box(D_80114FF8) != 0) {
             func_8001DA8C(0x41);
             Scene_start_transition(0x28);
-            func_8001E4C4(D_80114FFC, D_80115064);
+            Scene_apply_area_lock_rows(D_80114FFC, D_80115064);
             scene->f04 += 1;
         }
         break;
     case 3:
         if (Sce_flag_test(0x50) != 0) {
             func_80053A08(4, 0x10);
-            func_8001E4C4(D_80114FFC, D_8011506C);
+            Scene_apply_area_lock_rows(D_80114FFC, D_8011506C);
             scene->f04 = 0xFF;
         }
         break;

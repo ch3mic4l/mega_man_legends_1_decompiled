@@ -108,7 +108,7 @@ typedef struct {
 /* The same function as st0e's Stg_actor_defeat_release (identical asm: tools/families.py).
  * The same function as st09's Stg_actor_defeat_release (identical asm: tools/families.py). */
 /* Allocates an effect of kind 0x80 at the first stored actor point
- * and calls func_80047148 when allocation succeeds. Then sets f08 = 2 and
+ * and calls Stage_pickup_drop_first when allocation succeeds. Then sets f08 = 2 and
  * clears mask 0x02; the actor and effect identities are unknown. */
 void Stg_actor_defeat_release_alt(StgRec *rec) {
     StgFx *effect;
@@ -119,7 +119,7 @@ void Stg_actor_defeat_release_alt(StgRec *rec) {
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
         *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
-        func_80047148(rec, &rec->f180[0]);
+        Stage_pickup_drop_first(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
     rec->f00 &= 0xFD;

@@ -640,7 +640,7 @@ void Stg_roamer_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 
 /* Roaming actor behaviour f09 8 (st03 D_80116870 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
@@ -682,7 +682,7 @@ void Stg_roamer_defeat(StgRec *rec) {
         *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
         *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
         *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
-        func_80047148(rec, rec->f180);
+        Stage_pickup_drop_first(rec, rec->f180);
         /* fall through */
     case 1:
         left = *(u16 *)&sub->f4 - 1;

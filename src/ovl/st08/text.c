@@ -124,20 +124,20 @@ void Stg_entry_setup(void) {
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
-void func_8001E4C4(u8 *, u8 *);
+void Scene_apply_area_lock_rows(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 
 /* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and scene flags 0x604/0x605, applies
- * the scene's lock row D_80113130[D_800C1B62] (func_8001E4C4) and, once flag 0x37 is set, unlocks slot 4, the museum door
+ * the scene's lock row D_80113130[D_800C1B62] (Scene_apply_area_lock_rows) and, once flag 0x37 is set, unlocks slot 4, the museum door
  * (Scene_update_paired_slot_flags(4, 0, 0); docs in config/pc_play_museum_open.press). Clears D_800989FC. */
 void St08_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     func_8001DCD0(0x604);
     func_8001DCD0(0x605);
-    func_8001E4C4((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62[0]]);
     if (Sce_flag_test(0x37U) != 0) {
         Scene_update_paired_slot_flags(4, 0, 0);
     }

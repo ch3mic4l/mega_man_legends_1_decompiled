@@ -105,24 +105,24 @@ void Stg_entry_setup(void) {
 }
 
 s32 Sce_flag_test(u32 arg0);
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s32 D_800989FC;
 
-/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (func_8001E4C4); in
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (Scene_apply_area_lock_rows); in
  * scene 0 flag 2 (else flag 0x46) applies the override row 13 (else 12). Clears D_800989FC. */
 void func_8010044C(void) {
     StgEnt8 *entry;
 
-    func_8001E4C4((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
             entry = &D_8010AF4C[13];
-            func_8001E4C4((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
         } else if (Sce_flag_test(0x46) != 0) {
             entry = &D_8010AF4C[12];
-            func_8001E4C4((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
         }
     }
     D_800989FC = 0;

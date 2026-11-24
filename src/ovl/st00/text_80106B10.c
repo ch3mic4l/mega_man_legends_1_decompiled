@@ -243,7 +243,7 @@ extern u32 D_8011BF2C[];
 void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
@@ -568,7 +568,7 @@ void Stg_interactive_object_spawn_three(u8 *h) {
 
 /* The same function as st09's Stg_interactive_object_destroy (identical asm: tools/families.py). */
 /* Tries to allocate and initialize a kind 5 effect using the position at 0x310.
- * On success calls func_80047148 and releases the actor through func_80031824.
+ * On success calls Stage_pickup_drop_first and releases the actor through func_80031824.
  * Slot 4 of the interactive object's f08 table D_8011C028; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
@@ -579,7 +579,7 @@ void Stg_interactive_object_destroy(u8 *h) {
         fx->f2 = 0x80;
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
-        func_80047148(rec, &rec->pos);
+        Stage_pickup_drop_first(rec, &rec->pos);
         func_80031824((u8 *)rec);
     }
 }
