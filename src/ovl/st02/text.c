@@ -655,7 +655,7 @@ extern s8 D_800BBB00;
 extern s8 D_800BBB38;
 
 /* When f10 == 0: D_800BBC18, D_800BBB00, D_800BBAC8 and D_800BBA90 = 0; D_800BBB38 = 3. */
-void func_80100EA4(StgHdlRec *scene) {
+void St02_flight_scene_9_set_layer_flags(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     if (scene_rec->f10 == 0) {
         D_800BBC18 = 0;
@@ -872,7 +872,7 @@ void func_80101420(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: the record at f24 gets f09 = 7, f1C = 0xF6C00000, f20 = 0xFF9F0000, state = 0, f24 = 0xFE620000 and f56 = 0. */
-void func_801014BC(StgHdlRec *scene) {
+void St02_flight_scene_E_1_place_actor_mode_7(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
     StgRec *linked_actor;
 
@@ -1037,7 +1037,7 @@ void St02_cue_entry_1_linked_actors(StgHdlRec *scene) {
 extern u8 D_8010A5E0;
 
 /* When f10 == 0: the records at f24 and f28 each get f09 = 9 and state = 0; D_8010A5E0 = 0. */
-void func_8010189C(StgHdlRec *scene) {
+void St02_flight_scene_13_1_two_actors_mode_9(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     StgRec *linked_actor;
 
@@ -1581,29 +1581,28 @@ void St02_scene_step_actor_bob(StgRec *rec) {
 extern u32 D_80107504[];
 
 /* Calls the handler D_80107504[f09] with the record, then func_80032538(rec) and func_800334C4(rec). */
-/* Proposed: Stg_scene_dispatch_moving_actor. */
-void func_80102830(StgRec *rec) {
+void St02_scene_step_actor_by_mode_and_pose(StgRec *rec) {
     PS1_FN(StgFn, D_80107504[rec->f09])(rec);
     func_80032538(rec);
     func_800334C4((u8 *)rec);
 }
 
 /* Object entry D_80106740[4]: the first frame (f08 0) runs the init St02_init_scaled_object_anim_0, later frames the moving-actor
- * step func_80102830 (f09 phase through D_80107504). Same family as St02_scene_update_actor_b and _c (the
+ * step St02_scene_step_actor_by_mode_and_pose (f09 phase through D_80107504). Same family as St02_scene_update_actor_b and _c (the
  * m7-solsw87 log proposal `Stg_scene_update_actor`, with the per-copy suffix one unit needs). */
 void St02_scene_update_actor_a(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         St02_init_scaled_object_anim_0((StgRec *)obj);
         return;
     }
-    func_80102830((StgRec *)obj);
+    St02_scene_step_actor_by_mode_and_pose((StgRec *)obj);
 }
 
 void func_80102914(StgRec *arg0);
 
 /* Init step: clears the rotation (f54, f56, f58), sets scale (f158, scale z 0x200) and colour 0x4210,
  * steps f08 and runs func_80102914 on the record. */
-void func_801028C8(StgRec *rec) {
+void St02_init_actor_rotation_and_scale(StgRec *rec) {
     rec->f58 = 0; /* matching: the rotation stores in the order z, x, y (coordinate order changes three listing lines) */
     rec->f54 = 0;
     rec->f56 = 0;

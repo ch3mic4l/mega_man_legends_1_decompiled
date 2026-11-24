@@ -232,7 +232,7 @@ overlapping union was restored as a promotion. All probes were reverted.
 Approximately 1 minute(s) of function-specific inspection and probes,
 excluding shared setup, documentation and checks.
 
-## st02: func_801028C8 — unchanged FUNCTIONAL
+## st02: St02_init_actor_rotation_and_scale — unchanged FUNCTIONAL
 
 Baseline: 1 differing line (score 5); original symbol 76 B. The baseline contains the
 refused cast word store at +0x15C.
