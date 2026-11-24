@@ -1562,7 +1562,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
 }
 
 /* Turns f56 by 0x40 per call. When f0E is 0 it steps down (f56 - 0x40) and counts as arrived when f56 equals (f380 - 0x400) & 0xFFF; otherwise it steps up and counts as arrived at (f380 + 0x400) & 0xFFF. On arrival state = 2 and f385 = 5 with f56 left unchanged. Finally f56 &= 0xFFF. */
-void func_8010944C(StgRec *h) {
+void Stg_actor_reaction_turn_quarter(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
     s16 next;

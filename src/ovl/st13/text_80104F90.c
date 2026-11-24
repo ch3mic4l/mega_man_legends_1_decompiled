@@ -29,7 +29,7 @@
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
  * 1024-literal limit as more of its functions became C. */
-void func_8010D718(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_801069B8(StgRec *arg0);
@@ -4678,7 +4678,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
 /* If (s8)f0E is 0: when f56 == (f380 - 0x400) & 0xFFF go to the arrival step, else f56 -= 0x40.
  * Otherwise, when f56 == (f380 + 0x400) & 0xFFF go to the arrival step, else f56 += 0x40. The
  * arrival step sets state = 2 and f385 = 5 and leaves f56 alone. All paths end with f56 &= 0xFFF. */
-void func_8010D718(StgRec *h) {
+void Stg_actor_reaction_turn_quarter(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
     s16 next;
@@ -5494,10 +5494,10 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint->f2 = 0x10;
 }
 
-/* Calls func_8010D718(r), then sets byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
+/* Calls Stg_actor_reaction_turn_quarter(r), then sets byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_8010D718(h);
+    Stg_actor_reaction_turn_quarter(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     p[0x387] = 1;
     p[0x64] = 0x10;

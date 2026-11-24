@@ -198,3 +198,5 @@ Stg_actor_patrol_look_start = 0x80109538; // type:func
 Stg_actor_patrol_look_start_alt = 0x8010E154; // type:func
 Stg_actor_approach_start = 0x80109878; // type:func
 Stg_actor_approach_start_alt = 0x8010E494; // type:func
+Stg_actor_reaction_turn_quarter = 0x8010944C; // type:func
+Stg_actor_reaction_turn_quarter_alt = 0x8010E068; // type:func

@@ -188,11 +188,11 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-/* Calls func_8010944C(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
+/* Calls Stg_actor_reaction_turn_quarter(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
 
-    func_8010944C((StgRec *)rec);
+    Stg_actor_reaction_turn_quarter((StgRec *)rec);
     rec->f387 = 1;
     c[0] = 0x10; /* PS1-layout */
     c[1] = 0x10; /* PS1-layout */
@@ -1863,7 +1863,7 @@ void Stg_actor_patrol_walk_alt(StgRec *rec) {
 /* Steps f56 by 0x40 per call; with f0E (s8) == 0 it steps down until f56 equals (f380 - 0x400) &
  * 0xFFF, otherwise it steps up until f56 equals (f380 + 0x400) & 0xFFF. On arrival sets state = 2
  * and f385 = 5 without stepping. f56 is masked with 0xFFF in every case. */
-void func_8010E068(StgRec *h) {
+void Stg_actor_reaction_turn_quarter_alt(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
     s16 next;

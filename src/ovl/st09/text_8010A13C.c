@@ -30,7 +30,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010BCC8(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -950,7 +950,7 @@ void Stg_actor_patrol_walk(StgRec *r) {
 }
 
 /* Turns f56 by 0x40 per call toward f380 - 0x400 (f0E == 0, down) or f380 + 0x400 (f0E nonzero, up), masked 0xFFF; on arriving, state = 2 and f385 = 5. f56 is masked 0xFFF. */
-void func_8010BCC8(StgRec *h) {
+void Stg_actor_reaction_turn_quarter(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
     s16 next; /* s16 kept: s32 gives 17 differing lines, 136 -> 116 B */
@@ -1718,9 +1718,9 @@ void Stg_actor_reaction_begin(u8 *obj) {
     tint[2] = 0x10; /* PS1-layout */
 }
 
-/* func_8010BCC8(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
+/* Stg_actor_reaction_turn_quarter(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void Stg_actor_reaction_turn_hold_tint(u8 *rec) {
-    func_8010BCC8((StgRec *)rec);
+    Stg_actor_reaction_turn_quarter((StgRec *)rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     rec[0x387] = 1;
     rec[0x64] = 0x10;

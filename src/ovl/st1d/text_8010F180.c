@@ -191,10 +191,10 @@ void Stg_actor_reaction_begin_alt(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-/* Calls func_8010E068(rec), then stores bytes: 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
+/* Calls Stg_actor_reaction_turn_quarter_alt(rec), then stores bytes: 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void Stg_actor_reaction_turn_hold_tint_alt(StgRec *h) {
     u8 *rec = (u8 *)h;
-    func_8010E068(h);
+    Stg_actor_reaction_turn_quarter_alt(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     rec[0x387] = 1;
     rec[0x64] = 0x10;

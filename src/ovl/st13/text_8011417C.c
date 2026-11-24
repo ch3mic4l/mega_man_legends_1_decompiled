@@ -16,7 +16,7 @@
 #include "objhdr.h"
 #include "stgreq_ids.h"
 #include "stage_id.h"
-void func_8010D718(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
