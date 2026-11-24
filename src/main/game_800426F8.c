@@ -375,7 +375,7 @@ s32 Actor_has_weapon_action(s8 *actor) {
 
 extern u32 D_800C1B2C[]; /* inside Game_work (+0x1C) */ /* extent unknown; incomplete array preserves absolute addressing */
 /* Returns -1 when the Zenny (Game_work + 0x1C) are fewer than the amount -`delta` (`delta` is a negative change), else 0: whether that payment cannot be made. */
-s32 func_8004327C(s32 delta) {
+s32 Game_zenny_cannot_pay(s32 delta) {
     return -(D_800C1B2C[0] < (u32)-delta);
 }
 

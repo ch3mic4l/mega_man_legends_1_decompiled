@@ -6596,7 +6596,7 @@ extern u8 D_80098930, D_80098B6C; /* in the $gp window */
  * the price. Records success for the script and consumes two bytes. */
 s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
     D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
-    if (Sce_flag_test(0x2EE) == 0 && func_8004327C(-D_8008FD3C[D_80098930]) != 0) {
+    if (Sce_flag_test(0x2EE) == 0 && Game_zenny_cannot_pay(-D_8008FD3C[D_80098930]) != 0) {
         D_80098B6C = 1;
     } else {
         D_80098B6C = 0;
@@ -6762,16 +6762,16 @@ s32 Moji_cmd_C2_branch_on_counts(MojiSlot *slot) {
 
 extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
-/* Moji command 0xC3 chooses a text entry [cmd, a, b, c] on two tests of func_8004327C (the Zenny check): with the count difference D_800C1B8D - D_800C1B8C (times 10, negated) passing (result 0) the entry is
- * a; else c when the fade level D_800C1B70 is at least 0x80 and func_8004327C(-1) passes, else b. Entry 0xFF skips the command (4 bytes); any other entry is stored in the halfword +0xC2 and the
+/* Moji command 0xC3 chooses a text entry [cmd, a, b, c] on two tests of Game_zenny_cannot_pay (the Zenny check): with the count difference D_800C1B8D - D_800C1B8C (times 10, negated) passing (result 0) the entry is
+ * a; else c when the fade level D_800C1B70 is at least 0x80 and Game_zenny_cannot_pay(-1) passes, else b. Entry 0xFF skips the command (4 bytes); any other entry is stored in the halfword +0xC2 and the
  * parse position jumps to that message text (the slot's table +0x44 or D_8008CACC), resetting the colours. Returns 1. */
 s32 Moji_cmd_C3_branch_on_funds(MojiSlot *slot) {
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (20 differing lines, 296 -> 288 B) */
     s32 text_base, text_pos;
 
-    if (func_8004327C(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10)) == 0) {
+    if (Game_zenny_cannot_pay(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10)) == 0) {
         entry = PS1_P(u8, slot->w6C)[1]; /* PS1-layout: the command's parameter bytes (+1..+3) */
-    } else if ((s16)D_800C1B70[0] >= 0x80 && func_8004327C(-1) == 0) {
+    } else if ((s16)D_800C1B70[0] >= 0x80 && Game_zenny_cannot_pay(-1) == 0) {
         entry = PS1_P(u8, slot->w6C)[3];
     } else {
         entry = PS1_P(u8, slot->w6C)[2];
@@ -7899,7 +7899,7 @@ extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
 
 /* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
  * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
- * D_800C1B2C when func_8004327C refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
+ * D_800C1B2C when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
  * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c. */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     u16 i;
@@ -7999,7 +7999,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         D_800987E0 = 0;
         for (i = 0; i < (s8)slot->b72 - 1; i++)
             D_800987E0 = (u32)D_800987E0 * 10 + (DIGIT_CELL(i)[2] - D_8008D028[0]);
-        lim = func_8004327C(-D_80098AF4) != 0 ? D_800C1B2C[0] : D_80098AF4;
+        lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? D_800C1B2C[0] : D_80098AF4;
         if ((u32)lim < (u32)D_800987E0) {
             Moji_write_number(2, lim, PS1_A(D_800BE2F8));
             for (i = 0; i < (s8)slot->b72 - 1; i++)

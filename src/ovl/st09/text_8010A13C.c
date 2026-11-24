@@ -1547,7 +1547,7 @@ void Stg_actor_hop_end(StgRec *r) {
     }
 }
 
-/* Per-frame step of a stage record (same code as st0e func_80104624 and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
+/* Per-frame step of a stage record (same code as st0e Stg_actor_knockback_step and st1d Stg_actor_knockback_step). While f03 is 2 it pulses the three
  * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
  * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
@@ -3034,7 +3034,7 @@ void func_8010F51C(StgRec *r) {
  * counts down sub.f4. Animation frames cue a positional sound, and
  * animation completion plus an expired countdown advances f09. */
 /* FAKEMATCH(D12, D7, edited body): identical arms form the real sub-record address before the calls for the countdown reload (D12, refused 2026-11-02, admitted 2026-11-18; D7 R2 scope 2026-11-11). */
-void func_8010F780(StgRec *r) {
+void Stg_ground_obj_mode6_walk(StgRec *r) {
     StgSub *sub;
     /* Widening the countdown to s32 changes 10 lines and shrinks 264 B to 260 B (formlint). */
     s16 t;

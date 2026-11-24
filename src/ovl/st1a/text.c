@@ -101,9 +101,10 @@ void func_8010097C(void) {
     D_800989FC = 0;
 }
 
+/* The Stg_area_row_handler_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d. */
 /* Calls the function at PS1_P(u32, D_8012E8DC[(s8)D_800C1B62])[(s8)D_800C1B61] with D_800989F8
  * as its argument. */
-void func_8010098C(void) {
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8012E8DC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -417,7 +418,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
             player->f169 = 0;
             player->f00 |= 2;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
@@ -1866,7 +1867,7 @@ void MainGate_step_arena_start(StgRec *scene) {
         if (!(D_801396FC & 2)) {
             func_8002EE90(0x17E, 0x80);
         }
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         if (D_801396FC != 0) {

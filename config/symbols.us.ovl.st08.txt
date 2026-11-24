@@ -244,3 +244,6 @@ St08_spawn_area_list_then_clear_lock_4_a = 0x80100E94; // type:func
 St08_spawn_area_list_then_clear_lock_4_b = 0x80100F48; // type:func
 St08_spawn_area_list_then_clear_lock_4_c = 0x80100FFC; // type:func
 Stg_actor_run_state_queue_shadow = 0x8010859C; // type:func
+St08_area_spawn_then_unlock_museum_door_a = 0x801010B0; // type:func
+St08_area_spawn_then_unlock_museum_door_b = 0x8010116C; // type:func
+Stg_idle_wait_start = 0x80102FA8; // type:func

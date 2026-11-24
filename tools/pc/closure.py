@@ -73,6 +73,8 @@ import configure_pc  # noqa: E402
 import gen_syms  # noqa: E402
 import redux_fncov  # noqa: E402
 
+ALIASES = "config/link_aliases.us.txt"  # the overlays' second link names (tools/ovl_symbols.py, "Second link names")
+
 SCHEMA = 1
 OVERLAY_WINDOW_FIRST = 0x800D8800        # include/memmap.h PS1_OVL_WINDOW_FIRST
 RAM_END = 0x80200000
@@ -825,6 +827,11 @@ def generate(args):
     try:
         all_data = dict(main_data)
         gen_syms.add_overlay_symbols(all_data, [str(root / args.ovl_elf_dir / f"{oid}.elf") for oid in ovl_ids])
+        # the overlays' second link names (config/link_aliases.us.txt; gen_syms --aliases gives each its target's slot): overlay code
+        # may reference them, main code may not (main links without them on the PS1)
+        aliases = root / ALIASES
+        if aliases.is_file():
+            gen_syms.apply_aliases(all_data, gen_syms.read_alias_file(aliases), set())
     except gen_syms.GenError as e:
         raise SetupError(str(e)) from None
     c = analyse(members, rt_defs, funcs, addrs, tiers, redux_fncov.hle_names(), host_libc_names(), data_names,

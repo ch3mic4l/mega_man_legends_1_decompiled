@@ -305,7 +305,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     func_80032538(rec);
     func_800334C4((u8 *)rec);
     if (St06_test_hit_or_collision(rec) != 0) {
-        func_8001B2F0(0x12);
+        Sound_key_off_voice(0x12);
         func_8001A050(0x140, &rec->pos);
         ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
         rec->f08 += 2;
@@ -315,7 +315,7 @@ void Stg_step_contact_approach(StgRec *rec) {
         return;
     }
     if ((u8) rec->f0B >= 0x14U) {
-        func_8001B2F0(0x12);
+        Sound_key_off_voice(0x12);
         rec->f08 += 1;
         func_80032304((u8 *)rec, 1, 0);
         func_800334C4((u8 *)rec);
@@ -373,12 +373,12 @@ void Stg_step_saved_path_return(StgRec *rec) {
     func_800334C4((u8 *)rec);
 }
 
-/* f0C = 1, func_80031824(record), func_8001B2F0(0x12). */
+/* f0C = 1, func_80031824(record), Sound_key_off_voice(0x12). */
 void St06_free_contact_actor_and_key_off_12(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->f0C = 1;
     func_80031824(rec_bytes);
-    func_8001B2F0(0x12);
+    Sound_key_off_voice(0x12);
 }
 
 /* Returns 1 when the top byte of f2C8.f08 is nonzero; otherwise returns func_80049C24(r) != 0. */

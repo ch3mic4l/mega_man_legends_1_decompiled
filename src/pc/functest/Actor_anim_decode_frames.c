@@ -6,7 +6,7 @@
  *     0), 6..7 the one at 0x800F1600 (0x800F3600 when +0x171 is not 0), everything else (0x80..0xFF) the one at 0x800E9600; the word index is the number
  *     minus 0, 0x40, 0x60, 0x80; the table's word is a list of frame addresses, and the list is indexed by the byte the record's word +0x98 (first) or
  *     +0xFC (second) points to;
- *   - func_80017684 copies 0x12 words of the first frame to scratchpad 0x164 and 0xC words of the second to 0x1D0 (both copies before any unpacking);
+ *   - Memory_copy_words copies 0x12 words of the first frame to scratchpad 0x164 and 0xC words of the second to 0x1D0 (both copies before any unpacking);
  *   - the packed words are a stream of little-endian 12-bit fields (fields 0..7 of a group of three words: w0 & 0xFFF, (w0 >> 12) & 0xFFF, w0 >> 24 |
  *     (w1 & 0xF) << 8, (w1 >> 4) & 0xFFF, (w1 >> 16) & 0xFFF, w1 >> 28 | (w2 & 0xFF) << 4, (w2 >> 8) & 0xFFF, w2 >> 20), stored as halfwords: the first
  *     frame's 37 fields at the 37 offsets below, ten halfwords between them cleared, then the halfword at 0x19C = the byte at 0x19C << 4 (the original has

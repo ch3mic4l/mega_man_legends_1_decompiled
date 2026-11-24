@@ -16,7 +16,7 @@ Stock and trial figures come from normal PS1 builds and the address-resolved `to
 | `st0b:func_801102A4` | [retry38a](hard-m7-retry38a.md#L21) | 164 | Signed SVECTOR fields, sized table and local u16 row counter | 132 differing lines | 5,422 | 684/668 |
 | `st0b:func_80115BCC` | [cgen1f](hard-m7-cgen1f.md#L23) | 118 | Extract coordinate halves from their declared words | 118 differing lines | 11,239 | 484/660 |
 | `st0d:func_80108040` | [retry39a](hard-m7-retry39a.md#L28) | 200 | Write a defined fourth camera word | 200 differing lines | 12,930 | 1000/1064 |
-| `st0d:func_8010B29C` | [solsw63](hard-m7-solsw63.md#L40) | 128 | Initialize the vector and pack X/Y as values | 129 differing lines | 13,019 | 600/620 |
+| `st0d:Stg_draw_slot_pair_spiral` | [solsw63](hard-m7-solsw63.md#L40) | 128 | Initialize the vector and pack X/Y as values | 129 differing lines | 13,019 | 600/620 |
 | `st0d:func_8010B6E8` | [solsw63](hard-m7-solsw63.md#L44) | 82 | Initialize the vector and pack X/Y as values | 80 differing lines | 6,577 | 684/660 |
 
 ## Scalar extern

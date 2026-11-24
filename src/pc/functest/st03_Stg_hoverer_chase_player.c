@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__Stg_hoverer_chase_player) and of its
- * identical-asm copies `func_8012478C` (st05), `func_8010714C` (st0e), `func_801115E0` (st14) and `func_80120950` (st1a) (m7-stageasm17 r1). 772 bytes of asm, s0 = rec, s1 = rec + 0xCC:
+ * identical-asm copies `func_8012478C` (st05), `Stg_hoverer_chase_player` (st0e, was `func_8010714C`), `Stg_hoverer_chase_player` (st14, was `func_801115E0`) and `func_80120950` (st1a) (m7-stageasm17 r1). 772 bytes of asm, s0 = rec, s1 = rec + 0xCC:
  *   if (callee(rec) != 0) byte +9 = 0.                          (callee: the overlay's Stg_hoverer_chase_step_zero and its copies, a recording double)
  *   halfword +0xDC += 0x22; word +0x20 = ((s16)+0xDE + (s16)+0xE0) << 16.
  *   step = (D_800B51D0 - word +0x20, wrapping) >= 0 ? 5 : -5; halfword +0x46 += step; s16 +0x46 clamped to +-0xA0.
@@ -36,8 +36,8 @@
 
 void st03__Stg_hoverer_chase_player(StgRec *rec);
 void st05__Stg_hoverer_chase_player(StgRec *rec);
-void st0e__func_8010714C(StgRec *rec);
-void st14__func_801115E0(StgRec *rec);
+void st0e__Stg_hoverer_chase_player(StgRec *rec);
+void st14__Stg_hoverer_chase_player(StgRec *rec);
 void st1a__Stg_hoverer_chase_player(StgRec *rec);
 s32 rsin(s32 a);
 
@@ -371,7 +371,7 @@ void functest_st03_Stg_hoverer_chase_player(void) {
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, "st03 Stg_hoverer_chase_player", st03__Stg_hoverer_chase_player, FTG_ST03_2324, 0x7000u + i * 7u, i, seen));
         FT_CHECK(run_case(name, "st05 Stg_hoverer_chase_player", st05__Stg_hoverer_chase_player, FTG_ST05_44B8, 0x9000u + i * 11u, i, NULL));
-        FT_CHECK(run_case(name, "st0e func_8010714C", st0e__func_8010714C, FTG_ST0E_6E78, 0xB000u + i * 13u, i, NULL));
+        FT_CHECK(run_case(name, "st0e Stg_hoverer_chase_player", st0e__Stg_hoverer_chase_player, FTG_ST0E_6E78, 0xB000u + i * 13u, i, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
@@ -408,8 +408,8 @@ static void run_copy(const char *fn, StepFn *step, int kind, u32 base, u32 mul) 
     free(old_ram);
 }
 
-void functest_st14_func_801115E0(void) {
-    run_copy("st14 func_801115E0", st14__func_801115E0, FTG_ST14_130C, 0xD000u, 17u);
+void functest_st14_Stg_hoverer_chase_player(void) {
+    run_copy("st14 Stg_hoverer_chase_player", st14__Stg_hoverer_chase_player, FTG_ST14_130C, 0xD000u, 17u);
 }
 
 void functest_st1a_Stg_hoverer_chase_player(void) {

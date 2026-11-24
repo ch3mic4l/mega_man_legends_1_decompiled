@@ -1645,10 +1645,11 @@ void Stg_actor_hop_end(StgRec *rec) {
     }
 }
 
+/* The Stg_actor_knockback_step family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st13, st1d. */
 /* Per-frame step of a drifting object with a tint ramp: ramps the colour bytes at +0x64..+0x66 into f15E (f03 == 2),
  * moves along f56 in states 0/1, waits for the animation in states 2..4 (4 also turns toward the player), then
  * bounces (fC4) and, on a floor hit with mask 0x300000 == 0x100000, plays animation 9 or 0xB and enters state 2. */
-void func_80104624(StgRec *rec) {
+void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *blk;
     StgHitC4 *hit;
     u8 *ch;
@@ -2535,7 +2536,7 @@ void func_80106030(StgRec *rec) {
 
 void func_801060DC(StgRec *arg0);
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
- * to 0x808080, copies f74 to the byte after it, runs func_80106380 and stores func_8003648C's result at fE8, runs the state
+ * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
  * handler D_80110414[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
  * D_80110430 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls func_8010645C,
  * func_80106568 (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set.
@@ -2551,7 +2552,7 @@ void func_801060DC(StgRec *obj) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     ((StgRec *)obj)->fB4 = 0x808080;
     *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
-    func_80106380((StgRec *)obj);
+    Stg_start_hit_knockback((StgRec *)obj);
     ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
     PS1_FN(StgFn, D_80110414[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
@@ -2614,11 +2615,12 @@ void func_80106338(StgRec *rec) {
     }
 }
 
+/* The Stg_start_hit_knockback family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* Responds to a hit by choosing a heading with func_80031F84 and
  * starting motion and advancing the hit state. Shares its body with st09's
- * func_80116104 (tools/families.py). */
+ * Stg_start_hit_knockback (tools/families.py). */
 /* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08). */
-void func_80106380(StgRec *rec) {
+void Stg_start_hit_knockback(StgRec *rec) {
     s32 facing;
     StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;
 
@@ -3073,9 +3075,9 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
  * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and func_8002FFC4 moves r.
  * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
-/* The same function in st03 (func_801125F8), st05 (func_8012478C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
+/* The Stg_hoverer_chase_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st03, st05, st14, st1a, each in another file (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
-void func_8010714C(StgRec *r) {
+void Stg_hoverer_chase_player(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
     s16 d; /* the height difference narrowed to 16 bits, as the asm tests it */

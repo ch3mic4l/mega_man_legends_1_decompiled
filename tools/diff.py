@@ -277,6 +277,27 @@ def current_linked_elf(root, unit):
     return elf
 
 
+def alias_originals(root, link, original):
+    """{alias: address} of the overlays' second link names (config/link_aliases.us.txt, tools/ovl_symbols.py "Second link names") for
+    an overlay link (`link` is not main or logo: they link without them): each alias at its target's original address, from `original`
+    or the address its auto name spells. An alias whose target has neither is left out (compared by name)."""
+    if link in ("main", "logo"):
+        return {}
+    path = Path(root) / "config" / "link_aliases.us.txt"
+    if not path.is_file():
+        return {}
+    import ovl_symbols
+    out = {}
+    for alias, target in ovl_symbols.read_aliases(path.read_text().splitlines()):
+        addr = original.get(target)
+        if addr is None:
+            m = ovl_symbols.AUTO_NAME_RE.match(target)
+            addr = int(m["addr"], 16) if m else None
+        if addr is not None:
+            out[alias] = addr
+    return out
+
+
 def original_symbols(root, unit):
     """{name: address} of what the project's own symbol definitions say about the unit's link (the original layout's
     addresses): the splat symbol files of the executable or overlay (tools/symfile.py) and the undefined-symbol scripts
@@ -293,6 +314,7 @@ def original_symbols(root, unit):
         out.update({n: a for n, (a, _) in symfile.for_unit(link).items()})
         for suffix in ("undefined_syms_auto", "undefined_funcs_auto"):
             out.update({n: a for n, (a, _) in symfile.load([Path(elf).with_name(f"{link}.{suffix}.txt")]).items()})
+        out.update(alias_originals(root, link, out))
     except Exception as e:  # noqa: BLE001  (configure.py / yaml errors: not worth failing a diff over)
         print(f"diff: note: the original symbol definitions of {link} could not be read ({e}): "
               "absolute symbols are compared by name", file=sys.stderr)

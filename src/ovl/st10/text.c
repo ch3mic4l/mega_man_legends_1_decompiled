@@ -2654,11 +2654,11 @@ void Stg_watcher_init(StgRec *obj) {
     Stg_watcher_frame_update(obj);
 }
 
-s32 func_80105360(StgRec *arg0);
+s32 Stg_watcher_clear_player_selection(StgRec *arg0);
 extern u32 D_80114668[];
 
 /* Slot 1 of the watcher's kind table D_8011465C (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
- * and a rand() seed over sub.f2/sub.cnt, calls func_80105360 on sub mask 0x0002, then the state handler D_80114668[f09] (0
+ * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler D_80114668[f09] (0
  * func_80105088, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
  * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st04's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
@@ -2673,7 +2673,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
     if (obj->sub.flags & 2) {
-        func_80105360(obj);
+        Stg_watcher_clear_player_selection(obj);
     }
     PS1_FN(StgFn, D_80114668[obj->f09])(obj);
     if (obj->sub.flags & 1) {
@@ -2796,7 +2796,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
  * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
  * Game_stage == STAGE_APPLE_MARKET calls Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, else Scene_start_transition(0x1D)
  * and SCENE_STATE_BYTE = 0. */
-s32 func_80105360(StgRec *record) {
+s32 Stg_watcher_clear_player_selection(StgRec *record) {
     StgRec *obj;
 
     obj = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);

@@ -297,7 +297,8 @@ def test_syms_come_from_the_matching_elf_and_the_objects_without_sdl(tmp_path):
     assert "build/us/main.elf" in syms and "tools/pc/gen_syms.py" in syms
     assert "obj/src/main/game.o" in syms and "obj/src/pc/runtime/ps1ram.o" in syms
     assert "selftest" not in syms and "gputest" not in syms     # `libs` must not need the SDL3 headers
-    assert "--elf build/us/main.elf --out $out $ovl_elfs $in" in unwrap(text)
+    assert "--elf build/us/main.elf --aliases config/link_aliases.us.txt --out $out $ovl_elfs $in" in unwrap(text)
+    assert "config/link_aliases.us.txt" in syms and "tools/ovl_symbols.py" in syms   # m7-sceneal1: the alias list and its reader
     assert edges(text)["build/pc/syms.ld"][2]["ovl_elfs"] == "--overlay-elf build/us/ovl/st05.elf" and "build/us/ovl/st05.elf" in syms
     assert "obj/src/ovl/st05/text.o" not in syms                 # the overlays' C definitions are prefixed: main's objects only
 
@@ -854,6 +855,9 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py"):
         (tmp_path / "tools" / "pc" / f).write_text("")
     (tmp_path / "tools" / "progress.py").write_text("")
+    (tmp_path / "tools" / "ovl_symbols.py").write_text("")
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config" / "link_aliases.us.txt").write_text("")
     (tmp_path / "objdiff.json").write_text("{}")
     bd = tmp_path / "build" / "pc"
     bd.mkdir(parents=True)

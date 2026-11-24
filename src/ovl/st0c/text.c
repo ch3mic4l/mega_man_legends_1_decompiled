@@ -939,10 +939,11 @@ void func_80101CB8(ObjHdr *hdr) {
     STG_SET_HALF_PAIR(((StgRec *)hdr)->f35C, ((StgRec *)hdr)->f35E, 0, 0);
 }
 
+/* The Stg_hopper_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st05, st06, st0a, st10, st11. */
 /* Entry 0 of the mode table D_8010CE74: set-up of the object the throw makes (st05 Stg_step_companion_throw). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_8010CE94 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
- * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 func_8010A860. */
-void func_80101D04(u8 *hdr) {
+ * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 Stg_hopper_init. */
+void Stg_hopper_init(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;
 
@@ -999,7 +1000,7 @@ void func_80101D04(u8 *hdr) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 func_80102A60(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0c_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -1016,7 +1017,7 @@ void Stg_actor_shadow_step(u8 *object) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_80102A60(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, St0c_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
@@ -1077,6 +1078,7 @@ void func_80102134(StgRec *obj) {
     }
 }
 
+/* The Stg_hopper_hop_short family (same asm, tools/families.py --extent; m7-extfam1 r1): also st05, st06, st0a, st10, st11. */
 /* Switch on state with the sub-record at +0x348 (falls through 0 -> 1 -> 2). 0: state += 1, fAC =
  * 0x21, f44 = 0xD, f46 = -0x18, f110 = 7, sub f4 = 4, f8 = 0, mask 0x08 cleared in the sub flags.
  * Case 1: sub f4 -= 1; while it is >= 0 (as s16) the step returns, after func_8002FEA4 and
@@ -1084,7 +1086,7 @@ void func_80102134(StgRec *obj) {
  * = (4 - f4) * 8, func_8002FEA4, func_8004B414; if the hit result has mask 0xF00 then f44 = 0;
  * with mask 0x1000 and f4 <= 0: f4 = 0x12, fAC = 0x23, state += 1. 3: f4 -= 1; when it is < 0:
  * f110 = 6 and mask 0x109 set in the sub flags. */
-void func_801021A0(StgRec *obj) {
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
@@ -1325,13 +1327,14 @@ void func_80102568(StgRec *obj) {
     obj->f15E = 0x190C;
 }
 
+/* The Stg_hopper_chase_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st05, st06, st0a, st10, st11. */
 /* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (func_80031BEC), moves by f44 and sets
  * pos.y / f20 from the ground height (func_80048E6C). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
  * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
  * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed at entry and read once (the f2/cnt halfword) after four calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void func_801028DC(StgRec *rec) {
+void Stg_hopper_chase_player(StgRec *rec) {
     s32 hit;
     s32 height;
     StgSub *tail = &rec->sub;
@@ -1367,6 +1370,7 @@ void func_801028DC(StgRec *rec) {
     }
 }
 
+/* The Stg_actor_shadow_take_hit family (same asm, tools/families.py --extent; m7-extfam1 r1): also st05, st06, st0a, st10, st11. */
 /* Returns 1. Damage amount is the low 24 bits (mask 0x00FFFFFF) of the word at +0x35C; when it is nonzero:
  * if mask 0x38000000 of that word is set: fB2 = f6E, f6E -= amount (kept in a u16); if f6E
  * (as s16) is then <= 0: fB2 = f6E = -1, mask 0x0C cleared in the halfword at +0x348, amount = the
@@ -1380,7 +1384,7 @@ void func_801028DC(StgRec *rec) {
  * halfword = 0; then the halfword at +0xA = 0 regardless. When mask 0x08 is clear:
  * func_8001A050(0xA0, &pos). After either, f15E = 0x7FFF. When mask 0x38000000 is clear:
  * func_8001A050(0xA3, &pos). */
-s32 func_80102A60(StgRec *rec) {
+s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgDamageTail *t = (StgDamageTail *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 amount;
     s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
@@ -2777,9 +2781,10 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
+/* The Stg_actor_slot_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d. */
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010D64C[f03] with the record, then
  * when mask 0x02 of f00 is set: func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_801056C8(ObjHdr *h) {
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2792,10 +2797,11 @@ void func_801056C8(ObjHdr *h) {
 }
 
 extern u8 D_8010D65C[];
+/* The Stg_talk_npc_setup family (same asm, tools/families.py --extent; m7-extfam1 r1): also st03, st05, st06, st08, st0a, st10, st11, st12, st1b. */
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
  * f78 = D_8010D65C; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
  * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92). */
-void func_80105794(StgRec *rec) {
+void Stg_talk_npc_setup(StgRec *rec) {
     s32 height;
 
     rec->f54 = 0;

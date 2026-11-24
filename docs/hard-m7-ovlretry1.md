@@ -13,7 +13,7 @@ allowed FAKEMATCH classes. Twelve functions (4,340 B) reached FAKEMATCH; the fix
 | st09, st1a `Stg_ground_check_flags` | 2 x 248 B | FAKEMATCH(ps1-split, D7, edited body): the st14 copy's form (697358b938). |
 | st05, st06 `Stg_route_check_separation` | 2 x 572 B | FAKEMATCH(F1, edited body): the st08 body (b444ca014d). |
 | st13 `Stg_actor_reaction_begin` | 180 B | FAKEMATCH(D7, edited body): the st09 copy's +0x348 reaction pointer. |
-| st13 `Stg_start_hit_knockback` | 220 B | FAKEMATCH(D7, edited body): st09 func_80116104's motion member pointer. |
+| st13 `Stg_start_hit_knockback` | 220 B | FAKEMATCH(D7, edited body): st09 Stg_start_hit_knockback's motion member pointer. |
 | st00 `Stg_step_launched_object_blink_out` | 660 B | FAKEMATCH(frame-pad, edited body): the st05 body (d90e3f5fa2) with st00's symbols. |
 | st16 `Stg_switch_linked_records` | 168 B | FAKEMATCH(D7, carry-temp, edited body) in 309db89292: the BASE body with one edit, the local `t` retyped `u8` -> `u32` (formlint's plain form). |
 
@@ -66,7 +66,7 @@ no fix round of it is open (orchestrator 2026-11-22 03:08). The `stgsingle` nami
 | --- | ---: | --- | --- | --- |
 | st16 `Stg_switch_linked_records` | 168 B | MATCH | retry | FAKEMATCH(D7, carry-temp, edited body): local `t` u8 -> u32 (309db89292) |
 | st13 `Stg_actor_reaction_begin` | 180 B | 8 lines | retry | FAKEMATCH(D7): st09 form |
-| st13 `Stg_start_hit_knockback` | 220 B | 21 lines | retry | FAKEMATCH(D7): st09 func_80116104 form |
+| st13 `Stg_start_hit_knockback` | 220 B | 21 lines | retry | FAKEMATCH(D7): st09 Stg_start_hit_knockback form |
 | st00 `Stg_scaling_object_init` | 224 B | 6 lines | retry | stays 6 lines: f08 read above independent stores (refused 11-04) |
 | st09 `Stg_ground_check_flags` | 248 B | 1 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
 | st1a `Stg_ground_check_flags` | 248 B | 1 lines | retry | FAKEMATCH(ps1-split, D7): st14 form |
@@ -568,7 +568,9 @@ Every other census row that names a type or field is an overlapping view (R3) or
   definition. The 37 functests of the six units that use `SceneRec` pass with `--only`.
 - **The declaration: not made (stop rule).** Under the overlays' existing name, `extern SceneRec D_800C4C48;` cannot go into
   `src/ovl/st17/text_8010702C.c`. Three FAKEMATCH bodies in that unit use the `u8 D_800C4C48[]` form: `St17_group_09_step_scene_scripts`
-  and `St17_group_09_step_timed_text` (`(SceneRec *)D_800C4C48`), and `func_80108A28` (passes `D_800C4C48` as a `u8 *`). A FAKEMATCH
+  and `St17_group_09_step_timed_text` (`(SceneRec *)D_800C4C48`), and `func_80108A28` (passes `D_800C4C48` as the second argument of `StgFnArgs`,
+  `void (StgRec *, void *, void *)` at `src/ovl/st17/text_8010702C.c`:918, through array-to-pointer decay at :936;
+  a scalar `SceneRec` declaration would need `&D_800C4C48` there). A FAKEMATCH
   body may not be edited after promotion (only PC macro swaps and rename-only proofs). A block-scope redeclaration with another type
   would be per function (the brief's stop condition) and is a constraint violation in C. A second name for the record,
   `extern SceneRec Scene_work;`, has no symbol: main's bss label is `D_800C4C48`. Renaming it in `config/symbols.us.main.txt` renames the
