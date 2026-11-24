@@ -3453,7 +3453,6 @@ s32 func_8010EBE8(StgRec *r) {
     u32 dmg = flags & ((1u << 24) - 1);
     s32 i;
     u32 brightp; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
-    s32 bright; /* the loop's constant in a local: the plain 0x7FFF in the loop body schedules differently */
 
     if (dmg != 0) {
         if (!(flags & 0x20000000)) {
@@ -3461,7 +3460,7 @@ s32 func_8010EBE8(StgRec *r) {
                 r->f440 = (r->f440 | 0x100) & 0xBBFF;
                 r->fB2 = r->f6E;
                 r->f6E = r->f6E - dmg;
-                if ((s16)r->f6E <= 0) {
+                if (r->f6E <= 0) {
                     if (func_80042208() != 0) {
                         r->f440 = r->f440 & 0xFFF3;
                         r->f6E = 0;
@@ -3483,9 +3482,14 @@ s32 func_8010EBE8(StgRec *r) {
                 } else {
                     func_8001A050(0xA0, &r->pos);
                 }
-                bright = 0x7FFF;
-                for (i = 0xE, brightp = PS1_A(r) + 0x70; i >= 0; i--, brightp -= 8) {
-                    *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
+                {
+                    /* the value every slot halfword gets: a named constant local set once at its declaration (user 2026-11-01; the asm
+                     * holds 0x7FFF in its own register ahead of the loop) */
+                    s32 bright = 0x7FFF;
+
+                    for (i = 0xE, brightp = PS1_A(r) + 0x70; i >= 0; i--, brightp -= 8) {
+                        *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
+                    }
                 }
                 *(u16 *)(blk + 0xF8) = r->f6E; /* PS1-layout */
             } else {
