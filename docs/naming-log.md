@@ -11095,3 +11095,27 @@ merged); `tools/namepreflight.py --evidence`: 42 renames in 2 files, 52 historic
   `Stg_interactive_object_state` copies st0e/st13/st14 (st13 `text_80104F90.c`, m7-d16sweep4 r1/fix).
 - **Not reached (orchestrator stop 10:35):** the 4+-copy families held only by unresolved asm pieces (24 B x 12, 84 B x 5,
   136/44/40 B st09/st1d, 40 B st02 x 4) and the inherited-lint pool rows (item 3).
+## m7-mainname17 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+Each rename went through `tools/rename.py`, `make check`, extentlint and `tools/branchclash.py`; a rename that exposed a lint in a
+caller had the fix in its own commit, and a rename that branchclash reported as a CONFLICT was reverted in a `[sym]` commit.
+- **Named (22 functions, 5,040 B):** `game_8001DDE4.c`: `Camera_init_scene_motion`, `Scene_advance_script_record`, `Scene_spawn_list`,
+  `Scene_add_fade_step`, `Scene_spawn_preserving_slot`, `Scene_update_paired_slot_flags`, `Sce_flag_select_in_group`,
+  `Scene_start_transition`, `Scene_check_skip_request`, `Scene_reset_script_counters`; `game_80017618.c`: `Fade_start_task`,
+  `Cd_enqueue_7_id` (mainname16's revert, its conflict gone); `actor_anim.c`: `Actor_anim_unpack_pose`; `game_800358F0.c`:
+  `Scene_apply_environment`; `game_8002D004.c`: `Actor_probe_target_direction`, `Position_add_rotated_offset`; `pool_alloc.c`:
+  `Pool_take_class20_actor`, `Pool_take_class40_actor`; `game_80031618.c`: `Bearing_step_pitch` (one proved `[sym]` commit with its
+  FAKEMATCH caller; fakematch clean over it), `Bearing_in_opposed_windows_vec`, `Pool_defer_small_effect_free` (respelt from
+  `Pool_release_small_effect`); `game_8001DD88.c`: `Load_read_stream_halfword` (FAKEMATCH, identifiers only). Rows in `docs/naming.md`.
+- **Lint fixes the renames exposed:** duplicate and empty-paren declarations (st05, st08, st0a, st10, st13, st17, st19, main
+  `game_80043F34.c`); `PL_WORK` field access in st08 `func_80102A24`; PS1-layout tags in moved functests and at the st19
+  `St19_step_move_reverse_heading` call; `(u32)` shifts in st00 `func_80117094` and `func_801193D4`.
+- **Reverted to proposals (branchclash CONFLICT):** `Camera_run_script` (`func_8001EC0C`) and `Scene_step_script_record`
+  (`func_8001F070`), farmhits st06; `Sce_flag_set` (`func_8001DA8C`), reverted with them; `Contact_clear_carry_links`
+  (`func_80052528`), farmhits st05; `Stage_pickup_drop_first` (`func_80047148`), farmhits st05; `Stage_pickup_drop_row`
+  (`func_80047228`), lane6 st0d; `Pool_take_class60_actor` (`func_80031518`), farmhits st0b; the five `Pool_defer_class*_free`
+  (`func_80031824`, `func_8003187C`, `func_800318D8`, `func_800319F4`, `func_80031A4C`), farmhits st05 and lane3 st17/st1b/st1e.
+- **Still proposals or kept:** `Sce_flag_clear` (`func_8001DCD0`, live lane3 claim); `func_80031EF0` (swfix fnname9 row);
+  `func_800355F0`, `func_8005D298`, `func_8003D6DC`, `func_800665FC`, `func_80042044` (as before); `func_80037C14` kept (the proposed
+  "hit points" disagrees with the tile reading of `func_80037BB4`'s row); `func_80039CA0` kept (its first two inputs unresolved).
