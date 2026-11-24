@@ -11699,3 +11699,32 @@ A naming pass on main's finished functions that are still called `func_`. It fol
   - `Contact_clear_carry_links` (`func_80052528`): fakematch in FAKEMATCH callers.
   - `func_80039CA0`, `func_80020A40`, `func_8005C24C`, `func_80045FE4` / `func_80046008` and `func_80048BE4`: no honest name yet.
   - The unreferenced empty functions.
+## m7-mainname20 r1
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+BASE `85bbaef4d4` (the Step 0 master merge). The pool was the 120 main MATCHING/FAKEMATCH `func_` definitions, ranked by their callers:
+a `devicelint --tree src` census and the FAKEMATCH marker list gave the caller functions a rename would bring into the range with a
+finding, and the live claims (lane3 m7-stgapply36, lane6 m7-stgapply37, swfix m7-sceneuse1 r3) the functions a rename may not touch.
+The clean candidates were test-applied one at a time and merged (`git merge-tree`) against master and every open lane branch, then
+applied together and linted as a temporary commit (devicelint, extentlint, xdeclcheck, fakematch against the BASE baseline of 40
+findings, formlint after `make expected`); each finding was traced to the rename whose new name it shows.
+- **Named, first commit (5 functions):** `game_80037534.c`: `Stage_idx_damage_hit_mask`, `Stage_idx_clear_hp`,
+  `Camera_get_shot_pitch` (FAKEMATCH, identifier only); `game_800485E4.c`: `Hud_life_gauge_blink_once`, `Hud_life_gauge_blink_hold`.
+  Rows in `docs/naming.md`.
+- **Fix the renames needed, own commit (comments only):** the formlint NEEDED sites of st0c `Stg_route_point_event` (the `u8 st`
+  local) and of the st0c / st11 `Stg_shot_init` rereads now carry their figures.
+- **Named, second commit (4 functions):** `game_800485E4.c`: `Moji_set_price`, `Moji_set_timer_value`, `Moji_set_number_value`
+  (the message text's price, timer and two-digit number words); `game_80017618.c`: `Cd_enqueue_7_id` (the m7-mainname16 r1 proposal).
+- **Named, third commit (2 functions):** `actor_anim.c`: `Actor_pose_build_yxz`; `game_800485E4.c`: `Hud_life_gauge_blink_clear`
+  (its FAKEMATCH caller in st17 takes it as a proved `[sym]` callee rename).
+- **Fixes the third commit needed, own commits:** st1e and st18 declared `func_800334C4` on `StgRec *` where main and
+  `include/poseangles.h` say `u8 *` (xdeclcheck flags the pair once the name is in a range): the prototypes take `u8 *` and the callers
+  cast; st06 `func_80114CFC` takes formlint's plain forms (three `(u8)` casts dropped, the `r->state` reread commented).
+- **Kept as proposals (blocker):** `Math_distance_3d` (`func_800302E4`): the extentlint tags of its twelve byte-view call sites and the
+  duplicate `__real_` declaration in `src/pc/functest/wraps.c` are a ready fix, and a `[sym]` commit proves the callee rename in its
+  four FAKEMATCH callers, but the rename changes the bodies of st09 `func_8010E94C` and st13 `func_8010F4A0`, whose four accepted
+  fakematch history findings (`config/lint_accepted.yaml`, `fm-st09-watch-revert-*`, `fm-st13-watch-revert-*`) are keyed on the body
+  hash: they would need re-keyed entries, an orchestrator ruling. `Actor_pose_build_yaw` (`func_8003346C`) and `Backdrop_load_layers`
+  (`func_80022FD4`): their renames clash with lane6 (st19 `text_801141F4.c`) and lane3 (`src/pc/functest/st05_Stg_entry_setup_dbl.c`).
+  `Scene_add_fade_step`, `Actor_probe_target_direction` and `Contact_probe_actor`: formlint findings in the stage callers
+  (`Stg_walker_step` x6, `Stg_walker_check_player_behind` x3, `Stg_enemy_shot_init` x5 with others). `Stage_idx_swap_node`
+  (`func_8003AC9C`) and `Stage_pickup_drop_first` (`func_80047148`): callers inside live lane3 / lane6 claims.

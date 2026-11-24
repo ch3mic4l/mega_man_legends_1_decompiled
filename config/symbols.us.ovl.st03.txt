@@ -259,4 +259,5 @@ St03_init_fast_walk_actor = 0x8010D130; // type:func
 St03_fast_walk_actor_frame_update = 0x8010D268; // type:func
 Stg_walker_slide_on_player_heading = 0x8010F248; // type:func
 Stg_waypoint_actor_run = 0x801104C0; // type:func
+St03_eighth_scale_actor_init_then_step = 0x80112098; // type:func
 Stg_tile_script_event_run = 0x801138D8; // type:func

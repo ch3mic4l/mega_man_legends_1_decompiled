@@ -1413,7 +1413,6 @@ extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
-extern u8 D_800C4C48[];
 void Map_window_draw(void);
 void Map_draw_tiles(void);
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h);
@@ -1486,7 +1485,7 @@ void Scene_draw_step(void) {
     gte_swc2(25, m, 0);
     gte_swc2(26, m, 4);
     gte_swc2(27, m, 8);
-    if (D_800C4C48[0] != 0) {
+    if (Scene_work.f00 != 0) {
         SP_U32(0x7C) = 0;
     } else {
         SP_U32(0x7C) = 0x2000000;
@@ -3687,7 +3686,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_quads);
 #ifdef NON_MATCHING
 extern s32 D_80098550, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
-extern u8 D_800C4C48[], D_800C0DC0[];
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 s32 Player_get_invulnerability_timer(void);
 
@@ -3719,7 +3717,7 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot) {
     gte_rtps();
     gte_mfc2_sz3q(&z);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = 0x24808080;
-    if (D_800C4C48[0] == 0) {
+    if (Scene_work.f00 == 0) {
         r0 = Player_get_invulnerability_timer();
         r1 = Player_get_camouflage_timer();
         if (!(r0 < 0x5A && r1 < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {

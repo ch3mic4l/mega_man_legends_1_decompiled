@@ -8868,14 +8868,14 @@ void Hud_step(void) {
         D_800BBD78[0].rec[0].count1 -= 1;
     }
     D_80098B18 = 0;
-    if (D_80098008 != D_800C4C48[0]) {
+    if (D_80098008 != Scene_work.f00) {
         if (D_80098008 != 0) {
             D_8009800C = 3;
         } else {
             D_8009800C = 0;
         }
     }
-    D_80098008 = D_800C4C48[0];
+    D_80098008 = Scene_work.f00;
     switch (D_8009800C) {
     case 0:
     default:

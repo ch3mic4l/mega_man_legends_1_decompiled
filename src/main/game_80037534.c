@@ -641,7 +641,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_reset);
  * only) the body is byte-identical: a candidate for the fake-match tier (frame-pad plus ps1-split) once the ps1-split class (user 2026-11-19, R2) is on master. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
-extern u8 D_800C4C48[];
 extern s8 D_800B55FD[];
 extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
@@ -696,7 +695,7 @@ void Camera_scene_step(void) {
     switch (D_800A3958.follow_state) {
     case 0:
         if (cam->ticks >= 0) {
-            if (D_800C4C48[0] == 0) {
+            if (Scene_work.f00 == 0) {
                 if (*(s32 *)D_800B51C4 != *(s32 *)D_800B51DC || D_800B51C8[0] != D_800B51E0[0]) {
                     cam->target.w[0] = D_800B51C4[0];
                     cam->target.w[1] = D_800B51C6[0] - cam->height;
