@@ -11230,3 +11230,20 @@ every overlay symbol finds copies for 175.
   the 16 B and 12 B stubs (`(v & 0xFF) == 0x11`, `f08 = 1; f09 = 0`, `D_800989FC = 0`, `f08 = 1`, `f89 = v & 0x3F`: 26 pool members);
   st14 `func_80113330` (`return 1`, 2 copies); 134 empty 8 B bodies (one masked group of 360 with main's and LOGO's empty functions).
 - **Totals:** 2 proposed + 5 family copies dropped + 2 skipped singles + 170 skipped copies = 179.
+
+## m7-stgapply27fix r1
+
+Fix round of review m7-stgapply27-r1 (lane6, 2026-11-23). BASE 078268f37d (the Step 0 master merge was already up to date). Census
+recomputed under ruling 23 from the exact rows of the live tasks (lane1 m7-stgapply25 r1 / fix r1, lane3 m7-stgapply26 r1 / fix r1, lane4
+m7-stmatch1 r1 / fix r1 at file level; decomp m7-mainname17 r1 at section level, the caller functions its net stage diff changes); a file a lane
+branch changed is no longer counted as claimed, and m7-stgapply23 r1 (in master, `c6c136c6a3`) is not live.
+- **Applied (6 functions, 2,364 B, st0a):** the st0a copies of six 4-copy families named like their st0c/st10/st11 copies (m7-stgname7 r1 rows):
+  `Stg_turning_actor_update` (80109664), `Stg_shooter_run` (8010AAD8), `Stg_turning_actor_init` (801094F8), `Stg_shooter_init` (8010AC9C),
+  `Stg_shooter_step` (8010ADD8), `Stg_shooter_wait_next_shot` (8010B374).
+- **Still blocked (136 families):** a live claim on a copy's file, its symbols list or a caller section; one task and path per family in
+  `.team/m7-stgapply27fix-r1-families.md`. `Stg_throwable_fly` waits whole: its st13 copy is in `src/ovl/st13/text.c` (m7-stgapply26 r1).
+  The st0d families (the 132 B one of the m7-stgname15 r1 row, 92 B, 84 B) wait for m7-mainname17 r1, whose `Scene_spawn_list` caller edits are
+  inside their bodies.
+- **Ineligible (7):** families whose every unnamed copy is a mid-function piece (six groups) or the st14 `80108290` piece.
+- **Also:** the m7-mainname16 r1 / m7-stgapply16 r1 / m7-stgapply24 r1 sections repaired; the m7-stgprop1 r1 review fixes (section above).
+
