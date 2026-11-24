@@ -375,3 +375,5 @@ Stg_anim_start_b = 0x801193D4; // type:func
 Stg_anim_update_b = 0x80119518; // type:func
 St00_count_down_f0C_then_next_state = 0x8010CB7C; // type:func
 St00_count_down_f0C_then_next_state_b = 0x8010E2E8; // type:func
+Stg_scene_actor_run_states_round_pos = 0x8010DF5C; // type:func
+Stg_scene_actor_run_states_round_pos_b = 0x8010E3A8; // type:func

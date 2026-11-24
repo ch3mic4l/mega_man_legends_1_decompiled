@@ -1105,7 +1105,7 @@ The report lists every other family copy and all dispositions.
 | `func_80102244` | `Stg_advance_actor_state` (proposed) | D_801074CC initialization only increments the actor state byte. |
 | `func_80102258` | `Stg_scene_move_actor_back` (proposed) | D_801074CC movement state subtracts 0xC977A from fixed Z on each tick. |
 | `func_80102270` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
-| `func_80102278` | `Stg_scene_step_back_motion` (proposed) | D_80107504 mode dispatches D_801074CC[state] and converts fixed position to pos. |
+| `func_80102278` | `Stg_scene_step_back_motion` (proposed; superseded: named `Stg_scene_actor_run_states_round_pos` by m7-stgapply53 r1, `docs/naming.md`) | D_80107504 mode dispatches D_801074CC[state] and converts fixed position to pos. |
 | `func_801022CC` | `Stg_scene_init_actor_turn` (proposed) | D_801074D8 state arms a 75-tick countdown, clears rotation and advances state. |
 | `func_801022F0` | `Stg_scene_step_actor_turn` (proposed) | D_801074D8 state adds 5 to yaw each tick and advances state when the byte countdown expires.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102330` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |

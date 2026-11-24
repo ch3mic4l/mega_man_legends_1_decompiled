@@ -1909,8 +1909,10 @@ void St00_start_anim_14_on_pose_59(StgRec *obj) {
 void func_8010DF54(StgRec *rec) {}
 
 extern u32 D_8011C700[];
-/* Object step: runs the state handler D_8011C700[state] on obj, then the motion update func_80030150. */
-void func_8010DF5C(StgRec *obj) {
+/* Scene actor mode step (entry 3 of the st00 mode table D_8011C72C): runs the state handler
+ * D_8011C700[state] on obj, then rounds pos from the 16.16 fix words (func_80030150).
+ * Same code as the second st00 copy (_b, D_8011C718) and st02's copy (D_801074CC). */
+void Stg_scene_actor_run_states_round_pos(StgRec *obj) {
     PS1_FN(StgFn, D_8011C700[obj->state])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
@@ -2040,8 +2042,9 @@ void St00_step_move_down(StgRec *obj) {
 }
 
 extern u32 D_8011C718[];
-/* Object step: runs the state handler D_8011C718[state] on obj, then the motion update func_80030150. */
-void func_8010E3A8(StgRec *obj) {
+/* Scene actor mode step (entry 10 of D_8011C72C): the _b copy of Stg_scene_actor_run_states_round_pos
+ * with the state table D_8011C718; then rounds pos from fix (func_80030150). */
+void Stg_scene_actor_run_states_round_pos_b(StgRec *obj) {
     PS1_FN(StgFn, D_8011C718[obj->state])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
