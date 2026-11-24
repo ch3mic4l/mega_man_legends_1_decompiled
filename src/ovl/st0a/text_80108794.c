@@ -688,7 +688,7 @@ extern u8 D_80116188[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
-void func_801094F8(u8 *h) {
+void Stg_turning_actor_init(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *rec = (StgRec *)h;
     StgTalkSub *sub;
@@ -776,7 +776,7 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
  * (sounds 0xA0/0xA2; func_80031F84 sets state and fAC), runs the D_801161A0[f09] handler while scene byte 0 is 0,
  * then animates with func_80032538 and func_8003346C; mask 0x08 of the sub-record f4A also calls func_80051B68 and
  * func_800341BC. */
-void func_80109664(u8 *h) { /* the type D_80116194 is called as */
+void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
     StgRec *rec = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1400,7 +1400,7 @@ extern u32 D_801161BC[];
  * D_801161BC[f08]. It then calls func_80017684 on the words at 0x310 with a scratchpad area (0x120, 8), func_8003346C, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
-void func_8010AAD8(StgRec *r) {
+void Stg_shooter_run(StgRec *r) {
     u8 *s = (u8 *)r + 0x308; /* PS1-layout */
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
@@ -1434,7 +1434,7 @@ void func_8010AAD8(StgRec *r) {
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
-void func_8010AC9C(StgRec *r) {
+void Stg_shooter_init(StgRec *r) {
     s32 height;
     r->f54 = 0;
     r->f58 = 0;
@@ -1479,7 +1479,7 @@ extern u32 D_801161C8[];
 
 /* Hit check of a record: Chase_step_toward_player_with_yaw on the data at 0x338 sets mask 0x10 of f36A and clears mask 0x04 when it returns nonzero, else clears mask 0x10. When the damage word at 0x330 (low 24 bits) is not 0: f15E = 0x7FFF, fB2 = f6E, f6E -= damage, mask 0x04 is set in byte 0x36A; if f6E is
  * then 0 or below, f09 = 3, state = 0 and mask 0x08 of that byte is cleared, else sound 0xA0 is played at pos. The handler D_801161C8[f09] runs last. */
-void func_8010ADD8(StgRec *r) {
+void Stg_shooter_step(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u32 dmg;
 
@@ -1611,7 +1611,7 @@ void func_8010B0A8(StgRec *r) {
 
 /* State handler: while any bit of mask 0x14 of f36A is set and f36E is below 0x3C, f320.vy is turned towards the player (func_80031BEC, step 0x10)
  * and Stg_track_player_pitch is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0. */
-void func_8010B374(StgRec *r) {
+void Stg_shooter_wait_next_shot(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

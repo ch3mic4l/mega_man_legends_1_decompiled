@@ -16,7 +16,7 @@
 #include "ovl/st06_decls.h"
 
 /* A step machine on f08 (set to 0x1B first when byte 0 of D_800C4C48 is 0). A step advances f08 by 1 (case 11 does it
- * inline). Case 0: func_8010D7E8(rec), advance. 1: when scene byte 9 == 2, clears mask 0x02 of the player's f00 and
+ * inline). Case 0: St06_init_grounded_actor_facing_F38(rec), advance. 1: when scene byte 9 == 2, clears mask 0x02 of the player's f00 and
  * advances. 2/8/12/15: adds func_80031BEC(pos, player pos, f56, f64) to f56 (& 0xFFF); when that result is 0 as an s16
  * and func_8003A13C() == 0: func_80053A08(0, 0x2A / 0x2D / 0x2F / 0x32), then the settle below (12 and 15 clear mask
  * 0x02 of the player's f00 as well). 4/6/10/19/21/23/25: func_80053A08(0, 0x2B / 0x2C / 0x2E / 0x33 / 0x34 / 0x35 / 0x36),
@@ -39,7 +39,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
     }
     switch (actor->f08) {
     case 0:
-        func_8010D7E8(actor);
+        St06_init_grounded_actor_facing_F38(actor);
         next_step = actor->f08 + 1;
         goto store;
     case 1:
@@ -169,7 +169,7 @@ store:
 
 s32 func_8010D8A4(StgRec *);
 
-/* Same mode switch as Stg_talk_npc_step (f08 at +0x08): 0: func_8010D7E8 and next mode. 1: next mode once func_8010D8A4 is
+/* Same mode switch as Stg_talk_npc_step (f08 at +0x08): 0: St06_init_grounded_actor_facing_F38 and next mode. 1: next mode once func_8010D8A4 is
  * non-zero. 2: turns f56 (+0x56) towards Player_work's pos with func_80031BEC(..., f56, f64) and, when the turn is 0 and
  * func_8003A13C() is 0, plays func_80053A08(0, 0x48), func_800322A8(record, 8, 0), clears f09 and goes to the next mode. 3:
  * once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when func_8003A13C() is 0
@@ -181,7 +181,7 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
 
     switch (r->f08) {
     case 0:
-        func_8010D7E8(r);
+        St06_init_grounded_actor_facing_F38(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -219,7 +219,7 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
 /* Initialises the record: f56 (+0x56) = -0xC8, f54, f58, f48, f46, f44, f78, f6E, fB0, fB2 = 0, f64 = 0x80, ORs 2 into f00,
  * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = func_80048E6C(record)
  * with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_8012518C, func_800322A8(record, 0, 0) and f09 = 0. */
-void func_8010D7E8(StgRec *r) {
+void St06_init_grounded_actor_facing_F38(StgRec *r) {
     s32 t;
 
     r->f56 = -0xC8;

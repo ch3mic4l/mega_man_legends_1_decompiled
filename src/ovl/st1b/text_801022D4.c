@@ -1570,9 +1570,10 @@ void func_801050E8(StgRec *obj, u16 *unused_group) {
     func_80031824((u8 *)obj);
 }
 
-/* Sets mask 0x02 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
- * word at +0x15C = 0x42100200, calls func_800322A8(record, 0, 0) and increments f08. */
-void func_80105108(StgRec *obj) {
+/* State-0 init, run by the object-loop handler func_801052F8 while f08 is 0: f00 |= 2, the model set-up
+ * func_8002F9C4(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
+ * Flutter_init_actor_model_anim_0_b (text_801054DC.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
+void Flutter_init_actor_model_anim_0_a(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
@@ -1636,7 +1637,7 @@ void func_80105290(StgRec *obj) {
 /* An object-loop handler (D_8010C608[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801052F8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80105108((StgRec *)h);
+        Flutter_init_actor_model_anim_0_a((StgRec *)h);
     }
     func_80105290((StgRec *)h);
 }

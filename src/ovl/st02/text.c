@@ -1642,9 +1642,10 @@ void func_80102970(StgRec *rec) {
 
 extern u32 D_80107520[];
 
-/* Calls the handler D_80107520[f08] with the record, then func_80030150(obj + 0x1C, obj + 0x14), func_80032538(obj) and func_800334C4(obj). */
-/* Proposed: Stg_scene_update_animated_actor. */
-void func_80102990(ObjHdr *obj) {
+/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80106754[4]`): runs its state handler D_80107520[f08], rounds the
+ * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (func_800334C4).
+ * Same family as st16 Stg_animated_actor_frame_update_a and _b (relocation-masked match). */
+void Stg_animated_actor_frame_update(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     PS1_FN(StgFn, D_80107520[rec->f08])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);

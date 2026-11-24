@@ -43,3 +43,5 @@ Stg_begin_transition_32 = 0x80100328; // type:func
 Stg_request_0A = 0x80100970; // type:func
 Stg_fx6_dispatch = 0x80102C98; // type:func
 Stg_fx_parent_sprite_update = 0x801028C8; // type:func
+Stg_animated_actor_frame_update_a = 0x80101790; // type:func
+Stg_animated_actor_frame_update_b = 0x8010225C; // type:func

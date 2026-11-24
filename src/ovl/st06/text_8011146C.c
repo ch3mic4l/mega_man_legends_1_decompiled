@@ -412,7 +412,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     rec->f08 = 1;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_8011201C(rec);
+    St06_step_state_object_and_draw(rec);
 }
 
 void func_8003346C(u8 *);
@@ -424,7 +424,7 @@ extern u32 D_80125374[];
  * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (func_80032304) or steps it (func_80032538),
  * copies f352 to scratchpad+0x132, calls func_8003346C, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
  * 0x30 (bit 1). */
-void func_8011201C(StgRec *obj) {
+void St06_step_state_object_and_draw(StgRec *obj) {
     StgTail348 *tail;
 
     obj->fAD = obj->fAC;

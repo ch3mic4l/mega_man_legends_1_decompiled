@@ -125,7 +125,7 @@ s32 func_80042238(u8 *);
  * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
  * 0x01 of state when func_8001DE84() is nonzero and calls func_8001EC0C and func_8001F070. */
-void func_80101270(StgRec *r) {
+void St0b_step_lake_scene_intro(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;
@@ -765,7 +765,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
  * when func_8001DE84() is nonzero and mask 0x80 of state is clear, sets mask 0x01 of state, calls
  * func_80017C30(0xA), clears f05 and increments f04. When f08 is 0xFF it clears f05 and adds 2 to
  * f04. Both paths end with func_8001EC0C and func_8001F070. */
-void func_80102430(StgRec *r) {
+void St0b_scene_step_until_choice(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
         if (func_8001DE84() != 0 && !(r->state & 0x80)) {

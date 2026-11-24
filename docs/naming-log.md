@@ -11232,6 +11232,15 @@ exposed a lint in a caller had the fix in its own commit.
 - **Still proposals or kept:** `func_80031CA4` (fakematch findings in a FAKEMATCH caller), `func_800355F0` (the copy form needs a
   ruling), `func_8005D298` (D16 sites), `func_8003D6DC` (D12); `func_80037BB4`, `func_80037634`, `func_800424D4` kept (role not certain);
   `func_80037738`, `func_80049C24`, `func_80051BAC`, `func_8003697C` skipped (open lanes change lines at their call sites).
+
+## m7-stgapply24 r1
+
+BASE 79b62aac4b (Step 0 master merge). Stage families of 4+ copies under ruling 23 (live claims only); `tools/families.py --min-copies 4` lists 149 families with an unnamed stage copy. No rename stays at the tip.
+- **Renamed, then reverted (branchclash):** the three st0d Boat Shop families of the m7-stgname15 r1 proposals (`St0d_spawn_list_and_set_flags_7E1_7E3_*` x4, `St0d_spawn_list_and_tile_mode_3_*` x5, `St0d_spawn_list_once_*` x5; 14 functions in `src/ovl/st0d/text.c`). Each was byte-identical, but `tools/branchclash.py` then reported a CONFLICT in `src/ovl/st0d/text.c` with decomp: m7-mainname17 r1 (running) renames the main callee `func_8001DF10` to `Scene_spawn_list` inside these bodies. The three commits are reverted; the proposal rows are back as they were.
+- **New proposal:** `Stg_run_state_clear_f48` (family 328, 76 B, st05/st08/st0c/st10/st11): the st0c copy's hand cast word store at +0x48 is an inherited finding, and every copy's file is under a live claim (m7-stgapply25 r1, m7-stgapply26 r1).
+- **Skipped (live claims):** the other 145 families. Their files are under m7-stgapply25 r1 (lane1, running), m7-stgapply26 r1 (lane3, running), m7-stmatch1 r1 (lane4, running), m7-mainname17 r1 (decomp, running), and the CHANGES-reviewed, unmerged m7-stgapply22 r1 (lane3), m7-stgapply23 r1 (lane4) and m7-d16sweep5 r1 / m7-d16sweep5fix r1 (swfix). 105 of them also have two or more copies in one overlay (a name per copy needed).
+- **Still proposals:** `Stg_throwable_fly` (st09, st13: the registry `src/pc/functest/main.c` is under d16sweep5); stgapply16's item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 under m7-stgapply25, st09 `text.c` and the registry under m7-d16sweep5); row 8040's spawn-list setters (the family is renamed whole or not at all; its st0a and st1b symbol files are under m7-stgapply22, st08/st0c/st0f/st10/st13 under m7-stgapply26, st0b under m7-stgapply25; st19 has no live claim); the 96 B st03/st1b flag-set (m7-stgapply22); `Stg_interactive_object_state` (family 270: m7-d16sweep5, m7-stgapply26, m7-stmatch1).
+
 ## m7-stgapply22 r1
 
 BASE 79bb74938b (Step 0 master merge). Reviewed 2- and 3-copy stage family proposals applied as renames, and new families named,
@@ -11290,17 +11299,6 @@ Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-rev
   `docs/hard-m7-farmhits3.md` now names the direct `D_80122B78[0].idx1` read that replaced the separate `D_80122B82` reference.
 - **Functest registry:** swfix d16sweep5's claim naming `src/pc/functest/functest.h` and `main.c` does not block lane4's entries in
   them (orchestrator ruling 2026-11-23 14:45, `.team/orch/carried-findings.md`: union-merged shared append lists); no change.
-
-## m7-mainname17fix r1
-
-Fix round of review m7-mainname17-r1 (decomp, 2026-11-23). No rename and no new name.
-- **P2 #1:** the two `fm-st06-pitch-*` entries of `config/lint_accepted.yaml` take the second verified rename/revert pair
-  (`722b1be8c7`, `76cb784075`; body hash identical; orchestrator 2026-11-23 18:05); `tests/test_lint_accepted.py` pins the six
-  commits. `Bearing_step_pitch` (`func_80031CA4`) stays a proposal.
-- **P2 #2:** `8001DDE4`, `80031498`, `8001DD88` keep their names as accepted history (orchestrator disposition); this round's claim
-  row names them by address.
-- **P2 #3:** st08 `func_80102A24` gets the functest `st08_func_80102A24` (case 1 and the states with no arm; it observes the
-  `PL_WORK.f0A` increment between `func_80042314` and `func_80039820`; a mutant without the increment fails 72 of 362 checks).
 ## m7-stgapply15 r1
 
 Stage families of 2 or 3 copies, under ruling 23 (live claims only). Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. The family guard (`tools/dupes.py` plus a full-extent `mask_function` hash over every ELF symbol above 16 B) confirmed exactly two members for each family.
@@ -11330,7 +11328,14 @@ Stage families of 4+ copies, under ruling 23 (live claims only); a second master
 
 ## m7-stgapply25fix r1
 
-Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; the claim row lists every path.
+Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only. **Corrected in m7-stgapply29 r1** (review
+m7-stgapply25fix-r1, P2 #1/#2): not every path was claimed. The five retained fixture rename sets' destination paths
+(`src/pc/functest/st00_St00_matrix_actor_setup.c`, `st05_St05_step_player_request_45_then_free.c`,
+`st06_St06_init_scene_actor_wait_selector_1.c`, `st06_St06_init_scene_actor_flight.c`, `st06_St06_init_table_cue_actor.c`) were
+outside m7-stgapply25 r1's first claim, and the route-history file `docs/pc-card-t9.md` was outside both claims (edited, then
+restored in 7ffd5a8e6d after the first release). The orchestrator accepted both on 2026-11-23 17:47: the five sets as history
+(new files no other claim named) and the pc-card-t9 edit and undo (net zero) as a claim-history exception. From m7-stgapply29
+r1 on, a claim row lists the destination path of every rename too.
 - **Finding 2 (st07):** `St07_step_grounded_actor_anim_13` (0x80102D84) and `St07_step_grounded_actor_anim_0` (0x80102EA8) become
   `St07_step_actor_anim_13` and `St07_step_actor_anim_0`. The first call sets pos.y = (u16)pos.y + `func_80048E6C`(a) and fix.y = that
   sum << 16, so the incoming Y is kept; nothing found shows the spawner passes a floor-relative Y of 0, so the name stays neutral. The
@@ -11369,3 +11374,65 @@ for any range from BASE, the docs-only claim commit included (FAKEMATCH history 
   no table entry, so no role to name; the empty table entries of the unnamed tables `D_8008D7B4` / `D_8008D7C4` (`func_8005C858`,
   `func_8005C860`, `func_8005C9B4`), `D_8008A9F4` (`func_80048BE4`), `D_80087670` (`func_8001B63C`) and `D_80087680` (`func_8001B4C4`)
   wait for names of their tables.
+## m7-stgprop1 r1
+
+Docs only (rows in `docs/naming.md`, section m7-stgprop1 r1; no rename, no claim). Pool, after review (m7-stgprop1-r1-review, fixed in
+m7-stgapply27fix r1): 179 `func_` functions of st10-st1e MATCHING at BASE (no FAKEMATCH marker), in no `tools/families.py` family and with no
+proposal row (the first count, 184, also held four FAKEMATCH functions and st18 `80101D94`, proposed already). A full-extent masked hash over
+every overlay symbol finds copies for 175.
+- **Proposed, singles (2):** st1a `St1a_step_model_row_script_pair_rows_04_06` / `_0D_0F`.
+- **Dropped after review (9 rows):** outside the single-copy pool (5): st13 `func_80104654` (`Stg_sprite_fx_init`, 12-copy family); st19
+  `func_8010055C`, st1a `func_801006F8`, st1b `func_801007A8`, st1d `func_80100288` (10-copy object-table installer family, already
+  `St0f_install_scratchpad_tables` proposed and `St17_install_scratchpad_tables` named): left to a family round. FAKEMATCH at BASE (4): st14
+  `func_8010EFF8`, st19 `func_80110630`, st19 `func_80113460`, st1d `func_80101DFC`. The st19 `func_80113460` name also read the scene-record
+  frame counter `D_800C4C58` (stepped by `func_8001F070`) as a stage id; the older row `st19 0x80113460` now says frame counts.
+- **Skipped singles (2):** st1d `func_8010F738` (near-copy of st0e `func_80104BDC` / st09 `func_8010D3A4`; the f80 limit is unread, one family
+  name later); st17 `func_80105CF8` (no caller, record unknown: a name would be the offset +0x94 only).
+- **Skipped copies, families with no name (left to a family round):** the 104 B table install without the `D_800B5320` clear (21 copies;
+  st10 `func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4`, st13 `func_801002E8`, st14 `func_801001E8`); st17 `func_80101E74` (4);
+  st1b `func_8010157C` (st03); st15 `func_80100A84` (st1b `func_80101C00`, proposed); st1a `func_801177CC` (st13 `func_80101BF8`, proposed);
+  the 16 B and 12 B stubs (`(v & 0xFF) == 0x11`, `f08 = 1; f09 = 0`, `D_800989FC = 0`, `f08 = 1`, `f89 = v & 0x3F`: 26 pool members);
+  st14 `func_80113330` (`return 1`, 2 copies); 134 empty 8 B bodies (one masked group of 360 with main's and LOGO's empty functions).
+- **Totals:** 2 proposed + 5 family copies dropped + 2 skipped singles + 170 skipped copies = 179.
+
+## m7-stgapply27fix r1
+
+Fix round of review m7-stgapply27-r1 (lane6, 2026-11-23). BASE 078268f37d (the Step 0 master merge was already up to date). Census
+recomputed under ruling 23 from the exact rows of the live tasks (lane1 m7-stgapply25 r1 / fix r1, lane3 m7-stgapply26 r1 / fix r1, lane4
+m7-stmatch1 r1 / fix r1 at file level; decomp m7-mainname17 r1 at section level, the caller functions its net stage diff changes); a file a lane
+branch changed is no longer counted as claimed, and m7-stgapply23 r1 (in master, `c6c136c6a3`) is not live.
+- **Applied (6 functions, 2,364 B, st0a):** the st0a copies of six 4-copy families named like their st0c/st10/st11 copies (m7-stgname7 r1 rows):
+  `Stg_turning_actor_update` (80109664), `Stg_shooter_run` (8010AAD8), `Stg_turning_actor_init` (801094F8), `Stg_shooter_init` (8010AC9C),
+  `Stg_shooter_step` (8010ADD8), `Stg_shooter_wait_next_shot` (8010B374).
+- **Still blocked (136 families):** a live claim on a copy's file, its symbols list or a caller section; one task and path per family in
+  `.team/m7-stgapply27fix-r1-families.md`. `Stg_throwable_fly` waits whole: its st13 copy is in `src/ovl/st13/text.c` (m7-stgapply26 r1).
+  The st0d families (the 132 B one of the m7-stgname15 r1 row, 92 B, 84 B) wait for m7-mainname17 r1, whose `Scene_spawn_list` caller edits are
+  inside their bodies.
+- **Ineligible (7):** families whose every unnamed copy is a mid-function piece (six groups) or the st14 `80108290` piece.
+- **Also:** the m7-mainname16 r1 / m7-stgapply16 r1 / m7-stgapply24 r1 sections repaired; the m7-stgprop1 r1 review fixes (section above).
+
+## m7-mainname17fix r1
+
+Fix round of review m7-mainname17-r1 (decomp, 2026-11-23). No rename and no new name.
+- **P2 #1:** the two `fm-st06-pitch-*` entries of `config/lint_accepted.yaml` take the second verified rename/revert pair
+  (`722b1be8c7`, `76cb784075`; body hash identical; orchestrator 2026-11-23 18:05); `tests/test_lint_accepted.py` pins the six
+  commits. `Bearing_step_pitch` (`func_80031CA4`) stays a proposal.
+- **P2 #2:** `8001DDE4`, `80031498`, `8001DD88` keep their names as accepted history (orchestrator disposition); this round's claim
+  row names them by address.
+- **P2 #3:** st08 `func_80102A24` gets the functest `st08_func_80102A24` (case 1 and the states with no arm; it observes the
+  `PL_WORK.f0A` increment between `func_80042314` and `func_80039820`; a mutant without the increment fails 72 of 362 checks).
+
+## m7-stgapply28 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Each family was checked with the full-extent masked hash (`dupes.mask_function` over every
+function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- Two m7-stgpair6 r1 proposals: `Stg_watcher_init` (st04 801054B0, st10 80104D84) and `Stg_hold_marker_wait_interact`
+  (st0c 8010BAE8, st10 8010DECC, st11 80108CB8); new comments.
+- New names (rows in `docs/naming.md`, section m7-stgapply28 r1): `St19_early_script_actor_frame_update` /
+  `St19_group_actor_frame_update` (st19 80113048 / 80114CC0, FAKEMATCH bodies unchanged); `St04_init_talk_npc` /
+  `St04_init_north_gate_actor` (st04 801051EC / 80106048); `St03_init_forest_dialog_partner`, `St04_init_north_gate_camera_actor`,
+  `St04_init_north_gate_tutorial_actor` (st03 8010B63C, st04 80106568, 80107C24; named per caller); `Flutter_init_actor_model_anim_0_a`
+  / `_b` (st1b 80105108 / 8010603C); `Stg_animated_actor_frame_update`, `_a`, `_b` (st02 80102990, st16 80101790, 8010225C), which
+  replaces the m7-solsw87 r1 note `Stg_scene_update_animated_actor` (nothing in the body ties it to a scene).
+- Skipped: `Stg_watcher_clear_player_selection` (st04 80105A8C, st10 80105360; the m7-stgpair6 proposal) because the live
+  mainname17 r1 edits those bodies; families whose range is not lint-clean at BASE or whose files a live task claims (the report).
