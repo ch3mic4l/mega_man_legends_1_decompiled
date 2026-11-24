@@ -103,7 +103,7 @@ No exact family was found for the promoted function. All outside-pool copies rem
 
 - `st14:func_801107AC` (244 B): `st00:func_80110070`, `st05:func_80122764`, `st06:func_8011DEA8`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `shl_05:func_800D935C`.
 - `st1d:Stg_actor_variant_init` (408 B): `st09:Stg_actor_variant_init`, `st0e:Stg_actor_variant_init`, `st13:Stg_actor_variant_init`, `st14:Stg_actor_variant_init`.
-- `st1d:func_8010965C` (268 B): `st09:func_8010BED8`, `st0e:func_80103710`, `st14:func_8010A02C`, `st1d:func_8010E278`.
+- `st1d:Stg_chase_player_timed_b` (268 B): `st09:func_8010BED8`, `st0e:func_80103710`, `st14:func_8010A02C`, `st1d:func_8010E278`.
 - `st0d:func_801042D0` (372 B): `st0b:func_80111E90`.
 - `st14:func_8010E0B0` (252 B): `st0e:func_80100BAC`.
 - `st14:Stg_title_controller_run` (116 B): `st0e:Stg_title_controller_run`.

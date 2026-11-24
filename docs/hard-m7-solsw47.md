@@ -91,7 +91,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 | 472 | `st10:Stg_intro_step` | `st03:Stg_intro_step`, `st08:func_80108D18`, `st12:func_80105DA0`, `st13:func_80110E1C`, `st1b:Stg_intro_step` |
 | 180 | `st0e:Stg_actor_reaction_begin` | `st09:Stg_actor_reaction_begin`, `st13:Stg_actor_reaction_begin`, `st14:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin_alt` |
 | 408 | `st0e:Stg_actor_variant_init` | `st09:Stg_actor_variant_init`, `st13:Stg_actor_variant_init`, `st14:Stg_actor_variant_init`, `st1d:Stg_actor_variant_init` |
-| 268 | `st0e:func_80103710` | `st09:func_8010BED8`, `st14:func_8010A02C`, `st1d:func_8010965C`, `st1d:func_8010E278` |
+| 268 | `st0e:func_80103710` | `st09:func_8010BED8`, `st14:func_8010A02C`, `st1d:Stg_chase_player_timed_b`, `st1d:func_8010E278` |
 | 224 | `st10:func_8010A584` | `st06:func_8011C0CC`, `st0b:func_8010F3B8`, `st17:func_801105F8`, `st19:func_80109A38` |
 | 572 | `st08:func_8010F6C4` | `st05:func_8012A16C`, `st06:func_8011A59C` |
 | 268 | `st09:func_801161E0`, `st0e:func_8010645C` | `st13:func_80103C20` |

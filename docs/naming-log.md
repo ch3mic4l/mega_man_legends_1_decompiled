@@ -11562,3 +11562,4 @@ The same-unit copies of the one-name `tools/families.py --extent` families, name
 orchestrator 2026-11-24 04:27), one `[sym]` commit per family, `make check` byte-identical each; pool, skips and checks in the task report.
 - `Stg_actor_shadow_take_hit` (600 B): st05 8010D1A8 -> `Stg_actor_shadow_take_hit_b` (named copies: st05, st06, st0a, st0c, st10, st11).
 - `Stg_talk_npc_wait_select` (304 B): st03 8010E3A8 -> `Stg_talk_npc_wait_select_b`; st05 801171D0 -> `Stg_talk_npc_wait_select_b`; st06 8010D8A4 -> `Stg_talk_npc_wait_select_b`; st06 80112A60 -> `Stg_talk_npc_wait_select_c`; st0f 80103CD8 -> `Stg_talk_npc_wait_select`; st0f 80104490 -> `Stg_talk_npc_wait_select_b`; st1b 80107114 -> `Stg_talk_npc_wait_select_b` (named copies: st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b).
+- `Stg_chase_player_timed` (268 B): st1d 8010965C -> `Stg_chase_player_timed_b` (named copies: st09, st0e, st14, st1d).

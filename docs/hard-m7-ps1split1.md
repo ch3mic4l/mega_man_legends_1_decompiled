@@ -20,7 +20,7 @@ figure (`functriage4.tsv`, 2026-11-19) for a row not reached. Macros: `include/p
 | `st0b:func_8011602C` | 264 | FAKEMATCH(ps1-split) | MATCH; functest PASS 602 checks | PS1_GET_HALF_PAIR_WORD, PS1_RESIDUE; ps1-split, carry-temp |
 | `st0a:St0a_step_homing_object_fall` | 264 | FAKEMATCH(ps1-split) | MATCH; functest PASS 1,755 checks | PS1_GET_WORD_HI_U16 (added), STG_SET_BYTE_PAIR_HALF; ps1-split, parked-const |
 | `st14:func_8010A02C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
-| `st1d:func_8010965C` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
+| `st1d:Stg_chase_player_timed_b` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 98,400 checks | PS1_GET_BYTE_QUAD_WORD; ps1-split, D7 |
 | `st13:func_80103C20` | 268 | FAKEMATCH(ps1-split) | MATCH; functest PASS 33,600 checks (a `u32 *` to fEC first: 3 differing lines) | PS1_GET_WORD_HI_S16, STG_SET_HALF_PAIR_WORD, StgSubCC f20 (stored-lane [sym]; since m7-ps1split1fix r1: PS1_OR_WORD_VIA on the declared fEC, StgSubCC f20 back to pad, review finding 1); ps1-split, D7 |
 | `st17:St17_transform_18_model_points` | 292 | not reached | MATCH (triage4) | not reached in the time box; triage4: The exact store covers the declared MATRIX padding. The 11-10 refusal stands. |
 | `main:Stage_effect_pickup_test` | 296 | not reached | MATCH (linked as written) (triage4) | not reached in the time box; triage4: Separate byte tables and intervening address uses prevent the halfword-array model. An enclosing type needs independent layout evidence. |

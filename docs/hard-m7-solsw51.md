@@ -148,7 +148,7 @@ an outside-pool function in a pool file was not changed.
 | st09 `func_80118DC0` | st00:func_80114170 |
 | st09 `func_8011A09C` | st0e:func_8010D448, st13:func_80108B70, st14:func_80104B38, st1a:func_80125E80 |
 | st1d `Stg_actor_reaction_begin` | st09/st0e/st13/st14:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin_alt |
-| st1d `func_8010E278` | st09:func_8010BED8, st0e:func_80103710, st14:func_8010A02C, st1d:func_8010965C |
+| st1d `func_8010E278` | st09:func_8010BED8, st0e:func_80103710, st14:func_8010A02C, st1d:Stg_chase_player_timed_b |
 | st08 `func_80103ED0` | st03:Stg_wander_pick, st04:Stg_wander_pick, st05:Stg_wander_pick, st06:Stg_wander_pick, st0a:Stg_wander_pick, st0b:Stg_wander_pick, st0c:Stg_wander_pick, st0d:Stg_wander_pick, st0f:Stg_wander_pick, st10:Stg_wander_pick, st11:Stg_wander_pick, st12:Stg_wander_pick, st13:Stg_wander_pick, st19:Stg_wander_pick, st1a:Stg_wander_pick, st1b:Stg_wander_pick, st1c:Stg_wander_pick |
 | st0e `func_80100BAC` | st14:func_8010E0B0 |
 
