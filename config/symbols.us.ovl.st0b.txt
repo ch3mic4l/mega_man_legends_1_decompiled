@@ -295,3 +295,7 @@ St0b_step_animation_9_script_rows_1_2_5 = 0x80102B30; // type:func
 St0b_init_turret_sweep = 0x80105DC8; // type:func
 St0b_cue_clear_f0D_at_0A = 0x80100F84; // type:func
 St0b_init_child_spawn_bursts = 0x801060E0; // type:func
+St0b_step_lake_scene_intro = 0x80101270; // type:func
+St0b_scene_step_until_choice = 0x80102430; // type:func
+St0b_step_flagged_substates = 0x8010D288; // type:func
+St0b_ramp_f54_and_spawn_effect_pairs = 0x8010D558; // type:func
