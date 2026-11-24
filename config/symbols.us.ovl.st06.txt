@@ -460,3 +460,4 @@ St06_step_talk_npc_13 = 0x8011320C; // type:func
 Stg_follow_slot0_init = 0x8011F2EC; // type:func
 Stg_follow_slot0_step = 0x8011F3DC; // type:func
 Stg_run_route_phase = 0x8011E228; // type:func
+Stg_run_row_handler_c = 0x8010687C; // type:func

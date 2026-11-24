@@ -31,8 +31,9 @@ void func_80100224(void) {
 
 }
 
-/* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
-void func_8010022C(StgHdlRec *obj) {
+/* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). A copy of main Scene_run_takeoff_handler (user 2026-11-24
+ * rule: a behaviour name); st1b's first copy by address (suffix rule). */
+void Stg_run_row_handler(StgHdlRec *obj) {
     if (obj->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
     }

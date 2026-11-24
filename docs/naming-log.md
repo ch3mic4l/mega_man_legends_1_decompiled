@@ -11828,3 +11828,29 @@ Skipped in m7-extfam4 r1 (reasons; figures in the task report):
 - Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
   `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
 - Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).
+
+## m7-maincopy1 r1
+
+The overlay, LOGO and same-unit main copies of main-named families (`tools/families.py --extent` at BASE 6cc6de4730: 34 unnamed
+copies in single-name families whose only names are on main or LOGO copies), named under the user 2026-11-24 10:30 rule
+(`docs/naming.md`, "Rules"). Ruling 23, section level, applied the way the live rows name their lines: a copy is skipped when one of
+its rename hunks lies inside a function a live row of another lane claims, or on or next to a line that names one (git conflicts on
+adjacent changed lines); then `tools/branchclash.py` after the commit.
+- **The `Scene_run_takeoff_handler` name: `Stg_run_row_handler`.** The body: unless byte +0x08 is 0xFF, call word 1 of the handler
+  row at +0xA4 with the record. The rule's form is main's verb and object (`run_..._handler`) without main's caller context
+  ("takeoff"), and "row" is main's own word for +0xA4 (`Scene_run_takeoff_handler`'s comment). Not chosen: `Stg_scene_call_script_handler`
+  (st02; +0xA4 is a table of handler addresses, nothing shows a script, and not every copy's record is a scene: st00's is the title
+  controller), `Title_step_callback` (st07 only, the `Title_` namespace), `Stg_dispatch_active_step` (nothing is dispatched by a
+  state: word 1 is always taken) and `Scene_call_active_handler` (st1e; main's `Scene_` namespace).
+- Applied: st05 `Stg_run_row_handler_c`, st06 `Stg_run_row_handler_c`, st1b `Stg_run_row_handler` (192 B). The suffixes are the
+  address order over all of the unit's copies (st05 801013E0, 80101BE4, 80106524, 801068F4; st06 801033F8, 80105CE0, 8010687C,
+  80107B54, 80108170), so a later pass gives the lower copies the plain name and `_b` and no name changes.
+- Skipped, 27 copies: each has a hunk next to a `func_8001EC0C();` call or on a comment line naming `func_8001EC0C` /
+  `func_8001F070` / `func_8001D878` / `func_8001B314` in its caller; decomp's live m7-mainname24 r1 claims those main functions and
+  their callers' identifiers and comments. st0c `func_80101968` is also called from st0c `func_801019A8`, which that row names.
+- main `func_80032488` -> `Actor_anim_step_primary_b` (suffix rule): applied in 74e0fefc17, reverted in 9b4be05e8e (branchclash
+  CONFLICT in 19 game-code files with decomp, lane3 and lane6).
+- main `func_800318D8`: the behaviour name `Pool_defer_class60_free` (not the `_b` of `Pool_defer_child_effect_free`: another pool);
+  not applied (one comment hunk next to a decomp-claimed line, st10 `text.c:553`).
+- LOGO `func_8001D2E4` / `func_8001D2C8` (main `_SsVmKeyOffNow` / `SpuGetVoiceEnvelope`): not named; asm in `psyq_text`, SDK names
+  (m7-extfam4 r1 question 2, not ruled).
