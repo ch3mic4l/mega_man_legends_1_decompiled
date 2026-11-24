@@ -27,7 +27,7 @@ extern u8 D_8010A6F4[];
 extern u8 D_8010A7A8[];
 extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
-void func_80100200(void);
+void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;

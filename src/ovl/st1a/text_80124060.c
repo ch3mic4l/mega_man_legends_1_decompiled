@@ -978,7 +978,7 @@ void func_80125B50(StgRec *rec) {
  * at +0x18 = (u32)f0B << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18, and f0B -= 1. When
  * f0B is then 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and the
  * node of the STAGE_IDX record indexed by the word at +0x44 is set to the word at +0x30. */
-void func_80125BC4(StgRec *door) {
+void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

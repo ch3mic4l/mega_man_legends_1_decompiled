@@ -46,7 +46,7 @@ extern u8 D_801191DC[];
 extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
-void func_8010037C(void);
+void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);
@@ -623,9 +623,10 @@ void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
 
 extern u8 D_8011B3D8[];
 
-/* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
- * The packet primitive and effect identity are not identified, so the function
- * and coordinate table keep their address names. */
+/* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at
+ * spark_ref, fading color by its step; the coordinate words come from D_8011B3D8 indexed by
+ * the spark's life (the aged sprite writer). The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
@@ -647,9 +648,9 @@ void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     packet[8] = 8;
 }
 
-/* Builds the table-driven spark packet only while phase is below 2, with an
- * alternate word-5 marker. The packet primitive and effect identity are not
- * identified, so the function and coordinate table keep their address names. */
+/* The aged sprite writer's early form: builds the life-indexed packet only while phase is
+ * below 2, with an alternate word-5 marker. The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
@@ -863,7 +864,7 @@ void St0b_init_actor_anim_1_mode_1(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. */
-void func_8010B470(StgRec *rec) {
+void Stg_start_animation_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state++;
@@ -2576,7 +2577,7 @@ void St0b_step_lake_sway_phase_3(StgRec *actor) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0), state++. */
-void func_8010E854(StgRec *rec) {
+void Stg_start_animation_0(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;
@@ -4850,7 +4851,7 @@ extern u32 D_8011BC6C[];
 extern u32 D_8011BC74[];
 
 /* Calls D_8011BC74[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
-void func_801137DC(ObjHdr *h) {
+void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 

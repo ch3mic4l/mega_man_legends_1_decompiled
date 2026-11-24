@@ -74,7 +74,7 @@ void func_80101C74(ObjHdr *h);
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
 void Ending_init_entry_mode_actor(StgRec *arg0);
 void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
-void func_80101D44(StgRec *arg0);
+void Stg_start_animation_1_a(StgRec *arg0);
 void func_80101D90(StgRec *arg0);
 void Stg_start_animation_3(StgRec *arg0);
 void Ending_step_actor_z_rotation(StgRec *actor);
@@ -118,7 +118,7 @@ void Ending_chain_actor_anim_01(StgRec *rec) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0); state++. */
-void func_80102BB8(StgRec *r) {
+void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;

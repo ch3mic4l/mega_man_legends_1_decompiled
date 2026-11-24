@@ -49,7 +49,7 @@ extern u8 D_80116264[];
 extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
-void func_801002E8(void);
+void Stg_install_kind_handlers(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);
@@ -2084,7 +2084,7 @@ void func_80108840(StgRec *rec) {
  * RotMatrixY(f0C << 10) on it; decrements f0B. When f0B reaches 0: f08++, clears mask 0x02 of f00,
  * func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and stores the word at +0x30 into the .node of
  * STAGE_IDX record [word at +0x44]. */
-void func_801088B4(StgRec *door) {
+void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
