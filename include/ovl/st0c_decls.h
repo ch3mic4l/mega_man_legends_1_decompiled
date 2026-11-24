@@ -389,7 +389,7 @@ void func_8010B684(StgRec *arg0);
 void func_8010B698(StgRec *r);
 void func_8010B6D8(ObjHdr *arg0);
 void func_8010B7EC(ObjHdr *arg0);
-void func_8010BAE8(StgRec *h);
+void Stg_hold_marker_wait_interact(StgRec *h);
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
