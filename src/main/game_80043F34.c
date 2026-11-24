@@ -1582,7 +1582,6 @@ extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
 extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first spray) */
 extern u32 D_8009A710[]; /* the entry of the second spray */
-void Pool_defer_small_effect_free(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/Stage_pickup_spray.c). Not matched (docs/hard-m7-retry41m.md): 32
