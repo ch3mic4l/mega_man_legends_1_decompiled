@@ -197,7 +197,7 @@ void func_801006EC(StgRec *r) {}
 extern u8 D_80114EC8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_801006F4(StgRec *obj) {
+void St0a_spawn_list_set_FF_4AF4_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114EC8);
         obj->f04 = 0xFF;
@@ -207,7 +207,7 @@ void func_801006F4(StgRec *obj) {
 extern u8 D_80114ED0[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100740(StgRec *obj) {
+void St0a_spawn_list_set_FF_4AF8_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114ED0);
         obj->f04 = 0xFF;
@@ -217,7 +217,7 @@ void func_80100740(StgRec *obj) {
 extern u8 D_80114ED8[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_8010078C(StgRec *obj) {
+void St0a_spawn_list_set_FF_4AFC_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114ED8);
         obj->f04 = 0xFF;
@@ -227,7 +227,7 @@ void func_8010078C(StgRec *obj) {
 extern u8 D_80114EE0[];
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EE0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_801007D8(StgRec *obj) {
+void St0a_spawn_list_set_FF_4B00_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_80114EE0);
         obj->f04 = 0xFF;

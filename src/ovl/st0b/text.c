@@ -208,7 +208,7 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_80119890) and f04 = 0xFF. */
-void func_801007BC(StgRec *rec) {
+void St0b_spawn_list_set_FF_97D4_2(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_80119890);
         rec->f04 = 0xFF;

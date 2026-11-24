@@ -457,7 +457,7 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
 }
 
 /* When f04 is 0: Scene_spawn_list(D_8010CB40), f04 = 0xFF. */
-void func_80100F58(StgRec *rec) {
+void St0c_spawn_list_set_FF_C7A8_0(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB40);
         rec->f04 = 0xFF;
@@ -467,7 +467,7 @@ void func_80100F58(StgRec *rec) {
 void func_80100FA4(StgRec *rec) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
-void func_80100FAC(StgRec *obj) {
+void St0c_spawn_list_set_FF_C7B8_0(StgRec *obj) {
     if (obj->f04 == 0) {
         Scene_spawn_list(D_8010CB40);
         obj->f04 = 0xFF;

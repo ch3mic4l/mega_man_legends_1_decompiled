@@ -60,7 +60,7 @@ void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
 void Scene_spawn_list(void *);
 extern u8 D_80119890[];
-void func_801007BC(StgRec *arg0);
+void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
 extern u32 D_801198A0[];
 void func_80100808(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);

@@ -54,7 +54,7 @@ void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);
 extern u8 D_80117294[];
-void func_80100808(TitleCtl *);
+void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);

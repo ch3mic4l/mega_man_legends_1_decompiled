@@ -236,7 +236,7 @@ void Scene_spawn_list(void *);
 extern u8 D_80117294[];
 
 /* When state is 0: Scene_spawn_list(D_80117294) and state = 0xFF. */
-void func_80100808(TitleCtl *h) {
+void St13_spawn_list_set_FF_72A4_11(TitleCtl *h) {
     if (h->state == 0) {
         Scene_spawn_list(D_80117294);
         h->state = 0xFF;
