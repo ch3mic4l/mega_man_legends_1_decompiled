@@ -5848,8 +5848,8 @@ void func_80115270(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
             if (kind != 0) {
                 row = (StgSparkRow *)&D_8011BE0C[idx];
                 fx->f34 = row->b.f8;
-                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = row->b.fC;
-                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = row->b.f10;
+                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, row->b.fC);
+                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, row->b.f10);
             } else {
                 row = (StgSparkRow *)&D_8011BD6C[idx];
                 fx->f14 = row->a.f8;

@@ -11328,7 +11328,14 @@ Stage families of 4+ copies, under ruling 23 (live claims only); a second master
 
 ## m7-stgapply25fix r1
 
-Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; the claim row lists every path.
+Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only. **Corrected in m7-stgapply29 r1** (review
+m7-stgapply25fix-r1, P2 #1/#2): not every path was claimed. The five retained fixture rename sets' destination paths
+(`src/pc/functest/st00_St00_matrix_actor_setup.c`, `st05_St05_step_player_request_45_then_free.c`,
+`st06_St06_init_scene_actor_wait_selector_1.c`, `st06_St06_init_scene_actor_flight.c`, `st06_St06_init_table_cue_actor.c`) were
+outside m7-stgapply25 r1's first claim, and the route-history file `docs/pc-card-t9.md` was outside both claims (edited, then
+restored in 7ffd5a8e6d after the first release). The orchestrator accepted both on 2026-11-23 17:47: the five sets as history
+(new files no other claim named) and the pc-card-t9 edit and undo (net zero) as a claim-history exception. From m7-stgapply29
+r1 on, a claim row lists the destination path of every rename too.
 - **Finding 2 (st07):** `St07_step_grounded_actor_anim_13` (0x80102D84) and `St07_step_grounded_actor_anim_0` (0x80102EA8) become
   `St07_step_actor_anim_13` and `St07_step_actor_anim_0`. The first call sets pos.y = (u16)pos.y + `func_80048E6C`(a) and fix.y = that
   sum << 16, so the incoming Y is kept; nothing found shows the spawner passes a floor-relative Y of 0, so the name stays neutral. The
@@ -11343,22 +11350,6 @@ Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; th
   `func_80107054` and `func_801068A4` (extentlint scalar-extern findings at BASE) and st05 `func_80102188` (extentlint finding at
   `text.c:970`).
 
-## m7-stgapply31 r1
-Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
-commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
-symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
-- First, the m7-stgapply28 r1 review's two P3 comment fixes: the st19 frame updates snapshot pos/fix/rot after the state handler
-  (not last frame's values), and `Stg_hold_marker_wait_interact` steps its sprite only for f3 nonzero and not 3, before it queues
-  the marker (all three copies and their naming rows).
-- Two proposals applied: `Stg_watcher_frame_update` (m7-stgpair6 r1; st04 801055F0, st10 80104EC4) and
-  `Stg_select_halfword_script_pair` (m7-stgpair10 r1; st17 8010A364, st19 80114FC4); new comments.
-- New names (rows in `docs/naming.md`, section m7-stgapply31 r1): `Stg_actor4e0_frame_update` (st00 8010A68C, st13 80111814; it
-  runs the `Stg_actor4e0_*` state table); `St03_slow_walk_actor_frame_update` / `St03_fixed_point_walk_actor_frame_update` (st03
-  8010C7E8 / 8010DAE8, named per kind table; m7-macretry1 r1 had kept them for want of the walk names their handlers now carry);
-  `St1a_start_script_track_0_a` / `_b` and `St1a_start_script_track_1_a` / `_b` (st1a 80111F40 / 80117910, 80111F60 / 80117930).
-- Kept as proposals: `Stg_gunner_run` (st1a 8010FFD8, st1d 8010B8D0; an inherited formlint PLAIN MATCHES in st1d at BASE) and
-  `Stg_watcher_clear_player_selection` (the live mainname17 r1 edits both bodies). Families whose files a live task claims are
-  listed in the report.
 ## m7-stgprop1 r1
 
 Docs only (rows in `docs/naming.md`, section m7-stgprop1 r1; no rename, no claim). Pool, after review (m7-stgprop1-r1-review, fixed in
@@ -11447,3 +11438,19 @@ commit, `make check` byte-identical. Families come from the full-extent masked h
   - Inherited formlint: `Stg_actor_start_turn_around` and `Stg_waypoint_actor_init` / `Stg_route_phase_pause` (in their st04 copies).
   - Inherited fakematch findings in a caller: `Stg_actor_airborne_move` and `Stg_actor_hop_wall_stop`.
   - Families whose files a live task claims are listed in the report.
+## m7-stgapply31 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
+symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- First, the m7-stgapply28 r1 review's two P3 comment fixes: the st19 frame updates snapshot pos/fix/rot after the state handler
+  (not last frame's values), and `Stg_hold_marker_wait_interact` steps its sprite only for f3 nonzero and not 3, before it queues
+  the marker (all three copies and their naming rows).
+- Two proposals applied: `Stg_watcher_frame_update` (m7-stgpair6 r1; st04 801055F0, st10 80104EC4) and
+  `Stg_select_halfword_script_pair` (m7-stgpair10 r1; st17 8010A364, st19 80114FC4); new comments.
+- New names (rows in `docs/naming.md`, section m7-stgapply31 r1): `Stg_actor4e0_frame_update` (st00 8010A68C, st13 80111814; it
+  runs the `Stg_actor4e0_*` state table); `St03_slow_walk_actor_frame_update` / `St03_fixed_point_walk_actor_frame_update` (st03
+  8010C7E8 / 8010DAE8, named per kind table; m7-macretry1 r1 had kept them for want of the walk names their handlers now carry);
+  `St1a_start_script_track_0_a` / `_b` and `St1a_start_script_track_1_a` / `_b` (st1a 80111F40 / 80117910, 80111F60 / 80117930).
+- Kept as proposals: `Stg_gunner_run` (st1a 8010FFD8, st1d 8010B8D0; an inherited formlint PLAIN MATCHES in st1d at BASE) and
+  `Stg_watcher_clear_player_selection` (the live mainname17 r1 edits both bodies). Families whose files a live task claims are
+  listed in the report.

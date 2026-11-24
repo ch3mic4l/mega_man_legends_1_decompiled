@@ -264,6 +264,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - Each finding's heading carries its severity and a class: `1. **[P2] class=rule ...`. The class is one of `docs`, `lint`, `rule`, `code`, `process`. One class per finding. `lint`: the finding is a line that one of the required lints printed, reported as it stands; it takes precedence over every other class. Otherwise the first of these that fits: `rule` (work committed against a brief rule or a ruling of the user), `code` (a defect in the change, tools and tests included), `docs` (a doc, comment or report says something wrong), `process` (queueing, dispatch, waiting, handoff).
   `tools/flowreport.py` counts the tag; the daily retro (`docs/team.md`) acts on a class seen three times in seven days.
 - The review file the brief names is your only write. End it with `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`.
+- **Verdict (user 2026-11-24).** `VERDICT: CHANGES REQUESTED` only when a finding is P1, or P2 of class `code`, `rule`, `docs` or `process`. A review whose findings are all P3, or P2 of class `lint`, ends `VERDICT: APPROVE`: list those findings as usual, and the orchestrator carries them into the lane's next brief ("Also first").
 - Never edit other files, commit, or run destructive commands.
 
 **Lean reviews.** A review is a reading of the diff plus the lints.

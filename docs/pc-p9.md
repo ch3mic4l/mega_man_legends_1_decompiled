@@ -73,7 +73,7 @@ at `cd:10+422` has only two differing pixels. A second card saved during an
 actual current-master flight at pass 18000 also continued into the falling
 view on the PC. It was not substituted for the final same-card Redux pair.
 
-The stage selector `st02:func_80100238` only calls `func_80100204` when
+The stage selector `st02:St02_start_transition_by_scene_flag` only calls `func_80100204` when
 `D_800989FC` is zero; that initializer sets event `0x600`. In the investigated
 Continue path the initializer is skipped and the cockpit scene is not selected.
 A native card is not a suspended scene/camera/timer snapshot. This establishes
