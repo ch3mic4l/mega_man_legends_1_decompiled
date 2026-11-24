@@ -52,7 +52,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -89,7 +89,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -98,10 +98,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern s16 D_800B55F0;
 extern s16 D_800B55F4;
@@ -114,8 +114,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -432,7 +432,7 @@ void func_8001F158(void);
 extern u32 D_80098A58;
 
 /* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, func_8001F158(). */
-void func_80106840(TitleCtl *h) {
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (obj->f10 >= 0xB6)) {
         func_80017C30(9);
@@ -1128,7 +1128,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
 }
 
 /* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
-s32 func_80107CC8(TitleCtl *c) {
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c) {
     c->state = 0;
     func_8001DA8C(0x1FF);
     return 0;

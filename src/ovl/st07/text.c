@@ -1745,9 +1745,9 @@ void func_80102D48(ObjHdr *hdr) {
  * row D_80105394): on the first call (byte +8 == 0) the set-up of Stg_step_scripted_actor (flag bit 1, animation 0, size words 0x200, colour
  * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
  * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
-/* Proposed Stg_step_grounded_actor_anim_13. Initializes the grounded actor with animation 0x13, then
- * preserves motion and advances animation; applies radius 0x30. */
-void func_80102D84(ObjHdr *h) {
+/* Neutral name (m7-stgapply25fix r1): the first call sets pos.y = incoming pos.y + func_80048E6C's result, so the actor is
+ * not shown to start on the floor; animation 0x13, later frames copy the motion block and step the animation; radius 0x30. */
+void St07_step_actor_anim_13(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
     s32 y;
@@ -1775,11 +1775,11 @@ void func_80102D84(ObjHdr *h) {
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
 
-/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
+/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as St07_step_actor_anim_13 with animation 0
  * in place of 0x13 for the first call's func_800322A8. */
-/* Proposed Stg_step_grounded_actor_anim_0. Initializes the grounded actor with animation zero, then
- * preserves motion and advances animation; applies radius 0x30. */
-void func_80102EA8(ObjHdr *h) {
+/* Neutral name (m7-stgapply25fix r1): as St07_step_actor_anim_13 (pos.y = incoming pos.y + func_80048E6C's result) with
+ * animation 0; radius 0x30. */
+void St07_step_actor_anim_0(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
     s32 y;
@@ -2833,7 +2833,7 @@ extern u32 D_80106C24[], D_80106C30[];
 /* Calls D_80106C24[f08] when f03 == 0, otherwise D_80106C30[f08], each with the record. */
 /* Proposed Stg_dispatch_effect_state. Dispatches D_80106C24 or D_80106C30 by f08 according to f03; main
  * calls through ObjCall. */
-void func_80104E10(ObjHdr *h) {
+void St07_effect_0D_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 0) {
         PS1_FN(StgFn, D_80106C24[((StgRec *)h)->f08])((StgRec *)h);
     } else {

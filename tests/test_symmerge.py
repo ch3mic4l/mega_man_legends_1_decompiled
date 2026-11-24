@@ -216,8 +216,9 @@ def test_comment_moves_are_compared_against_the_common_entries():
     assert why is None and result == [a, b, s, c, d]
     result, why = merge([a, s, b, c], [a, b, s, c], [a, s, b, c, d])   # the move on OURS's side, the addition on THEIRS's
     assert why is None and result == [a, b, s, c, d]
+    # m7-harden8 r1 (t300): moved differently on both sides is no refusal now: the union keeps OURS's place (one copy)
     result, why = merge([a, s, b, c], [s, a, b, c, d], [a, b, s, c])
-    assert result is None and "comment or blank lines changed or moved differently on both sides" in why
+    assert why is None and result == [s, a, b, c, d]
     result, why = merge([a, s, b, c], [a, b, s, c], [a, b, s, c])        # the same move on both sides: merged
     assert why is None and result == [a, b, s, c]
 
@@ -258,5 +259,79 @@ def test_comment_changes_come_from_the_side_that_made_them():
     assert why is None and result == ["// new h", b, "C = 0x30;", "Name_a = 0x10;"]
     result, why = merge([h, a, b], ["// new h", a, b], ["// new h", a, "B2 = 0x20;"])  # the same comment change
     assert why is None and result == ["// new h", a, "B2 = 0x20;"]
+    # m7-harden8 r1 (t300): changed differently on both sides: the union (BASE's `// h`, removed on both, stays removed)
     result, why = merge([h, a, b], ["// ours", a, b], ["// theirs", a, b])
-    assert result is None and "comment or blank lines changed or moved differently on both sides" in why
+    assert why is None and result == ["// ours", "// theirs", a, b]
+
+
+# --- m7-harden8 r1: the t299/t300 refusals (synthetic symbol lines) -------------------------------------------------------------
+def test_harden8_an_entry_base_repeats_is_one_entry():
+    """t299: st02's BASE had `Stg_particle_emitter_run` twice: refused (`entry repeated in BASE`); now one copy, with both sides'
+    changes. A side that keeps or drops BASE's repeat merges; a removal on one side stays removed."""
+    merge = _merge()
+    h, run_, a, b = "// st02", "Stg_particle_emitter_run = 0x80104000; // type:func", "A = 0x80100000;", "B = 0x80108000;"
+    base = [h, a, run_, run_, b]
+    ours = [h, "Name_a = 0x80100000;", run_, run_, b]          # a rename, the repeat inherited
+    theirs = [h, a, run_, b, "C = 0x80109000;"]                 # the repeat dropped, an addition
+    result, why = merge(base, ours, theirs)
+    assert why is None and result == [h, "Name_a = 0x80100000;", run_, b, "C = 0x80109000;"], why
+    result, why = merge(base, [h, a, b], theirs)                 # OURS removed the entry (both copies): it stays removed
+    assert why is None and run_ not in result and result == [h, a, b, "C = 0x80109000;"], (result, why)
+
+
+def test_harden8_repeats_and_clashes_still_refused():
+    """Controls: a repeat a side brings (BASE has one copy) and a real clash (one address, two names) are still refused, also
+    with BASE repeating an entry."""
+    merge = _merge()
+    h, run_, a = "// st02", "Stg_particle_emitter_run = 0x80104000;", "A = 0x80100000;"
+    result, why = merge([h, a, run_], [h, a, run_, run_], [h, a, run_])
+    assert result is None and "entry repeated in OURS" in why
+    result, why = merge([h, a, run_, run_], [h, a, run_, run_, "Other = 0x80104000;"], [h, a, run_])
+    assert result is None and "address 0x80104000 on two lines" in why
+    result, why = merge([h, a, run_, run_], [h, "Name_x = 0x80100000;", run_], [h, "Name_y = 0x80100000;", run_])
+    assert result is None and "removed on both sides" in why
+    result, why = merge([h, a], [h, a, "Twice = 0x80100100;"], [h, a, "Twice = 0x80100200;"])
+    assert result is None and "name Twice on two lines" in why
+
+
+def test_harden8_comment_lines_moved_differently_take_the_union():
+    """t300: each side added its own section comment (and one moved a blank line): refused before; now the union of the
+    comment lines, entries merged as always, a comment THEIRS removed removed."""
+    merge = _merge()
+    a, b, c, d = "A = 0x10;", "B = 0x20;", "C = 0x30;", "D = 0x40;"
+    base = ["// h", a, "", b, c]
+    ours = ["// h", a, "// ours: the B group", b, "", c, d]
+    theirs = ["// h", a, "", b, "// theirs: the C group", c, "E = 0x50;"]
+    result, why = merge(base, ours, theirs)
+    assert why is None and result == ["// h", a, "// ours: the B group", b, "// theirs: the C group", "", c, d, "E = 0x50;"], result
+    result, why = merge(["// h", "// old", a, b], ["// h", a, "// ours", b], ["// h", "// theirs", a, b])
+    assert why is None and result == ["// h", "// theirs", a, "// ours", b], result     # `// old` removed on both sides
+
+
+def test_harden8_mergetip_resolves_a_base_repeat(repo):
+    """t299 end to end: BASE repeats an entry, both sides add next to it (a conflict); mergetip.sh resolves it with one copy."""
+    r, fake = repo
+    rep = "Stg_particle_emitter_run = 0x80120080; // type:func\n"
+    base = HEAD + "func_80120000 = 0x80120000; // type:func\n" + rep + rep + "func_80120100 = 0x80120100; // type:func\n"
+    (r / SYM).write_text(base)
+    git(r, "commit", "-qam", "base repeats an entry")
+    tip = sides(r, base + "Ours_new = 0x80120200; // type:func\n", base + "Theirs_new = 0x80120300; // type:func\n")
+    res = mergetip(r, fake, tip)
+    assert res.returncode == 0, res.stdout + res.stderr
+    out = (r / SYM).read_text()
+    assert out.count(rep) == 1 and out.endswith("Ours_new = 0x80120200; // type:func\nTheirs_new = 0x80120300; // type:func\n")
+
+
+@pytest.mark.parametrize("side", ["OURS", "THEIRS"])
+def test_harden8fix_an_added_copy_of_a_base_repeat_is_refused(side):
+    """m7-harden8fix r1 (harden8 review P3 #8): BASE has two identical `Alpha` rows; a side with three adds a copy: refused,
+    never collapsed to one row. Control: two copies (BASE's count) still merge to one."""
+    merge = _merge()
+    h, alpha, b = "// st02", "Alpha = 0x80104000; // type:func", "B = 0x80108000;"
+    base = [h, alpha, alpha, b]
+    three = [h, alpha, alpha, alpha, b]
+    ours, theirs = (three, base) if side == "OURS" else (base, three)
+    result, why = merge(base, ours, theirs)
+    assert result is None and f"entry repeated in {side}" in why, (result, why)
+    result, why = merge(base, base, [h, alpha, alpha, b, "C = 0x80109000;"])
+    assert why is None and result == [h, alpha, b, "C = 0x80109000;"], (result, why)

@@ -86,8 +86,8 @@ void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
-void func_80100E8C(StgHdlRec *h);
-void func_80100F84(StgHdlRec *h);
+void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h);
+void St0b_cue_clear_f0D_at_0A(StgHdlRec *h);
 void St0b_cue_set_two_actor_modes(StgHdlRec *h);
 void St0b_cue_child_mode_5(StgHdlRec *h);
 extern s16 D_800C3560;
@@ -128,7 +128,7 @@ void func_801028E8(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void St0b_step_animation_8_script_rows_3_0(StgRec *arg0);
-void func_80102B30(StgRec *arg0);
+void St0b_step_animation_9_script_rows_1_2_5(StgRec *arg0);
 void St0b_step_animation_0a_script_cues(StgRec *actor);
 extern u8 D_800C4C51;
 void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
@@ -164,7 +164,7 @@ void St0b_step_animation_1_script_cues(StgRec *arg0);
 void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void St0b_start_mode_4_anim_3(StgRec *arg0);
-void func_8010403C(StgRec *arg0);
+void St0b_step_animation_3_script_rows_4_5_4(StgRec *arg0);
 void St0b_step_animation_4_script_cues(StgRec *arg0);
 void St0b_step_animation_5_script_cues(StgRec *arg0);
 void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
@@ -6217,7 +6217,7 @@ extern u8 D_8011BE84[];
 extern u8 D_8011BE8C[];
 
 /* The table passes the slot as a StgRec; this handler starts an effect record, so every access casts to StgFx (PS1-layout). */
-void func_80116170(StgRec *r) {
+void St0b_start_phased_sprite_fx(StgRec *r) {
     ((StgFx *)r)->f14 = 0x3DC8000A;
     ((StgFx *)r)->f18 = 0x2E808080;
     ((StgFx *)r)->kind = ((StgFx *)r)->kind | 2;
@@ -6235,7 +6235,7 @@ void func_80116170(StgRec *r) {
 }
 
 /* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
-void func_80116228(StgRec *r) {
+void St0b_age_phased_sprite_fx(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_sprite_fx_fade_shrink (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u32 i;

@@ -600,8 +600,8 @@ void Stg_hold_marker_init(StgRec *obj) {
     obj->f08++;
 }
 
-void func_80109034(StgFx *fx);
-/* When D_800B5334 is obj: f08++. When f3 is 0: sp = f38; otherwise sp = (f1C, f1E, f20, 0) and, when f3 is not 3, func_80109034(obj). Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, obj + 0x48, 0x04000000, 0, 0x80). */
+void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
+/* When D_800B5334 is obj: f08++. When f3 is 0: sp = f38; otherwise sp = (f1C, f1E, f20, 0) and, when f3 is not 3, Stg_hold_marker_cycle_sprite_u(obj). Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, obj + 0x48, 0x04000000, 0, 0x80). */
 void func_80108CB8(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     StgPos sp;
@@ -620,7 +620,7 @@ void func_80108CB8(StgRec *h) {
         sp.z = obj->f20;
         sp.w = 0;
         if (obj->f3 != 3) {
-            func_80109034(obj);
+            Stg_hold_marker_cycle_sprite_u(obj);
         }
     }
     func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, obj->pad1, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);

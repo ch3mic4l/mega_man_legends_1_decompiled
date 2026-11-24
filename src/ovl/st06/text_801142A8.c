@@ -99,7 +99,7 @@ void Stg_dispatch_and_queue_contact(StgFx *h) {
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C, calls
  * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
-void func_801144DC(StgRec *r) {
+void St06_init_scene_actor_wait_selector_1(StgRec *r) {
     u32 new_y;
     u8 *row;
 
@@ -938,7 +938,7 @@ void func_80115F34(ObjHdr *hdr) {
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
  * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
  * 0x02000200, the word at +0x15C = 0x42100200, f09 = 1, f0D += 1, state += 1. */
-void func_80115FA8(StgRec *r) {
+void St06_init_table_cue_actor(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
     r->pos.z = -0x32;
@@ -982,7 +982,7 @@ void St06_start_anim_1_select_table_1(StgRec *r) {
 
 /* When state is 0: func_800322A8(r, 2, 0), f10C = 5, func_80116A8C(r, the StgTabRec at +0x4E0, 2), state += 1.
  * Every call, switching on D_800C4C58: 0x78 calls func_80116A8C(..., 4), 0xF0 calls it with 5, and 0x91, 0x73 and 0x172 call it with 3. */
-void func_8011611C(StgRec *r) {
+void St06_step_anim_2_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1112,7 +1112,7 @@ void St06_start_anim_8_once(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 9, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0xF), state += 1. Then when D_800C4C58 is 0x4B, f0D += 1; when it is 0x5C, func_80116A8C(r, tab, 0x11). */
-void func_80116570(StgRec *r) {
+void St06_step_anim_9_table_cues(StgRec *r) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)r->f4E0;
@@ -1187,7 +1187,7 @@ void func_80116760(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0xC, 0), pos = (0x14, 0, -0x46), f54 = f56 = f58 = 0, func_80116A8C(r, the StgTabRec at +0x4E0, 0x17), func_80032488(r), state += 1. D_800C4C58 of 0x8E calls func_80116A8C(r, tab, 0x1A), 0xA5 calls it with 0x17. */
-void func_8011680C(StgRec *r) {
+void St06_place_actor_and_step_anim_C_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1233,7 +1233,7 @@ void St06_start_anim_10_select_table_0(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(r, 0x11, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0x18), state += 1. Then when D_800C4C58 is 0x23A, f0D += 1; when it is 0x258, func_80116A8C(r, tab, 0x19). */
-void func_80116994(StgRec *r) {
+void St06_step_anim_11_table_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;
@@ -1307,7 +1307,7 @@ void func_80116AD4(void *owner_rec, void *tab_ptr) {
 }
 
 /* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler D_8012587C[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, func_8002C8CC(r, 0x100, 0x200, 0). */
-void func_80116C20(ObjHdr *h) {
+void St06_update_scene_flight_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     u8 anim_id; /* u8: u32 or s32 differ in 1 line */
 
@@ -1330,7 +1330,7 @@ void func_80116C20(ObjHdr *h) {
 void func_8002F9EC(u8 *, u8 *);
 
 /* Init step of the f08 dispatch (called through D_8012587C[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, func_8002F9EC(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += func_80048E6C(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
-void func_80116D28(StgRec *r, u8 *spare, u8 *tab_bytes) {
+void St06_init_scene_actor_flight(StgRec *r, u8 *spare, u8 *tab_bytes) {
     s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
 
     r->f00 |= 2;
