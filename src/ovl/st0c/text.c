@@ -999,7 +999,7 @@ void func_80101D04(u8 *hdr) {
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 func_80102A60(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0c_shadow_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -1016,7 +1016,7 @@ void Stg_actor_shadow_step(u8 *object) {
     actor->f15E = 0x4210;
     tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
-        func_80102A60(actor);
+        Stg_actor_shadow_take_hit(actor);
     PS1_FN(StgFn, St0c_shadow_handlers[actor->f09])(actor);
     if (tail->control.flags & 1) {
         /* Read f09 after the state handler, which can change it. Caching: 17 differing lines. */
@@ -1367,6 +1367,7 @@ void func_801028DC(StgRec *rec) {
     }
 }
 
+/* The Stg_actor_shadow_take_hit family (same asm, tools/families.py --extent; m7-extfam1 r1): also st05, st06, st0a, st10, st11. */
 /* Returns 1. Damage amount is the low 24 bits (mask 0x00FFFFFF) of the word at +0x35C; when it is nonzero:
  * if mask 0x38000000 of that word is set: fB2 = f6E, f6E -= amount (kept in a u16); if f6E
  * (as s16) is then <= 0: fB2 = f6E = -1, mask 0x0C cleared in the halfword at +0x348, amount = the
@@ -1380,7 +1381,7 @@ void func_801028DC(StgRec *rec) {
  * halfword = 0; then the halfword at +0xA = 0 regardless. When mask 0x08 is clear:
  * func_8001A050(0xA0, &pos). After either, f15E = 0x7FFF. When mask 0x38000000 is clear:
  * func_8001A050(0xA3, &pos). */
-s32 func_80102A60(StgRec *rec) {
+s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgDamageTail *t = (StgDamageTail *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 amount;
     s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */

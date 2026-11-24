@@ -2270,11 +2270,11 @@ void st0c__func_8010A048(StgRec *rec) {
 
 /* The actor-tick fixture records damage-helper entry independently per copy. */
 int ft_famport2_actor_wrap;
-s32 __real_st0c__func_80102A60(StgRec *rec);
-s32 st0c__func_80102A60(StgRec *rec) {
+s32 __real_st0c__Stg_actor_shadow_take_hit(StgRec *rec);
+s32 st0c__Stg_actor_shadow_take_hit(StgRec *rec) {
     if (ft_famport2_actor_wrap && ft_gen_hook)
         return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
-    return __real_st0c__func_80102A60(rec);
+    return __real_st0c__Stg_actor_shadow_take_hit(rec);
 }
 s32 __real_st10__Stg_actor_shadow_take_hit(StgRec *rec);
 s32 st10__Stg_actor_shadow_take_hit(StgRec *rec) {
