@@ -20,7 +20,7 @@
 #include "ovl/st0e_decls.h"
 #include "stage_id.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -978,14 +978,14 @@ void Stg_actor_patrol_walk(StgRec *rec) {
  * when f0E is nonzero it steps up by 0x40 unless it equals (f380 + 0x400) & 0xFFF. In the
  * equal cases state = 2 and f385 = 5 instead. In every case f56 is then reduced to its low 12
  * bits. */
-void func_80109E1C(StgRec *h) {
+void Stg_actor_reaction_turn_quarter(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
-    s16 next;
+    s16 next; /* s16 kept: an s32 gives 17 differing lines, 136 -> 116 B (formlint) */
 
     r = (StgRec *)raw;
     if ((s8) r->f0E == 0) {
-        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines (formlint) */
             goto arrived;
         }
         next = r->f56 - 0x40;
@@ -1003,7 +1003,7 @@ store_up:
 store:
     r->f56 = next;
 masked:
-    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+    r->f56 = (u16) r->f56 & 0xFFF;
 }
 
 /* f385 -= 1 (byte); when the byte is 0 afterwards: f44 = 0x50, f385 = 0x78, state = 0, fAC =
@@ -1026,7 +1026,8 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
 
 /* state = 1, f385 = 0xA. When mask 0x01 of the halfword f1DA is set: f0E = 0 and fAC = 0xD;
  * otherwise f0E = 1 and fAC = 0xE. Then func_800322A8(rec, fAC, 0). */
-void func_80109F08(StgRec *rec) {
+/* State 3 of the foe's patrol table (slot 3 of D_80115B68). */
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {
@@ -1154,8 +1155,9 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* fAC = 0, func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
-void func_8010A248(StgRec *rec) {
+/* State 0 of the foe's approach table (slot 0 of D_80115B84).
+ * fAC = 0, func_800322A8(rec, 0, 0), f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f385 = 0xA;
@@ -1327,10 +1329,11 @@ void func_8010A74C(StgRec *obj) {
     PS1_FN(StgFn, D_80115B98[obj->state])(obj);
 }
 
-/* step = func_80031BEC(&pos, the player's pos, f56, f382); f56 = (f56 + step) & 0xFFF; when
+/* State 0 of the foe's close-range mode (slot 0 of D_80115B98).
+ * step = func_80031BEC(&pos, the player's pos, f56, f382); f56 = (f56 + step) & 0xFFF; when
  * (s16)step == 0: fAC = 3, fCA |= 2, func_800322A8(rec, fAC, 0), state = 1 and the halfword
  * +0xC8 = byte 0xB of the descriptor D_80098844[f02]. */
-void func_8010A788(StgRec *rec) {
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
@@ -1372,10 +1375,11 @@ void func_8010A874(StgRec *rec) {
     }
 }
 
-/* Only when the signed byte fA7 == -1: byte +0x386 = 0x3C; f09 = 0 and state = 6 when f03 !=
+/* State 4 of the foe's close-range mode (slot 4 of D_80115B98).
+ * Only when the signed byte fA7 == -1: byte +0x386 = 0x3C; f09 = 0 and state = 6 when f03 !=
  * 2, else f09 = 8 and state = 0; when mask 0x80 of byte +0xCA is set, byte +0xCB = 0 and +0xCA
  * is OR-ed with 0x80 again; the halfword at +0x382 = 0x10; fAC = 1; func_800322A8(rec, 1, 0). */
-void func_8010A8AC(StgRec *rec) {
+void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 
@@ -1700,7 +1704,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
 /* fx = func_80031618(); when it is non-NULL: header flag = 5, header kind = 0x80, fx f3 =
  * 0x40, the 8 bytes at fx f38 = the 8 bytes at f180[0], func_80047148(rec, &f180[0]). Always
  * afterwards, f08 = 2 and f00 &= 0xFD (clears mask 0x02). */
-void func_8010B214(StgRec *rec) {
+void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();
@@ -1780,10 +1784,10 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout */
 }
 
-/* func_80109E1C(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
+/* Stg_actor_reaction_turn_quarter(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    func_80109E1C(h);
+    Stg_actor_reaction_turn_quarter(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     record_bytes[0x387] = 1;
     record_bytes[0x64] = 0x10;

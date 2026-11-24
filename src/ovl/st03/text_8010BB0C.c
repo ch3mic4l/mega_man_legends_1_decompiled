@@ -571,8 +571,8 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
     return 0;
 }
 
-void func_800334C4(u8 *);
-/* f46 += 4 and f54 += 0x20 (f54 is capped at 0x400), then func_80032538(rec) and func_800334C4(rec). */
+void Actor_pose_build_yxz(u8 *);
+/* f46 += 4 and f54 += 0x20 (f54 is capped at 0x400), then func_80032538(rec) and Actor_pose_build_yxz(rec). */
 void Stg_step_tilt_and_vertical_speed(StgRec *rec) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = rec->f46 + 4;
@@ -584,7 +584,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *rec) {
         rec->f54 = 0x400;
     }
     func_80032538(rec);
-    func_800334C4((u8 *)rec);
+    Actor_pose_build_yxz((u8 *)rec);
 }
 
 extern u32 D_801170CC[];
@@ -657,7 +657,7 @@ void St03_slow_walk_actor_frame_update(StgRec *rec);
  * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to func_8002FFC4 with the turn f56 and
  * 0x100; f6E, fB0, fB2 = 0x80, f78 = D_801170F8, the words +0x10, +0x44, +0x48 and f54/f58 cleared, state 1; then func_800322A8 and the per-frame
  * step St03_slow_walk_actor_frame_update. */
-void func_8010C6A8(StgRec *rec) {
+void St03_init_slow_walk_actor(StgRec *rec) {
     StgTail348 *sub;
 
     rec->f00 |= 2;
@@ -694,7 +694,7 @@ void func_8010C6A8(StgRec *rec) {
 extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Slot 1 of the slow-walk actor's kind table D_801170E0 (after its init func_8010C6A8), every frame: snapshots pos/fix/rot, sets
+/* Slot 1 of the slow-walk actor's kind table D_801170E0 (after its init St03_init_slow_walk_actor), every frame: snapshots pos/fix/rot, sets
  * colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of D_801170EC (1 St03_step_slow_walk_to_near_object);
  * sub mask 0x01 resets f09, state and f0B. Then the animation restart or step, func_8002C8CC on f00 mask 0x02 and
  * func_80051B68(rec, 3, -1, 0). Same family as St03_fixed_point_walk_actor_frame_update (relocation-masked match). */

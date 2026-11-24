@@ -798,7 +798,7 @@ extern u8 D_800B56A4[];
 /* The weapon list's cursor for "Enhance Weapon": Support_roll_enhance_weapon's step 4 runs it every frame (the twin of
  * Support_roll_change_weapon_cursor). The same up/down move of Support_menu_selection; on an owned weapon a move calls
  * func_8005C24C with the position (the whole word, as the original) and text 0x83; mask 0x1000 answers 2 and steps Support_sub_step_2,
- * mask 0x4008 passes one halfword of D_8008D8EC (row by position, column by the weapon's byte in D_800B56A4) times ten to func_8005C224, starts
+ * mask 0x4008 passes one halfword of D_8008D8EC (row by position, column by the weapon's byte in D_800B56A4) times ten to Moji_set_price, starts
  * text 0x99 and answers 1. The first half reaches the position through the state block's address (+0x56 of D_801DC212), as the original. */
 void Support_roll_enhance_weapon_cursor(void) {
     int pad;
@@ -841,7 +841,7 @@ void Support_roll_enhance_weapon_cursor(void) {
             if (D_800C0C2A & 0x4008) {
                 func_80053AA4(0);
                 position = Support_menu_selection;
-                func_8005C224(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[D_801DC0C8[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
+                Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[D_801DC0C8[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
                 func_8005382C(0, SUPPORT_TEXT, 0x99);
                 Support_model_b_anim_request = 8;
                 Support_list_answer = 1;
@@ -857,7 +857,7 @@ extern u8 D_801DC1E4[], D_801DC1F4[];
 /* The choice step of the "Enhance Weapon" screen (step 5 of Support_roll_enhance_weapon, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon Support_menu_selection picks which part to enhance. While
  * D_801DC2A4 is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
  * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
- * the halfword in it). On a move the sound 0 plays, the price goes to func_8005C224 and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
+ * the halfword in it). On a move the sound 0 plays, the price goes to Moji_set_price and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
  * the byte D_801DC1F4[weapon] for 4). Pad bit 0x1000: Support_list_answer = 2, the step byte Support_sub_step_2 counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
  * Game_zenny_cannot_pay(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and Support_list_answer = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
  * sets Support_list_answer = 3; in both cases Support_model_b_anim_request = 8. No arguments, no result. Named Support_roll_enhance_choice since m7-swfix16 (the choice step of Support_roll_enhance_weapon).
@@ -919,7 +919,7 @@ void Support_roll_enhance_choice(void) {
             entry = D_801DC1F4[Support_menu_selection];
             break;
         }
-        func_8005C224(price);
+        Moji_set_price(price);
         func_8005382C(0, SUPPORT_TEXT, entry);
     }
     pad_ptr = &D_800C0C2A;

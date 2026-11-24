@@ -1179,3 +1179,136 @@ def test_harden8fix_e4_a_labelled_count_needs_its_own_run(ntree, where):
     assert [r for r, _ in found] == ["E4"] and "left for 2" in found[0][1], found
     assert e_rules(ntree, tip, good(base, tip, fm=fm.format(c="2 findings"))) == []
     assert e_rules(ntree, tip, good(base, tip, fm=fm.format(c="2 findings at BASE"))) == []
+
+
+def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, capsys):
+    """--pre-review (m7-prereview1): Servbot's check before a review. A finding the report acknowledges on an ack line of its own (its rule tag,
+    words of its message and why it is wrong; m7-prereview1fix) is accounted for; any other finding fails the check, with short output."""
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    brief = str(tree / "brief.md")
+    p = report(tree, head)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (0 accounted)"
+    undone = "- street 3 not cleared"
+    p = report(tree, head, summary=undone)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert out[1].startswith("reportlint: [D1] ") and out[-1].startswith("reportlint: pre-review: 1 not accounted for (0 accounted); fix each")
+    assert len(out) == 3   # the advisory line, the finding, the summary
+    base = "- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- branchclash.py: no conflict\n" \
+           "- pytest trio: 12 passed\n- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"
+    p = report(tree, head, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # a result line that names no tag accounts for nothing
+    capsys.readouterr()
+    p = report(tree, head, summary=undone, checks=base + "- reportlint: 1 finding ([D1] wrong: street 3 is named as not done, best result and lever given)\n")
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # the tag named on the result line is no acknowledgment any more
+    capsys.readouterr()
+    ack = "- reportlint ack [D1] `street 3 not cleared`: wrong, street 3 is named as not done with its best result and lever\n"
+    p = report(tree, head, summary=undone, checks=base + "- reportlint: 1 finding\n" + ack)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (1 accounted)"
+    p = report(tree, head, summary=undone, checks=base + "- notes: [D1] is mentioned here only\n")
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # a tag elsewhere is no acknowledgment
+    assert rp.main([str(p), "--brief", brief]) == 1                    # the plain mode is unchanged
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as e:
+        rp.main(["--brief", brief, "--pre-review"])
+    assert e.value.code == 2
+
+
+def test_pre_review_acknowledges_findings_one_by_one(tree, capsys):
+    """m7-prereview1fix (review m7-prereview1-r1 finding 2): a raw pasted diagnostic is no acknowledgment, one ack covers one finding and not
+    a second of the same rule, an ack needs a rationale and a subject long enough to name its finding, and a well-formed ack passes."""
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    brief = str(tree / "brief.md")
+    two_missing = "- make check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- pytest trio: 12 passed\n" \
+                  "- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"   # no pc-check, no branchclash line
+    p = report(tree, head, checks=two_missing)
+    assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]
+    out_of = lambda: capsys.readouterr().out.splitlines()
+    # a raw pasted diagnostic (it even quotes the missing command) neither acknowledges the finding nor stands in for its result line
+    raw = "reportlint: [C1] .team/m7-x-r1-report.md:9: the brief's checks name `make pc-check`; the report has no line for it\n" \
+          "reportlint: [C1] .team/m7-x-r1-report.md:9: the brief's checks name `tools/branchclash.py`; the report has no line for it\n"
+    p = report(tree, head, checks=two_missing + raw)
+    assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
+    assert out_of()[-1].startswith("reportlint: pre-review: 2 not accounted for (0 accounted)")
+    # one acknowledged finding does not cover a second of the same rule
+    ack1 = "- reportlint ack [C1] \"name `make pc-check`\": not run, the PC build is untouched by a docs-only range\n"
+    p = report(tree, head, checks=two_missing + ack1)
+    assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]   # the ack line is no result line for the check either
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
+    out = out_of()
+    assert [x for x in out if x.startswith("reportlint: [C1]")] and all("branchclash" in x for x in out if x.startswith("reportlint: [C1]"))
+    assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
+    # the same ack twice covers the one finding it names, never the other; the spare line is reported as a repeat
+    p = report(tree, head, checks=two_missing + ack1 + ack1)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
+    out = out_of()
+    assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
+    assert any(x.startswith("reportlint: ack ") and "repeats the ack on line" in x for x in out)
+    # an ack of the wrong rule, without a rationale, or with a subject too short to name its finding accounts for nothing
+    for bad in ("- reportlint ack [D1] \"name `make pc-check`\": not run, the PC build is untouched\n",
+                "- reportlint ack [C1] \"name `make pc-check`\": ok\n",
+                "- reportlint ack [C1] `check`: not run, the PC build is untouched\n",
+                "- reportlint ack [C1] name make pc-check, not run, the PC build is untouched\n"):
+        p = report(tree, head, checks=two_missing + ack1.replace("make pc-check", "tools/branchclash.py") + bad)
+        assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1, bad
+        assert out_of()[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)"), bad
+    # each finding acknowledged on its own line: the check passes, and the plain mode still reports both
+    ack2 = "- reportlint ack [C1] `tools/branchclash.py`: no lane branch is open beside this one, so there is nothing to test-merge\n"
+    p = report(tree, head, checks=two_missing + ack1 + ack2)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
+    assert out_of()[-1] == "reportlint: pre-review: 0 not accounted for (2 accounted)"
+    assert rp.main([str(p), "--brief", brief]) == 1 and out_of()[-1] == "reportlint: 2 findings"
+    left, done, bad, unused = rp.account([("C1", 9, "the brief's checks name `make pc-check`; x")], ack1)
+    assert (left, done, bad, unused) == ([], 1, [], [])
+
+
+def test_pre_review_ack_subject_must_identify_one_finding(tree, capsys):
+    """m7-prereview1fix2 (review m7-prereview1fix-r1 finding 1): an ack is resolved against the whole finding set before coverage counts.
+    The review's probe: the shared boilerplate `the brief's checks name` twice for the missing `make pc-check` and `tools/branchclash.py`
+    checks is ambiguous, so neither line covers anything and branchclash stays unaccounted (exit 1); a unique subject written twice stays
+    on its finding; `[RULE line N]` names a finding by its line; the same diagnostic printed twice is one finding."""
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    brief = str(tree / "brief.md")
+    two_missing = "- make check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- pytest trio: 12 passed\n" \
+                  "- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"   # no pc-check, no branchclash line
+    out_of = lambda: capsys.readouterr().out.splitlines()
+    shared = "- reportlint ack [C1] \"the brief's checks name\": pc-check is irrelevant for this docs-only change\n"
+    p = report(tree, head, checks=two_missing + shared + shared)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
+    out = out_of()
+    assert out[-1].startswith("reportlint: pre-review: 2 not accounted for (0 accounted)")
+    left = [x for x in out if x.startswith("reportlint: [C1]")]
+    assert len(left) == 2 and any("branchclash" in x for x in left) and any("make pc-check" in x for x in left)
+    assert sum("is ambiguous: 2 findings hold it" in x for x in out) == 2
+    # the shared subject beside a unique ack for pc-check: still ambiguous, so branchclash stays unaccounted
+    ack1 = "- reportlint ack [C1] \"name `make pc-check`\": not run, the PC build is untouched by a docs-only range\n"
+    p = report(tree, head, checks=two_missing + ack1 + shared)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
+    out = out_of()
+    assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
+    assert [x for x in out if x.startswith("reportlint: [C1]")] and all("branchclash" in x for x in out if x.startswith("reportlint: [C1]"))
+    # a duplicate of a unique ack placed before the other finding's own ack never takes it over
+    ack2 = "- reportlint ack [C1] `tools/branchclash.py`: no lane branch is open beside this one, so there is nothing to test-merge\n"
+    p = report(tree, head, checks=two_missing + ack1 + ack1 + ack2)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
+    out = out_of()
+    assert out[-1] == "reportlint: pre-review: 0 not accounted for (2 accounted)"
+    assert sum("repeats the ack on line" in x for x in out) == 1
+    # identity at the account() level: a line names one of two findings that share a message; a repeated diagnostic is one identity
+    same = "the brief's checks name `make pc-check`; x"
+    found = [("C1", 9, same), ("C1", 12, same)]
+    why = ": not run, the PC build is untouched by a docs-only range\n"
+    left, done, bad, notes = rp.account(found, "- reportlint ack [C1] \"name `make pc-check`\"" + why)
+    assert (left, done, bad) == (found, 0, []) and "is ambiguous" in notes[0][1] and "[C1 line N]" in notes[0][1]
+    left, done, bad, notes = rp.account(found, "- reportlint ack [C1 line 12] \"name `make pc-check`\"" + why)
+    assert (left, done, bad, notes) == ([found[0]], 1, [], [])
+    left, done, bad, notes = rp.account(found, "- reportlint ack [C1 line 7] \"name `make pc-check`\"" + why)
+    assert (left, done) == (found, 0) and "no [C1 line 7] finding" in notes[0][1]
+    left, done, bad, notes = rp.account([found[0], found[0]], "- reportlint ack [C1] \"name `make pc-check`\"" + why)
+    assert (left, done, bad, notes) == ([], 2, [], [])

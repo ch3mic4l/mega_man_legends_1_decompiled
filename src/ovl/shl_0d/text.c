@@ -133,7 +133,7 @@ s32 Shl_test_player_effect_end(StgRec *rec) {
 extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
-/* Builds the matrix at +0x8C from angles (func_80039B80(), D_800B5206[0] & 0xFFF, (scratchpad halfword +2 & 0xF) << 8),
+/* Builds the matrix at +0x8C from angles (Camera_get_shot_pitch(), D_800B5206[0] & 0xFFF, (scratchpad halfword +2 & 0xF) << 8),
  * scales it by 0x1000 and rotates (0, 0, -0x1000) with it; f44/f46/f48 = that vector * 0xF >> 3. fix = the position
  * at D_800B5578 << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
  * pos2 = pos. Then f44/f46/f48 = vector * (s8 at +0xBF) >> 4, and the matrix is scaled by (word at +0xC8,
@@ -152,7 +152,7 @@ void Shl_update_beam_transform(StgRec *rec) {
     u32 pos_z;
 
     matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    angles.vx = func_80039B80();
+    angles.vx = Camera_get_shot_pitch();
     angles.vy = (u16)D_800B5206[0] & 0xFFF;
     angles.vz = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0xF) << 8;
     RotMatrixYXZ(&angles, matrix);

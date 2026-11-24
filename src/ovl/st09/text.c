@@ -28,7 +28,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-void func_8010BCC8(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -999,7 +999,7 @@ void Stg_obj_links_spin_16_frames(StgRec *r) {
 s32 func_8004B414(u8 *rec);
 s32 func_80048E6C(u8 *rec);
 
-/* The group at 0x328 as the state handler func_80102050 sees it (PS1-layout, offsets from 0x328): the flags, the timer at +0x4, a halfword at +0x8 and the
+/* The group at 0x328 as the state handler Stg_obj_links_hop_back sees it (PS1-layout, offsets from 0x328): the flags, the timer at +0x4, a halfword at +0x8 and the
  * collision result word at +0x5C. */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -1012,14 +1012,14 @@ typedef struct {
 } Stg09Grp5C;
 PS1_LAYOUT(Stg09Grp5C, 0x60);
 
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase; phase 2 falls into 3). Phase 0 sets the animation 0x20, clears
+/* Entry 6 of the linked-object actor's f09 table D_8011DDE8 (hops back), a handler whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase; phase 2 falls into 3). Phase 0 sets the animation 0x20, clears
  * group flag 0x20 and, with +0x6E not above 0, flag 4, keeps the low 12 bits of +0x56 and moves (func_8002FEA4 with -0x460) and probes (func_8004B414). Phase 1 sets the
  * speeds +0x44 = -0x190, +0x46 = 0, timer 3 and moves with +0x44 and -0x960. Phase 2 counts the timer down to phase 3 and +0x46 = 0x158. Phases 2 and 3 move by +0x44 and +0x46 and
  * keep the probe result in the group (+0x5C): bits 0xF00 stop +0x44, bit 0x1000 starts phase 4 (animation 0x21, +0x44 = -0xA0, timer 6). Phase 4 counts the timer down
  * while +0x46 = 16 * (3 - timer), moves and on bit 0x1000 goes to phase 5 (timer 0xA); phase 5 sets group flag 1 when the timer underflows. */
-void func_80102050(StgRec *r) {
+void Stg_obj_links_hop_back(StgRec *r) {
     Stg09Grp5C *g = (Stg09Grp5C *)((u8 *)r + 0x328); /* PS1-layout */
-    s16 t;
+    s16 t; /* s16, not s32: the timer reads are sign-extended halfword loads (sll/sra 16) in the asm */
     s32 v;
 
     switch (r->state) {
@@ -1096,13 +1096,13 @@ void func_80102050(StgRec *r) {
     }
 }
 
-/* The twin of func_80102050 with the signs of the speeds turned (PS1-layout; group at +0x328, the byte +0xA is the phase, phase 2 falls into 3): phase 0 sets the
+/* Entry 7 of D_8011DDE8 (hops forward): the twin of Stg_obj_links_hop_back with the signs of the speeds turned (PS1-layout; group at +0x328, the byte +0xA is the phase, phase 2 falls into 3): phase 0 sets the
  * animation 0x1E, moves by +0x460 and probes; phase 1 sets +0x44 = 0x190, +0x46 = 0, timer 3 and moves with +0x44 and -0x960; phases 2 and 3 move by +0x44 and +0x46
  * and keep the probe result in the group (+0x5C): bits 0xF00 stop +0x44, bit 0x1000 starts phase 4 (animation 0x1F, +0x44 = 0xA0, timer 6); phase 4 steps +0x46 up with the
  * timer and on bit 0x1000 goes to phase 5 (timer 0xA); phase 5 sets group flag 1 when the timer underflows. */
-void func_80102288(StgRec *r) {
+void Stg_obj_links_hop_forward(StgRec *r) {
     Stg09Grp5C *g = (Stg09Grp5C *)((u8 *)r + 0x328); /* PS1-layout */
-    s16 t;
+    s16 t; /* s16, not s32: the timer reads are sign-extended halfword loads (sll/sra 16) in the asm */
     s32 v;
 
     switch (r->state) {
@@ -1781,7 +1781,7 @@ extern u8 D_8011DE74[];
  * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (func_80036478,
  * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st09 D_8011DE74 (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
- * negative Y is up) and animation 0xC; else mode 0 (func_80103A68) on the ground (func_80048E6C) with animation 0. */
+ * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
 void Stg_actor_setup(u8 *h) {
     StgRec *rec = (StgRec *)h;
     StgGrp328 *group;
@@ -1950,7 +1950,7 @@ void func_80103A48(u8 *rec) {
 
 s32 Sce_flag_test(u32 n);
 /* State machine on state. 0: state = 1 (2 if mask 0x80 of f03 is set), fAC = 0, f32C = 0x1E, f330 = 0, clears mask 0x80 of f03, and falls into 1 in the same call (also when state was set to 2). 1: counts the halfword at +0x32C down and sets mask 1 of the halfword at +0x328 once below 0. 2: sets mask 0x20 in f328; then sets f09 = 3 and clears the halfword at +0xA, except that with mask 0x20 of f03 set it needs Sce_flag_test(f362) != 0, and otherwise with f80 (as unsigned) > 0x31FFFF it needs the +0x33C count (f33C & PSX_TAG_ADDR_MASK) != 0 (with f80 not above that it sets them without a test). */
-void func_80103A68(StgRec *r) {
+void Stg_actor_wait_or_wake(StgRec *r) {
     s32 ok;
     u32 left;
     u16 *grp;
@@ -2026,7 +2026,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 }
 
 /* State machine on state. 0: state = 1, fAC = 1, halfword +0x330 = 0, falls into 1: plays func_8001A050(0xB0) when fA6 == 1; f56 += f66 (mod 0x1000); follows the ground (func_8002FEA4(0x34), func_8004B414 into +0x370, func_80048E6C into pos.y and fix.y). If pos.y differs from pos2.y by more than 0x20 it restores pos and fix from pos2 and fix2, else if the +0x370 value has mask 0xF00 it leaves them; both set f09 = 1, clear the halfword at +0xA and set f0E = 4 if mask 0x10 of the group flags is set, else 2. Otherwise, if mask 0x10 is set it sets mask 1. */
-void func_80103CC4(StgRec *rec) {
+void Stg_actor_wander_walk(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;
     s32 y;

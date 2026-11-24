@@ -16,7 +16,7 @@
 #include "objhdr.h"
 #include "stgreq_ids.h"
 #include "stage_id.h"
-void func_8010D718(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -624,7 +624,7 @@ extern u32 D_80118C60[];
 void func_80114CF0(StgRec *rec) {
     PS1_FN(StgFn, D_80118C60[rec->f09])(rec);
 }
-void func_8005D4D4(void);
+void Hud_life_gauge_blink_hold(void);
 
 extern u8 D_80098788;
 
@@ -640,7 +640,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
     if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
         func_8001A008(0x32, 0, 0);
         func_8001DA8C(0x64BU);
-        func_8005D4D4();
+        Hud_life_gauge_blink_hold();
         player->kind = 3;
         player->f09 = 1;
         player->fBD |= 0x10;
@@ -682,12 +682,12 @@ void St13_activate_boss_actor_trio(StgRec *controller) {
     }
 }
 void func_8001D854(u8 arg0);
-void func_8005D4E8(void);
+void Hud_life_gauge_blink_clear(void);
 void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
- * func_8005D4E8(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
+ * Hud_life_gauge_blink_clear(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
     u32 acc;
@@ -709,7 +709,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
         func_8001D854(0x10);
         func_8001DCD0(0x64B);
         func_8001DA8C(0x53);
-        func_8005D4E8();
+        Hud_life_gauge_blink_clear();
         func_80053A08(0, 0x15);
         Scene_update_paired_slot_flags(0xC, 0, 3);
         Hud_rows_clear();

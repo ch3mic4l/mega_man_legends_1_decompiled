@@ -24,7 +24,7 @@ typedef struct {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010BCC8(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -729,7 +729,7 @@ void func_80118878(StgRec *door) {
 }
 
 /* If Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
-void func_8011893C(StgRec *r) {
+void Stg_tile_trigger_start_close(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
             /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
@@ -1120,8 +1120,8 @@ void func_80119404(StgRec *door) {
     }
 }
 
-/* Same body as func_8011893C: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
-void func_801194C8(StgRec *r) {
+/* Same body as Stg_tile_trigger_start_close: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
+void Stg_obj_regrow_start_on_flags_E5CC(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
             /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
@@ -1167,7 +1167,7 @@ void func_801194C8(StgRec *r) {
 }
 
 /* Decrements f0B; at 0: f08 += 1, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Then the matrix at +0x18 gets the diagonal 0x1000, zeros, halfword +0x18 = (0x10 - f0B) << 8, and RotMatrixY with f0C << 10. */
-void func_801195F4(StgRec *r) {
+void Stg_obj_regrow_x_E5CC(StgRec *r) {
     r->f0B = r->f0B - 1;
     if (r->f0B == 0) {
         r->f08++;
@@ -1410,8 +1410,8 @@ void func_80119DE0(StgRec *door) {
     }
 }
 
-/* Same body as func_8011893C: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
-void func_80119EA4(StgRec *r) {
+/* Same body as Stg_tile_trigger_start_close: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
+void Stg_obj_regrow_start_on_flags_E914(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
             /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
@@ -1457,7 +1457,7 @@ void func_80119EA4(StgRec *r) {
 }
 
 /* Decrements f0B; at 0: f08 += 1, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Then the matrix at +0x18 gets the diagonal 0x1000, zeros, halfword +0x18 = (0x10 - f0B) << 8, and RotMatrixY with f0C << 10. */
-void func_80119FD0(StgRec *r) {
+void Stg_obj_regrow_x_E914(StgRec *r) {
     r->f0B = r->f0B - 1;
     if (r->f0B == 0) {
         r->f08++;

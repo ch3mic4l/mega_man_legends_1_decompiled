@@ -577,7 +577,7 @@ u32 *Effect_take_sprite_primitive(void);
 
 /* Fills a sprite packet from Effect_take_sprite_primitive for a spark: word 1 is the color minus step * 0x10101,
  * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
-void func_801091F0(StgSpark *spark, s32 color) {
+void Stg_spark_write_sprite_packet(StgSpark *spark, s32 color) {
     u32 *packet;
 
     packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
@@ -594,9 +594,9 @@ void func_801091F0(StgSpark *spark, s32 color) {
 
 extern u8 D_80116174[];
 
-/* Like func_801091F0 above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
+/* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
  * (base + 0x1F in words 5 and 9) in their low byte. */
-void func_80109294(StgSpark *spark, s32 color) {
+void Stg_spark_write_aged_sprite_packet(StgSpark *spark, s32 color) {
     u32 base;
     u32 *packet;
 
@@ -1512,8 +1512,9 @@ void func_8010AEE4(StgRec *rec) {
 
 void Stg_track_player_pitch(StgRec *);
 
-/* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there). */
-void func_8010AF04(StgRec *actor) {
+/* Action 0 of the shooter (D_801161C8[0]; the st0c/st10/st11 copies share the body): counts the cooldown f36C down, probes the line to the
+ * player in range and, on a hit with the cooldown at 0, sets f09 = 1 (Stg_shooter_fire) with burst 3; with mask 0x14 of f36A it turns the turret toward the player. */
+void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1550,7 +1551,7 @@ void func_8010AF04(StgRec *actor) {
 
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst. */
-void func_8010B0A8(StgRec *r) {
+void Stg_shooter_fire(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
@@ -2156,7 +2157,7 @@ typedef struct {
 PS1_LAYOUT(StgRecC0A0, 0xFC);
 
 /* Per-frame entry of the largest record of this unit (the group at 0x440 is read as v). In order: fAD = fAC; pos, fix and rot go to pos2, fix2 and rot2;
- * the 15 halfwords at 0x186 + 8 * k are set to 0x4210; v->f2 = rand(); func_8005D4C0(). With mask 0x400 of v->f0 the byte 0xB of the entry D_8009884C[f02]
+ * the 15 halfwords at 0x186 + 8 * k are set to 0x4210; v->f2 = rand(); Hud_life_gauge_blink_once(). With mask 0x400 of v->f0 the byte 0xB of the entry D_8009884C[f02]
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
  * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 func_8010EBE8; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
@@ -2192,7 +2193,7 @@ void Stg_woods_boss_step(StgRec *record) {
         slot_addr -= 8;
     } while (slot >= 0);
     boss->f2 = rand();
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     if (boss->f0 & 0x400) {
         return_damage = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
         if (record->f6E - return_damage > 0) { /* the field is read again for the store: a local copy of it takes other registers */
@@ -3607,11 +3608,11 @@ void func_8010F0D4(void *record_bytes) {
 }
 
 extern u32 D_801162B0[];
-void func_8010FA88(StgRec *, void *);
+void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 
 /* The per-frame step of an st0a stage object (queued-object table entry). It saves the position, fixed-point position and angle
  * into their previous-frame copies, copies fAC to fAD, calls the state handler the table D_801162B0 gives for f03 (the record, the
- * scene record, the sub-record at 0x480), runs func_8010FA88 on the sub-record, then calls func_800322A8 (animation change to fAC)
+ * scene record, the sub-record at 0x480), runs Stg_step_model_row_script_pair_2A_40 on the sub-record, then calls func_800322A8 (animation change to fAC)
  * if fAC changed, else func_80032488 (the animation tick). h: the object. The state handlers' common job is not known, so the
  * name stays. */
 void func_8010F0F4(ObjHdr *h) {
@@ -3623,7 +3624,7 @@ void func_8010F0F4(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fAD = rec->fAC;
     PS1_FN(StgFnArgs, D_801162B0[rec->f03])(rec, (StgOwnerRec *)D_800C4C48, (StgTimerRec *)((u8 *)rec + 0x480 /* PS1-layout: the sub-record */));
-    func_8010FA88(rec, (u8 *)rec + 0x480 /* PS1-layout */);
+    Stg_step_model_row_script_pair_2A_40(rec, (u8 *)rec + 0x480 /* PS1-layout */);
     new_anim = rec->fAC;
     /* the u8 * casts below take h: a cast of the local copy rec adds a register move (4 lines differ) */
     if (new_anim != rec->fAD) {

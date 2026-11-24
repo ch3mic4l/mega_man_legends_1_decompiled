@@ -14,7 +14,7 @@
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
-void func_800334C4(u8 *arg0);
+void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -67,7 +67,7 @@ extern u32 D_8011B978[];
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
-void func_8010976C(u8 *, void *);
+void Stg_step_model_row_script_pair_2A_40_b(u8 *, void *);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
@@ -187,7 +187,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         }
         break;
     }
-    func_8010976C((u8 *)obj, t);
+    Stg_step_model_row_script_pair_2A_40_b((u8 *)obj, t);
     /* NEEDED (formlint plain variants): cast (u8) removed: 1 differing lines.
      */
     a = (u8)obj->fAC;
@@ -233,9 +233,9 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x14);
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
-/* The same function as st17's func_801091EC (identical asm: tools/families.py).
- * The same function as st0a's func_8010FA88 (identical asm: tools/families.py). */
-void func_8010976C(u8 *h, void *cur) {
+/* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py).
+ * The same function as st0a's Stg_step_model_row_script_pair_2A_40 (identical asm: tools/families.py). */
+void Stg_step_model_row_script_pair_2A_40_b(u8 *h, void *cur) {
     StgRec *obj = (StgRec *)h;
     StgScriptCur *cursor = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
@@ -400,11 +400,11 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
     }
 }
 
-void func_8010A3A8(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
 
 /* Dispatch the object f09 handler, advance animation when f0D is zero,
- * then step the paired halfword scripts through func_8010A3A8. The object kind is unknown. */
+ * then step the paired halfword scripts through Stg_step_model_row_halfword_script_pair_2A_40. The object kind is unknown. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80109CA4(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
@@ -415,7 +415,7 @@ void func_80109CA4(ObjHdr *h) {
     if (obj->f0D == 0) {
         func_80032488(obj);
     }
-    func_8010A3A8(obj, tab);
+    Stg_step_model_row_halfword_script_pair_2A_40(obj, tab);
 }
 
 typedef struct {
@@ -633,9 +633,9 @@ void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_i
 /* Advance two halfword-script cursors, using 0x3FFF to stop and 0x7FFF to wrap.
  * Send changed values through func_8002D404 and func_8002D320 with owner f88.
  * The script contents are not identified. */
-void func_8010A3A8(void *obj_bytes, void *cursor) {
+void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor) {
     StgTabRec *t = (StgTabRec *)cursor;
-    u16 val;
+    u32 val;
 
     /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
      * type: 5 differing lines.
@@ -652,7 +652,7 @@ void func_8010A3A8(void *obj_bytes, void *cursor) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
     /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
      * type: 10 differing lines.
@@ -669,7 +669,7 @@ void func_8010A3A8(void *obj_bytes, void *cursor) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 extern u32 D_8011BCD4[];
@@ -680,7 +680,7 @@ void func_8010A4F4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BCD4[obj->f08])(obj);
 }
 
-void func_8005D4D4(void);
+void Hud_life_gauge_blink_hold(void);
 extern u32 D_8009884C;
 /* A table of eight 8-byte entries at 0x80122AC8 (64 bytes) whose two words the data split cuts into D_80122AC8 and D_80122ACC (the original clears both
  * words of each entry through its own symbol): the loop below stays inside the 64 bytes. */
@@ -734,7 +734,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     c = (StgSpawnCur *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    func_8005D4D4();
+    Hud_life_gauge_blink_hold();
     obj->f0C = 0;
     obj->f78 = 0;
     h = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[8] << 4; /* PS1-layout: entry of the table, byte +8 */
@@ -1215,13 +1215,13 @@ void St17_step_orbit_turn_to_pose_restore(StgRec *actor) {
 }
 
 void func_8001D854(u8 arg0);
-void func_8005D4E8(void);
+void Hud_life_gauge_blink_clear(void);
 extern u8 D_80098788;
 
 /* Mode 3 of the orbit actor (D_8011BCE0[3]; St17_cursor_effect_start enters it when its life runs out): runs
  * St17_step_cursor_effect_group and counts down the +0x4E0 timer. Gated on D_80098788 == 0, state 0 calls func_8001D854(0x10)
- * and func_8005D4E8 once, and at timer 0 it sets f0C = 1, f08 = 2 and returns f09 and state to 0. */
-/* FAKEMATCH(D7): the f4E0 sub-record view is taken before func_8001D854 and func_8005D4E8 and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
+ * and Hud_life_gauge_blink_clear once, and at timer 0 it sets f0C = 1, f08 = 2 and returns f09 and state to 0. */
+/* FAKEMATCH(D7): the f4E0 sub-record view is taken before func_8001D854 and Hud_life_gauge_blink_clear and its one field f02 read and written after them (D7, refused 2026-10-26 / 11-02; R2 covers exactly one call) */
 void St17_step_orbit_actor_defeated(StgRec *obj) {
     s16 timer;
     StgTabRec *sub;
@@ -1230,7 +1230,7 @@ void St17_step_orbit_actor_defeated(StgRec *obj) {
     sub = (StgTabRec *)obj->f4E0; /* PS1-layout */
     if ((obj->state == 0) && (D_80098788 == 0)) {
         func_8001D854(0x10);
-        func_8005D4E8();
+        Hud_life_gauge_blink_clear();
         obj->state = obj->state + 1;
     }
     timer = sub->f02;

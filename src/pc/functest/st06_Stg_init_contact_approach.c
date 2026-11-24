@@ -65,16 +65,16 @@ void functest_st06_Stg_init_contact_approach(void) {
     static const u16 angles[]={0,0xfff,0x1000,0x7fff,0x8000,0xffff};
     static const s32 results[]={-32768,-1,0,1,32767,0x12345678};
     u8 saved[WIN];FtGenHook *oldgen=ft_gen_hook;FtTurn *oldyaw=ft_hook_func_80031BEC;
-    FtPoseAngles *oldpose=ft_hook_func_800334C4;FtApplyMatrix *oldapply=ft_hook_ApplyMatrix;FtVectorNormalS *oldnorm=ft_hook_VectorNormalS;
+    FtPoseAngles *oldpose=ft_hook_Actor_pose_build_yxz;FtApplyMatrix *oldapply=ft_hook_ApplyMatrix;FtVectorNormalS *oldnorm=ft_hook_VectorNormalS;
     unsigned flag,a,b,k,i;
     diagnostic=0;memcpy(saved,ps1ram+REC,WIN);ft_gen_hook=generic;ft_hook_func_80031BEC=yaw;
-    ft_hook_func_800334C4=pose;ft_hook_ApplyMatrix=apply;ft_hook_VectorNormalS=normalize;
+    ft_hook_Actor_pose_build_yxz=pose;ft_hook_ApplyMatrix=apply;ft_hook_VectorNormalS=normalize;
     for(flag=0;flag<256;flag++) for(a=0;a<6;a++) for(b=0;b<6;b++) for(k=0;k<2;k++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+flag+a+b+k);
         expected[0]=(u8)flag;expected[8]=(u8)flag;put16(expected+0x56,angles[a]);put16(expected+0x54,angles[b]);
         memcpy(ps1ram+REC,expected,WIN);expected[0]|=6;phase=0;change=k;yaw_result=results[b];pitch_result=results[a];
         case_id=(((flag*6+a)*6+b)*2+k);st06__Stg_init_contact_approach((StgRec *)(ps1ram+REC));FT_CHECK(phase==7 && memcmp(ps1ram+REC,expected,WIN)==0);
     }
-    ft_gen_hook=oldgen;ft_hook_func_80031BEC=oldyaw;ft_hook_func_800334C4=oldpose;
+    ft_gen_hook=oldgen;ft_hook_func_80031BEC=oldyaw;ft_hook_Actor_pose_build_yxz=oldpose;
     ft_hook_ApplyMatrix=oldapply;ft_hook_VectorNormalS=oldnorm;memcpy(ps1ram+REC,saved,WIN);
 }

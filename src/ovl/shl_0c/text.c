@@ -44,7 +44,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     Nearobj_mask_clear(rec->f0D);
     rec->f0F = *((u8 *)player + 0x558); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    angles.vx = func_80039B80();
+    angles.vx = Camera_get_shot_pitch();
     angles.vz = 0;
     angles.vy = player->rot.y & 0xFFF;
     RotMatrixYXZ(&angles, matrix);
@@ -89,7 +89,7 @@ s32 Shl_test_player_effect_end(void);
  * Otherwise sets fB4 = 0x02808080, then when fC4 & 0x0C000000 fB4 = 0x02E0E0E0 and byte +0x44C
  * of the player work |= 3, else when Shl_test_nearby_record_bearing(rec) is nonzero that byte |= 1; then on the
  * halfword at player +0x55A: 0 does the same func_8001A050/Pool_defer_child_effect_free pair, else it counts
- * down unless 0x7FFF, builds the matrix at +0x8C (RotMatrixYXZ of func_80039B80() and the
+ * down unless 0x7FFF, builds the matrix at +0x8C (RotMatrixYXZ of Camera_get_shot_pitch() and the
  * player's rot.y, ScaleMatrix by Shl0c_variant_scales[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
  * = (5 * result) >> 1 per axis, sets fix = (the player's f3C8 position << 16) + (f44/f46/f48 << 10) and pos = the
  * upper halves of fix (also stored at +0xAC..+0xB0), copies fix/pos to fix2/pos2 and calls Shl_update_player_effect_contact(rec). */
@@ -131,7 +131,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
                 *timer -= 1; /* PS1-layout */
             }
             matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-            angles.vx = func_80039B80();
+            angles.vx = Camera_get_shot_pitch();
             angles.vz = 0;
             angles.vy = (u16)((PL_WORK *)D_800B51B0)->rot.y & 0xFFF;
             RotMatrixYXZ(&angles, matrix);

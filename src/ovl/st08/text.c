@@ -326,7 +326,7 @@ void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80112F80[];
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100A94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_2FE0(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
@@ -356,7 +356,7 @@ void func_80100B48(StgRec *obj) {
 }
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100B94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_2FF8(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
@@ -384,7 +384,7 @@ void func_80100C48(StgRec *r) {
 }
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100C94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_3010(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
@@ -412,7 +412,7 @@ void func_80100D48(StgRec *r) {
 }
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100D94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_3028(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
@@ -836,14 +836,14 @@ void Stg_spawn_score_scene_objects(void) {
     func_80101478(0, -1, -0xE0, 0x800);
 }
 
-void func_8005C224(s32 value);
+void Moji_set_price(s32 value);
 extern s32 D_800C1C30;
 extern u8 D_800C4C52[];
 extern s32 D_80113208[];
 extern s32 D_80113220;
 extern u8 D_80113224;
 
-/* Sets the number the next score-scene message prints (func_8005C224 -> D_80098AF4), like st05's St05_set_message_value_by_count:
+/* Sets the number the next score-scene message prints (Moji_set_price -> D_80098AF4), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
  * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7. */
 void St08_set_message_value_by_count(void) {
@@ -854,10 +854,10 @@ void St08_set_message_value_by_count(void) {
         s32 excess_sq;
         excess = D_800C4C52[0] - D_80113224;
         excess_sq = excess * excess;
-        func_8005C224(D_80113220 + excess_sq * 2);
+        Moji_set_price(D_80113220 + excess_sq * 2);
     } else {
         value = D_80113208[D_800C1C30 * 2];
-        func_8005C224(value);
+        Moji_set_price(value);
     }
 }
 
@@ -873,8 +873,8 @@ extern u8 D_80098788, D_80118510;
 extern s8 D_800C1B93, D_800B55FB;
 extern s16 D_800AD146;
 extern s32 D_800C4C58;
-void func_8005C230(s32);
-void func_8005C23C(s32);
+void Moji_set_timer_value(s32);
+void Moji_set_number_value(s32);
 typedef struct {
     u8 pad0[0x10];
     u32 f10, f14, f18;
@@ -998,7 +998,7 @@ void Stg_update_score_scene(void *record) {
         }
         break;
     }
-    func_8005C230(D_800C4C54[0]); func_8005C23C(D_800C4C52[0]);
+    Moji_set_timer_value(D_800C4C54[0]); Moji_set_number_value(D_800C4C52[0]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", Stg_update_score_scene);

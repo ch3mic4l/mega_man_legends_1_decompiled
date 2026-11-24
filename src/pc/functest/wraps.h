@@ -12,7 +12,7 @@
 
 /* The full-angle pose builder (st06_Stg_step_saved_path_return). */
 typedef void FtPoseAngles(u8 *);
-extern FtPoseAngles *ft_hook_func_800334C4;
+extern FtPoseAngles *ft_hook_Actor_pose_build_yxz;
 
 typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
 extern FtLaunchAim *ft_hook_Math_aim_at_target_with_lead;
@@ -198,7 +198,7 @@ enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
 /* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
-/* st13_func_80102280: private typed call boundaries. */
+/* st13_Stg_throwable_fly: private typed call boundaries. */
 extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
 enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };
@@ -604,7 +604,7 @@ typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
 extern FtEffect41BC *ft_hook_func_800341BC;
 /* st06's final sub-record step; NULL forwards to the real overlay helper. */
 typedef void FtSt06SubStep(void *rec, void *sub);
-extern FtSt06SubStep *ft_hook_st06_func_80116AD4;
+extern FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
 typedef void FtSt19SubStep(void *rec, void *sub, s32 mode);
 extern FtSt19SubStep *ft_hook_st19_func_801139E4;
 typedef void FtSt0eAngleTarget(StgRec *rec);

@@ -1193,7 +1193,7 @@ void func_80101EA4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-void func_800334C4(StgRec *);
+void Actor_pose_build_yxz(u8 *);
 extern u32 D_80104A4C[];
 
 /* Runs the actor state handler, then updates position and animation unless
@@ -1204,7 +1204,7 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
         func_80030150(((StgMotionArr *)hdr)->fix.values, ((StgMotionArr *)hdr)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         if (((StgRec *)hdr)->f09 == 4) {
             func_80032538((StgRec *)hdr);
-            func_800334C4((StgRec *)hdr);
+            Actor_pose_build_yxz((u8 *)hdr);
             return;
         }
         func_80032488((void *)(StgRec *)hdr);
@@ -1321,8 +1321,8 @@ extern u8 D_80104CFC[], D_80104D8C[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_801098F8 / D_801098FC)
- * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
-void func_8010227C(StgRec *rec) {
+ * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler func_80102708; the st15/st18/st1e copies share the body. */
+void Stg_init_vertex_schedules_a(StgRec *rec) {
     StgScale *scale;
 
     func_8002F9C4((u8 *)rec, NULL);
@@ -1479,14 +1479,14 @@ void func_80102698(StgRec *rec) {
     func_80102134(rec);
 }
 
-void func_8010227C(StgRec *);
+void Stg_init_vertex_schedules_a(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* When f08 is 0, runs func_8010227C. Regardless, then calls func_80102698 and func_8002C8CC(rec,
+/* When f08 is 0, runs Stg_init_vertex_schedules_a. Regardless, then calls func_80102698 and func_8002C8CC(rec,
  * 0x32, 0x2AB, 0). */
 void func_80102708(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_8010227C((StgRec *)h);
+        Stg_init_vertex_schedules_a((StgRec *)h);
     }
     func_80102698((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
@@ -1584,8 +1584,8 @@ extern u8 D_80105164[], D_801051E8[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (D_80109910 / D_80109914)
- * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
-void func_80102A88(StgRec *rec) {
+ * at their first entries and advances f08. Called once (f08 == 0) by the frame update Stg_track_actor_frame_update (text_80102AFC.c); the st15/st18/st1e copies share the body. */
+void Stg_init_vertex_schedules_b(StgRec *rec) {
     StgScale *scale;
 
     func_8002F9C4((u8 *)rec, NULL);

@@ -30,7 +30,7 @@ s32 St06_check_outside_area(StgRec *);
 s32 St06_apply_hit_damage_mode_4(StgRec *arg0);
 extern u32 D_80125890[];
 
-/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); func_8005D4C0(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
+/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
 /* Update the flyer through the state table at D_80125890.
  * Handle mode changes and tail timers, then update animation and motion.
  * Refresh the active contact points and the environment flags. */
@@ -47,7 +47,7 @@ void Stg_update_flyer(u8 *record) {
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f15E = 0x4210;
     tail->f02 = rand();
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     if (tail->f00 & 4) {
         St06_apply_hit_damage_mode_4(actor);
     }
@@ -435,7 +435,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 #define RAY_HIT(rec, pl) St06_test_heading_ray_hit((rec), (u8 *)(pl))
 #endif
 
-/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
+/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void St06_run_ray_hit_fx_sequence(StgRec *r) {
     StgTail440 *t = (StgTail440 *)((u8 *)r + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -461,7 +461,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
                 return;
             }
             func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
-            func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
+            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
@@ -475,7 +475,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
                 return;
             }
             func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
-            func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
+            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
@@ -1047,6 +1047,7 @@ void func_801194D8(ObjHdr *hdr) {
 }
 
 /* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = func_80031418(); when non-NULL, e = D_80125924[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word and the state/f0B clears through the ruled pair macros; functest st06_func_80119514 */
 void func_80119514(StgRec *r) {
     s32 i;
     StgRec *o;
@@ -1064,9 +1065,9 @@ void func_80119514(StgRec *r) {
                 o->f02 = e->f1;
                 o->f04 = e->f2;
                 o->f03 = e->f3;
-                *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout */
-                *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
-                *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
+                STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0);
+                PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4);
+                o->f0C = o->f0C | 0x10;
                 o->pos.x = e->f8; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
                 o->pos.y = e->fA; /* e->fA is read twice: cached in a local it is 48 differing lines, 468 -> 456 B */
                 o->pos.z = e->fC; /* e->fC is read twice: cached in a local it is 47 differing lines, 468 -> 460 B */
@@ -1077,9 +1078,9 @@ void func_80119514(StgRec *r) {
                 o->f56 = e->fE;
                 o->f58 = 0;
                 if (i != 5) {
-                    *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
+                    STG_SET_HALF_PAIR(o->f328, o->f32A, 0, 0);
                 } else {
-                    *(u32 *)((u8 *)o + 0x328) = D_8012BAAC[1]; /* PS1-layout */
+                    STG_SET_HALF_PAIR_WORD(o->f328, o->f32A, D_8012BAAC[1]);
                 }
             }
         }
@@ -1087,14 +1088,14 @@ void func_80119514(StgRec *r) {
     case 1:
         if (*D_800C4C48 != 0) {
             r->f09 = r->f09 + 1;
-            ((StgStateHw *)r)->state_f0B = 0;
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             return;
         }
         return;
     case 2:
         if (*D_800C4C48 == 0) {
             r->f09 = 0;
-            ((StgStateHw *)r)->state_f0B = 0;
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             r->f08 = r->f08 + 1;
         }
         break;
@@ -1105,6 +1106,7 @@ extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
 
 /* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of func_80119514, over a second table (no f00..f04, no f0C |= 0x10). */
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_func_801196E8 (in src/pc/functest/st06_func_80119514.c) */
 void func_801196E8(StgRec *r) {
     s32 i;
     StgSpawn7 *e;
@@ -1117,21 +1119,21 @@ void func_801196E8(StgRec *r) {
         o = PS1_P(StgRec, D_8012BAAC[i]);
         e = &D_80125994[i];
         D_8012BAA0 |= 1 << i;
-        *(u32 *)((u8 *)o + 0x08) = 0; /* PS1-layout */ /* one word store over f08..f0B */
-        *(u32 *)((u8 *)o + 0x0C) = e->f4; /* PS1-layout */ /* the flag word f4 of the table entry, stored whole over f0C..f0F */
+        STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0); /* one word store over f08..f0B */
+        PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4); /* the flag word f4 of the table entry, stored whole over f0C..f0F */
         /* e->f8 is read twice (here and for the 16.16 copy below), as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
-        ((StgMove *)o)->pos.x = e->f8;
+        o->pos.x = e->f8;
         /* e->fA is read twice, as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
-        ((StgMove *)o)->pos.y = e->fA;
+        o->pos.y = e->fA;
         /* e->fC is read twice, as the original does; caching it in a local changes 10 lines and shrinks the function from 232 to 220 bytes */
-        ((StgMove *)o)->pos.z = e->fC;
+        o->pos.z = e->fC;
         o->f1C = (s32)((u32)(s32)(s16)e->f8 << 0x10);
         o->f20 = (s32)((u32)(s32)(s16)e->fA << 0x10);
         o->f24 = (s32)((u32)(s32)(s16)e->fC << 0x10);
         o->f54 = 0;
         o->f56 = e->fE;
         o->f58 = 0;
-        *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(o->f328, o->f32A, 0, 0);
     }
     r->f08 = r->f08 + 1;
 }
@@ -1300,7 +1302,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create
 #endif
 
 /* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
- * Updates the shared slot state through func_8005D4D4 or func_8005D4E8 and returns whether D_8012BAA4 has reached 0x12. */
+ * Updates the shared slot state through Hud_life_gauge_blink_hold or Hud_life_gauge_blink_clear and returns whether D_8012BAA4 has reached 0x12. */
 s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
     u32 slot_values[3];
     s16 any; /* a halfword flag: the plain s32 makes cc1 copy it to v0 before the final test */
@@ -1359,9 +1361,9 @@ s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
         }
     }
     if (any != 0) {
-        func_8005D4D4();
+        Hud_life_gauge_blink_hold();
     } else {
-        func_8005D4E8();
+        Hud_life_gauge_blink_clear();
     }
     return D_8012BAA4 >= 0x12;
 }

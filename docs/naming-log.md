@@ -11515,6 +11515,29 @@ commit, `make check` byte-identical. Families come from the full-extent masked h
   - Inherited formlint: `Stg_actor_start_turn_around` and `Stg_waypoint_actor_init` / `Stg_route_phase_pause` (in their st04 copies).
   - Inherited fakematch findings in a caller: `Stg_actor_airborne_move` and `Stg_actor_hop_wall_stop`.
   - Families whose files a live task claims are listed in the report.
+
+## m7-extfam1 r1
+The family names of `tools/families.py --extent` given to their unnamed `func_` copies (rows in `docs/naming.md`, section m7-extfam1 r1),
+one `[sym]` commit per family, `make check` byte-identical each; the pool, skips and checks are in the task report.
+- `Stg_actor_charge_at_player`: st00 80102C9C (named copies: st09, st14, st1d).
+- `Stg_hoverer_chase_player`: st0e 8010714C, st14 801115E0 (named copies: st03, st05, st1a).
+- `Stg_actor_knockback_step`: st0e 80104624, st14 8010AF40 (named copies: st09, st13, st1d).
+- `Stg_actor_take_hit`: st00 801041B0 (named copies: st09, st14, st1a, st1d).
+- `Stg_sprite_fx_init`: st13 80104654 (named copies: st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d).
+- `Stg_actor_back_off_and_fire`: st00 80102FC0, st1a 8010808C (named copies: st09, st14, st1d).
+- `Stg_draw_slot_pair_spiral`: st0d 8010B29C (named copies: st0b).
+- `Stg_actor_mode_update`: st00 80102600 (named copies: st09, st14, st1a, st1d).
+- `Stg_actor_shadow_take_hit`: st0c 80102A60 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_walker_slide_on_player_heading`: st03 8010F248 (named copies: st08, st10, st12, st13, st1b).
+- `Stg_hopper_hop_short`: st0c 801021A0 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_init`: st0c 80101D04 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_chase_player`: st0c 801028DC (named copies: st05, st06, st0a, st10, st11).
+- `Stg_watch_init`: st00 80111718, st09 801178B4, st0e 80109094, st14 801011D4, st1a 80124060, st1d 801108AC (named copies: st13).
+- `Stg_start_hit_knockback`: st09 80116104, st0e 80106380 (named copies: st13).
+- `Stg_talk_npc_setup`: st0c 80105794 (named copies: st03, st05, st06, st08, st0a, st10, st11, st12, st1b).
+- `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
+- `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
+- `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).
 ## m7-stgapply31 r1
 Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
 commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
@@ -11655,3 +11678,32 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
   functests and the d16sweep6 spark-pair test renamed), and `Stg_request_entry_in_current_stage`
   (st0b 801186E8, st0c 80101350; 2 x 72 B; parameter `entry`). Proposed only: `Stg_spawn_queue_run_slot` (st04 8010207C, st09
   80100D14; 2 x 224 B): five st04 files declare `func_8010207C` twice (extentlint at BASE).
+## m7-mainname20 r1
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+BASE `85bbaef4d4` (the Step 0 master merge). The pool was the 120 main MATCHING/FAKEMATCH `func_` definitions, ranked by their callers:
+a `devicelint --tree src` census and the FAKEMATCH marker list gave the caller functions a rename would bring into the range with a
+finding, and the live claims (lane3 m7-stgapply36, lane6 m7-stgapply37, swfix m7-sceneuse1 r3) the functions a rename may not touch.
+The clean candidates were test-applied one at a time and merged (`git merge-tree`) against master and every open lane branch, then
+applied together and linted as a temporary commit (devicelint, extentlint, xdeclcheck, fakematch against the BASE baseline of 40
+findings, formlint after `make expected`); each finding was traced to the rename whose new name it shows.
+- **Named, first commit (5 functions):** `game_80037534.c`: `Stage_idx_damage_hit_mask`, `Stage_idx_clear_hp`,
+  `Camera_get_shot_pitch` (FAKEMATCH, identifier only); `game_800485E4.c`: `Hud_life_gauge_blink_once`, `Hud_life_gauge_blink_hold`.
+  Rows in `docs/naming.md`.
+- **Fix the renames needed, own commit (comments only):** the formlint NEEDED sites of st0c `Stg_route_point_event` (the `u8 st`
+  local) and of the st0c / st11 `Stg_shot_init` rereads now carry their figures.
+- **Named, second commit (4 functions):** `game_800485E4.c`: `Moji_set_price`, `Moji_set_timer_value`, `Moji_set_number_value`
+  (the message text's price, timer and two-digit number words); `game_80017618.c`: `Cd_enqueue_7_id` (the m7-mainname16 r1 proposal).
+- **Named, third commit (2 functions):** `actor_anim.c`: `Actor_pose_build_yxz`; `game_800485E4.c`: `Hud_life_gauge_blink_clear`
+  (its FAKEMATCH caller in st17 takes it as a proved `[sym]` callee rename).
+- **Fixes the third commit needed, own commits:** st1e and st18 declared `func_800334C4` on `StgRec *` where main and
+  `include/poseangles.h` say `u8 *` (xdeclcheck flags the pair once the name is in a range): the prototypes take `u8 *` and the callers
+  cast; st06 `func_80114CFC` takes formlint's plain forms (three `(u8)` casts dropped, the `r->state` reread commented).
+- **Kept as proposals (blocker):** `Math_distance_3d` (`func_800302E4`): the extentlint tags of its twelve byte-view call sites and the
+  duplicate `__real_` declaration in `src/pc/functest/wraps.c` are a ready fix, and a `[sym]` commit proves the callee rename in its
+  four FAKEMATCH callers, but the rename changes the bodies of st09 `func_8010E94C` and st13 `func_8010F4A0`, whose four accepted
+  fakematch history findings (`config/lint_accepted.yaml`, `fm-st09-watch-revert-*`, `fm-st13-watch-revert-*`) are keyed on the body
+  hash: they would need re-keyed entries, an orchestrator ruling. `Actor_pose_build_yaw` (`func_8003346C`) and `Backdrop_load_layers`
+  (`func_80022FD4`): their renames clash with lane6 (st19 `text_801141F4.c`) and lane3 (`src/pc/functest/st05_Stg_entry_setup_dbl.c`).
+  `Scene_add_fade_step`, `Actor_probe_target_direction` and `Contact_probe_actor`: formlint findings in the stage callers
+  (`Stg_walker_step` x6, `Stg_walker_check_player_behind` x3, `Stg_enemy_shot_init` x5 with others). `Stage_idx_swap_node`
+  (`func_8003AC9C`) and `Stage_pickup_drop_first` (`func_80047148`): callers inside live lane3 / lane6 claims.

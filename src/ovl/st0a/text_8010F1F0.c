@@ -579,8 +579,8 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x14);
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
-/* The same function as st17's func_801091EC (identical asm: tools/families.py). */
-void func_8010FA88(StgRec *rec, void *cur) {
+/* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py). */
+void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     StgScriptCur *cursor = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
@@ -711,7 +711,7 @@ void Stg_sprite_drop_init(StgRec *r) {
     }
 }
 
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 func_80049C24(u8 *);
 void func_8002CA10(void *, s32, s32, s32);
 
@@ -732,7 +732,7 @@ PS1_LAYOUT(StgFxView, 0x10);
  * (0xF0 - count) % 6 (D_801163D4 or, with bit 3, D_801163E0) and sets the colour word 0x2C808080 and the effect func_8002CA10; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
  * While the count is non-zero and y is negative the piece moves (its velocity f4C..f50 added to f44..f48, those added to the 16.16 position, which func_80030150 rounds
  * to pos; the rounded x, y, z are saved at 0x90..0x94); otherwise it is removed. Then it waits for the hit word at 0xBC (bit 0x02000000 set: the state steps), else
- * registers itself (func_800341BC) and steps the state when func_80049C24 says so; bit 2 of f0F suppresses the sound func_80037738(.., 0x28).
+ * registers itself (func_800341BC) and steps the state when func_80049C24 says so; bit 2 of f0F suppresses the sound Stage_idx_damage_hit_mask(.., 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_801163EC. */
 void Stg_sprite_drop_step(StgRec *r) {
     u32 flags = r->f0F;
@@ -784,7 +784,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f08 = r->f08 + 1;
     }
     if (!(r->f0F & 4)) {
-        func_80037738(ret, 0x28);
+        Stage_idx_damage_hit_mask(ret, 0x28);
     }
 }
 
@@ -904,7 +904,7 @@ extern u32 D_801163F8[3];
 extern u32 D_80116404[3];
 void Stg_row_prims_emit(u8 *obj);
 
-/* Per-frame handler. func_80049C24 (record) gives ret; when it is not 0, func_80037738 (ret, D_80116404[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else Stg_unit_dir_to_player (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, D_801163F8[f0D] | 0x49000000, 0, 0x80). f9C = 0.
+/* Per-frame handler. func_80049C24 (record) gives ret; when it is not 0, Stage_idx_damage_hit_mask (ret, D_80116404[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else Stg_unit_dir_to_player (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, D_801163F8[f0D] | 0x49000000, 0, 0x80). f9C = 0.
  * Slot 2 of the homing orb's f08 table D_80116410: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR out;
@@ -913,7 +913,7 @@ void Stg_homing_orb_fly(StgRec *r) {
 
     ret = func_80049C24((u8 *)r);
     if (ret != 0) {
-        func_80037738(ret, D_80116404[r->f0D]);
+        Stage_idx_damage_hit_mask(ret, D_80116404[r->f0D]);
     }
     if (ret != 0 || (r->f9C & 0x02000000)) {
         r->f0B = 0x18;
@@ -2158,7 +2158,7 @@ void Stg_shot_init(StgRec *r) {
         rot.vx = r->f66;
     } else {
         Nearobj_mask_clear(r->f0D);
-        rot.vx = func_80039B80();
+        rot.vx = Camera_get_shot_pitch();
     }
     rot.vy = r->f64 & 0xFFF;
     rot.vz = 0;

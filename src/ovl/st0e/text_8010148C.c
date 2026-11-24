@@ -1048,7 +1048,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
 
 /* Turns f56 by 0x40 per call, then masks it with 0xFFF: when f0E is 0, f56 decreases until it equals (f380 - 0x400) & 0xFFF; otherwise it increases until it equals (f380 + 0x400) & 0xFFF.
  * On reaching that value: state = 2 and f385 = 5. */
-void func_80103500(StgRec *rec) {
+void Stg_actor_reaction_turn_quarter(StgRec *rec) {
     s16 next;
 
     if ((s8) rec->f0E == 0) {
@@ -1091,8 +1091,9 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* state = 1; f385 = 0xA. When f1DA has mask 1: f0E = 0, fAC = 0xD; otherwise f0E = 1, fAC = 0xE. func_800322A8(rec, fAC, 0). */
-void func_801035EC(StgRec *rec) {
+/* State 3 of the foe's patrol table (slot 3 of D_8011032C).
+ * state = 1; f385 = 0xA. When f1DA has mask 1: f0E = 0, fAC = 0xD; otherwise f0E = 1, fAC = 0xE. func_800322A8(rec, fAC, 0). */
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {
@@ -1213,8 +1214,9 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* fAC = 0; func_800322A8(rec, 0, 0); f385 = 0xA; f1DE = 0x5A; state = 1; f387 = 1. */
-void func_8010392C(StgRec *rec) {
+/* State 0 of the foe's approach table (slot 0 of D_80110348).
+ * fAC = 0; func_800322A8(rec, 0, 0); f385 = 0xA; f1DE = 0x5A; state = 1; f387 = 1. */
+void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f385 = 0xA;
@@ -1378,8 +1380,9 @@ void func_80103E30(StgRec *obj) {
     PS1_FN(StgFn, D_8011035C[obj->state])(obj);
 }
 
-/* step = func_80031BEC(&pos, &player pos, f56, f382); f56 = (f56 + step) & 0xFFF. When the s16 step is 0: fAC = 3, fCA |= 2, func_800322A8(rec, 3, 0), state = 1, the s16 at 0xC8 = byte 0xB of the record D_80098844[f02] points to. */
-void func_80103E6C(StgRec *rec) {
+/* State 0 of the foe's close-range mode (slot 0 of D_8011035C).
+ * step = func_80031BEC(&pos, &player pos, f56, f382); f56 = (f56 + step) & 0xFFF. When the s16 step is 0: fAC = 3, fCA |= 2, func_800322A8(rec, 3, 0), state = 1, the s16 at 0xC8 = byte 0xB of the record D_80098844[f02] points to. */
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
@@ -1421,9 +1424,10 @@ void func_80103F58(StgRec *rec) {
     }
 }
 
-/* When fA7 is -1: the byte at 0x386 = 0x3C; if f03 is not 2: f09 = 0, state = 6; else f09 = 8, state = 0.
+/* State 4 of the foe's close-range mode (slot 4 of D_8011035C).
+ * When fA7 is -1: the byte at 0x386 = 0x3C; if f03 is not 2: f09 = 0, state = 6; else f09 = 8, state = 0.
  * When the byte at 0xCA has mask 0x80: the byte at 0xCB = 0 and the byte at 0xCA |= 0x80. Then, whether or not that mask was set (still when fA7 is -1): the s16 at 0x382 = 0x10; fAC = 1; func_800322A8(rec, 1, 0). */
-void func_80103F90(StgRec *rec) {
+void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 
@@ -1736,7 +1740,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
 }
 
 /* When func_80031618() returns a record, it gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0], and func_80047148(rec, &f180[0]) is called (inside that test). Then, always, f08 = 2 and f00 &= 0xFD. */
-void func_801048F8(StgRec *rec) {
+void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();
@@ -1810,9 +1814,9 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-/* func_80103500(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
+/* Stg_actor_reaction_turn_quarter(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
-    func_80103500(rec);
+    Stg_actor_reaction_turn_quarter(rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     ((u8 *)rec)[0x387] = 1;
     ((u8 *)rec)[0x64] = 0x10;

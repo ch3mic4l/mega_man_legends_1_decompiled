@@ -7,7 +7,7 @@
 /* st19's two message-script cursors at +0x4E0 of the scene-script kinds (func_801141F4, func_801158C4): a step counter, two
  * script pointers, and for each script the byte shown last, the byte shown before it and the signed byte index into the
  * script. The initialisers (func_80114668 / func_80116060 for the first script, func_80114690 / func_80116038 for the
- * second) and the steppers (func_801146B8 / func_80116088) take this type; nothing else of these kinds touches 0x4E0..0x4F3. */
+ * second) and the steppers (Stg_step_model_row_script_pair_rows_10_12 / Stg_step_model_row_script_pair_2A_40) take this type; nothing else of these kinds touches 0x4E0..0x4F3. */
 typedef struct {
     s16 f00;        /* 0x00, a step counter: cleared at init, incremented after each step (wraps as a halfword) */
     s16 f02;        /* 0x02, cleared at init */

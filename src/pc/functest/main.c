@@ -24,7 +24,7 @@ void functest_st1b_Flutter_init_actor_model_a(void);
 void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
 void functest_st05_Stg_award_a_turn(void);
-void functest_st13_func_80102280(void);
+void functest_st13_Stg_throwable_fly(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_Stg_spawn_player_orbit_shot(void);
@@ -32,9 +32,9 @@ void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_St17_spark_write_aged_sprite_packet_early(void);
 void functest_st1d_Subcity_request_area_reentry(void);
-void functest_st17_func_80102974(void);
-void functest_st17_func_801068EC(void);
-void functest_st17_func_80106AA0(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void);
 void functest_st17_func_80107478(void);
 void functest_st17_func_80107498(void);
 void functest_st17_func_801084C4(void);
@@ -108,8 +108,8 @@ static const struct {
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_Stg_route_group_unpack_slots", functest_st08_Stg_route_group_unpack_slots},
+    {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
     {"st08_func_80102A24", functest_st08_func_80102A24},
-    {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_Stg_spawn_player_orbit_shot", functest_st05_Stg_spawn_player_orbit_shot},
@@ -354,7 +354,7 @@ static const struct {
     {"Camera_start_player", functest_Camera_start_player},
     {"Camera_move_start", functest_Camera_move_start},
     {"main_Nearobj_project_and_clear_vertices", functest_main_Nearobj_project_and_clear_vertices},
-    {"main_func_80039B80", functest_main_func_80039B80},
+    {"main_Camera_get_shot_pitch", functest_main_Camera_get_shot_pitch},
     {"Screen_curtain_draw", functest_Screen_curtain_draw},
     {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
     {"func_8004AC8C", functest_func_8004AC8C},
@@ -489,9 +489,9 @@ static const struct {
     {"st00_Stg_interactive_object_state", functest_st00_Stg_interactive_object_state},
     {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
     {"st00_Stg_take_hit_stagger_or_defeat", functest_st00_Stg_take_hit_stagger_or_defeat},
+    {"st00_Stg_actor_wait_or_wake", functest_st00_Stg_actor_wait_or_wake},
+    {"st00_Stg_actor_wander_walk", functest_st00_Stg_actor_wander_walk},
     {"st00_Stg_actor_charge_at_player", functest_st00_Stg_actor_charge_at_player},
-    {"st00_func_80102884", functest_st00_func_80102884},
-    {"st00_func_80102AE0", functest_st00_func_80102AE0},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
@@ -574,7 +574,7 @@ static const struct {
     {"st1a_Stg_actor_init", functest_st1a_Stg_actor_init},
     {"st14_Stg_actor_init", functest_st14_Stg_actor_init},
     {"st0a_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
-    {"st0a_func_8010B0A8", functest_st0a_func_8010B0A8},
+    {"st0a_Stg_shooter_fire", functest_st0a_Stg_shooter_fire},
     {"st0a_Stg_turning_actor_fire_burst", functest_st0a_Stg_turning_actor_fire_burst},
     {"st0a_Stg_ring_rows_emit_expand", functest_st0a_Stg_ring_rows_emit_expand},
     {"st0a_Stg_ring_rows_emit_fade", functest_st0a_Stg_ring_rows_emit_fade},
@@ -627,7 +627,7 @@ static const struct {
     {"st13_func_80107340", functest_st13_func_80107340},
     {"st14_func_80103810", functest_st14_func_80103810},
     {"st05_Stg_throwable_fly", functest_st05_Stg_throwable_fly},
-    {"st09_func_80112E7C", functest_st09_func_80112E7C},
+    {"st09_Stg_throwable_fly", functest_st09_Stg_throwable_fly},
     {"st0a_Stg_throwable_fly", functest_st0a_Stg_throwable_fly},
     {"st0b_Stg_throwable_fly", functest_st0b_Stg_throwable_fly},
     {"st14_Stg_throwable_fly", functest_st14_Stg_throwable_fly},
@@ -792,11 +792,11 @@ static const struct {
     {"st13_Stg_five_tile_anim_init", functest_st13_Stg_five_tile_anim_init},
     {"st17_func_8010787C", functest_st17_func_8010787C},
     {"st17_func_80109CA4", functest_st17_func_80109CA4},
-    {"st06_func_8010DD70", functest_st06_func_8010DD70},
-    {"st06_func_8010E234", functest_st06_func_8010E234},
-    {"st06_func_8010C0F4", functest_st06_func_8010C0F4},
+    {"st06_Stg_talker_init_keep_f09_51A4", functest_st06_Stg_talker_init_keep_f09_51A4},
+    {"st06_Stg_talker_init_keep_f09_51CC", functest_st06_Stg_talker_init_keep_f09_51CC},
+    {"st06_Stg_talker_init_keep_f09_513C", functest_st06_Stg_talker_init_keep_f09_513C},
     {"st06_func_80112C9C", functest_st06_func_80112C9C},
-    {"st06_func_80112F34", functest_st06_func_80112F34},
+    {"st06_Stg_talker_init_keep_f09_53DC", functest_st06_Stg_talker_init_keep_f09_53DC},
     {"st06_Stg_step_actor_motion_snapshot", functest_st06_Stg_step_actor_motion_snapshot},
     {"st00_St00_set_matrix_at_slot0_actor_midpoint", functest_st00_St00_set_matrix_at_slot0_actor_midpoint},
     {"st00_Stg_step_sequences_ab", functest_st00_Stg_step_sequences_ab},
@@ -1035,8 +1035,8 @@ static const struct {
     {"st09_Stg_obj_links_timed_step_forward", functest_st09_Stg_obj_links_timed_step_forward},
     {"st09_Stg_timed_step_back", functest_st09_Stg_timed_step_back},
     {"st09_Stg_obj_links_step_spin", functest_st09_Stg_obj_links_step_spin},
-    {"st09_func_80103A68", functest_st09_func_80103A68},
-    {"st09_func_80103CC4", functest_st09_func_80103CC4},
+    {"st09_Stg_actor_wait_or_wake", functest_st09_Stg_actor_wait_or_wake},
+    {"st09_Stg_actor_wander_walk", functest_st09_Stg_actor_wander_walk},
     {"st0c_func_80107530", functest_st0c_func_80107530},
     {"st10_func_80107254", functest_st10_func_80107254},
     {"st11_func_80105E6C", functest_st11_func_80105E6C},
@@ -1085,9 +1085,9 @@ static const struct {
     {"st17_St17_step_table_roll_actor", functest_st17_St17_step_table_roll_actor},
     {"st17_St17_step_actor_depth_braking", functest_st17_St17_step_actor_depth_braking},
     {"st1d_Subcity_request_area_reentry", functest_st1d_Subcity_request_area_reentry},
-    {"st17_func_80102974", functest_st17_func_80102974},
-    {"st17_func_801068EC", functest_st17_func_801068EC},
-    {"st17_func_80106AA0", functest_st17_func_80106AA0},
+    {"st17_Stg_spark_write_aged_sprite_packet_AF38", functest_st17_Stg_spark_write_aged_sprite_packet_AF38},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot1", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot3", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3},
     {"st17_func_80107478", functest_st17_func_80107478},
     {"st17_func_80107498", functest_st17_func_80107498},
     {"st17_func_801084C4", functest_st17_func_801084C4},
@@ -1122,8 +1122,11 @@ static const struct {
     {"st0b_func_80118C34", functest_st0b_func_80118C34},
     {"st14_func_8010E594", functest_st14_func_8010E594},
     {"d16sweep6_spark_pair", functest_d16sweep6_spark_pair},
-    {"st06_func_8010246C", functest_st06_func_8010246C},
+    {"st06_St06_setup_city_hall_intro", functest_st06_St06_setup_city_hall_intro},
     {"st06_func_8010374C", functest_st06_func_8010374C},
+    {"st02_func_80104AB8", functest_st02_func_80104AB8},
+    {"st06_func_80119514", functest_st06_func_80119514},
+    {"st06_func_801196E8", functest_st06_func_801196E8},
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };

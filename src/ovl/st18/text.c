@@ -28,7 +28,7 @@ extern s16 D_801078D0;
 void St18_init_object_and_set_y_neg_190(StgRec *);
 void St18_step_phase_and_transform(StgRec *);
 
-void func_80101644(StgRec *);
+void Stg_init_vertex_schedules(StgRec *);
 void Stg_step_scheduled_animation(StgRec *);
 
 void Stg_init_vertex_schedule_and_brightness(StgRec *);
@@ -889,8 +889,8 @@ extern u8 D_80102688[], D_801026DC[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Stg_vertex6_schedule_10 / _12)
- * at their first entries and advances f08. Name kept: reached through a handler table not read yet. */
-void func_80101644(StgRec *rec) {
+ * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler func_80101988; the st15/st18/st1e copies share the body. */
+void Stg_init_vertex_schedules(StgRec *rec) {
     StgScale *scale;
 
     func_8002F9C4((u8 *)rec, NULL);
@@ -999,7 +999,7 @@ void Stg_step_scheduled_animation(StgRec *rec) {
 /* An object-loop handler (D_80101E1C[6][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101988(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101644((StgRec *)h);
+        Stg_init_vertex_schedules((StgRec *)h);
     }
     Stg_step_scheduled_animation((StgRec *)h);
 }
@@ -1058,15 +1058,15 @@ void Stg_step_sine_height(StgRec *r) {
     r->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }
 
-void func_800334C4(StgRec *);
+void Actor_pose_build_yxz(u8 *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
 /* Runs the f09 phase handler from D_801027E8, rounds the fixed-point position to pos
- * (func_80030150) and updates the object transform through func_80032538/func_800334C4. */
+ * (func_80030150) and updates the object transform through func_80032538/Actor_pose_build_yxz. */
 void St18_step_phase_and_transform(StgRec *rec) {
     PS1_FN(StgFn, D_801027E8[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032538(rec);
-    func_800334C4(rec);
+    Actor_pose_build_yxz((u8 *)rec);
 }
 
 /* An object-loop handler (D_80101DF0[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */

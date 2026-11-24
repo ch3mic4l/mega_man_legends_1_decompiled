@@ -1056,9 +1056,9 @@ PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
 #endif
 
-void func_8005C224(s32 value);
+void Moji_set_price(s32 value);
 
-/* Sets the number a message prints (func_8005C224 -> D_80098AF4) for entry f0F: D_801379E4[f0F].f18[count] with count =
+/* Sets the number a message prints (Moji_set_price -> D_80098AF4) for entry f0F: D_801379E4[f0F].f18[count] with count =
  * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
@@ -1076,9 +1076,9 @@ void St05_set_message_value_by_count(StgRec *rec) {
     u32 distance;
     if (count == 3) {
         distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
-        func_8005C224(D_801379E4[index].f18[3] + distance * distance);
+        Moji_set_price(D_801379E4[index].f18[3] + distance * distance);
     } else {
-        func_8005C224(D_801379E4[index].f18[count]);
+        Moji_set_price(D_801379E4[index].f18[count]);
     }
 }
 #else
