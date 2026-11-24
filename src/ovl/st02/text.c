@@ -104,13 +104,13 @@ void func_80100204(void) {
 }
 
 s32 Sce_flag_test(u32 arg0);
-void Scene_start_transition(s32 arg0);
+void func_8001DDE4(s32 arg0);
 void func_80100204(void);
 extern u8 D_80106C28[];
 
 /* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
- * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
+ * which Sce_flag_test(halfword) is nonzero, calls func_8001DDE4(byte at +2) and returns. */
 /* Proposed: Stg_select_flagged_scene. */
 void func_80100238(void) {
     u8 *entry;
@@ -125,7 +125,7 @@ void func_80100238(void) {
     if (scene_flag != 0xFFFF) {
         do {
             if (Sce_flag_test(scene_flag) != 0) {
-                Scene_start_transition(entry[2]);
+                func_8001DDE4(entry[2]);
                 return;
             }
             entry += 4;
@@ -1125,7 +1125,7 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
     D_8010A5F4 = 2;
 }
 
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
@@ -1133,7 +1133,7 @@ extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
 extern u32 D_8010738C[];
 
-/* Calls Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
+/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
@@ -1144,7 +1144,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     /* unused frame slot shared with the sibling functions st03:Stg_walker_step, st08:Stg_walker_step, st09:func_8010D838 (in other stage overlays): the same 48 B frame, registers saved at sp+24/28/32/36/40, unused local area sp+16..23, sp+44..47 */
     s32 unused_frame[2]; /* unused: the original frame is 8 bytes larger than the locals need */
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80106C30);
     func_8001EAE8(D_80107328);
     func_8001EAE8(D_80107328 + 0x14);
@@ -1194,7 +1194,7 @@ void func_80101C80(StgHdlRec *scene) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -1234,7 +1234,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
     case 3:
         *(u32 *)((u8 *)scene + 0xC) -= 1u; /* PS1-layout: MIPS countdown wraps. */
         if (*(s32 *)((u8 *)scene + 0xC) == 0) { /* PS1-layout */
-            Fade_start_task(2);
+            func_80017C30(2);
             ((StgRec *)scene)->f04 += 1;
         }
         return;
@@ -1243,8 +1243,8 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
-            Fade_start_task(0xA);
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
         /* fallthrough */

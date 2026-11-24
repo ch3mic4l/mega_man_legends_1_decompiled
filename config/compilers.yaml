@@ -84,7 +84,7 @@ units:
       # Zone-absolute globals only (0 gp references), the same arrangement as the loader file: the 7 functions tried
       # match at -G0 with plain scalar externs and none at -G32. D1 amendment 2026-10-02, docs/compiler.md.
       src/main/game_800155A4.c: {g: 0}
-      # The four pool allocators Pool_take_class20_actor..Pool_take_child_effect_slot reach their in-use word by lui/lw per access (a scalar extern is $gp-relative at -G32): D1 amendment 2026-10-11, docs/compiler.md.
+      # The four pool allocators func_80031418..Pool_take_child_effect_slot reach their in-use word by lui/lw per access (a scalar extern is $gp-relative at -G32): D1 amendment 2026-10-11, docs/compiler.md.
       src/main/pool_alloc.c: {g: 0}
       # func_800341BC and Nearobj_append_pair reach the near-object count D_800988E0 and the mask D_80098798 by lui/lw per access: D1 amendment 2026-10-11 (fifth), docs/compiler.md.
       src/main/nearobj_table.c: {g: 0}

@@ -2,7 +2,7 @@
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
  * (the trigger lookup, tested by Map_trigger_lookup.c), Stage_trigger_actor_can_use (the gate), Stage_trigger_check_locked, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
- * Scene_start_transition, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
+ * func_8001DDE4, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
  *   - Map_trigger_lookup(R, word R+0x78, &hit) returns 0: the result is 0. Else, when the high nibble of byte R+1 is clear the gate argument is R and a nonzero
@@ -37,7 +37,7 @@
  *     else 0, bytes +4 = a2, +5 = a3, halfword +6 = 0, word +8 = a0; flags: byte n >> 3, mask 0x80 >> (n & 7); Stage_trigger_check_locked(e): 0 when flag 0x7E0 and
  *     flag (e.flags & 0x1F | 0x7E0) are both clear, else 1 at once when flag 0x7C0 or (e.flags & 0x1F | 0x7C0) is set, else func_80063BC8(0, 0, 0, e.h4) and 1;
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
- *     it, scene 0x27; (each returns 1 after Scene_start_transition(scene)); else 0; Scene_start_transition(s) (when the halfword D_800B521E is not negative) sets byte 0 of D_800C4C48 to
+ *     it, scene 0x27; (each returns 1 after func_8001DDE4(scene)); else 0; func_8001DDE4(s) (when the halfword D_800B521E is not negative) sets byte 0 of D_800C4C48 to
  *     1, byte +1 = s, bytes +8..+0xB = 0, words +4, +0xC, +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0;
  *     Stage_queue_sound_file (the sound file of the request): the table at D_800893BC[byte D_800C356E] (an s16 array), id = its first entry; when the halfword D_800C1B78
  *     equals id the id becomes entry [byte D_800C356F + 1] and nothing is queued when it is negative or equals the halfword D_800C1B7A; else (or after that) the
@@ -975,7 +975,7 @@ static void run_case(void) {
  * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, D_800B521E = 5, D_800C1B62 = 0, the table D_8008AA44.. byte i = (7 i + 3) & 0xFF,
  * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every D_800893BC slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
  * bank D_800C1B78 = 9 and D_800C1B7A = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
- * below. A `scene` row starts that scene (Scene_start_transition): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
+ * below. A `scene` row starts that scene (func_8001DDE4): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
  * queues one kind 7 request (the row's FR_CDQ words) and advances the queue tail by 16. A `pool` row is func_8002EE90(0x56, 5) on the pools: the live records of
  * the four selected pools get byte +6 XOR 3 (5 -> 6): D_8009F108 records 0 and 2, D_800C3580 record 1, D_8009CF88 records 5 (byte 0 bit 0) and 6 (the word), the
  * D_800A3B40 records 0 and 32 (byte +2 = 0x10, live); the live records of the unselected pools (the players', D_800BFB20, D_800A3B40 records 31 and 63 with byte +2

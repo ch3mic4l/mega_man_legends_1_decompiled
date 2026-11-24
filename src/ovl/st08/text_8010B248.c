@@ -42,7 +42,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_update_paired_slot_flags(s32, s32, s32);
+void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -66,7 +66,7 @@ extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
 extern u8 D_80112F70[];
@@ -77,9 +77,9 @@ void func_80100E48(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -92,7 +92,7 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void func_80101478();
@@ -100,13 +100,13 @@ void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -283,7 +283,7 @@ void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
 void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
-void Cd_enqueue_7_id(u32);
+void func_8001D648(u32);
 void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
@@ -309,7 +309,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                Cd_enqueue_7_id(0x140006);
+                func_8001D648(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -382,7 +382,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            Cd_enqueue_7_id(0x140009);
+            func_8001D648(0x140009);
         }
         break;
     case 12:
@@ -705,7 +705,7 @@ extern s32 D_800C4C58;
 
 /* The twin of Stg_react_or_slide_actor for this record (hit word at +0xBC, state
  * f08): on a hit, sound 0x160 and the D_800C4C58 count; every fifth count spawns
- * a Pool_take_class20_actor record (kind 8), the others a func_80031518 one (kind 0x21).
+ * a func_80031418 record (kind 8), the others a func_80031518 one (kind 0x21).
  * Otherwise slide pos.x down by 0x14 to 0 (f58 -= 0x100). Then matrix and draw. */
 void Stg_react_with_periodic_effect(StgRec *rec) {
     s32 *count;
@@ -722,7 +722,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
         /* add modulo 32 bits as the MIPS addiu does */
         *count = (s32)((u32)*count + 1u);
         if (*count % 5 == 0) {
-            spark = Pool_take_class20_actor();
+            spark = func_80031418();
             if (spark != NULL) {
                 spark[0] = 1; /* PS1-layout */
                 spark[2] = 8; /* PS1-layout */
@@ -1528,8 +1528,8 @@ extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
 /* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
- * Scene_add_fade_step(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
- * func_8005382C) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
+ * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
+ * func_8005382C) ending in func_8001E3F0(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
  * Slot 3 of the event object's four-entry handler table D_80114134. */
 void Stg_chance_event_step(StgRec *r) {
@@ -1593,7 +1593,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_add_fade_step(0);
+            func_8001E3F0(0);
             r->state++;
         }
         break;
@@ -1686,7 +1686,7 @@ void Stg_chance_event_step(StgRec *r) {
             if (!(r->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            Scene_add_fade_step(1);
+            func_8001E3F0(1);
             r->f0C |= 4;
             Stg_flag_681_set(r->f0D, 0);
             r->state++;
@@ -1762,13 +1762,13 @@ s32 Stg_selected_react(StgRec *obj) {
     return 0;
 }
 
-void Sce_flag_select_in_group(u32 arg0);
-/* Steps through the scene flags 0x220 and 0x221: both set -> clears both and calls Sce_flag_select_in_group(0x2E0); only 0x220 set -> clears 0x220 and sets 0x221; otherwise sets 0x220. */
+void func_8001E390(u32 arg0);
+/* Steps through the scene flags 0x220 and 0x221: both set -> clears both and calls func_8001E390(0x2E0); only 0x220 set -> clears 0x220 and sets 0x221; otherwise sets 0x220. */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
-        Sce_flag_select_in_group(0x2E0);
+        func_8001E390(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
@@ -2148,14 +2148,14 @@ s32 Stg_award_a_ready(StgRec *r) {
     return 0;
 }
 
-/* Three times (k = 0..2): takes a record from Pool_take_class20_actor; when there is one: f00 = 1, f02 = 0x10, f04 = 1, pos = r's f38, f56 = k * 0x600, and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
+/* Three times (k = 0..2): takes a record from func_80031418; when there is one: f00 = 1, f02 = 0x10, f04 = 1, pos = r's f38, f56 = k * 0x600, and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
 void Stg_award_a_burst_spawn(StgRec *r) {
     s32 k;
     StgRec *child;
 
     k = 0;
     do {
-        child = (StgRec *)Pool_take_class20_actor();
+        child = (StgRec *)func_80031418();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0x10;

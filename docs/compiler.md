@@ -235,7 +235,7 @@ main, unsigned char) and vary one axis.
     "32 provisional, 0 for the Z blocks" and not a settled map; the exact cut positions of the tails; `Island_map_reset`
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
-- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `Pool_take_class20_actor`, `Pool_take_class40_actor`, `func_80031518`
+- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`
   and `Pool_take_child_effect_slot`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
   user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
   - Each allocator reaches its in-use word (`D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989F0`) by `lui`/`lw` for the test
@@ -361,8 +361,8 @@ main, unsigned char) and vary one axis.
   (provisional with the main `-G`).* Approved by the user (2026-10-21, the second question of m7-swfix8), adopted in m7-swfix9. The block is the opposite of the earlier ones: a `-G32` island in a `-G0` file. Evidence, measured on the binary and the C:
   - The two functions read and write `D_80098198` (a halfword) and `D_80098199` (a byte) through `$gp` (`%gp_rel`), the only `$gp` references in the unit's code from 0x80017618 to 0x8001F23C. `Load_copy_halfword`'s C (`D_80098198[0] = arg0[0]; D_80098199 = arg0[1]; return *(s16 *)D_80098198;`, with `u8 D_80098198[2]`)
     matches at `-G32` and `-G64` and not at `-G0` (lui/lh/sb against `$gp`-relative access); the globals are small data there.
-  - The neighbours, `tools/diff.py FUNC -G N --nonmatching` at `-G0` against `-G32` (the INCLUDE_ASM ones compare the asm with itself and say nothing): `func_8001DCD0` before (FUNCTIONAL) 26 lines at both (180 B built against 184 B expected, both), no `$gp` reference, no gain; `Scene_start_transition` after (MATCHING, the transition starter) MATCH
-    (160 B) at `-G0`, 24 lines and 112 B against 160 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `Scene_check_skip_request` MATCH at `-G0`, 7 lines at `-G32` (76 B against 88 B); `Scene_clear_spawned_actor_tracking` MATCH at `-G0`, 4 lines at `-G32` (40 B against 44 B). (The first draft of this entry gave other line counts; the review could not reproduce them, and these were re-measured on the final tree, 2026-10-21.) **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
+  - The neighbours, `tools/diff.py FUNC -G N --nonmatching` at `-G0` against `-G32` (the INCLUDE_ASM ones compare the asm with itself and say nothing): `func_8001DCD0` before (FUNCTIONAL) 26 lines at both (180 B built against 184 B expected, both), no `$gp` reference, no gain; `func_8001DDE4` after (MATCHING, the transition starter) MATCH
+    (160 B) at `-G0`, 24 lines and 112 B against 160 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `func_8001DE84` MATCH at `-G0`, 7 lines at `-G32` (76 B against 88 B); `Scene_clear_spawned_actor_tracking` MATCH at `-G0`, 4 lines at `-G32` (40 B against 44 B). (The first draft of this entry gave other line counts; the review could not reproduce them, and these were re-measured on the final tree, 2026-10-21.) **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
   - The cut is three files in place of one: `game_80017618.c` (0x80017618..0x8001DD88, `-G0`, as before), `game_8001DD88.c` (the block, `-G32`, so no `files:` entry), `game_8001DDE4.c` (0x8001DDE4..0x8001F23C, `-G0`). `config/splat.us.main.yaml` has the two new code starts, 0xE588 and 0xE5E4 (no `.rodata` moves: the four jump tables of the unit,
     0x800101E4..0x800102B0, all belong to functions before the block); the shift census entry was split by `tools/absrefs.py --update` (bss 382 + 2 + 30 = the old 414). `tests/test_expected.py` (30 main C files) and `tests/test_compilers_config.py` follow; the comments of the moved functions' tests name the new file.
   - Result: `Load_copy_halfword` is MATCHING in the block (m7-swfix9); `Load_read_stream_halfword` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
@@ -446,7 +446,7 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
   - `func_8001CD60` (now `Cd_ready_cb_buffer`; MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
     address in a saved register, the opposite of the four above.
   - `func_8001D494` (now `Cd_enqueue_2`; MATCHING at `-O2`): 2 words, one branch delay slot filled with the other of two moves.
-  - `Cd_enqueue_7_id`: 34 words at `-O2`, 35 with the flag (its index folding is not a flag matter).
+  - `func_8001D648`: 34 words at `-O2`, 35 with the flag (its index folding is not a flag matter).
   - Every other MATCHING C function of the file (34 more, `func_80017684` included) keeps its bytes.
 - *Other settings tried,* on those functions, through the same kind of scratch compile: `-O1`, `-fno-rerun-cse-after-loop`,
   `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-fno-strength-reduce`, `-fno-thread-jumps`, `-fno-caller-saves`,

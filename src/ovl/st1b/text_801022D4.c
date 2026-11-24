@@ -37,21 +37,21 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sequence driven by the byte f04, one step per call. 0: Fade_start_task(0xA). 1: when
+/* Sequence driven by the byte f04, one step per call. 0: func_80017C30(0xA). 1: when
  * func_80042238(player) is nonzero, clears mask 0x03 of pl->f00, calls func_8002EE90(0x56, 0x80)
  * and Cd_enqueue_4_id(0x20000020). 2: when func_8001D878() is nonzero, stores 0x14 in the word at
- * +0xC. 3: counts that word down and at 0 calls Fade_start_task(2). 4: Flutter_begin_ending_departure(record). 5:
- * when D_80098A72 is 0 and the byte at the address held in fA4 is 0xFF, calls Fade_start_task(0xB).
+ * +0xC. 3: counts that word down and at 0 calls func_80017C30(2). 4: Flutter_begin_ending_departure(record). 5:
+ * when D_80098A72 is 0 and the byte at the address held in fA4 is 0xFF, calls func_80017C30(0xB).
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
  * step. 6: func_80102294(record), func_8001EC0C(), func_8001F070(); then, when f04 is 6 and
  * D_80098A72 is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of pl->f00 and calls func_80042314(player).
  * Scene_step_transition passes D_800C4C48 through mode 0x49. The countdown
- * is the word D_800C4C54 cleared by Scene_start_transition at scene start. */
+ * is the word D_800C4C54 cleared by func_8001DDE4 at scene start. */
 void Flutter_step_ending_departure(StgRec *obj) {
     switch (obj->f04) {
     case 0:
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
         obj->f04++;
         break;
     case 1: {
@@ -73,7 +73,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
         break;
     case 3:
         if (--((StgStepHdl *)obj)->f0C == 0) {
-            Fade_start_task(2);
+            func_80017C30(2);
             obj->f04++;
         }
         break;
@@ -83,7 +83,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
         /* fall through */
     case 5:
         if ((D_80098A72 == 0) && (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF)) {
-            Fade_start_task(0xB);
+            func_80017C30(0xB);
             obj->f04++;
         }
         /* fall through */

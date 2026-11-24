@@ -120,7 +120,7 @@ void func_80053AA4(s32);
 void func_8005D6E8(void *);
 void Hud_row5_clear(void);
 s32 func_80042238(u8 *);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void St17_step_air_battle_hp_messages(StgRec *r);
 s32 func_80116900(void);
 s32 func_80053A08(s32, s32);
@@ -142,7 +142,7 @@ void St17_step_air_battle_605(StgFx *header) {
 
     switch (battle->f09) {
     case 0:
-        Fade_start_task(1);
+        func_80017C30(1);
         func_8001A008(0x181, 0, 0);
         St17_spawn_air_battle_formation(battle);
         battle->f0D = 0;
@@ -186,7 +186,7 @@ void St17_step_air_battle_605(StgFx *header) {
         break;
     case 5:
         func_8001D854(0x10);
-        Fade_start_task(9);
+        func_80017C30(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
         battle->f09 += 1;
@@ -228,7 +228,7 @@ void St17_step_air_battle_606(StgFx *header) {
         func_8001A008(0x13, 0, 0);
         func_8001A008(0x181, 0, 0);
         func_8001A008(0x183, 0, 0);
-        Fade_start_task(1);
+        func_80017C30(1);
         battle->f1C = 0;
         battle->f09 += 1;
         return;
@@ -263,7 +263,7 @@ void St17_step_air_battle_606(StgFx *header) {
         battle->f1C += 1;
         return;
     case 4:
-        Fade_start_task(9);
+        func_80017C30(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
         battle->f09 += 1;
@@ -308,7 +308,7 @@ void St17_step_air_battle_607(StgFx *header) {
     case 0:
         func_8001A008(0x14, 0, 0);
         func_8001A008(0x181, 0, 0);
-        Fade_start_task(1);
+        func_80017C30(1);
         battle->f09 += 1;
         return;
     case 1:
@@ -333,7 +333,7 @@ void St17_step_air_battle_607(StgFx *header) {
         }
         return;
     case 3:
-        Fade_start_task(9);
+        func_80017C30(9);
         func_8001A008(0x182, 0, 0);
         battle->f09 += 1;
         return;
@@ -362,8 +362,8 @@ void St17_step_air_battle_607(StgFx *header) {
     }
 }
 
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Hud_row5_setup(s16, s16, u8);
 extern u16 D_800C1B6E;
@@ -383,7 +383,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
     StgRec *pod;
 
     D_800C1B6E = PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[8] << 5;
-    pool_rec = (StgRec *)Pool_take_class20_actor();
+    pool_rec = (StgRec *)func_80031418();
     if (pool_rec != NULL) {
         pool_rec->f00 = 1;
         pool_rec->f02 = 0xA;
@@ -424,7 +424,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
     }
     Hud_row5_setup(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
     if (owner->f03 == 0) {
-        cam = (StgRec *)Pool_take_class20_actor();
+        cam = (StgRec *)func_80031418();
         if (cam != NULL) {
             cam->pos.x = 0;
             cam->f00 = 1;
@@ -448,7 +448,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
             D_80122B4C = PS1_A(cam);
         }
     } else {
-        pod = (StgRec *)Pool_take_class40_actor();
+        pod = (StgRec *)func_80031498();
         if (pod != NULL) {
             pod->f00 = 1;
             if (owner->f03 == 1) {
@@ -513,7 +513,7 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
 
     slot = 0;
     do {
-        target = (StgRec *)Pool_take_class20_actor();
+        target = (StgRec *)func_80031418();
         if (target != NULL) {
             target->f00 = 1;
             target->f02 = 0x32;
@@ -561,10 +561,10 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
 
 void func_8001B2F0(s16 arg0);
 extern u16 D_800C0F96[];
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_80042314(u8 *);
 
-/* Entry check: when state < 3 and Scene_check_skip_request() is nonzero, it runs func_8001B2F0(0x11), edits
+/* Entry check: when state < 3 and func_8001DE84() is nonzero, it runs func_8001B2F0(0x11), edits
  * the D_80122B48 record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
  * count f1C up and act at fixed counts: case 0 steps state at 40, case 1 (it sets D_800C0F96[0] to
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
@@ -580,7 +580,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
     s32 cue_frame;
     s32 settle_frame;
 
-    if ((scene->state < 3U) && (Scene_check_skip_request() != 0)) {
+    if ((scene->state < 3U) && (func_8001DE84() != 0)) {
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);
             Cd_enqueue_2(0, 1, 0);
@@ -589,7 +589,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         PS1_P(StgRec, D_80122B48)->fAC = 1;
         PS1_P(StgRec, D_80122B48)->fAD = 0xFF;
         PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
-        Fade_start_task(9);
+        func_80017C30(9);
         scene->f0E = 1;
         scene->state = 3;
     }
@@ -648,7 +648,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         settle_frame = scene->f1C + 1;
         scene->f1C = settle_frame;
         if (settle_frame == 0xF) {
-            Fade_start_task(1);
+            func_80017C30(1);
             scene->f1C = 0;
             scene->state += 1;
         }
@@ -908,13 +908,13 @@ void St17_copy_title_record_entry(s32 selection_index, s32 entry_index);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_8012123C[];
 s32 func_8001D878(void);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 void func_8002EE90(s32 a, s32 b);
 void func_8001EC0C(void);
 void func_8001F070(void);
 extern u32 D_800BC7F0;
 void Cd_enqueue_4_id(u32);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 
 extern u8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -937,14 +937,14 @@ extern u8 D_801218E0[];
 /* The step of the stage sequence in its phase before Stg_run_scene_script (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
  * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
  * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for func_8001D878, switches to the tables
- * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. Scene_check_skip_request sets bit 0 of the state byte. */
+ * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. func_8001DE84 sets bit 0 of the state byte. */
 void St17_start_cd_scene(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121318);
@@ -988,7 +988,7 @@ void St17_start_cd_scene(StgRec *rec) {
         break;
     case 3:
         if (func_8001D878() != 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121368);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218E0);
             D_800BBAB0 = 0x8C;
@@ -1007,16 +1007,16 @@ void St17_start_cd_scene(StgRec *rec) {
         }
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         rec->state = rec->state | 1;
     }
     func_8001EC0C();
     func_8001F070();
 }
 
-/* When f08 == 0xFF, Fade_start_task(0x14), f05 = 0 and f04 += 1. Otherwise it first calls the
- * handler (word 1 of the table at fA4) with the record, and only if Scene_check_skip_request() is nonzero or
- * state == 1 does it then do Fade_start_task(8), f05 = 0, f04 += 1. In both cases func_8001EC0C and
+/* When f08 == 0xFF, func_80017C30(0x14), f05 = 0 and f04 += 1. Otherwise it first calls the
+ * handler (word 1 of the table at fA4) with the record, and only if func_8001DE84() is nonzero or
+ * state == 1 does it then do func_80017C30(8), f05 = 0, f04 += 1. In both cases func_8001EC0C and
  * func_8001F070 follow. */
 void Stg_run_scene_script(StgRec *r) {
     u32 transition_value;
@@ -1025,12 +1025,12 @@ void Stg_run_scene_script(StgRec *r) {
         transition_value = 0x14;
     } else {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
-        if (Scene_check_skip_request() == 0 && r->state != 1) {
+        if (func_8001DE84() == 0 && r->state != 1) {
             goto skip_reset;
         }
         transition_value = 8;
     }
-    Fade_start_task(transition_value);
+    func_80017C30(transition_value);
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:
@@ -1587,7 +1587,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80121ABC);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_80121B08);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -1628,7 +1628,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
         }
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         scene->state = scene->state | 1;
     }
     func_8001EC0C();
@@ -1648,10 +1648,10 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121B18);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_80121F08);
-            Fade_start_task(1);
+            func_80017C30(1);
             controller->f05 = 1;
         }
         break;
@@ -1666,7 +1666,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
         state = controller->state;
         if (!(state & 0x80) && (state & 1)) {
             controller->state = state | 2;
-            Fade_start_task(8);
+            func_80017C30(8);
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
@@ -1681,7 +1681,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
             state = controller->state;
             if (!(state & 0x80) && (state & 1)) {
-                Fade_start_task(8);
+                func_80017C30(8);
                 controller->f05 = 0;
                 controller->f04 = controller->f04 + 1;
             }
@@ -1692,7 +1692,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
         func_8001EC0C();
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         controller->state = controller->state | 1;
     }
     func_8001F070();
@@ -1895,7 +1895,7 @@ void func_8011864C(StgRec *unused_0) {}
 /* Empty handler; the argument is unused. */
 void func_80118654(StgRec *unused_0) {}
 
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 
 /* Releases two linked records, then queues CD cue 0xB0 on tick 0x14.
  * Later queues CD data 0x20010004 and waits for completion. */
@@ -1949,7 +1949,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
             func_8001A008(0x182, 0, 0);
             func_8001A008(0x184, 0, 0);
             scene->f06 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -1997,12 +1997,13 @@ void St17_cue_timeline_03_release_link_f38(StgRec *obj) {
     }
 }
 
+void func_80017C30(u32 arg0);
 
-/* When f10 == 0x154: state |= 0x80 and Fade_start_task(0xA). */
+/* When f10 == 0x154: state |= 0x80 and func_80017C30(0xA). */
 void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
     if (obj->f10 == 0x154) {
         obj->state |= 0x80;
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
     }
 }
 
@@ -2170,7 +2171,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122088);
         ((StgHdlRec *)scene)->fA4 = PS1_A(D_801220D4);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -2202,7 +2203,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
             player->savedRot.x = 0;
             player->savedRot.z = 0;
             player->f448 = 0x30;
-            Fade_start_task(1);
+            func_80017C30(1);
             scene->f05 = scene->f05 + 1;
         }
         break;
@@ -2216,7 +2217,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
         }
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         scene->state = scene->state | 1;
     }
     func_8001EC0C();
@@ -2236,7 +2237,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801220E4);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_80122628);
             controller->f05 = 1;
@@ -2248,7 +2249,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
         state = controller->state;
         if (!(state & 0x80) && (state & 1)) {
             controller->state = state | 2;
-            Fade_start_task(8);
+            func_80017C30(8);
             controller->f05 = 0;
             controller->f04 = controller->f04 + 1;
         }
@@ -2263,7 +2264,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
             PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
             state = controller->state;
             if (!(state & 0x80) && (state & 1)) {
-                Fade_start_task(8);
+                func_80017C30(8);
                 controller->f05 = 0;
                 controller->f04 = controller->f04 + 1;
             }
@@ -2274,7 +2275,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
         func_8001EC0C();
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         controller->state = controller->state | 1;
     }
     func_8001F070();

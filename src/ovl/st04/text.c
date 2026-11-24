@@ -148,7 +148,7 @@ void Stg_area_handler_run(void) {
     }
 }
 
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80042238(u8 *);
 void func_8010207C(s8);
 extern u8 D_8010C9DC[0x50];
@@ -156,7 +156,7 @@ extern u8 D_8010C9DC[0x50];
 /* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling func_8010207C(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
- * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
+ * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else func_8001EB98 on D_8010C9DC, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
@@ -204,12 +204,12 @@ void func_80100594(StgRec *obj) {
             if (Sce_flag_test(0x20) != 0) {
                 obj->f04 = 0xFF;
             } else {
-                a = Scene_spawn_preserving_slot(D_8010C9DC);
-                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x14);
+                a = func_8001EB98(D_8010C9DC);
+                b = func_8001EB98(D_8010C9DC + 0x14);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x28);
+                b = func_8001EB98(D_8010C9DC + 0x28);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                Scene_spawn_preserving_slot(D_8010C9DC + 0x3C);
+                func_8001EB98(D_8010C9DC + 0x3C);
                 obj->f04 = 0xA;
             }
         } else {
@@ -871,8 +871,8 @@ void func_80101B44(StgRec *obj) {
     PS1_FN(StgFn, D_8010AFC0[obj->f04])(obj);
 }
 
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
-void Scene_reset_script_counters(void);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_8010BFCC[];
 extern u8 D_8010BFD4[];
@@ -883,8 +883,8 @@ void St04_step_scene_script_table(StgRec *obj) {
     u8 *entry;
 
     if (obj->f06 == 0) {
-        Scene_reset_script_counters();
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001F1DC();
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BFD4);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_8010BFCC);
         obj->f06 += 1;
@@ -903,7 +903,7 @@ extern u32 D_80098A58;
 extern u8 D_800B51B9;
 void func_80042314(u8 *);
 
-/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls Scene_reset_script_counters and Camera_init_scene_motion(0, 0, 0), sets
+/* Switch on f06. Case 0, when func_80042238(pl) != 0: calls func_8001F1DC and func_8001E6C0(0, 0, 0), sets
  * D_800BC7F0 and fA4 to table addresses, sets pl kind 3, f09 1, savedFix x/y/z to constants, ORs mask 0x10 into
  * pl->fBD, calls func_80030150(&savedFix, &savedPos), zeroes savedRot, sets pl->f448 = 0x30, the word at +0xC to
  * 0xA, f06++ and calls func_80053A08(1, 0). Case 1: decrements the word at +0xC; when it is below 0 sets pl->f448
@@ -918,8 +918,8 @@ void func_80101C1C(StgRec *rec) {
     switch (rec->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            Scene_reset_script_counters();
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001F1DC();
+            func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BFE8);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010BFD8);
             pl->kind = 3;
@@ -3024,7 +3024,7 @@ extern s8 Game_stage[];
 
 /* Always returns 1. When D_800B5334 equals record_address, sets that record's f09 = 1, zeroes its halfword over state and
  * f0B, clears mask 0x0002 of its halfword at +0x348 and sets D_800B5334 = 0; then if Game_stage[0] == STAGE_APPLE_MARKET calls
- * Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, otherwise calls Scene_start_transition(0x1D) and sets SCENE_STATE_BYTE =
+ * func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, otherwise calls func_8001DDE4(0x1D) and sets SCENE_STATE_BYTE =
  * 0. */
 s32 func_80105A8C(s32 record_address) {
     StgRec *obj;
@@ -3037,10 +3037,10 @@ s32 func_80105A8C(s32 record_address) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         D_800B5334 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            Scene_start_transition(9);
+            func_8001DDE4(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            Scene_start_transition(0x1D);
+            func_8001DDE4(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }

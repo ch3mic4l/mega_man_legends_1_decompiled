@@ -52,7 +52,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
@@ -362,13 +362,13 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 /* Walks the StgSpawnEnt list of the header at the word +0x18 until id == -1; for each entry whose
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
- * Pool_take_class20_actor/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
+ * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
  * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
  * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
@@ -385,7 +385,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
             if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
-                    u8 *o = Pool_take_class20_actor();
+                    u8 *o = func_80031418();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -398,7 +398,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x40: {
-                    u8 *o = Pool_take_class40_actor();
+                    u8 *o = func_80031498();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -782,7 +782,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
             obj->f0D--;
             return;
         }
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
         obj->f09 = 3;
         return;
     }
@@ -1431,7 +1431,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
  * (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1 (while the
  * signed D_80098A58 is >= 0), when scene flag 0x608 (0x60B in stage 0xE) is set and the low byte of D_80098A58 is 0: plays sound 0x17A once (f0B);
  * then if f2C is non-zero it subtracts 0x40 from f2C and returns, otherwise it sets f08 = 2, clears bit 6 of Player_work fBD, sets scene flag 0x1E (stage 0xE)
- * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls Fade_start_task(8) and returns. In every other state-1 case it clears bit 6 of
+ * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8) and returns. In every other state-1 case it clears bit 6 of
  * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 /* Runs the scene-flag wait and timer step, updating the player and child on completion.
  * The owning scripted object is unidentified, so its offset name stays. */
@@ -1481,7 +1481,7 @@ void func_80107640(u8 *header) {
                     func_8001DA8C(0x27);
                 }
                 PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
-                Fade_start_task(8);
+                func_80017C30(8);
                 return;
             }
             pl->fBD &= 0xBF;
@@ -1777,7 +1777,7 @@ void func_80107DDC(ObjHdr *h) {
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st0e and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1808,7 +1808,7 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
             if (Sce_flag_test(0x60C) != 0) {
                 func_8001DCD0(0x60C);
             }
-            obj = (StgRowObj *)Pool_take_class20_actor();
+            obj = (StgRowObj *)func_80031418();
             if (obj != NULL) {
                 obj->f00 = row->f00;
                 obj->f02 = row->f02;
@@ -1908,7 +1908,7 @@ typedef struct {
 PS1_LAYOUT(StgSpawnRow20, 0x14);
 
 /* Walks every 0x14-byte spawn row at `table` up to the f00 == -1 row, unlike Stg_row_spawn_walk with no scene-flag skip, and
- * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from Pool_take_class20_actor (the row's bytes,
+ * spawns only kinds 0x20 and 0xE0, each when its pool hands out a record: kind 0x20 from func_80031418 (the row's bytes,
  * f56 = row f07 << 4, pos and f1C/f20/f24 = pos << 16), kind 0xE0 from Pool_take_classE0_object (the row's bytes, the
  * position in f38). Other kinds and a NULL from the pool spawn nothing. `rec` is not read. */
 void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
@@ -1920,7 +1920,7 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     if (row->f00 != -1) {
         do {
             if (row->f01 == 0x20) {
-                actor = (StgRec *)Pool_take_class20_actor();
+                actor = (StgRec *)func_80031418();
                 if (actor != NULL) {
                     actor->f00 = row->f00;
                     actor->f02 = row->f02;

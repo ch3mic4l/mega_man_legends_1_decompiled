@@ -438,15 +438,15 @@ s32 Stg_award_a_ready(StgRec *obj) {
     return 0;
 }
 
-u8 *Pool_take_class20_actor(void);
-/* Three times (i = 0..2): a record from Pool_take_class20_actor; if non-null: f00 = 1, f02 = 0x10, f04 = 1, pos = obj's f38, f56 = i * 0x600, f1C/f20/f24 = pos.x/y/z << 16. */
+u8 *func_80031418(void);
+/* Three times (i = 0..2): a record from func_80031418; if non-null: f00 = 1, f02 = 0x10, f04 = 1, pos = obj's f38, f56 = i * 0x600, f1C/f20/f24 = pos.x/y/z << 16. */
 void Stg_award_a_burst_spawn(StgRec *obj) {
     s32 spawn_index;
     StgRec *child;
 
     spawn_index = 0;
     do {
-        child = (StgRec *)Pool_take_class20_actor();
+        child = (StgRec *)func_80031418();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0x10;

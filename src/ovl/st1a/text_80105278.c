@@ -49,7 +49,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         break;
     case 3:
         if (func_8001D878() != 0) {
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_80130674);
             controller->cb = PS1_A(D_80131270);
             controller->f0C = 0;
@@ -75,7 +75,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         }
         break;
     case 4:
-        Fade_start_task(6);
+        func_80017C30(6);
         Stg_sequence_pair_step();
         func_8001EC0C();
         func_8001F070();
@@ -85,7 +85,7 @@ void MainGate_setup_finale_scene(StgRec *record) {
         controller->pad7 = 0;
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         controller->f0A |= 1;
     }
 }
@@ -112,13 +112,13 @@ void MainGate_step_finale_input(StgRec *record) {
         PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
         flags = ctl->f0A;
         if (!(flags & 0x80) && (flags & 1)) {
-            Fade_start_task(8);
+            func_80017C30(8);
             ctl->state = 2;
             ctl->sub = 0;
         }
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         ctl->f0A |= 1;
     }
     Stg_sequence_pair_step();
@@ -184,7 +184,7 @@ void MainGate_cue_00_start_intro_actors(StgRec *scene) {
         if (scene->f10 >= 0x78) {
             func_8001EAE8(D_80130520);
             scene->f06 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -571,7 +571,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
         if (func_8001D878() != 0) {
             rec->f05 = 2;
             rec->f06 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -969,7 +969,7 @@ void MainGate_cue_22_advance_player_and_actor(StgRec *scene) {
         D_800B55F8 = 1;
     }
     if (scene->f10 == 0x5A) {
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
         scene->state |= 0x80;
     }
     if (scene->f10 >= 0x5A) {

@@ -50,7 +50,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Fade_start_task(u32 a);
+void func_80017C30(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -58,7 +58,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -306,11 +306,11 @@ void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void func_8001B314(void);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
-void Camera_init_scene_motion(s32, s32, s32);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
@@ -413,7 +413,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         func_8003786C(0x27);
         St19_spawn_kind_41_actor();
         func_8001A008(0x26, 0, 0);
-        Fade_start_task(2U);
+        func_80017C30(2U);
         scene->f00 = 0;
         break;
     }
@@ -930,7 +930,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 
 /* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
  * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
- * 0x30. Case 0x55: Fade_start_task(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
+ * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
 void St19_step_phase_04_stage_request(StgHdlRec *h) {
@@ -949,7 +949,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
         D_800B55F8 = 0x30;
         break;
     case 0x55:
-        Fade_start_task(0xE);
+        func_80017C30(0xE);
         break;
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
@@ -962,7 +962,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
         pl->savedFix.z = (s32)((u32)pl->savedPos.z << 16);
     }
 }
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 void St19_spawn_kind_1F_pair(s32 mode);
 
 /* Queues the phase 5 sequence and waits for its data before spawning two actors.
@@ -1003,7 +1003,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
             func_8003786C(0x26);
             func_8003786C(0x27);
             St19_spawn_kind_1F_pair(0);
-            Fade_start_task(6U);
+            func_80017C30(6U);
             scene->f05++;
         }
         break;
@@ -1016,14 +1016,14 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         break;
     case 4:
         if (scene->f10 == 0x8C) {
-            Scene_advance_script_record();
+            func_8001F158();
             func_8002EE90(0x60, 0x80);
             scene->f05 = 0;
         }
         break;
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10);
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         scene->state |= 1;
     }
 }
@@ -1173,15 +1173,15 @@ void func_80111C6C(u8 *pl) {
     ((PL_WORK *)pl)->f169 = cur->f3;
 }
 
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 
-/* Calls Pool_take_class20_actor; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
+/* Calls func_80031418; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
  * halfwords at +0x14 = -0x3E8, +0x16 = -1, +0x18 = -0x99C, +0x56 = 0x400; clears bytes 4, 3 and
  * 0xC to 0xF; sets the words at 0x1C, 0x20 and 0x24 from those three halfwords << 16. */
 void St19_spawn_kind_41_actor(void) {
     u8 *rec;
 
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     if (rec != 0) {
         rec[0x0] = 1;
         rec[0x2] = 0x41;

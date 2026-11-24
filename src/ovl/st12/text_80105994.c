@@ -20,7 +20,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80108798[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -147,7 +147,7 @@ void func_801063F8(StgRec *arg0, u32 arg1);
 void func_8010652C(StgRec *arg0, u32 arg1);
 void func_801065B8(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 s32 func_800302E4(u8 *, u8 *);
@@ -169,7 +169,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        Scene_add_fade_step(2);
+        func_8001E3F0(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;
@@ -785,7 +785,7 @@ void func_80106BFC(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-void Fade_start_task(u32);
+void func_80017C30(u32);
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
@@ -798,7 +798,7 @@ extern s8 D_800C3570[];
 void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
-            Fade_start_task(0xA);
+            func_80017C30(0xA);
             obj->f09 = obj->f09 + 1;
             return;
         }

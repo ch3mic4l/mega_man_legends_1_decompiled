@@ -34,7 +34,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        Scene_add_fade_step(2);
+        func_8001E3F0(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;

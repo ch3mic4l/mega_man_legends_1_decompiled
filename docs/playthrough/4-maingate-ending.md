@@ -103,10 +103,10 @@ phase 2's attack, so the recipe leaves it out.
 **Phase 2 won, and on to stage 27 (m7-segroute7-r1).** With P-S6.2 fixed PC plays on past pass 12962, and the same KITE leg
 (`near` 1200, `turn` 700, TRIANGLE held when far), run live again from pass 12968, takes the boss's life from 4224 to 1920 (12986),
 384 (12998) and 0 (13004); the player stays at HP 0 throughout. With no input after pass 12998 (gdb on the replay, breakpoints on
-`func_8001DA8C` and `Scene_start_transition`): flag `6C` at pass 13082 and scene `46` at 13083 (st1a `func_80100CD4`, case 2), then scenes
+`func_8001DA8C` and `func_8001DDE4`): flag `6C` at pass 13082 and scene `46` at 13083 (st1a `func_80100CD4`, case 2), then scenes
 through areas 13, 12 and 15 (control at 14306; Kattelox at 14000, Data at 17000 on the dumped frames), 13, 12, 14, 15, 16, 2, 16
 and 2, and stage 27 (st1b) area 1 at pass 21696 (main state 1, 2, then 3 at 21834). There the screen stays black (the probe's
-`mode`, `D_800B5320` = Player_work `f170`, the armed special weapon slot 13, is not a player mode) to pass 40000 at least: no scene starts (no `Scene_start_transition` call), no CD request after 21826 (P-S7.1).
+`mode`, `D_800B5320` = Player_work `f170`, the armed special weapon slot 13, is not a player mode) to pass 40000 at least: no scene starts (no `func_8001DDE4` call), no CD request after 21826 (P-S7.1).
 Area 15 has no doors (st1a's door table `D_8012E4CC`, areas 12-16 empty): the way out is the scenes. The player still has
 HP 0 in stage 27; setting it to 80 with gdb at pass 21000 changes nothing there.
 
@@ -199,7 +199,7 @@ there the ending plays with no input, as `config/pc_play_seg_maingate_ending.pre
 chapter 10 and `--equipment maingate` (no keys: what the keys are is not known, A7). Area 0's map (the tile table at scratchpad
 0x48, 24 x 30 cells of 512 from cell (44, 51), dumped with gdb) has the entry room in rows 13-18 (z 0..3071), open to the south
 only through columns 15-17 (x -2560..-1024); row 22 then runs west to door 0 (0x8001, (-3840, 4864)). The flags 0x7E1..0x7E3
-are clear on this card, and st1a sets none of them (no `Scene_update_paired_slot_flags` / `func_8001E4C4` call in the overlay). In that south
+are clear on this card, and st1a sets none of them (no `func_8001E460` / `func_8001E4C4` call in the overlay). In that south
 passage something solid that is not a door-list entry stands at z 4303 across x -2015..-1057; CIRCLE facing it (pass 5558)
 shows a message with no question, and it stays shut. Enemies there hit the player (80 to 44 by pass 6320). Next: identify the
 object at (-1400, about 4350) in area 0's spawn list (`D_8012E0E0[0]`, `func_8002EA50`) and the flags its code tests: those are
@@ -241,7 +241,7 @@ bytes do not change (plain casts there). Found with `tools/pc/nullslot.py` (prin
 a named table or global) some other function does test for 0, the code's own sign that the slot can be empty. Scene slots
 were checked by a scratch pass (not committed: it reads the split data) that pairs each overlay's scene scripts (8-byte
 records: step, frames, handler) with the slots their starters and handlers spawn (0x14-byte spawn records, byte 0 = the
-slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / `Scene_alloc_actor_for_slot`).
+slot, through `func_8001EAE8` / `func_8001DF10` / `Scene_spawn_list_entry` / `Scene_alloc_actor_for_slot`).
 
 | Site | 0 in play? | Verdict | Evidence |
 | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / 
 | st03/st05 `StgTail348.u38.link` (44 sites: st03 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`; st05 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`) | Only when the 32-slot child pool of `func_80031518` (`D_8009CF88`, mask `D_800987CC`) is full at the record's init: the link is then 0, and the later follows test `f0C`, not the link (`st03 text_801048E0.c:536-537`). m7-lowram2, the in-use count read at **every** `func_80031518` call (not sampled): st03 peaks at 4 of 32 (R2, 23 calls) and 1 (R1, 16 calls); st05 at 7 (R2, 8 calls) and 14 (R3 on Redux 529 calls, on the PC 458; R4 on Redux 635; the uptown attack's fight); never full. (segroute12's Main Gate watch: 6 of 32 in stage 26) | **Safe (measured: R1-R4, the pool never above 14 of 32)**; no fix | the allocation logs |
 | st05 `D_80138094`, the companion from `func_80031518` (`func_80113100` case 3, `text_80111F80.c:911`) | 0 only when the child pool was full at `Stg_init_actor_companion` (`text_80111F80.c:1269`). m7-lowram2: that pool is never full on R1-R4 (row above), and a watch at `func_80113100`'s entry in state 3 reads `D_80138094` = `0x8009CF88` (slot 0 of the pool) at every hit: 174 on Redux (R3), 325 (R4) and 39 on the PC (R3) | **Safe (measured: R3, R4)**; no fix | the allocation logs; the state-3 watch |
 | st05 `Stg_step_companion_throw`, `func_801145D0` (the same companion) | Only if `f0F & 0x40` is set without the companion (`text_80111F80.c:599`, `text_80113E6C.c:604`): the allocation it depends on never fails on R1-R4 | **Safe (measured: as above)**; no fix | as above |
-| st05 companion link of the 0x3C0-byte objects, sub-record +0x44 (the word at +0x36C; `Stg_step_companion_throw` 10 lines, `Stg_step_tracking_fire` 6, `func_801132AC` 7, `text_80111F80.c`) | **Yes, seen 0**: `St05_init_near_object_with_companion` takes the companion from the 16-slot pool (`Pool_take_class20_actor`, mask `D_800987E8`) and stores the result untested; on R3 the pool is full at pass 7345 (Redux: the call at ra `0x80111EB8`; the PC: the same pass and caller), and on R4 Redux shows the third object of that group (`0x800A21C8`) stepping with link 0 from pass 7346 to past 8344, a second group of three made with link 0 at 8731. Its per-frame step (`func_80111898`) and mode 2 (`func_80112230`) already read the link with `PS1_P_LOW`; sub-state 6 (`Stg_step_tracking_fire`, entered through the hit hand-over) and sub-states 2 and 8 follow it untested | **Fixed (m7-lowram2):** `PS1_P_LOW` at the 23 lines, PS1 bytes unchanged; test `st05_companion_low_link` (sub-state 8 state 2, sub-state 6 phases 2 and 3, low RAM byte 0xD 0 and 1; a hand mutant segfaults) | the allocation logs of R3 (Redux and PC); a Redux watch of the link at the four handlers' entries (R4: only `func_80111898` met it at 0) |
+| st05 companion link of the 0x3C0-byte objects, sub-record +0x44 (the word at +0x36C; `Stg_step_companion_throw` 10 lines, `Stg_step_tracking_fire` 6, `func_801132AC` 7, `text_80111F80.c`) | **Yes, seen 0**: `St05_init_near_object_with_companion` takes the companion from the 16-slot pool (`func_80031418`, mask `D_800987E8`) and stores the result untested; on R3 the pool is full at pass 7345 (Redux: the call at ra `0x80111EB8`; the PC: the same pass and caller), and on R4 Redux shows the third object of that group (`0x800A21C8`) stepping with link 0 from pass 7346 to past 8344, a second group of three made with link 0 at 8731. Its per-frame step (`func_80111898`) and mode 2 (`func_80112230`) already read the link with `PS1_P_LOW`; sub-state 6 (`Stg_step_tracking_fire`, entered through the hit hand-over) and sub-states 2 and 8 follow it untested | **Fixed (m7-lowram2):** `PS1_P_LOW` at the 23 lines, PS1 bytes unchanged; test `st05_companion_low_link` (sub-state 8 state 2, sub-state 6 phases 2 and 3, low RAM byte 0xD 0 and 1; a hand mutant segfaults) | the allocation logs of R3 (Redux and PC); a Redux watch of the link at the four handlers' entries (R4: only `func_80111898` met it at 0) |
 | st09 `func_80117E6C` (the spawn-list walker) and the 64-record effect pool (`func_80031618`: st00 `func_80118648`, `Stg_particle_emitter_step`, st02 `func_80105724`, st03 `Stg_follow_waypoint_route`, `func_8010FB74`) | The 16-slot pool is full at one st09 call (R1 pass 41916, R2 41670); the 64-record pool fills often in st00, st02 and st03 | **Safe**: every one of these callers tests the result (the object or effect is not made) and nothing stores the 0 for a later follow | the allocation logs; the callers' tests |
 | st05 and st03 `Stg_roamer_throw_companion` (`obj = PS1_P(StgRec, D_80138094)`) | No: the companion's own state handlers, run only on the allocated record | Safe | kind 0xD, set at the allocation |
 | st00 `func_80114504` (`D_8011CC9C[D_800C1B61[0]]`, areas 0 and 3 hold 0) | No: its kind (+0x6C table `D_8011A6CC`, kind 6) is spawned only in areas 1 and 2 | Safe | st00 spawn lists `D_8011AB3C[1]` +0x78, `[2]` +0x3C |
@@ -263,7 +263,7 @@ slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / 
 | main `func_8003A918` (`PS1_KUSEG_P(Prim, w & 0xFFFFFF)`) | Already the low-RAM form | Safe | |
 | main `func_800323FC` (`ActAnimStep.entry`, `actor_anim.c`) | Lane3's file (m7-segroute3) | Not edited here | |
 
-*Measurement (m7-lowram2).* Every call of the seven pool allocators (`Pool_take_class20_actor` 16 slots, `Pool_take_class40_actor` 4,
+*Measurement (m7-lowram2).* Every call of the seven pool allocators (`func_80031418` 16 slots, `func_80031498` 4,
 `func_80031518` 32, `Pool_take_child_effect_slot` 16, `func_80031618` 64, `func_800316BC` 16, `func_80031734` 32) logs its pool's in-use
 count at entry (a full pool returns 0), with the caller and the overlay; scratch probes only (a copy of `redux/jev_probe.lua`
 with Exec breakpoints; gdb on `pc_game`). Routes: **R1** `config/pc_play_attack.press` on the PC (`cpu`), passes 1-43200,
@@ -1312,7 +1312,7 @@ player at (-512, -2, -3456), between the gate and the door (st1d's door table `0
 by chapter (`D_80116C20[chapter][area]`; chapter 9's row is `0x80116BF0`). Chapter 9's area 3 (`func_80100D34`) spawns the map
 objects 0, 1, 6, 7, 8, 9 when flag 0x52 is set, else 0xA, 0xB, 6 (`Scene_release_spawned_actor`): the gate is in the second set. Flag 0x52 has one
 writer, st19 `func_8010720C`, a record's end step after its countdown (sound 0xA4). Chapter 9's area-0 handler (`func_80100B2C`) with
-0x34 set calls `Scene_release_spawned_actors` and `Scene_update_paired_slot_flags(0, 1, 0)`, waits for 0x52, then scene 0xD and scene 0x42. Live: about 400 passes
+0x34 set calls `Scene_release_spawned_actors` and `func_8001E460(0, 1, 0)`, waits for 0x52, then scene 0xD and scene 0x42. Live: about 400 passes
 after the scene a HUD record of life 8128 (fm 0x102) comes at the player; at HP 27 the player dies by pass 28350 (GAME OVER, the
 title). So the chain is blocked at **flag 0x52: area 0's life-8128 record must be beaten**, with 27 life left from the Main Gate.
 - A tool save just before the fight (pass 27600, area 0, 0x34 set, 0x52 clear) refills life on Continue (96), but the fight does not

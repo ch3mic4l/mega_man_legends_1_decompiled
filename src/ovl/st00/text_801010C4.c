@@ -115,7 +115,7 @@ extern u32 D_80098934[];
 extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 extern s16 D_80098A72;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
@@ -125,10 +125,10 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
 void Stg_entry_setup(void);
@@ -189,7 +189,7 @@ void func_801010C4(TitleCtl *ctl) {
     case 4:
         if (--ctl->f0C == 0) {
             ctl->state++;
-            Fade_start_task(2);
+            func_80017C30(2);
         }
         return;
     case 5:
@@ -201,8 +201,8 @@ void func_801010C4(TitleCtl *ctl) {
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
-            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || Scene_check_skip_request() != 0) {
-                Fade_start_task(10);
+            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || func_8001DE84() != 0) {
+                func_80017C30(10);
                 ctl->state++;
             }
         }
@@ -534,13 +534,13 @@ extern u8 D_8011B4B4[];
 extern u8 D_8011BA4C[];
 u8 *func_8001EAE8(u8 *);
 
-/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
+/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
  * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
 void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011B4B4);
     i = 0;
     p = D_8011B388;
@@ -565,9 +565,9 @@ void func_8010190C(TitleCtl *c) {
 /* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
  * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
- * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls Fade_start_task(2)
+ * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
  * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
- * (Scene_check_skip_request() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
+ * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
  * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
@@ -600,7 +600,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         return;
     case 4:
         if (--ctl->f0C == 0) {
-            Fade_start_task(2);
+            func_80017C30(2);
             ctl->state++;
         }
         return;
@@ -609,8 +609,8 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 6:
-        if (D_80098A72 == 0 && (Scene_check_skip_request() != 0 || ctl->f08 == 0xFF)) {
-            Fade_start_task(10);
+        if (D_80098A72 == 0 && (func_8001DE84() != 0 || ctl->f08 == 0xFF)) {
+            func_80017C30(10);
             ctl->state++;
         }
         /* fallthrough */
@@ -797,7 +797,7 @@ extern u8 D_8011BB14[0x28];
 extern u8 D_8011BB3C[];
 extern u8 D_8011BE44[];
 
-/* Clears the low two bits of f00 in the record D_800B51B0, calls Camera_init_scene_motion(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
+/* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
  * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
  * cb and clears f0B, f0A and f0C. */
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
@@ -806,7 +806,7 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011BB3C);
     D_800C3588 = 2;
     func_8001EAE8(D_8011BB14);
@@ -834,8 +834,8 @@ void Player_refill_life(void);
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
- * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or Scene_check_skip_request() != 0), calling
- * Fade_start_task(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
+ * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
+ * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
@@ -868,8 +868,8 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         ctl->state++;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || Scene_check_skip_request() != 0)) {
-            Fade_start_task(10);
+        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(10);
             ctl->state++;
         }
         /* fallthrough */

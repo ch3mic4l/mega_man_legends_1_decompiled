@@ -2094,13 +2094,13 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     }
 }
 
-/* Spawns one kind 0x13 actor (f02) from the Pool_take_class40_actor pool: f00 = f0F = 1, f04 = 2, the fixed-point position (0, -0xC1, 0x8FC)
+/* Spawns one kind 0x13 actor (f02) from the func_80031498 pool: f00 = f0F = 1, f04 = 2, the fixed-point position (0, -0xC1, 0x8FC)
  * (f1C/f20/f24; -0xC1 is up), f56 0 and bit 5 of f06, then rounds the position to pos (func_80030150). Returns 0, or 1 when the
  * pool had no free slot. Called once from st1a text.c. */
 s32 MainGate_spawn_kind_13_actor(void) {
     StgRec *actor;
 
-    actor = (StgRec *)Pool_take_class40_actor();
+    actor = (StgRec *)func_80031498();
     if (actor != NULL) {
         actor->f00 = 1;
         actor->f02 = 0x13;

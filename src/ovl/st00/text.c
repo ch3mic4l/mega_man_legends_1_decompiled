@@ -133,7 +133,7 @@ extern u32 D_80098934[];
 extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 
 extern s16 D_80098A72;
 extern s8 D_800C356C[], D_800C3570[];
@@ -144,10 +144,10 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 
 /* Stores the addresses of D_8011A4D0, D_8011A5B0, D_8011A5D4, D_8011A604, D_8011A644 and D_8011A6CC into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C. */
@@ -223,12 +223,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
 #endif
 
 /* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
- * Sce_flag_test reports nonzero, calls Scene_start_transition(value) and stops; calls nothing when none is set. */
+ * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */
 void St00_start_transition_from_event(void) {
     Ent4 *p = D_8011ADF8;
     while (p->flag != 0xFFFF) {
         if (Sce_flag_test(p->flag) != 0) {
-            Scene_start_transition(p->val);
+            func_8001DDE4(p->val);
             return;
         }
         p++;
@@ -569,7 +569,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     s32 i;
     StgRec *r;
     StgFx *fx;
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011AF4C);
     for (i = 0; i < 0x10; i++) {
         r = (StgRec *)func_8001EAE8((u8 *)&D_8011AE0C[i * 5]);

@@ -39,7 +39,7 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 
 void func_800319F4(u8 *arg0);
 
@@ -149,13 +149,13 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
         return;
     case 1:
         if (Sce_flag_test(0x1B) != 0) {
-            Scene_start_transition(0x21);
+            func_8001DDE4(0x21);
             scene->f04 = 0xFF;
         }
         return;
     case 2:
         if (Sce_flag_test(0x1F) != 0) {
-            Scene_start_transition(0x26);
+            func_8001DDE4(0x26);
             scene->f04 = 0xFF;
         }
         return;
@@ -163,15 +163,15 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
 }
 
 /* Lake Jyun transition table D_80119794[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
- * waits for scene flag 0x1D, then starts transition 0x23 (Scene_start_transition) and marks the step 0xFF (done). */
+ * waits for scene flag 0x1D, then starts transition 0x23 (func_8001DDE4) and marks the step 0xFF (done). */
 void St0b_step_lake_flag_1D_transition(StgRec *area) {
     if (area->f05 == 0 && Sce_flag_test(0x1D) != 0) {
-        Scene_start_transition(0x23);
+        func_8001DDE4(0x23);
         area->f05 = 0xFF;
     }
 }
 
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80119890[];
 extern u8 D_80119898[];
 
@@ -189,10 +189,10 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
             return;
         }
         if (Sce_flag_test(0x27) != 0) {
-            Scene_spawn_list(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
+            func_8001DF10(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
             rec->f04 = 0xFF;
         } else {
-            Scene_spawn_list(D_80119890);
+            func_8001DF10(D_80119890);
             if (Sce_flag_test(0x29) != 0) {
                 rec->f04 = 0xFF;
             } else {
@@ -201,16 +201,16 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
         }
     } else {
         if (Sce_flag_test(0x29) != 0) {
-            Scene_start_transition(0x27);
+            func_8001DDE4(0x27);
             rec->f04 = 0xFF;
         }
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_80119890) and f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_80119890) and f04 = 0xFF. */
 void func_801007BC(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_80119890);
+        func_8001DF10(D_80119890);
         rec->f04 = 0xFF;
     }
 }
@@ -225,14 +225,14 @@ void func_80100808(StgRec *obj) {
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void func_8002EE90(s32 a, s32 b);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
-void Camera_init_scene_motion(s32, s32, s32);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 s32 func_80042238(u8 *);
 void func_8003187C(u8 *arg0);
 void St0b_load_lake_stage_request_placed(s32, s32);
@@ -256,7 +256,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(&D_80119960);
@@ -278,7 +278,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         }
         break;
     case 2:
-        Fade_start_task(2);
+        func_80017C30(2);
         Cd_enqueue_6(0x7D);
         rec->f05++;
         break;
@@ -294,7 +294,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         break;
     case 4:
         if (func_8001D878() != 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_801199B0);
             ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119CAC); /* PS1-layout */
             rec->f05 = 0;
@@ -304,14 +304,14 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         break;
     }
     Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         rec->state |= 1;
     }
     func_8001EC0C();
     func_8001F070();
 }
 
-/* When f08 is 0xFF: Fade_start_task(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when Scene_check_skip_request() is not 0 or state is 1: Fade_start_task(8), f05 = 0, f04++.
+/* When f08 is 0xFF: func_80017C30(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when func_8001DE84() is not 0 or state is 1: func_80017C30(8), f05 = 0, f04++.
  * Ends with func_8001EC0C() and func_8001F070(). */
 void Stg_run_scene_script(StgRec *r) {
     u32 code;
@@ -320,12 +320,12 @@ void Stg_run_scene_script(StgRec *r) {
         code = 0x14;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if (Scene_check_skip_request() == 0 && r->state != 1) {
+        if (func_8001DE84() == 0 && r->state != 1) {
             goto skip_reset;
         }
         code = 8;
     }
-    Fade_start_task(code);
+    func_80017C30(code);
     r->f05 = 0;
     r->f04 = r->f04 + 1;
 skip_reset:

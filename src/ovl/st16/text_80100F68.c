@@ -24,7 +24,7 @@ extern s8 D_800C1B61[];
 extern u32 D_801036BC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Scene_start_transition(s32 arg0);
+void func_8001DDE4(s32 arg0);
 void Stg_begin_transition_31(StgRec *arg0);
 void func_80100320(StgRec *arg0);
 void Stg_begin_transition_32(StgRec *arg0);
@@ -37,7 +37,7 @@ void Stg_request_0A(s8 arg0);
 void func_80100A74(StgStepHdl *arg0);
 void func_80100C44(StgStepHdl *arg0);
 void func_80100F60(StgRec *arg0);
-void Fade_start_task(u32 arg0);
+void func_80017C30(u32 arg0);
 
 /* The flight height handler uses a single signed height at +0x0E. */
 typedef struct {
@@ -76,7 +76,7 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
     case 3:
         flight->height -= 6;
         if (flight->height < -0x12BF) {
-            Fade_start_task(0xB);
+            func_80017C30(0xB);
             flight->state += 1;
         }
         break;
@@ -392,7 +392,7 @@ extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
 
 /* State machine for r: turns it (f56, f54), then a countdown at +0x0C times the StgFx pair in D_8010E054/D_8010E058, created by
- * func_80102CF4 and replaced twice (old pair's f08 = 2); the last replacement calls Fade_start_task(0xB) unless D_800C1B62[0] is 7 and
+ * func_80102CF4 and replaced twice (old pair's f08 = 2); the last replacement calls func_80017C30(0xB) unless D_800C1B62[0] is 7 and
  * Sce_flag 0x21 is set. Then r moves each call (pos, f58, func_8002FEA4); only when the countdown reaches 0 is the pair dropped
  * (f08 = 2) and r put at a fixed position. */
 void func_80101804(StgRec *r) {
@@ -444,7 +444,7 @@ void func_80101804(StgRec *r) {
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 2));
             r->state++;
             if (D_800C1B62[0] != 7 || Sce_flag_test(0x21) == 0) {
-                Fade_start_task(0xB);
+                func_80017C30(0xB);
             }
         }
         break;

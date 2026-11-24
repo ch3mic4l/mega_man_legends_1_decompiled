@@ -40,7 +40,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
 
     switch (rec->f04) {
     case 0:
-        Fade_start_task(2);
+        func_80017C30(2);
         St06_select_scene_script_by_flag_629(rec);
         rec->f04 += 1;
         pl->f00 |= 3;
@@ -80,14 +80,14 @@ void St06_cutscene_stage_step(StgRec *rec) {
         D_800C0F96[0] = 0;
         pl->fBD |= 0x20;
         rec->state = 1;
-        Scene_advance_script_record();
+        func_8001F158();
         rec->f04 += 1;
         func_8001EC0C();
         func_8001F070();
         return;
     case 4:
         if (rec->f0B == 0) {
-            if (Scene_check_skip_request() != 0 && rec->state == 1) {
+            if (func_8001DE84() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0xC;
@@ -112,10 +112,10 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 6:
         if (D_800C356C == 0) {
-            Fade_start_task(2);
-            Camera_init_scene_motion(0, 0, 0);
+            func_80017C30(2);
+            func_8001E6C0(0, 0, 0);
             rec->f04 += 1;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
@@ -123,13 +123,13 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 7:
         rec->f04 += 1;
-        Scene_advance_script_record();
+        func_8001F158();
         return;
     case 8:
         if (D_80098A72 == 0) {
             rec->state = 1;
             rec->f04 += 1;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
@@ -137,7 +137,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 9:
         if (rec->f08 != 0xFF) {
-            if (Scene_check_skip_request() != 0 && rec->state == 1) {
+            if (func_8001DE84() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0x10;
@@ -251,7 +251,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f2C)->f44 = 0;
             PS1_P(StgRec, rec->f30)->f56 = 0x800;
             PS1_P(StgRec, rec->f30)->f44 = 0;
-            Fade_start_task(1);
+            func_80017C30(1);
             rec->f04 += 1;
         }
         return;

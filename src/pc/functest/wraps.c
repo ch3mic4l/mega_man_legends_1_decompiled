@@ -563,11 +563,11 @@ void __wrap_func_8001D854(u8 a) {
     else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
     else __real_func_8001D854(a);
 }
-void __real_Scene_add_fade_step(s32 a);
-void __wrap_Scene_add_fade_step(s32 a) {
+void __real_func_8001E3F0(s32 a);
+void __wrap_func_8001E3F0(s32 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
     else if ((ft_st08_wrap || ft_st05_fade_wrap || ft_st06_event_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
-    else __real_Scene_add_fade_step(a);
+    else __real_func_8001E3F0(a);
 }
 s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
 s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
@@ -677,8 +677,8 @@ void Shl_spawn_ending_effect(u8 *);
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect_contact), "shl0b box double type");
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
-FTG_V(FTG_1F1DC, Scene_reset_script_counters, (void), (), 0, 0, 0)
-FTG_V(FTG_E6C0, Camera_init_scene_motion, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
+FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 /* func_8001A008 (the sound request) is also observed by Actor_action_jump_land's test (ft_obs_pre, below): the observer first, then the generic hook, else the production function */
 FtObsPre *ft_obs_pre;
 FtObsPost *ft_obs_post;
@@ -706,7 +706,7 @@ void __wrap_func_8001A008(u16 a, s32 b, s32 c) {
     }
 }
 FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
-FTG_R(FTG_DE84, Scene_check_skip_request, (void), (), 0, 0, 0)
+FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, Player_clear_request, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
@@ -720,7 +720,7 @@ s32 __wrap_func_8001D878(void) {
     return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_func_8001D878();
 }
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
-FTG_V(FTG_F158, Scene_advance_script_record, (void), (), 0, 0, 0)
+FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
 FTG_D(FTG_5C18, st05__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
@@ -767,7 +767,7 @@ FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 /* st05 Stg_step_intro_player_walk (src/pc/functest/st05_Stg_step_intro_player_walk.c): the chunk request */
 FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
-FTG_V(FTG_17C30, Fade_start_task, (u32 a), (a), a, 0, 0)
+FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
 FTG_V(FTG_1F5E4, Stage_sync_player_sounds, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
@@ -1391,8 +1391,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8001A008, func_8001A008), "__wrap_func_8
 /* the new wrappers with a shared declaration (cdqueue.h, sndseq.h, gamehelpers.h) have its type */
 _Static_assert(FT_SAME_TYPE(__real_Screen_fx_clear_slots, Screen_fx_clear_slots), "__real_Screen_fx_clear_slots vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_clear_slots, Screen_fx_clear_slots), "__wrap_Screen_fx_clear_slots vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Fade_start_task, Fade_start_task), "__real_Fade_start_task vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Fade_start_task, Fade_start_task), "__wrap_Fade_start_task vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Thread_exit, Thread_exit), "__real_Thread_exit vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Light_bake_item_faces, Light_bake_item_faces), "__real_Light_bake_item_faces vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetBackColor, SetBackColor), "__real_SetBackColor vs its declaration");
@@ -2302,9 +2302,9 @@ _Static_assert(FT_SAME_TYPE(st05__St05_select_actor_exit_direction, St05_select_
 
 /* st08 hit handler: preserve the real signatures and forward when inactive. */
 FtGenHook *ft_hook_st08_hit;
-u8 *__real_Pool_take_class20_actor(void);
-u8 *__wrap_Pool_take_class20_actor(void) {
-    return ft_hook_st08_hit ? (u8 *)(intptr_t)ft_hook_st08_hit(FTG_ST08_31418, 0, 0, 0) : __real_Pool_take_class20_actor();
+u8 *__real_func_80031418(void);
+u8 *__wrap_func_80031418(void) {
+    return ft_hook_st08_hit ? (u8 *)(intptr_t)ft_hook_st08_hit(FTG_ST08_31418, 0, 0, 0) : __real_func_80031418();
 }
 void __real_st08__Stg_fx_matrix_build(StgFx *, s16);
 void st08__Stg_fx_matrix_build(StgFx *rec, s16 scale) {

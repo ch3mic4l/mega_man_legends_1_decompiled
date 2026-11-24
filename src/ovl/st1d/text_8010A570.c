@@ -1319,7 +1319,7 @@ void Stg_object_with_children_run(ObjHdr *h) {
 /* Table handler of the stage objects' step table D_80114E2C (state 0 of the table, run through PS1_FN): sets a stage object up
  * with two child objects. Marks the record live (bit 2 of f00), clears f54, f58, f78 and fAC, sets the word at f158 to 0x02000200,
  * the pair at f15C/f15E to 0x200 / 0x4210, calls func_8002F9C4 and func_800322A8 on it, then makes two children with
- * Pool_take_class20_actor (a free object slot, 0 if none): each is initialised as object kind 0x48 numbered 0 or 1 (f03), takes the
+ * func_80031418 (a free object slot, 0 if none): each is initialised as object kind 0x48 numbered 0 or 1 (f03), takes the
  * record's f56, f0C and f01 (as f0D), copies the position pair i (8 bytes at 0x188 + 8 * i) into its own position and scales
  * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
  * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
@@ -1344,7 +1344,7 @@ void Stg_init_object_with_children(u8 *header) {
     parent->fAC = 0;
     func_800322A8((u8 *)parent, 0, 0);
     for (child_index = 0; child_index < 2; child_index++) {
-        child = (StgRec *)Pool_take_class20_actor();
+        child = (StgRec *)func_80031418();
         if (child != 0) {
             /* child->f01 is read in each branch: a local holding it is 8 bytes shorter (404 -> 396 B) */
             if (child_index == 0) {

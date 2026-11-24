@@ -67,8 +67,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -78,7 +78,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
@@ -189,10 +189,10 @@ extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void Scene_advance_script_record(void);
-s32 Scene_check_skip_request(void);
+void func_8001F158(void);
+s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
@@ -212,7 +212,7 @@ void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void func_80106524(StgHdlRec *arg0);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
@@ -264,7 +264,7 @@ void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
-/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
@@ -1174,7 +1174,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         sub->flags = 0;
     }
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-    sub->comp = PS1_A(Pool_take_class20_actor());
+    sub->comp = PS1_A(func_80031418());
     if (sub->comp != 0) {
         PS1_P(StgRec, sub->comp)->f00 = 1;
         PS1_P(StgRec, sub->comp)->f02 = 0x1A;

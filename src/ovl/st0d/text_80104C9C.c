@@ -30,10 +30,10 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
-void Sce_flag_select_in_group(u32);
+void func_8001E390(u32);
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
 extern u8 D_8010BE2C[];
@@ -47,7 +47,7 @@ extern u32 D_8010C3FC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void func_8001DCD0(u32 arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 void Stg_configure_boat_shop_tile(s32);
 void St0d_set_stage_entry_request(s8, s8);
 extern s32 D_8010C780;
@@ -70,7 +70,7 @@ extern u32 D_8010C840[];
 void func_80100DB4(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void func_8001D854(u8);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
@@ -144,7 +144,7 @@ extern s16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_800B55F8;
 void St0d_set_preview_player_pose(void);
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 extern s32 D_800BC740;
 extern s32 D_800BC744;
 extern s32 D_800BC748;
@@ -230,7 +230,7 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
                 if (test_flag_id == 0x7FFFFFFF) {
                     rec->f09 = 4;
                 } else if (Sce_flag_test(test_flag_id) != 0) {
-                    Fade_start_task(0xA);
+                    func_80017C30(0xA);
                     rec->f09 = 3;
                 } else {
                     rec->f0E = 0;
@@ -240,7 +240,7 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
         } else {
             if (test_flag_id != sound_id) {
                 if (Sce_flag_test(test_flag_id) != 0) {
-                    Fade_start_task(0xA);
+                    func_80017C30(0xA);
                     rec->f09 = 3;
                 } else {
                     rec->f0E = 0;
@@ -1996,14 +1996,14 @@ void Stg_camera_scene_step(void *object, void *args) {
             Camera_move_end_scene_restore(); rec->f09 = 4;
             break;
         case 1:
-            Fade_start_task(0xa); rec->f09 = 3;
+            func_80017C30(0xa); rec->f09 = 3;
             break;
         case 2: {
             u32 flag = St0d_scene_arg(args, 2);
             if (flag == 0x7fffffff) {
                 Camera_move_end_scene_restore(); rec->f09 = 4;
             } else if (Sce_flag_test(flag)) {
-                Fade_start_task(0xa); rec->f09 = 3;
+                func_80017C30(0xa); rec->f09 = 3;
             } else {
                 St0d_scene_set_latch(args, 0);
                 Camera_move_end_scene_restore(); rec->f09 = 4;
@@ -2060,7 +2060,7 @@ void Stg_camera_scene_step(void *object, void *args) {
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_camera_scene_step);
 #endif
 
-/* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
@@ -2076,7 +2076,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     s32 row_idx;
     u32 entry_idx;
 
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     row_count = (u8)count_arg; /* NEEDED (formlint): without the cast, 22 differing lines, size 324 -> 340 B */
     if (rec == NULL) {
         return NULL;
@@ -2121,7 +2121,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (Pool_take_class20_actor; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
+/* Allocates a record (func_80031418; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
  * 0x3F and +0x8A is actor->f01. Each row has 8 entries whose first word is entry_val, plus 8 for each further row. Any other kind releases
  * the record (func_80031824) and returns NULL. Returns the record. */
@@ -2133,7 +2133,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
     u8 entry_idx;
 
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     if (rec == NULL) {
         return NULL;
     }
@@ -3373,7 +3373,7 @@ s32 Stg_award_a_ready(StgRec *rec) {
     return 0;
 }
 
-/* Three times (i = 0..2): p = Pool_take_class20_actor(); when p != 0: p->f00 = 1, f02 = 0x10, f04 = 1,
+/* Three times (i = 0..2): p = func_80031418(); when p != 0: p->f00 = 1, f02 = 0x10, f04 = 1,
  * p->pos = rec->f38, f56 = i * 0x600, f1C, f20 and f24 = pos.x, pos.y and pos.z << 16. */
 void Stg_award_a_burst_spawn(StgRec *rec) {
     s32 i;
@@ -3381,7 +3381,7 @@ void Stg_award_a_burst_spawn(StgRec *rec) {
 
     i = 0;
     do {
-        child = (StgRec *)Pool_take_class20_actor();
+        child = (StgRec *)func_80031418();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0x10;

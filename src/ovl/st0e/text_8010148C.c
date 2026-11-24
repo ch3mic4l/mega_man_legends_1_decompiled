@@ -3809,9 +3809,9 @@ void St0e_step_cardon_proximity_bursts(StgRec *rec) {
     }
 }
 
-/* A record from Pool_take_class20_actor() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
+/* A record from func_80031418() (if any) gets f00 = 1, f02 = 0x3E, f03 = 0, f08 = 0, f09 = 0, state = 0, f0B = 0, pos and fix copied from the argument, and f54, f56 and f58 = 0. */
 void St0e_spawn_child_at_pos(StgRec *src) {
-    StgRec *n = (StgRec *)Pool_take_class20_actor();
+    StgRec *n = (StgRec *)func_80031418();
 
     if (n != NULL) {
         n->f00 = 1;

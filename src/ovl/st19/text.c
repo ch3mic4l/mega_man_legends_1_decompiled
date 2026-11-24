@@ -150,7 +150,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80116C20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void Fade_start_task(u32 a);
+void func_80017C30(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -170,12 +170,12 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
         break;
     case 1:
         func_8001D854(0x10);
-        Fade_start_task(0xD);
+        func_80017C30(0xD);
         scene->f04++;
         break;
     case 2:
         if (D_80098A72 == 0) {
-            Scene_start_transition(0x42);
+            func_8001DDE4(0x42);
             scene->f04++;
         }
         break;
@@ -183,10 +183,10 @@ void St19_step_flag_52_transition_42(StgRec *scene) {
 }
 
 
-/* When f04 is 0 and Sce_flag_test(0x34) is nonzero: Scene_start_transition(0x41), f04 += 1. */
+/* When f04 is 0 and Sce_flag_test(0x34) is nonzero: func_8001DDE4(0x41), f04 += 1. */
 void St19_step_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) != 0) {
-        Scene_start_transition(0x41);
+        func_8001DDE4(0x41);
         r->f04++;
     }
 }
@@ -194,53 +194,53 @@ void St19_step_flag_34_transition_41(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_8010094C(StgRec *r) {}
 
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100954(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171A8);
+        func_8001DF10(D_801171A8);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80117188[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117188 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117188 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_801009A0(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80117188);
+        func_8001DF10(D_80117188);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_801171B0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_801009EC(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171B0);
+        func_8001DF10(D_801171B0);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80117190[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117190 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117190 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100A38(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80117190);
+        func_8001DF10(D_80117190);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_801171B8[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100A84(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171B8);
+        func_8001DF10(D_801171B8);
         obj->f04 = 0xFF;
     }
 }
@@ -248,10 +248,10 @@ void func_80100A84(StgRec *obj) {
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80117198[];
 
-/* When f04 is 0: Scene_spawn_list(&D_80117198), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(&D_80117198), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
 void St19_spawn_scene_actors_release_0A_0B(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_spawn_list(&D_80117198);
+        func_8001DF10(&D_80117198);
         Scene_release_spawned_actor(0xA);
         Scene_release_spawned_actor(0xB);
         r->f04 = 0xFF;
@@ -259,7 +259,7 @@ void St19_spawn_scene_actors_release_0A_0B(StgRec *r) {
 }
 
 void Scene_release_spawned_actors(void);
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 extern u8 D_80098788[];
 
 /* Starts the scene setup on flag 0x34 and waits for flag 0x52.
@@ -271,7 +271,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
             scene->f04 = 0xFF;
         } else if (Sce_flag_test(0x34) != 0) {
             Scene_release_spawned_actors();
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             scene->f04++;
         }
         break;
@@ -285,14 +285,14 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         break;
     case 2:
         func_8001D854(0x10);
-        Fade_start_task(0xD);
+        func_80017C30(0xD);
         Moji_work_stop_all();
         scene->f04++;
         break;
     case 3:
         if (D_80098A72 == 0 && D_80098788[0] == 0) {
-            Scene_start_transition(0x42);
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001DDE4(0x42);
+            func_8001E460(0, 0, 0);
             scene->f04++;
         }
         break;
@@ -304,26 +304,27 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
 
 void func_8001DA8C(u32 arg0);
 
-/* When f04 is 0 and Sce_flag_test(0x34) is 0: func_8001DA8C(0x34), Scene_start_transition(0x41), f04 += 1. */
+/* When f04 is 0 and Sce_flag_test(0x34) is 0: func_8001DA8C(0x34), func_8001DDE4(0x41), f04 += 1. */
 void St19_set_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) == 0) {
         func_8001DA8C(0x34);
-        Scene_start_transition(0x41);
+        func_8001DDE4(0x41);
         r->f04++;
     }
 }
 
 extern u8 D_801171C0[];
 
-/* When f04 is 0: calls Scene_spawn_list with D_801171C0 when Sce_flag_test(0x52) is nonzero, else
+/* When f04 is 0: calls func_8001DF10 with D_801171C0 when Sce_flag_test(0x52) is nonzero, else
  * with D_801171B8; then f04 = 0xFF. */
 void St19_spawn_scene_actors_by_flag_52(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_spawn_list(Sce_flag_test(0x52) != 0 ? D_801171C0 : D_801171B8);
+        func_8001DF10(Sce_flag_test(0x52) != 0 ? D_801171C0 : D_801171B8);
         r->f04 = 0xFF;
     }
 }
 
+void func_8001DF10(void *);
 
 /* Sets up D_80117198 and releases the tracked actor slots selected by scene flag 0x52.
  * Sets f04 to 0xFF after the one-shot release. */
@@ -331,7 +332,7 @@ void St19_release_scene_actors_by_flag_52(StgRec *scene) {
     s32 lastSlot;
 
     if (scene->f04 == 0) {
-        Scene_spawn_list(D_80117198);
+        func_8001DF10(D_80117198);
         if (Sce_flag_test(0x52) != 0) {
             Scene_release_spawned_actor(0);
             Scene_release_spawned_actor(1);
@@ -351,20 +352,20 @@ void St19_release_scene_actors_by_flag_52(StgRec *scene) {
 
 extern u8 D_801171C8[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171C8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100DDC(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171C8);
+        func_8001DF10(D_801171C8);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_801171A0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100E28(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171A0);
+        func_8001DF10(D_801171A0);
         obj->f04 = 0xFF;
     }
 }
@@ -2703,7 +2704,7 @@ void St19_step_actor_with_eight_brightness_updates(ObjHdr *h) {
 }
 
 void func_80032304(u8 *, s32, s32);
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u8 D_80117ACC[];
 
@@ -2711,7 +2712,7 @@ extern u8 D_80117ACC[];
  * f64, f70, f74 and f78 (= D_80117ACC), calls func_80036478(rec + 0x334, 0, -0x60), copies bytes
  * 0xA, 8 (<< 6, to f6E, fB0 and fB2) and 0xB (<< 4, to f354.z and f354.w) of the descriptor
  * D_80098844[f02], sets f08 = 1, f09 = 0, f15E = 0, pad = 0x4210 in f180[0..7], fAC = fAD = 3,
- * calls func_80032304 and func_8003346C, fills a record from Pool_take_class20_actor() when non-NULL
+ * calls func_80032304 and func_8003346C, fills a record from func_80031418() when non-NULL
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 #ifdef NON_MATCHING
@@ -2756,7 +2757,7 @@ void St19_init_eight_point_actor(u8 *h) {
     r->fAD = 3;
     func_80032304((u8 *)r, (u8)r->fAC, 0);
     func_8003346C((u8 *)r);
-    child = (StgRec *)Pool_take_class20_actor();
+    child = (StgRec *)func_80031418();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x40;

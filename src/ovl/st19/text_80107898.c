@@ -53,7 +53,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Fade_start_task(u32 a);
+void func_80017C30(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -61,7 +61,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -1834,13 +1834,13 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80042314(u8 *);
-/* Drives the sequence state D_800C356C (with Fade_start_task(0xA)) while mask 0x08000000 of D_80098A58 is
+/* Drives the sequence state D_800C356C (with func_80017C30(0xA)) while mask 0x08000000 of D_80098A58 is
  * clear, and releases the player (func_80042314) when the sequence is done.
  * The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
 void Stg_route_actor_request_stage_change(u8 *h) {
     if (!(D_80098A58 & 0x08000000)) {
         if (((StgRec *)h)->f09 == 0) {
-            Fade_start_task(0xA);
+            func_80017C30(0xA);
             ((StgRec *)h)->f09 = ((StgRec *)h)->f09 + 1;
             return;
         }

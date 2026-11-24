@@ -148,9 +148,9 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 s32 func_8001D878(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void func_8002EE90(s32 a, s32 b);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 extern s16 D_80098A72;
 
 /* Positions and hides linked actors on timed steps of the scene.
@@ -180,7 +180,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     case 1:
         if (controller->f10 == 0x50) {
             controller->state |= 0x80;
-            Fade_start_task(0xE);
+            func_80017C30(0xE);
             controller->f05 = 2;
             controller->f06 = controller->f06 + 1;
         }
@@ -211,8 +211,8 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     case 6:
         if (func_8001D878() != 0) {
             controller->f06 = 0;
-            Fade_start_task(7);
-            Scene_advance_script_record();
+            func_80017C30(7);
+            func_8001F158();
         }
         break;
     }
@@ -302,7 +302,7 @@ void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
     }
     if (cue->f10 == 0xC8) {
         cue->state |= 0x80;
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
     }
 }
 
@@ -581,7 +581,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
     case 1:
         if (record->f10 == 0xAA) {
             D_80122B98 |= 0x80;
-            Fade_start_task(0xF);
+            func_80017C30(0xF);
             record->f06 = record->f06 + 1;
         }
         return;
@@ -599,9 +599,9 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         }
         func_8001EAE8(D_80122740);
         func_8001EAE8(D_80122740 + 0x14);
-        Fade_start_task(7);
+        func_80017C30(7);
         record->f06 = 0;
-        Scene_advance_script_record();
+        func_8001F158();
         break;
     }
 }
@@ -718,7 +718,7 @@ extern u8 D_801226DC[];
 extern u8 D_80122768[];
 extern u8 D_801227C4[];
 s32 func_80042238(u8 *);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
@@ -736,7 +736,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         D_800B5320 = 0;
         D_80122B9C = saved_mode;
         func_8002EE90(0x7E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122768);
         ((StgHdlRec *)obj)->fA4 = PS1_A(D_801227C4); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
         STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
@@ -745,7 +745,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            Fade_start_task(1);
+            func_80017C30(1);
             obj->f05 = obj->f05 + 1;
         }
         break;
@@ -764,10 +764,10 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
     func_8001F070();
 }
 
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 extern u32 D_800BC7F0;
 extern u8 D_801227D4[];
 extern u32 D_80122A34[];
@@ -780,7 +780,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801227D4);
             ((StgHdlRec *)obj)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
             obj->f05 = obj->f05 + 1;
@@ -788,7 +788,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
         break;
     case 1:
         if (obj->f08 != 0xFF) {
-            if (Scene_check_skip_request() != 0 && !(D_80122B98 & 0x80)) {
+            if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
                 D_80122B98 = 1;
                 obj->f05 = 0;
                 obj->f04 = obj->f04 + 1;

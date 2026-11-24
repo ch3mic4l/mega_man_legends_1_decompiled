@@ -18,11 +18,11 @@
 #include "playerpos.h"
 /* Switch on the byte f04, read first. Case 0: St06_init_scene_selection_cues(r), f04++. Case 1: when
  * func_80042238 on the player is nonzero, sets the player's kind to 3, its f09 to 0 and its f448 to
- * 0x30, f04++ and calls Fade_start_task(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
- * 0xFF, f04++; otherwise, if Scene_check_skip_request() is nonzero and state is 1 and D_80098A72 is 0, calls
- * func_80053AA4(0) and Fade_start_task(9) and does f04++; else calls func_80107B54(r),
+ * 0x30, f04++ and calls func_80017C30(1). Case 2: f04++ when D_80098A72 is 0. Case 3: when f08 is
+ * 0xFF, f04++; otherwise, if func_8001DE84() is nonzero and state is 1 and D_80098A72 is 0, calls
+ * func_80053AA4(0) and func_80017C30(9) and does f04++; else calls func_80107B54(r),
  * func_8001EC0C() only when f07 is nonzero, and func_8001F070(), without advancing. Case 4: when
- * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, Fade_start_task(1), sets
+ * D_80098A72 is 0, calls func_8001DCD0 with 0x243, 0x244 and 0x245, func_80017C30(1), sets
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
@@ -48,7 +48,7 @@ void func_80107B94(StgRec *r) {
             *step = 0;
             pl->f448 = 0x30;
             r->f04 += 1;
-            Fade_start_task(1);
+            func_80017C30(1);
         }
         return;
     case 2:
@@ -58,9 +58,9 @@ void func_80107B94(StgRec *r) {
         return;
     case 3:
         if (r->f08 != 0xFF) {
-            if (Scene_check_skip_request() != 0 && r->state == 1 && D_80098A72 == 0) {
+            if (func_8001DE84() != 0 && r->state == 1 && D_80098A72 == 0) {
                 func_80053AA4(0);
-                Fade_start_task(9);
+                func_80017C30(9);
             advance_state:
                 r->f04 += 1;
                 return;
@@ -78,7 +78,7 @@ void func_80107B94(StgRec *r) {
             func_8001DCD0(0x243);
             func_8001DCD0(0x244);
             func_8001DCD0(0x245);
-            Fade_start_task(1);
+            func_80017C30(1);
             D_800A395C = 1;
             func_80039820();
             r->f04 += 1;
@@ -126,17 +126,17 @@ void St06_collect_flags_243_to_245_mask(StgRec *r) {
     }
 }
 
-/* For each of the masks 1, 2 and 4 set in the byte f05, calls Scene_add_fade_step with D_8012462C,
+/* For each of the masks 1, 2 and 4 set in the byte f05, calls func_8001E3F0 with D_8012462C,
  * D_8012462E and D_80124630 respectively. */
 void St06_apply_scene_palette_fade_steps(StgRec *r) {
     if (r->f05 & 1) {
-        Scene_add_fade_step(D_8012462C);
+        func_8001E3F0(D_8012462C);
     }
     if (r->f05 & 2) {
-        Scene_add_fade_step(D_8012462E);
+        func_8001E3F0(D_8012462E);
     }
     if (r->f05 & 4) {
-        Scene_add_fade_step(D_80124630);
+        func_8001E3F0(D_80124630);
     }
 }
 
@@ -176,7 +176,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            Cd_enqueue_7_id(0x70003);
+            func_8001D648(0x70003);
             player->f0E = 10;
             PL(player)->f0D++;
         }
@@ -184,7 +184,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
     case 4:
         /* the timer is tested as a signed byte (sll 24 / bnez in the original) */
         if (--*(s8 *)&player->f0E == 0) {
-            Scene_advance_script_record();
+            func_8001F158();
             PL(player)->f0D++;
         }
         break;
@@ -202,11 +202,11 @@ void func_80108074(u8 *h) {
     func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
 }
 
-/* Calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
+/* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
  * of D_80124934, calls func_8001EAE8 on D_801248E4 + 0, + 0x14, + 0x28 and + 0x3C, then sets
  * D_800B51B8 to 3 and D_800B51B9 and D_800B51BC to 0. */
 void St06_setup_scene_actors(StgHdlRec *h) {
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124824);
     h->fA4 = PS1_A(D_80124934);
     func_8001EAE8(D_801248E4);
@@ -228,7 +228,7 @@ void func_80108170(StgHdlRec *h) {
 
 /* Switch on f04. Case 0: when func_80042238 on D_800B51B0 is nonzero, calls St06_setup_scene_actors,
  * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
- * when Scene_check_skip_request() is nonzero; falls into case 2. Case 2: func_80108170,
+ * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
  * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), func_8003697C, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
@@ -247,7 +247,7 @@ void func_801081B0(StgHdlRec *h) {
         if (*PS1_P(u8, h->fA4) == 0xFF) {
             ((StgRec *)h)->f04 += 1;
         }
-        if (Scene_check_skip_request() != 0) {
+        if (func_8001DE84() != 0) {
             ((StgRec *)h)->f04 = 0xA;
         }
         /* fallthrough */

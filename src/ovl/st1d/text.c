@@ -91,7 +91,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x66U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -99,7 +99,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x616U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -111,7 +111,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x67U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -119,7 +119,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x617U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -131,7 +131,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x68U) == 0) {
-            Scene_update_paired_slot_flags(0, 1, 0);
+            func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -139,7 +139,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x618U) != 0) {
-            Scene_update_paired_slot_flags(0, 0, 0);
+            func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -177,7 +177,7 @@ extern u32 D_8009884C;
  * plus (byte 8 of the descriptor at word 0x48 of D_80098844) << 7, goes to f6E, fB0 and fB2;
  * byte +0x73 = byte 0xA of the first descriptor. Then f0C |= 2, f0D = f0E = -1, halfword
  * +0x42E = 0x3C, byte +0x43A = 0xFF, byte +0x43C = 7, f44 = 0xC, halfwords +0x42C and +0x422 =
- * 0, halfword +0x42A = 0xA00, bytes +0x43B and +0x438 = 0, f64 = 0. child = Pool_take_class20_actor();
+ * 0, halfword +0x42A = 0xA00, bytes +0x43B and +0x438 = 0, f64 = 0. child = func_80031418();
  * when non-NULL: byte +0x439 = child->f01, child f00 = 1, f02 = 0x59, f03..f05 = 0, f56 =
  * h->f56, f0C = h->f01, f0D..f0F = 0, pos = h->pos, f1C/f20/f24 = pos x/y/z << 16. Finally
  * Hud_row_take(h, 0, 0, 0x51, 0x2C580048) and the words at +0x3F8, +0x400, +0x408, +0x410 = 0. */
@@ -219,7 +219,7 @@ void St1d_init_actor_and_child(StgRec *h) {
     *(s16 *)&((u8 *)h)[0x42A] = 0xA00; /* PS1-layout */
     ((u8 *)h)[0x438] = 0; /* PS1-layout */
     h->f64 = 0;
-    child = (StgRec *)Pool_take_class20_actor();
+    child = (StgRec *)func_80031418();
     if (child != NULL) {
         ((u8 *)h)[0x439] = child->f01; /* PS1-layout */
         child->f00 = 1;
@@ -969,7 +969,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
  * (stride 0x3C0) whose first byte is nonzero, c37 counts those with byte 2 == 0x37 and c3
  * those with byte 2 == 3. When c3 + c37 < cfg->f5C (cfg = block at +0x3E0): id = cfg->f5A
  * (func_80036294(id) is called, result unused, when id != 0xFF) and one record o =
- * Pool_take_class20_actor() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
+ * func_80031418() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
  * f0C = 0, y offset 0xC0) is used when c3 == c37 and cfg->f432 & 1 is set, or when c37 < c3;
  * kind B (f02 = 3, f03 = 0x41, f0C = 0x10, y offset 0x100) when c3 == c37 and that mask is
  * clear, or when c37 > c3. In both kinds f00 = 1, f04, f05, f0D, f0E, f0F = 0, f56 = (angle +
@@ -1028,7 +1028,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
             /* The four spawn arms are kept apart on purpose: a shared body (or a condition merging the equal-count and fewer-0x37 cases) compiles to a different layout. */
             if (type3_count == type37_count) {
                 if (path->f432 & 1) {
-                    spawned_actor = (StgRec *)Pool_take_class20_actor();
+                    spawned_actor = (StgRec *)func_80031418();
                     if (spawned_actor == 0) {
                         goto spawn_done;
                     }
@@ -1055,7 +1055,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                         spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
                     }
                 } else {
-                    spawned_actor = (StgRec *)Pool_take_class20_actor();
+                    spawned_actor = (StgRec *)func_80031418();
                     if (spawned_actor == 0) {
                         goto spawn_done;
                     }
@@ -1083,7 +1083,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     }
                 }
             } else if (type37_count < type3_count) {
-                spawned_actor = (StgRec *)Pool_take_class20_actor();
+                spawned_actor = (StgRec *)func_80031418();
                 if (spawned_actor == 0) {
                     goto spawn_done;
                 }
@@ -1110,7 +1110,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->pos.z = *(u16 *)((u8 *)record + 0x1E4); /* PS1-layout */
                 }
             } else {
-                spawned_actor = (StgRec *)Pool_take_class20_actor();
+                spawned_actor = (StgRec *)func_80031418();
                 if (spawned_actor == 0) {
                     goto spawn_done;
                 }
@@ -1370,7 +1370,7 @@ PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow D_80114B50[8];
 
 /* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[D_80114B50[+0x432 & 7].idx] plus the row
- * offset. Then func_8005D6E8, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
+ * offset. Then func_8005D6E8, a screen-fade request func_80017C30(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
  * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of D_80114A74. */
 #ifdef NON_MATCHING
 void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1406,7 +1406,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         break;
     case 1:
         func_8005D6E8(rec);
-        Fade_start_task(0xE);
+        func_80017C30(0xE);
         rec->state = rec->state + 1;
         break;
     case 2:
@@ -1416,7 +1416,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         }
         break;
     case 3:
-        Fade_start_task(6);
+        func_80017C30(6);
         rec->state = rec->state + 1;
         break;
     case 4:

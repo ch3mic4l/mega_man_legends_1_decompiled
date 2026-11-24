@@ -567,7 +567,7 @@ void Start_choice_open_support(u32 *state_word) {
             Stage_idx_save_choices();
             game[0x50] = game[0x79]; /* PS1-layout: Game_work bytes */
             game[0x51] = game[0x7A];
-            Fade_start_task(0x17);
+            func_80017C30(0x17);
             func_8001D854(0x10);
             ST(2)++;
         }

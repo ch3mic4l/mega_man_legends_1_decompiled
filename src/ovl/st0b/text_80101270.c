@@ -34,7 +34,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -58,7 +58,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -106,25 +106,25 @@ extern u8 D_80119E2C[];
 extern u8 D_8011A238[];
 extern u8 D_8011A248[];
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
-void Camera_init_scene_motion(s32, s32, s32);
-void Scene_reset_script_counters(void);
-void Fade_start_task(u32);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32, s32, s32);
+void func_8001F1DC(void);
+void func_80017C30(u32);
 void Cd_enqueue_4_id(u32);
 void St0b_load_lake_stage_request(s8 arg0);
 s32 func_80042238(u8 *);
 
-/* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and Camera_init_scene_motion(0, 0,
+/* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0,
  * 0), sets state to 0x80, clears the word at +0x0C, points D_800BC7F0 and fA4 at D_80119DDC and
  * D_8011A238, calls St0b_load_lake_stage_request(4) and Cd_enqueue_6(0x7F). Case 1 waits for
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
  * of its f00 and sets mask 0x10 of fBD. Case 2 increments the player f09. Case 3 waits for
  * Cd_is_busy() to be 0, calls func_8001EAE8 on three entries of D_80119D14 (+0, +0x14, +0x28) and
  * Cd_enqueue_4_id(0x2000000C). Case 4 waits for func_8001D878() to be nonzero, calls
- * Fade_start_task(2) and Scene_reset_script_counters() and re-points D_800BC7F0 and fA4 at D_80119E2C and
+ * func_80017C30(2) and func_8001F1DC() and re-points D_800BC7F0 and fA4 at D_80119E2C and
  * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
- * 0x01 of state when Scene_check_skip_request() is nonzero and calls func_8001EC0C and func_8001F070. */
+ * 0x01 of state when func_8001DE84() is nonzero and calls func_8001EC0C and func_8001F070. */
 void func_80101270(StgRec *r) {
     PL_WORK *pl;
 
@@ -132,7 +132,7 @@ void func_80101270(StgRec *r) {
     switch (r->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_80119DDC);
@@ -165,8 +165,8 @@ void func_80101270(StgRec *r) {
         break;
     case 4:
         if (func_8001D878() != 0) {
-            Fade_start_task(2);
-            Scene_reset_script_counters();
+            func_80017C30(2);
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80119E2C);
             ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A248); /* PS1-layout */
             r->f05++;
@@ -182,7 +182,7 @@ void func_80101270(StgRec *r) {
         }
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         r->state |= 1;
     }
     func_8001EC0C();
@@ -190,19 +190,19 @@ void func_80101270(StgRec *r) {
 }
 
 
-/* When f08 is 0xFF it calls Fade_start_task(0xA), clears f05 and increments f04. Otherwise it calls
+/* When f08 is 0xFF it calls func_80017C30(0xA), clears f05 and increments f04. Otherwise it calls
  * the handler at index 1 of the table whose address fA4 holds, then, when (f08 is not 2 and
- * Scene_check_skip_request() is nonzero) or state is 1, calls Fade_start_task(8), clears f05 and increments
+ * func_8001DE84() is nonzero) or state is 1, calls func_80017C30(8), clears f05 and increments
  * f04. Both paths end with func_8001EC0C and func_8001F070. */
 void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
     if (r->f08 == 0xFF) {
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
         r->f05 = 0;
         r->f04 = r->f04 + 1;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if ((r->f08 != 2 && Scene_check_skip_request() != 0) || r->state == 1) {
-            Fade_start_task(8);
+        if ((r->f08 != 2 && func_8001DE84() != 0) || r->state == 1) {
+            func_80017C30(8);
             r->f05 = 0;
             r->f04 = r->f04 + 1;
         }
@@ -392,7 +392,7 @@ extern u8 D_80119D50[];
 
 /* When f10 is 0 it calls func_8003187C on the records at f24 and f28, func_80031824 on the record
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
- * St0b_load_lake_stage_request(5). When f10 is 0x46 it calls Fade_start_task(0xE). It always ends with
+ * St0b_load_lake_stage_request(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
  * Stg_spawn_lake_scene_effects(record). */
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -404,7 +404,7 @@ void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
         St0b_load_lake_stage_request(5);
     }
     if (((StgRec *)h)->f10 == 0x46) {
-        Fade_start_task(0xE);
+        func_80017C30(0xE);
     }
     Stg_spawn_lake_scene_effects((StgRec *)h);
 }
@@ -426,7 +426,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
             func_8003187C(PS1_P(u8, r->f24));
             func_8002EE90(0x7E, 0x80);
             r->state = 0x80;
-            Fade_start_task(7);
+            func_80017C30(7);
             Cd_enqueue_6(0x80);
             r->f05++;
         }
@@ -456,7 +456,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
     case 3:
         if (r->f10 == 0x1F4) {
             r->f05 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
             for (i = 0; i < 4; i++) {
                 func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
             }
@@ -467,7 +467,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
         }
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         r->state |= 1;
     }
 }
@@ -709,9 +709,9 @@ extern u8 D_8011A410[];
 /* Switch on f05. Case 0 waits for func_80042238(player) to be nonzero, then sets the player kind
  * to 3, f09 to 0, clears mask 0x02 of its f00, increments f05 and sets D_8012034C to 0x190. Case 1
  * calls func_8002EE90(0x56, 0x80), func_8001EAE8(D_8011A2F8) (clearing mask 0x20 of byte 6 of the
- * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls Camera_init_scene_motion(0, 0,
+ * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls func_8001E6C0(0, 0,
  * 0), clears the word at +0x0C, points D_800BC7F0 and fA4 at D_8011A3C4 and D_8011A410, calls
- * Fade_start_task(2), func_8001EC0C and func_8001F070, increments f05 and runs on into case 3. Case
+ * func_80017C30(2), func_8001EC0C and func_8001F070, increments f05 and runs on into case 3. Case
  * 3 calls func_8001EC0C and func_8001F070 and, when D_80098A72 is 0, points D_800BC7F0 and fA4 at
  * D_8011A30C and D_8011A394, clears f05, f06 and f07 and increments f04. */
 void St0b_step_entry_scene_table_switch(StgRec *r) {
@@ -737,11 +737,11 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         r->f05++;
         break;
     case 2:
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011A3C4);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_8011A410); /* PS1-layout */
-        Fade_start_task(2);
+        func_80017C30(2);
         func_8001EC0C();
         func_8001F070();
         r->f05++;
@@ -762,15 +762,15 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
 }
 
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds; then,
- * when Scene_check_skip_request() is nonzero and mask 0x80 of state is clear, sets mask 0x01 of state, calls
- * Fade_start_task(0xA), clears f05 and increments f04. When f08 is 0xFF it clears f05 and adds 2 to
+ * when func_8001DE84() is nonzero and mask 0x80 of state is clear, sets mask 0x01 of state, calls
+ * func_80017C30(0xA), clears f05 and increments f04. When f08 is 0xFF it clears f05 and adds 2 to
  * f04. Both paths end with func_8001EC0C and func_8001F070. */
 void func_80102430(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
-        if (Scene_check_skip_request() != 0 && !(r->state & 0x80)) {
+        if (func_8001DE84() != 0 && !(r->state & 0x80)) {
             r->state = r->state | 1;
-            Fade_start_task(0xA);
+            func_80017C30(0xA);
             r->f05 = 0;
             r->f04 = r->f04 + 1;
         }
@@ -813,7 +813,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
             if (scene->state & 1) {
                 func_8003697C();
             }
-            Scene_advance_script_record();
+            func_8001F158();
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
@@ -844,9 +844,9 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
     }
 }
 
-/* Calls Scene_advance_script_record. */
+/* Calls func_8001F158. */
 void func_801026E4(StgHdlRec *handler) {
-    Scene_advance_script_record();
+    func_8001F158();
 }
 
 
@@ -895,12 +895,12 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
         ((StgRec *)handler)->f06 = ((StgRec *)handler)->f06 + 1;
         break;
     case 2:
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
         ((StgRec *)handler)->f06 = ((StgRec *)handler)->f06 + 1;
         break;
     case 3:
         if (D_80098A72 == 0) {
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -1857,7 +1857,7 @@ void St0b_step_multipart_clear_damage(ObjHdr *h) {
 void func_80036478(u8 *, u8, u32);
 void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 extern u8 D_8011AAF0[];
 extern u8 D_8011AB48[];
 
@@ -1926,7 +1926,7 @@ PS1_LAYOUT(StgSub380, 0xEC);
 
 /* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
- * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from Pool_take_class20_actor (none: func_8003187C); ends with
+ * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
  * Stg_update_multi_part_actor. */
 /* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_Stg_init_lake_multipart_actor */
 void Stg_init_lake_multipart_actor(StgRec *actor) {
@@ -2022,7 +2022,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
         sub->f00 |= 0x2000; /* PS1-layout */
         break;
     }
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     if (rec != NULL) {
         sub->fD0 = PS1_A(rec);
         rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4 and 0xC */
@@ -4761,7 +4761,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
@@ -4779,7 +4779,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     s32 row_idx;
     u32 entry_idx;
 
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     row_count = (u8)count_arg; /* NEEDED: removing (u8): 22 differing lines, 324 -> 340 B. */
     if (rec == NULL) {
         return NULL;
@@ -4825,7 +4825,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record with Pool_take_class20_actor (NULL if that fails). For kind 0, 1 or 3 it sets up a row table at +0x88: constants by kind, the
+/* Allocates a record with func_80031418 (NULL if that fails). For kind 0, 1 or 3 it sets up a row table at +0x88: constants by kind, the
  * actor's f01, and 8 entries per row whose first word is entry_val, plus 8 for each further row; any other kind releases the record with
  * func_80031824 and returns NULL. Returns the record. */
 u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
@@ -4836,7 +4836,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
     u8 entry_idx;
 
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     if (rec == NULL) {
         return NULL;
     }

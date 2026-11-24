@@ -32,7 +32,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -56,7 +56,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -102,7 +102,7 @@ void St0b_cue_set_actor_mode_2(StgHdlRec *h);
 void St0b_step_cue_set_child_mode_2(StgHdlRec *h);
 void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
 void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
@@ -618,7 +618,7 @@ void func_8001DA8C(u32);
 extern u8 D_80098788;
 
 /* Steps by state (pl is the player). 0: when func_80117DFC() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
- * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: func_8001D854(0x10), Fade_start_task(0xA), state++.
+ * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: func_8001D854(0x10), func_80017C30(0xA), state++.
  * 3: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state = 0. */
 void func_801170A8(StgRec *rec) {
@@ -644,7 +644,7 @@ void func_801170A8(StgRec *rec) {
         break;
     case 2:
         func_8001D854(0x10U);
-        Fade_start_task(0xAU);
+        func_80017C30(0xAU);
         rec->state = rec->state + 1;
         return;
     case 3:
@@ -722,7 +722,7 @@ extern u32 D_800C1C84[];
  * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
  * func_8001A008(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
  * otherwise func_80053A08(4, 6), func_8001A008(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
- * 4: when mask 0x800000 of D_80098A58 is clear: func_8001D854(0x10), Fade_start_task(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++.
+ * 4: when mask 0x800000 of D_80098A58 is clear: func_8001D854(0x10), func_80017C30(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++.
  * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
  * cleared, func_8001DA8C(0x1F), f08 = 2, f09 = 0, state = 0. */
 /* Stop the active audio when needed and play the next cue.
@@ -776,7 +776,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
     case 4:
         if (!(D_80098A58 & 0x800000)) {
             func_8001D854(0x10U);
-            Fade_start_task(0xAU);
+            func_80017C30(0xAU);
             controller->state = (controller->state + 1);
             return;
         }
@@ -822,7 +822,7 @@ extern u32 D_80120368;
  * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
  * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when func_80117DFC() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
- * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), Fade_start_task(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
+ * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
  * state = 0. While state is below 4 it ends with St0b_enter_mode_5_when_health_bar_empty(rec). */
 /* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
@@ -884,7 +884,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8001D854(0x10U);
             func_8001A008(0x101, 0, 0);
-            Fade_start_task(0xAU);
+            func_80017C30(0xAU);
             controller->state = controller->state + 1;
         }
         break;
@@ -989,14 +989,14 @@ void St0b_spawn_kind_12_actor(StgRec *parent) {
     }
 }
 
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031498(void);
 
-/* Takes a record from Pool_take_class40_actor(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
+/* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
  * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
 void St0b_spawn_kind_C_actor(StgRec *caller) {
     StgRec *r;
 
-    r = (StgRec *)Pool_take_class40_actor();
+    r = (StgRec *)func_80031498();
     if (r != NULL) {
         r->f02 = 0xC;
         r->pos.x = -0x200;
@@ -1060,7 +1060,7 @@ done:
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_lake_trigger_row_reached);
 #endif
 
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 extern u8 D_8011C314[];
 extern u8 D_8011C315[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
 extern u8 D_8011C316[];
@@ -1075,7 +1075,7 @@ PS1_LAYOUT(StgSpawnEnt, 8);
 extern StgSpawnEnt D_8011C334[];
 extern u32 D_8012036C[];
 
-/* Takes a record from Pool_take_class20_actor(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
+/* Takes a record from func_80031418(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
  * rot.x = rot.z = 0. When kind is 0x2C: D_8012036C[index] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = D_8011C334[index].f0, bytes 0xC to 0xF = its f4 to f7.
  * Otherwise: D_801203D4[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = D_8011C314, D_8011C315 and D_8011C316 at index index * 4.
  * The word at 0x308 = owner's address. */
@@ -1083,7 +1083,7 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
     u8 *rec;
     StgSpawnEnt *e;
 
-    rec = Pool_take_class20_actor();
+    rec = func_80031418();
     if (rec != NULL) {
         rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4, 0xC.. and the word at 0x308 */
         /* PS1-layout: spawn_entry is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
@@ -1652,20 +1652,20 @@ void func_80118B38(StgHdlRec *h) {
     }
 }
 
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 extern u32 D_800BC7F0;
 extern u8 D_80120214[];
 extern u8 D_80120114[];
 extern u8 D_80120324[];
 extern u8 D_801200D8[10 * 0x14];
-/* Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = D_80120214 if *Game_stage is 0xB, else D_80120114; fA4 = D_80120324.
+/* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = D_80120214 if *Game_stage is 0xB, else D_80120114; fA4 = D_80120324.
  * func_8001EAE8 on each of the 10 records of 0x14 bytes at D_801200D8. The player's kind = 3, f09 = 1, and the word at 0x0C = 0. */
 void func_80118C34(StgHdlRec *handler) {
     PL_WORK *pl;
     s32 i;
     u8 *p;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     func_8002EE90(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_80120214);

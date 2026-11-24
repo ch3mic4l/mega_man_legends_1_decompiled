@@ -28,9 +28,9 @@ void func_8010012C(StgRec *rec) {
     PS1_FN(StgFn, D_8010BE80[rec->f04])(rec);
 }
 
-void Scene_advance_script_record(void);
-void Camera_init_scene_motion(s32, s32, s32);
-u8 *Pool_take_class20_actor(void);
+void func_8001F158(void);
+void func_8001E6C0(s32, s32, s32);
+u8 *func_80031418(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 extern u8 D_800A395C;
@@ -66,12 +66,12 @@ extern StgSpawnInit D_8010BE8C[4];
 extern StgSpawnInit D_8010BEDC[4];
 
 /* Step machine on the byte f05 (cases 0..11), then always func_8001EC0C() and func_8001F070().
- * Afterwards, when Scene_check_skip_request() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
+ * Afterwards, when func_8001DE84() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
  * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
  * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
  * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
- * Pool_take_class20_actor, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
+ * func_80031418, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
  * D_80098A58 is clear (case 4 also needs mask 0xFF clear, else f05 = 0 and f04 += 1); case 7 waits
  * for the player's pos.z < 0x1C20, case 10 counts f06 down, case 11 clears f00. */
 /* Spawn the sub-gate scene actors and advance their dialogue.
@@ -85,7 +85,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
 
     switch (controller->f05) {
     case 0:
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BF2C);
         ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C078);
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
@@ -110,7 +110,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             lead_actor->f20 = (u32)(s32)lead_actor->pos.y << 16;
             lead_actor->f24 = (u32)(s32)lead_actor->pos.z << 16;
             do {
-                spawned_actor = (StgRec *)Pool_take_class20_actor();
+                spawned_actor = (StgRec *)func_80031418();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BEDC[spawn_index].f00;
                     spawned_actor->f02 = D_8010BEDC[spawn_index].f02;
@@ -135,7 +135,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             } while (spawn_index >= 0);
             spawn_index = 3;
             do {
-                spawned_actor = (StgRec *)Pool_take_class20_actor();
+                spawned_actor = (StgRec *)func_80031418();
                 if (spawned_actor != 0) {
                     spawned_actor->f00 = D_8010BE8C[spawn_index].f00;
                     spawned_actor->f02 = D_8010BE8C[spawn_index].f02;
@@ -213,7 +213,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         if (player->pos.z < 0x1C20) {
             D_800C0F96 = 0;
             PS1_P(StgRec, D_801129A0)->f00 |= 6;
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BF78);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C088);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
@@ -244,7 +244,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             PS1_P(StgRec, D_801129A0)->f0C = 0;
             func_8001A050(0x17B, &PS1_P(StgRec, D_801129A0)->pos);
             controller->f05 = controller->f05 + 1;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     case 10:
@@ -265,7 +265,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     }
     func_8001EC0C();
     func_8001F070();
-    if (Scene_check_skip_request() != 0 && controller->f05 >= 2) {
+    if (func_8001DE84() != 0 && controller->f05 >= 2) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
         func_80053AA4(0);
         D_800A395C = 1;
@@ -276,13 +276,13 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
 }
 
 /* Row 1 of the Sub-Gate entry scene table D_8010BE80, between Stg_step_subgate_entry_scene and the skip path's
- * Stg_finish_subgate_entry_scene; paused while D_80098A58 has mask 0x08000000. Requests fade 0xA (Fade_start_task), then fills
+ * Stg_finish_subgate_entry_scene; paused while D_80098A58 has mask 0x08000000. Requests fade 0xA (func_80017C30), then fills
  * the entry request block (D_800C356C = 1, stage 3, entry 1) and Game_work +0x79/+0x7A; once the request reaches
  * state 2 and D_80098A72 is clear it advances it, ends the scene record and returns control to the player (func_80042314). */
 void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
     if (!(D_80098A58 & 0x08000000)) {
         if (scene->f05 == 0) {
-            Fade_start_task(0xA);
+            func_80017C30(0xA);
             scene->f05++;
         } else if (scene->f05 == 1) {
             D_800C356C = 1;
@@ -456,20 +456,20 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB40), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_8010CB40), f04 = 0xFF. */
 void func_80100F58(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010CB40);
+        func_8001DF10(D_8010CB40);
         rec->f04 = 0xFF;
     }
 }
 
 void func_80100FA4(StgRec *rec) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100FAC(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010CB40);
+        func_8001DF10(D_8010CB40);
         obj->f04 = 0xFF;
     }
 }
@@ -490,7 +490,7 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
             return;
         }
         if (Sce_flag_test(0x30) == 0) {
-            Scene_start_transition(0x1E);
+            func_8001DDE4(0x1E);
             ctl->f04 = ctl->f04 + 1;
         } else {
             /* the increment is in both arms, as in the original (the load is repeated in each) */
@@ -508,73 +508,73 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
 /* Requests Sub-Gate transition 0x18 once story flag 0x28 is set. */
 void St0c_step_flag_28_transition(StgRec *rec) {
     if (Sce_flag_test(0x28) != 0) {
-        Scene_start_transition(0x18);
+        func_8001DDE4(0x18);
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801010DC(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010CB48);
+        func_8001DF10(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101130(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010CB48);
+        func_8001DF10(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101184(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010CB50);
+        func_8001DF10(D_8010CB50);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801011D8(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010CB58);
+        func_8001DF10(D_8010CB58);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
 void func_8010122C(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010CB60);
+        func_8001DF10(D_8010CB60);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: func_8001DF10(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101280(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010CB68);
+        func_8001DF10(D_8010CB68);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_8010D874[];
 
 /* Area 0 handler of the South Cardon flag table D_8010C888, whose other areas are Stg_flag_1FF_set. When the byte at
- * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (Scene_spawn_preserving_slot). It always
+ * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (func_8001EB98). It always
  * sets flag 0x1FF and returns 0. */
 s32 St0c_flag_1FF_set_with_flag_21B_spawn(StgRec *area) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21B) != 0) && (Sce_flag_test(0x22A) == 0)) {
-        Scene_spawn_preserving_slot(D_8010D874);
+        func_8001EB98(D_8010D874);
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -797,7 +797,7 @@ extern u8 D_8010CC3C[];
 extern u8 D_8010CD3C[];
 extern u8 D_8010CE4C[];
 
-/* Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when
+/* func_8001E6C0(0, 0, 0), func_8002EE90(0x56, 0x80); D_800BC7F0 = the address of D_8010CD3C when
  * *Game_stage == STAGE_LAKE_JYUN, else D_8010CC3C; fA4 = the address of D_8010CE4C; func_8001EAE8 on the ten
  * 0x14-byte entries from D_8010CC00; player kind = 3, f09 = 1, word at +0x0C = 0. */
 void func_8010189C(StgHdlRec *rec) {
@@ -805,7 +805,7 @@ void func_8010189C(StgHdlRec *rec) {
     s32 i;
     u8 *p;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     func_8002EE90(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(D_8010CD3C);
@@ -836,8 +836,8 @@ void func_80101968(StgHdlRec *rec) {
 
 /* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
  * func_80042238 lets the player be set, calls func_8001D854 (0x10) and func_8001B314 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for func_8001D878 and loads the
- * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or Scene_check_skip_request reports
- * done, then calls Fade_start_task (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
+ * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
+ * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
  * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
  * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
  * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
@@ -873,8 +873,8 @@ void func_801019A8(StgHdlRec *hdl) {
         ((StgRec *)hdl)->f04 += 1;
         /* fallthrough */
     case 4:
-        if (D_80098A72 == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
-            Fade_start_task(0xAU);
+        if (D_80098A72 == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(0xAU);
             ((StgRec *)hdl)->f04 += 1;
         }
         /* fallthrough */

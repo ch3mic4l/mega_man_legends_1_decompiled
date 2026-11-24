@@ -38,7 +38,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
@@ -1256,7 +1256,7 @@ void St13_cue_82_advance_script_cursors(StgHdlRec *header) {
     Stg_script_cursors_advance();
 }
 
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 extern u32 D_800BC7F0;
 extern u8 D_8011862C[];
 extern u8 D_801186F4[];
@@ -1264,7 +1264,7 @@ extern u8 D_801186F4[];
 /* Zeroes the camera eye offsets and installs the scene's data and cue tables.
  * The scene controller calls this before its script step begins. */
 void St13_install_scene_38_script(StgHdlRec *controller) {
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011862C);
     controller->fA4 = PS1_A(D_801186F4);
 }
@@ -1279,9 +1279,9 @@ void func_801139A8(StgHdlRec *rec) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
@@ -1342,13 +1342,13 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         }
         break;
     case 4:
-        Fade_start_task(3);
+        func_80017C30(3);
         St13_install_scene_38_script((StgHdlRec *)gate);
         gate->step++;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (*PS1_P(u8, gate->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
-            Fade_start_task(0xA);
+        if (D_80098A72 == 0 && (*PS1_P(u8, gate->fA4) == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(0xA);
             func_8001DA8C(0x21);
             gate->step = 0xA;
         }

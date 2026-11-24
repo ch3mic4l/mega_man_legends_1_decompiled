@@ -41,13 +41,13 @@ extern u32 D_80098934[];
 
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002EE90(s32, s32);
@@ -121,11 +121,11 @@ void Stg_title_start_sound(TitleCtl *ctl) {
         if (state != 0) {
             return;
         }
-        Fade_start_task(8);
+        func_80017C30(8);
         ctl->state++;
     }
     if (D_80098A72 == 0) {
-        Scene_start_transition(0x47);
+        func_8001DDE4(0x47);
         D_80098A8C = 0;
         ctl->state++;
     }
@@ -176,10 +176,10 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
     }
 }
 
-/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
+/* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
  * controller's callback field cb, then calls func_8001EAE8 with D_80100F1C. */
 void St01_start_scene_script(TitleCtl *c) {
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
     c->cb = PS1_A(D_80100F7C);
     func_8001EAE8((u8 *)D_80100F1C);
@@ -201,7 +201,7 @@ void func_8010049C(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             ctl->state++;
         }
         return;
@@ -222,14 +222,14 @@ void func_8010049C(TitleCtl *ctl) {
         }
         return;
     case 4:
-        Fade_start_task(2);
+        func_80017C30(2);
         St01_start_scene_script(ctl);
         ctl->state++;
         /* fall through */
     case 5:
         if (D_80098A72 == 0) {
-            if (PS1_P(u8, ctl->cb)[0] == 0xFF || Scene_check_skip_request() != 0) {
-                Fade_start_task(10);
+            if (PS1_P(u8, ctl->cb)[0] == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(10);
                 ctl->state = 10;
             }
         }

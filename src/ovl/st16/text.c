@@ -107,14 +107,14 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801036BC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void Scene_start_transition(s32 arg0);
+void func_8001DDE4(s32 arg0);
 
-/* When f04 == 0: Scene_start_transition(0x31) and f04++. */
+/* When f04 == 0: func_8001DDE4(0x31) and f04++. */
 /* Starts transition mode 0x31 once for this entry handler, then advances f04.
- * Scene_start_transition initializes Scene_work when the player is alive. */
+ * func_8001DDE4 initializes Scene_work when the player is alive. */
 void Stg_begin_transition_31(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_start_transition(0x31);
+        func_8001DDE4(0x31);
         r->f04 = r->f04 + 1;
     }
 }
@@ -122,12 +122,12 @@ void Stg_begin_transition_31(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80100320(StgRec *r) {}
 
-/* When f04 == 0: Scene_start_transition(0x32) and f04++. */
+/* When f04 == 0: func_8001DDE4(0x32) and f04++. */
 /* Starts transition mode 0x32 once for this entry handler, then advances f04.
- * Scene_start_transition initializes Scene_work when the player is alive. */
+ * func_8001DDE4 initializes Scene_work when the player is alive. */
 void Stg_begin_transition_32(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_start_transition(0x32);
+        func_8001DDE4(0x32);
         r->f04 = r->f04 + 1;
     }
 }
@@ -220,7 +220,7 @@ void Stg_cue_flight_request_0(StgStepHdl *step) {
     }
 }
 
-void Fade_start_task(u32);
+void func_80017C30(u32);
 extern s16 D_80098A72[];
 
 /* When the scene wait clears, posts request 2 and starts state 2, phase 1 on the f24 record. */
@@ -228,7 +228,7 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
     StgRec *linked_24;
 
     if ((((StgRec *)step)->f05 == 0) && (D_80098A72[0] == 0)) {
-        Fade_start_task((u32)3);
+        func_80017C30((u32)3);
         Stg_request_10(2);
         linked_24 = PS1_P(StgRec, ((StgRec *)step)->f24);
         linked_24->f08 = 2;
@@ -238,21 +238,21 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
     }
 }
 
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_8001EAE8(u8 *rec);
 extern u32 D_800BC7F0;
 extern u8 D_801036FC[];
 extern u8 D_80103738[];
 extern u8 D_801038C8[];
 
-/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
+/* func_8001E6C0(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
  * D_801038C8; then three times func_8001EAE8(rec) with rec starting at D_801036FC and advancing by
  * 0x14 each time. */
 void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     s32 i;
     u8 *rec;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     i = 0;
     rec = D_801036FC;
     D_800BC7F0 = PS1_A(&D_80103738);
@@ -279,7 +279,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
 void func_8001B33C(void);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
@@ -301,7 +301,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         if (func_80042238((u8 *)&D_800B51B0) == 0) {
             return;
         }
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         h->f04 += 1;
         return;
     case 1:
@@ -340,15 +340,15 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         h->f04 += 1;
         return;
     case 4:
-        Fade_start_task(2);
+        func_80017C30(2);
         h->f04 += 1;
     case 5:
         St16_start_camera_script_and_spawn_3_records(h);
         h->f04 += 1;
     case 6:
         if (D_80098A72[0] == 0) {
-            if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
-                Fade_start_task(0xA);
+            if (*PS1_P(u8, h->fA4) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
                 h->f04 = 0xA;
                 func_8001DA8C(0x25);
             }
@@ -464,7 +464,7 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
             return;
         }
         if (D_80098A72[0] == 0) {
-            Fade_start_task(3);
+            func_80017C30(3);
             Stg_request_0A(0);
             linked = PS1_P(StgRec, actor->f24);
             linked->f09 = 3;

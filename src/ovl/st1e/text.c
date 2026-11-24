@@ -121,7 +121,7 @@ void func_8010029C(void) {
  * dispatch table uses the same handler for all seven ending entries. */
 void Ending_start_scene(StgRec *ctl) {
     if (ctl->f04 == 0) {
-        Scene_start_transition(0x4C);
+        func_8001DDE4(0x4C);
         ctl->f04 += 1;
     }
 }
@@ -649,7 +649,7 @@ void Ending_cue_1B_set_actor_pose(StgRec *ctl) {
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32);
 s32 Cd_is_busy(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void func_8001D854(u8);
 s32 func_8001D878(void);
 u8 *func_80031618(void);
@@ -666,7 +666,7 @@ void Ending_step_script_close(StgRec *rec) {
 
     switch (rec->f05) {
     case 0:
-        Fade_start_task(0xB);
+        func_80017C30(0xB);
         rec->f05++;
         break;
     case 1:
@@ -693,7 +693,7 @@ void Ending_step_script_close(StgRec *rec) {
                 fx->f3 = 0;
                 fx->f06 |= 0x20;
             }
-            Fade_start_task(2);
+            func_80017C30(2);
             rec->f05++;
         }
         break;
@@ -706,7 +706,7 @@ void Ending_step_script_close(StgRec *rec) {
         if (D_80098788 == 0) {
             D_80098840 = 4;
             D_800AD146 = 0x7F;
-            Fade_start_task(0xB);
+            func_80017C30(0xB);
             rec->f05++;
         }
         break;
@@ -720,7 +720,7 @@ void Ending_step_script_close(StgRec *rec) {
     }
 }
 
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
@@ -736,7 +736,7 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
     s32 i;
     u8 *fx;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     i = 0;
     Scene_start_script(D_8010496C, D_8010444C);
     spawn_row = D_8010487C;
@@ -771,8 +771,8 @@ void func_80042314(u8 *);
 
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
- * countdown (f0C); state 2 counts it down and plays Fade_start_task with 2; state 3 runs Stg_start_scene_script for the controller; state
- * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
+ * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
+ * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
  * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
  * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
@@ -793,7 +793,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         return;
     case 2:
         if (--ctl->f0C == 0) {
-            Fade_start_task(2);
+            func_80017C30(2);
             ctl->state++;
         }
         return;
@@ -803,7 +803,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         /* fall through */
     case 4:
         if (D_80098A72 == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
-            Fade_start_task(0xB);
+            func_80017C30(0xB);
             ctl->state++;
         }
         /* fall through */

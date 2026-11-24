@@ -64,8 +64,8 @@ extern s8 D_8012E45D;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -75,7 +75,7 @@ extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
@@ -186,10 +186,10 @@ extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void Scene_advance_script_record(void);
-s32 Scene_check_skip_request(void);
+void func_8001F158(void);
+s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
@@ -209,7 +209,7 @@ void func_80106074(s32 arg0);
 void func_80106514(void);
 void func_8010651C(void);
 void func_80106524(StgHdlRec *arg0);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
@@ -261,7 +261,7 @@ void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
-/* Creates two objects of the pool Pool_take_class20_actor hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
@@ -905,7 +905,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
                 return;
             }
             obj->f0F = entry;
-            Fade_start_task(9);
+            func_80017C30(9);
             obj->state += 1;
         }
         return;
@@ -917,7 +917,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         }
         break;
     case 3:
-        Fade_start_task(1);
+        func_80017C30(1);
         St05_spawn_kind_1F_rows(obj);
         obj->f0C = 0;
         ((St05TrialRec *)obj)->timer = 0;
@@ -1063,7 +1063,7 @@ void St05_step_message_34(StgRec *obj) {
 }
 
 
-void Scene_add_fade_step(s32 which);
+void func_8001E3F0(s32 which);
 void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
 
@@ -1082,7 +1082,7 @@ void St05_step_message_35(StgRec *rec) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St05_set_message_value_by_count(rec);
-            Scene_add_fade_step(7);
+            func_8001E3F0(7);
             func_80053A08(0, 0x35);
             /* device: mid-record extern view (D8), refused */
             count = D_800C1BA0[(s8)rec->f0F].count;
@@ -1132,7 +1132,7 @@ void St05_step_message_36(StgRec *trial) {
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28);
-            Scene_add_fade_step(7);
+            func_8001E3F0(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
         }
@@ -1176,7 +1176,7 @@ void St05_step_message_37(StgRec *obj) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St05_set_message_value_by_count(obj);
-            Scene_add_fade_step(7);
+            func_8001E3F0(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
             count = D_800C1B94[(s8)obj->f0F * 3].zero;
@@ -1222,7 +1222,7 @@ void St05_step_message_4D(StgRec *trial) {
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
-            Scene_add_fade_step(7);
+            func_8001E3F0(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
         }

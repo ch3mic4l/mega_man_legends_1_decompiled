@@ -115,7 +115,7 @@ extern u32 D_80098934[];
 extern u32 D_800BC7F0;
 extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 extern s16 D_80098A72;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
@@ -125,10 +125,10 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
 void Stg_entry_setup(void);
@@ -379,8 +379,8 @@ void func_801116DC(ObjHdr *hdr);
 void func_80111718(StgRec *obj);
 void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
-u8 *Pool_take_class20_actor(void);
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031418(void);
+u8 *func_80031498(void);
 u8 *Pool_take_classE0_object(void);
 typedef struct {
     s8 id;       /* 0x00: becomes the object's byte 0 */
@@ -450,7 +450,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 
 /* Spawns the objects of the stage's list at the start of a stage: for each entry (up to the one whose first byte is -1) whose flag (+0x14) is clear and
- * whose class has a free record in its pool (Pool_take_class20_actor, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
+ * whose class has a free record in its pool (func_80031418, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
  * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
@@ -569,7 +569,7 @@ typedef void StgOpFn(StgRec *, u8 *);
 void func_80114504(StgRec *rec);
 void func_801145D4(StgRec *h);
 s32 St00_test_record_in_entry_box(StgRec *, u8 *);
-void Cd_enqueue_7_id(u32);
+void func_8001D648(u32);
 void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry);
 s32 func_80053A08(s32, s32);
 void func_8002EE90(s32, s32);

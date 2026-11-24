@@ -117,12 +117,12 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80102778[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void Scene_start_transition(s32 arg0);
+void func_8001DDE4(s32 arg0);
 
-/* If f04 == 0: Scene_start_transition(0x4A), f04++. */
+/* If f04 == 0: func_8001DDE4(0x4A), f04++. */
 void func_80100264(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_start_transition(0x4A);
+        func_8001DDE4(0x4A);
         r->f04 = r->f04 + 1;
     }
 }
@@ -344,7 +344,7 @@ void func_801007B8(StgRec *r) {
     }
 }
 
-void Fade_start_task(u32);
+void func_80017C30(u32);
 
 /* Selects request 1 and enables the second actor group. At tick 0x352, sends transition request 0xB. */
 void St15_cue_switch_actors_and_transition(StgRec *scene) {
@@ -371,7 +371,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
         linked_actor->state = next_state;
     }
     if (scene->f10 == 0x352) {
-        Fade_start_task(0xB);
+        func_80017C30(0xB);
     }
 }
 
@@ -398,14 +398,14 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             D_800BBA90[0] &= 0xFC;
             D_800BBAC8 |= 3;
             func_8002EE90(0x56, 0x80);
-            Fade_start_task(2);
+            func_80017C30(2);
             scene->f0C = 0;
             scene->sub++;
         }
         break;
     case 1:
         if (scene->f0C == 0x12C) {
-            Fade_start_task(0xA);
+            func_80017C30(0xA);
             scene->sub++;
         }
         break;
@@ -415,7 +415,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
 
             *flags &= 0xFC;
             D_800BBB00 |= 3;
-            Fade_start_task(2);
+            func_80017C30(2);
             scene->f0C = 0;
             scene->sub++;
             Moji_format_clear_time();
@@ -429,7 +429,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         break;
     case 4:
         if (scene->f0C == 0x5DC || (D_800C0C2A & 8)) {
-            Fade_start_task(0xB);
+            func_80017C30(0xB);
             scene->sub++;
         }
         break;
@@ -443,19 +443,19 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
     scene->f0C = scene->f0C + 1u;
 }
 
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 void Scene_start_script(u8 *, u8 *);
 u8 *func_8001EAE8(u8 *);
 extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-/* Camera_init_scene_motion(0, 0, 0), Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
+/* func_8001E6C0(0, 0, 0), Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
 void func_80100A84(StgRec *r) {
     u8 *rec;
     s32 i;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     i = 0;
     Scene_start_script(D_80102A78, D_801027B8);
     rec = D_80102A00;
@@ -513,7 +513,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         if (scene->f0C != 0) {
             return;
         }
-        Fade_start_task(2);
+        func_80017C30(2);
         scene->state++;
         return;
     case 3:

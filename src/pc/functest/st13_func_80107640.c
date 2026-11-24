@@ -13,13 +13,13 @@
  *     +0xBD &= 0xBF, state = 0, then Game_stage (re-read) 0xE: func_8001DCD0(0x608), 0x14: func_8001DCD0(0x605), else no call;
  *   - otherwise: the byte +0xB zero: func_8001A050(0x17A, rec + 0x38) and +0xB = +0xB (re-read) + 1; the word +0x2C nonzero: -= 0x40,
  *     return; zero: +8 = 2, the player's +0xBD &= 0xBF, func_8001DA8C(Game_stage (re-read) == 0xE ? 0x1E : 0x27), then the word +0x48
- *     (read after that call) is an object's PS1 address whose byte +8 = 2 (stored in the delay slot, before) Fade_start_task(8).
+ *     (read after that call) is an object's PS1 address whose byte +8 = 2 (stored in the delay slot, before) func_80017C30(8).
  * Each callee is a recording double (the generic hook, and the own hooks of Sce_flag_test, func_8001A050 and func_800341BC): the call's
  * kind and arguments and a snapshot of the record window, the player and the globals are compared with the model's plan. In the
  * `change` pass some calls poke what the asm reads after them, so a read moved before the call sees another value: func_800341BC
  * the state; func_80053A08 Game_stage and the player's +0xBD; Sce_flag_test D_80098A58's low byte and the player's +0xBD;
  * func_8001A050 +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
- * func_8001DA8C the word +0x48. Moji_work_stop_all, func_8001DCD0 and Fade_start_task poke nothing.
+ * func_8001DA8C the word +0x48. Moji_work_stop_all, func_8001DCD0 and func_80017C30 poke nothing.
  * A few hand-written rows check the model itself; one has a zero word +0x48 (the 32-slot allocator Pool_take_classE0_object full: the parent's
  * initializer stores no link), where the asm's unchecked follow stores 2 at low RAM +8 (PS1_P_LOW: the start of the RAM image). */
 #include "functest.h"
@@ -220,7 +220,7 @@ static void run_fixture(SceneStep step) {
         hand(step, &c, 1, 8, k, a);
         FT_CHECK(ps1ram[BASE + 0xA] == 1 && ps1ram[BASE + 8] == 2 && ps1ram[BASE + 0xB] == 1 && ps1ram[BASE + OTHER + 4 + 8] == 2);
     }
-    {   /* the same path with a zero word +0x48 (allocation failed): 2 goes to low RAM +8, then Fade_start_task(8) */
+    {   /* the same path with a zero word +0x48 (allocation failed): 2 goes to low RAM +8, then func_80017C30(8) */
         static const Case c = {0, 0, 0x14, 0, 0, 1, 1};
         static const int k[] = {EFFECT, FLAG, FTG_53A30, FTG_53A08, FLAG, SOUND, FTG_DA8C, FTG_17C30};
         static const long long a[] = {0, 0x605, 0, 0, 0x608, 0x17A, 0x27, 8};

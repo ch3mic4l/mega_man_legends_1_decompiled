@@ -15,21 +15,21 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 
-/* Switch on f05, then always func_8001EC0C() and func_8001F070(). Case 0: Camera_init_scene_motion(0, 0,
+/* Switch on f05, then always func_8001EC0C() and func_8001F070(). Case 0: func_8001E6C0(0, 0,
  * 0), sets D_800BC7F0 and fA4 to addresses of D_801231F4 and D_80123240, clears the word at +0xC
  * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
  * D_800C0F96[0] = 0, fBD |= 0x10, the saved fix from the saved position << 16, calls
  * func_8001EAE8(&D_801231E0), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
  * 0x6E, player fBD |= 0x20, Cd_enqueue_4_id(0xB000A), f05 += 1. Case 4: when func_8001D878() is
- * nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
+ * nonzero: func_8001F1DC(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
 void func_8010246C(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (r->f05) {
     case 0:
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(&D_801231F4);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123240);
         *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
@@ -68,7 +68,7 @@ void func_8010246C(StgRec *r) {
         break;
     case 4:
         if (func_8001D878() != 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_80123250);
             ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123468);
             r->f05 = 0;
@@ -80,12 +80,12 @@ void func_8010246C(StgRec *r) {
     func_8001F070();
 }
 
-/* If r->f08 (+0x08) is not 0xFF: when Scene_check_skip_request() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
+/* If r->f08 (+0x08) is not 0xFF: when func_8001DE84() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
  * then calls the handler whose address is word 1 of the table at fA4 (+0xA4). If f08 is 0xFF: f05 = 1 and f04 steps.
  * Always ends with func_8001F070(). */
 void St06_step_intro_cues_until_skip(StgRec *r) {
     if (r->f08 != 0xFF) {
-        if (Scene_check_skip_request() != 0) {
+        if (func_8001DE84() != 0) {
             r->state = 1;
             r->f05 = 0;
             r->f04 += 1;
@@ -255,7 +255,7 @@ void St06_step_load_variant_scene_script(StgRec *r) {
         break;
     case 1:
         if (func_8001D878() != 0) {
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             D_800BC7F0 = D_801238CC[r->f0B];
             ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B];
             STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
@@ -272,10 +272,10 @@ void St06_step_load_variant_scene_script(StgRec *r) {
     }
 }
 
-/* When Scene_check_skip_request() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
+/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
  * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
 void St06_step_skippable_cutscene(StgRec *r) {
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         r->state |= 1;
     }
     if ((r->f08 == 0xFF) || (((r->state & 1) != 0) && !(r->state & 0x80))) { /* formlint: reread `r->state` x2 cached in a new local of the field's own type would give 9 differing lines, 140 -> 128 B */
@@ -310,7 +310,7 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
 
     player = (PL_WORK *)D_800B51B0;
     func_8002EE90(0x1A, 0x80);
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = D_801238CC[scene->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
     ((StgHdlRec *)scene)->fA4 = D_801238E0[scene->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
     STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
@@ -337,11 +337,11 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     func_8001F070();
 }
 
-/* When Scene_check_skip_request() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
+/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
  * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
  * f04 steps. Ends with func_8001EC0C() and func_8001F070(). */
 void func_80102EB8(StgRec *r) {
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         r->state |= 1;
     }
     if (r->f08 == 0xFF) {
@@ -410,7 +410,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
     case 2:
         if (func_8001D878() != 0) {
             scene->f06 = 0;
-            Scene_advance_script_record();
+            func_8001F158();
         }
         break;
     }
@@ -497,7 +497,7 @@ void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
         PS1_P(StgRec, ((StgRec *)scene)->f28)->f08 = 2;
     }
     if (((StgRec *)scene)->f10 == 0x3B) {
-        Fade_start_task(0xA);
+        func_80017C30(0xA);
     }
     if (((StgRec *)scene)->f10 == 0x59) {
         PS1_P(StgRec, ((StgRec *)scene)->f24)->f08 = 1;
@@ -507,10 +507,10 @@ void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
 /* Empty: the body does nothing. */
 void func_80103384(void) {}
 
-/* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
+/* func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
  * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
 void St06_setup_intro_scene_cues(StgRec *r) {
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80123944);
     ((StgHdlRec *)r)->fA4 = PS1_A(D_801239C0);
     r->f0B = 0;

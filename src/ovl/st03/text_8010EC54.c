@@ -53,7 +53,7 @@ void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
@@ -91,7 +91,7 @@ void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void func_80104A74(StgRec *rec);
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -266,7 +266,7 @@ void func_8010F6B8(StgRec *rec, u32 bits);
 void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
 
@@ -287,7 +287,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        Scene_add_fade_step(2);
+        func_8001E3F0(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;
@@ -1430,7 +1430,7 @@ void func_80111050(u8 *rec) {
     func_800318D8(rec);
 }
 
-void Fade_start_task(u32);
+void func_80017C30(u32);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -1440,14 +1440,14 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 /* Slot 3 of the route actor's state table D_80117354 (Stg_route_actor_step sets f08 = 3 when the player's f184 is this record). While mask
- * 0x08000000 of D_80098A58 is clear: f09 0 starts Fade_start_task(0xA); f09 1 fills the request record at D_800C3558 (D_800C356C = 1,
+ * 0x08000000 of D_80098A58 is clear: f09 0 starts func_80017C30(0xA); f09 1 fills the request record at D_800C3558 (D_800C356C = 1,
  * stage index D_800C356E = 3, entry D_800C356F = 1, the position words); then, when D_800C356C == 2 and D_80098A72 == 0, it bumps
  * D_800C356C and calls func_80042314 on the player.
  * The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
 void Stg_route_actor_request_stage_change(u8 *rec) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
     if (!(D_80098A58 & 0x08000000)) {
         if (((StgRec *)rec)->f09 == 0) {
-            Fade_start_task(0xA);
+            func_80017C30(0xA);
             ((StgRec *)rec)->f09 = ((StgRec *)rec)->f09 + 1;
             return;
         }

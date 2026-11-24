@@ -45,7 +45,7 @@ void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
@@ -83,7 +83,7 @@ void func_8010489C(StgRec *obj);
 void func_801048D8(StgHdlRec *arg0);
 extern u32 D_80116790[];
 void func_80104A74(StgRec *rec);
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -555,7 +555,7 @@ INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", D_80100294);
 
 extern SVECTOR D_80100294;
 void St03_init_dialog_actor_on_floor(StgRec *);
-void Scene_advance_script_record(void);
+void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
 /* Runs an actor's player-bound dialogue sequence: messages, turns and animation changes.
@@ -604,7 +604,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -634,7 +634,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -646,7 +646,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
-            Scene_advance_script_record();
+            func_8001F158();
             actor->f08 = actor->f08 + 1;
         }
         break;

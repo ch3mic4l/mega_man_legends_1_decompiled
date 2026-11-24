@@ -117,12 +117,12 @@ extern s8 D_800C1B92[];
 /* With mask 0x80 in D_800C1B92, state zero plays sound 0xA and advances. */
 void Title_play_flagged_sound(TitleCtl *c) {
     if ((D_800C1B92[0] & 0x80) && c->state == 0) {
-        Scene_start_transition(0xA);
+        func_8001DDE4(0xA);
         c->state++;
     }
 }
 
-/* When c->state == 0: Scene_start_transition(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
+/* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
 /* State zero plays sound 0x24 for stage 6, otherwise 0x16, then advances. */
 void Title_play_stage_sound(TitleCtl *c) {
     s32 id;
@@ -132,7 +132,7 @@ void Title_play_stage_sound(TitleCtl *c) {
         if (D_800C1B62[0] == 6) {
             id = 0x24;
         }
-        Scene_start_transition(id);
+        func_8001DDE4(id);
         c->state++;
     }
 }
@@ -153,11 +153,11 @@ extern s16 D_800BBC26;
 extern u32 D_800BC7F0;
 extern u16 D_800C0C2A;
 extern s32 D_80108C0C;
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 s32 func_8001D878(void);
 void Cd_enqueue_4_id(u32);
 
@@ -173,7 +173,7 @@ void Title_step_intro_load(TitleCtl *c) {
 
     switch (c->sub) {
     case 0:
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80105DD0);
         c->cb = PS1_A(D_80105E1C);
         c->f0A = 0x80;
@@ -204,10 +204,10 @@ void Title_step_intro_load(TitleCtl *c) {
     case 2:
         PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
         if (c->f0B == 0xA) {
-            Fade_start_task(2);
+            func_80017C30(2);
         }
         if (c->f0B == 0x1E) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80105E2C);
             c->cb = PS1_A(D_801060D4);
             c->state = 1;
@@ -241,14 +241,14 @@ void func_80100598(TitleCtl *c) {
         break;
     case 1:
         if (c->f08 == 0xFF) {
-            Fade_start_task(0x14);
+            func_80017C30(0x14);
             c->state = 2;
             c->sub = 0;
             c->f0A |= 0x80;
         } else {
             PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
             if ((c->f0A & 1) && !(c->f0A & 0x80)) {
-                Fade_start_task(0xA);
+                func_80017C30(0xA);
                 c->state = 2;
                 c->sub = 0;
             }
@@ -832,13 +832,13 @@ extern u8 D_80106164[];
 extern u8 D_8010622C[];
 extern u8 D_80106354[];
 
-/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = D_8010622C; c->cb = D_80106354; func_8001EAE8 on each of 10 entries of D_80106164 (0x14-byte stride). */
+/* func_8001E6C0(0, 0, 0); D_800BC7F0 = D_8010622C; c->cb = D_80106354; func_8001EAE8 on each of 10 entries of D_80106164 (0x14-byte stride). */
 /* Loads ten D_80106164 records and installs camera script D_8010622C and callback D_80106354. */
 void Title_load_scene_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     i = 0;
     p = D_80106164;
     D_800BC7F0 = PS1_A(D_8010622C);
@@ -859,13 +859,13 @@ void func_801013F0(StgHdlRec *h) {
 }
 
 s32 Stage_choice_get_for_stage(s32, s32);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
-   1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 Fade_start_task(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
-   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
+   1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
+   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
    5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
@@ -894,7 +894,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
     case 2:
         scene->f0C--;
         if (scene->f0C == 0) {
-            Fade_start_task(2);
+            func_80017C30(2);
             scene->state++;
         }
         break;
@@ -904,8 +904,8 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         /* fallthrough */
     case 4:
         if (D_80098A72 == 0) {
-            if (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0) {
-                Fade_start_task(0xA);
+            if (*PS1_P(u8, scene->cb) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
                 scene->state++;
             }
         }
@@ -1223,13 +1223,13 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
 extern u8 D_80106394[];
 extern u8 D_80106448[];
 extern u8 D_801065E4[];
-/* Same body as Title_load_scene_records with the tables D_80106394 (entries), D_80106448 (D_800BC7F0) and D_801065E4 (c->cb): Camera_init_scene_motion(0, 0, 0), then func_8001EAE8 on 10 entries, 0x14-byte stride. */
+/* Same body as Title_load_scene_records with the tables D_80106394 (entries), D_80106448 (D_800BC7F0) and D_801065E4 (c->cb): func_8001E6C0(0, 0, 0), then func_8001EAE8 on 10 entries, 0x14-byte stride. */
 /* Loads ten D_80106394 records and installs camera script D_80106448 and callback D_801065E4. */
 void Title_load_scene_records_alt(TitleCtl *c) {
     s32 i;
     u8 *p;
 
-    Camera_init_scene_motion(0, 0, 0);
+    func_8001E6C0(0, 0, 0);
     i = 0;
     p = D_80106394;
     D_800BC7F0 = PS1_A(D_80106448);
@@ -1276,7 +1276,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
     case 2:
         c->f0C--;
         if (c->f0C == 0) {
-            Fade_start_task(2);
+            func_80017C30(2);
             c->state++;
         }
         break;
@@ -1286,8 +1286,8 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         /* fallthrough */
     case 4:
         if (D_80098A72 == 0) {
-            if (*PS1_P(u8, c->cb) == 0xFF || Scene_check_skip_request() != 0) {
-                Fade_start_task(0xA);
+            if (*PS1_P(u8, c->cb) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
                 c->state++;
             }
         }

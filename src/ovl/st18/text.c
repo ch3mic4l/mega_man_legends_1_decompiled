@@ -10,7 +10,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 
-void Scene_start_transition(s32 arg0);
+void func_8001DDE4(s32 arg0);
 
 extern u32 D_801078BC;
 extern s16 D_801078C0;
@@ -133,11 +133,11 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801020E8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* When f04 is 0, calls Scene_start_transition(0x30) and adds 1 to f04. */
-/* Starts transition mode 0x30 once through Scene_start_transition, then advances f04. */
+/* When f04 is 0, calls func_8001DDE4(0x30) and adds 1 to f04. */
+/* Starts transition mode 0x30 once through func_8001DDE4, then advances f04. */
 void Stg_begin_transition_30(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_start_transition(0x30);
+        func_8001DDE4(0x30);
         r->f04 += 1;
     }
 }

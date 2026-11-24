@@ -37,7 +37,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_update_paired_slot_flags(s32, s32, s32);
+void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -61,7 +61,7 @@ extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
 extern u8 D_80112F70[];
@@ -72,9 +72,9 @@ void func_80100E48(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -87,7 +87,7 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void func_80101478();
@@ -95,13 +95,13 @@ void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -120,7 +120,7 @@ extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
 void func_80053AA4(s32);
@@ -134,7 +134,7 @@ u32 func_8003A13C(void);
  * count f10 down or wait for D_80098A58 mask 0x08000000 to clear, set the f24 record's f0D and
  * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
  * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
- * the switch, when Scene_check_skip_request() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
+ * the switch, when func_8001DE84() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
  * calls func_80053AA4(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 /* Move the camera and stage the two actors for the painter dialogue.
  * Advance on the scene's timers and position checks, or take the skip path. */
@@ -200,7 +200,7 @@ void Stg_step_painter_scene(StgRec *scene) {
             player->savedFix.x = (u32)(s32)player->savedPos.x << 0x10;
             player->savedFix.z = (u32)(s32)player->savedPos.z << 0x10;
             player->savedRot.y = func_80031198((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             *(s32 *)(scene_object + 0x10) = 0xFC9B0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x14) = 0xFD2F0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x18) = 0x073C0000; /* PS1-layout */
@@ -302,7 +302,7 @@ void Stg_step_painter_scene(StgRec *scene) {
         }
         break;
     }
-    if (Scene_check_skip_request() != 0 && scene->f04 == 1) {
+    if (func_8001DE84() != 0 && scene->f04 == 1) {
         if (scene->f05 < 5) {
             Camera_start_player();
         }
@@ -314,7 +314,7 @@ void Stg_step_painter_scene(StgRec *scene) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void Sce_flag_select_in_group(u32);
+void func_8001E390(u32);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
@@ -322,7 +322,7 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
+ * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, func_8001E3F0, func_8001E390
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * func_80039820() and sets f00 = 0. */
 void func_80102A24(StgRec *r) {
@@ -345,11 +345,11 @@ void func_80102A24(StgRec *r) {
         Cd_enqueue_2(0, 1, 0);
         func_8001DCD0(0x549);
         func_8001DA8C(0x37);
-        Scene_add_fade_step(0x18);
-        Sce_flag_select_in_group(0x2E8);
+        func_8001E3F0(0x18);
+        func_8001E390(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        ((PL_WORK *)D_800B51B0)->f0A += 1;
+        *(u8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0xA) += 1; /* PS1-layout: the unnamed byte at Player_work + 0xA */
         func_80039820();
         r->f00 = 0;
         return;

@@ -36,9 +36,9 @@ void func_80100CC4(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void func_8001D854(u8);
 s32 func_8001D878(void);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *rec);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 s32 func_80042238(u8 *);
 extern u8 D_80098788;
 extern s16 D_80098A72[];
@@ -49,7 +49,7 @@ extern u8 D_801152B4[];
 extern u8 D_801153E4[];
 extern u8 D_801153F4[];
 
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002EE90(s32 a, s32 b);
@@ -73,7 +73,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             func_8002EE90(0x10, 0x80);
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
-            Camera_init_scene_motion(0, 0, 0);
+            func_8001E6C0(0, 0, 0);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(D_80115264);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153E4);
@@ -100,7 +100,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         break;
     case 4:
         if (D_80098A72[0] == 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801152B4);
             ((StgHdlRec *)controller)->fA4 = PS1_A(D_801153F4);
             controller->f05 = 0;
@@ -111,13 +111,13 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         func_8001F070();
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         controller->state = controller->state | 1;
     }
 }
 
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
- * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when Scene_check_skip_request reports an input
+ * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
  * or state is 1. Ends with func_8001EC0C and func_8001F070. */
 void St14_step_scene_callback_until_input(StgRec *ctl) {
     if (ctl->f08 == 0xFF) {
@@ -125,7 +125,7 @@ void St14_step_scene_callback_until_input(StgRec *ctl) {
         ctl->f04 += 1;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
-        if (Scene_check_skip_request() != 0 || ctl->state == 1) {
+        if (func_8001DE84() != 0 || ctl->state == 1) {
             ctl->f05 = 0;
             ctl->f04 += 1;
         }
@@ -208,7 +208,7 @@ void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h) {
     }
 }
 
-u8 *Pool_take_class40_actor(void);
+u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Takes a scene slot for kind 0x17 and sets its fixed placement.
@@ -217,7 +217,7 @@ void St14_spawn_scene_hud_actor(void) {
     u8 *slot;
     StgMove *actor;
 
-    slot = Pool_take_class40_actor();
+    slot = func_80031498();
     if (slot != NULL) {
         actor = (StgMove *)slot;
         /* PS1-layout: slot bytes +0x00, +0x02, +0x03, +0x04, +0x08, and +0x0C

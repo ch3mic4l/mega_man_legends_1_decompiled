@@ -50,7 +50,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80116C20[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Fade_start_task(u32 a);
+void func_80017C30(u32 a);
 void func_8001D854(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
@@ -58,7 +58,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -767,11 +767,11 @@ void func_801103A0(StgRec *r) {
 void Cd_enqueue_4_id(u32);
 void func_8001B314(void);
 s32 func_8001D878(void);
-s32 Scene_check_skip_request(void);
-void Camera_init_scene_motion(s32, s32, s32);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Scene_reset_script_counters(void);
+void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
@@ -797,13 +797,13 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
-/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), func_8001B314(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
+/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), func_8001B314(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls func_8001EAE8 on D_80118544[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
- * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
+ * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
- * Scene_check_skip_request() is nonzero, then func_8001EC0C() and func_8001F070(). */
+ * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
 void St19_start_cd_scene(StgRec *r) {
     u8 *player = D_800B51B0;
 
@@ -811,7 +811,7 @@ void St19_start_cd_scene(StgRec *r) {
     case 0:
         func_8002EE90(0x7E, 0x80);
         func_8001B314();
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->f0B = 0;
@@ -851,7 +851,7 @@ void St19_start_cd_scene(StgRec *r) {
         break;
     case 3:
         if (func_8001D878() != 0) {
-            Scene_reset_script_counters();
+            func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_801185BC);
             ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118DA8);
             r->f05 = 0;
@@ -862,7 +862,7 @@ void St19_start_cd_scene(StgRec *r) {
         }
         break;
     }
-    if (Scene_check_skip_request() != 0) {
+    if (func_8001DE84() != 0) {
         r->state |= 1;
     }
     func_8001EC0C();
@@ -870,10 +870,10 @@ void St19_start_cd_scene(StgRec *r) {
 }
 
 /* Runs the stage wait callback unless f08 is 0xFF. An immediate or
- * completed wait calls Fade_start_task, clears f05 and advances f04.
+ * completed wait calls func_80017C30, clears f05 and advances f04.
  * Both paths finish with func_8001EC0C and func_8001F070. */
 /* Equivalence test: st19_func_80110630. code holds 0xA in both arms, the shape of st0b Stg_run_scene_script (codes 0x14 / 8); one shared
- * Fade_start_task(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
+ * func_80017C30(0xA) after the branch drops the jalr delay-slot move a0,s0 (1 differing line, score 200). */
 /* FAKEMATCH(parked-const, edited body): the constant 0xA parked in code across both arms (parked constant, refused 2026-11-01/11-02) */
 void func_80110630(StgRec *rec) {
     s32 code;
@@ -882,12 +882,12 @@ void func_80110630(StgRec *rec) {
         code = 0xA;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec);
-        if (Scene_check_skip_request() == 0 && rec->state != 1) {
+        if (func_8001DE84() == 0 && rec->state != 1) {
             goto skip_reset;
         }
         code = 0xA;
     }
-    Fade_start_task(code);
+    func_80017C30(code);
     rec->f05 = 0;
     rec->f04++;
 skip_reset:

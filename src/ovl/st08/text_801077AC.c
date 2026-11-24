@@ -43,7 +43,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_update_paired_slot_flags(s32, s32, s32);
+void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -67,7 +67,7 @@ extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
-void Scene_spawn_list(void *);
+void func_8001DF10(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
 extern u8 D_80112F70[];
@@ -78,9 +78,9 @@ void func_80100E48(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-u8 *Scene_spawn_preserving_slot(u8 *);
+u8 *func_8001EB98(u8 *);
 s32 func_80101280(StgRec *arg0);
-void Scene_add_fade_step(s32);
+void func_8001E3F0(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -93,7 +93,7 @@ typedef struct {
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
-u8 *Pool_take_class20_actor(void);
+u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 void func_80101478();
@@ -101,13 +101,13 @@ void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
-s32 Scene_check_skip_request(void);
+s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Fade_start_task(u32);
+void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
-void Scene_advance_script_record(void);
+void func_8001F158();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -244,18 +244,18 @@ typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *);
-void Sce_flag_select_in_group(u32);
-void Camera_init_scene_motion(s32, s32, s32);
+void func_8001E390(u32);
+void func_8001E6C0(s32, s32, s32);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
-/* Steps on f09 (+0x09). 0: St08_init_introduction_actor, Camera_init_scene_motion(0, 0, 0) and six words of D_800BC730. 1: when func_80042238(player), player kind = 3.
+/* Steps on f09 (+0x09). 0: St08_init_introduction_actor, func_8001E6C0(0, 0, 0) and six words of D_800BC730. 1: when func_80042238(player), player kind = 3.
  * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for D_80098A72 == 0. 4: turns both towards
  * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
- * calls func_8001DA8C(0x234), Sce_flag_select_in_group(0x2E9). unused is never read. */
+ * calls func_8001DA8C(0x234), func_8001E390(0x2E9). unused is never read. */
 void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -265,7 +265,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     switch (r->f09) {
     case 0:
         St08_init_introduction_actor(r);
-        Camera_init_scene_motion(0, 0, 0);
+        func_8001E6C0(0, 0, 0);
         *(s32 *)(obj + 0x10) = 0xFF6D0000; /* PS1-layout */
         *(s32 *)(obj + 0x14) = 0xFF200000; /* PS1-layout */
         *(s32 *)(obj + 0x18) = 0x018A0000; /* PS1-layout */
@@ -353,7 +353,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
             r->state = 0;
             r->f0B = 0;
             func_8001DA8C(0x234U);
-            Sce_flag_select_in_group(0x2E9);
+            func_8001E390(0x2E9);
         }
         break;
     }
@@ -648,7 +648,7 @@ void Stg_step_painter_talk(StgRec *painter) {
             return;
         }
         if (Sce_flag_test(0x549U) != 0) {
-            Scene_start_transition(0x57);
+            func_8001DDE4(0x57);
             D_800C4C6C[0] = PS1_A(painter);
             D_800C4C70 = PS1_A(St08_find_actor_kind_50());
             painter->f09 = 2;
@@ -908,7 +908,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        Scene_add_fade_step(2);
+        func_8001E3F0(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;
@@ -2056,12 +2056,12 @@ void func_8010AD74(StgRec *rec) {
 }
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
-/* Runs only while D_80098A58 mask 0x08000000 is clear: calls Fade_start_task(0xA), sets the D_800C356x camera globals and
+/* Runs only while D_80098A58 mask 0x08000000 is clear: calls func_80017C30(0xA), sets the D_800C356x camera globals and
  * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and D_80098A72 is 0, bumps D_800C356C and calls func_80042314 on the player. */
 void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
-            Fade_start_task(0xA);
+            func_80017C30(0xA);
             r->f09 = r->f09 + 1;
             return;
         }
