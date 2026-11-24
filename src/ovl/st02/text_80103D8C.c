@@ -129,7 +129,7 @@ void func_80102830(StgRec *arg0);
 void func_80102914(StgRec *arg0);
 void func_80102970(StgRec *h);
 extern u32 D_80107520[];
-void func_80102990(ObjHdr *h);
+void Stg_animated_actor_frame_update(ObjHdr *h);
 void func_80102DDC(StgRec *arg0);
 void func_80102E1C(StgRec *arg0);
 void func_80102EA4(StgRec *arg0);
