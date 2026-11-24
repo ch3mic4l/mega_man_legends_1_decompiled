@@ -283,7 +283,7 @@ void St0d_spawn_list_and_tile_mode_3_C36C(StgRec *rec) {
 extern u8 D_8010C7A0[];
 
 /* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
-void func_80100890(StgRec *rec) {
+void St0d_spawn_list_once_C36C(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(D_8010C7A0);
         rec->f05++;
@@ -300,7 +300,7 @@ void St0d_spawn_list_and_tile_mode_3_C384(StgRec *rec) {
 }
 
 /* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
-void func_80100940(StgRec *rec) {
+void St0d_spawn_list_once_C384(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(D_8010C7A0);
         rec->f05++;
@@ -319,7 +319,7 @@ void St0d_spawn_list_and_tile_mode_3_C39C(StgRec *rec) {
 
 extern u8 D_8010C7B0[];
 /* When f05 is 0 - Scene_spawn_list(D_8010C7B0), f05 += 1. */
-void func_801009F0(StgRec *rec) {
+void St0d_spawn_list_once_C39C(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(D_8010C7B0);
         rec->f05++;
@@ -338,7 +338,7 @@ void St0d_spawn_list_and_tile_mode_3_C3B4(StgRec *rec) {
 
 extern u8 D_8010C7C0[];
 /* When f05 is 0 - Scene_spawn_list(D_8010C7C0), f05 += 1. */
-void func_80100AA0(StgRec *rec) {
+void St0d_spawn_list_once_C3B4(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(D_8010C7C0);
         rec->f05++;
@@ -357,7 +357,7 @@ void St0d_spawn_list_and_tile_mode_3_C3CC(StgRec *rec) {
 
 extern u8 D_8010C7D0[];
 /* When f05 is 0 - Scene_spawn_list(D_8010C7D0), f05 += 1. */
-void func_80100B50(StgRec *rec) {
+void St0d_spawn_list_once_C3CC(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(D_8010C7D0);
         rec->f05++;
