@@ -2534,14 +2534,14 @@ void func_80106030(StgRec *rec) {
     func_80106288(rec);
 }
 
-void func_801060DC(StgRec *arg0);
+void Stg_leaper_frame_update(StgRec *arg0);
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
  * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
  * handler D_80110414[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
- * D_80110430 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls func_8010645C,
+ * D_80110430 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
  * func_80106568 (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set.
- * The same function as st09's func_80115E60 (identical asm: tools/families.py). */
-void func_801060DC(StgRec *obj) {
+ * The same function as st09's Stg_leaper_frame_update (identical asm: tools/families.py). */
+void Stg_leaper_frame_update(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     MATRIX *mat;
     s32 scale[3];
@@ -2567,7 +2567,7 @@ void func_801060DC(StgRec *obj) {
         scale[1] = 0x200;
         scale[2] = 0x200;
         ScaleMatrix(mat, (VECTOR *)scale);
-        func_8010645C((StgRec *)obj);
+        Stg_leaper_check_wall_and_ground((StgRec *)obj);
         if (((StgRec *)obj)->f09 != 6) {
             func_80106568((StgRec *)obj);
         }
@@ -2579,7 +2579,7 @@ void func_801060DC(StgRec *obj) {
 
 /* When (rand() & 0xF) < 0xE: the byte at 0xCD = rand() & 1; f44 = 0x64; f46 = 0; f4E = 0; the halfword at 0xCE = D_80110470[rand() & 7]; f09 = 0.
  * Otherwise: the halfword at 0xD0 = D_80110470[rand() & 7]; f09 = 2.
- * Then state = 0 and func_801060DC(rec). */
+ * Then state = 0 and Stg_leaper_frame_update(rec). */
 void func_80106288(StgRec *rec) {
     u32 ce_val;
     u32 d0_val;
@@ -2598,7 +2598,7 @@ void func_80106288(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0xD0) = d0_val; /* PS1-layout: fD0 as u16 */
     }
     rec->state = 0;
-    func_801060DC(rec);
+    Stg_leaper_frame_update(rec);
 }
 
 /* When fE8 is non-zero: f54 = 0x40; f44 = 0xC8; the halfword at 0x10A = 0x20; the halfword at 0xD2 = 0x5A; f46 = 0; f4E = 0; f09 = 4; state = 0. */
@@ -2648,7 +2648,7 @@ void Stg_start_hit_knockback(StgRec *rec) {
  * checking is enabled, copies the measured height or restores the
  * saved position if the height differs and restoration is enabled. Restores f54 before returning. */
 /* FAKEMATCH(D7): the raw +0xCC block pointer (assigned before the func_8004B414 call in C; the original calls func_8004B414 at 0x8010647C and forms +0xCC at 0x8010648C) is held across func_80048E6C to its one use, the read-modify-write of the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
-void func_8010645C(StgRec *rec) {
+void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     StgMove *m;
     u32 saved_f54;
     u8 *blkCC;
@@ -2688,12 +2688,12 @@ void func_80106568(StgRec *rec) {
     func_800341BC((u8 *)rec + 0xF0 /* PS1-layout: the address of record +0xF0 (fF0) passed to func_800341BC as a byte pointer */, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout: the address of record +0xF8 (fF8) passed to func_800341BC as a byte pointer */, *(u16 *)((u8 *)rec + 0x108) /* PS1-layout: a halfword over f108 and pad109 */ | 0x04080000, 0x800000, 0);
 }
 
-/* State 0: func_80106630(rec); otherwise func_8010666C(rec). */
+/* State 0: func_80106630(rec); otherwise Stg_leaper_walk_step(rec). */
 void func_801065F0(StgRec *rec) {
     if (rec->state == 0) {
         func_80106630(rec);
     } else {
-        func_8010666C(rec);
+        Stg_leaper_walk_step(rec);
     }
 }
 
@@ -2712,7 +2712,7 @@ void func_80106630(StgRec *rec) {
 /* When func_80106738(rec) returns 0: the halfword at 0xCE decrements; when it reaches 0, func_80106288(rec) and return.
  * Otherwise, when (rand() & 0xF) >= 0xA: f56 += 0x40 if the byte at 0xCD is non-zero, else f56 -= 0x40; f56 &= 0xFFF.
  * Then func_8002FEA4(rec, f44, f46, f48); func_80106338(rec). */
-void func_8010666C(StgRec *rec) {
+void Stg_leaper_walk_step(StgRec *rec) {
     u16 cnt;
 
     if (func_80106738(rec) == 0) {
@@ -2831,12 +2831,12 @@ void func_80106940(StgRec *rec) {
     }
 }
 
-/* State 0: func_80106A08(rec); otherwise func_80106A7C(rec). */
+/* State 0: func_80106A08(rec); otherwise Stg_leaper_approach_step(rec). */
 void func_801069C8(StgRec *rec) {
     if (rec->state == 0) {
         func_80106A08(rec);
     } else {
-        func_80106A7C(rec);
+        Stg_leaper_approach_step(rec);
     }
 }
 
@@ -2856,7 +2856,7 @@ void func_80106A08(StgRec *rec) {
  * When the halfword at 0xD2 is non-zero: it decrements, func_8002FEA4(rec, f44, f46, f48), and func_80031DCC(the vector at 0x1C, f56, 0x400, &Player_work.fix, D_800B5206[0], 0x800) is tested:
  * non-zero with f80 <= 0x9C40 calls func_801067E8(rec); zero with f80 > 0x3D08F falls to the exit below.
  * When the halfword at 0xD2 is 0 (or on that exit): the halfword at 0xD0 = 0x1E; f09 = 3; state = 0. */
-void func_80106A7C(StgRec *rec) {
+void Stg_leaper_approach_step(StgRec *rec) {
     s16 turn;
     u32 left;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
@@ -2945,7 +2945,7 @@ void func_80106CAC(StgRec *rec) {
 /* The halfword at 0xD4 decrements; f54 = (f54 + 0x200) & 0xFFF. Done when that halfword reaches 0, when fEC has mask 1, or when the byte f74 is 0.
  * When done: a record from func_80031618() (if any) gets kind = 5, f2 = 0x80, f3 = 0 and the 8 bytes at f38 = pos; func_80047148(arg0, &pos); f08 = 2; f09 = 0; state = 0.
  * Otherwise func_8002FEA4(arg0, f44, f46, f48) and f46 += f4E. */
-void func_80106D34(StgRec *r) {
+void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     u16 cnt;
     s32 done;
     StgFx *fx;

@@ -551,7 +551,7 @@ void func_80115DB4(StgRec *r) {
 }
 
 void Stg_start_hit_knockback(StgRec *);
-void func_801161E0(StgRec *r);
+void Stg_leaper_check_wall_and_ground(StgRec *r);
 void func_801162EC(StgRec *arg0);
 extern u32 D_8011E32C[];
 extern u16 D_8011E348[];
@@ -559,9 +559,9 @@ extern u16 D_8011E348[];
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
  * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
  * handler D_8011E32C[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
- * D_8011E348 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls func_801161E0,
+ * D_8011E348 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
  * func_801162EC (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set. */
-void func_80115E60(StgRec *obj) {
+void Stg_leaper_frame_update(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     MATRIX *mat;
     s32 scale[3];
@@ -587,7 +587,7 @@ void func_80115E60(StgRec *obj) {
         scale[1] = 0x200;
         scale[2] = 0x200;
         ScaleMatrix(mat, (VECTOR *)scale);
-        func_801161E0((StgRec *)obj);
+        Stg_leaper_check_wall_and_ground((StgRec *)obj);
         if (((StgRec *)obj)->f09 != 6) {
             func_801162EC((StgRec *)obj);
         }
@@ -599,7 +599,7 @@ void func_80115E60(StgRec *obj) {
 
 extern u16 D_8011E388[];
 
-/* When rand() & 0xF is below 0xE: the byte at +0xCD = rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0, the halfword at +0xCE = D_8011E388[rand() & 7]. Otherwise f09 = 2 and the halfword at fD0 = D_8011E388[rand() & 7]. Then, in either case, state = 0 and func_80115E60 is called. */
+/* When rand() & 0xF is below 0xE: the byte at +0xCD = rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0, the halfword at +0xCE = D_8011E388[rand() & 7]. Otherwise f09 = 2 and the halfword at fD0 = D_8011E388[rand() & 7]. Then, in either case, state = 0 and Stg_leaper_frame_update is called. */
 void func_8011600C(StgRec *r) {
     u32 pick_a;
     u32 pick_b;
@@ -618,7 +618,7 @@ void func_8011600C(StgRec *r) {
         *(u16 *)&r->fD0 = pick_b;
     }
     r->state = 0;
-    func_80115E60(r);
+    Stg_leaper_frame_update(r);
 }
 
 /* When the word at +0xE8 is nonzero: f54 = 0x40, f44 = 0xC8, the halfword at +0x10A = 0x20, the halfword at +0xD2 = 0x5A, f46 = 0, f4E = 0, f09 = 4, state = 0. */
@@ -670,7 +670,7 @@ void Stg_start_hit_knockback(StgRec *rec) {
  * enabled, the ground check copies the measured height or restores
  * the saved position on a mismatch. Restores f54 before returning. */
 /* FAKEMATCH(D7, edited body): holds motion across func_80048E6C (2026-11-08 ruling). */
-void func_801161E0(StgRec *rec) {
+void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     StgMove *m;
     u16 saved_f54; /* keep the halfword store input in its original register */
     StgTurnMotionCC *motion;
@@ -712,14 +712,14 @@ void func_801162EC(StgRec *r) {
 }
 
 void func_801163B4(StgRec *arg0);
-void func_801163F0(StgRec *arg0);
+void Stg_leaper_walk_step(StgRec *arg0);
 
-/* Calls func_801163B4 when state is 0, func_801163F0 otherwise. */
+/* Calls func_801163B4 when state is 0, Stg_leaper_walk_step otherwise. */
 void func_80116374(StgRec *r) {
     if (r->state == 0) {
         func_801163B4(r);
     } else {
-        func_801163F0(r);
+        Stg_leaper_walk_step(r);
     }
 }
 
@@ -737,7 +737,7 @@ void func_801163B4(StgRec *r) {
 
 s32 func_801164BC(StgRec *);
 /* When func_801164BC returns 0: the halfword at +0xCE is decremented, at 0 func_8011600C is called and the function returns. When rand() & 0xF is 0xA or more, f56 += 0x40 if the byte at +0xCD is nonzero and -= 0x40 otherwise, then f56 &= 0xFFF. Then func_8002FEA4(rec, f44, f46, f48) and func_801160BC. */
-void func_801163F0(StgRec *r) {
+void Stg_leaper_walk_step(StgRec *r) {
     /* u16 kept: widening `cnt` to s32/u32 gives 6 differing lines (204 -> 196 B) (formlint) */
     u16 cnt;
 
@@ -862,14 +862,14 @@ void func_801166C4(StgRec *r) {
 }
 
 void func_8011678C(StgRec *arg0);
-void func_80116800(StgRec *arg0);
+void Stg_leaper_approach_step(StgRec *arg0);
 
-/* Calls func_8011678C when state is 0, func_80116800 otherwise. */
+/* Calls func_8011678C when state is 0, Stg_leaper_approach_step otherwise. */
 void func_8011674C(StgRec *r) {
     if (r->state == 0) {
         func_8011678C(r);
     } else {
-        func_80116800(r);
+        Stg_leaper_approach_step(r);
     }
 }
 
@@ -888,7 +888,7 @@ void func_8011678C(StgRec *r) {
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 /* When func_801164BC returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and func_8002FEA4(rec, f44, f46, f48) is called; then func_80031DCC (the point at +0x1C, f56, 0x400, the fix of D_800B51B0, D_800B5206[0], 0x800) returning nonzero calls func_8011656C when f80 (as unsigned) is 0x9C40 or less; returning 0 with f80 (as unsigned) above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
-void func_80116800(StgRec *r) {
+void Stg_leaper_approach_step(StgRec *r) {
     /* s16 kept: widening `new_f54` to s32 gives 6 differing lines (296 -> 288 B) (formlint) */
     s16 new_f54;
     u32 counter;
@@ -976,7 +976,7 @@ void func_80116A30(StgRec *r) {
 
 void func_80047148(void *, void *);
 /* The halfword at fD4 is decremented (done when it reaches 0), f54 = (f54 + 0x200) & 0xFFF; done is also set when fEC has mask 1 or (s8)f74 is 0. When done: a record from func_80031618 (if any) gets kind 5, f2 = 0x80, f3 = 0 and f38 = pos; func_80047148(rec, pos); f08 = 2, f09 = 0, state = 0. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
-void func_80116AB8(StgRec *r) {
+void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     u16 cnt;
     s32 done;
     StgFx *fx;

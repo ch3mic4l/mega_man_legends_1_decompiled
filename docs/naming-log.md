@@ -11592,3 +11592,13 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
 - `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
 - `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).
+
+## m7-stgapply38 r1
+
+2- and 3-copy stage families as renames (ruling 23, live claims only), every copy of a family in one commit; BASE a984fcdc1a.
+Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, which `tools/rename.py` does not reach.
+- `Stg_leaper_frame_update` (st09 80115E60, st0e 801060DC, st13 801038A0; 3 x 428 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_approach_step` (st09 80116800, st0e 80106A7C, st13 80104240; 3 x 296 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_check_wall_and_ground` (st09 801161E0, st0e 8010645C, st13 80103C20; 3 x 268 B): the m7-stgpair7 r1 proposal (corrected by m7-stgpair8 r1); FAKEMATCH bodies, identifiers only; functests renamed.
+- `Stg_leaper_hit_spin_and_explode` (st09 80116AB8, st0e 80106D34, st13 801044F8; 3 x 256 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_walk_step` (st09 801163F0, st0e 8010666C, st13 80103E30; 3 x 204 B): the m7-stgpair7 r1 proposal.

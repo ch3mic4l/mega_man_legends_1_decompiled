@@ -814,7 +814,7 @@ static const struct {
     {"st0b_func_80104364", functest_st0b_func_80104364},
 
     {"st09_Stg_start_hit_knockback", functest_st09_Stg_start_hit_knockback},
-    {"st09_func_801161E0", functest_st09_func_801161E0},
+    {"st09_Stg_leaper_check_wall_and_ground", functest_st09_Stg_leaper_check_wall_and_ground},
     {"st09_Stg_ground_check_flags", functest_st09_Stg_ground_check_flags},
     {"st09_Stg_actor_reaction_begin", functest_st09_Stg_actor_reaction_begin},
     {"st09_Stg_actor_variant_init", functest_st09_Stg_actor_variant_init},
@@ -848,7 +848,7 @@ static const struct {
     {"st06_St06_cutscene_stage_step", functest_st06_St06_cutscene_stage_step},
 
 
-    {"st13_func_80103C20", functest_st13_func_80103C20},
+    {"st13_Stg_leaper_check_wall_and_ground", functest_st13_Stg_leaper_check_wall_and_ground},
     {"st19_func_80113930", functest_st19_func_80113930},
     {"st19_St19_early_script_actor_frame_update", functest_st19_St19_early_script_actor_frame_update},
     {"st19_St19_group_actor_frame_update", functest_st19_St19_group_actor_frame_update},
@@ -870,7 +870,7 @@ static const struct {
     {"logo_Logo_fade_setup", functest_logo_Logo_fade_setup},
 
     {"st0e_Stg_actor_reaction_begin", functest_st0e_Stg_actor_reaction_begin},
-    {"st0e_func_8010645C", functest_st0e_func_8010645C},
+    {"st0e_Stg_leaper_check_wall_and_ground", functest_st0e_Stg_leaper_check_wall_and_ground},
     {"st1a_Stg_ground_check_flags", functest_st1a_Stg_ground_check_flags},
     {"st0e_Stg_start_hit_knockback", functest_st0e_Stg_start_hit_knockback},
     {"st1e_Ending_init_forward_actor", functest_st1e_Ending_init_forward_actor},

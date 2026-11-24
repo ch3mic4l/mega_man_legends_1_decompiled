@@ -778,7 +778,7 @@ void functest_st0b_func_80104364(void);
 
 void functest_st09_Stg_start_hit_knockback(void);
 
-void functest_st09_func_801161E0(void);
+void functest_st09_Stg_leaper_check_wall_and_ground(void);
 void functest_st09_Stg_ground_check_flags(void);
 
 
@@ -841,7 +841,7 @@ void functest_st06_St06_cutscene_stage_step(void);
 
 
 
-void functest_st13_func_80103C20(void);
+void functest_st13_Stg_leaper_check_wall_and_ground(void);
 void functest_st19_func_80113930(void);
 void functest_st19_St19_early_script_actor_frame_update(void);
 void functest_st19_St19_group_actor_frame_update(void);
@@ -864,7 +864,7 @@ void functest_logo_Logo_fade_setup(void);
 
 void functest_st0e_Stg_actor_reaction_begin(void);
 
-void functest_st0e_func_8010645C(void);
+void functest_st0e_Stg_leaper_check_wall_and_ground(void);
 void functest_st1a_Stg_ground_check_flags(void);
 
 

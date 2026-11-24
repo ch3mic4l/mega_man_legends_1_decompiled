@@ -8,7 +8,7 @@
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include <string.h>
-void st0e__func_8010645C(StgRec *);
+void st0e__Stg_leaper_check_wall_and_ground(StgRec *);
 #define REC 0x140000u
 #define FLAGS 0xEC
 static u8 expected[sizeof(StgRec)];
@@ -39,7 +39,7 @@ static s32 ground(u8 *p) {
     memcpy(p,expected,sizeof(expected));
     return height;
 }
-void functest_st0e_func_8010645C(void) {
+void functest_st0e_Stg_leaper_check_wall_and_ground(void) {
     static const s32 masks[] = {0, 0xFF, 0x100, 0x200, 0x400, 0x800, 0xF00, 0x1000, -1};
     static const s32 heights[] = {-32768, -1, 0, 32767, 65535};
     static const u8 gates[] = {0, 1, 0x80, 0xFF};
@@ -70,7 +70,7 @@ void functest_st0e_func_8010645C(void) {
         memcpy(ps1ram + REC, expected, sizeof(expected));
         half(0x54, 0);
         word(FLAGS, 0); collision = masks[c]; height = heights[h]; calls = 0;
-        st0e__func_8010645C((StgRec *)(ps1ram + REC));
+        st0e__Stg_leaper_check_wall_and_ground((StgRec *)(ps1ram + REC));
         bits = probe_flags | ((collision & 0xF00) != 0);
         if(gate==0 && mode==5) bits=ground_flags;
         memcpy(&final_target,expected+0x2E,2);
