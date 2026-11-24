@@ -217,6 +217,11 @@ def parse_output(path, text, tree=None, rng=None):
     if len(distinct) > 1:
         notes.append(f"{len(distinct)} different summary lines in one file (two runs?): {' | '.join(distinct)}")
     line, count = (own[-1][1], own[-1][2]) if own else (None, None)
+    # a recorded check with no summary line of its own (`make hygiene`, whose steps print theirs): its last output line, quoted as
+    # such, never a count
+    last = None
+    if not own and fields:
+        last = next((x.strip() for x in reversed(body.splitlines()) if x.strip()), None)
     rev = fields.get("rev") or None
     rev_from = "record" if rev else None
     nrange = None
@@ -248,7 +253,7 @@ def parse_output(path, text, tree=None, rng=None):
         "path": str(path), "kind": kind, "label": label, "label_from": label_from, "command": fields.get("command") or None,
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
-        "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(),
+        "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
     }
 
 
@@ -305,7 +310,8 @@ def rel(tree, p):
 def canonical(o, tree):
     """One canonical result line for the parsed output O."""
     show = lambda v: v if v is not None else UNRECORDED
-    result = f"`{o['line']}`" if o["line"] else "no output" if o.get("empty") else "no summary line in the output"
+    result = f"`{o['line']}`" if o["line"] else "no output" if o.get("empty") else \
+        f"no summary line; its last line `{o['last'][:160]}`" if o.get("last") else "no summary line in the output"
     lab = {"base": " at BASE", "tip": " at tip"}.get(o["label"], "")
     if lab and o.get("label_from") == "file name":
         lab += " (by its file name)"

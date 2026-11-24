@@ -133,3 +133,10 @@ def test_mergetests_line_is_its_result():
     o = cs.parse_output("x.txt", "# checksummary: record v1\n# check: make mergetests-range\n# exit: 0\n# ---\n" + body)
     assert (o["kind"], o["line"], o["count"], o["exit"]) == ("make mergetests-range", "mergetests: 16 test files passed", 16, 0)
     assert cs.kind_of_command(".venv/bin/python tools/orch/mergetests.py --base X") == "make mergetests-range"
+
+
+def test_a_recorded_check_without_a_summary_line_quotes_its_last_line(tree):
+    """`make hygiene` prints its steps' lines, none of them its own result: the canonical line quotes the last one as such."""
+    code, out = run(["run", "--task", "m7-x-r1", "--check", "make hygiene", "--tree", str(tree), "--",
+                     sys.executable, "-c", "print('fakematch --check: 0 finding(s)'); print('chain_table: ok')"])
+    assert code == 0 and out[0].startswith("- make hygiene: no summary line; its last line `chain_table: ok` (exit 0;"), out
