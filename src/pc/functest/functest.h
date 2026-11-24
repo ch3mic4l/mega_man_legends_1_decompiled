@@ -337,7 +337,7 @@ void functest_st0d_Stg_draw_slot_pair_spiral(void);
 void functest_st0b_Stg_draw_slot_pair_spread(void);
 void functest_st0b_func_8011602C(void);
 void functest_st0d_Stg_draw_slot_pair_spread(void);
-void functest_st0b_func_80113324(void);
+void functest_st0b_St0b_draw_homing_trail_quads(void);
 void functest_st1a_Stg_actor_init(void);
 void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);

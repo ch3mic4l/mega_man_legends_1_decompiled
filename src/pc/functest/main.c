@@ -570,7 +570,7 @@ static const struct {
     {"st0b_Stg_draw_slot_pair_spread", functest_st0b_Stg_draw_slot_pair_spread},
     {"st0b_func_8011602C", functest_st0b_func_8011602C},
     {"st0d_Stg_draw_slot_pair_spread", functest_st0d_Stg_draw_slot_pair_spread},
-    {"st0b_func_80113324", functest_st0b_func_80113324},
+    {"st0b_St0b_draw_homing_trail_quads", functest_st0b_St0b_draw_homing_trail_quads},
     {"st1a_Stg_actor_init", functest_st1a_Stg_actor_init},
     {"st14_Stg_actor_init", functest_st14_Stg_actor_init},
     {"st0a_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},

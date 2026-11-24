@@ -1309,8 +1309,9 @@ s32 func_8003648C(void *arg0, u8 *arg1);
  * sub+0x24 down; at zero or below it clears sub+0x18 and the bit. Otherwise a type-0 record (byte +3) advances the chase record with Chase_step_toward_player_with_yaw
  * (heading sub+0x1A) and, when that returns nonzero, clears sub+0x18 and sets flag bits 0x15 if func_80031BEC (the turn from the record's position
  * to the player's, limit 0x800) is positive, else 0x25; any other type uses func_8003648C and, when that returns nonzero, sets flag bits 5 if the low
- * nibble of sub+0x18 and the low two bits of sub+0x16 are zero, and counts sub+0x18 up. What the object is is not known, so the function keeps its address name. */
-void func_8010C060(StgRec *obj, s32 *sub) {
+ * nibble of sub+0x18 and the low two bits of sub+0x16 are zero, and counts sub+0x18 up. State 1 of the lake actor (St0b_step_lake_actor_dispatch; state 0 is
+ * St0b_step_lake_actor_rise_through_y0). */
+void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
     u32 timer;
     u32 flags;
     u8 *chase;
@@ -4589,7 +4590,7 @@ void St0b_init_homing_trail(StgRec *rec) {
     St0b_register_homing_trail_near(rec);
 }
 
-void func_80113324(StgRec *);
+void St0b_draw_homing_trail_quads(StgRec *);
 extern u8 D_800B5558[];
 void St0b_spawn_trail_burst(StgRec *actor);
 
@@ -4627,7 +4628,7 @@ void St0b_step_homing_trail(StgRec *rec) {
             func_8001A050(0x14B, &rec->pos);
         }
     }
-    func_80113324(rec);
+    St0b_draw_homing_trail_quads(rec);
 }
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
@@ -4690,9 +4691,10 @@ typedef StgQuadSource StgQuadSources[5];
 PS1_LAYOUT(StgQuadSources, 0x28);
 
 /* Allocates five textured-quad packets, copying the five sources at obj + 0xCC
- * and using coordinate-table entries 1..5 from D_8011BC4C. The owning actor is
- * unidentified, so the function and table keep their address names. */
-void func_80113324(StgRec *obj) {
+ * and using coordinate-table entries 1..5 from D_8011BC4C (entry 0 is the trail head's,
+ * set by St0b_init_homing_trail). Called once per frame at the end of St0b_step_homing_trail:
+ * the homing shot's trail segments. The table keeps its address name. */
+void St0b_draw_homing_trail_quads(StgRec *obj) {
     u32 *packet;
     s32 count;
     s32 entry_index;
