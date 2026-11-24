@@ -1152,3 +1152,6 @@ void functest_st00_func_80118648(void);
 void functest_st08_Stg_walker_appear_at_player(void);
 void functest_st05_func_80126508(void);
 void functest_st05_func_8011A194(void);
+void functest_st09_func_80106904(void);
+void functest_st09_Stg_kind_actor_wander(void);
+void functest_st09_Stg_kind_actor_chase(void);
