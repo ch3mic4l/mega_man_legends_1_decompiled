@@ -11164,6 +11164,10 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   proposal); st04 `St04_spawn_actor_list_0F_37_AE14_1` / `_AE2C_1` (80100F00, 801010A0); st19 `St19_start_anim_9_once_a` / `_b`
   (80105408, 8010767C). The st08 pair `St08_area_release_5_6_wait_flag_225_3088_0` / `_30A0_0` (801010B0, 8010116C) was
   applied and reverted in the next commit (branchclash CONFLICT in st08 `text.c` with decomp m7-mainname17 r1); it stays a proposal.
+- Fix round m7-stgapply26fix r1 (review m7-stgapply26-r1): the 30 applied proposals / 36 new names split (66 in all);
+  st0c `func_8010BAE8` (caller of `Stg_hold_marker_cycle_sprite_u`) got its NEEDED comment for the `fx->f3` reread
+  (4 differing lines, 236 -> 232 B); st0f `Stg_talk_npc_step_via_request` took the PLAIN form (`(u16)` cast dropped,
+  MATCH); the st03 dialogue frame-update comments now name the saved blocks as position, fixed-point position and rotation.
 ## m7-mainname16 r1
 
 Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
