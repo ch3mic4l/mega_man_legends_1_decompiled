@@ -2053,7 +2053,7 @@ FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), 
 FTG_D(FTG_ST1A_3B34, st1a__MainGate_set_stage1A_entry_request_at, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
 FTG_D(FTG_ST1A_3A14, st1a__Stg_sequence_pair_select_second_9714, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_39DC, st1a__Stg_sequence_pair_select_first_9714, (s32 a), (a), a,0,0)
-FTG_D(FTG_ST1A_3A4C, st1a__func_80103A4C, (void), (), 0,0,0)
+FTG_D(FTG_ST1A_3A4C, st1a__Stg_sequence_pair_step_player_b, (void), (), 0,0,0)
 
 /* SDK matrix input/output and the stage anchor lookup are independent boundaries. */
 FtApplySV *ft_hook_ApplyMatrixSV;

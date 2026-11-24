@@ -554,3 +554,5 @@ Stg_obj_regrow_start_on_flags = 0x80125C88; // type:func
 Stg_actor_enter_phase2_clip_01 = 0x801177CC; // type:func
 St1a_fx_spawn_kind5_f3_2_at_pos = 0x80122064; // type:func
 St1a_fx_spawn_kind5_f3_2_at_pos_b = 0x80122C5C; // type:func
+Stg_sequence_pair_step_player = 0x801024A8; // type:func
+Stg_sequence_pair_step_player_b = 0x80103A4C; // type:func

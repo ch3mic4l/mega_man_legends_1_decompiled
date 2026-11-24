@@ -159,7 +159,7 @@ void Stg_intro_effect_step(StgRec *obj) {
         }
         break;
     }
-    func_80103A4C();
+    Stg_sequence_pair_step_player_b();
     switch (obj->f10) {
     case 30:
         MainGate_spawn_spinning_particle(0, 80, 0, 15, 128, 3);
@@ -199,7 +199,7 @@ void MainGate_title_cue_02_start_player_tracks(StgRec *scene) {
         Stg_sequence_pair_select_second_9714(1);
         break;
     }
-    func_80103A4C();
+    Stg_sequence_pair_step_player_b();
 }
 
 /* Starts the scene cue and advances two linked effects each frame.
@@ -327,7 +327,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         }
         break;
     }
-    func_80103A4C();
+    Stg_sequence_pair_step_player_b();
 }
 
 /* Places the linked actor and starts one motion component on entry. Clears
@@ -471,7 +471,7 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
         Stg_sequence_pair_select_first_9714(6);
         break;
     }
-    func_80103A4C();
+    Stg_sequence_pair_step_player_b();
     MainGate_draw_grey_screen_tile(0x50);
 }
 
