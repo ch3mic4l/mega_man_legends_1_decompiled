@@ -68,7 +68,6 @@ typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
-void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
@@ -78,7 +77,6 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
-void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
