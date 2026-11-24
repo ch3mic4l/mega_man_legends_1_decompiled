@@ -48,7 +48,7 @@ void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
 void Stg_actor_idle_until_hit(StgRec *);
-void func_801011FC(StgRec *);
+void Stg_actor_idle_hit_finish(StgRec *);
 void func_80101134(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
