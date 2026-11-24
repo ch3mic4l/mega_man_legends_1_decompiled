@@ -702,7 +702,7 @@ void functest_st0e_Stg_reset_cardon_spinning_object(void);
 
 void functest_st0e_func_80105228(void);
 
-void functest_st0e_func_80107C94(void);
+void functest_st0e_St0e_init_hurtable_marker_object(void);
 
 
 void functest_st05_func_80101420(void);

@@ -739,7 +739,7 @@ static const struct {
     {"st06_Stg_step_saved_path_return", functest_st06_Stg_step_saved_path_return},
     {"st19_St19_track_target_and_turn", functest_st19_St19_track_target_and_turn},
     {"st0e_func_80105228", functest_st0e_func_80105228},
-    {"st0e_func_80107C94", functest_st0e_func_80107C94},
+    {"st0e_St0e_init_hurtable_marker_object", functest_st0e_St0e_init_hurtable_marker_object},
     {"st0e_Stg_reset_cardon_spinning_object", functest_st0e_Stg_reset_cardon_spinning_object},
     {"st19_func_80113460", functest_st19_func_80113460},
     {"st06_Stg_advance_player_entry1", functest_st06_Stg_advance_player_entry1},

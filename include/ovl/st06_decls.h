@@ -726,7 +726,7 @@ void func_80117784(u8 *arg0);
 void St06_hold_flyer_anim_0(StgRec *arg0);
 s32 St06_test_heading_ray_hit(); /* unprototyped: St06_run_ray_hit_fx_sequence passes the player record as a second argument the callee ignores (the PC build calls it through PC_HOOK(st06_ray_hit)), Stg_step_flyer_pursuit none */
 s32 St06_spawn_fx_at_point_5_or_10(StgRec *arg0);
-s32 func_801188E4(StgRec *);
+s32 St06_spawn_class_0D_at_actor(StgRec *);
 s32 St06_spawn_flyer_pieces(StgRec *);
 void func_80118CE4(ObjHdr *arg0);
 void St06_init_identity_bank_actor(StgRec *r);
