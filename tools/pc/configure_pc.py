@@ -87,6 +87,7 @@ import pc_check  # noqa: E402
 PYTHON = ".venv/bin/python"
 SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the source is installed
 ARENA_LD = "src/pc/runtime/arena.ld"
+LINK_ALIASES = "config/link_aliases.us.txt"  # tools/ovl_symbols.py, "Second link names": read by gen_syms.py
 SELFTEST_DIR = "src/pc/selftest/"
 GPUTEST_DIR = "src/pc/gputest/"
 GPUSOFT_DIR = "src/pc/gpusoft/"
@@ -854,7 +855,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
     # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
     n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
-    n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --out $out $ovl_elfs $in",
+    # the overlays' second link names (config/link_aliases.us.txt, tools/ovl_symbols.py): the same file the PS1 overlay links read
+    n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {LINK_ALIASES} --out $out $ovl_elfs $in",
            description="GEN $out")
     n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j $${{PC_JOBS:-{JOBS}}}",
            description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
@@ -990,7 +992,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt],
          variables={"objs": " ".join(chd_check_objs), "libs": libpcrt})
     # the self-test objects are not inputs: they need the SDL3 headers, and a test program defines no game symbol
-    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", *ovl_elfs],
+    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs],
                 variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
     n.newline()
     n.build("libs", "phony", [libgame, libpcrt, syms])
@@ -999,7 +1001,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     closure_dir = f"{b}/closure"
     closure_out = [f"{closure_dir}/stubs.c", f"{closure_dir}/r4_main.c", f"{closure_dir}/r4_ovl.c", f"{closure_dir}/closure.json"]
     n.build(closure_out, "closure", [libgame, *ovl_objs],
-            implicit=[libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/pc/redux_fncov.py",
+            implicit=[libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, "tools/pc/redux_fncov.py",
                       "tools/progress.py"])
     outputs.extend(closure_out)
     stub_flags = unique(rt_flags + ["-fno-builtin", "-foptimize-sibling-calls"])

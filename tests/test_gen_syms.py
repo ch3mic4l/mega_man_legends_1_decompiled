@@ -192,3 +192,43 @@ def test_the_two_bss_symbols_are_in_syms_ld_after_the_data_symbols(tmp_path):
     out2 = tmp_path / "syms2.ld"
     assert gen_syms.main(["--elf", str(main_elf(tmp_path)), "--out", str(out2)]) == 0
     assert "pc_main_bss" not in out2.read_text()
+
+
+# second link names (m7-sceneal1): --aliases config/link_aliases.us.txt
+
+
+def test_apply_aliases_gives_the_alias_its_targets_slot():
+    syms = {"D_800C4C48": (0x800C4C48, "ps1ram + 0xC4C48")}
+    added = gen_syms.apply_aliases(syms, [("Scene_work", "D_800C4C48")], set(), {"Scene_work": 0x800C4C48})
+    assert added == [("Scene_work", "D_800C4C48")]
+    assert syms["Scene_work"] == syms["D_800C4C48"]
+
+
+def test_apply_aliases_names_a_c_defined_target_and_drops_a_c_defined_alias():
+    syms = {}
+    gen_syms.apply_aliases(syms, [("Scene_work", "D_800C4C48")], {"D_800C4C48"}, {"D_800C4C48": 0x800C4C48})
+    assert syms["Scene_work"] == (0x800C4C48, "D_800C4C48")
+    syms = {"D_800C4C48": (0x800C4C48, "ps1ram + 0xC4C48")}
+    assert gen_syms.apply_aliases(syms, [("Scene_work", "D_800C4C48")], {"Scene_work"}) == []
+    assert "Scene_work" not in syms
+
+
+def test_apply_aliases_refuses_an_unknown_target_or_another_address():
+    with pytest.raises(gen_syms.GenError, match="D_800C4C4C is not a data symbol"):
+        gen_syms.apply_aliases({}, [("Scene_work", "D_800C4C4C")], set())
+    syms = {"D_800C4C4C": (0x800C4C4C, "ps1ram + 0xC4C4C")}
+    with pytest.raises(gen_syms.GenError, match="Scene_work is at 0x800C4C48 in an ELF, its target D_800C4C4C at 0x800C4C4C"):
+        gen_syms.apply_aliases(syms, [("Scene_work", "D_800C4C4C")], set(), {"Scene_work": 0x800C4C48})
+
+
+def test_cli_aliases(tmp_path, capsys):
+    elf = main_elf(tmp_path)
+    aliases, out = tmp_path / "aliases.txt", tmp_path / "syms.ld"
+    aliases.write_text("# second names\nScene_like = D_800C3560;\n")
+    assert gen_syms.main(["--elf", str(elf), "--aliases", str(aliases), "--out", str(out)]) == 0
+    lines = out.read_text().splitlines()
+    assert "PROVIDE(D_800C3560 = ps1ram + 0xC3560);" in lines and "PROVIDE(Scene_like = ps1ram + 0xC3560);" in lines
+    assert "1 alias(es)" in capsys.readouterr().err
+    aliases.write_text("Scene_like = 0x800C3560;\n")
+    assert gen_syms.main(["--elf", str(elf), "--aliases", str(aliases), "--out", str(out)]) == 1
+    assert gen_syms.main(["--elf", str(elf), "--aliases", str(tmp_path / "missing.txt"), "--out", str(out)]) == 2
