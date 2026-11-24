@@ -473,7 +473,7 @@ void St14_step_interpolated_leap_and_turn(StgRec *rec) {
             rec->f1C = (u32)(s32)rec->pos.x << 16;
             rec->f20 = (u32)(s32)rec->pos.y << 16;
             rec->f24 = (u32)(s32)rec->pos.z << 16;
-            rec->f56 = (u16)rec->f362 & 0xFFF;
+            rec->f56 = rec->f362 & 0xFFF;
         }
         break;
     case 3:
