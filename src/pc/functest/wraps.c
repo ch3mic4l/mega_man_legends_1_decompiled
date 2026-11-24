@@ -2750,9 +2750,9 @@ FTG_D(FTG_ST17_91C4, st17__func_801091C4, (StgRec *a, void *b, s32 c), (a, b, c)
 
 FTG_D(FTG_ST17_91EC, st17__Stg_step_model_row_script_pair_2A_40_a, (StgRec *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_84C4, st17__func_801084C4, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_84C4, st17__St17_text_pair_select_first_b, (void *a, s32 b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_84E4, st17__func_801084E4, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_84E4, st17__St17_text_pair_select_second_b, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_8504, st17__St17_group_09_step_text_cursors, (void *a, void *b), (a, b), a, b, 0)
 
@@ -2774,9 +2774,9 @@ FTG_D(FTG_ST17_7308, st17__func_80107308, (StgRec *a, void *b, s32 c), (a, b, c)
 
 FTG_D(FTG_ST17_7330, st17__func_80107330, (void *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_7478, st17__func_80107478, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_7478, st17__St17_text_pair_select_first, (void *a, s32 b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_7498, st17__func_80107498, (void *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_7498, st17__St17_text_pair_select_second, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_74B8, st17__St17_group_06_step_text_cursors, (void *a, void *b), (a, b), a, b, 0)
 
@@ -3063,9 +3063,9 @@ FTG_N(FTG_ST17_98F4, st17__St17_group_0B_step_text_cursors, (void *a, void *b), 
 
 FTG_N(FTG_ST17_6EE4, st17__func_80106EE4, (u8 *a, void *b), (a, b), a, b, 0)
 
-FTG_N(FTG_ST17_98B4, st17__func_801098B4, (u8 *a, s32 b), (a, b), a, b, 0)
+FTG_N(FTG_ST17_98B4, st17__St17_text_pair_select_first_c, (u8 *a, s32 b), (a, b), a, b, 0)
 
-FTG_N(FTG_ST17_98D4, st17__func_801098D4, (u8 *a, s32 b), (a, b), a, b, 0)
+FTG_N(FTG_ST17_98D4, st17__St17_text_pair_select_second_c, (u8 *a, s32 b), (a, b), a, b, 0)
 
 FtSt17Brightness *ft_hook_st17_brightness;
 void __real_st17__St17_set_point_brightness(StgRec *, u8 *, s32, s32);

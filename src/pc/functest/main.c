@@ -35,12 +35,12 @@ void functest_st1d_Subcity_request_area_reentry(void);
 void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void);
 void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void);
 void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void);
-void functest_st17_func_80107478(void);
-void functest_st17_func_80107498(void);
-void functest_st17_func_801084C4(void);
-void functest_st17_func_801084E4(void);
-void functest_st17_func_801098B4(void);
-void functest_st17_func_801098D4(void);
+void functest_st17_St17_text_pair_select_first(void);
+void functest_st17_St17_text_pair_select_second(void);
+void functest_st17_St17_text_pair_select_first_b(void);
+void functest_st17_St17_text_pair_select_second_b(void);
+void functest_st17_St17_text_pair_select_first_c(void);
+void functest_st17_St17_text_pair_select_second_c(void);
 void functest_st19_Stg_select_script_pair(void);
 void functest_st17_Stg_select_script_pair(void);
 void functest_st1e_Stg_spawn_radial_effect_38(void);
@@ -1088,12 +1088,12 @@ static const struct {
     {"st17_Stg_spark_write_aged_sprite_packet_AF38", functest_st17_Stg_spark_write_aged_sprite_packet_AF38},
     {"st17_Stg_spark_write_aged_sprite_packet_B524_slot1", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1},
     {"st17_Stg_spark_write_aged_sprite_packet_B524_slot3", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3},
-    {"st17_func_80107478", functest_st17_func_80107478},
-    {"st17_func_80107498", functest_st17_func_80107498},
-    {"st17_func_801084C4", functest_st17_func_801084C4},
-    {"st17_func_801084E4", functest_st17_func_801084E4},
-    {"st17_func_801098B4", functest_st17_func_801098B4},
-    {"st17_func_801098D4", functest_st17_func_801098D4},
+    {"st17_St17_text_pair_select_first", functest_st17_St17_text_pair_select_first},
+    {"st17_St17_text_pair_select_second", functest_st17_St17_text_pair_select_second},
+    {"st17_St17_text_pair_select_first_b", functest_st17_St17_text_pair_select_first_b},
+    {"st17_St17_text_pair_select_second_b", functest_st17_St17_text_pair_select_second_b},
+    {"st17_St17_text_pair_select_first_c", functest_st17_St17_text_pair_select_first_c},
+    {"st17_St17_text_pair_select_second_c", functest_st17_St17_text_pair_select_second_c},
     {"st19_Stg_select_script_pair", functest_st19_Stg_select_script_pair},
     {"st17_Stg_select_script_pair", functest_st17_Stg_select_script_pair},
     {"st1e_Stg_spawn_radial_effect_38", functest_st1e_Stg_spawn_radial_effect_38},
