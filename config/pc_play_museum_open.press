@@ -8,6 +8,7 @@
 # End: pass 31370, stage 28 area 1 at (-128, -1, 128), hp 90. Button timings only; no card, RAM or disc data.
 # Inherited forge: the start card-forest-entrance applies equipment uptown_nolife after its save (parts 0x502, 0x505, 0x514, the
 # third slot, the damage cut 3/4; its life item is earned). This file forges nothing: 0x36, 0x549 and 0x37 come from the inputs.
+# Inherited forges: card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6
