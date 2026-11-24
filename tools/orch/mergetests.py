@@ -396,16 +396,16 @@ def bare_node(line):
 
 
 # pytest-xdist -v (m7-parpytest1): a test's start is its bare node id on a line of its own (the serial -v start line), its end
-# `[gwN] [ NN%] OUTCOME nodeid` (outcome first; no reason). With --dist loadgroup a grouped test's id ends in `@group`.
+# `[gwN] [ NN%] OUTCOME nodeid` (outcome first; no reason). With --dist loadgroup a grouped test's id ends in `@group` (both lines).
 XDIST_LINE = re.compile(r"^\[gw\d+\] \[\s*\d+%\]")
 XDIST_DONE = re.compile(r"^\[gw\d+\] \[\s*\d+%\] (PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS) (tests/[^\s:]+\.py::\S.*?)[ \t]*$")
-GROUP_SUFFIX = re.compile(r"@[\w.-]+$")
 
 
 def xdist_progress(stdout, events=""):
     """progress() for a run with xdist workers: the hook's events first, then the text. Every `[gwN] [ NN%]` line must be a
-    completion (XDIST_DONE), every other test line a start that is one bare node id (its `@group` suffix aside); anything else is
-    an unreadable progress line, a failure. The running tests are the started ones with no completion, in start order."""
+    completion (XDIST_DONE), else it is an unreadable progress line, a failure. Under xdist an outcome is written on those lines
+    only, so every other test line is a start, whatever its parameter id holds (unbalanced brackets, `\n`: tests in the merge set
+    have both; m7-parpytest1 run 1 named them unreadable). The running tests are the started ones with no completion, in order."""
     bad, running = hook_events(events)
     started, done, unread = {}, set(), []
     for raw in stdout.splitlines():
@@ -419,10 +419,7 @@ def xdist_progress(stdout, events=""):
             if m.group(1) in ("FAILED", "ERROR"):
                 bad.append(m.group(2))
         elif NODE_LINE.match(line):
-            if bare_node(GROUP_SUFFIX.sub("", line)):
-                started[line] = True
-            else:
-                unread.append(line)
+            started[line] = True
     seen = ", ".join(n for n in started if n not in done) or None
     bad += [f"unreadable progress line: {x[:160]}" for x in unread]
     return list(dict.fromkeys(bad)), running or seen

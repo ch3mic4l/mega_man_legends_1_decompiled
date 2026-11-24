@@ -2,10 +2,12 @@
 `make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
 shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
 for the failure and a real pytest on a tmp test file for the rest."""
+import contextlib
 import json
-import re
 import os
+import re
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -556,7 +558,7 @@ if os.fork() == 0:                       # M: forks Z inside the leader's group,
         os.setpgid(0, 0)
     open(sys.argv[1], "w").write(str(os.getpid()))
     os.write(w, b"x")
-    time.sleep(60)
+    time.sleep(600)
     os._exit(0)
 os.read(r, 1)
 time.sleep(0.2)
@@ -568,8 +570,8 @@ def test_the_group_wait_skips_a_zombie_but_waits_for_a_live_member(tmp_path, mon
     A zombie member is no live member; a live member still holds the wait.
     m7-parpytest1: the census scans all of /proc and a scan that loses any process (one that exited mid-scan) does not count, so
     on a busy host (load 16: 146 of 200 scans lost one) 50 tries often never see two clean scans and the zombie-only group stays
-    live (fail closed, as meant); more tries here, the rule unchanged (a live member still answers at the first census)."""
-    monkeypatch.setattr(mt, "CENSUS_TRIES", 2000)
+    live (fail closed, as meant); so the zombie-only group must be seen gone within 300 s of asking again (M sleeps 600 s), the
+    rule unchanged (a live member still answers at the first census)."""
     (tmp_path / "z.py").write_text(ZOMBIE_GROUP)
     for mode, alive in (("leave", False), ("stay", True)):
         pidf = tmp_path / f"m-{mode}"
@@ -580,10 +582,14 @@ def test_the_group_wait_skips_a_zombie_but_waits_for_a_live_member(tmp_path, mon
             members = mt.group_members(p.pid)
             assert members is not None and set(members.values()) <= ({"Z"} if mode == "leave" else {"Z", "S", "R"}), members
             assert "Z" in members.values(), members
-            assert mt.group_alive(p) is alive
-            assert mt.wait_group(p, 0.5) is (not alive)
+            if alive:
+                assert mt.group_alive(p) is True
+                assert mt.wait_group(p, 0.5) is False
+            else:
+                assert mt.wait_group(p, 300) is True        # asks again until two clean censuses in a row agree
         finally:
-            os.kill(m, __import__("signal").SIGKILL)
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(m, signal.SIGKILL)
 
 
 def test_harden2_row3_2_a_member_lost_mid_scan_keeps_the_group_live(tmp_path, monkeypatch):
@@ -876,9 +882,13 @@ def test_xdist_progress_names_every_running_test_and_reads_completions():
     assert mt.xdist_progress(out) == ([], "tests/test_s.py::test_b[MML Coder], tests/test_s.py::test_d")
     bad, running = mt.xdist_progress(out + "[gw1] [ 60%] FAILED tests/test_s.py::test_d \n")
     assert bad == ["tests/test_s.py::test_d"] and running == "tests/test_s.py::test_b[MML Coder]"
-    bad, _ = mt.xdist_progress(out + "[gw1] [ 60%] UNKNOWN tests/test_s.py::test_d\ntests/test_s.py::test_e UNKNOWN\n")
+    bad, _ = mt.xdist_progress(out + "[gw1] [ 60%] UNKNOWN tests/test_s.py::test_d\n[gw1] [ 70%]\n")
     assert bad == ["unreadable progress line: [gw1] [ 60%] UNKNOWN tests/test_s.py::test_d",
-                   "unreadable progress line: tests/test_s.py::test_e UNKNOWN"]
+                   "unreadable progress line: [gw1] [ 70%]"]
+    # run 1 of the acceptance: start lines whose parameter ids do not balance are starts, not unreadable lines
+    odd = ('tests/test_f.py::test_n[["VSync"-["VSync_old"-x.py:6: `VSync`] \ntests/test_n.py::test_y[rules: [\\n-invalid YAML] \n'
+           '[gw3] [ 50%] PASSED tests/test_f.py::test_n[["VSync"-["VSync_old"-x.py:6: `VSync`] \n')
+    assert mt.xdist_progress(odd) == ([], "tests/test_n.py::test_y[rules: [\\n-invalid YAML]")
     # the serial reader would take the open starts as unreadable lines: the xdist reader is used with workers only
     assert mt.progress("tests/test_s.py::test_a \ntests/test_s.py::test_b \n")[0] != []
 
