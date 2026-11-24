@@ -555,6 +555,37 @@ the raw `(StgSubTail *)((u8 *)actor + 0x348)` view (the asm of the five copies i
 
 Every other census row that names a type or field is an overlapping view (R3) or listed in m7-stmatch1's "Rows looked at and left".
 
+## m7-stmatch3 r1 (2026-11-23)
+
+### A typed Scene_work for the overlays: the record type landed, the declaration and st17 did not
+
+- **The record type (`d1a188b691`, struct work, `make check` green, no PS1 byte changed).** `SceneRec` (`include/scene.h`) now covers the whole
+  scene record, 0xA8 bytes: main's bss has it from `D_800C4C48` to the next object `D_800C4CF0`, and main's set-up `func_8001DDE4` writes
+  f00 (1), f01 (the mode), f04, f08..f0B, f0C, f10, f14 / f18 (`Scene_script_total_frames` / `Scene_script_first_selector_frames`), f1C,
+  fA4 (`Scene_script_record_address`) and the 16 slot words f24..f60 (`D_800C4C6C`). Other fields come from the overlays' uses: f64
+  (`D_800C4CAC`, st00) and fA0 (st17's linked record). The rest is padding. st17 `text_8010C36C.c`'s `St17SceneLink` (SceneRec plus fA0)
+  is folded into it (`St17_init_stage_actor_and_link`, MATCHING, `make check` green). No field holds a pointer, so C8 needs no native
+  definition. The 37 functests of the six units that use `SceneRec` pass with `--only`.
+- **The declaration: not made (stop rule).** Under the overlays' existing name, `extern SceneRec D_800C4C48;` cannot go into
+  `src/ovl/st17/text_8010702C.c`. Three FAKEMATCH bodies in that unit use the `u8 D_800C4C48[]` form: `St17_group_09_step_scene_scripts`
+  and `St17_group_09_step_timed_text` (`(SceneRec *)D_800C4C48`), and `func_80108A28` (passes `D_800C4C48` as a `u8 *`). A FAKEMATCH
+  body may not be edited after promotion (only PC macro swaps and rename-only proofs). A block-scope redeclaration with another type
+  would be per function (the brief's stop condition) and is a constraint violation in C. A second name for the record,
+  `extern SceneRec Scene_work;`, has no symbol: main's bss label is `D_800C4C48`. Renaming it in `config/symbols.us.main.txt` renames the
+  label for every unit (about 70 files). An overlay symbol-file entry is not emitted by splat when no asm refers to the address. So an
+  alias needs link tooling: one alias script on each overlay's link (configure.py), and gen_syms.py taking the alias as data at that address.
+- **Measured (not committed):** `t->f00 += 1; switch (Scene_work.f10)` with `extern SceneRec Scene_work;` gives the same instructions as
+  the original (`tools/diff.py --nonmatching --by-name`: 2 differing lines, both the relocation name `%hi`/`%lo(Scene_work+0x10)` against
+  `D_800C4C58`). With an alias symbol at 0x800C4C48 the function would be byte-identical MATCHING.
+- st17 `St17_group_06_step_clips_and_cued_scripts` (692 B) stays FUNCTIONAL, with its functest kept and passing (497,102 checks).
+- **Item 2:** no other overlay FUNCTIONAL row is blocked only by an untyped real global record. The candidates the scan and the hard
+  logs name are: st1a `Stg_place_owner_orbit_sprite` (60 lines, codegen), st17 `St17_draw_sphere_quads` (62 lines, codegen), st00
+  `St00_place_at_actor_point` (R3 MATRIX view at StgRec +0x18), st1a `Stg_transition_step` (overlap / PS1_P of a zero f24), st03
+  `func_80103CC4` (37 lines, codegen), and st08 `func_801018CC` (1,720 B, big stop). st0b `St0b_init_scene_variant_actor` and st17
+  `St17_group_06_step_scene_scripts` are FAKEMATCH already. Game_work, Moji_work and Player_work have no typed overlay declaration:
+  `GameWork` and `PL_WORK` are view types over `D_800C1B10` / `D_800B51B0`, and `MojiSlot Moji_work[]` is declared only in the PC's
+  `jev_link.c`.
+
 ### Appendix: every direct StgRec `f0E` access, by file:line:column (m7-stmatch2 r1, review m7-stmatch1fix-r1 item 2)
 
 Method: the tree of the cited BASE `af1f5f9bdc` (git archive of `src/`, `include/`, `config/` into a scratch dir), `f0E` renamed in
