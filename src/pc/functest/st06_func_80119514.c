@@ -15,7 +15,8 @@
  * only the halfword +8 (the rest of the word kept from before) must each differ from the C's image (each counted); so
  * must models that store only the byte or the halfword +0xC of the e word +4 (the PS1_SET_BYTE_QUAD_WORD site, sceneuse1 r5)
  * or only the halfword +0x328 of its word (the pair macro sites).
- * Saved and put back: the record windows, both tables, D_8012BAA0/A4/A8/AC and the byte D_800C4C48. */
+ * Saved and put back: the record windows, both tables, D_8012BAA0/A4/A8/AC and the byte D_800C4C48.
+ * Two registry rows (sceneuse1 r5): st06_func_80119514 and st06_func_801196E8, one per FAKEMATCH function. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -155,6 +156,31 @@ void functest_st06_func_80119514(void) {
             }
         }
     }
+
+    FT_CHECK(lo8 > 0 && lo16 > 0 && placed > 0 && q_part[0] == placed && q_part[1] == placed && q_part[2] == placed);
+
+    ft_hook_st08_hit = old_hook;
+    memcpy(ps1ram + Q_REC, save_rec, sizeof save_rec); memcpy(ps1ram + Q_SELF, save_self, Q_SELFWIN);
+    memcpy(D_80125924, save_t1, sizeof save_t1); memcpy(D_80125994, save_t2, sizeof save_t2);
+    memcpy(D_8012BAAC, save_ac, sizeof save_ac);
+    D_8012BAA0 = save_a0; D_8012BAA4 = save_a4; D_8012BAA8 = save_a8; D_800C4C48[0] = save_scene;
+}
+
+/* func_801196E8 (its own registry row: a FAKEMATCH function keeps a functest of its own name), the same records, model and controls */
+void functest_st06_func_801196E8(void) {
+    static u8 save_rec[Q_N * Q_WIN];
+    u8 save_self[Q_SELFWIN], save_t1[Q_N * 0x10], save_t2[Q_N * 0x10], want_self[Q_SELFWIN];
+    u32 save_ac[Q_N];
+    u16 save_a0 = D_8012BAA0; u8 save_a4 = D_8012BAA4; s8 save_a8 = D_8012BAA8; u8 save_scene = D_800C4C48[0];
+    FtGenHook *old_hook = ft_hook_st08_hit;
+    unsigned m, i, seed = 0, lo8 = 0, lo16 = 0, placed = 0;
+
+    q_part[0] = q_part[1] = q_part[2] = 0;
+
+    memcpy(save_rec, ps1ram + Q_REC, sizeof save_rec); memcpy(save_self, ps1ram + Q_SELF, Q_SELFWIN);
+    memcpy(save_t1, D_80125924, sizeof save_t1); memcpy(save_t2, D_80125994, sizeof save_t2);
+    memcpy(save_ac, D_8012BAAC, sizeof save_ac);
+    ft_hook_st08_hit = q_hook;
 
     /* func_801196E8 over the seven records D_8012BAAC names */
     for (m = 0; m < 4; m++) {
