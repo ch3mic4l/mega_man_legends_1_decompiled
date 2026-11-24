@@ -2121,7 +2121,7 @@ extern u32 D_801182F8[];
 extern u32 D_80118300[];
 
 /* If f0D == 0, calls D_80118300[f03](rec); else calls D_801182F8[f08](rec). */
-void func_8010EAA4(ObjHdr *h) {
+void StgFx_dispatch_source_or_child(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_80118300[((StgRec *)h)->f03])((StgRec *)h);
     } else {

@@ -275,7 +275,7 @@ void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 D_801182F8[];
 extern u32 D_80118300[];
-void func_8010EAA4(ObjHdr *h);
+void StgFx_dispatch_source_or_child(ObjHdr *h);
 extern s32 D_80118308[];
 void Stg_colour_pulse_step(StgRec *arg0);
 void func_8010ED08(StgRec *h);

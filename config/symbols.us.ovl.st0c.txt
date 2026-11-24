@@ -165,3 +165,4 @@ Stg_hold_marker_hold_player = 0x8010BBD4; // type:func
 Stg_turn_z_unless_mode_0 = 0x8010B698; // type:func
 Stg_roaming_npc_step = 0x80105868; // type:func
 Stg_install_kind_handlers = 0x80100BB0; // type:func
+StgFx_dispatch_source_or_child = 0x8010ADA4; // type:func

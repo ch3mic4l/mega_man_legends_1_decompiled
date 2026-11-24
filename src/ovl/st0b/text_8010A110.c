@@ -4847,7 +4847,7 @@ extern u32 D_8011BC6C[];
 extern u32 D_8011BC74[];
 
 /* Calls D_8011BC74[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
-void func_801137DC(ObjHdr *h) {
+void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 

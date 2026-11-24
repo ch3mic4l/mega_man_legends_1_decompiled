@@ -603,20 +603,20 @@ void func_80116B5C(StgRec *rec);
 void Stg_particle_emitter_run(ObjHdr *h);
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
-void func_80116E68(ObjHdr *h);
+void StgFx_dispatch_source_or_child_a(ObjHdr *h);
 void St00_emit_jittered_fx_every_fourth_call(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void func_80117094(StgFx *a);
 void St00_step_pulse_effect_piece(StgFx *a);
 void func_801172DC(StgFx *a);
-void func_801172FC(ObjHdr *a);
+void StgFx_dispatch_source_or_child_b(ObjHdr *a);
 void Stg_emit_jittered_sprites(StgFx *emitter);
 /* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
  * next entry is -1, advances f08. */
 void Stg_step_jittered_sprite(StgFx *sprite);
 void func_80117538(StgFx *h);
-void func_80117558(ObjHdr *a);
+void StgFx_dispatch_source_or_child_c(ObjHdr *a);
 void Stg_spawn_effect_rows(StgFx *a);
 void St00_spawn_effect_rows_twice_then_advance(StgFx *a);
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and

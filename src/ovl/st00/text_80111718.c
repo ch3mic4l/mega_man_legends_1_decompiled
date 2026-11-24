@@ -3298,7 +3298,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
-void func_80116E68(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_a(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
         PS1_FN(StgFxFn, D_8011CD68[((StgFx *)h)->f3])((StgFx *)h);
     } else {
@@ -3419,7 +3419,7 @@ void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
 }
 
 /* The effect dispatcher of another table pair: the handler D_8011CD9C[kind byte +3] (byte +0xD is 0) or D_8011CD94[byte +8]. */
-void func_801172FC(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_b(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
         PS1_FN(StgFxFn, D_8011CD9C[((StgFx *)h)->f3])(((StgFx *)h));
     } else {
@@ -3493,7 +3493,7 @@ void func_80117538(StgFx *h) {
 }
 
 /* The effect dispatcher of a third table pair: the handler D_8011CDC0[kind byte +3] (byte +0xD is 0) or D_8011CDC4[byte +8]. */
-void func_80117558(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_c(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
         PS1_FN(StgFxFn, D_8011CDC0[((StgFx *)h)->f3])(((StgFx *)h));
     } else {
@@ -3595,7 +3595,7 @@ extern u32 D_8011CDE0[], D_8011CDE8[];
 typedef void StgBytesFn(u8 *);
 /* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler D_8011CDE8[f3] with the record,
  * otherwise the handler D_8011CDE0[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
-void func_80117904(ObjHdr *h) {
+void StgFx_dispatch_source_or_child_d(ObjHdr *h) {
     /* the object table calls it with the slot header: viewed as the effect record at each use */
     if (*(s8 *)&((StgFx *)h)->f0D == 0) { /* lb: f0D is u8 here */
         PS1_FN(StgFxFn, D_8011CDE8[((StgFx *)h)->f3])((StgFx *)h);

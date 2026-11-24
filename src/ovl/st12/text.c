@@ -546,7 +546,7 @@ extern u32 D_80108B40[];
 typedef void Fn8(u8 *);
 
 /* Index: when the byte at 0xD is 0, D_80108B40[byte 3], else D_80108B38[byte 8]; calls that function with obj. */
-void func_80101034(ObjHdr *obj) {
+void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     u32 fn;
 
     if (*(s8 *)((u8 *)obj + 0xD) == 0) { /* PS1-layout */

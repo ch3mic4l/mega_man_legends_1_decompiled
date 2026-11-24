@@ -136,3 +136,4 @@ Stg_colour_pulse_emit_step = 0x801010A0; // type:func
 Stg_colour_pulse_step = 0x801011C4; // type:func
 Stg_roaming_npc_step = 0x801046B8; // type:func
 Stg_install_kind_handlers = 0x801001D4; // type:func
+StgFx_dispatch_source_or_child = 0x80101034; // type:func

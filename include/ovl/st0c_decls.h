@@ -366,7 +366,7 @@ void func_8010A570(StgRec *arg0);
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
 void Stg_update_aimed_shot(StgRec *r);
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
-void func_8010ADA4(ObjHdr *h);
+void StgFx_dispatch_source_or_child(ObjHdr *h);
 void Stg_colour_pulse_emit_step(StgRec *arg0);
 void Stg_colour_pulse_step(StgRec *arg0);
 void func_8010B008(StgRec *h);
