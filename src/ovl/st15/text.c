@@ -45,7 +45,7 @@ extern u8 D_80102638[];
 extern u8 D_8010263C[];
 extern u8 D_80102650[];
 /* Stores the addresses of D_80102480, D_80102604, D_80102634, D_80102638, D_8010263C, D_80102650 at scratchpad +0x58, +0x5C, +0x60, +0x64, +0x68, +0x6C. */
-void func_80100034(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80102480);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80102604);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80102634);
@@ -450,8 +450,9 @@ extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-/* func_8001E6C0(0, 0, 0), Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
-void func_80100A84(StgRec *r) {
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0),
+ * Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
+void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *rec;
     s32 i;
 
@@ -517,7 +518,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         scene->state++;
         return;
     case 3:
-        func_80100A84((StgRec *)scene);
+        Stg_start_scene_script_and_spawn_7((StgRec *)scene);
         scene->state++;
         /* fall through */
     case 4:
@@ -656,7 +657,7 @@ void Stg_init_vertex_schedules(StgRec *rec) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_80101064(StgRec *r) {
+void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -804,7 +805,7 @@ void St15_init_object_vertex_schedules_10_13(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
-void func_801015A0(StgRec *r) {
+void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
         r->state++;
@@ -955,7 +956,7 @@ void Stg_start_animation_10(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 0, 0), state++. */
-void func_80101A6C(StgRec *r) {
+void Stg_start_animation_0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;

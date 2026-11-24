@@ -268,9 +268,9 @@ void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_sec
 /* Applies up to eight area lock entries from parallel ID and flag rows.
  * A zero ID ends the row and flag byte 0xFF skips that entry. Otherwise
  * Scene_update_paired_slot_flags applies flag bits 0 and 1 to the two slot families.
- * Equivalence test: src/pc/functest/func_8001E4C4.c. */
+ * Equivalence test: src/pc/functest/Scene_apply_area_lock_rows.c. */
 /* FAKEMATCH(F1, edited body): the counter and first-table steps each in a one-statement do { } while (0) (refused 2026-11-03; F1 class 2026-11-18) */
-void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
+void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b) {
     s32 i = 0;
 
     do {

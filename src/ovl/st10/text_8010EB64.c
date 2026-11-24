@@ -34,7 +34,7 @@ extern u8 D_8010F1F0[];
 extern u8 D_8010F2AC[];
 extern u8 D_8010F2EC[];
 extern u8 D_8010F2F0[];
-void func_801002EC(void);
+void Stg_install_kind_handlers(void);
 void func_80100838(TitleCtl *h);
 void St10_spawn_list_005C_once(TitleCtl *h);
 void St10_spawn_list_0084_once(TitleCtl *h);

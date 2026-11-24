@@ -920,7 +920,7 @@ void func_8010AC74(StgFx *hdr) {
 /* Init: matrix at +0x18 with diagonal 0x1000 and the rest of f1C..f34 cleared, halfwords at +0x30, +0x32, +0x34 =
  * 0, f00 |= 6, RotMatrixYXZ(SVECTOR +0x30, MATRIX +0x18), func_8002F9C4(rec, rec + 3), f08 = 1, f09 = 0, f40 =
  * 0x2C808080, then func_8010AD48(rec). */
-void func_8010ACB0(StgRec *r) {
+void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     *(u32 *)(b + 0x18) = 0x1000; /* PS1-layout: record +0x18: a word inside pos */
     r->f1C = 0;
@@ -1256,7 +1256,7 @@ void func_8010B6D0(StgRec *rec) {
 
 /* When f0B != 0: f0B-- and return. Otherwise f2C = 0x1000, f09 = 0, then func_8001DCD0 with 0x605, 0x606 or 0x604
  * for f05 = 0, 1 or 2. */
-void func_8010B7A0(StgRec *r) {
+void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
 
     if (r->f0B != 0) {
@@ -2106,7 +2106,7 @@ void func_8010D118(StgRec *rec) {
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
  * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2),
  * STAGE_IDX[word at +0x44].node = the word at +0x30. */
-void func_8010D18C(StgRec *door) {
+void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

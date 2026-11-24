@@ -317,10 +317,10 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Scene_clear_spawned_actor_tracking(); func_8001E4C4(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
+/* Scene_clear_spawned_actor_tracking(); Scene_apply_area_lock_rows(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -996,8 +996,9 @@ void Flutter_cue_0E_place_scene_48_actors(StgRec *scene) {
     }
 }
 
-/* func_8001E6C0(0, 0, 0); Scene_start_script(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
-void func_80101C00(StgRec *linked_objarg0) {
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0);
+ * Scene_start_script(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
+void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *table_entry;
     s32 entry_index;
 
@@ -1064,7 +1065,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         }
         break;
     case 3:
-        func_80101C00(obj);
+        Stg_start_scene_script_and_spawn_7(obj);
         obj->f04++;
         /* fall through */
     case 4:

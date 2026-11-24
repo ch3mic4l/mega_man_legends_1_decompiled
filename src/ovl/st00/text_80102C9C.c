@@ -132,7 +132,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
-void func_80100324(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
@@ -165,7 +165,7 @@ void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -1088,7 +1088,7 @@ extern u32 D_8011BF2C[];
 
 /* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
-void func_80104864(ObjHdr *h) {
+void Stg_kind_actor_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgTail348 *s;
 
@@ -1191,7 +1191,7 @@ void Stg_kind_actor_init(StgRec *actor) {
 
 extern u32 D_8011BF38[];
 s32 func_8003648C(void *, u8 *);
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 
 /* Mode slot 1 of the kind actor (st00 D_8011BF2C; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
  * flag 0x10 from func_8003648C on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state D_8011BF38[f09] runs; when it is done
@@ -1247,7 +1247,7 @@ void Stg_kind_actor_update(StgRec *rec) {
                 fx->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
-            func_80047148(rec, (u8 *)rec + 0x180); /* PS1-layout */
+            Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
     }

@@ -44,7 +44,7 @@ extern u8 D_801068A8[];
 /* Stores the addresses of D_801067A4, D_80106844, D_80106864, D_80106868, D_8010688C and
  * D_801068A8 in the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 /* Proposed: Stg_load_scratchpad_tables. */
-void func_80100048(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801067A4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80106844);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80106864);
@@ -1664,9 +1664,8 @@ extern u16 D_8010A604;
 
 /* Sets D_8010A600 = D_80107614[sequence_index] and D_8010A604 = 0, then func_8002D320(f88, 0x130012,
  * func_8002D404(the byte at the address in D_8010A600, 0x2A, 0x33, 6)). */
-/* Proposed: Stg_start_sequence_b. */
 /* Proposed globals: Stg_sequence_b_cursor, Stg_sequence_b_tick. */
-void func_80102A68(StgRec *rec, s32 sequence_index) {
+void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
     D_8010A600 = D_80107614[sequence_index];
     D_8010A604 = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
@@ -1727,12 +1726,12 @@ extern u32 D_8010A608;
 extern s32 D_800C4C64;
 void func_801029F4(StgRec *, s32);
 extern u32 D_8010A60C;
-void func_80102A68(StgRec *arg0, s32 arg1);
+void Stg_start_sequence_b(StgRec *arg0, s32 arg1);
 void Stg_step_sequences_ab(StgRec *);
 /* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
  * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
  * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(rec, f4) for
- * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
+ * the first table or Stg_start_sequence_b(rec, f4) for the second and advances that cursor by 6. Always
  * ends with Stg_step_sequences_ab(rec). */
 /* Proposed: Stg_step_sequence_triggers. */
 /* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
@@ -1745,7 +1744,7 @@ void func_80102C44(StgRec *rec) {
     }
     trigger = PS1_P(StgTrig, D_8010A60C);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_80102A68(rec, trigger->f4);
+        Stg_start_sequence_b(rec, trigger->f4);
         D_8010A60C += 6;
     }
     Stg_step_sequences_ab(rec);
@@ -2106,7 +2105,7 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_init_sequence_actor_cd);
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
 /* Proposed: Stg_scene_start_animation_01. */
-void func_80103788(StgRec *rec) {
+void Stg_start_animation_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state++;

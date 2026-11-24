@@ -37,7 +37,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
-void func_8010088C(void);
+void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
 extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
@@ -545,15 +545,15 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
 
-/* func_8001E4C4(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
+/* Scene_apply_area_lock_rows(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
  * D_800C1B61[0] == 0: Stg_bind_window_node_to_tile(). Then D_800989FC = 0. */
 void func_80106B28(void) {
-    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(1) != 0) {
-            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[13]);
+            Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_801309BC[13]);
         } else if (Sce_flag_test(2) != 0) {
-            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[12]);
+            Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_801309BC[12]);
         }
     }
     if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
@@ -606,8 +606,8 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
             } else if (Sce_flag_test(2) != 0) {
                 Stg_spawn_list_by_index(2);
                 if (Sce_flag_test(1) != 0) {
-                    func_80105E2C(1);
-                    func_80105E2C(2);
+                    Stg_run_queued_obj_slot_a(1);
+                    Stg_run_queued_obj_slot_a(2);
                 } else {
                     St05_spawn_tron_talk_point_and_paprika();
                     ctl->state = 1;
@@ -630,10 +630,10 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
         Scene_start_transition(5);
         func_8001DA8C(1);
-        func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
+        Scene_apply_area_lock_rows((u8 *)&D_801309B4, D_80130A24);
         ctl->state = 0xFF;
-        func_80105E2C(1);
-        func_80105E2C(2);
+        Stg_run_queued_obj_slot_a(1);
+        Stg_run_queued_obj_slot_a(2);
     }
 }
 
@@ -676,7 +676,7 @@ s0:
         ctl->state = 3;
     } else {
         Scene_start_transition(0xE);
-        func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
+        Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
         St05_spawn_uptown_kind_32_pair();
         ctl->state++;
@@ -697,7 +697,7 @@ s2:
     }
     return;
 s3:
-    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
+    Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
     ctl->state++;
     return;
 s4:
@@ -709,7 +709,7 @@ s4:
     return;
 s5:
     Stg_spawn_list_by_index(6);
-    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A34);
+    Scene_apply_area_lock_rows((u8 *)&D_801309B4, (u8 *)&D_80130A34);
     ctl->state = 0xFF;
 }
 
@@ -726,7 +726,7 @@ void St05_spawn_area_list_07(TitleCtl *ctl) {
 s32 func_80048E18();
 extern s32 D_80130984;
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(3). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(8) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(3). Then f04 = 0xFF. */
 void func_80107054(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -734,7 +734,7 @@ void func_80107054(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(8);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(3);
+                Stg_run_queued_obj_slot_a(3);
             }
         }
         obj->f04 = 0xFFU;
@@ -752,7 +752,7 @@ void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(7). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
 void func_8010711C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -761,7 +761,7 @@ void func_8010711C(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(9);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(7);
+                Stg_run_queued_obj_slot_a(7);
             }
         }
         obj->f04 = 0xFF;
@@ -777,7 +777,7 @@ void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(7). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(9) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(7). Then f04 = 0xFF. */
 void func_801071DC(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -786,7 +786,7 @@ void func_801071DC(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(9);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(7);
+                Stg_run_queued_obj_slot_a(7);
             }
         }
         obj->f04 = 0xFF;
@@ -805,7 +805,7 @@ void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_8010729C(TitleCtl *ctl) {}
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(8). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
 void func_801072A4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -814,7 +814,7 @@ void func_801072A4(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(8);
+                Stg_run_queued_obj_slot_a(8);
             }
         }
         obj->f04 = 0xFF;
@@ -830,7 +830,7 @@ void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(8). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xA) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(8). Then f04 = 0xFF. */
 void func_80107364(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -839,7 +839,7 @@ void func_80107364(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xA);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(8);
+                Stg_run_queued_obj_slot_a(8);
             }
         }
         obj->f04 = 0xFF;
@@ -855,7 +855,7 @@ void St05_spawn_area_lists_0C_19(TitleCtl *area) {
         area->state = 0xFF;
     }
 }
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
 void func_8010742C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -863,7 +863,7 @@ void func_8010742C(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(0);
+                Stg_run_queued_obj_slot_a(0);
             }
         }
         obj->f04 = 0xFF;
@@ -880,7 +880,7 @@ void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xD) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0). Then f04 = 0xFF. */
 void func_801074F4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -888,7 +888,7 @@ void func_801074F4(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xD);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(0);
+                Stg_run_queued_obj_slot_a(0);
             }
         }
         obj->f04 = 0xFF;
@@ -904,7 +904,7 @@ void St05_spawn_actor_list_0E_08B8_2(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xF) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0xF) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_801075B4(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -913,12 +913,12 @@ void func_801075B4(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0xF);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(0);
+                Stg_run_queued_obj_slot_a(0);
             }
         }
         if ((Sce_flag_test(0x209U) != 0) && (Sce_flag_test(0x211U) == 0)) {
-            func_80105E2C(5);
-            func_80105E2C(6);
+            Stg_run_queued_obj_slot_a(5);
+            Stg_run_queued_obj_slot_a(6);
         }
         obj->f04 = 0xFF;
     }
@@ -942,7 +942,7 @@ void St05_spawn_actor_list_1A_08CC_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x11) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x11) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_801076E8(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -951,12 +951,12 @@ void func_801076E8(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0x11);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(0);
+                Stg_run_queued_obj_slot_a(0);
             }
         }
         if ((Sce_flag_test(0x209U) != 0) && (Sce_flag_test(0x211U) == 0)) {
-            func_80105E2C(5);
-            func_80105E2C(6);
+            Stg_run_queued_obj_slot_a(5);
+            Stg_run_queued_obj_slot_a(6);
         }
         obj->f04 = 0xFF;
     }
@@ -980,7 +980,7 @@ void St05_spawn_actor_list_1A_08E0_4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x13) and, when func_80048E18(D_80130984) == 0x100, func_80105E2C(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, func_80105E2C(5) and func_80105E2C(6). Then f04 = 0xFF. */
+/* When f04 == 0: unless func_80107D68() & 0xFF, Stg_spawn_list_by_index(0x13) and, when func_80048E18(D_80130984) == 0x100, Stg_run_queued_obj_slot_a(0); then, whether or not that ran, when Sce_flag_test(0x209) is set and Sce_flag_test(0x211) is not, Stg_run_queued_obj_slot_a(5) and Stg_run_queued_obj_slot_a(6). Then f04 = 0xFF. */
 void func_8010781C(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
@@ -989,12 +989,12 @@ void func_8010781C(TitleCtl *h) {
         if (!(func_80107D68() & 0xFF)) {
             Stg_spawn_list_by_index(0x13);
             if (func_80048E18(&D_80130984) == 0x100) {
-                func_80105E2C(0);
+                Stg_run_queued_obj_slot_a(0);
             }
         }
         if ((Sce_flag_test(0x209U) != 0) && (Sce_flag_test(0x211U) == 0)) {
-            func_80105E2C(5);
-            func_80105E2C(6);
+            Stg_run_queued_obj_slot_a(5);
+            Stg_run_queued_obj_slot_a(6);
         }
         obj->f04 = 0xFF;
     }
@@ -1027,13 +1027,13 @@ void func_80107950(TitleCtl *h) {
     if (record_bytes[4] == 0) {
         Stg_spawn_list_by_index(0x15);
         if (Sce_flag_test(0x234) != 0) {
-            func_80105E2C(5);
+            Stg_run_queued_obj_slot_a(5);
             entry_index = 7;
         } else {
-            func_80105E2C(4);
+            Stg_run_queued_obj_slot_a(4);
             entry_index = 6;
         }
-        func_80105E2C(entry_index);
+        Stg_run_queued_obj_slot_a(entry_index);
         func_8001DA8C(0x6FU);
         /* PS1-layout: record views use the explicit byte offsets below. */
         record_bytes[4] = 0xFFU;
@@ -1421,7 +1421,7 @@ void Stg_roamer_release(StgRec *obj) {
     func_80031824((u8 *)obj);
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 /* Roaming actor behaviour f09 8 (st05 D_80130A50 entry 8): the defeat. Spawns up to six kind-3 effects at the f180 points, then
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
@@ -1465,7 +1465,7 @@ void Stg_roamer_defeat(StgRec *obj) {
         obj->f107 = -1;
         obj->f10B = -1;
         obj->f10F = -1;
-        func_80047148(obj, obj->f180);
+        Stage_pickup_drop_first(obj, obj->f180);
         /* fall through */
     case 1:
         timer = *(u16 *)&sub->f4 - 1;

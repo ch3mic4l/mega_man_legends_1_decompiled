@@ -46,7 +46,7 @@ extern u8 D_80114918[];
 extern u8 D_80114950[];
 /* Stores the addresses of D_801146A8, D_801147E8, D_80114818, D_801148D8, D_80114918 and D_80114950 into the
  * scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
-void func_80100314(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801146A8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_801147E8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80114818);
@@ -96,18 +96,18 @@ void Stg_entry_setup(void) {
 }
 
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
 extern s32 D_80114EE8;
 extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
 
-/* Calls Scene_clear_spawned_actor_tracking(), sets D_800989FC to 0, then calls func_8001E4C4(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
+/* Calls Scene_clear_spawned_actor_tracking(), sets D_800989FC to 0, then calls Scene_apply_area_lock_rows(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
  * the second argument counted in bytes. */
 void func_801004E4(void) {
     Scene_clear_spawned_actor_tracking();
     D_800989FC = 0;
-    func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
 }
 
 extern s8 D_800C1B62[];

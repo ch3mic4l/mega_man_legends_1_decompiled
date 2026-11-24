@@ -223,7 +223,7 @@ void Stg_talker_wait_select_5418(StgRec *r) {
 }
 
 /* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
-void func_801139B8(StgRec *r) {
+void Stg_move_forward_and_animate_d(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
@@ -330,7 +330,7 @@ extern u32 D_8012544C[];
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8012544C[f08], calls func_8002C8CC
  * with 0x30 and 0x200 when f00 bit 1 is set, and after the first frame (state 0, which only sets state to 1) calls
  * func_80032488 each frame. */
-void func_80113CF4(ObjHdr *obj) {
+void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
     StgMove *m = (StgMove *)obj;
 
     m->pos2 = m->pos;

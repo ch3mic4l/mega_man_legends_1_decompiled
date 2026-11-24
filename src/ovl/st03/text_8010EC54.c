@@ -41,7 +41,7 @@ extern u8 D_801144E8[];
 extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
-void func_801004BC(void);
+void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];

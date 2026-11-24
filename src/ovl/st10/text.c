@@ -58,7 +58,7 @@ extern u8 D_8010F2EC[];
 extern u8 D_8010F2F0[];
 /* Stores the addresses of D_8010F048, D_8010F1D4, D_8010F1F0, D_8010F2AC, D_8010F2EC and
  * D_8010F2F0 into the six scratchpad words 0x58..0x6C. */
-void func_801002EC(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010F048);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010F1D4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010F1F0);
@@ -145,7 +145,7 @@ extern u8 D_8011009C[];
 void Stg_reset_tracking_and_set_yass_entry_flags(void) {
     D_800989FC = 0;
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4(D_80110094, D_8011009C + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(D_80110094, D_8011009C + D_800C1B62[0] * 8);
 }
 
 extern TitleCtl D_800989F8[];
