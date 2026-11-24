@@ -185,9 +185,9 @@ extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
-s32 func_801041B0(StgRec *);
+s32 Stg_actor_take_hit(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
- * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
@@ -875,6 +875,7 @@ void Stg_actor_spawn_shot(StgRec *rec) {
 extern StgPos D_8011BF08;
 s32 func_80031198(SVECTOR *, SVECTOR *);
 
+/* The Stg_actor_take_hit family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
  * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
@@ -882,7 +883,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
-s32 func_801041B0(StgRec *rec) {
+s32 Stg_actor_take_hit(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     u32 w = *(u32 *)(s + 0x14);
     s32 a = w & PSX_TAG_ADDR_MASK;

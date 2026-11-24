@@ -421,9 +421,9 @@ checks. The play path now stops at `pc_missing_lib: SetRotMatrix` (9 of 21 press
 
 m7-gtemat2 (decomp lane, r1): HLEs for `SetRotMatrix`, `SetTransMatrix`, `RotTrans` and `OuterProduct12`, measured with `make pc-gtemat` (1,955 cases of
 the 12,923, every case equal to Redux's in the return, all 64 GTE registers and the buffers; contract rows in "libgte set-up and libsys"). The play path now
-stops at `pc_missing_func: st00:func_801041B0` (708 B, 9 of 21 presses down); `catan` and `ccos` are the only library stubs left in the closure.
+stops at `pc_missing_func: st00:Stg_actor_take_hit` (708 B, 9 of 21 presses down); `catan` and `ccos` are the only library stubs left in the closure.
 
-m7-userpath18 (decomp lane, r1-r2): `st00:func_801041B0`, `st00:func_8010388C`, `Math_test_horizontal_view` and `func_8001E83C` matched, `Math_steer_direction` FUNCTIONAL (its
+m7-userpath18 (decomp lane, r1-r2): `st00:Stg_actor_take_hit`, `st00:func_8010388C`, `Math_test_horizontal_view` and `func_8001E83C` matched, `Math_steer_direction` FUNCTIONAL (its
 test `src/pc/functest/Math_steer_direction.c` places the vectors over the scratch storage it reads and writes; a `FUNCTEST_DOUBLES` entry with a `__real_` alias for its
 hooked callers). The play path now ends at `pc_missing_lib: psyq_catan` (libgte's arctangent, called by the now matched `func_8001E83C`, the 12-bit heading of a
 vector; 9 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: an HLE for `catan`, measured on Redux with the libgte matrix probe
