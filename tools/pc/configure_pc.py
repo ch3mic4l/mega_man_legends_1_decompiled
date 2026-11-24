@@ -401,7 +401,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "ratan2",
                       "RotMatrixX",
                       "func_800302E4",
-                      "func_8003697C",
+                      "Fog_first_setup",
                       "Game_advance_pending_chapter",
                       "__real_Cd_control_b_retry",
                       "CdIntToPos",

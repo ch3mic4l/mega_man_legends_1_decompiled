@@ -188,7 +188,7 @@ skip_reset:
 }
 
 /* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
- * func_8003697C(), D_800A395C = 1, func_80039820(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
+ * Fog_first_setup(), D_800A395C = 1, func_80039820(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
  * D_800BBA90[0] and sets f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
  * and func_8001F070(). */
 void func_80103998(StgRec *r) {
@@ -200,7 +200,7 @@ void func_80103998(StgRec *r) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
             func_8002EE90(0x7E, 0x80);
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             St06_set_stage_6_entry_request(2);

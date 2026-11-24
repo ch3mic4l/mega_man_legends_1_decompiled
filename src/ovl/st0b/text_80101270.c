@@ -67,7 +67,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void func_8002EE90(s32 a, s32 b);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
@@ -228,7 +228,7 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
             scene->f05 = scene->f05 + 1;
             break;
         case 1:
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             func_80042314(D_800B51B0);
@@ -811,7 +811,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
         if (D_80098A72 == 0) {
             func_8002EE90(0x56, 0x80);
             if (scene->state & 1) {
-                func_8003697C();
+                Fog_first_setup();
             }
             func_8001F158();
             func_80042314(D_800B51B0);

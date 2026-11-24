@@ -179,7 +179,7 @@ void func_80104B40(StgHdlRec *scene) {
 
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -192,7 +192,7 @@ extern s8 D_800C1B91;
  * 0xFF, then sets f04 = 0xA when func_8001DE84() is nonzero, and falls into case 2. Case 2 calls
  * func_80104B40(rec), func_80104A74(D_800B51B0), func_8001EC0C() and func_8001F070(), then sets
  * f04 = 0xB if f04 is still 2. Case 10 calls func_80053AA4(0), Cd_enqueue_2(0, 1, 0),
- * func_8003697C(), sets D_800A395C = 1, calls func_80039820(), clears mask 0x01 of f06 in the
+ * Fog_first_setup(), sets D_800A395C = 1, calls func_80039820(), clears mask 0x01 of f06 in the
  * record at f24 and adds 1 to f04. Case 11 calls func_80042314(D_800B51B0), sets D_800C1B91 = 1
  * and f00 = 0, and calls func_8001DA8C(0x45). */
 void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
@@ -224,7 +224,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     case 10:
         func_80053AA4(0);
         Cd_enqueue_2(0, 1, 0);
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         PS1_P(StgRec, ((StgRec *)scene)->f24)->f06 &= 0xFE;

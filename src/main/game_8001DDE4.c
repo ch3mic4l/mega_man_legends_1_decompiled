@@ -540,7 +540,7 @@ u8 *Scene_spawn_preserving_slot(u8 *spawn_record) {
 
 extern u8 D_800BC730[]; /* the camera object (PS1-layout); declared the same in Camera_build_eye's FUNCTIONAL block */
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
-void func_8003697C(void);
+void Fog_first_setup(void);
 void Fog_second_setup(void);
 void Fog_third_setup(void);
 
@@ -633,7 +633,7 @@ void func_8001EC0C(void) {
                 LOAD_VEC(0x80, 0x84, 0x88);
                 break;
             case 0x20:
-                func_8003697C();
+                Fog_first_setup();
                 *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 0x21:

@@ -423,7 +423,7 @@ void func_80032304(u8 *, s32, s32);
 void func_80032488(void *);
 void func_80032538(void *);
 void func_800334C4(u8 *);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80037738(s32 a, s32 b);
 s32 func_80037C14(s32);
 void func_80039820(void);

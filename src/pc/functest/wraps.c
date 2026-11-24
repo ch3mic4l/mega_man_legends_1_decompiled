@@ -2601,8 +2601,8 @@ void __real_st06__St06_select_scene_script_by_flag_629(StgRec *);
 void st06__St06_select_scene_script_by_flag_629(StgRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__St06_select_scene_script_by_flag_629(r); }
 void __real_st06__func_80105CE0(StgHdlRec *);
 void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
-void __real_func_8003697C(void);
-void __wrap_func_8003697C(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_func_8003697C(); }
+void __real_Fog_first_setup(void);
+void __wrap_Fog_first_setup(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_Fog_first_setup(); }
 void __real_Game_advance_pending_chapter(void);
 void __wrap_Game_advance_pending_chapter(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_Game_advance_pending_chapter(); }
 

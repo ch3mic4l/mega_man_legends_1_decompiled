@@ -417,7 +417,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
             player->f169 = 0;
             player->f00 |= 2;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
@@ -1866,7 +1866,7 @@ void MainGate_step_arena_start(StgRec *scene) {
         if (!(D_801396FC & 2)) {
             func_8002EE90(0x17E, 0x80);
         }
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         if (D_801396FC != 0) {

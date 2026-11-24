@@ -1205,3 +1205,4 @@ Actor_action_first_nop_17 = 0x800402A4; // type:func
 Actor_action_first_nop_18 = 0x800402AC; // type:func
 Actor_action_first_nop_19 = 0x800402B4; // type:func
 Actor_action_first_nop_20 = 0x800402BC; // type:func
+Fog_first_setup = 0x8003697C; // type:func

@@ -1046,7 +1046,7 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 extern s8 D_800A395C;
 
@@ -1077,7 +1077,7 @@ void St17_start_playable_scene(StgRec *scene) {
             player->f169 = 0;
             player->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             scene->f05 += 1;
@@ -1721,7 +1721,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
             player->f168 = 0;
             player->f169 = 0;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
@@ -2297,7 +2297,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
             player->savedRot.y = 0x800;
             player->f448 = 0;
             player->fBD |= 0x10;
-            func_8003697C();
+            Fog_first_setup();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);

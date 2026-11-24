@@ -85,7 +85,7 @@ void St0d_step_boat_repair_scene_start(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;

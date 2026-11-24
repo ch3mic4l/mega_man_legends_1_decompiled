@@ -715,7 +715,7 @@ void func_80101470(TitleCtl *h) {
         break;
     case 22:
         func_80042314(D_800B51B0);
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         func_80031824(PS1_P(u8, h->obj));
