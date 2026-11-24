@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void __real_st14__func_8010EFF8(StgRec *);
+void __real_st14__St14_boss_update_contact_flags(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x600u
 static u8 expected[SIZE];
@@ -42,7 +42,7 @@ static long long hook(int id, long long a, long long b, long long c) {
     put32(0x4E0, get32(0x4E0) | 2);
     return height;
 }
-void functest_st14_func_8010EFF8(void) {
+void functest_st14_St14_boss_update_contact_flags(void) {
     static const s32 masks[] = {0, 0xFF, 0x100, 0x200, 0x400, 0x800, 0xF00, 0x1000, -1};
     static const s32 heights[] = {-32768, -1, 0, 1, 32767, 65535, 65536, -65536};
     static const s16 oldys[] = {-32768, -1, 0, 1, 32767};
@@ -59,7 +59,7 @@ void functest_st14_func_8010EFF8(void) {
         expected[0x74] = (u8)~bytes[d]; expected[0x75] = (u8)~bytes[e];
         memcpy(ps1ram + BASE, expected, SIZE); put32(0x4E0, 0);
         step = 0; mask_result = masks[a]; height = heights[b]; f74 = bytes[d]; f75 = bytes[e];
-        __real_st14__func_8010EFF8((StgRec *)(ps1ram + BASE));
+        __real_st14__St14_boss_update_contact_flags((StgRec *)(ps1ram + BASE));
         FT_CHECK(step == (f74 == 0 ? 2u : 1u));
         FT_CHECK(memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }

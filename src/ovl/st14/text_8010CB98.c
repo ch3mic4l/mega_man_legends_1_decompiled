@@ -1287,7 +1287,7 @@ s32 func_800302E4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St14_boss_apply_hits(StgRec *);
 void St14_boss_update_near_slots(StgRec *);
-void func_8010EFF8(StgRec *);
+void St14_boss_update_contact_flags(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
 
@@ -1320,7 +1320,7 @@ void St14_boss_step_combat(StgRec *boss) {
         } else {
             func_80032488(boss);
         }
-        func_8010EFF8(boss);
+        St14_boss_update_contact_flags(boss);
         St14_boss_update_near_slots(boss);
         if (boss->f00 & 2) {
             func_8002C8CC((u8 *)boss, 0x138, 0x200, 0);
@@ -1417,11 +1417,11 @@ void St14_boss_update_near_slots(StgRec *boss) {
     } while (i < 6U);
 }
 
-/* Records the boss's collision and ground results in work.flags.
- * When the ground check runs, copies the measured height or restores
- * the saved position if the height differs and restoration is enabled. */
+/* Called by St14_boss_step_combat each frame: rebuilds the boss's contact flags in work.flags. Mask 0x01: a wall contact
+ * (func_8004B414, x/z mask 0xF00). Unless f74 is set, the ground check (func_80048E6C) sets mask 0x02 and either takes the
+ * height when it equals pos2.y, or, unless f75 is set, restores pos/fix from pos2/fix2 and sets mask 0x04. */
 /* FAKEMATCH(D7, edited body): the boss flags address is held across calls (2026-11-18 F3 ruling). */
-void func_8010EFF8(StgRec *rec) {
+void St14_boss_update_contact_flags(StgRec *rec) {
     u32 *flags = &((St14BossRec *)rec)->work.flags;
     s32 h;
 

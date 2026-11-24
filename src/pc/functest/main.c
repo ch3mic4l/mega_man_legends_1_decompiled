@@ -953,7 +953,7 @@ static const struct {
     {"st00_Stg_throwable_fly", functest_st00_Stg_throwable_fly},
     {"st00_Stg_step_launched_object_blink_out", functest_st00_Stg_step_launched_object_blink_out},
 
-    {"st14_func_8010EFF8", functest_st14_func_8010EFF8},
+    {"st14_St14_boss_update_contact_flags", functest_st14_St14_boss_update_contact_flags},
     {"st10_Stg_leash_obj_init", functest_st10_Stg_leash_obj_init},
     {"st10_Stg_turning_actor_init", functest_st10_Stg_turning_actor_init},
     {"st1a_Stg_init_actor_record", functest_st1a_Stg_init_actor_record},

@@ -975,7 +975,7 @@ void functest_st06_Stg_throwable_fly(void);
 void functest_st00_Stg_throwable_fly(void);
 void functest_st00_Stg_step_launched_object_blink_out(void);
 
-void functest_st14_func_8010EFF8(void);
+void functest_st14_St14_boss_update_contact_flags(void);
 void functest_st10_Stg_leash_obj_init(void);
 void functest_st10_Stg_turning_actor_init(void);
 void functest_st1a_Stg_init_actor_record(void);

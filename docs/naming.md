@@ -2905,6 +2905,7 @@ What happens elsewhere (measured on the loader rename):
 | `st1a 0x80116C10` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st19 0x80110630` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st14 0x8010EFF8`, `st14 0x8010F110`, `st14 0x8010F268`, `st14 0x8010FDB0`, `st14 0x80110130` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
+| `st14 0x8010EFF8` | `St14_boss_update_contact_flags` (was `func_8010EFF8`) | func | Proposed and applied by m7-stgapply52 r1 (ruling 23; single copy under the full-extent mask; the m7-names65 r1 row above kept the address name). Behaviour: called by `St14_boss_step_combat` each frame; clears and rebuilds `work.flags` of the boss record: mask 0x01 for a wall contact (`func_8004B414` & 0xF00), mask 0x02 when the ground check (`func_80048E6C`) runs (f74 clear), mask 0x04 when a height change restores the saved position (f75 clear). FAKEMATCH(D7, edited body) body unchanged (identifier-only; comment rewritten); functest moved to `src/pc/functest/st14_St14_boss_update_contact_flags.c`. |
 | `st1a 0x8010F9A8` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st09 0x8010F780` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
 | `st06 0x80108F6C` | kept | func | Short behavior comments. [m7-names65 r1](naming-log.md#m7-names65-r1) |
