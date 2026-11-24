@@ -11667,3 +11667,35 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
 - Proposed, not applied (inherited formlint at BASE): `St06_cue_spawn_and_face_actor_800_a` / `_b` (st06 8010400C / 80104DF8),
   `St06_start_scene_place_player_and_spawn_4_a` / `_b` (st06 801043FC / 801052F0) and `St06_step_message_38_actor_cue_a` / `_b`
   (st06 801046DC / 801055D0).
+
+## m7-mainname22 r1
+A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix.
+- **BASE:** `84857727db` (the Step 0 master merge).
+- **Method:** as in m7-mainname21 r1, with a `devicelint --tree src/main src/ovl` census (160 findings) mapped onto the callers of each main `func_` candidate. A candidate whose callers carry no finding was test-applied alone on a temporary commit, then:
+  - linted with devicelint, extentlint and xdeclcheck;
+  - merged (`git merge-tree`) against master, farmhits, lane3, lane4, lane6, swfix and farmnode1;
+  - section-checked against the live claim rows;
+  - checked with fakematch against the BASE baseline (45 lines, 0 new allowed).
+  Formlint ran after `make expected`, and `make check` was green before every commit.
+- **Fixes first, in their own byte-identical commits:**
+  - st0a `func_8010EBE8` (brought into the range by `Player_disable_hits_if_alive`): devicelint D10 (a scheduler comment). The 0x7FFF loop value is now a named local, set at its declaration in a block ahead of the loop (the 2026-11-01 form). The block also applies formlint's plain `r->f6E <= 0` test.
+  - st06 `func_8010EA84`: formlint's plain form (`delta` s16 -> s32, the `(s16)` cast dropped). The `func_8001DCD0` trial brought it into the range. The fix stands on its own even though that rename was dropped.
+- **Named (8 functions, 184 B, and 1 global):**
+  - `game_80017618.c`: `Cd_state_nop` (8001B4C4) and `Cd_dispatch_nop` (8001B63C), the empty slots of the CD request tables `D_80087680` / `D_80087670`.
+  - `game_800485E4.c`:
+    - `Hud_life_gauge_mode1_nop` / `Hud_life_gauge_mode2_nop` (8005C858 / 8005C860), modes 1 and 2 of `D_8008D7B4`.
+    - `Hud_row_update_nop` (8005C9B4).
+    - `Moji_set_call_index` (8005C218) and the byte it sets, `Moji_call_index` (`D_80098830`, the index into `D_8008CBA4` that the moji call opcodes use).
+  - `Player_disable_hits_if_alive` (80042208): sets `PL_WORK.f449` while the player's life is not negative.
+  - `Actor_init_effect_80` (800424D4): the flag-0x80 twin of `Actor_init_effect_83`.
+  Rows are in `docs/naming.md`.
+- **Applied, linted and dropped before commit:** `Sce_flag_clear` (`func_8001DCD0`, the m7-swfix21 proposal). Devicelint, extentlint and xdeclcheck were clean, but two checks failed:
+  - fakematch: 12 new findings. The callee rename is refused in the FAKEMATCH bodies of main `func_8001DA8C`, st03 `Stg_forest_script_turn_on_cue` / `Stg_forest_script_walk_on_cue`, st0e `func_8010B9D0`, st13 `func_80107640` and st14 `func_80103B10`.
+  - `git merge-tree`: it conflicts with lane6 (live) in `src/ovl/st05/text.c` and `src/pc/functest/st03_St03_step_area_2_scene_select.c`.
+  It stays a proposal.
+- **Kept as proposals or `func_`:**
+  - The m7-mainname21 r1 list, where the blocker is unchanged.
+  - `Bearing_between_svec` (`func_80031198`, 88 files) and `Model_rows_copy_with_delta` (`func_8002D320`, 53 files): formlint in their callers, so they were not retried.
+  - `Contact_clear_carry_links` (`func_80052528`): fakematch in FAKEMATCH callers.
+  - `func_80039CA0`, `func_80020A40`, `func_8005C24C`, `func_80045FE4` / `func_80046008` and `func_80048BE4`: no honest name yet.
+  - The unreferenced empty functions.
