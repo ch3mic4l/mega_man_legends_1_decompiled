@@ -898,7 +898,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)rec)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 /* Group 0B actor mode 0 (D_8011A3A8[0]): on entry sets the heading f56 to -0x380 and selects clip 1 (func_800322A8);
