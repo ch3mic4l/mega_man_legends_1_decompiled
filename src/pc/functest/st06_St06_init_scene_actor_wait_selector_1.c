@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_801144DC(StgRec *);
+void st06__St06_init_scene_actor_wait_selector_1(StgRec *);
 extern u8 D_801254A4[];
 extern u8 D_800C4C51;
 #define WIN 0x600
@@ -50,7 +50,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     D_800C4C51 = effects(active, D_800C4C51, kind); cursor++;
     return kind == FTG_8E6C ? height : 0;
 }
-void functest_st06_func_801144DC(void) {
+void functest_st06_St06_init_scene_actor_wait_selector_1(void) {
     static const s32 heights[] = {0, 1, -1, 32767, -32768, 65535, 65536, 0x12348001, (s32)(1u << 31)};
     static const u16 ys[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF};
     static const u8 scenes[] = {0, 1, 2, 127, 128, 255};
@@ -85,7 +85,7 @@ void functest_st06_func_801144DC(void) {
                         if (scene == 1) { expected[9] = 0; expected[8]++; }
                     }
                     emit(FTG_C8CC, 0x30, 0x200);
-                    st06__func_801144DC((StgRec *)active);
+                    st06__St06_init_scene_actor_wait_selector_1((StgRec *)active);
                     FT_CHECK(cursor == count && D_800C4C51 == scene && memcmp(active, expected, WIN) == 0);
                 }
     ft_gen_hook = oldhook; D_800C4C51 = oldscene;

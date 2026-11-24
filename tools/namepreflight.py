@@ -572,9 +572,30 @@ CAST_FILLER = {"only", "solely", "just", "as", "for", "a", "an", "the", "this", 
                "read", "serves", "here", "known", "good", "known-good", "purposes", "purpose", "use", "reference"}
 
 
+# m7-harden8 r1 (harden7fix review P2 #1): a casting clause may name what the range is compared with (`used only for comparison
+# with master`): the words of such a target, after `with`/`against`/`to`/`versus`/`vs`
+CAST_TARGET = {"the", "its", "a", "an", "this", "that", "tip", "head", "base", "branch", "main", "origin", "upstream", "step", "0",
+               "merge", "previous", "earlier", "prior", "older", "round", "attempt", "run", "fix", "review", "reviewed", "range",
+               "revision", "commit", "lane's", "master's", "and", "or"}
+CAST_TARGET_LEAD = {"with", "against", "to", "versus", "vs", "vs."}
+
+
+def git_ref_word(w):
+    """A target word as the branch it names: a possessive dropped, a qualified Git ref read as its branch
+    (`origin/master`, `refs/heads/master`, `refs/remotes/origin/lane3`; m7-harden8fix r1, harden8 review P2 #4)."""
+    w = w.removesuffix("'s").removesuffix("’s")
+    m = re.fullmatch(r"(?:refs/heads/|refs/remotes/[\w.-]+/|(?:origin|upstream)/)(.+)", w)
+    return m.group(1) if m else w
+
+
 def casting_clause(clause):
-    """True when CLAUSE holds a REVIEWED_OTHER word and nothing but CAST_FILLER words besides (`comparison only`)."""
+    """True when CLAUSE holds a REVIEWED_OTHER word and nothing but CAST_FILLER words besides (`comparison only`), optionally
+    followed by its comparison target (`with master`, `against lane3's tip`, `to the previous round`: m7-harden8 r1)."""
     words = [w.lower() for w in re.findall(r"[^\s,:*`()]+", clause)]
+    lead = next((k for k, w in enumerate(words) if w in CAST_TARGET_LEAD), None)
+    if lead is not None and lead > 0 and all(w in CAST_TARGET or LANE_WORD.fullmatch(git_ref_word(w))
+                                             or re.fullmatch(r"r?\d+|[0-9a-f]{7,40}", w) for w in words[lead + 1:]):
+        words = words[:lead]
     return bool(words) and any(REVIEWED_OTHER.fullmatch(w) for w in words) and all(
         w in CAST_FILLER or REVIEWED_OTHER.fullmatch(w) for w in words)
 
@@ -902,16 +923,19 @@ class Evidence:
             return None, f"Step 0 merge {s[:10]} brings it in, CONFLICT in `{bad[0]}`"
         return s, f"Step 0 merge {s[:10]} brings it in, clean in " + ", ".join(f"`{x}`" for x in paths)
 
-    def on_master(self, bare, attempt=False, numbered=False):
+    def on_master(self, bare, attempt=False, numbered=False, merge_after=None):
         """The earliest first-parent-order master commit whose subject names NAME as a whole token, claim announcements and
         reverts left out (ruling 23's "the task's work is in master": its bare name in a master commit subject, merge titles
-        count). NUMBERED: only a subject that names an attempt of BARE explicitly (m7-harden6 r1). (sha, subject) or None."""
+        count). NUMBERED: only a subject that names an attempt of BARE explicitly (m7-harden6 r1). MERGE_AFTER: only a merge commit
+        titled `Merge ...` committed at or after that time (m7-harden8fix r1). (sha, subject) or None."""
         info, fp, _fps, on, *_r = self.log()
         rx = name_rx(bare)
         order = {x: i for i, x in enumerate(fp)}
         hits = [x for x in on if x in info and rx.search(info[x][2]) and not ANNOUNCE.match(info[x][2])
                 and x not in self._reverters and self.names_attempt(info[x][2], bare, attempt)
-                and (not numbered or subject_attempt(info[x][2], bare))]
+                and (not numbered or subject_attempt(info[x][2], bare))
+                and (merge_after is None or (len(info[x][0]) > 1 and info[x][2].startswith("Merge ")
+                                             and info[x][1] >= merge_after))]
         if not hits:
             return None
         first = min(hits, key=lambda x: (order.get(x, len(order)), info[x][1]))
@@ -948,8 +972,10 @@ class Evidence:
           file), ancestry decides: B on master is a landing, B off master is none, whatever a subject or a tip record says;
           conflicting headers are unresolved and also decide: no landing;
         - otherwise a merged tip on master that holds the task's exact id in its `tasks` or `fixes`, or a master subject that
-          names the task's own attempt explicitly (`m7-foo-r2`, `m7-foo r2`). An unnumbered subject (`Merge lane1: m7-foo`,
-          a family subject after a fix review) cannot tell which round it carries and is no landing on its own."""
+          names the task's own attempt explicitly (`m7-foo-r2`, `m7-foo r2`), or a master merge title naming the task's own
+          bare name with no other attempt (`Merge lane1: m7-foo`) committed after the review finished (m7-harden8fix r1,
+          ruling 23 21:35). A parent's name (a family subject after a fix review), another attempt or a title older than the
+          review is no landing."""
         tid = task["id"]
         own = bare_id(tid)
         m = re.search(r"-r(\d+)$", tid)
@@ -965,6 +991,14 @@ class Evidence:
         hit = self.on_master(own, attempt=att, numbered=True)
         if hit:
             return f"`{tid}`: {self.master} {hit[0][:10]} \"{cell(hit[1], 70)}\"", None
+        # m7-harden8fix r1 (harden8 review P2 #5; ruling 23 21:35: a bare task name in a master merge title counts): a merge
+        # title naming the reviewed task's own bare name (no attempt, or its own), committed after the review finished. An
+        # earlier parent's name, another attempt's number or a title older than the review is still no landing.
+        fin = review.get("finished")
+        if valid_ts(fin):
+            hit = self.on_master(own, attempt=att, merge_after=fin)
+            if hit:
+                return (f"`{tid}`: {self.master} merge {hit[0][:10]} \"{cell(hit[1], 70)}\" (after its review)"), None
         tip = self.merged_tip([tid])
         if tip is not None:
             return f"`{tid}`: servbot tip `{tip.get('id')}` merged, {str(tip['rev'])[:10]} on {self.master}", None

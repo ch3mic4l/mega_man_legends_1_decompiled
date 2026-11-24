@@ -112,7 +112,7 @@ m7-ubalt1-r1 retained all 26 rows as FUNCTIONAL. See the [linked trials and layo
 | `st17:func_80108668` | 508 | `hard-m7-ptrpass3.md:26` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st1d:func_80107AF0` | 968 | `hard-m7-typefields2.md:61` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st05:Stg_init_animation_block` | 152 | `hard-m7-scalez2e.md:27` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
-| `st00:func_8010648C` | 248 | `hard-m7-union1.md:73` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
+| `st00:St00_matrix_actor_setup` | 248 | `hard-m7-union1.md:73` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st09:func_8010DB84` | 248 | `hard-m7-solsw128.md:63` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st13:func_8010103C` | 248 | `hard-m7-retry28b.md:81` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |
 | `st14:func_8010BCD8` | 248 | `hard-m7-solsw128.md:57` | [Linked trial](hard-m7-ubalt1.md#linked-trials) |

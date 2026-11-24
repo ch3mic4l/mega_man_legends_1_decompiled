@@ -1462,11 +1462,10 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
 /* Entry 0 of the mode table D_80114E44: the same set-up as st1d's Stg_actor_variant_init (bank 0x37, draw words 0x180, f78 =
  * D_80114E38, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
  * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step Stg_actor_variant_step_alt once. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_Stg_actor_variant_init_alt (an asm model, recorded callee calls). */
+/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
 void Stg_actor_variant_init_alt(u8 *actor_bytes) {
-    StgRec *rec = (StgRec *)actor_bytes;
-    u8 *tail;
+    StgRec *rec = (StgRec *)actor_bytes; /* PS1-layout: the table is called with u8 * */
+    StgVariantHit *hit;
     s32 type_life;
 
     Actor_reset_13_joint_scales((u8 *)rec);
@@ -1476,23 +1475,24 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f02 = 0x67;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x180; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0); /* f15E is stored again below: the original stores the word, then the colour */
     rec->f78 = PS1_A(D_80114E38);
     rec->f158 = 0x01800180;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
-    *(u32 *)((u8 *)rec + 0x70) = 0; /* PS1-layout: the f70 word through a cast; the plain s32 field store is scheduled after the table load */
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout: a word over f74 and its padding */
-    *((u8 *)rec + 0x386) = 0; /* PS1-layout */
-    *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: a byte inside f70 */
-    *(s16 *)((u8 *)rec + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB]; /* PS1-layout */
+    STG_SET_BYTE_QUAD(((StgVariantRec *)rec)->colour_r, ((StgVariantRec *)rec)->colour_g,
+                      ((StgVariantRec *)rec)->colour_b, ((StgVariantRec *)rec)->sound_latch, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
+    rec->f386 = 0;
+    rec->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
+    ((StgVariantRec *)rec)->descriptor_flags = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
     rec->f1DC = 0;
     rec->f1D8 = 0;
     rec->f1DD = 0x1E;
-    *((u8 *)rec + 0x67) = 0; /* PS1-layout */
+    ((StgVariantRec *)rec)->sound_latch = 0;
     rec->fCA = 0;
     func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
-    type_life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
-    tail = (u8 *)rec + 0x348; /* PS1-layout */
+    type_life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
+    hit = &((StgVariantRec *)rec)->hit;
     rec->f6E = type_life;
     rec->fB0 = type_life;
     rec->fB2 = type_life;
@@ -1505,23 +1505,20 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
         rec->f0F = 0;
         rec->fAC = 1;
         rec->f385 = 0x78;
-        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
     } else {
         rec->f08 = 3;
         rec->f44 = 0x2D0;
         rec->fAC = 0;
         rec->f385 = 0x78;
-        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
     }
     rec->f15E = 0x4210;
     rec->f4E = 0x60;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(u32 *)(tail + 8) = 0; /* PS1-layout: the word at +0x350 */
+    hit->damage = 0;
     Stg_actor_variant_step_alt((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_actor_variant_init_alt);
-#endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];

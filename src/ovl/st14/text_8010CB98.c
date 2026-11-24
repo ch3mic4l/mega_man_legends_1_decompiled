@@ -412,7 +412,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * f330 (pos.x between (s16)f368 and (s16)f370, f56 between f360 and f362, divided by f332); when
  * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
-void func_8010D374(StgRec *rec) {
+void St14_step_interpolated_leap_and_turn(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -473,7 +473,7 @@ void func_8010D374(StgRec *rec) {
             rec->f1C = (u32)(s32)rec->pos.x << 16;
             rec->f20 = (u32)(s32)rec->pos.y << 16;
             rec->f24 = (u32)(s32)rec->pos.z << 16;
-            rec->f56 = (u16)rec->f362 & 0xFFF;
+            rec->f56 = rec->f362 & 0xFFF;
         }
         break;
     case 3:

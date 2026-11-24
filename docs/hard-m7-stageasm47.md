@@ -44,7 +44,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st06 func_80112F34` | 0 | 0 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80114988` | 0 | 0 | FUNCTIONAL unchanged | 352 / 352 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80115F34` | 11 | 11 | FUNCTIONAL unchanged | 108 / 116 | Own-lane family: st0b copy, frozen this task (includes conservative unverified candidate) |
-| `st06 func_80117BF0` | 0 | 0 | FUNCTIONAL unchanged | 516 / 516 | Recorded exclusion: early counter preload (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st06 St06_step_flyer_launch_child` | 0 | 0 | FUNCTIONAL unchanged | 516 / 516 | Recorded exclusion: early counter preload (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80119B78` | 3 | 3 | FUNCTIONAL unchanged | 276 / 276 | Recorded exclusion: recorded store/read order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80119EFC` | 0 | 0 | FUNCTIONAL unchanged | 536 / 536 | Foreign family: st05, st08 |
 | `st06 func_8011C0CC` | 20 | 20 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st0b, st10 |

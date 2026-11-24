@@ -270,3 +270,251 @@ no fix round of it is open (orchestrator 2026-11-22 03:08). The `stgsingle` nami
 | st0b `Stg_update_multi_part_actor` | 2076 B | 6 lines | stays | no ruling applies; codegen or untyped form at 6 lines |
 | st06 `St06_cutscene_stage_step` | 2296 B | MATCH | stays | D5/D6 pad with no same-overlay sibling (kept by lane3 11-20) |
 | support `Support_draw_weapon_list` | 2920 B | 574 lines | stays | no ruling applies; codegen or untyped form at 574 lines |
+
+## m7-stmatch1 r1 (2026-11-23)
+
+### `Stg_actor_variant_init` st14 and st1d: back to FUNCTIONAL
+
+Both bodies were FAKEMATCH(D7, edited body) with a marker that named only the hit member pointer. Both also load descriptor byte
+0xB into the temp `type_flags` above the independent f1DC / f1D8 / f1DD / sound_latch / fCA stores, with no call between, and store
+it after them (`descriptor_flags = type_flags`): a read moved above independent stores (refused 2026-11-04), not an allowed class.
+Both are FUNCTIONAL again (`#ifdef NON_MATCHING`, functests `st14_Stg_actor_variant_init` / `st1d_Stg_actor_variant_init` kept, PASS
+2520 checks each), with the st09, st0e and st13 copies.
+
+| Function | Size | Form |
+| --- | ---: | --- |
+| st14 `Stg_actor_variant_init` | 408 B | MATCH through the `type_flags` temp (early read, refused 11-04) and the D7 hit pointer |
+| st1d `Stg_actor_variant_init` | 408 B | the same |
+
+Measured, not committed (a question for the orchestrator): the temp-free order, `descriptor_flags = desc[0xB];` written as a plain
+store ahead of the f1DC..fCA stores, is a MATCH for st14 (`tools/diff.py`). The load is a byte read through the descriptor table
+pointer, which cc1 cannot move above the byte stores through `actor` (they may alias), so this reads as the 11-11 Carry Q1 form
+(a store written ahead of independent stores the asm makes first, its load not movable above them). If Q1 covers it, the five
+copies need only the D7 class (the hit pointer across `func_800322A8`).
+
+### StgRec `f0E` signedness: the uses disagree, no retype
+
+Every use of StgRec `f0E` in C was listed by renaming the field in `STG_REC_HEAD_PREFIX` (`include/ovl/stgrec.h`) for one build
+and collecting the compile errors of the PS1 build (`ninja -k 0`, MATCHING C) and `make pc-check` (all C, FUNCTIONAL bodies too):
+1,190 lines in `src/ovl/**`, all through `StgRec`. Raw `+0x0E` views come on top (85 lines match `+ 0xE)`, `[0xE]` or `+ 14)`,
+not all on StgRec), such as st07's halfword `*(s16 *)((u8 *)actor + 0xE)` and st17's signed index `*(s8 *)((u8 *)groups + 0xE)`;
+they do not change the result below. 335 of them read the
+byte through a signed view (`(s8)rec->f0E`, `*(s8 *)&rec->f0E`), for example `(s8)rec->f0E != -1`, `+= (s8)obj->f0E` and
+`func_800322A8(r, (s8)r->f0E, 0)`; most of the 362 constant stores are byte-neutral.
+
+Retyping the field `s8` and diffing each MATCHING function against the `u8` build (jump targets and local labels normalized)
+changes 82 functions in 19 families, every one an original `lbu v?,14(base)` that becomes `lb` (and, in some, a smaller frame):
+the original reads `f0E` zero-extended there, for example `r->f35C = r->f0E * 0x10` (`Stg_wander_init`), `r->f35E = r->f366 =
+r->f0E * 8` (`Stg_near_mode1_begin`), `n = ((u32)(v & 0x7F) << 8) | rec->f0E` beside `(s8)rec->f0E != -1` in the same body
+(`Stg_award_a_give`), `step = obj->f0E` beside `+= (s8)obj->f0E` (`Stg_lift_slide_to_limit`), `f40 = f0E * 0x10101` (st18
+`Stg_build_object_matrix`), `D_80113D75[rec->f0E * 2]` (st1b `Stg_five_tile_anim_init`) and `u32 mode = actor->f0E` with a store
+of 0xFF (st05 `Stg_step_animation_state`):
+
+| Function | Copies | Overlays |
+| --- | ---: | --- |
+| `Stg_near_mode1_begin` | 18 | st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+| `Stg_near_mode2_begin` | 18 | st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+| `Stg_wander_init` | 18 | st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+| `Stg_award_a_give` | 6 | st04, st05, st08, st0d, st10, st19 |
+| `Stg_award_b_give` | 6 | st04, st05, st08, st0d, st10, st19 |
+| `Stg_lift_slide_to_limit` | 3 | st0e, st13, st14 |
+| `MainGate_step_kind_37_variant_1_follow_link` | 1 | st1a |
+| `St00_step_drifting_effect_piece` | 1 | st00 |
+| `St05_step_kind9_animation` | 1 | st05 |
+| `St05_step_paprika_hop` | 1 | st05 |
+| `St05_step_paprika_idle` | 1 | st05 |
+| `St17_screen_flash_countdown_free` | 1 | st17 |
+| `Stg_build_object_matrix` | 1 | st18 |
+| `Stg_five_tile_anim_init` | 1 | st1b |
+| `Stg_step_animation_state` | 1 | st05 |
+| `Stg_step_slot5_actor_and_brightness` | 1 | st18 |
+| `func_8010148C` | 1 | st0e |
+| `func_80108290` | 1 | st14 |
+| `func_8010BB8C` | 1 | st13 |
+
+So the byte is signed in some kinds and bodies and unsigned in others, sometimes both in one body (the award, lift and grab
+families). Neither type is consistent with every use, so StgRec `f0E` stays `u8` and st1d `St1d_init_actor_and_child` stays
+FUNCTIONAL (its MATCH needs the `s8` store view `*(s8 *)&h->f0E = -1`, a cast view the brief does not allow). The lever is the
+post-1.0 per-kind record types (`docs/PLAN.md`, M12 note): a kind whose every use is signed can declare its own `s8` byte.
+
+#### Per-site inventory (m7-stmatch1fix r1, review m7-stmatch1-r1 item 3)
+
+Method: at the fix round's BASE (`af1f5f9bdc`), StgRec's `f0E` in `STG_REC_HEAD_PREFIX` (`include/ovl/stgrec.h`, so StgRec and every
+kind type built on that head) was renamed for one `tools/pc/pc_check.py` run (all overlay C, MATCHING and FUNCTIONAL, PC syntax
+check), and every "has no member named `f0E`" error was collected: **1,191 lines in 126 files, every one on type `StgRec`** (m7-stmatch1 r1
+counted 1,190 at its own base; the tree has moved since). The header was then restored (no commit). Each `->f0E` / `.f0E`
+on those lines (1,276 accesses) was classified by a script: **signed** when the byte is read through `(s8)` or `*(s8 *)&` (the
+access sign-extends, `lb`), else **unsigned** (the `u8` field zero-extends, `lbu`); **read**, **compare** (`==`, `!=`, `<`, ...),
+**store** (plain `=`, width-neutral) or **rmw** (`|=`, `&=`, `+=`, `++`, `--`). No asm was used; the extension is the one the C
+access spells (for MATCHING bodies the build proves it equals the original's).
+
+Totals: read unsigned 289, read signed 198, compare unsigned 0, compare signed 169, store 519, rmw unsigned 81, rmw signed 20.
+Every StgRec compare of `f0E` goes through an `s8` view (the -1 / 0x1E / 0x20 tests), while 289 arithmetic and index reads take it
+zero-extended (`* 0x10`, `* 8`, `<< 8 |`, `[f0E * 2]`, the 82 functions above): the two families of the main table.
+
+| File | read-u | read-s | cmp-u | cmp-s | store | rmw-u | rmw-s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `src/ovl/shl_05/text.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
+| `src/ovl/shl_09/text.c` | 1 | 1 | 0 | 1 | 3 | 0 | 0 |
+| `src/ovl/shl_0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st00/text_801010C4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
+| `src/ovl/st00/text_80102C9C.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st00/text_80106B10.c` | 21 | 1 | 0 | 2 | 3 | 4 | 8 |
+| `src/ovl/st00/text_8010A9C8.c` | 5 | 0 | 0 | 0 | 6 | 8 | 0 |
+| `src/ovl/st00/text_80111718.c` | 3 | 15 | 0 | 0 | 2 | 0 | 0 |
+| `src/ovl/st02/text_80103D8C.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text.c` | 0 | 0 | 0 | 0 | 6 | 0 | 0 |
+| `src/ovl/st03/text_801048E0.c` | 4 | 5 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_8010B444.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st03/text_8010BB0C.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_8010E198.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st03/text_8010EC54.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_80111524.c` | 1 | 0 | 0 | 1 | 5 | 0 | 0 |
+| `src/ovl/st04/text.c` | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st04/text_801061D8.c` | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
+| `src/ovl/st04/text_801094D8.c` | 2 | 2 | 0 | 4 | 0 | 0 | 0 |
+| `src/ovl/st05/text.c` | 7 | 0 | 0 | 0 | 5 | 0 | 0 |
+| `src/ovl/st05/text_801060D4.c` | 1 | 5 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st05/text_8010C8A0.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st05/text_80110D38.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st05/text_80111F80.c` | 5 | 0 | 0 | 0 | 1 | 9 | 0 |
+| `src/ovl/st05/text_80113E6C.c` | 2 | 0 | 0 | 0 | 1 | 4 | 0 |
+| `src/ovl/st05/text_80116F7C.c` | 3 | 2 | 0 | 8 | 19 | 2 | 0 |
+| `src/ovl/st05/text_8011A194.c` | 6 | 13 | 0 | 10 | 23 | 6 | 0 |
+| `src/ovl/st05/text_8012AB24.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st05/text_8012B314.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
+| `src/ovl/st05/text_8012BD2C.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text.c` | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_8010246C.c` | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_80103438.c` | 1 | 0 | 0 | 0 | 35 | 0 | 0 |
+| `src/ovl/st06/text_80105D20.c` | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
+| `src/ovl/st06/text_80106618.c` | 1 | 0 | 0 | 1 | 9 | 1 | 0 |
+| `src/ovl/st06/text_80107B94.c` | 4 | 4 | 0 | 0 | 1 | 0 | 1 |
+| `src/ovl/st06/text_8010D2E8.c` | 1 | 6 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st06/text_8010E4C4.c` | 0 | 1 | 0 | 0 | 21 | 0 | 0 |
+| `src/ovl/st06/text_8010FF90.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_8011146C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_8011335C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_801142A8.c` | 1 | 2 | 0 | 3 | 3 | 1 | 0 |
+| `src/ovl/st06/text_80117290.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
+| `src/ovl/st07/text.c` | 2 | 0 | 0 | 1 | 0 | 1 | 0 |
+| `src/ovl/st08/text_80102498.c` | 4 | 4 | 0 | 2 | 11 | 2 | 0 |
+| `src/ovl/st08/text_801077AC.c` | 0 | 1 | 0 | 1 | 3 | 0 | 0 |
+| `src/ovl/st08/text_8010B248.c` | 4 | 5 | 0 | 10 | 17 | 3 | 0 |
+| `src/ovl/st09/text.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
+| `src/ovl/st09/text_80103E80.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st09/text_801059D4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st09/text_8010A13C.c` | 2 | 1 | 0 | 3 | 8 | 0 | 0 |
+| `src/ovl/st09/text_80111650.c` | 23 | 2 | 0 | 6 | 9 | 8 | 9 |
+| `src/ovl/st09/text_80115014.c` | 2 | 2 | 0 | 0 | 1 | 4 | 0 |
+| `src/ovl/st0a/text_80103168.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0a/text_80108794.c` | 1 | 1 | 0 | 1 | 1 | 0 | 0 |
+| `src/ovl/st0a/text_8010F1F0.c` | 1 | 5 | 0 | 2 | 13 | 1 | 1 |
+| `src/ovl/st0b/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0b/text_80101270.c` | 6 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st0b/text_8010A110.c` | 3 | 10 | 0 | 1 | 10 | 1 | 0 |
+| `src/ovl/st0b/text_80116A88.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 |
+| `src/ovl/st0c/text.c` | 7 | 0 | 0 | 1 | 5 | 0 | 0 |
+| `src/ovl/st0c/text_80105868.c` | 2 | 3 | 0 | 1 | 3 | 0 | 0 |
+| `src/ovl/st0d/text.c` | 2 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st0d/text_80104C9C.c` | 8 | 7 | 0 | 6 | 3 | 0 | 0 |
+| `src/ovl/st0e/text_8010148C.c` | 2 | 1 | 0 | 3 | 6 | 0 | 0 |
+| `src/ovl/st0e/text_80109094.c` | 1 | 8 | 0 | 0 | 14 | 0 | 0 |
+| `src/ovl/st0f/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st10/text.c` | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st10/text_8010558C.c` | 2 | 2 | 0 | 1 | 1 | 0 | 0 |
+| `src/ovl/st10/text_80108C68.c` | 0 | 2 | 0 | 0 | 3 | 0 | 0 |
+| `src/ovl/st10/text_8010C1E8.c` | 5 | 2 | 0 | 9 | 7 | 5 | 0 |
+| `src/ovl/st11/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st11/text_801041A4.c` | 1 | 3 | 0 | 1 | 3 | 0 | 0 |
+| `src/ovl/st12/text_801018E8.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st12/text_801046B8.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st12/text_801070D0.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st13/text.c` | 1 | 0 | 0 | 6 | 9 | 4 | 0 |
+| `src/ovl/st13/text_80104F90.c` | 7 | 10 | 0 | 3 | 19 | 0 | 0 |
+| `src/ovl/st13/text_80111B50.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st13/text_8011417C.c` | 1 | 0 | 0 | 1 | 4 | 0 | 0 |
+| `src/ovl/st14/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/text_80100D00.c` | 1 | 0 | 0 | 0 | 2 | 1 | 0 |
+| `src/ovl/st14/text_801011D4.c` | 2 | 8 | 0 | 0 | 18 | 0 | 0 |
+| `src/ovl/st14/text_80106850.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st14/text_80108290.c` | 2 | 1 | 0 | 3 | 5 | 0 | 0 |
+| `src/ovl/st14/text_8010CB98.c` | 1 | 2 | 0 | 8 | 9 | 2 | 1 |
+| `src/ovl/st15/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st16/text_80100F68.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st17/text_80102D3C.c` | 1 | 1 | 0 | 0 | 3 | 0 | 0 |
+| `src/ovl/st17/text_801039E0.c` | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
+| `src/ovl/st17/text_80105A0C.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
+| `src/ovl/st17/text_8010C36C.c` | 1 | 2 | 0 | 1 | 7 | 0 | 0 |
+| `src/ovl/st17/text_8011552C.c` | 3 | 0 | 0 | 0 | 7 | 0 | 0 |
+| `src/ovl/st17/text_80119474.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st18/text.c` | 5 | 0 | 0 | 0 | 2 | 0 | 0 |
+| `src/ovl/st19/text.c` | 4 | 0 | 0 | 1 | 2 | 0 | 0 |
+| `src/ovl/st19/text_80107898.c` | 0 | 2 | 0 | 0 | 4 | 0 | 0 |
+| `src/ovl/st19/text_8010B7F4.c` | 4 | 12 | 0 | 10 | 11 | 0 | 0 |
+| `src/ovl/st19/text_8010F628.c` | 4 | 0 | 0 | 0 | 3 | 0 | 0 |
+| `src/ovl/st19/text_801106C4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st19/text_80112D00.c` | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
+| `src/ovl/st1a/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_80105278.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
+| `src/ovl/st1a/text_80107D68.c` | 6 | 0 | 0 | 0 | 2 | 0 | 0 |
+| `src/ovl/st1a/text_8010C530.c` | 3 | 1 | 0 | 8 | 12 | 0 | 0 |
+| `src/ovl/st1a/text_80117BCC.c` | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
+| `src/ovl/st1a/text_8011C870.c` | 4 | 4 | 0 | 5 | 15 | 0 | 0 |
+| `src/ovl/st1a/text_80123C00.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_80124060.c` | 5 | 1 | 0 | 11 | 6 | 3 | 0 |
+| `src/ovl/st1a/text_80127AE4.c` | 4 | 2 | 0 | 2 | 9 | 0 | 0 |
+| `src/ovl/st1b/text.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
+| `src/ovl/st1b/text_801022D4.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/text_801054DC.c` | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
+| `src/ovl/st1b/text_80106810.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st1b/text_80106F04.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
+| `src/ovl/st1b/text_8010A528.c` | 2 | 2 | 0 | 1 | 6 | 0 | 0 |
+| `src/ovl/st1c/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/text.c` | 3 | 1 | 0 | 11 | 8 | 3 | 0 |
+| `src/ovl/st1d/text_801033E4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
+| `src/ovl/st1d/text_80105FB0.c` | 0 | 0 | 0 | 1 | 5 | 0 | 0 |
+| `src/ovl/st1d/text_8010A570.c` | 10 | 1 | 0 | 3 | 19 | 1 | 0 |
+| `src/ovl/st1d/text_8010F180.c` | 1 | 4 | 0 | 6 | 14 | 0 | 0 |
+| `src/ovl/st1d/text_801108AC.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 |
+| `src/ovl/st1d/text_80113238.c` | 2 | 1 | 0 | 2 | 0 | 0 | 0 |
+| `src/ovl/st1e/text.c` | 2 | 0 | 0 | 1 | 1 | 0 | 0 |
+| `src/ovl/st1e/text_80102AFC.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| **all** | 289 | 198 | 0 | 169 | 519 | 81 | 20 |
+
+Raw-offset candidates: 76 lines in `src/ovl/**` match `+ 0xE)`, `[0xE]` or `+ 14)`. Each base was traced to its declaration and
+assignment:
+
+| Group | Lines | Sites (file:line, access) | In the verdict? |
+| --- | ---: | --- | --- |
+| StgRec itself through a byte or kind view | 6 | st13 `text_8011417C.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `text_80105A0C.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
+| Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `text_801106C4.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
+| Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `text_801039E0.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `text_801011D4.c`:454; `func_80031498` st14 `text_80100D00.c`:234; and st17 `text_801039E0.c`:1148 (a comment) | no: effect or small-object pools, other records |
+| Sub-records and halfword views (another record at +0xE) | 10 | st14 `text_8010CB98.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `text_801060D4.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
+| Descriptor-table bytes | 3 | `D_8009884C[f02]` row byte 0xE: st1a `text_80117BCC.c`:1567, st0b `text_80101270.c`:2421, st0a `text_80108794.c`:2085 | no: the per-kind descriptor, not the record |
+| Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `text_8010C530.c`:1240, st1a `text_80117BCC.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `text_80113460.c`:297, st18 `text.c`:1125, 1154, st14 `text_80108290.c`:2520, st15 `text.c`:1117 | no: not accesses |
+
+### Item 3: type-blocked census rows
+
+| Function | Size | Result |
+| --- | ---: | --- |
+| st1d `Stg_actor_variant_init_alt` | 424 B | FAKEMATCH(D7, edited body), MATCH (`tools/diff.py`), `make check` green: the "overlap view" was only raw word and byte casts over fields StgRec and `StgVariantRec` now declare (f70..f77 bytes, 11-10; colour and sound bytes at 0x64..0x67; f384/f386; the u16 `descriptor_flags` at 0xC8), now `STG_SET_SCALEZ_COLOUR`, `STG_SET_BYTE_QUAD` and plain field stores, as in `Stg_actor_variant_init`. Its descriptor byte 0xB was already the plain store ahead (no temp). The one device left is the D7 hit pointer across `func_800322A8`. Functest `st1d_Stg_actor_variant_init_alt` kept (PASS 8800 checks). |
+| st1d `Stg_init_actor_record` | 356 B | **FUNCTIONAL** again (m7-stmatch1fix r1, review m7-stmatch1-r1 item 1): the edited body was a MATCH (`tools/diff.py`, `make check` green) but it uses two overlapping record views, which R3 refuses in FAKEMATCH (still refused 2026-11-19): the 8-byte `StgTmr` view at +0x1D8 over the declared `f1D8`..`f1DF` (to clear one halfword after `func_8002F9C4`), and the `StgActTail` view at +0x348 whose `chase[0x10]` lies over `f360`..`f36F`. Naming the array does not make the layouts disjoint. Wrapper and the pre-promotion body restored, functest `st1d_Stg_init_actor_record` kept. **Blocker:** the overlap. Way back: a non-overlapping layout (the timer and chase record as real members of this kind's record, the post-1.0 per-kind types, `docs/PLAN.md` M12) or an access form with no view (the D7 R2 `s16 *` to `f1D8` set at its declaration measured 7 lines). |
+| st1a `Stg_init_actor_record` | 356 B | **FUNCTIONAL** again (m7-stmatch1fix r1): the st1d copy's form and the same two overlapping views (`StgTmr` at +0x1D8, `StgActTail.chase` over `f360`..`f36F`), so the same R3 refusal and blocker. Wrapper and pre-promotion body restored, functest `st1a_Stg_init_actor_record` kept. `StgActTail` stays in `include/ovl/stgacttail.h` (shared by both overlays' gunner steps). |
+
+Rows looked at and left (m7-stmatch1 r1), because the blocker is not a missing or wrong type. Best score: the BASE census of this
+doc (section "Triage of every overlay FUNCTIONAL row at BASE", column "Measured at BASE", the FUNCTIONAL body as built) unless the row
+says otherwise; "measured" means m7-stmatch1 r1 wrote and scored new forms, "triaged" means it only read the blocker (m7-stmatch1fix r1,
+review item 4):
+
+| Function | Size | Best score | Measured or triaged | Why it stays |
+| --- | ---: | --- | --- | --- |
+| st1d `Stg_init_object_with_children` | 404 B | 1 line (census and every form below) | measured | The typed element copy `memcpy(&child->pos, &parent->f180[child_index + 1], ...)` (and `1 + i`, `(&f180[1])[i]`, `f180 + i + 1`) all miss by 1 line: `addu v0,v0,s0` against the original's `addu v0,s0,v0`. That is operand order (codegen), not a type. |
+| st1a `Stg_transition_step` | 532 B | MATCH (census, the FUNCTIONAL body with the overlap copy) | triaged | FUNCTIONAL for the zero-f24 owner guard (PS1_P on a low-RAM point), not a type. |
+| st13 `Stg_ground_obj_run` | 828 B | 5 lines (census) | triaged | A whole-StgPos copy over `f180[0]` and the 0x10-byte chase record wider than `f388` are overlapping views (refused, R3 / remb2 11-11). |
+| st05 `St05_init_landing_actor` | 492 B | MATCH (census, with the overlapping +0x440 view) | triaged | The +0x440 sub-record overlaps the declared `f440` and later fields, and writes +4 as a word and then as a halfword: a typed view would overlap (R3) or need a union. A StgRec layout change, out of scope. |
+| st19 `St19_init_part_record` | 388 B | MATCH (census, with the overlapping +0x2C8 view) | triaged | The +0x2C8 sub-record overlaps the declared `f2C8` (StgSaved06), `f308..` and `sub`: the same R3 overlap. |
+| st05 `St05_set_message_value_by_count` | 204 B | MATCH (census, with the D8 view) | triaged | D8 (a view 8 bytes into a Row16 element, refused): not a type. |
+| st05 `St05_step_message_35` | 432 B | MATCH (census, with the D8 view) | triaged | The same D8 view. |
+| st00 `St00_place_at_actor_point` | 160 B | 1 line (census) | triaged | A MATRIX view at +0x18 over pos and f1C..f34 (R3): it needs this kind's real record layout. |
+| st1d, st1a `Stg_init_actor_record` | 356 B | MATCH (edited body, m7-stmatch1 r1) | measured | Back to FUNCTIONAL in m7-stmatch1fix r1: the overlapping `StgTmr` and `StgActTail` views (table above). |

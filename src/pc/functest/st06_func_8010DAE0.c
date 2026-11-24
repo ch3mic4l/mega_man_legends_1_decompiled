@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images and scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st06's func_8010DAE0 (text_8010D2E8.c) and its near-twins func_80113784 and func_80113A1C (text_8011335C.c), all
+/* Equivalence test of st06's func_8010DAE0 (text_8010D2E8.c) and its near-twins St06_init_moving_talk_npc and St06_init_facing_talk_npc (text_8011335C.c), all
  * FUNCTIONAL: the record set-up. Modelled from the asm of func_8010DAE0, in its order:
  * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); then, all read after the call: sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0 at
  * +0x54/+0x58, sw 0 at +0x78/+0x10, sh 0 at +0x44/+0x46, sw (lh +0x14/+0x16/+0x18) << 16 at +0x1C/+0x20/+0x24, sh 0x4210 at +0x15E,
@@ -8,16 +8,16 @@
  * sb 0 at +0xD, sb (lbu +8, reloaded after the call) + 1 at +8. The doubles record order, arguments and the record at each call,
  * and change the record: func_8002F9C4 rewrites the fields read after it (+0xE, +0x14..+0x19, +0x56), func_800322A8 rewrites +8 and
  * +0xD, so a read hoisted above a call shows. Cases: halfword signs and the 16-bit top, a signed +0xE, +8 wrapping at 0xFF.
- * func_80113784 differs only in its constants: sw 0x01D701D7 at +0x158, sw 0x1D7 at +0x15C, sw &D_80125440 at +0x10 (no sw 0 there);
- * func_80113A1C as func_80113784 without the sb 0 at +9. St06_init_interaction_actor_pose (text_80107B94.c) as func_8010DAE0 without the sw at +0x3C
+ * St06_init_moving_talk_npc differs only in its constants: sw 0x01D701D7 at +0x158, sw 0x1D7 at +0x15C, sw &D_80125440 at +0x10 (no sw 0 there);
+ * St06_init_facing_talk_npc as St06_init_moving_talk_npc without the sb 0 at +9. St06_init_interaction_actor_pose (text_80107B94.c) as func_8010DAE0 without the sw at +0x3C
  * (it stores +0x30 twice instead). */
 #include "ftcov.h"
 #include "common.h"
 #include "ovl/stgrec.h"
 
 void st06__func_8010DAE0(StgRec *);
-void st06__func_80113784(StgRec *);
-void st06__func_80113A1C(StgRec *);
+void st06__St06_init_moving_talk_npc(StgRec *);
+void st06__St06_init_facing_talk_npc(StgRec *);
 void st06__St06_init_interaction_actor_pose(StgRec *);
 #define REC 0x1a0000u
 
@@ -115,7 +115,7 @@ static void run_case(void (*fn)(StgRec *), u32 w158, u32 w15c, u32 w10, int clr0
 void functest_st06_func_8010DAE0(void) {
     u32 d440 = PS1_A(ps1ram + 0x125440u); /* &D_80125440 (overlay data lives in ps1ram) */
     run_case(st06__func_8010DAE0, 0x02000200u, 0x200u, 0, 1, 1);
-    run_case(st06__func_80113784, 0x01D701D7u, 0x1D7u, d440, 1, 1);
-    run_case(st06__func_80113A1C, 0x01D701D7u, 0x1D7u, d440, 0, 1);
+    run_case(st06__St06_init_moving_talk_npc, 0x01D701D7u, 0x1D7u, d440, 1, 1);
+    run_case(st06__St06_init_facing_talk_npc, 0x01D701D7u, 0x1D7u, d440, 0, 1);
     run_case(st06__St06_init_interaction_actor_pose, 0x02000200u, 0x200u, 0, 1, 0);
 }

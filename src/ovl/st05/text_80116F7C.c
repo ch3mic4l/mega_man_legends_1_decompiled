@@ -51,7 +51,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -88,7 +88,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -97,10 +97,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -120,8 +120,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -212,7 +212,7 @@ void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
-void func_80106840(TitleCtl *h);
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
@@ -259,7 +259,7 @@ void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
-s32 func_80107CC8(TitleCtl *c);
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
@@ -397,10 +397,10 @@ typedef struct {
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
-void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110970(StgRec *arg0);
+void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
@@ -438,10 +438,10 @@ extern u32 D_80131820[];
 s32 func_801171D0(StgRec *);
 extern u8 D_800987B5;
 
-void func_80117130(StgRec *rec);
+void St05_init_talk_npc_on_ground(StgRec *rec);
 s32 func_80117300(void);
 
-/* Switch on f08. Case 0: func_80117130(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
+/* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
  * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
@@ -455,7 +455,7 @@ void func_80116F7C(StgRec *obj) {
 
     switch (obj->f08) {
     case 0:
-        func_80117130(obj);
+        St05_init_talk_npc_on_ground(obj);
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
@@ -504,7 +504,7 @@ extern s32 D_80131824[3];
 /* Step 0 of func_80116F7C: marks the record live (f00 mask 0x02), f64 = 0x80, scale 0x1D7 and colour 0x4210, puts it on
  * the ground (func_80048E6C: pos.y and the 16.16 f20), clears f6E/fB0/fB2/f78, f10 = &D_80131824, starts animation 0
  * (func_800322A8) and sets f09 = 0. */
-void func_80117130(StgRec *rec) {
+void St05_init_talk_npc_on_ground(StgRec *rec) {
     s32 ground_y;
 
     rec->f64 = 0x80;
@@ -1046,10 +1046,11 @@ extern s32 D_80138098;
 extern s32 D_801380AC;
 u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
 
-/* Camera cut for a stage object: holds the camera on the midpoint of the object's first point (f180[0]) and the player, at the player's
- * bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets sub = 1 and the step
- * (D_80138098, D_801380AC) = 0xA8 along the object's bearing; otherwise sub = 0. Bumps f09. */
-void func_80118090(StgRec *obj) {
+/* Camera cut for Paprika: holds the camera on the midpoint of her first point (f180[0]) and the player, 0x60 higher (negative Y is up),
+ * at the player's bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets
+ * sub = 1 and the push step D_801380AC = -(rcos(b) * 0xA8) >> 10, D_80138098 = -(rsin(b) * 0xA8) >> 10, with b her bearing to the
+ * player; otherwise sub = 0. Bumps f09. */
+void St05_step_paprika_camera_hold(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 look_at[4];
     SVECTOR *pos = (SVECTOR *)&obj->pos;

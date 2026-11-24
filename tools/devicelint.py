@@ -77,7 +77,8 @@ RULES = [
     ("D5", "unused-local",
      "a local (also an array: a pad array) that is declared and never mentioned again",
      "unused pad local = scheduling device (compiler.md s7); lane4jk review P2 (`s32 unused0[10]`, `SVECTOR unused1`)",
-     "an unused frame slot that sibling functions share (compiler.md s7, user 2026-10-25): the comment names the siblings (`func_XXXXXXXX` or a Capcom-style name such as `Logo_scene_wait`) and says `sibling`"),
+     "an unused frame slot that sibling functions share (compiler.md s7, user 2026-10-25): the comment names the siblings (`func_XXXXXXXX` or a Capcom-style name such as `Logo_scene_wait`) and says `sibling`; "
+     "at least one named sibling is defined in the same source file (C or INCLUDE_ASM; user 2026-11-04 and 2026-11-07, m7-harden8 r1)"),
     ("D6", "write-only-local",
      "a local that is written (an initialiser, an assignment) and never read, never address-taken: a dead store",
      "a local only to shape the frame or the allocation (compiler.md s7); a defined but unused memory read is allowed with its reason (2026-10-23)",
@@ -456,6 +457,99 @@ def classify_use(text, name, is_ptr=False):
     return out
 
 
+SIBLING_NAME = re.compile(r"\b(?:func_[0-9A-Fa-f]{8}|[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})\b")
+
+
+def raw_scan(src):
+    """(code, lit, {name: function tuple}) of SRC's whole text, every conditional group kept (a FUNCTIONAL body under `#ifdef
+    NON_MATCHING` too), comments blanked (m7-harden8fix r1, harden8 review P2 #6: a commented-out definition is none)."""
+    if getattr(src, "_raw", None) is None:
+        code, lit, _c = scan(src.raw)
+        funcs = {}
+        for f in functions(lit):
+            funcs.setdefault(f[0], f)
+        src._raw = (code, lit, funcs)
+    return src._raw
+
+
+def asm_include(src, name):
+    """The asm path of SRC's `INCLUDE_ASM("DIR", NAME)` line outside comments (`DIR/NAME.s`), else None."""
+    code, _lit, _f = raw_scan(src)
+    m = re.search(rf'\bINCLUDE_ASM\s*\(\s*"([^"]*)"\s*,\s*{re.escape(name)}\s*\)', code)
+    return f"{m.group(1)}/{name}.s" if m else None
+
+
+def defined_in(src, name):
+    """True when SRC's file defines NAME outside comments: a C body (MATCHING, or a FUNCTIONAL one under `#ifdef NON_MATCHING`)
+    or an `INCLUDE_ASM(..., NAME)` line."""
+    return name in src.funcs or name in raw_scan(src)[2] or asm_include(src, name) is not None
+
+
+FRAME_CITE = re.compile(r"(?:frame|\$sp)\b[^.;\n]*?-?0x([0-9A-Fa-f]+)", re.I)
+
+
+ASM_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # INCLUDE_ASM paths are relative to the repo root
+
+
+def sibling_device(fn, lc, name, txt):
+    """None when sibling NAME carries LC's frame device (m7-harden8fix r1, harden8 review P2 #6), else why not. A C sibling
+    (MATCHING, analysed as devicelint analyses FN; FUNCTIONAL, from its declarations) declares a local its body never uses:
+    an unused frame slot of its own (a FUNCTIONAL one without it may pass on the asm evidence). An ASM sibling needs assembly
+    evidence: the comment cites its frame (`frame 0x48`,
+    `$sp -0x48`) and its asm file's `addiu $sp, $sp, -0xNN` has that size."""
+    src = fn.src
+    if name in src.funcs:
+        sib = Fn(src, name, src.comment_lines())
+        if any(not (x.reads or x.writes or x.modifies or x.addr) for x in sib.locals):
+            return None
+        return f"its sibling {name} has no unused local slot: not the same frame device"
+    _code, lit, funcs = raw_scan(src)
+    if name in funcs:
+        f = funcs[name]
+        body = lit[f[2] + 1:f[3]]
+        for m in re.finditer(r"^[ \t]*(?:(?:const|volatile|static|signed|unsigned|struct)\s+)*[A-Za-z_]\w*[\s*]+(\w+)\s*"
+                             r"(?:\[[^\]]*\]\s*)*;", body, re.M):
+            if m.group(1) not in KEYWORDS and len(re.findall(rf"(?<![\w.>]){re.escape(m.group(1))}\b", body)) == 1:
+                return None
+        if asm_include(src, name) is None or not FRAME_CITE.search(txt):  # its PS1 build is asm: the asm evidence may decide
+            return f"its sibling {name} (FUNCTIONAL) has no unused local slot: not the same frame device"
+    path = asm_include(fn.src, name)
+    if path is None:
+        return f"{name} is not defined in this file"
+    cite = FRAME_CITE.search(txt)
+    if not cite:
+        return (f"its sibling {name} is assembly: the comment must cite the sibling's frame (`frame 0xNN`) for the asm to "
+                "confirm")
+    try:
+        with open(os.path.join(ASM_ROOT, path), encoding="utf-8", errors="replace") as fh:
+            asm = fh.read()
+    except OSError:
+        return f"its sibling {name} is assembly and {path} cannot be read to confirm the cited frame"
+    m = re.search(r"\baddiu\s+\$sp,\s*\$sp,\s*-0x([0-9A-Fa-f]+)\b", asm)
+    if not m or int(m.group(1), 16) != int(cite.group(1), 16):
+        return (f"its sibling {name}'s asm frame ({'-0x' + m.group(1) if m else 'none'}) is not the cited "
+                f"0x{cite.group(1)}")
+    return None
+
+
+def sibling_check(fn, txt, lc=None):
+    """m7-harden8 r1 (stgapply18 review P2 #1): None when TXT names a sibling that FN's own source file defines, else why not.
+    The frame slot may cite only a sibling in the same source file (user 2026-11-04: never another overlay; 2026-11-07: the
+    same source file), so a sibling named in another file or overlay (`st1e func_80103B84`, `st00:Stg_anim_palette_step`)
+    is not accepted on the name alone; nor is a name no function of this file has. m7-harden8fix r1: with LC, the sibling
+    must also carry the same frame device (sibling_device)."""
+    names = [n for n in dict.fromkeys(SIBLING_NAME.findall(txt)) if n != fn.name]
+    here = [n for n in names if defined_in(fn.src, n)]
+    if not here:
+        return ("names no sibling this source file defines (" + (", ".join(names[:4]) + ("..." if len(names) > 4 else "") if names
+                else "only this function's own name, in other files") + "): a frame slot may cite only a sibling in the same file "
+                "(user 2026-11-04, 2026-11-07)")
+    if lc is None:
+        return None
+    whys = [sibling_device(fn, lc, n, txt) for n in here]
+    return None if any(w is None for w in whys) else "names a sibling of this file without the same frame slot: " + "; ".join(whys)
+
+
 def sibling_comment(txt):
     return bool(ALLOW_D5.search(txt)) and bool(re.search(r"func_[0-9A-Fa-f]{8}|\b[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,}\b", txt))   # a sibling named func_XXXXXXXX or by its Capcom-style name (Logo_scene_wait)
 
@@ -599,9 +693,12 @@ def rule_locals(fn, out):
         line = fn.line_of(lc.stmt_idx)
         near = fn.near_comment(line)
         if not (lc.reads or lc.writes or lc.modifies):
-            if not (sibling_comment(near) or sibling_comment(fn.doc)):
-                kind = "pad array" if lc.is_arr else "unused local"
+            kind = "pad array" if lc.is_arr else "unused local"
+            cited = [t for t in (near, fn.doc) if sibling_comment(t)]
+            if not cited:
                 out.append((line, fn.name, "D5", f"{kind} `{lc.name}` is declared and never used: it only shapes the frame"))
+            elif all(why := sibling_check(fn, t, lc) for t in cited):
+                out.append((line, fn.name, "D5", f"{kind} `{lc.name}` is a frame slot whose sibling comment {why}"))
             continue
         if not lc.reads:
             around = near
