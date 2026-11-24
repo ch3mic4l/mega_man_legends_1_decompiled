@@ -3,16 +3,16 @@
  * dispatch that starts a sound slot and/or a sub-record setup.
  * The asm (St19_setup_stage_entry.s of the matching build's split, 0x164 bytes) writes no memory. It compares the word D_800C4C58 (a whole signed word) with the stage ids below and calls,
  * with rec = the argument and sub = rec + 0x4E0 (both passed as pointers):
- *   0xBA:  func_800322A8(rec, 2, 0); func_80114FC4(rec, sub, 4)     0xEB:  func_80114FC4(rec, sub, 5)
- *   0x104: func_800322A8(rec, 3, 0); func_80114FC4(rec, sub, 6)     0x17C: func_80114FC4(rec, sub, 7)
- *   0x1F4: func_800322A8(rec, 4, 0)                                 0x168 and 0x214: func_80114FC4(rec, sub, 8)
+ *   0xBA:  func_800322A8(rec, 2, 0); Stg_select_halfword_script_pair(rec, sub, 4)     0xEB:  Stg_select_halfword_script_pair(rec, sub, 5)
+ *   0x104: func_800322A8(rec, 3, 0); Stg_select_halfword_script_pair(rec, sub, 6)     0x17C: Stg_select_halfword_script_pair(rec, sub, 7)
+ *   0x1F4: func_800322A8(rec, 4, 0)                                 0x168 and 0x214: Stg_select_halfword_script_pair(rec, sub, 8)
  *   0x258: func_800322A8(rec, 5, 0)                                 any other id: no call.
  *
  * Expectations. (1) `model()`: the table above on an image of ps1ram, the two callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; a test double of pc_functest
- * only; func_80114FC4 is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES): one log record per call (pointer arguments as RAM offsets), the doubles change
+ * only; Stg_select_halfword_script_pair is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES): one log record per call (pointer arguments as RAM offsets), the doubles change
  * nothing. The C's call log, the whole of ps1ram and the scratchpad must equal the model's (no memory is written).
  * (2) By construction (independent of the model, every case): an id outside the eight gives no call; an id inside gives one or two calls, the first with the record as its first argument.
- * Model-only controls (each must differ from the asm model on at least three cases): per id the match moved to id + 1, the func_80114FC4 call dropped or its index + 1, the
+ * Model-only controls (each must differ from the asm model on at least three cases): per id the match moved to id + 1, the Stg_select_halfword_script_pair call dropped or its index + 1, the
  * func_800322A8 call dropped or its slot + 1; the two calls swapped for 0xBA and 0x104; only the low 16 bits of the id compared; sub = rec + 0x4E4 or rec; the third argument of
  * func_800322A8 1; the record argument of either call moved by 4. */
 #include "functest.h"
@@ -49,7 +49,7 @@ typedef struct {
 typedef struct {
     u32 id;
     int slot; /* func_800322A8's second argument, 0 = no call */
-    int idx;  /* func_80114FC4's third argument, 0 = no call */
+    int idx;  /* Stg_select_halfword_script_pair's third argument, 0 = no call */
 } Row;
 
 /* PS1-layout: the stage ids of the asm's compare tree */
