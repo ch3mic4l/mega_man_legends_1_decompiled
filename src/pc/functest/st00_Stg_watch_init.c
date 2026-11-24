@@ -130,6 +130,7 @@ static u32 event_of(u32 stage_byte) {
 #define LA(n, k1) (((k1) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) + LST_OFF + 0x100u * (n))
 
 static void put_entry(u8 *e, s16 id, s16 key, s8 x, s8 z, u8 w, u8 h) {
+    /* PS1-layout: a watch-list entry, id +0, key +2, x +4, z +5, w +6, h +7, target address +8 */
     memcpy(e + 0, &id, 2);
     memcpy(e + 2, &key, 2);
     e[4] = (u8)x;
@@ -254,6 +255,7 @@ static void model(const Case *c) {
     u32 tbl, ev;
 
     (void)c;
+    /* PS1-layout: the record bytes +0, +8, +0x1C, +0x1D and its words +0x14, +0x18 (the asm's stores) */
     r[0] = 1;
     r[0x1D] = 0xFF;
     if (g_wrong != 10)
@@ -400,6 +402,7 @@ static void make_lit(const Row *w, Case *c, Lit *lit) {
     lit->has = 1;
     lit->want = init;
     r = lit->want.rec;
+    /* PS1-layout: the record bytes +0, +8, +0x1C, +0x1D and its words +0x14, +0x18 (the asm's stores) */
     r[0] = 1;
     r[0x1D] = 0xFF;
     r[0x1C] = 0xFF;

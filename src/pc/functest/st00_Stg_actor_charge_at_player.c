@@ -588,7 +588,7 @@ static unsigned check_row(const Row *r, SfImg *m, SfImg *pre, const Log *lg, con
             src[1] ^= (u8)(r->c.sc_p2x >> 8);
             src[2] ^= (u8)r->c.sc_p2y;
             src[3] ^= (u8)(r->c.sc_p2y >> 8);
-            RK(sf_ld16(m, REC + 0x16) == (u16)(src[2] | (src[3] << 8)));
+            RK(sf_ld16(m, REC + 0x16) == (u16)(src[2] | ((u32)src[3] << 8)));
             for (i = 0; i < 8; i++) {
                 RK(sf_ld8(m, REC + 0x14 + i) == src[i]);
             }
