@@ -562,3 +562,37 @@ def test_finding3_pipeline_proof_reads_only_the_pipeline_definitions():
     assert namepreflight.pipeline_defs(a) == namepreflight.pipeline_defs(a.replace("link = 1", "link = 2"))
     d1, d2 = namepreflight.pipeline_defs(a), namepreflight.pipeline_defs(a.replace("[comp]", "[comp, g]"))
     assert [n for n in namepreflight.PIPELINE_NAMES if d1.get(n) != d2.get(n)] == ["cc_stages"]
+
+
+def test_finding4_a_base_formlint_setup_failure_is_unresolved(tmp_path, monkeypatch, capsys):
+    """Review P2 #4 failing control: the real formlint_runs in a tree without a build (no objdiff.json): the BASE job is an
+    `error:`, so eligibility is unresolved (B2, exit 1), never yes or OK."""
+    repo, base = make_repo(tmp_path)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    code, out = manifest(repo, base, "--formlint", monkeypatch=monkeypatch, capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    assert cells[3].startswith("error:") and cells[8] == "unresolved (BASE formlint not measured)", row
+    assert any(l.startswith("namepreflight: [B2]") for l in out.splitlines())
+    last = out.strip().splitlines()[-1]
+    assert "finding(s) not acknowledged (B2 1)" in last and " OK " not in last, last
+    assert code == 1, out
+
+
+def test_finding4_errors_and_skips_never_read_as_eligible(tmp_path, monkeypatch, capsys):
+    """Review P2 #4: a BASE compilation-context error and a skip are unresolved; clean at BASE is the passing control."""
+    for base_res, verdict, want in (("error: BASE compilation context: no link unit", "unresolved (BASE formlint not measured)", 1),
+                                    ("skipped: not MATCHING", "unresolved (BASE formlint not measured)", 1),
+                                    ("clean", "yes", 0)):
+        tmp = tmp_path / base_res.split(":")[0]
+        tmp.mkdir()
+        repo, base = make_repo(tmp)
+        own_claim(repo, ALL_FILES)
+        rename(repo)
+        monkeypatch.setattr(namepreflight, "formlint_runs", lambda repo, root, jobs, nproc, work=None, r=base_res:
+                            {j[0]: (r if j[0][2] == "BASE" else "clean") for j in jobs})
+        code, out = manifest(repo, base, "--formlint", monkeypatch=monkeypatch, capsys=capsys)
+        row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
+        assert row.endswith(f"| {verdict} |"), row
+        assert code == want and (("[B2]" in out) == bool(want)), out

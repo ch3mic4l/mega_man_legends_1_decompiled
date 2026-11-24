@@ -1416,6 +1416,7 @@ ACK = re.compile(r"^\s*[-*]\s+namepreflight ack \[([A-Z]\d)\]\s+(?:`([^`]{8,})`|
 MANIFEST_TAGS = {
     "T1": "edit before claim", "T2": "claim lapsed before a later edit", "T3": "renamed path not claimed",
     "T4": "address missing from a section-level claim", "B1": "BASE lint finding (ineligible)",
+    "B2": "BASE formlint not measured (eligibility unresolved)",
     "C1": "competing live claim whose own range changes a caller"}
 
 
@@ -2237,7 +2238,12 @@ def run_manifest(a, base, tip, own, r):
         base_bad = [x for x in (bdev if isinstance(bdev, list) else []) + (bfake if isinstance(bfake, list) else [])]
         if a.formlint and "finding(s)" in bf:
             base_bad.append(f"formlint {bf}")
-        verdict = "no (BASE finding)" if base_bad else "yes"
+        # review P2 #4: a requested BASE formlint that did not measure (an error, a skip, no result) is unresolved
+        unresolved = a.formlint and res["BASE"][3] is not None and bf != "clean" and "finding(s)" not in bf
+        verdict = "no (BASE finding)" if base_bad else "unresolved (BASE formlint not measured)" if unresolved else "yes"
+        if unresolved and not base_bad:
+            findings.append(("B2", f"{e['unit']} {e['addr']} {e['old']} -> {e['new']}: BASE formlint did not measure "
+                                   f"({cell(bf, 200)}): eligibility unresolved, never yes"))
         if base_bad:
             body_cs = [c for c in commits if e["def_tip"] and (e["unit"], e["addr"]) in
                        changed_functions(a.repo, f"{c}^", c, e["def_tip"], cache) and c not in e["commits"]]
