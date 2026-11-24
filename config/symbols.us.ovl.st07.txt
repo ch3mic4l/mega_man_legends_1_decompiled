@@ -71,3 +71,7 @@ Stg_step_actor_motion_snapshot = 0x80102B28; // type:func
 St07_step_actor_anim_0 = 0x80102EA8; // type:func
 St07_step_actor_anim_13 = 0x80102D84; // type:func
 St07_effect_0D_dispatch = 0x80104E10; // type:func
+Stg_start_animation_5 = 0x801028F4; // type:func
+Stg_start_animation_5_scheduled = 0x801036E4; // type:func
+Stg_start_animation_5_scheduled_alt_slot5 = 0x8010410C; // type:func
+Stg_start_animation_5_scheduled_alt_slot10 = 0x80104288; // type:func
