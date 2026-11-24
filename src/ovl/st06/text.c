@@ -725,10 +725,12 @@ void func_80101470(TitleCtl *h) {
         break;
     }
     if (D_80098A58 & 0x200000) {
-        if (h->f0A == 1) {
+        u32 speaker = h->f0A;
+
+        if (speaker == 1) {
             PS1_P(StgRec, h->obj)->fAC = 8;
             PS1_P(StgRec, h->obj)->fAD = 0xFF;
-        } else if (h->f0A == 2) {
+        } else if (speaker == 2) {
             PS1_P(StgRec, h->f28)->fAC = 8;
             PS1_P(StgRec, h->f28)->fAD = 0xFF;
         }
