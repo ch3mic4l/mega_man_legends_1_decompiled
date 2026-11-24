@@ -321,13 +321,15 @@ void Stg_step_contact_approach(StgRec *rec) {
         Actor_pose_build_yxz((u8 *)rec);
         rec->state = 0xF;
     }
-    func_80114F48(rec);
+    St06_queue_joint_4_near_entry(rec);
     rec->f2C8.f14 = rec->f0B * 2;
 }
 
-/* When fA7 is negative it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1, func_80032304(r, 2, 0),
- * Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls func_80032538(r), Actor_pose_build_yxz(r), func_80114F48(r). */
-void func_80114CFC(StgRec *r) {
+/* Mode 4 of D_8012551C (after Stg_step_contact_approach, which sets the count; mode 5 is Stg_step_saved_path_return). When fA7 is
+ * negative (an animation end) it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1 (to mode 5),
+ * func_80032304(r, 2, 0) (animation 2), Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls
+ * func_80032538(r), Actor_pose_build_yxz(r) and St06_queue_joint_4_near_entry(r). */
+void St06_wait_anim_then_start_path_return(StgRec *r) {
     StgMove *m;
 
     m = (StgMove *)r;
@@ -345,7 +347,7 @@ void func_80114CFC(StgRec *r) {
     }
     func_80032538(r);
     Actor_pose_build_yxz((u8 *)r);
-    func_80114F48(r);
+    St06_queue_joint_4_near_entry(r);
 }
 
 /* Retraces the saved path as the countdown expires, clearing occupied slots.
@@ -395,9 +397,10 @@ typedef struct {
 } Stg06EffectWords;
 PS1_LAYOUT(Stg06EffectWords, 8);
 
-/* Starts an effect from joint 4 using the two words at +0x2D0, then clears the first word.
- * The effect's identity is unknown. */
-void func_80114F48(StgRec *owner) {
+/* Appends one near-object entry (func_800341BC, main's near-object table) at joint 4 (f180[4]) with the two words at +0x2D0 and the
+ * flags 0x64000010, then clears the first of those words (f2C8.f08, whose top byte St06_test_hit_or_collision tests). Called
+ * by Stg_step_contact_approach and St06_wait_anim_then_start_path_return (modes 3 and 4 of D_8012551C). */
+void St06_queue_joint_4_near_entry(StgRec *owner) {
     func_800341BC((u8 *)&owner->f180[4], 0x20, 0, 0xA000, owner->f01,
                  (u8 *)((Stg06EffectWords *)((u8 *)owner + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
     owner->f2C8.f08 = 0;

@@ -5,7 +5,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st06__func_80114F48(StgRec *);
+void st06__St06_queue_joint_4_near_entry(StgRec *);
 
 static u8 *active;
 static u8 entry[sizeof(StgRec)];
@@ -28,7 +28,7 @@ static s32 effect(u8 *joint, s32 count, s32 zero, s32 mode, s32 kind,
     return -19; /* The return value is ignored. */
 }
 
-void functest_st06_func_80114F48(void) {
+void functest_st06_St06_queue_joint_4_near_entry(void) {
     static const unsigned offsets[] = {0x170000, 0x184000, 0x198000};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
     FtEffect41BC *old = ft_hook_func_800341BC;
@@ -49,7 +49,7 @@ void functest_st06_func_80114F48(void) {
             /* Assembly: sw zero,0x2D0(s0), after the jal. */
             memset(expected + 0x2D0, 0, 4);
             calls = 0;
-            st06__func_80114F48((StgRec *)active);
+            st06__St06_queue_joint_4_near_entry((StgRec *)active);
             FT_CHECK(calls == 1);
             FT_CHECK(memcmp(active, expected, sizeof expected) == 0);
         }

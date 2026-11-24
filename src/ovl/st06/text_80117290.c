@@ -360,7 +360,7 @@ void St06_step_flyer_release_pieces(StgRec *rec) {
         break;
     case 2:
         if (rec->fA7 < 0) {
-            func_801189B4(rec);
+            St06_spawn_flyer_pieces(rec);
             rec->fAC = 3;
             rec->state++;
             return;
@@ -722,9 +722,9 @@ typedef struct {
  * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index D_801258D4[n].
  * Its rotation is X from the owner's f54 plus D_801258C8[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
  * last three (both masked with 0xFFF), Z 0; it is turned into a matrix with RotMatrixYXZ and scaled by 0x200 in each axis. Argument:
- * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position); what the objects
- * look like was not seen. */
-s32 func_801189B4(StgRec *owner) {
+ * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position). Its only caller is
+ * St06_step_flyer_release_pieces (state 2, after the animation cue): the pieces the flyer releases; what they look like was not seen. */
+s32 St06_spawn_flyer_pieces(StgRec *owner) {
     Stg440 *fxrot = (Stg440 *)((u8 *)owner + 0x440); /* PS1-layout */
     StgRec *piece;
     s32 n;
@@ -1106,8 +1106,8 @@ extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
 
 /* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of func_80119514, over a second table (no f00..f04, no f0C |= 0x10). */
-/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_func_801196E8 (in src/pc/functest/st06_func_80119514.c) */
-void func_801196E8(StgRec *r) {
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_St06_place_city_hall_linked_slots (in src/pc/functest/st06_func_80119514.c) */
+void St06_place_city_hall_linked_slots(StgRec *r) {
     s32 i;
     StgSpawn7 *e;
     StgRec *o;
