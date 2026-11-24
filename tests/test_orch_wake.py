@@ -93,6 +93,7 @@ class FakeShell:
     def __init__(self):
         self.tasks, self.jobs, self.shown, self.status, self.visible, self.merging = {}, {}, {}, {}, {}, False
         self.tips, self.automerging = [], False
+        self.prereview = {}                                  # code task -> Servbot's `prereview` row (`servbot show --json`: pre_review)
 
     def servbot_json(self, *args):
         if args[:1] == ("ls",):
@@ -105,7 +106,7 @@ class FakeShell:
             return self.tips
         if args[:1] == ("show",):
             t = self.tasks.get(args[1])
-            return {"task": t} if t else None
+            return {"task": t, "pre_review": self.prereview.get(args[1])} if t else None
         raise AssertionError(args)
 
     def agent_status(self, pane):
@@ -337,6 +338,32 @@ def test_an_approve_with_findings_and_no_tip_carries_them_too(world):
     finish_review(sh, review, "1. **P3 — A header typo.** `config/a.press:1`\n\nVERDICT: APPROVE\nREVIEW: DONE\n")
     text = w.poll()
     assert "  carry: the findings go into the lane's next brief" in text and "not handled here: APPROVE is a merge decision" in text
+
+
+def test_a_pre_review_config_error_after_the_task_finished_wakes_at_once_and_once(world):
+    """m7-extfam3 (review m7-extfam2 P2 #1): a pre-review check that cannot start leaves the code task done and its review held, so no
+    task leaves the live set. A config error that comes after the code task's completion was already seen must wake at the next poll
+    with the task, the exit status and the output file (not at the TIMEOUT), once per row update, across a restart too."""
+    sh, w, root, clock, review, brief = world
+    sh.tasks["mml-m7-pcplay61-r1-review"]["state"] = "queued"              # held by the check
+    assert w.poll() is None                                                # the code task's completion is old news
+    row = {"task": "mml-m7-pcplay61-r1", "state": "pending", "tries": 0, "exit": None, "out_path": None, "updated": 5.0}
+    sh.prereview["mml-m7-pcplay61-r1"] = row
+    assert w.poll() is None                                                # pending: nothing to decide
+    row.update(state="config", exit=127, out_path="/x/.team/prereview/mml-m7-pcplay61-r1.out", updated=6.0)
+    clock[0] += 60
+    text = w.poll()
+    assert text.startswith("PRE-REVIEW CONFIG ERROR "), text
+    assert ("  mml-m7-pcplay61-r1: its pre-review check could not start (exit 127); output /x/.team/prereview/mml-m7-pcplay61-r1.out"
+            in text), text
+    assert "its review mml-m7-pcplay61-r1-review stays held and no retry is spent" in text and "TIMEOUT" not in text
+    assert w.poll() is None                                                # said once
+    w2 = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    assert w2.poll() is None                                               # and not again after a restart
+    row.update(updated=9.0)                                                # the config was fixed, and the check failed to start again
+    assert "mml-m7-pcplay61-r1: its pre-review check could not start (exit 127)" in w2.poll()
+    row.update(state="passed", updated=10.0)
+    assert w2.poll() is None
 
 
 def test_with_a_tip_a_p2_review_wakes_and_a_failed_test_wakes(world):
