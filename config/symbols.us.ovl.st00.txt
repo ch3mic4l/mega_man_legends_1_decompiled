@@ -352,3 +352,6 @@ Stg_watch_init = 0x80111718; // type:func
 Stg_step_sequence_triggers_ab = 0x8010C820; // type:func
 Stg_step_sequence_triggers_sprite = 0x8010DAE0; // type:func
 Stg_step_sequence_triggers_sprite_alt = 0x8010E818; // type:func
+Stg_start_sequence_a = 0x8010C5D0; // type:func
+Stg_start_sprite_sequence_a = 0x8010D8C0; // type:func
+Stg_start_sprite_alt_sequence_a = 0x8010E5F8; // type:func

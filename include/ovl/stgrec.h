@@ -99,7 +99,7 @@ typedef struct {
     u8 pad4A[2];
     s16 f42C;
     u8 pad4E[2];
-    s16 f430;       /* Frame timer tested by func_8010253C and func_801029F4. */
+    s16 f430;       /* Frame timer tested by func_8010253C and Stg_start_sequence_a (st02). */
     u16 f432;
     u16 f434;
     u8 pad56[2];

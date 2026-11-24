@@ -1650,9 +1650,8 @@ extern u16 D_8010A5FC;
 
 /* Sets D_8010A5F8 = D_801075F0[sequence_index] and D_8010A5FC = 0, then func_8002D320(f88, 0x110010,
  * func_8002D404(the byte at the address in D_8010A5F8, 0x2A, 0x33, 6)). */
-/* Proposed: Stg_start_sequence_a. */
 /* Proposed globals: Stg_sequence_a_cursor, Stg_sequence_a_tick. */
-void func_801029F4(StgRec *rec, s32 sequence_index) {
+void Stg_start_sequence_a(StgRec *rec, s32 sequence_index) {
     D_8010A5F8 = D_801075F0[sequence_index];
     D_8010A5FC = 0;
     func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010A5F8), 0x2A, 0x33, 6));
@@ -1725,13 +1724,13 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_8010A608;
 extern s32 D_800C4C64;
-void func_801029F4(StgRec *, s32);
+void Stg_start_sequence_a(StgRec *, s32);
 extern u32 D_8010A60C;
 void func_80102A68(StgRec *arg0, s32 arg1);
 void Stg_step_sequences_ab(StgRec *);
 /* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
  * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
- * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(rec, f4) for
+ * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls Stg_start_sequence_a(rec, f4) for
  * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
  * ends with Stg_step_sequences_ab(rec). */
 /* Stg_step_sequence_triggers (the earlier proposal) with the suffix of the stepper it ends with, as the st00 copies (m7-stgname14 r1). */
@@ -1740,7 +1739,7 @@ void Stg_step_sequence_triggers_ab(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
     StgTrig *trigger = PS1_P(StgTrig, D_8010A608);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
-        func_801029F4(rec, trigger->f4);
+        Stg_start_sequence_a(rec, trigger->f4);
         D_8010A608 += 6;
     }
     trigger = PS1_P(StgTrig, D_8010A60C);
