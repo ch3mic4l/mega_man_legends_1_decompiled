@@ -392,77 +392,77 @@ StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
 
-/* State machine for r: turns it (f56, f54), then a countdown at +0x0C times the StgFx pair in D_8010E054/D_8010E058, created by
- * func_80102CF4 and replaced twice (old pair's f08 = 2); the last replacement calls func_80017C30(0xB) unless D_800C1B62[0] is 7 and
- * Sce_flag 0x21 is set. Then r moves each call (pos, f58, func_8002FEA4); only when the countdown reaches 0 is the pair dropped
- * (f08 = 2) and r put at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros, user
- * 2026-11-24); its zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
-void func_80101804(StgRec *r) {
-    switch (r->state) {
+/* Step of a flight actor (state machine): it turns (f56, f54), then the countdown at +0x0C times three StgFx pairs (variants 0..2,
+ * at x = +-0x14A) that func_80102CF4 creates in D_8010E054/D_8010E058, each replacing the last (old pair's f08 = 2); the third calls
+ * func_80017C30(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, func_8002FEA4) until the countdown
+ * ends, drops the pair and parks at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros,
+ * user 2026-11-24); its zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
+void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->f56 += 4;
-        if (r->f56 >= 0xC42) {
-            r->state++;
+        actor->f56 += 4;
+        if (actor->f56 >= 0xC42) {
+            actor->state++;
         }
         break;
     case 1:
-        r->f54 -= 1;
-        r->f56 += 4;
-        if (r->f54 < -0x1D) {
-            r->state++;
+        actor->f54 -= 1;
+        actor->f56 += 4;
+        if (actor->f54 < -0x1D) {
+            actor->state++;
         }
         break;
     case 2:
-        STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x46, 0);
-        r->state++;
+        STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x46, 0);
+        actor->state++;
         break;
     case 3:
-        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
-        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
-            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x40, 0);
-            D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 0));
-            D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 0));
-            r->state++;
+        STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
+        if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
+            STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x40, 0);
+            D_8010E054 = PS1_A(func_80102CF4(PS1_A(actor), 0x14A, 0xA, 0x244, 0));
+            D_8010E058 = PS1_A(func_80102CF4(PS1_A(actor), -0x14A, 0xA, 0x244, 0));
+            actor->state++;
         }
         break;
     case 4:
-        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
-        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
+        STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
+        if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
-            D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 1));
-            D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 1));
-            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x20, 0);
-            r->state++;
+            D_8010E054 = PS1_A(func_80102CF4(PS1_A(actor), 0x14A, 0xA, 0x244, 1));
+            D_8010E058 = PS1_A(func_80102CF4(PS1_A(actor), -0x14A, 0xA, 0x244, 1));
+            STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x20, 0);
+            actor->state++;
         }
         break;
     case 5:
-        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
-        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
-            STG_SET_BYTE_PAIR(r->f0C, r->f0D, 0x28, 0);
+        STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
+        if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
+            STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x28, 0);
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
-            D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 2));
-            D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 2));
-            r->state++;
+            D_8010E054 = PS1_A(func_80102CF4(PS1_A(actor), 0x14A, 0xA, 0x244, 2));
+            D_8010E058 = PS1_A(func_80102CF4(PS1_A(actor), -0x14A, 0xA, 0x244, 2));
+            actor->state++;
             if (D_800C1B62[0] != 7 || Sce_flag_test(0x21) == 0) {
                 func_80017C30(0xB);
             }
         }
         break;
     case 6:
-        r->pos.y -= 2;
-        r->pos.x += 0x18; /* store order kept for the match: f58 last */
-        r->f58 -= 0x10;
-        func_8002FEA4((u8 *)r, 0x900, -0xFA, 0);
-        STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) - 1);
-        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
+        actor->pos.y -= 2;
+        actor->pos.x += 0x18; /* store order kept for the match: f58 last */
+        actor->f58 -= 0x10;
+        func_8002FEA4((u8 *)actor, 0x900, -0xFA, 0);
+        STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
+        if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             PS1_P(StgFx, D_8010E054)->f08 = 2;
             PS1_P(StgFx, D_8010E058)->f08 = 2;
-            r->pos.x = -0x12AC;
-            r->pos.y = -0x76C;
-            r->pos.z = 0x118;
-            r->state++;
+            actor->pos.x = -0x12AC;
+            actor->pos.y = -0x76C;
+            actor->pos.z = 0x118;
+            actor->state++;
         }
         break;
     case 7: /* empty arm kept: the jump table has 8 entries */

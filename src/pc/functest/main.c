@@ -1028,7 +1028,7 @@ static const struct {
     {"st14_Stg_interactive_object_state", functest_st14_Stg_interactive_object_state},
     {"st05_func_801068A4", functest_st05_func_801068A4},
     {"st16_func_801024B8", functest_st16_func_801024B8},
-    {"st16_func_80101804", functest_st16_func_80101804},
+    {"st16_Stg_step_flight_actor_spawn_and_countdown", functest_st16_Stg_step_flight_actor_spawn_and_countdown},
     {"st10_Stg_hopper_bounce_drop", functest_st10_Stg_hopper_bounce_drop},
     {"st10_Stg_actor_shadow_take_hit", functest_st10_Stg_actor_shadow_take_hit},
     {"st0c_func_8010189C", functest_st0c_func_8010189C},

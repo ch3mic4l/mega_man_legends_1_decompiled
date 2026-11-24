@@ -1062,7 +1062,7 @@ void functest_st0e_Stg_interactive_object_state(void);
 void functest_st14_Stg_interactive_object_state(void);
 void functest_st05_func_801068A4(void);
 void functest_st16_func_801024B8(void);
-void functest_st16_func_80101804(void);
+void functest_st16_Stg_step_flight_actor_spawn_and_countdown(void);
 void functest_st10_Stg_hopper_bounce_drop(void);
 void functest_st10_Stg_actor_shadow_take_hit(void);
 void functest_st0c_func_8010189C(void);
