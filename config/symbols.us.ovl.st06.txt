@@ -395,3 +395,4 @@ St06_step_anim_9_table_cues = 0x80116570; // type:func
 St06_init_table_cue_actor = 0x80115FA8; // type:func
 St06_run_follow_fall_land_state = 0x8010F7E8; // type:func
 St06_step_camera_feed_input_from_131 = 0x801028B8; // type:func
+St06_hold_flyer_anim_0 = 0x801177A4; // type:func

@@ -152,7 +152,7 @@ void func_80117784(u8 *rec) {
 }
 
 /* When state is 0: state = 1, fAC = 0, the word at +0x440 |= 0x20. */
-void func_801177A4(StgRec *r) {
+void St06_hold_flyer_anim_0(StgRec *r) {
     u8 cnt = r->state;
 
     if (cnt == 0) {
