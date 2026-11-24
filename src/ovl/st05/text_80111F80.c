@@ -282,7 +282,7 @@ void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];

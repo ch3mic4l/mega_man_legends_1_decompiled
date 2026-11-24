@@ -11483,3 +11483,5 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
 - The area steps of lists 0x0E and 0x10 (st04 80100BC8, 80100D68, 80100C50, 80100DF0; st05 80107570, 80107660; two 3-copy
   families, 68 B each): new names in the same style, slots in the comments.
 - The area steps of list 0x14 (st04 80100FD4, 80101174; st05 801078C8; one 3-copy family, 68 B each): new names in the same style.
+- `St05_init_offset_actor_b` (st05 80117380; the twin of the named `St05_init_offset_actor`) and the frame updates both inits end
+  with, `St05_offset_actor_frame_update` / `_b` (st05 8010BD0C / 80117490): new names; functest, wraps and configure list renamed.

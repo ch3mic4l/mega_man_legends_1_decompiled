@@ -1123,7 +1123,7 @@ void functest_Stack_switch_scratchpad(void);
 void functest_Stack_switch_high(void);
 
 void functest_Cd_enqueue_4_id(void);
-void functest_st05_func_80117380(void);
+void functest_st05_St05_init_offset_actor_b(void);
 void functest_Start_reset_player_if_changed(void);
 
 void functest_Camera_build_eye(void);

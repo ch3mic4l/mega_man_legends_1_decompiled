@@ -721,9 +721,9 @@ STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, fix) == 0x1C, st05_kind0sub5_fix);
 STATIC_ASSERT(STG_OFF(St05Kind0Sub5Rec, offset_position) == 0x374, st05_kind0sub5_offset_position);
 
 extern u8 D_80130B18[];
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by func_8002FFC4 (distance 0x100, direction f56);
- * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); func_8010BD0C(rec). */
+ * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); St05_offset_actor_frame_update(rec). */
 void St05_init_offset_actor(StgRec *obj) {
     StgPos32Arr fix;
 
@@ -750,7 +750,7 @@ void St05_init_offset_actor(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
-    func_8010BD0C(obj);
+    St05_offset_actor_frame_update(obj);
 }
 
 extern u32 D_80130B08[];
@@ -758,7 +758,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* fAD = fAC; saves pos2, fix2 and rot2; f15E = 0x4210; f36A = rand(); calls D_80130B08[f09]; when f368 & 1: f09 = 0, the state halfword and that bit cleared. Then func_800322A8(rec, fAC, 0) if fAC
  * changed, else func_80032488; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010BD0C(StgRec *obj) {
+void St05_offset_actor_frame_update(StgRec *obj) {
     u8 anim;
 
     obj->fAD = obj->fAC;

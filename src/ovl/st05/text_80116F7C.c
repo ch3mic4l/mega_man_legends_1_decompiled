@@ -278,7 +278,7 @@ void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
@@ -585,14 +585,14 @@ void func_80117344(ObjHdr *hdr) {
 }
 
 extern u8 D_8013184C[];
-void func_80117490(StgRec *arg0);
+void St05_offset_actor_frame_update_b(StgRec *arg0);
 
 /* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
  * f15E = 0x4210, f368 = 0, the word at +0x36C = 0; copies pos to the StgPos at +0x374 and calls
  * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
- * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
-/* The st05 kind whose state table is D_80131830 (init func_80117380, then func_80117490 and func_801175C8; dispatcher
+ * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then St05_offset_actor_frame_update_b(rec). */
+/* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and func_801175C8; dispatcher
  * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
  * hands to func_8002FFC4 as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
@@ -612,7 +612,7 @@ STATIC_ASSERT(STG_OFF(St05HomeRec, home) == 0x374, st05homerec_off_home);
 
 /* The cast stores at +0x15C, +0x36C, +0x44, +0x48 and +0xA are the pair macros (m7-matchsweep2); the position at +0x374 is the
  * kind's own (St05HomeRec, form 2, docs/record-kinds.md). */
-void func_80117380(StgRec *obj) {
+void St05_init_offset_actor_b(StgRec *obj) {
     StgPos32Arr fix;
 
     obj->f00 |= 2;
@@ -638,7 +638,7 @@ void func_80117380(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
-    func_80117490(obj);
+    St05_offset_actor_frame_update_b(obj);
 }
 
 extern u32 D_8013183C[];
@@ -647,7 +647,7 @@ extern u32 D_8013183C[];
  * D_8013183C[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
  * 0, mask 0x0001 of f368 cleared. Then func_800322A8(rec, fAC, 0) when fAD differs from fAC,
  * otherwise func_80032488(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_80117490(StgRec *obj) {
+void St05_offset_actor_frame_update_b(StgRec *obj) {
     u8 anim;
 
     obj->fAD = obj->fAC;

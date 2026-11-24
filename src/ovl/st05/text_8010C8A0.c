@@ -277,7 +277,7 @@ void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
@@ -2161,7 +2161,7 @@ void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 
-/* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as st05 func_8010BD0C); f15E = 0x4210; the
+/* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as St05_offset_actor_frame_update); f15E = 0x4210; the
  * f36A/f36B halfword = rand(); calls
  * D_8013132C[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then func_80032304(rec, fAC, 0) when fAD != fAC, else func_80032538(rec). Then scratchpad

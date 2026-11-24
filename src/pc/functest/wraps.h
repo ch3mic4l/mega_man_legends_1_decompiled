@@ -531,7 +531,7 @@ enum {
 
     /* st06_St06_init_offset_waypoint_actor.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
     FTG_ST06_201C, FTG_ST06_7290,
-    /* st05_func_80117380.c: the per-frame update its set-up ends with */
+    /* st05_St05_init_offset_actor_b.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,
     /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,

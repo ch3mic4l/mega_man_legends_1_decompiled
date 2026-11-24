@@ -1074,7 +1074,7 @@ static const struct {
     {"Stack_switch_scratchpad", functest_Stack_switch_scratchpad},
     {"Stack_switch_high", functest_Stack_switch_high},
     {"Cd_enqueue_4_id", functest_Cd_enqueue_4_id},
-    {"st05_func_80117380", functest_st05_func_80117380},
+    {"st05_St05_init_offset_actor_b", functest_st05_St05_init_offset_actor_b},
     {"Start_reset_player_if_changed", functest_Start_reset_player_if_changed},
     {"Camera_build_eye", functest_Camera_build_eye},
     {"Map_draw_queued_tiles", functest_Map_draw_queued_tiles},
