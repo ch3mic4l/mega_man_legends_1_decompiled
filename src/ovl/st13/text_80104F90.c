@@ -1657,13 +1657,13 @@ void St13_request_message_10_after_actor_pool_clears(StgRec *area, u32 entry, s3
 extern u32 D_80117828[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
-/* The step of an area record after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
+/* State 1 of the area record (D_80117838[1]), after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
  * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
- * table (f09 * 4). What the handlers do is not read. Proposed name: Stg_area_dispatch. Equivalence test kept: src/pc/functest/st13_func_80107D40.c.
+ * table (f09 * 4). What the handlers do is not read. Equivalence test kept: src/pc/functest/st13_St13_dispatch_player_area_trigger.c.
  * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
  * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard-m7-sweep68.md). */
 /* FAKEMATCH(D12, edited body): identical handler calls in the two arms of the state-byte test (F2, 2026-11-18 ruling). */
-void func_80107D40(StgRec *area) {
+void St13_dispatch_player_area_trigger(StgRec *area) {
     if (area->state != 0) {
         /* NEEDED (formlint): reread area->f09 x4 cached in a new local of the field's own type: 8 differing lines, size 96 -> 100 B; reread area->f0C x2 cached in a new local of the field's own type: 15 differing lines, size 96 -> 108 B. */
         PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
