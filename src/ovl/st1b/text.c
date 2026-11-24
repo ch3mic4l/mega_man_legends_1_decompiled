@@ -578,7 +578,7 @@ s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
 }
 
 /* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101340(StgRec *obj) {
+s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1(StgRec *obj) {
     if (obj->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
         func_8001DA8C(0x7E3);
@@ -590,7 +590,7 @@ s32 func_80101340(StgRec *obj) {
 }
 
 /* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
-s32 func_801013A0(StgRec *obj) {
+s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2(StgRec *obj) {
     if (obj->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
         func_8001DA8C(0x7E3);

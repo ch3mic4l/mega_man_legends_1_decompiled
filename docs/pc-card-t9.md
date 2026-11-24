@@ -173,13 +173,13 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 | `Stage_set_cardon_forest_sound_ids` | 180 B | FUNCTIONAL | the load screen's second slot; `src/pc/functest/Stage_set_cardon_forest_sound_ids.c` |
 | `st03:Stg_entry_setup` | 656 B | MATCHING (m7-farmhits7) | slot 2's load in the stage 3 overlay; `src/pc/functest/st03_Stg_entry_setup.c` (r3 of the review: 282,070 checks): asm model, 14 literal rows, 16 flawed models; the doubles snapshot the callees' **complete inputs**; 12,392 change-and-restore controls across the real compiled calls (the flag bytes of the table entries and the `D_8011CA70` words included), all rejected; fixtures seeded structurally valid (`D_801152E0` 0 and 1, the four destination records) and asserted, the raw-byte cases apart (the limits: `docs/hard-ptrorder.md`); mutants (2 GiB, `ulimit -t 150`, one at a time, source restored): 44 of the function's C killed, 25 of 30 of the test's own capture/control/fixture code killed, 18 of 19 added in r3 killed (the 3 survivors and 2 build failures: `docs/hard-ptrorder.md`) |
 | `st03:func_801007B4` | 232 B | MATCHING | `StgEnt8 D_801152EC[]` entries 12-14 (offsets 0x60, 0x68, 0x70); its test double moves to `FUNCTEST_OVL_DOUBLES` (same translation unit as `func_80100524`, so `--wrap` cannot reach the call) |
-| `st03:func_80101778` | 96 B | MATCHING | `TitleCtl *` |
+| `st03:Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1` | 96 B | MATCHING | `TitleCtl *` |
 | `st03:func_80100990` | 616 B | MATCHING | a switch with the `x`/`y` locals and a shared `adv` tail |
 | `st03:Stg_spawn_list_by_index` | 240 B | MATCHING | the loop's `i * 20 + e->f4` address as one expression (a struct-array view gave a different register choice) |
 
 `tools/tablecheck.py --unit st03 --funcs <each>` is clean. `make check` was green after every commit.
 
-**The stops after each commit** (card case: Continue with the two-save card, slot 2): `Stage_set_cardon_forest_sound_ids` -> `st03:Stg_entry_setup` -> `st03:func_801007B4` -> `st03:func_80101778` -> `st03:func_80100990` -> `st03:Stg_spawn_list_by_index` -> `st03:func_80101918` (532 B asm, the stop now).
+**The stops after each commit** (card case: Continue with the two-save card, slot 2): `Stage_set_cardon_forest_sound_ids` -> `st03:Stg_entry_setup` -> `st03:func_801007B4` -> `st03:Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1` -> `st03:func_80100990` -> `st03:Stg_spawn_list_by_index` -> `st03:func_80101918` (532 B asm, the stop now).
 
 **The cases at the final tip** (frames of the game's loop; card a scratch copy):
 

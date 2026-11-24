@@ -722,7 +722,7 @@ s32 St03_flag_1FF_set_with_flags_7E2_7E8_unless_held(TitleCtl *h) {
 }
 
 /* When f04 is 0 and Sce_flag_test(0x235) is non-zero: func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn. Then func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101778(TitleCtl *h) {
+s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
@@ -734,8 +734,8 @@ s32 func_80101778(TitleCtl *h) {
     return 0;
 }
 
-/* The same body as func_80101778: when f04 is 0 and Sce_flag_test(0x235) is non-zero: func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn; then func_8001DA8C(0x1FF); returns 0. */
-s32 func_801017D8(TitleCtl *h) {
+/* The same body as Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1: when f04 is 0 and Sce_flag_test(0x235) is non-zero: func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn; then func_8001DA8C(0x1FF); returns 0. */
+s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);

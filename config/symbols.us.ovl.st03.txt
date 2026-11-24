@@ -261,3 +261,5 @@ Stg_anim_8_on_window_flag_a = 0x8010A914; // type:func
 Stg_anim_8_on_window_flag_b = 0x8010CAB8; // type:func
 Stg_anim_8_on_window_flag_c = 0x8010D730; // type:func
 Stg_anim_8_on_window_flag_d = 0x8010E014; // type:func
+Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1 = 0x80101778; // type:func
+Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2 = 0x801017D8; // type:func
