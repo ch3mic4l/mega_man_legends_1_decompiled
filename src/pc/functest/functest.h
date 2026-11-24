@@ -1160,6 +1160,7 @@ void functest_st09_Stg_kind_actor_chase(void);
 void functest_st0a_func_80100860(void);
 void functest_st0a_func_801011B4(void);
 void functest_st0b_func_80118C34(void);
+void functest_st0b_func_80118580(void);
 void functest_st14_func_8010E594(void);
 void functest_d16sweep6_spark_pair(void);
 void functest_st06_St06_setup_city_hall_intro(void);
