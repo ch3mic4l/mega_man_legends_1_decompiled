@@ -117,7 +117,7 @@ PS1_LAYOUT(SceneRec, 0xA8);
 /* The scene record under its Capcom name, typed (m7-sceneal1): a second link name for D_800C4C48 (config/link_aliases.us.txt), so new
  * overlay C reads its fields while older bodies of the same unit keep their `extern u8 D_800C4C48[]`. Only the overlays' links define it
  * (tools/ovl_symbols.py, "Second link names"); main's units keep D_800C4C48 and its scalar names above. On the PC the alias gets the same
- * ps1ram bytes (tools/pc/gen_syms.py; functest scene_work_alias). */
+ * ps1ram bytes (tools/pc/gen_syms.py; checked by the functest st17_St17_group_06_step_clips_and_cued_scripts). */
 extern SceneRec Scene_work;
 
 #endif
