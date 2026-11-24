@@ -11246,3 +11246,29 @@ branch changed is no longer counted as claimed, and m7-stgapply23 r1 (in master,
   inside their bodies.
 - **Ineligible (7):** families whose every unnamed copy is a mid-function piece (six groups) or the st14 `80108290` piece.
 - **Also:** the m7-mainname16 r1 / m7-stgapply16 r1 / m7-stgapply24 r1 sections repaired; the m7-stgprop1 r1 review fixes (section above).
+## m7-stgapply15 r1
+
+Stage families of 2 or 3 copies, under ruling 23 (live claims only). Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. The family guard (`tools/dupes.py` plus a full-extent `mask_function` hash over every ELF symbol above 16 B) confirmed exactly two members for each family.
+- **New families named (item 1):** `MainGate_init_kind_09_actor` / `_0B_actor` (st1a), `St17_set_stage17_entry_request_saved_pose_a` / `_b`, `St0b_step_phase_and_animate_a` / `_b`, `Flutter_init_actor_model_a` / `_b` (st1b), `St15_init_actor_model_a` / `_b`, and `St05_step_route_walk_and_retreat_0` / `_2` (FAKEMATCH, identifiers only).
+- **Pool proposals applied:** `Stg_slot_emitter_spread_step` (m7-stgpair7 r1) and `Stg_hover_bob_frame_update` (m7-stgpair8 r1), st0b and st0d.
+- **Kept as proposals:**
+  - `Stg_slot_emitter_spiral_step`: devicelint D7 early-address in its st0d copy at BASE.
+  - `Stg_step_model_row_sequence_pair`: formlint, 2 NEEDED without a comment at BASE.
+  - `Stg_step_model_row_script_pair_3F`: formlint, 8 PLAIN MATCHES in st1a at BASE.
+  - The st05 `text_801060D4` spawn pairs: inherited extentlint.
+  - The texture handler set (item 3): st02 is under live m7-stgapply12.
+- **Item 2:** `Stg_actor_hop_wall_stop` waits, because lane4's `wraps.c` edit (m7-stgapply14) is not on master.
+- **Item 4:** no D16 row could be applied. Every candidate site is in a file of m7-d16sweep4's claim, or has D15 in a caller.
+
+## m7-stgapply21 r1
+
+Stage families of 4+ copies, under ruling 23 (live claims only); a second master merge (cdb4ac94dd) after swfix m7-d16sweep4 landed. Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. Copies found by a full-extent `dupes.mask_function` hash over every ELF function above 16 B and confirmed by the same calls in order.
+- **Completions:** `Stg_actor_setup` (st14, st1d; the comments now say the actor starts 0x20 lower, negative Y is up), `Stg_near_mode2_walk` (st04; family at 18), `Stg_particle_emitter_spawn_warmed` (st17; row 6987's proposal, family at 7).
+- **New family:** `Stg_script_cursor1_select` / `Stg_script_cursor2_select` (st13, st19).
+- **Skipped (live claims):** `Stg_throwable_fly` (st09, st13: renamed, then reverted in 7b8cc29de1, because both copies are FAKEMATCH and their registry rows in `src/pc/functest/main.c` are under m7-stgapply18 / m7-stgapply20 / m7-d16sweep5); item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 text_801010C4.c under m7-stgapply12 / m7-stgapply17, st09 text.c under m7-d16sweep5); row 8040; the 96 B st03/st1b flag-set (m7-stgapply19, m7-mainname15fix); `Stg_interactive_object_state` (m7-d16sweep5); `Stg_roaming_npc_step` (m7-stgapply19, m7-stgapply12).
+- **Skipped (need a name per copy):** st1d func_8010965C (st1d already has `Stg_chase_player_timed`); the two-per-overlay copies of `Stg_step_scheduled_animation` (st15, st1b, st1e), `Stg_start_animation_17` / `_19` (st1b) and the 88 B st1b/st1e group.
+- **Review notes on m7-stgapply16 r1:** addendum in `.team/m7-stgapply16-r1-report.md`; the st00 functest headers now describe the D16 store (0497013997, 007af749ac).
+
+## m7-stmatch1 r1
+
+- **Reapplied:** st14 `0x8010D374` `St14_step_interpolated_leap_and_turn` (was `func_8010D374`), the m7-stgsingle3 r1 proposal that m7-stgapply23fix r1 returned to a proposal. Its form fix (`29154acfcd`, the inherited `s16 v` widened) is in this task's base, and the function's range was lint-clean before the rename: `tools/formlint.py --unit st14/text_8010CB98 func_8010D374` exit 0 (three NEEDED sites with comments, one `PLAIN MATCHES (expression)` cast that is only shown and not counted), `tools/devicelint.py --tree src/ovl/st14` no finding in the function. Rows: `docs/naming.md` (st14 0x8010D374, the applied row and the two superseded ones).
