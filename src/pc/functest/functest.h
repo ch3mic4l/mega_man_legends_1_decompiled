@@ -1064,6 +1064,7 @@ void functest_st16_func_801024B8(void);
 void functest_st10_Stg_hopper_bounce_drop(void);
 void functest_st10_Stg_actor_shadow_take_hit(void);
 void functest_st0c_func_8010189C(void);
+void functest_st0c_func_801019A8(void);
 void functest_st0c_func_80102568(void);
 void functest_st0c_Stg_actor_shadow_take_hit(void);
 void functest_st09_Stg_obj_links_timed_step_forward(void);
