@@ -1400,7 +1400,7 @@ extern u32 D_801161BC[];
  * D_801161BC[f08]. It then calls func_80017684 on the words at 0x310 with a scratchpad area (0x120, 8), func_8003346C, and func_8002C8CC(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
-void func_8010AAD8(StgRec *r) {
+void Stg_shooter_run(StgRec *r) {
     u8 *s = (u8 *)r + 0x308; /* PS1-layout */
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;

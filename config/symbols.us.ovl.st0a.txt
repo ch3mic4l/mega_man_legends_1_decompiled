@@ -240,3 +240,4 @@ St0a_cue_place_actor_heading_900 = 0x80100E80; // type:func
 St0a_register_woods_homing_object_near = 0x80111864; // type:func
 St0a_step_woods_partner_mode = 0x8010387C; // type:func
 Stg_turning_actor_update = 0x80109664; // type:func
+Stg_shooter_run = 0x8010AAD8; // type:func
