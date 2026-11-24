@@ -995,7 +995,7 @@ void functest_st13_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st1a_Stg_actor_chaser_check_wall_and_ground(void);
 void functest_st0f_Stg_near_actor_init(void);
 void functest_st0d_func_80102068(void);
-void functest_st0d_func_80103828(void);
+void functest_st0d_St0d_run_scene_animation_actor(void);
 void functest_st0d_St0d_step_boat_shop_timed_actor(void);
 
 void functest_st1e_Ending_step_kind_13_effect(void);

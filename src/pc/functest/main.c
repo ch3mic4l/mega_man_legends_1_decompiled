@@ -974,7 +974,7 @@ static const struct {
     {"st1a_Stg_actor_chaser_check_wall_and_ground", functest_st1a_Stg_actor_chaser_check_wall_and_ground},
     {"st0f_Stg_near_actor_init", functest_st0f_Stg_near_actor_init},
     {"st0d_func_80102068", functest_st0d_func_80102068},
-    {"st0d_func_80103828", functest_st0d_func_80103828},
+    {"st0d_St0d_run_scene_animation_actor", functest_st0d_St0d_run_scene_animation_actor},
     {"st0d_St0d_step_boat_shop_timed_actor", functest_st0d_St0d_step_boat_shop_timed_actor},
 
     {"st1e_Ending_step_kind_13_effect", functest_st1e_Ending_step_kind_13_effect},
