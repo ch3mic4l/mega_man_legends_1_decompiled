@@ -419,3 +419,7 @@ Stg_talker_wait_select_5198 = 0x8010DBF4; // type:func
 Stg_talker_wait_select_51CC = 0x8010E11C; // type:func
 Stg_talker_wait_select_53D0 = 0x80112DB8; // type:func
 Stg_talker_wait_select_5418 = 0x801138A0; // type:func
+Stg_talker_init_keep_f09_513C = 0x8010C0F4; // type:func
+Stg_talker_init_keep_f09_51A4 = 0x8010DD70; // type:func
+Stg_talker_init_keep_f09_51CC = 0x8010E234; // type:func
+Stg_talker_init_keep_f09_53DC = 0x80112F34; // type:func

@@ -922,7 +922,7 @@ void func_80112ED0(StgRec *r) {
  * D_801253F8, f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is
  * pos shifted left 16 and pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and
  * adds 1 to f08. */
-void func_80112F34(StgRec *rec) {
+void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;

@@ -394,7 +394,7 @@ extern u8 D_801251C0[];
 /* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801251C0, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-void func_8010DD70(StgRec *rec) {
+void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
@@ -544,7 +544,7 @@ extern u8 D_801251E4[];
 /* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801251E4, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-void func_8010E234(StgRec *rec) {
+void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
