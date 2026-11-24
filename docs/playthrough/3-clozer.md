@@ -68,7 +68,7 @@ Door graph (st13 `Stg_ent`, transfers): 0↔1, 1↔2, 1↔3 (locked until 0x4C),
 (-5376,0,3840) to area 5's raised west arrival (-4864,-769,-1344)), 4↔5 (ground), 5↔6 (ground), 5↔9 (area 9's raised exit to area
 5's ground), 6↔7 (area 6 door 1 raised, y -576), 7↔8 (to area 8's raised side), 8↔9 (ground), area 9 door 2 out to stage 9. The
 three-key counter `func_80107DDC` (0x534..0x536 → temp flags 0x63E..0x640) does not itself set 0x44 (ST13_00.MSG entry 0xE4 does,
-pcplay32). The lock table `func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8)` clears door slots 1..7 at every entry.
+pcplay32). The lock table `Scene_apply_area_lock_rows(D_80117490, D_80117498 + D_800C1B62[0] * 8)` clears door slots 1..7 at every entry.
 
 **Not routed (open).** Area 3's west local door 0 (-3840,2816, angle 1024; lock 0x7E4 clear in the 102400 read) on the way to
 door 4 did not open in two CIRCLE tries on the door1 survey card (facing 1012 at x -3682 and -3791, z 2795): the walker stops on

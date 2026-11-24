@@ -174,7 +174,7 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
     }
 }
 
-/* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
+/* the callees of st05's Stg_entry_setup (and, through func_80106B28, Scene_apply_area_lock_rows and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
 FtSupportLookup *ft_hook_Table_lookup_entry_support;
 void __real_Table_lookup_entry_support(void *rec, void *key);
@@ -198,7 +198,7 @@ FtSwap *ft_hook_func_8003AC9C;
 FtSpawn *ft_hook_func_8002EA50;
 FtEnv *ft_hook_Scene_apply_environment;
 FtMode *ft_hook_Map_overlay_select_stage_row;
-FtRow *ft_hook_func_8001E4C4;
+FtRow *ft_hook_Scene_apply_area_lock_rows;
 FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 s32 __real_Sce_flag_test(u32 n);
@@ -208,7 +208,7 @@ s32 __real_func_8003AC9C(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
 void __real_Scene_apply_environment(u8 *src, u8 *p);
 void __real_Map_overlay_select_stage_row(s32 arg);
-void __real_func_8001E4C4(u8 *a, u8 *b);
+void __real_Scene_apply_area_lock_rows(u8 *a, u8 *b);
 void __real_st05__Stg_bind_window_node_to_tile(void);
 
 s32 __wrap_Sce_flag_test(u32 n) {
@@ -255,11 +255,11 @@ void __wrap_Map_overlay_select_stage_row(s32 arg) {
     }
 }
 
-void __wrap_func_8001E4C4(u8 *a, u8 *b) {
-    if (ft_hook_func_8001E4C4 != NULL) {
-        ft_hook_func_8001E4C4(a, b);
+void __wrap_Scene_apply_area_lock_rows(u8 *a, u8 *b) {
+    if (ft_hook_Scene_apply_area_lock_rows != NULL) {
+        ft_hook_Scene_apply_area_lock_rows(a, b);
     } else {
-        __real_func_8001E4C4(a, b);
+        __real_Scene_apply_area_lock_rows(a, b);
     }
 }
 
@@ -1306,8 +1306,8 @@ _Static_assert(FT_SAME_TYPE(__real_Nearobj_slot_take, Nearobj_slot_take), "__rea
 _Static_assert(FT_SAME_TYPE(*ft_hook_Nearobj_slot_take, Nearobj_slot_take), "the lookup hook vs the declaration of Nearobj_slot_take");
 _Static_assert(FT_SAME_TYPE(__real_Map_overlay_select_stage_row, Map_overlay_select_stage_row), "__real_Map_overlay_select_stage_row vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Map_overlay_select_stage_row, Map_overlay_select_stage_row), "__wrap_Map_overlay_select_stage_row vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8001E4C4, func_8001E4C4), "__real_func_8001E4C4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8001E4C4, func_8001E4C4), "__wrap_func_8001E4C4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Scene_apply_area_lock_rows, Scene_apply_area_lock_rows), "__real_Scene_apply_area_lock_rows vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Scene_apply_area_lock_rows, Scene_apply_area_lock_rows), "__wrap_Scene_apply_area_lock_rows vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8002FEA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8002FEA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002FFC4, func_8002FFC4), "__real_func_8002FFC4 vs its declaration");

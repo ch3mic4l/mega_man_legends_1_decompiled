@@ -90,11 +90,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
  * clears D_800989FC. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)&D_801058F8, (u8 *)&D_80105900[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_801058F8, (u8 *)&D_80105900[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 

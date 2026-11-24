@@ -73,7 +73,7 @@ void st03__Stg_entry_setup(void);
 #define O_88 0x000C1B88u    /* the word func_8002EA50 compares with the stage for a kind 0x60 entry of selector 0x11 */
 #define O_PLACED 0x0009888Cu /* D_8009888C: read and written for a kind 0 entry */
 #define O_7E0 0x001152E0u   /* st03 D_801152E0 (Stg_setup_area_locks compares it with 1) */
-#define O_7E4 0x001152E4u   /* st03 D_801152E4: the 8-byte table Stg_setup_area_locks hands to func_8001E4C4 */
+#define O_7E4 0x001152E4u   /* st03 D_801152E4: the 8-byte table Stg_setup_area_locks hands to Scene_apply_area_lock_rows */
 #define O_7EC 0x001152ECu   /* st03 D_801152EC: the 8-byte entries, indexed by D_800C1B62 (and 12..14) */
 #define O_CA70 0x0011CA70u  /* st03 D_8011CA70: four destination addresses (StgRec) St03_set_forest_landing_effects_state_2 writes through when D_801152E0 is 1 */
 #define STGREC_SIZE 0x574u  /* sizeof(StgRec) */
@@ -189,7 +189,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *   Scene_apply_environment(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
  *   Map_overlay_select_stage_row(0)      nothing but its argument: a zero argument stores Map_overlay_flags and returns before the table;
  *   st03 Stg_setup_area_locks()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
- *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> Scene_update_paired_slot_flags read and write for
+ *                         and 0xE; Scene_apply_area_lock_rows's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes Scene_apply_area_lock_rows -> Scene_update_paired_slot_flags read and write for
  *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
  *                         superset: the second table's byte 0xFF skips an entry, which this does not look at), and, when D_801152E0 is 1, the four words at D_8011CA70
  *                         (St03_set_forest_landing_effects_state_2 writes one byte through each; nothing else of those records is read).
@@ -606,7 +606,7 @@ static int args_ok(const Log *l) {
     return 1;
 }
 
-/* the first table of Stg_setup_area_locks's func_8001E4C4 calls (D_801152E4): 0..8 nonzero flag numbers a, then a zero (the walk stops at it; eight need no zero) */
+/* the first table of Stg_setup_area_locks's Scene_apply_area_lock_rows calls (D_801152E4): 0..8 nonzero flag numbers a, then a zero (the walk stops at it; eight need no zero) */
 static void seed_flagtab(void) {
     u32 i, cnt = rng() % 9u;
 
@@ -813,7 +813,7 @@ static void run_controls(const Case *k, const Log *base, const u8 *base_ram, con
     for (act = 0; act < 8 && init_ram[O_7E4 + act] != 0; act++) {
     }
     n0 = ntgt;
-    for (i = 0; i < 8 && init_ram[O_7E4 + i] != 0; i++) { /* func_8001E4C4 -> Scene_update_paired_slot_flags: flags a + 0x7C0 and a + 0x7E0 of each active entry (the exact bit of the flag) */
+    for (i = 0; i < 8 && init_ram[O_7E4 + i] != 0; i++) { /* Scene_apply_area_lock_rows -> Scene_update_paired_slot_flags: flags a + 0x7C0 and a + 0x7E0 of each active entry (the exact bit of the flag) */
         u32 fa = init_ram[O_7E4 + i] + 0x7C0u, fb = init_ram[O_7E4 + i] + 0x7E0u;
 
         add_tgt(K_7B, 0, O_SCEF + (fa >> 3), (u8)(0x80u >> (fa & 7u)));

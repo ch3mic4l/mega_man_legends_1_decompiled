@@ -62,23 +62,23 @@ void Stg_entry_setup(void) {
 }
 
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern u8 D_801226A4[];
 extern u8 D_801226AC[];
 
 /* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and applies the scene's lock row
- * of D_801226AC (func_8001E4C4); in scene 0 flag 1 (else flag 2) applies the override row 13 (else 12). Clears D_800989FC. */
+ * of D_801226AC (Scene_apply_area_lock_rows); in scene 0 flag 1 (else flag 2) applies the override row 13 (else 12). Clears D_800989FC. */
 void St06_setup_area_locks(void) {
     u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
     s8 *sel = D_800C1B62;
 
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4(keys, *sel * 8 + D_801226AC);
+    Scene_apply_area_lock_rows(keys, *sel * 8 + D_801226AC);
     if (*sel == 0) {
         if (Sce_flag_test(1U) != 0) {
-            func_8001E4C4(keys, D_801226AC + 0x68);
+            Scene_apply_area_lock_rows(keys, D_801226AC + 0x68);
         } else if (Sce_flag_test(2U) != 0) {
-            func_8001E4C4(keys, D_801226AC + 0x60);
+            Scene_apply_area_lock_rows(keys, D_801226AC + 0x60);
         }
     }
     D_800989FC = 0;

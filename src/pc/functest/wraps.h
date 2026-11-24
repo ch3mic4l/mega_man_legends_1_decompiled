@@ -58,7 +58,7 @@ typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
 typedef void FtEnv(u8 *src, u8 *p);              /* Scene_apply_environment */
 typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
-typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
+typedef void FtRow(void *a, void *b);            /* Scene_apply_area_lock_rows */
 typedef void FtNone(void);                       /* st05__Stg_bind_window_node_to_tile */
 extern FtNone *ft_hook_st0c_entry_tail;
 
@@ -76,7 +76,7 @@ extern FtSwap *ft_hook_func_8003AC9C;
 extern FtSpawn *ft_hook_func_8002EA50;
 extern FtEnv *ft_hook_Scene_apply_environment;
 extern FtMode *ft_hook_Map_overlay_select_stage_row;
-extern FtRow *ft_hook_func_8001E4C4;
+extern FtRow *ft_hook_Scene_apply_area_lock_rows;
 extern FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 /* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */

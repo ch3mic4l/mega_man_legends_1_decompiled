@@ -578,7 +578,7 @@ for the current release criteria.
    `func_8011AFA0`, handlers `D_80131998` by f09, life f6E 4096); only scene 6's handler `func_80101C24` (case 6 of `Title_step_disc_loader`,
    step 2) spawns it, at (0x400, -1, 0x2100). `func_8011DA0C` (damage) and `func_8011D1E0` set f09 = 0xB at life <= 0, and handler
    11 (`Stg_step_downtown_spark_sequence`) sets 0x660 (and calls `func_8001B33C` while the player lives); the controller then sets 0x59, starts scene 7
-   and in state 5 clears the lock flags (`func_8001E4C4` over `D_80130A34`, gdb at 13740), then 0xFF. The New Game loadout loses: its
+   and in state 5 clears the lock flags (`Scene_apply_area_lock_rows` over `D_80130A34`, gdb at 13740), then 0xFF. The New Game loadout loses: its
    buster does 24 a shot and the boss hits for 20, so from the item route (hp 24) the best run left it at 3832, and from a full-life
    card with the item flags (`p15item.mcd`) at 3472 (four KITE variants); with loadout `uptown` (90 a shot, hp 96) the eighth variant
    won (m7-pcplay29: the unforged route `route-attack_unforged` wins with the earned Splash Mine and the wrecks' life cubes, section "The uptown attack from the unforged card"). The card: `card-attack-boss` (release-check generator: card-attack's save at 90028, `story_card.forge` sets 0x386 0x38E
@@ -2561,7 +2561,7 @@ J
 .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_stage4.press --frames 34250 --timeout 1500 --log $R/v-s4.log \
     -- --no-audio --jev-log $R/v-s4.jev --jev-step 50 --dump-at pass:28400 $R/v-s4-28400.png --dump-at pass:34200 $R/v-s4.png
 # the lock flags' writer: gdb with `watch -l ps1ram[0xBE474]` (Sce_flag + 0xFC, flags 0x7E0..0x7E7) and `commands` from a -x file
-# (a `commands` block given with -ex waits for input), as game_run.py --program; three writes, st03 func_801007B4 -> func_8001E4C4
+# (a `commands` block given with -ex waits for input), as game_run.py --program; three writes, st03 func_801007B4 -> Scene_apply_area_lock_rows
 # 1, P5 and P11 against Redux (m7-pcplay4): a card at a pose, continued on the PC and on Redux with the sweep's six presses.
 # The Redux side is a scratch driver (about 25 lines, not committed; stagefix2 proposed a committed tools/pc/redux_cardrun.py) that
 # copies the card into Redux's slot 1 (smoke.redux_command) and runs redux_frame.run_once (pictures at cd:N+K) or jev_run.run_probe

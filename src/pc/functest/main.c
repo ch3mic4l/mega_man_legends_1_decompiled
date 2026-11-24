@@ -511,7 +511,7 @@ static const struct {
     {"Moji_sub_00_frame_unfold", functest_Moji_sub_00_frame_unfold},
     {"Moji_cmd_A4_wait_frames", functest_Moji_cmd_A4_wait_frames},
     {"Game_restore_saved_work", functest_Game_restore_saved_work},
-    {"func_8001E4C4", functest_func_8001E4C4},
+    {"Scene_apply_area_lock_rows", functest_Scene_apply_area_lock_rows},
     {"func_8003AC9C", functest_func_8003AC9C},
     {"st0c_Stg_entry_setup", functest_st0c_Stg_entry_setup},
     {"st00_Stg_entry_setup", functest_st00_Stg_entry_setup},

@@ -14,7 +14,7 @@
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
 
 /* An 8-byte entry of the per-stage tables at the start of an overlay's data (indexed by D_800C1B62, handed to
- * func_8001E4C4); the words are not understood yet, stored addresses would be u32 (PS1-layout, 8 bytes). */
+ * Scene_apply_area_lock_rows); the words are not understood yet, stored addresses would be u32 (PS1-layout, 8 bytes). */
 typedef struct { u32 f0, f4; } StgEnt8;
 STATIC_ASSERT(sizeof(StgEnt8) == 8, stgent8_size);
 

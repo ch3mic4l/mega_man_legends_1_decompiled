@@ -119,11 +119,11 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern u8 D_80117490[];
 extern u8 D_80117498[];
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 
-/* Calls func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8), then sets D_800989FC to 0. */
+/* Calls Scene_apply_area_lock_rows(D_80117490, D_80117498 + D_800C1B62[0] * 8), then sets D_800989FC to 0. */
 void Stg_apply_scene_area_locks(void) {
-    func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(D_80117490, D_80117498 + D_800C1B62[0] * 8);
     D_800989FC = 0;
 }
 
