@@ -532,7 +532,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80111BF0",
                                     "func_80111C18",
                                     "MainGate_dispatch_actor_track_cue",
-                                    "func_801130A8",
+                                    "MainGate_start_cursor_script",
                                     "func_801190C4",
                                     "func_801190EC",
                         ]),
