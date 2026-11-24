@@ -100,7 +100,7 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
-void func_80102188(TitleCtl *h);
+void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
@@ -491,12 +491,12 @@ void St05_step_two_bounce_leap(StgRec *obj) {
 /* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (func_80031BEC), moves by f44 and sets
  * pos.y / f20 from the ground height. A wall hit (mask 0xF00) or a rise of 0x11 or more over pos2 restores pos and fix and half-turns; the
  * low nine bits of the sub f2/cnt halfword at 0 set f09 = 1 and clear state and f0B. Plays sound 0xD7 on animation frames 0 and 8.
- * Proposed name Stg_steer_with_ground_limit. */
+ * Single copy, so the St05_ prefix (the earlier comment proposed Stg_steer_with_ground_limit). */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
  * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type. */
-/* Equivalence test (kept): src/pc/functest/st05_func_8010CE38.c (the wall and rise tests, the restore copy, the 0x1FF test, the frame sound, the re-reads after each call). */
+/* Equivalence test (kept): src/pc/functest/st05_St05_steer_with_ground_limit.c (the wall and rise tests, the restore copy, the 0x1FF test, the frame sound, the re-reads after each call). */
 /* FAKEMATCH(D7): the &rec->sub pointer formed at entry is held across four calls (func_80031BEC, func_8002FEA4, func_8004B414, func_80048E6C) to its one read (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_8010CE38(StgRec *rec) {
+void St05_steer_with_ground_limit(StgRec *rec) {
     s32 collision_flags;
     s32 result;
     u32 frame;

@@ -107,7 +107,7 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
-void func_80102188(TitleCtl *h);
+void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
@@ -296,7 +296,7 @@ void func_80036478(u8 *, u8, u32);
 extern u8 D_8013227C[];
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
-void func_8010CE38(StgRec *arg0);
+void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -6914,7 +6914,7 @@ void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
 
 /* When func_80042238 on the player returns nonzero it sets the player's kind to 3, its f09 to 0 and its word at +0xC to 0, and adds 1 to this
  * record's f0C. */
-void func_80126508(StgRec *obj) {
+void St05_hold_player_when_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_80042238((u8 *)pl) != 0) {
