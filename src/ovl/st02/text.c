@@ -1371,9 +1371,10 @@ void func_80102244(StgRec *rec) {
     rec->state = (u8) (rec->state + 1);
 }
 
-/* f24 += 0xFFF36886. */
-/* Proposed: Stg_scene_move_actor_back. */
-void func_80102258(StgRec *rec) {
+/* State handler D_801074CC[1]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
+ * which the dispatcher copies to pos, so the actor slides about 12.6 units toward -Z per call (no end test). Same family
+ * as st1e Stg_scene_actor_slide_neg_z. */
+void Stg_scene_actor_slide_neg_z(StgRec *rec) {
     rec->f24 += 0xFFF36886;
 }
 
@@ -1594,9 +1595,10 @@ void func_80102830(StgRec *rec) {
     func_800334C4((u8 *)rec);
 }
 
-/* func_80101FD8(obj) when f08 == 0, else func_80102830(obj). */
-/* Proposed: Stg_scene_update_actor. */
-void func_80102888(ObjHdr *obj) {
+/* Object entry D_80106740[4]: the first frame (f08 0) runs the init func_80101FD8, later frames the moving-actor
+ * step func_80102830 (f09 phase through D_80107504). Same family as St02_scene_update_actor_b and _c (the
+ * m7-solsw87 log proposal `Stg_scene_update_actor`, with the per-copy suffix one unit needs). */
+void St02_scene_update_actor_a(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         func_80101FD8((StgRec *)obj);
         return;
@@ -1860,9 +1862,9 @@ void Stg_start_animation_14(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0x15, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_15. */
-void func_8010303C(StgRec *rec) {
+/* Handler D_80107720[4]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
+ * runs once. Same family as st1b Stg_scene_start_animation_15_a and _b. */
+void Stg_scene_start_animation_15(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x15, 0);
         rec->state++;
@@ -1957,9 +1959,9 @@ void func_801032B8(StgRec *rec) {
     }
 }
 
-/* Calls func_80102D54(rec) when f08 is 0, otherwise func_801032B8(rec). */
-/* Proposed: Stg_scene_update_actor. */
-void func_80103320(ObjHdr *obj) {
+/* The A/B sequence actor's update (called by func_80103360 for subtype 0): the first frame (f08 0) runs the init
+ * func_80102D54, later frames the step func_801032B8. Same family as St02_scene_update_actor_a and _c. */
+void St02_scene_update_actor_b(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         func_80102D54((StgRec *)obj);
         return;
@@ -1968,14 +1970,14 @@ void func_80103320(ObjHdr *obj) {
 }
 
 void func_80102C44(StgRec *a);
-void func_80103320(ObjHdr *h);
+void St02_scene_update_actor_b(ObjHdr *h);
 
-/* When f03 == 0: func_80103320(obj) and func_80102C44(obj). */
+/* When f03 == 0: St02_scene_update_actor_b(obj) and func_80102C44(obj). */
 /* Proposed: Stg_scene_step_sequence_actor_ab. */
 void func_80103360(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     if (rec->f03 == 0) {
-        func_80103320(obj);
+        St02_scene_update_actor_b(obj);
         func_80102C44(rec);
     }
 }

@@ -344,6 +344,7 @@ void functest_st09_Stg_timed_turn_to_player(void);
 void functest_st09_func_8010E248(void);
 void functest_st09_func_80100788(void);
 void functest_stgapply12_d16(void);
+void functest_st1a_MainGate_start_cursor_script(void);
 void functest_stgapply17_d16(void);
 void functest_st1b_Flutter_begin_ending_departure(void);
 void functest_st09_Stg_actor_face_player_fadeout(void);
@@ -1003,7 +1004,7 @@ void functest_st1e_Ending_step_kind_38_effect(void);
 void functest_st1d_St1d_init_actor_and_child(void);
 void functest_st09_Stg_step_launched_object_blink_out(void);
 
-void functest_st03_func_8010E300(void);
+void functest_st03_Stg_actor_init_on_floor(void);
 void functest_st03_Stg_leash_obj_init(void);
 void functest_st05_func_8011A87C(void);
 void functest_st05_St05_init_kind9_scene_actor(void);
