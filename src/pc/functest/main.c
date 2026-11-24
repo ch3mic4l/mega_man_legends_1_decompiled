@@ -108,6 +108,7 @@ static const struct {
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
+    {"st08_func_80102A24", functest_st08_func_80102A24},
     {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
