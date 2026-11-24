@@ -19,7 +19,7 @@ void functest_st1b_Flutter_init_talk_actor(void);
 void functest_st1b_Stg_actor_init_on_floor(void);
 void functest_st1b_Stg_leash_obj_init(void);
 void functest_st1b_Flutter_init_facing_dialogue_actor(void);
-void functest_st1b_func_80105108(void);
+void functest_st1b_Flutter_init_actor_model_anim_0_a(void);
 void functest_st1b_Flutter_init_actor_model_a(void);
 void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
@@ -90,7 +90,7 @@ static const struct {
     {"st1b_Stg_leash_obj_init", functest_st1b_Stg_leash_obj_init},
     {"st1b_Flutter_init_facing_dialogue_actor", functest_st1b_Flutter_init_facing_dialogue_actor},
 
-    {"st1b_func_80105108", functest_st1b_func_80105108},
+    {"st1b_Flutter_init_actor_model_anim_0_a", functest_st1b_Flutter_init_actor_model_anim_0_a},
     {"st1b_Flutter_init_actor_model_a", functest_st1b_Flutter_init_actor_model_a},
 
     {"Debug_draw_text", functest_Debug_draw_text},
