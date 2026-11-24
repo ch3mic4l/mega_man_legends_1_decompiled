@@ -1059,7 +1059,7 @@ s32 St04_start_face_player_message_when_bound(StgRec *rec) {
 extern u32 D_8010CAA8[];
 
 /* Saves pos2, fix2 and rot2; calls D_8010CAA8[f03]; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0); if f09 != 0, func_80032488, else f09++. */
-void func_801078A0(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_d(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
 
     m->pos2 = m->pos;

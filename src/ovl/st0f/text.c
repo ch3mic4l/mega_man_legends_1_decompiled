@@ -2189,7 +2189,7 @@ extern u32 D_8010612C[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls the handler D_8010612C[f03](rec),
  * calls func_8002C8CC(rec, 0x30, 0x200, 0) when the mask 0x02 of f00 is set, then calls
  * func_80032488(rec) if f09 is nonzero, else increments f09. */
-void func_80103E70(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)(StgRec *)h)->pos2 = ((StgMove *)(StgRec *)h)->pos;
     ((StgMove *)(StgRec *)h)->fix2 = ((StgMove *)(StgRec *)h)->fix;
     ((StgMove *)(StgRec *)h)->rot2 = ((StgMove *)(StgRec *)h)->rot;

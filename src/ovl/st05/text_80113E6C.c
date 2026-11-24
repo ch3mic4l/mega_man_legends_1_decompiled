@@ -1984,7 +1984,7 @@ void func_80116DA4(StgRec *obj) {
 extern u32 D_80131820[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2. Calls D_80131820[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
-void func_80116E8C(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

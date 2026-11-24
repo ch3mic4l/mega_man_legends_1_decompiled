@@ -445,3 +445,5 @@ St06_finish_cd_scene = 0x80103998; // type:func
 St06_cue_spawn_and_set_entries_1_to_4 = 0x80103C34; // type:func
 Stg_roaming_npc_step = 0x8010C698; // type:func
 Stg_run_queued_obj_slot = 0x80102288; // type:func
+Stg_kind_dispatch_frame_update_a = 0x8010D1F8; // type:func
+Stg_kind_dispatch_frame_update_b = 0x801124BC; // type:func

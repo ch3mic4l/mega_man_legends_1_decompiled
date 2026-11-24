@@ -160,7 +160,7 @@ s32 func_80048E6C(u8 *rec);
 extern s32 D_801060F8;
 void func_80103C28(StgRec *r);
 extern u32 D_8010612C[];
-void func_80103E70(ObjHdr *h);
+void Stg_kind_dispatch_frame_update(ObjHdr *h);
 void St0f_init_talk_npc(StgRec *r);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80104490(StgRec *);

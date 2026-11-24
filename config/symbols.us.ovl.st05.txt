@@ -443,3 +443,4 @@ St05_dispatch_f0C_handler_b = 0x80125FF8; // type:func
 Stg_roaming_npc_step = 0x80110D38; // type:func
 Stg_run_queued_obj_slot_a = 0x80105E2C; // type:func
 Stg_run_queued_obj_slot_b = 0x80105F2C; // type:func
+Stg_kind_dispatch_frame_update = 0x80116E8C; // type:func

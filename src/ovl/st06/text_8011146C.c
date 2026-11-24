@@ -582,7 +582,7 @@ s32 St06_unbind_player_and_set_flag_605(s32 value) {
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z to fix2, f28 to fix2.w and rot to rot2; calls the handler D_801253BC[f03]
  * (record, f28). When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When f09 is non-zero calls
  * func_80032488(record), else sets f09 = 1. */
-void func_801124BC(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     s32 fix_w;
     u8 f09_val; /* u8: u32 or s32 differ in 1 line */
 
