@@ -17,7 +17,7 @@
 
 void st0b__func_80118C34(StgHdlRec *);
 extern u32 D_800BC7F0;
-extern s8 Game_stage[];
+extern u8 Game_stage[];
 extern u8 D_80120214[];
 extern u8 D_80120114[];
 extern u8 D_80120324[];
@@ -42,7 +42,7 @@ static long long h_hook(int kind, long long a, long long b, long long c) {
 void functest_st0b_func_80118C34(void) {
     u8 save_rec[H_WIN], save_pl[H_PLWIN], want_rec[H_WIN], want_pl[H_PLWIN], before_pl[H_PLWIN], alt[H_PLWIN];
     u32 save_g = D_800BC7F0;
-    s8 save_stage = Game_stage[0];
+    u8 save_stage = Game_stage[0];
     FtGenHook *old_gen = ft_gen_hook;
     int old_st1a = ft_st1a_wrap;
     unsigned seed, st, i, lo = 0, spill = 0;
@@ -55,7 +55,7 @@ void functest_st0b_func_80118C34(void) {
         u32 table;
         for (i = 0; i < H_WIN; i++) ps1ram[H_REC + i] = (u8)(i * 37 + seed * 11 + 3);
         for (i = 0; i < H_PLWIN; i++) ps1ram[H_PL + i] = (u8)(i * 29 + seed * 13 + 1) | 0x20; /* never 0 */
-        Game_stage[0] = stages[st];
+        Game_stage[0] = (u8)stages[st];
         D_800BC7F0 = 0x2468ACE0u + seed;
         memcpy(want_rec, ps1ram + H_REC, H_WIN); memcpy(before_pl, ps1ram + H_PL, H_PLWIN);
         memcpy(want_pl, before_pl, H_PLWIN);
