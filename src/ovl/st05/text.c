@@ -924,7 +924,7 @@ void func_801020B4(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: the record at f2C gets f09 = 0 and halfword at +0x0A = 2. */
-void func_80102130(TitleCtl *hdr) {
+void Title_cue_actor_mode_0_state_2(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *record = (StgRec *)h;
     StgRec *obj = PS1_P(StgRec, record->f2C);
@@ -948,7 +948,7 @@ void func_80102150(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: halfword at +0x0A of the record at f2C = 4. */
-void func_8010216C(TitleCtl *hdr) {
+void Title_cue_actor_state_4(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj = (StgRec *)h;
     StgHalfA *half = PS1_P(StgHalfA, obj->f2C);
@@ -1288,7 +1288,7 @@ extern s8 D_800B5318;
 extern s8 D_800B5319;
 
 /* Handler step: D_800B5318 and D_800B5319 = 0. */
-void func_801028B8(TitleCtl *h) {
+void Title_cue_clear_player_f168_f169(TitleCtl *h) {
     D_800B5318 = 0;
     D_800B5319 = 0;
 }
