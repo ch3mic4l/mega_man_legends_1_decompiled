@@ -3650,7 +3650,7 @@ void St19_step_move_reverse_heading(StgRec *r) {
         if ((u8) r->fA6 & 2) {
             r->f44 = 0x6C;
         }
-        Position_add_rotated_offset((s16 *)((u8 *)r + 0x14), (s32 *)((u8 *)r + 0x1C), (r->f56 + 0x800) & 0xFFF, r->f44, 0, 0); /* PS1-layout: the position words at +0x14 and +0x1C */
+        Position_add_rotated_offset((s16 *)((u8 *)r + 0x14) /* PS1-layout */, (s32 *)((u8 *)r + 0x1C) /* PS1-layout */, (r->f56 + 0x800) & 0xFFF, r->f44, 0, 0);
         return;
     }
     r->f09 = r->f09 + 1;
