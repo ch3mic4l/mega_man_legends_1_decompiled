@@ -8,6 +8,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgacttail.h"
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "scene.h"
