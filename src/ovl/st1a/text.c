@@ -1228,11 +1228,10 @@ typedef struct {
     u32 script1;
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
-/* The same function as st17's func_8011992C (identical asm: tools/families.py). */
-/* Steps the two byte-sequence cursors in D_80139700 and copies their
- * current bytes to the player fields f168 and f169. Markers 0x7E and 0x7F
- * hold or restart each cursor; the sequence meanings are unknown. */
-void func_801024A8(void) {
+/* The same function as st17's Stg_sequence_pair_step_player (identical asm: tools/families.py), the step
+ * that goes with Stg_sequence_pair_select_first_9700 / _second_9700: steps the two byte-sequence cursors
+ * in D_80139700 (0x7E holds, 0x7F restarts) and copies their current bytes to player f168 and f169. */
+void Stg_sequence_pair_step_player(void) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* PS1-layout: D_80139700 is the first byte of the 0x10-byte cursor block (declared as one u8, so the block is reached through its PS1
      * address, as the st17/st19 copies do: a plain cast reads past the u8 object, UBSan object-size; m7-sanplay1) */
@@ -1454,7 +1453,7 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
         player->f448 = 0x85;
         break;
     }
-    func_801024A8();
+    Stg_sequence_pair_step_player();
 }
 
 /* Resets the linked actor's cue and selects the two tracks at entry.
@@ -1478,7 +1477,7 @@ void MainGate_arena_cue_04_step_actor_and_tracks(StgRec *scene) {
         Stg_sequence_pair_select_first_9700(4);
         break;
     }
-    func_801024A8();
+    Stg_sequence_pair_step_player();
 }
 
 /* Resets the linked actor's cue when arena cue 5 begins. */
@@ -1717,7 +1716,7 @@ void MainGate_arena_cue_0F_select_player_tracks(StgRec *scene) {
         Stg_sequence_pair_select_second_9700(2);
         break;
     }
-    func_801024A8();
+    Stg_sequence_pair_step_player();
 }
 
 /* Resets the linked actor's cue on entry and advances it
@@ -1915,12 +1914,11 @@ void Stg_sequence_pair_select_second_9714(s32 sequence_index) {
     D_80139720 = *entry;
 }
 
-/* Steps the index D_80139716 through the table at D_8013971C (index + 1 unless the next byte
- * is 0x7E; reset to 0 when it is 0x7F), then sets D_80139714 and D_80139715 to the table-at-+8
- * byte selected by D_80139716. Does the same stepping with the index at +5 over the table at
- * +0xC, sets the bytes at +3 and +4 to the byte it selects, and copies the +0 and +3 bytes
- * into the player's f168 and f169. */
-void func_80103A4C(void) {
+/* The second st1a copy of Stg_sequence_pair_step_player (suffix rule), the step that goes with
+ * Stg_sequence_pair_select_first_9714 / _second_9714: the same code over the block D_80139714 (index
+ * D_80139716 through the script at D_8013971C, 0x7E holds, 0x7F restarts; the second cursor at +5 / +0xC),
+ * then the +0 and +3 bytes go to the player's f168 and f169. */
+void Stg_sequence_pair_step_player_b(void) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 *cursors = PS1_P(u8, PS1_A(&D_80139714)); /* PS1-layout: the second channel's block, bytes +0..+5, words +8 and +0xC */
     s8 first_cursor; /* NEEDED (formlint): local first_cursor: s8 -> s32: 13 differing lines, size 232 -> 228 B. */

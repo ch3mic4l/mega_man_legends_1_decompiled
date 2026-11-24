@@ -15,12 +15,12 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 
-/* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,
- * f15E = 0x4210, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f78 = &D_80125458, f6E, fB0, fB2, f10, f54, f58 and the words
- * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
-void func_80113DE4(StgRec *rec) {
+/* State 0 of the scene actor whose state table is D_8012544C (step Stg_step_scene_walk_cues): registers the record in the stage
+ * bank (func_8002F9C4), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at D_80125458,
+ * clears its motion fields and enters state 1 with anim 2 (func_800322A8). St06_init_grounded_scene_actor_b is the same code. */
+void St06_init_grounded_scene_actor(StgRec *rec) {
     s32 height;
-    /* Unused frame slot shared with sibling func_801141EC: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
+    /* Unused frame slot shared with sibling St06_init_grounded_scene_actor_b: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
     s32 pad[4];
 
     rec->f64 = 0x80;
@@ -149,12 +149,12 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgRec *)obj)->state = st + 1;
 }
 
-/* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,
- * f15E = 0x4210, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f78 = &D_80125470, f6E, fB0, fB2, f10, f54, f58 and the words
- * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
-void func_801141EC(StgRec *rec, s32 unused) {
+/* The second copy of St06_init_grounded_scene_actor (suffix rule): state 0 of the scene actor table D_80125464 (step
+ * Stg_step_scene_actor_reposition). It differs only in its f78 table, D_80125470 (the same three words as D_80125458); the second
+ * parameter, passed by the dispatcher, is unused. */
+void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
     s32 height;
-    /* Unused frame slot shared with sibling func_80113DE4: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
+    /* Unused frame slot shared with sibling St06_init_grounded_scene_actor: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
     s32 pad[4];
 
     rec->f64 = 0x80;

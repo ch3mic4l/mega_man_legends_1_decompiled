@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80114DAC` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80114DAC): the per-frame step of an effect record
- * of the 0x48-byte pool (D_800A3B40). The expectation comes from the original asm, read instruction by instruction (func_80114DAC.s of the matching build's split, 144 bytes):
+/* Equivalence test of the FUNCTIONAL `St0b_step_grey_fade_out_effect` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__St0b_step_grey_fade_out_effect): the per-frame step of an effect record
+ * of the 0x48-byte pool (D_800A3B40). The expectation comes from the original asm, read instruction by instruction (St0b_step_grey_fade_out_effect.s of the matching build's split, 144 bytes):
  *   - byte 9 = lbu 9 + 1 (wraps at 0x100), a = (lbu 0xA - 1) & 0xFF, byte 0xA = the low byte of that;
  *   - a == 0: func_80031988(rec) (the pool's free: the record's bit goes into the pending word of its bank, masked by the bank's in-use word, byte 0 = 0), and nothing else;
  *   - else: if byte 3 == 4, byte 9 is loaded again (the incremented value) and halfwords 0x28 and 0x18 = (byte 9 + 0xC) << 6, truncated to 16 bits;
@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80114DAC(void *fx);
+void st0b__St0b_step_grey_fade_out_effect(void *fx);
 
 #define POOL_OFF 0x000A3B40u /* D_800A3B40: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
@@ -103,18 +103,18 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 f9, u8 fa, unsi
     memcpy(exp_ram, keep_ram, PS1_RAM_SIZE);
     sp_model(exp_ram, off, 0);
 
-    st0b__func_80114DAC(ps1ram + off);
+    st0b__St0b_step_grey_fade_out_effect(ps1ram + off);
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
             if (ps1ram[j] != exp_ram[j]) {
-                fprintf(stderr, "st0b func_80114DAC (%s, seed %u, rec %u f3 %02X f9 %02X fa %02X): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, f3, f9, fa, j, ps1ram[j], exp_ram[j]);
+                fprintf(stderr, "st0b St0b_step_grey_fade_out_effect (%s, seed %u, rec %u f3 %02X f9 %02X fa %02X): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, f3, f9, fa, j, ps1ram[j], exp_ram[j]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0b func_80114DAC (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st0b St0b_step_grey_fade_out_effect (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -124,12 +124,12 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 f9, u8 fa, unsi
     inuse = rd32(keep_ram + BITS_OFF + (k / 32) * 4);
     if (fa == 1) {
         if (ps1ram[off] != 0 || rd32(ps1ram + PEND_OFF + (k / 32) * 4) != ((pend | bit) & inuse)) {
-            fprintf(stderr, "st0b func_80114DAC (%s, seed %u): by construction: the free of rec %u: byte 0 %02X, pending %08X want %08X\n", what, seed, k, ps1ram[off], rd32(ps1ram + PEND_OFF + (k / 32) * 4),
+            fprintf(stderr, "st0b St0b_step_grey_fade_out_effect (%s, seed %u): by construction: the free of rec %u: byte 0 %02X, pending %08X want %08X\n", what, seed, k, ps1ram[off], rd32(ps1ram + PEND_OFF + (k / 32) * 4),
                     (pend | bit) & inuse);
             ok = 0;
         }
     } else if (ps1ram[off] != keep_ram[off] || rd32(ps1ram + PEND_OFF) != rd32(keep_ram + PEND_OFF) || rd32(ps1ram + PEND_OFF + 4) != rd32(keep_ram + PEND_OFF + 4)) {
-        fprintf(stderr, "st0b func_80114DAC (%s, seed %u): by construction: a free without byte 0xA reaching 0\n", what, seed);
+        fprintf(stderr, "st0b St0b_step_grey_fade_out_effect (%s, seed %u): by construction: a free without byte 0xA reaching 0\n", what, seed);
         ok = 0;
     }
 
@@ -143,7 +143,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 f9, u8 fa, unsi
     return ok;
 }
 
-void functest_st0b_func_80114DAC(void) {
+void functest_st0b_St0b_step_grey_fade_out_effect(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -174,7 +174,7 @@ void functest_st0b_func_80114DAC(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0b func_80114DAC: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0b St0b_step_grey_fade_out_effect: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

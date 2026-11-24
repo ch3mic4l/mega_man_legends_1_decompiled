@@ -35,12 +35,12 @@ void functest_st1d_Subcity_request_area_reentry(void);
 void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void);
 void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void);
 void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void);
-void functest_st17_func_80107478(void);
-void functest_st17_func_80107498(void);
-void functest_st17_func_801084C4(void);
-void functest_st17_func_801084E4(void);
-void functest_st17_func_801098B4(void);
-void functest_st17_func_801098D4(void);
+void functest_st17_St17_text_pair_select_first(void);
+void functest_st17_St17_text_pair_select_second(void);
+void functest_st17_St17_text_pair_select_first_b(void);
+void functest_st17_St17_text_pair_select_second_b(void);
+void functest_st17_St17_text_pair_select_first_c(void);
+void functest_st17_St17_text_pair_select_second_c(void);
 void functest_st19_Stg_select_script_pair(void);
 void functest_st17_Stg_select_script_pair(void);
 void functest_st1e_Stg_spawn_radial_effect_38(void);
@@ -519,7 +519,7 @@ static const struct {
     {"st05_Stg_entry_setup_dbl", functest_st05_Stg_entry_setup_dbl},
     {"st03_Stg_entry_setup", functest_st03_Stg_entry_setup},
     {"st03_St03_step_area_2_scene_select", functest_st03_St03_step_area_2_scene_select},
-    {"st03_func_80111F98", functest_st03_func_80111F98},
+    {"st03_St03_eighth_scale_actor_run", functest_st03_St03_eighth_scale_actor_run},
     {"st03_Stg_player_in_front_box", functest_st03_Stg_player_in_front_box},
     {"st03_func_8010D3E4", functest_st03_func_8010D3E4},
     {"st13_St13_dispatch_player_area_trigger", functest_st13_St13_dispatch_player_area_trigger},
@@ -560,7 +560,7 @@ static const struct {
     {"st0e_func_80104F10", functest_st0e_func_80104F10},
     {"st0e_Stg_hoverer_chase_player", functest_st0e_Stg_hoverer_chase_player},
     {"st0b_Stg_fx_spawn_arc_burst", functest_st0b_Stg_fx_spawn_arc_burst},
-    {"st0b_func_80114DAC", functest_st0b_func_80114DAC},
+    {"st0b_St0b_step_grey_fade_out_effect", functest_st0b_St0b_step_grey_fade_out_effect},
     {"st0b_St0b_step_fading_matrix_effect", functest_st0b_St0b_step_fading_matrix_effect},
     {"st0b_Stg_aim_state_start", functest_st0b_Stg_aim_state_start},
     {"st0b_Stg_fx_spawn_radial_burst", functest_st0b_Stg_fx_spawn_radial_burst},
@@ -795,7 +795,7 @@ static const struct {
     {"st06_Stg_talker_init_keep_f09_51A4", functest_st06_Stg_talker_init_keep_f09_51A4},
     {"st06_Stg_talker_init_keep_f09_51CC", functest_st06_Stg_talker_init_keep_f09_51CC},
     {"st06_Stg_talker_init_keep_f09_513C", functest_st06_Stg_talker_init_keep_f09_513C},
-    {"st06_func_80112C9C", functest_st06_func_80112C9C},
+    {"st06_St06_talker_init_53D0", functest_st06_St06_talker_init_53D0},
     {"st06_Stg_talker_init_keep_f09_53DC", functest_st06_Stg_talker_init_keep_f09_53DC},
     {"st06_Stg_step_actor_motion_snapshot", functest_st06_Stg_step_actor_motion_snapshot},
     {"st00_St00_set_matrix_at_slot0_actor_midpoint", functest_st00_St00_set_matrix_at_slot0_actor_midpoint},
@@ -897,6 +897,7 @@ static const struct {
     {"st07_St07_init_scheduled_actor_alt", functest_st07_St07_init_scheduled_actor_alt},
     {"st07_St07_step_actor_anim_13", functest_st07_St07_step_actor_anim_13},
     {"st07_Stg_step_scripted_actor", functest_st07_Stg_step_scripted_actor},
+    {"st07_func_80104520", functest_st07_func_80104520},
     {"st03_St03_init_forest_dialog_partner", functest_st03_St03_init_forest_dialog_partner},
     {"st03_Stg_step_forest_cued_actor", functest_st03_Stg_step_forest_cued_actor},
     {"st03_func_8010D020", functest_st03_func_8010D020},
@@ -966,7 +967,7 @@ static const struct {
     {"st14_Stg_actor_hops_forward", functest_st14_Stg_actor_hops_forward},
 
     {"st0d_St0d_init_boat_shop_actor_scripts", functest_st0d_St0d_init_boat_shop_actor_scripts},
-    {"st0d_func_80102B14", functest_st0d_func_80102B14},
+    {"st0d_St0d_init_boat_shop_script_actor", functest_st0d_St0d_init_boat_shop_script_actor},
     {"st00_St00_matrix_actor_setup", functest_st00_St00_matrix_actor_setup},
     {"st03_St03_init_dialog_actor_on_floor", functest_st03_St03_init_dialog_actor_on_floor},
     {"st0f_func_80103C28", functest_st0f_func_80103C28},
@@ -1027,6 +1028,7 @@ static const struct {
     {"st14_Stg_interactive_object_state", functest_st14_Stg_interactive_object_state},
     {"st05_func_801068A4", functest_st05_func_801068A4},
     {"st16_func_801024B8", functest_st16_func_801024B8},
+    {"st16_func_80101804", functest_st16_func_80101804},
     {"st10_Stg_hopper_bounce_drop", functest_st10_Stg_hopper_bounce_drop},
     {"st10_Stg_actor_shadow_take_hit", functest_st10_Stg_actor_shadow_take_hit},
     {"st0c_func_8010189C", functest_st0c_func_8010189C},
@@ -1039,6 +1041,7 @@ static const struct {
     {"st09_Stg_actor_wait_or_wake", functest_st09_Stg_actor_wait_or_wake},
     {"st09_Stg_actor_wander_walk", functest_st09_Stg_actor_wander_walk},
     {"st0c_func_80107530", functest_st0c_func_80107530},
+    {"st0c_func_8010B684", functest_st0c_func_8010B684},
     {"st10_func_80107254", functest_st10_func_80107254},
     {"st11_func_80105E6C", functest_st11_func_80105E6C},
     {"st08_St08_init_fade_message_actor", functest_st08_St08_init_fade_message_actor},
@@ -1061,7 +1064,7 @@ static const struct {
     {"st1b_Stg_near_actor_init", functest_st1b_Stg_near_actor_init},
 
     {"st06_St06_talk_npc_13_setup", functest_st06_St06_talk_npc_13_setup},
-    {"st06_func_80113DE4", functest_st06_func_80113DE4},
+    {"st06_St06_init_grounded_scene_actor", functest_st06_St06_init_grounded_scene_actor},
     {"st06_St06_init_grounded_actor_facing_F38", functest_st06_St06_init_grounded_actor_facing_F38},
     {"st06_St06_init_actor_pose_and_anim_f0E", functest_st06_St06_init_actor_pose_and_anim_f0E},
     {"st05_St05_init_offset_actor", functest_st05_St05_init_offset_actor},
@@ -1089,12 +1092,12 @@ static const struct {
     {"st17_Stg_spark_write_aged_sprite_packet_AF38", functest_st17_Stg_spark_write_aged_sprite_packet_AF38},
     {"st17_Stg_spark_write_aged_sprite_packet_B524_slot1", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1},
     {"st17_Stg_spark_write_aged_sprite_packet_B524_slot3", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3},
-    {"st17_func_80107478", functest_st17_func_80107478},
-    {"st17_func_80107498", functest_st17_func_80107498},
-    {"st17_func_801084C4", functest_st17_func_801084C4},
-    {"st17_func_801084E4", functest_st17_func_801084E4},
-    {"st17_func_801098B4", functest_st17_func_801098B4},
-    {"st17_func_801098D4", functest_st17_func_801098D4},
+    {"st17_St17_text_pair_select_first", functest_st17_St17_text_pair_select_first},
+    {"st17_St17_text_pair_select_second", functest_st17_St17_text_pair_select_second},
+    {"st17_St17_text_pair_select_first_b", functest_st17_St17_text_pair_select_first_b},
+    {"st17_St17_text_pair_select_second_b", functest_st17_St17_text_pair_select_second_b},
+    {"st17_St17_text_pair_select_first_c", functest_st17_St17_text_pair_select_first_c},
+    {"st17_St17_text_pair_select_second_c", functest_st17_St17_text_pair_select_second_c},
     {"st19_Stg_select_script_pair", functest_st19_Stg_select_script_pair},
     {"st17_Stg_select_script_pair", functest_st17_Stg_select_script_pair},
     {"st1e_Stg_spawn_radial_effect_38", functest_st1e_Stg_spawn_radial_effect_38},
@@ -1121,6 +1124,7 @@ static const struct {
     {"st0a_func_80100860", functest_st0a_func_80100860},
     {"st0a_func_801011B4", functest_st0a_func_801011B4},
     {"st0b_func_80118C34", functest_st0b_func_80118C34},
+    {"st0b_func_80118580", functest_st0b_func_80118580},
     {"st14_func_8010E594", functest_st14_func_8010E594},
     {"d16sweep6_spark_pair", functest_d16sweep6_spark_pair},
     {"st06_St06_setup_city_hall_intro", functest_st06_St06_setup_city_hall_intro},

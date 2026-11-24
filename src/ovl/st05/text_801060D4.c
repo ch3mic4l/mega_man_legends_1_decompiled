@@ -327,8 +327,9 @@ void func_80106514(void) {}
 /* Empty stage handler; returns without reading or changing state. */
 void func_8010651C(void) {}
 
-/* When f08 != 0xFF: calls the code address in word 1 of the table at fA4, with the record. */
-void func_80106524(StgHdlRec *handler) {
+/* When f08 != 0xFF: calls the code address in word 1 of the table at fA4, with the record. A copy of main Scene_run_takeoff_handler
+ * (user 2026-11-24 rule: "takeoff" names main's caller, so a behaviour name); st05's third copy by address (suffix rule). */
+void Stg_run_row_handler_c(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);
     }
@@ -368,8 +369,9 @@ void Title_intro_camera_request(TitleCtl *h) {
 
 void func_8001F158(void);
 
-/* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state = 0, func_8001F158(). */
-void func_80106670(TitleCtl *h) {
+/* The first cue of the scene table D_801307FC: when f10 == 0 it opens message 0x78 (func_80053A08(0, 0x78)); once the message bit 0x08000000
+ * of D_80098A58 is clear: the fade func_80017C30(9), state = 0, and func_8001F158() advances the script record. */
+void St05_scene_cue_message_78_then_fade(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80053A08(0, 0x78);
     }
@@ -414,8 +416,9 @@ void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     }
 }
 
-/* When f10 == 1: func_80053A08(0, 0x79) and the record at f24 gets f0E = 8, f0D = 1. When f10 == 0x3D: func_8001F158(). */
-void func_801067D0(TitleCtl *h) {
+/* The fourth cue of D_801307FC (after Stg_scene_cue_arm_skip_after_fade): when f10 == 1 it opens message 0x79 (func_80053A08(0, 0x79)) and asks
+ * the record at f24 for animation 8 (f0E = 8, its request flag f0D = 1); when f10 == 0x3D func_8001F158() advances the script record. */
+void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x79);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 8;
@@ -464,7 +467,7 @@ void func_801068A4(StgRec *obj) {
     func_8001DCD0(0x246U);
 }
 
-/* As func_80106524: when f08 != 0xFF, calls the code address in word 1 of the table at fA4. */
+/* As Stg_run_row_handler_c: when f08 != 0xFF, calls the code address in word 1 of the table at fA4. */
 void func_801068F4(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);

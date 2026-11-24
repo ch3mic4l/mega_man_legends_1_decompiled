@@ -817,10 +817,11 @@ void Title_request_stream_55(TitleCtl *controller) {
 }
 
 
-/* Handler step on f10 for the three records at f34, f38.x and f38.z. At 0: their halfword at +0x0A (state and f0B) = 0,
+/* The first cue of D_8012EE38 (before Title_cue_request_entry_3_actor_mode_0); a step on f10 for the three records at f34, f38.x and f38.z. At 0:
+   their halfword at +0x0A (state and f0B) = 0,
    D_80137DBC = 1, bytes D_80137DC4..6 = 0x40, 0x40, 0x10 and D_80137DD4..6 = 0x48, 0x48, 0x12. At 0x64: the f38.x
    record's halfword at +0x0A = 1. At 0x6C: the f34 and f38.z records' halfword = 1. */
-void func_80101F1C(TitleCtl *h) {
+void Title_cue_three_actors_reset_then_start(TitleCtl *h) {
     StgRec *a3;
     StgRec *a1;
     StgRec *a2;
@@ -875,7 +876,7 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
 
 /* Handler step; only at f10 == 0: func_801028D0(1), halfword at +0x0A = 2 in the records at f34, f38 and f38.z,
    D_80137DBC = 1, bytes D_80137DC4..6 = 0x40, 0x40, 0x10 and D_80137DD4..6 = 0x48, 0x48, 0x12 (same table writes as
-   func_80101F1C). */
+   Title_cue_three_actors_reset_then_start). */
 void func_80102008(TitleCtl *hdr) {
     u32 s1 = ((StgRec *)hdr)->f34;
     u32 s2 = *(u32 *)&((StgRec *)hdr)->f38; /* PS1-layout */

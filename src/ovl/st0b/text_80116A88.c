@@ -289,7 +289,7 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 void St0b_step_lake_actor_chase(StgRec *arg0, s32 *arg1);
 void func_8010C264(u8 *arg0, u8 *arg1);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
-void func_8010C1EC(StgRec *arg0, s32 *arg1);
+void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
 void func_8010CC38(StgRec *h, s32 *arg1);
 extern u32 D_8011B42C[];
 void func_8010CC58(ObjHdr *arg0);
@@ -1389,9 +1389,9 @@ void func_8011853C(StgRec *obj) {
  * The owning object is unidentified. */
 void func_80118578(void) {}
 
-/* The halfword at 0x0C += 0x11. */
+/* The halfword at 0x0C += 0x11 (over the byte fields f0C/f0D: the computed-pair store of the pair read, user 2026-11-24). */
 void func_80118580(StgRec *rec) {
-    *(s16 *)((u8 *)rec + 0x0C) += 0x11; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) + 0x11);
 }
 
 void func_80118580(StgRec *arg0);

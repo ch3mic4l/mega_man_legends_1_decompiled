@@ -1309,8 +1309,10 @@ void St00_wait_anim_frame_17_arm_timer_1E(StgRec *rec) {
     }
 }
 
-/* f0C -= 1; at 0 state++. */
-void func_8010CB7C(StgRec *rec) {
+/* A wait state: counts the timer f0C down by one per call and moves the record to its next state
+ * when it reaches 0. Slot 5 of the state table D_8011C440 (after
+ * St00_wait_anim_frame_17_arm_timer_1E, which arms the timer). St00_count_down_f0C_then_next_state_b is the same code. */
+void St00_count_down_f0C_then_next_state(StgRec *rec) {
     if (--rec->f0C == 0) {
         rec->state++;
     }
@@ -2007,9 +2009,9 @@ void St00_start_anim_1A_and_timer_2C(StgRec *obj) {
     obj->state++;
 }
 
-/* The same function as st00's func_8010CB7C (identical asm: tools/families.py). */
-/* Ticks the record's f0C countdown and advances its state when it reaches zero. */
-void func_8010E2E8(StgRec *rec) {
+/* The second copy of St00_count_down_f0C_then_next_state (identical asm: tools/families.py; suffix rule): slot 1
+ * of the state table D_8011C718, after St00_start_anim_1A_and_timer_2C arms f0C. */
+void St00_count_down_f0C_then_next_state_b(StgRec *rec) {
     if (--rec->f0C == 0) {
         rec->state++;
     }
@@ -2075,12 +2077,11 @@ void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-/* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
- * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
- * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
- * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
- * meaning are not known, so the name stays. */
-void func_8010E500(ObjHdr *h) {
+/* D_8011A4B0[2], the sibling of St00_step_scene_actor_and_publish_position: publishes the record's position to the two position words the main
+ * camera compares (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
+ * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 fades the colour in: every 4th frame (f0D)
+ * the colour word f15E steps by 0x421, and the flag clears when it reaches 0x4210. h: the record. */
+void St00_step_scene_actor_fade_in_and_publish_position(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 f0B_value;
 
