@@ -9,12 +9,12 @@
  *   - M != 0: func_80053AA4(0); then C = D_801DC29E (lh, read AFTER the call) selects the text entry E (unsigned < 5, else the default): 0 and the default 0x99; 1: the byte D_801DC1E4[Support_menu_selection] (the
  *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte D_801DC1F4[Support_menu_selection]; func_8005C224(R); func_8005382C(0, 0x801E4000, E).
  *   - The pad halfword D_800C0C2A (lhu, read AFTER those calls): bit 0x1000: the halfword Support_list_answer = 2, the byte Support_sub_step_2 (lbu) + 1 stored (both BEFORE the call), func_80053AA4(0).
- *   - D_80098A58 (word, read after) & 0x20000 and the pad halfword (read again) & 0x4008: func_80053AA4(0); r = func_8004327C(-R); r != 0: func_8005382C(0, 0x801E4000, 0x85), then Support_list_answer = 1;
+ *   - D_80098A58 (word, read after) & 0x20000 and the pad halfword (read again) & 0x4008: func_80053AA4(0); r = Game_zenny_cannot_pay(-R); r != 0: func_8005382C(0, 0x801E4000, 0x85), then Support_list_answer = 1;
  *     r == 0: D_801DC2A0 = R (stored BEFORE the call), func_8005382C(0, 0x801E4000, 0x86), then Support_list_answer = 3; in both Support_model_b_anim_request = 8 (a halfword).
  *
  * Two kinds of expectation. (1) `construct()`: the step written out from the description (final image and call kinds, arguments). (2) `asm_model()`: the asm's loads and stores in order on a shadow copy
  * of the RAM (3,000+ cases). The five callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE the pad halfword, the text state word, the column, the position,
- * the step byte (new values per case, kind and call number), so that an early read or a store on the wrong side of a call is seen; func_8004327C returns the case's value. After the call the whole RAM is
+ * the step byte (new values per case, kind and call number), so that an early read or a store on the wrong side of a call is seen; Game_zenny_cannot_pay returns the case's value. After the call the whole RAM is
  * compared with the shadow (a stray store anywhere fails), and so is the whole scratchpad (a case fills it with a pattern of its own and puts it back as found). Controls that must fail: 50 model-only mutants (wrong bit, constant, width, sign, table index, order of a read or a store around a call, a
  * missing or a doubled call, the wrong entry, the wrong callee argument), a stray store and a production write to the scratchpad (near and far offsets, during a call). */
 #include "functest.h"

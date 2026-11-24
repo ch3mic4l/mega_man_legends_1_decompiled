@@ -1,10 +1,10 @@
 /* Equivalence test of `func_80033A28` (MATCHING since m7-lane6gap1) (src/main/actor_anim.c): the animation-frame unpacker. Title rung of
- * `build/pc/fncov/default.json`. Its one callee, func_80017684 (a word copy), is C and runs for real. The expectation comes from the original asm,
+ * `build/pc/fncov/default.json`. Its one callee, Memory_copy_words (a word copy), is C and runs for real. The expectation comes from the original asm,
  * read instruction by instruction (func_80033A28.s of the matching build's split):
  *
  *   - the record's byte +0xAC indexes the table of words whose address is the record's word +0xA0; that word is the address of a table of
  *     frame addresses; the record's word +0x98 is the address of a byte that indexes it; the frame's 0x20 words are copied to the scratchpad at
- *     0x180 (func_80017684, a do-while, 0x20 passed);
+ *     0x180 (Memory_copy_words, a do-while, 0x20 passed);
  *   - the unpack reads the copy as a stream of 75 little-endian 12-bit fields (field k = bits 12k..12k+11) and writes them as halfwords to the
  *     scratchpad from 0x120, three to a vector with the fourth halfword of every 8-byte vector skipped (never written); vector 0's three halfwords
  *     are then sign-extended from 12 bits;

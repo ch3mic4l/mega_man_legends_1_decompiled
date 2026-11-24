@@ -183,7 +183,7 @@ extern u32 D_8010D848[];
 extern u32 D_8010D8B0[];
 extern u32 D_8010D8F0[];
 extern s8 Game_stage[];
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 s32 func_8001A050(s32 id, StgPos *pos);
 void func_8001B314(void);
 void func_8001D648(u32);

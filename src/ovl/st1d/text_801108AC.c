@@ -602,7 +602,7 @@ void Stg_tile_restore_tick(StgRec *obj) {
     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18));
     obj->f0B = obj->f0B - 1;
     if (obj->f0B == 0) {
-        func_8001B2F0(0x10);
+        Sound_key_off_voice(0x10);
         obj->f08 = obj->f08 + 1;
         obj->f00 = obj->f00 & 0xFD;
         PS1_P(IdxRecord, STAGE_IDX)[*(s32 *)((u8 *)obj + 0x44)].node = obj->f30; /* PS1-layout */

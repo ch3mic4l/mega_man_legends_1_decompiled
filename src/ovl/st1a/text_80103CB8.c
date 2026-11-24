@@ -662,7 +662,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         if (!(D_80139710 & 2)) {
             func_8002EE90(0x17E, 0x80);
         }
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         if (D_80139710 != 0) {

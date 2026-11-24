@@ -137,7 +137,7 @@ void St14_step_scene_callback_until_input(StgRec *ctl) {
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
 void func_8003187C(u8 *);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 void St14_spawn_scene_hud_actor(void);
@@ -153,7 +153,7 @@ void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     St14_spawn_scene_hud_actor();
     func_80042314(D_800B51B0);
     ((PL_WORK *)D_800B51B0)->f00 |= 3;
-    func_8003697C();
+    Fog_first_setup();
     D_800A395C = 1;
     func_80039820();
     func_8001A008((s16)0x28, 0, 0);

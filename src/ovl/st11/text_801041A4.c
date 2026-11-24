@@ -1297,11 +1297,11 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
     }
 }
 
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 typedef void StgByteFn(u8 *); /* the handlers of D_8010A444 take the record as a byte pointer (func_801067A0) */
 extern u32 D_8010A444[];
 
-/* pos2 = pos, fix2 = fix, rot2 = the halfword triple at 0x320; f15E = 0x4210; calls D_8010A444[f08](obj); func_80017684(rec + 0x310, scratchpad + 0x120, 8); func_8003346C(obj). When f00 mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
+/* pos2 = pos, fix2 = fix, rot2 = the halfword triple at 0x320; f15E = 0x4210; calls D_8010A444[f08](obj); Memory_copy_words(rec + 0x310, scratchpad + 0x120, 8); func_8003346C(obj). When f00 mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
  * When the byte f36A has mask 8: when the word at 0x5C differs from the word at f320: when byte f370 is 0, func_8001A050(0x147, &pos) and f370 = 0xA, else f370--; when they are equal, f370 = 0. Then the triple at 0x308 = the triple at 0x190; func_800341BC(rec + 0x308, 0xA0, 0, 0x8000, f01, rec + 0x330, halfword at 0x364 | 0x4080000, 0, 0).
  * Last: the word at 0x330 = 0.
  * The shooter's per-frame wrapper (the same code as st0c Stg_shooter_run; no table or call in st11 refers to it): runs the three-entry state table D_8010A444 (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
@@ -1313,7 +1313,7 @@ void Stg_shooter_run(StgRec *obj) {
     ((StgMove *)obj)->rot2 = *(StgPos *)((u8 *)obj + 0x320); /* PS1-layout */
     obj->f15E = 0x4210;
     PS1_FN(StgByteFn, D_8010A444[obj->f08])((u8 *)obj);
-    func_80017684((s32 *)((u8 *)obj + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
+    Memory_copy_words((s32 *)((u8 *)obj + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     func_8003346C((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);

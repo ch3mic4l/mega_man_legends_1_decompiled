@@ -462,7 +462,7 @@ s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair) {
 typedef struct { u8 b[8]; } Bytes8; /* byte-aligned: copied with two lwl/lwr pairs */
 typedef struct { u32 w[2]; } Row8;
 
-/* Copies row `i` of the 8-byte-row table at the PS1 address `table` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for two words (that one takes the first word of 16-byte rows).
+/* Copies row `i` of the 8-byte-row table at the PS1 address `table` to `dst` (which need not be word-aligned) and returns `dst`: Table_copy_row16_first_word's twin for two words (that one takes the first word of 16-byte rows).
  * The overlay callers pass the table address as they read it from a record (a stored PS1 address, an s32 there), so it is translated here (PS1_P, rule C1).
  * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
 #ifdef NON_MATCHING
@@ -489,7 +489,7 @@ typedef struct { u32 w; u8 pad[12]; } Row16;
 
 /* Copies the first word of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`. Nothing calls it by name (no jal to it in main or the overlays).
  * The word goes through a stack temporary (an aligned store, then the byte-aligned struct copy), as the asm does. */
-Bytes4 *func_8002DD68(Bytes4 *dst, Row16 *tbl, s32 i) {
+Bytes4 *Table_copy_row16_first_word(Bytes4 *dst, Row16 *tbl, s32 i) {
     u32 t = tbl[i].w;
 
     *dst = *(Bytes4 *)&t;
@@ -499,11 +499,11 @@ Bytes4 *func_8002DD68(Bytes4 *dst, Row16 *tbl, s32 i) {
 typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pairs */
 typedef struct { u32 w[4]; } Row16x4;
 
-/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row.
- * The words go through a stack temporary as in func_8002DD68. `word1` (carry Q2, user 2026-11-11): word 1 is read through `tbl` before the
+/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: Table_copy_row16_first_word's twin for the last three words of the row.
+ * The words go through a stack temporary as in Table_copy_row16_first_word. `word1` (carry Q2, user 2026-11-11): word 1 is read through `tbl` before the
  * store `t.b` through the address-taken stack temporary `t`, which cc1 treats as a may-alias store; no temp-free order of the three stores
  * matches (abc 7 lines/435, acb 10/448, bac 7/429, bca 9/447, cab 10/443, cba 9/448; a 12-byte struct copy 8/283). */
-Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
+Bytes12 *Table_copy_row16_last_words(Bytes12 *dst, Row16x4 *tbl, s32 i) {
     u32 word1 = tbl[i].w[1];
     struct { u32 a, b, c; } t;
 
@@ -521,12 +521,12 @@ void func_8002DE04(s32 (*table)[2], s32 row, s32 *src) {
 }
 
 /* Stores the word *src into word 0 of row `row` of `table` (rows of four words). */
-void func_8002DE20(s32 (*table)[4], s32 row, s32 *src) {
+void Table_set_row16_first_word(s32 (*table)[4], s32 row, s32 *src) {
     table[row][0] = *src;
 }
 
 /* Copies three words from src into words 1 to 3 of row `row` of `table` (rows of four words). */
-void func_8002DE34(s32 (*table)[4], s32 row, s32 *src) {
+void Table_set_row16_last_words(s32 (*table)[4], s32 row, s32 *src) {
     table[row][1] = src[0];
     table[row][2] = src[1];
     table[row][3] = src[2];
@@ -1404,7 +1404,7 @@ void func_8002FA10(void *rec, void *key) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/Table_lookup_entry.c. This C matches, but two of its forms wait for a ruling: `table += 4;` advanced before the call and used after it, and the store through MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP). */
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
 typedef struct {
     u8 cls;
@@ -1443,7 +1443,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
         case 0x20:
         case 0x40:
             /* e->p4 and e->p8 are reread: cached in locals they miss (42 and 14 lines, 444 -> 424 / 432 B; formlint) */
-            func_80017684(PS1_P(s32, e->p4 + 0x10), (s32 *)(rec + 0xF8), 0x18);
+            Memory_copy_words(PS1_P(s32, e->p4 + 0x10), (s32 *)(rec + 0xF8), 0x18); /* PS1-layout */
             *(u32 *)(rec + 0x9C) = *PS1_P(u32, e->p8); /* PS1-layout */
             *(u32 *)(rec + 0xA0) = e->p8 + 4;
             *(u32 *)(rec + 0x88) = e->p4;

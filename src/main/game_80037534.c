@@ -1126,7 +1126,7 @@ extern s8 D_800A395F[]; /* extent unknown; incomplete array preserves absolute a
 
 /* Set the camera's vertical shake offset from positive power.
  * The camera step subtracts this byte from aim height, then decays it. */
-void func_800398E0(s32 power) {
+void Camera_set_shake_offset(s32 power) {
     if (power > 0) {
         D_800A395F[0] = power;
     }

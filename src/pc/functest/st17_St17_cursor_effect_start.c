@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and table addresses read off the asm; the table bytes are made-up indices and offsets. */
 /* Equivalence test of the FUNCTIONAL `St17_cursor_effect_start` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_cursor_effect_start). The expectation comes from the original
- * asm, read instruction by instruction: func_800322A8(rec, 9, 0); halfword +0x4E2 = 0x96; halfword +0x44 = 0x280; halfword +0x4E4 = 0; halfword +0x46 = 1; func_8001B2F0(0x11), func_8001B2F0(0x13)
+ * asm, read instruction by instruction: func_800322A8(rec, 9, 0); halfword +0x4E2 = 0x96; halfword +0x44 = 0x280; halfword +0x4E4 = 0; halfword +0x46 = 1; Sound_key_off_voice(0x11), Sound_key_off_voice(0x13)
  * (SsUtKeyOffV, recorded by the sound stub). Then four rounds i = 0..3 with j = 2 * i: a copy of the 8-byte vector rec[0x180 + 8 * D_8011BCC8[j]], its vy lowered by the byte D_8011BCC9[j], handed to
  * Stg_particle_emitter_spawn_warmed(&vec, 0x80, 1, 0x10, -8) (five arguments: the sixth, the flag, is whatever the stack holds, so the test does not look at bit 0x20 of byte +6 of the record it returns); the returned
  * pool record's PS1 address goes into the word at rec + 0x504 + 4 * i. At the end byte +9 = 3 and byte +0xA = 0. Stg_particle_emitter_spawn_warmed is C (the real one runs): the pool allocator func_80031618 is steered

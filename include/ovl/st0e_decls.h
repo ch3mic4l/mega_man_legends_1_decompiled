@@ -195,7 +195,7 @@ void func_80032488(void *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 s32 func_8003AC9C(s32 slot, s32 key);
 s32 func_80042238(u8 *);

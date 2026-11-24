@@ -129,7 +129,7 @@ extern u32 D_8011E2D8[];
 void Stg_child_actor_run(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
-void func_800398E0(s32 arg0);
+void Camera_set_shake_offset(s32 arg0);
 s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
 /* The block at 0xBC of the record (PS1-layout: offsets from 0xBC in the comments): flag halfword, state timer, effect counter, hit word, parent. */
@@ -218,7 +218,7 @@ void Stg_child_dash_and_return(StgRec *r) {
             if (blk->f04 == 0) {
                 r->state = 5;
                 r->f0E |= 4;
-                func_800398E0(0xA);
+                Camera_set_shake_offset(0xA);
                 func_8001A050(0xC6, &r->pos);
             }
         }
@@ -233,7 +233,7 @@ void Stg_child_dash_and_return(StgRec *r) {
         if (hitMask & 0x3F00) {
             r->state = 5;
             r->f0E |= 4;
-            func_800398E0(0xA);
+            Camera_set_shake_offset(0xA);
             func_8001A050(0xC6, &r->pos);
         }
         if (r->f44 == 0) {

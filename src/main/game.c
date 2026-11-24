@@ -947,7 +947,7 @@ extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
 void Pool_reset_actor_pools(s32 arg0);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void Stage_reset_low_work(void);
 void Scene_apply_environment(u8 *a, u8 *b);
 void Title_step_scene_objects(u8 *arg0);
@@ -964,7 +964,7 @@ void Title_start_scene(u8 *task) {
             D_80098810[0] = 1;
             D_80098864[0] = 0;
             Pool_reset_actor_pools(1);
-            func_8003697C();
+            Fog_first_setup();
             Stage_reset_low_work();
             Scene_apply_environment(D_800808D0, Title_scene_environment);
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Title_scene_kind_handlers);
