@@ -808,7 +808,7 @@ void St02_step_flight_accelerated_effect_ramp(StgHdlRec *h) {
 }
 
 /* Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_801012A0(StgHdlRec *scene) {
+void St02_flight_scene_C_2_spawn_fx7(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
         func_80105724(scene_rec->f30, 0x190, -0x64, 0x12C, 1);
@@ -1310,8 +1310,7 @@ void func_80030150(s32 *, s16 *);
 void func_800334C4(u8 *record); /* include/poseangles.h: a record pointer (the s32 form passed a PS1 address, a wild pointer on the PC; m7-pcplay3) */
 
 /* func_80030150(rec + 0x1C, rec + 0x14); func_80032538(rec); func_800334C4(rec). */
-/* Proposed: Stg_scene_update_actor_transform. */
-void func_80102040(StgRec *rec) {
+void St02_update_actor_pos_and_pose(StgRec *rec) {
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     func_80032538(rec);
     func_800334C4((u8 *)rec);
@@ -1905,8 +1904,7 @@ void Stg_start_animation_19(StgRec *rec) {
 }
 
 /* func_800322A8(rec, 0x1A, 0), f0C = 0, state++. */
-/* Proposed: Stg_scene_start_animation_1A. */
-void func_801031B8(StgRec *rec) {
+void St02_scene_start_animation_1A_clear_timer(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x1A, 0);
     rec->f0C = 0;
     rec->state += 1;
@@ -1956,7 +1954,7 @@ void func_801032B8(StgRec *rec) {
     }
 }
 
-/* The A/B sequence actor's update (called by func_80103360 for subtype 0): the first frame (f08 0) runs the init
+/* The A/B sequence actor's update (called by St02_step_sequence_actor_ab for subtype 0): the first frame (f08 0) runs the init
  * func_80102D54, later frames the step func_801032B8. Same family as St02_scene_update_actor_a and _c. */
 void St02_scene_update_actor_b(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
@@ -1970,8 +1968,7 @@ void func_80102C44(StgRec *a);
 void St02_scene_update_actor_b(ObjHdr *h);
 
 /* When f03 == 0: St02_scene_update_actor_b(obj) and func_80102C44(obj). */
-/* Proposed: Stg_scene_step_sequence_actor_ab. */
-void func_80103360(ObjHdr *obj) {
+void St02_step_sequence_actor_ab(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     if (rec->f03 == 0) {
         St02_scene_update_actor_b(obj);

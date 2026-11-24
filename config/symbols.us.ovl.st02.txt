@@ -98,3 +98,7 @@ St02_flight_scene_12_place_actor_mode_5 = 0x8010176C; // type:func
 St02_start_transition_by_scene_flag = 0x80100238; // type:func
 St02_scene_step_actor_bob = 0x801027A8; // type:func
 St02_scene_step_turning_actor = 0x80102338; // type:func
+St02_flight_scene_C_2_spawn_fx7 = 0x801012A0; // type:func
+St02_step_sequence_actor_ab = 0x80103360; // type:func
+St02_scene_start_animation_1A_clear_timer = 0x801031B8; // type:func
+St02_update_actor_pos_and_pose = 0x80102040; // type:func
