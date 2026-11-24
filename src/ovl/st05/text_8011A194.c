@@ -185,7 +185,7 @@ extern u32 D_8012F458[];
 void func_8001DCD0(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
-void func_80103A58(TitleCtl *c);
+void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
@@ -203,7 +203,7 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
-void func_80105220(TitleCtl *c);
+void St05_run_scene_0C_with_slots(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
@@ -228,7 +228,7 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_80107DB4(void);
+void Stg_bind_window_node_to_tile(void);
 extern u32 D_80130970[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
@@ -248,21 +248,21 @@ s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
-void func_80107198(TitleCtl *arg0);
-void func_80107258(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
 void func_8010729C(TitleCtl *arg0);
-void func_80107320(TitleCtl *arg0);
+void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
-void func_80107570(TitleCtl *arg0);
+void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
-void func_80107660(TitleCtl *arg0);
+void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
-void func_801078C8(TitleCtl *arg0);
+void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
@@ -284,7 +284,7 @@ void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
@@ -448,7 +448,7 @@ s32 func_80117300(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
-void func_80117490(StgRec *arg0);
+void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
 void func_801175E8(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
@@ -792,7 +792,7 @@ extern u32 D_80131974[];
 
 /* Sets the halfword f15E to 0x4210; with the flag 0x02 of f00 set it calls func_8002C8CC(rec, 0x30, 0x200, 0). Runs the handler D_80131974[f08] on the record, then calls
  * func_80051B68(rec, 3, -1, 0) when the byte f09 is not 0, else func_80051B68(rec, 1, -1, 0). */
-void func_8011A7E8(ObjHdr *h) {
+void Stg_actor_step_shadow_and_hit(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
@@ -809,7 +809,7 @@ void func_8011A7E8(ObjHdr *h) {
 /* Initializes the record. Sets the flag 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158, f15C and f15E, clears the fields f54, f58, f78, f10, f44, f46, f48, f4C, f4E, f50 and
  * f09, copies the position into the fixed words f1C/f20/f24 (<< 16) and into the second position pos2, f54/f56/f58 into rot2 and the three fixed words into fix2. Then it calls
  * func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-void func_8011A87C(StgRec *obj) {
+void Stg_actor_init_with_anim_f0E(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
@@ -6459,8 +6459,8 @@ void func_80125600(StgRec *obj) {
 
 extern u32 D_801322C4[];
 
-/* ObjCallR handler (objhdr.h): no result. */
-void func_8012563C(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h; word 0x1F of D_8012DB2C), no result: runs the handler that the table D_801322C4 holds at f0C. */
+void St05_dispatch_f0C_handler_a(ObjHdr *h) {
     PS1_FN(StgFn, D_801322C4[((StgRec *)h)->f0C])((StgRec *)h);
 }
 
@@ -6547,7 +6547,7 @@ extern u32 D_801323C0[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
 void Stg_dispatch_f0B_handler(StgRec *);
-void func_80125FF8(StgRec *);
+void St05_dispatch_f0C_handler_b(StgRec *);
 typedef void St05HitStep(StgRec *);
 /* The actor's coordinate block at +0x88: a flag word, its matrix and the saved position. */
 typedef struct St05Coord {
@@ -6578,7 +6578,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
-        func_80125FF8(obj);
+        St05_dispatch_f0C_handler_b(obj);
     } else {
         hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
         if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
@@ -6780,7 +6780,7 @@ void Stg_dispatch_f0B_handler(StgRec *obj) {
 extern u32 D_801323E4[];
 
 /* Runs the handler that the table D_801323E4 holds at f0C. */
-void func_80125FF8(StgRec *obj) {
+void St05_dispatch_f0C_handler_b(StgRec *obj) {
     PS1_FN(StgFn, D_801323E4[obj->f0C])(obj);
 }
 

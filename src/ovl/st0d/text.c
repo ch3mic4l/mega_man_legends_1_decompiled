@@ -2227,8 +2227,9 @@ void func_80103DB0(StgRec *rec, s32 *sub) {
 
 extern s8 Game_stage[];
 void func_8002F9EC(u8 *, u8 *);
-/* The same function as st0b's func_80111A9C (identical asm: tools/families.py). */
-void func_80103EDC(StgRec *rec, s32 *sub) {
+/* Sets the bobbing record up (base height = pos.y) and takes two effect records; the same function as the st0b copy
+ * (identical asm: tools/families.py). */
+void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
     StgFx *fx;
     u16 *halves = (u16 *)sub; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
 
@@ -2611,7 +2612,7 @@ extern u8 D_8010DC08[];
  * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of D_8010DC08, f0C
  * = 0 and f0E = 1, the halfwords h[0] = 0 and h[1] = pos.y, f44, f46 and f48 = 0 and f09 = 0, and
  * does f08 += 1. */
-void func_80104BE0(StgRec *rec, s32 *h) {
+void Stg_hover_bob_init(StgRec *rec, s32 *h) {
     s16 *halves = (s16 *)h;
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {

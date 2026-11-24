@@ -157,4 +157,6 @@ St0d_cue_place_pair_and_set_entry = 0x80101118; // type:func
 St0d_cue_place_boat_shop_actor = 0x801011CC; // type:func
 St0d_step_boat_repair_scene_start = 0x80100DF0; // type:func
 St0d_load_boat_shop_stage_request = 0x80101E04; // type:func
+Stg_bob_init_spawn_fx_pair = 0x80103EDC; // type:func
+Stg_hover_bob_init = 0x80104BE0; // type:func
 Stg_draw_slot_pair_spiral = 0x8010B29C; // type:func

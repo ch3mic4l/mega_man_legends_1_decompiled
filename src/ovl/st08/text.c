@@ -529,10 +529,10 @@ void St08_spawn_area_list_then_clear_lock_4_c(StgRec *r) {
     r->f04 = next;
 }
 
-void func_80101424(void);
+void Stg_bind_window_node_to_tile(void);
 extern u8 D_80112FA0[];
 
-/* Area 0 of the area table D_80113088, state byte f04. Step 0: func_80101424(), spawns the list D_80112FA0 and, with scene flag
+/* Area 0 of the area table D_80113088, state byte f04. Step 0: Stg_bind_window_node_to_tile(), spawns the list D_80112FA0 and, with scene flag
  * 0x37 set, releases spawned actors 5 and 6; f04 = 1. Step 1: once flag 0x225 or 0x37 is set, unlocks slot 4, the museum door
  * (Scene_update_paired_slot_flags(4, 0, 0), as St08_unlock_museum_door_on_flag_225_or_37), and ends (f04 = 0xFF). */
 void St08_area_spawn_then_unlock_museum_door_a(StgRec *r) {
@@ -541,7 +541,7 @@ void St08_area_spawn_then_unlock_museum_door_a(StgRec *r) {
     v = r->f04;
     switch (v) {
     case 0:
-        func_80101424();
+        Stg_bind_window_node_to_tile();
         Scene_spawn_list(&D_80112FA0);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(5);
@@ -559,7 +559,7 @@ void St08_area_spawn_then_unlock_museum_door_a(StgRec *r) {
 }
 
 extern u8 D_80112FA8[];
-/* Area 0 of the area table D_801130A0, state byte f04. Step 0: func_80101424(), spawns the list D_80112FA8 and, with scene flag
+/* Area 0 of the area table D_801130A0, state byte f04. Step 0: Stg_bind_window_node_to_tile(), spawns the list D_80112FA8 and, with scene flag
  * 0x37 set, releases spawned actors 5 and 6; f04 = 1. Step 1: once flag 0x225 or 0x37 is set, unlocks slot 4, the museum door
  * (Scene_update_paired_slot_flags(4, 0, 0), as St08_unlock_museum_door_on_flag_225_or_37), and ends (f04 = 0xFF). */
 void St08_area_spawn_then_unlock_museum_door_b(StgRec *r) {
@@ -568,7 +568,7 @@ void St08_area_spawn_then_unlock_museum_door_b(StgRec *r) {
     v = r->f04;
     switch (v) {
     case 0:
-        func_80101424();
+        Stg_bind_window_node_to_tile();
         Scene_spawn_list(&D_80112FA8);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(5);
@@ -657,7 +657,7 @@ s32 Map_cell_tile(s16 *arg0);
 extern StgPos D_80100004;
 
 /* Copies D_80100004 to a local StgPos and calls func_8003AC9C(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
-void func_80101424(void) {
+void Stg_bind_window_node_to_tile(void) {
     StgPos tmp = D_80100004;
 
     func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);

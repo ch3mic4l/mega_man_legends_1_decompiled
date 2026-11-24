@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_8011594C(StgRec *);
+void st06__Stg_actor_init_with_anim_f0E(StgRec *);
 static u8 *active;
 static u8 expected[sizeof(StgRec)];
 static struct Event { int kind; s32 b, c; u8 before[sizeof(StgRec)], after[sizeof(StgRec)]; } events[3];
@@ -55,7 +55,7 @@ static void model(void) {
     expected[9] = 0; plan(FTG_22A8, (s8)expected[0xE], 0);
     expected[0xD] = 0; expected[8]++;
 }
-void functest_st06_func_8011594C(void) {
+void functest_st06_Stg_actor_init_with_anim_f0E(void) {
     u8 saved[sizeof expected];
     FtGenHook *old_hook = ft_gen_hook;
     unsigned s, m, i;
@@ -64,7 +64,7 @@ void functest_st06_func_8011594C(void) {
         for (i = 0; i < sizeof expected; i++) expected[i] = (u8)(i * 37 + s * 11 + m);
         expected[0] = expected[8] = expected[0xA] = expected[0xD] = expected[0xE] = s;
         memcpy(active, expected, sizeof expected); count = cursor = 0; mode = m; seed = s;
-        model(); st06__func_8011594C((StgRec *)active);
+        model(); st06__Stg_actor_init_with_anim_f0E((StgRec *)active);
         FT_CHECK(cursor == count && memcmp(active, expected, sizeof expected) == 0);
     }
     ft_gen_hook = old_hook; memcpy(active, saved, sizeof saved);

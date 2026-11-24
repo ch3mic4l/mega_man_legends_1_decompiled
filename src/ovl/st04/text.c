@@ -292,16 +292,16 @@ void Stg_area_spawn_list_18_once(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xb), then sets f04 to 0xFF. */
-void func_8010098C(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xb), then sets f04 to 0xFF. Slot 3 of the area step table D_8010ADB4. */
+void St04_spawn_actor_list_0B_ADB4_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xb);
         obj->f04 = 0xFF;
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. */
-void func_801009D0(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. Slot 4 of the area step table D_8010ADB4. */
+void St04_spawn_actor_list_0C_ADB4_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xc);
         obj->f04 = 0xFF;
@@ -350,8 +350,8 @@ void Stg_area_spawn_list_20_once(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. */
-void func_80100B40(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xc), then sets f04 to 0xFF. Slot 4 of the area step table D_8010ADCC. */
+void St04_spawn_actor_list_0C_ADCC_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xc);
         obj->f04 = 0xFF;
@@ -367,8 +367,8 @@ void St04_spawn_area_list_09(StgRec *area) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. */
-void func_80100BC8(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. Slot 1 of the area step table D_8010ADE4. */
+void St04_spawn_actor_list_0E_ADE4_1(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xe);
         obj->f04 = 0xFF;
@@ -385,8 +385,8 @@ void St04_spawn_actor_list_19_ADE4_2(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. */
-void func_80100C50(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. Slot 3 of the area step table D_8010ADE4. */
+void St04_spawn_actor_list_10_ADE4_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x10);
         obj->f04 = 0xFF;
@@ -422,8 +422,8 @@ void St04_spawn_area_list_09_to_step_1(StgRec *area) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. */
-void func_80100D68(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0xe), then sets f04 to 0xFF. Slot 1 of the area step table D_8010ADFC. */
+void St04_spawn_actor_list_0E_ADFC_1(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xe);
         obj->f04 = 0xFF;
@@ -440,8 +440,8 @@ void St04_spawn_actor_list_19_ADFC_2(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. */
-void func_80100DF0(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x10), then sets f04 to 0xFF. Slot 3 of the area step table D_8010ADFC. */
+void St04_spawn_actor_list_10_ADFC_3(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x10);
         obj->f04 = 0xFF;
@@ -506,8 +506,8 @@ void St04_spawn_actor_list_11_AE14_3(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. */
-void func_80100FD4(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. Slot 4 of the area step table D_8010AE14. */
+void St04_spawn_actor_list_14_AE14_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x14);
         obj->f04 = 0xFF;
@@ -562,8 +562,8 @@ void St04_spawn_actor_list_11_AE2C_3(StgRec *obj) {
     }
 }
 
-/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. */
-void func_80101174(StgRec *obj) {
+/* when f04 == 0: calls Stg_spawn_list_by_index(0x14), then sets f04 to 0xFF. Slot 4 of the area step table D_8010AE2C. */
+void St04_spawn_actor_list_14_AE2C_4(StgRec *obj) {
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x14);
         obj->f04 = 0xFF;
