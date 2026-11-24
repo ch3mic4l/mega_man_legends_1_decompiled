@@ -2451,11 +2451,11 @@ typedef struct {
 } StgRecB440;
 PS1_LAYOUT(StgRecB440, 0x88);
 
-s8 func_8010E95C(StgRec *, u8 *);
+s8 St0a_woods_boss_pick_next_attack(StgRec *, u8 *);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* evaluates its operand twice, as the original does */
 
-/* State 0: state 1, fAC = 0, sub (+0x440) f4 = 0x3C. State 1: f4 counts down; at its end f0D = func_8010E95C. Before
+/* State 0: state 1, fAC = 0, sub (+0x440) f4 = 0x3C. State 1: f4 counts down; at its end f0D = St0a_woods_boss_pick_next_attack. Before
  * that, unless the player holds this record (pl f76 != 0, fC0 = it) or sub f40 != 0: f0D = 2 or 0xB (height gap under
  * 0x200, turn under 0x80, f80 at most 0x1FFFFF or 0x11FFFFF) or 1 (turn under 0x600). With f0D set: sub f44 = (f56 +
  * f42) & 0xFFF and sub f0 mask 0x01 set. */
@@ -2479,12 +2479,12 @@ void Stg_woods_boss_choose_attack(StgRec *rec) {
             if ((s16)cnt >= 0) {
                 return;
             }
-            rec->f0D = func_8010E95C(rec, (u8 *)pl);
+            rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)pl);
         } else {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt < 0) {
-                rec->f0D = func_8010E95C(rec, (u8 *)pl);
+                rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)pl);
             } else {
                 if ((s16)r->f40 != 0) {
                     return;
@@ -2995,7 +2995,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
  * continues into state 1's body, which runs every frame: the point 0x800 in front of the record (angle f56 + f42) is turned towards by func_80031BEC (step 0x20, f42
  * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in Stg_woods_boss_step_orbit (vector D_80116248[0] / D_80116250[0] moved by func_8002FFC4(.., 0x5000, 0, 0),
  * f42 = (angle + f66 - f56) & 0xFFF, mask 1 of fF2 set). f0D (the next action) is then picked: when the player holds this record (pl->f76 set and pl->fC0 is the record)
- * only when r->f4 has counted down below 0, with f0D = func_8010E95C(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
+ * only when r->f4 has counted down below 0, with f0D = St0a_woods_boss_pick_next_attack(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
  * under 0x600 (step 0x600) gives f0D = 1. When one is picked, f44 = (f56 + f42) & 0xFFF and mask 1 of r->f0 is set. Last, when fA6 is not 0: sound 0xF6. */
 #ifdef NON_MATCHING
@@ -3004,7 +3004,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
     s32 ang;
-    s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of func_8010E95C */
+    s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of St0a_woods_boss_pick_next_attack */
     u32 w1;
     u32 w2;
     u32 w3;
@@ -3054,12 +3054,12 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
             if ((s16)cnt >= 0) {
                 break;
             }
-            rec->f0D = func_8010E95C(rec, NULL); /* the original passes w3 (a coordinate word) as the unused 2nd argument: never translated */
+            rec->f0D = St0a_woods_boss_pick_next_attack(rec, NULL); /* the original passes w3 (a coordinate word) as the unused 2nd argument: never translated */
         } else {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt < 0) {
-                rec->f0D = func_8010E95C(rec, NULL);
+                rec->f0D = St0a_woods_boss_pick_next_attack(rec, NULL);
             } else {
                 if ((s16)r->f40 != 0) {
                     break;
@@ -3348,14 +3348,16 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
     return 1;
 }
 
-/* Returns 4 or 3 (the second parameter is unused). When the player's f76 != 0 and its fC0 equals r's address:
- * 4 if (the halfword at fC0 + 0x442 & 0xF) < 6, else 3. Otherwise: 4 if (the halfword at r
- * + 0x442 & 0xF) < 9, else 3. */
-s8 func_8010E95C(StgRec *r, u8 *unused) {
+/* Picks the woods boss's next action (f0D; for Stg_woods_boss_choose_attack and Stg_woods_boss_step_circle): 4
+ * (Stg_woods_boss_step_spread_attack) or 3 (func_8010D2F4) of D_80116218. When the player holds the boss (f76 != 0, fC0 its
+ * address): 4 if (the halfword at fC0 + 0x442 & 0xF) < 6; otherwise 4 if (its own +0x442 & 0xF) < 9; else 3. The second
+ * parameter is unused. */
+s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 *blk = (u16 *)((u8 *)r + 0x440); /* PS1-layout */
 
     if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(r))) {
+        /* pl->fC0 read again, as the original does: one local of the field's own type gives 10 differing lines, 108 -> 100 B (formlint) */
         if ((*(u16 *)(PS1_P(u8, pl->fC0) + 0x442) & 0xF) < 6U) { /* PS1-layout */
             return 4;
         }
