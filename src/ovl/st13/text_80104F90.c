@@ -2175,7 +2175,7 @@ void Stg_obj_regrow_x(StgRec *rec) {
 }
 
 /* Stores the word at +0x2C into the .node of STAGE_IDX record [word at +0x44] and clears f08. */
-void func_80108B44(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

@@ -1031,7 +1031,7 @@ void Stg_tile_trigger_close(StgRec *door) {
 
 /* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (Stg_tile_trigger_init) and returns the door to its
  * state 0. */
-void func_80112968(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

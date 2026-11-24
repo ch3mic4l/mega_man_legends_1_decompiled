@@ -554,3 +554,4 @@ Stg_actor_chaser_check_wall_and_ground = 0x80116C10; // type:func
 Stg_actor_wait_anim_end_start_clip_0D = 0x80117658; // type:func
 Stg_area_start_transition_0_on_flag_7B0_1 = 0x80100C24; // type:func
 Stg_area_start_transition_0_on_flag_7B0_2 = 0x80100C5C; // type:func
+Stg_tile_trigger_restore_node = 0x80125E54; // type:func

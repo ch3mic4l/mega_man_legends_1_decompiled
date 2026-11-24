@@ -2014,7 +2014,7 @@ void Stg_obj_regrow_x(StgRec *rec) {
 }
 
 /* The STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x2C; f08 = 0. */
-void func_80104B0C(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

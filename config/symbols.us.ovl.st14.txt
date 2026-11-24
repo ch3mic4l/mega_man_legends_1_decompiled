@@ -237,3 +237,4 @@ Stg_actor_hop_wall_stop = 0x8010C490; // type:func
 Stg_entry_object_wait_player_use = 0x801023E4; // type:func
 Stg_area_start_transition_0_on_flag_7B0_1 = 0x801004B4; // type:func
 Stg_area_start_transition_0_on_flag_7B0_2 = 0x801004E4; // type:func
+Stg_tile_trigger_restore_node = 0x80104B0C; // type:func

@@ -798,7 +798,7 @@ void Stg_tile_trigger_close(StgRec *door) {
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
-void func_80118B04(StgRec *door) {
+void Stg_tile_trigger_restore_node(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1186,7 +1186,7 @@ void Stg_obj_regrow_x_E5CC(StgRec *r) {
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
-void func_80119694(StgRec *door) {
+void Stg_tile_trigger_restore_node_2(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1476,7 +1476,7 @@ void Stg_obj_regrow_x_E914(StgRec *r) {
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
-void func_8011A070(StgRec *door) {
+void Stg_tile_trigger_restore_node_3(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

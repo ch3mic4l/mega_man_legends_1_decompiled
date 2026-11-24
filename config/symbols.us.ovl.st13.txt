@@ -288,3 +288,4 @@ Stg_actor_wait_anim_end_start_clip_0D = 0x80101A84; // type:func
 Stg_entry_object_wait_player_use = 0x80105F14; // type:func
 St13_spawn_list_set_FF_72A4_11 = 0x80100808; // type:func
 Stg_area_start_transition_0_on_flag_7B0 = 0x801007D0; // type:func
+Stg_tile_trigger_restore_node = 0x80108B44; // type:func
