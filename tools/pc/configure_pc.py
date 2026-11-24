@@ -473,7 +473,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st13_Stg_actor_chaser_frame_update.c: actor handlers.
                         ("st13", ["Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "Stg_actor_chaser_check_wall_and_ground", "Stg_actor_queue_hit_test", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "func_80103A4C", "Stg_interactive_object_setup", "func_8010C46C", "func_8010C420", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "func_80107640",
                                   "func_80101B28",
-                                  "func_80101BF8",
+                                  "Stg_actor_enter_phase2_clip_01",
                                   "func_80101C4C",
                                   "Stg_actor_start_charge",
                                   "Stg_near_actor_step"]),
@@ -523,7 +523,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_801144C8",
                                     "func_80117820",
                                     "Stg_actor_start_charge",
-                                    "func_801177CC",
+                                    "Stg_actor_enter_phase2_clip_01",
                                     "func_801176FC",
                                     "func_80114B70",
                                     "MainGate_init_timed_actor",

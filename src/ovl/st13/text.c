@@ -651,7 +651,7 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 void func_80101B28(StgRec *arg0, s32 arg1);
-void func_80101BF8(StgRec *arg0);
+void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
@@ -699,7 +699,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     tail->f34 = step_wait;
     if (!(step_wait & 0xFFFF)) {
         if (tail->f10 == 0) {
-            func_80101BF8(rec);
+            Stg_actor_enter_phase2_clip_01(rec);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
@@ -965,8 +965,9 @@ void func_80101BD8(u8 *p) {
 }
 
 
-/* func_800322A8(rec, 1, 0); halfword at +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2; state = 0. */
-void func_80101BF8(StgRec *rec) {
+/* Enters phase 2 (f09 = 2; the twin of Stg_actor_enter_phase1_clip_0F, which enters phase 1): func_800322A8(rec, 1, 0) (clip 1); halfword at +0x514 = 0x78; f44 = 0x100;
+ * f46 = 0; f4E = 0; f09 = 2; state = 0. */
+void Stg_actor_enter_phase2_clip_01(StgRec *rec) {
     func_800322A8((u8 *)rec, 1, 0);
     *(s16 *)((u8 *)rec + 0x514) /* PS1-layout */ = 0x78;
     rec->f44 = 0x100;

@@ -891,7 +891,7 @@ void func_8011750C(StgRec *arg0);
 void func_801176FC(StgRec *rec, s32 anim_id);
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 void func_801177AC(u8 *arg0);
-void func_801177CC(StgRec *arg0);
+void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
 void func_80117820(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
 void func_801178F0(StgRec *arg0);
