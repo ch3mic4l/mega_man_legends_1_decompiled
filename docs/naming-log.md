@@ -11571,3 +11571,4 @@ orchestrator 2026-11-24 04:27), one `[sym]` commit per family, `make check` byte
 - `Stg_start_animation_17` (76 B): st1b 8010631C -> `Stg_start_animation_17`; st1b 80106B94 -> `Stg_start_animation_17_b` (named copies: st02, st18).
 - `Stg_start_animation_19` (76 B): st1b 801063B4 -> `Stg_start_animation_19`; st1b 80106D08 -> `Stg_start_animation_19_b` (named copies: st02, st18).
 - `Stg_start_animation_7` (76 B): st02 80103894 -> `Stg_start_animation_7`; st02 80103B50 -> `Stg_start_animation_7_b` (named copies: st07, st15, st18, st1e).
+- `Stg_idle_anim_wait` (28 B): st1b 80109104 -> `Stg_idle_anim_wait_b` (named copies: st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).

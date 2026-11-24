@@ -788,8 +788,9 @@ void Flutter_count_actor_idle_timer(StgRec *actor) {
     }
 }
 
+/* The Stg_idle_anim_wait family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1c and st1b's own Stg_idle_anim_wait. The second copy in st1b (the suffix rule, docs/naming.md). */
 /* If fA7 < 0: state = 0. */
-void func_80109104(StgRec *obj) {
+void Stg_idle_anim_wait_b(StgRec *obj) {
     if (obj->fA7 < 0) {
         obj->state = 0;
     }
