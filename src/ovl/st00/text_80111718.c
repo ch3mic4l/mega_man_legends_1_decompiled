@@ -2009,7 +2009,7 @@ extern u32 D_8011CC9C[];
 
 /* State 0 of the entry-op object (D_8011CB18[0]; state 1 is func_80114504, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
  * with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every non-null entry points to a list of
- * 0x10-byte entries ending in tag -1, and each entry's state byte f8 is cleared, so every entry's event can run again. */
+ * 0x10-byte entries ending in tag -1, and each entry's word at +8 (f8, its state byte included) is cleared, so every entry's event can run again. */
 void St00_init_entry_op_lists(StgRec *rec) {
     s16 slot; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
     StgRow *row;
