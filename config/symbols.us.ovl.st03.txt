@@ -254,3 +254,4 @@ St03_fixed_point_walk_actor_frame_update = 0x8010DAE8; // type:func
 Stg_advance_flags_23A_23B_by_timer_and_spawn = 0x80101B70; // type:func
 Stg_roamer_frame = 0x80105178; // type:func
 Stg_waypoint_actor_run = 0x801104C0; // type:func
+Stg_tile_script_event_run = 0x801138D8; // type:func
