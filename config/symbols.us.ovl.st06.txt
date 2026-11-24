@@ -414,3 +414,6 @@ St06_cue_walk_actor_then_place_actor_and_player_a = 0x80104084; // type:func
 St06_cue_walk_actor_then_place_actor_and_player_b = 0x80104E70; // type:func
 Stg_actor_step_shadow_and_hit = 0x801158B8; // type:func
 Stg_actor_init_with_anim_f0E = 0x8011594C; // type:func
+Stg_scene_slot_start = 0x80102388; // type:func
+Stg_scene_slot_stop = 0x801023D0; // type:func
+Stg_scene_slots_reset = 0x801023F4; // type:func

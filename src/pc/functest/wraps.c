@@ -724,9 +724,9 @@ FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
 FTG_D(FTG_5C18, st05__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
-FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
-FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
-FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_6098, st05__Stg_scene_slots_reset, (void), (), 0, 0, 0)
+FTG_D(FTG_602C, st05__Stg_scene_slot_start, (s32 a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_6074, st05__Stg_scene_slot_stop, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_7938, st0b__St0b_spawn_kind_12_actor, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_7A74, st0b__St0b_spawn_kind_C_actor, (StgRec *p), (p), 0, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)

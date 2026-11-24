@@ -243,7 +243,7 @@ void func_80102288(s8 which) {
 
 /* Fills the 12-byte entry entry_idx (low byte) of the table D_8012B990: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
  * D_80123188[src_idx & 0xFF]. */
-void func_80102388(s32 entry_idx, s32 src_idx) {
+void Stg_scene_slot_start(s32 entry_idx, s32 src_idx) {
     u8 *ent = &D_8012B990[(entry_idx & 0xFF) * 0xC];
 
     ent[0] = 1;
@@ -253,13 +253,13 @@ void func_80102388(s32 entry_idx, s32 src_idx) {
 }
 
 /* Clears byte 0 of the 12-byte entry entry_idx (low byte) in the table D_8012B990. */
-void func_801023D0(s32 entry_idx) {
+void Stg_scene_slot_stop(s32 entry_idx) {
     D_8012B990[(entry_idx & 0xFF) * 0xC] = 0;
 }
 
 /* Initialises the eight 12-byte entries of D_8012B990: flags = 0, pad1[0] = the entry index, pad1[1] and pad1[2] = 0;
  * then clears the byte just past the table. */
-void func_801023F4(void) {
+void Stg_scene_slots_reset(void) {
     ObjSlot *s;
     s32 i;
 
