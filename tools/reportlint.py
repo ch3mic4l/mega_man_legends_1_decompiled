@@ -979,11 +979,14 @@ def k_segment(i, x, parsed, skip_fm):
             x = x.replace(f"`{o['command']}`", "`command`")
     if here:
         for kind in dict.fromkeys(o["kind"] for _p, o in here):
-            if kind not in K_NOUN or kind == "fakematch" and skip_fm:
-                continue
             outs = [(p, o) for p, o in here if o["kind"] == kind]
-            noun = K_NOUN[kind]
-            ms = list(re.finditer(rf"(?<![\w.])(\d[\d,]*)\s+(?:{noun})(?![\w(])", x))
+            # m7-retrotool2fix r1 (retrotool2 review P2): the count noun is the kind's family (`pytest test_a test_b` counts
+            # `passed`, as `pytest` does); a kind with no count noun (`make hygiene`, `git diff --check`) still has its recorded
+            # exit status compared below, and a naming brief's fakematch count stays [E4]'s, its exit status not
+            noun = K_NOUN.get("pytest" if kind.startswith("pytest ") else kind)
+            if kind == "fakematch" and skip_fm:
+                noun = None
+            ms = list(re.finditer(rf"(?<![\w.])(\d[\d,]*)\s+(?:{noun})(?![\w(])", x)) if noun else []
             # the count inside a quoted summary line of the tool is the output's own text: it is compared like any other
             stated = [int(m.group(1).replace(",", "")) for m in ms]
             kept_l = [(o["count"], o["label"]) for _p, o in outs if o["count"] is not None]

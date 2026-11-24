@@ -1401,6 +1401,45 @@ def test_retrotool2_checksummary_lines_pass_reportlint(tree):
     assert [r for r, _ in k_rules(tree, head, line.replace("exit 1;", "exit 0;") + "\n")] == ["K3"]
 
 
+# m7-retrotool2fix r1 (retrotool2 review P2 #1): the recorded exit status is compared for every kind, not only the kinds with a
+# count noun; a file-qualified pytest kind compares its `passed` count as `pytest` does
+K3_KINDS = [("make pc-check", "pc-check: 226 files compile clean, lint: 69 sites acknowledged"),
+            ("make hygiene", "chain_table: ok: the release-chain table matches the manifest"),
+            ("git diff --check", ""),
+            ("pytest test_checksummary test_reportlint", "197 passed in 12.99s")]
+
+
+def k3_line(tree, check, out):
+    """The canonical line `checksummary run --check CHECK` prints for a run whose output is OUT, exit 0."""
+    import checksummary
+    cmd = [sys.executable, "-c", f"print({out!r})" if out else "pass"]
+    buf = __import__("io").StringIO()
+    with __import__("contextlib").redirect_stdout(buf):
+        assert checksummary.main(["run", "--task", "mml-m7-x-r1", "--check", check, "--tree", str(tree), "--", *cmd]) == 0
+    return buf.getvalue().strip()
+
+
+@pytest.mark.parametrize("check,out", K3_KINDS, ids=[k for k, _ in K3_KINDS])
+def test_retrotool2fix_k3_exit_of_a_kind_without_a_count_noun(tree, check, out):
+    """The reviewer's probe: the helper's canonical line for make pc-check, make hygiene, git diff --check and a qualified pytest
+    run is silent; the same line with `exit 0;` changed to `exit 1;` gives K3 (before the fix it gave nothing)."""
+    head = git(tree, "rev-parse", "HEAD")
+    line = k3_line(tree, check, out)
+    assert f"- {check}: " in line and "exit 0;" in line, line
+    assert k_rules(tree, head, line + "\n") == []
+    found = k_rules(tree, head, line.replace("exit 0;", "exit 1;") + "\n")
+    assert [r for r, _ in found] == ["K3"] and f"states exit 1 for {check}" in found[0][1], found
+
+
+def test_retrotool2fix_k3_qualified_pytest_count(tree):
+    """A file-qualified pytest kind compares its count: `197 passed` is silent, `196 passed` gives K3."""
+    head = git(tree, "rev-parse", "HEAD")
+    line = k3_line(tree, *K3_KINDS[3])
+    assert k_rules(tree, head, line + "\n") == []
+    found = k_rules(tree, head, line.replace("`197 passed", "`196 passed") + "\n")
+    assert [r for r, _ in found] == ["K3"] and "states 196 for pytest test_checksummary test_reportlint" in found[0][1], found
+
+
 def test_retrotool2_e4_an_output_named_for_its_revision(ntree):
     """The m7-stgapply41fix r1 naming (`fakematch-head-<sha>.txt`): the output's run is its sha against the review range, so
     `head-<BASE sha>` is BASE's output, not the tip's; the swapped counts still fail."""
