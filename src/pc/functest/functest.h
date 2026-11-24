@@ -364,7 +364,7 @@ void functest_st14_Stg_title_controller_run(void);
 void functest_st0e_Stg_title_controller_run(void);
 void functest_st03_Stg_forest_script_turn_on_cue(void);
 void functest_st03_Stg_forest_script_walk_on_cue(void);
-void functest_st05_func_8010CE38(void);
+void functest_st05_St05_steer_with_ground_limit(void);
 void functest_st0e_func_8010B6D0(void);
 void functest_st13_func_80107340(void);
 void functest_st14_func_80103810(void);

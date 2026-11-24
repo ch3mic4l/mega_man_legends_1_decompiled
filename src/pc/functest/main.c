@@ -621,7 +621,7 @@ static const struct {
     {"st0e_Stg_title_controller_run", functest_st0e_Stg_title_controller_run},
     {"st03_Stg_forest_script_turn_on_cue", functest_st03_Stg_forest_script_turn_on_cue},
     {"st03_Stg_forest_script_walk_on_cue", functest_st03_Stg_forest_script_walk_on_cue},
-    {"st05_func_8010CE38", functest_st05_func_8010CE38},
+    {"st05_St05_steer_with_ground_limit", functest_st05_St05_steer_with_ground_limit},
     {"st0e_func_8010B6D0", functest_st0e_func_8010B6D0},
     {"st13_func_80107340", functest_st13_func_80107340},
     {"st14_func_80103810", functest_st14_func_80103810},
