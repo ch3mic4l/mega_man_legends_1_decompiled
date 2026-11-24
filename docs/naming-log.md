@@ -11098,23 +11098,29 @@ merged); `tools/namepreflight.py --evidence`: 42 renames in 2 files, 52 historic
 ## m7-mainname17 r1
 
 Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
-Each rename went through `tools/rename.py`, `make check`, extentlint, devicelint and `tools/branchclash.py`; a rename that exposed a
-lint in a caller had the fix in its own commit; a rename that branchclash reported as a CONFLICT, or whose callers carry a devicelint
-finding with no allowed form, was reverted in a `[sym]` commit.
-- **Named (15 functions, 3,616 B):** `game_8001DDE4.c`: `Scene_advance_script_record`, `Scene_spawn_list`, `Scene_add_fade_step`,
-  `Scene_spawn_preserving_slot`, `Scene_update_paired_slot_flags`, `Sce_flag_select_in_group`, `Scene_start_transition`;
-  `game_80017618.c`: `Cd_enqueue_7_id` (mainname16's revert, its conflict gone); `actor_anim.c`: `Actor_anim_unpack_pose`;
-  `game_800358F0.c`: `Scene_apply_environment`; `game_8002D004.c`: `Actor_probe_target_direction`, `Position_add_rotated_offset`;
-  `pool_alloc.c`: `Pool_take_class40_actor`; `game_80031618.c`: `Bearing_step_pitch` (one proved `[sym]` commit with its FAKEMATCH
-  caller); `game_8001DD88.c`: `Load_read_stream_halfword` (FAKEMATCH, identifiers only). Rows in `docs/naming.md`.
-- **Lint fixes the renames exposed:** duplicate and empty-paren declarations (st05, st08, st0a, st10, st13, st19); `PL_WORK` field
-  access in st08 `func_80102A24`; PS1-layout tags in moved functests and at the st19 `St19_step_move_reverse_heading` call.
-- **Reverted to proposals, devicelint (callers' D16/D15/D7 sites with no allowed form or no macro applied):** `Camera_init_scene_motion`
+Each rename went through `tools/rename.py`, `make check`, extentlint and `tools/branchclash.py`, then the range lints (devicelint,
+formlint, fakematch); a rename that exposed a lint in a caller had the fix in its own commit, and a rename that branchclash reported as
+a CONFLICT, or whose callers carry a devicelint, formlint or fakematch finding with no fix in this pass, was reverted in a `[sym]` commit.
+- **Named (8 functions, 1,548 B):** `game_8001DDE4.c`: `Scene_spawn_list`, `Scene_spawn_preserving_slot`,
+  `Scene_update_paired_slot_flags`, `Sce_flag_select_in_group`, `Scene_start_transition`; `game_800358F0.c`: `Scene_apply_environment`;
+  `pool_alloc.c`: `Pool_take_class40_actor`; `game_8001DD88.c`: `Load_read_stream_halfword` (FAKEMATCH, identifiers only).
+  Rows in `docs/naming.md`.
+- **Lint fixes the renames exposed:** duplicate declarations (st08, st0a, st10, st13, st19); `PL_WORK` field access in st08
+  `func_80102A24`; PS1-layout tags in the moved `Pool_take_class40_actor` functest; the `# Inherited forges:` header of
+  `config/pc_play_museum_open.press` (routelint).
+- **Reverted to proposals, devicelint (D16/D15/D7 sites with no allowed form, or no macro applied):** `Camera_init_scene_motion`
   (`func_8001E6C0`) and `Scene_reset_script_counters` (`func_8001F1DC`), st04 `func_80101C1C` / st10 `func_80100C10`; `Fade_start_task`
   (`func_80017C30`), st16 `func_80101804`; `Scene_check_skip_request` (`func_8001DE84`), st0c `func_801019A8` (D15);
   `Pool_take_class20_actor` (`func_80031418`), st06 `func_801010E4` / `func_801011D8` / `func_80119514`;
   `Bearing_in_opposed_windows_vec` (`func_80031DCC`), st13 `Stg_actor_variant_step` (D7); `Pool_defer_small_effect_free`
-  (`func_80031988`), st09 `Stg_obj_links_step_spin` (D16 A1: `STG_SET_BYTE_PAIR` fits, not applied: its functest is a later task).
+  (`func_80031988`), st09 `Stg_obj_links_step_spin` (D16 A1: `STG_SET_BYTE_PAIR` fits, not applied).
+- **Reverted to proposals, formlint (NEEDED without a comment / PLAIN MATCHES in callers):** `Position_add_rotated_offset`
+  (`func_8002FFC4`), st03 `Stg_follow_waypoint_route` and the `Stg_turning_actor_recoil` copies; `Scene_add_fade_step` (`func_8001E3F0`),
+  the `Stg_walker_step` family; `Scene_advance_script_record` (`func_8001F158`), st06 `text_80103438.c`; `Actor_probe_target_direction`
+  (`func_80030418`), the `Stg_walker_check_player_behind` copies; `Cd_enqueue_7_id` (`func_8001D648`), st0c `Stg_route_point_event`;
+  `Actor_anim_unpack_pose` (`func_80033A28`), st19 `func_80113B78` / `func_80114800`.
+- **Reverted to a proposal, fakematch:** `Bearing_step_pitch` (`func_80031CA4`): renaming it inside the FAKEMATCH st06
+  `Stg_init_contact_approach` changes the body hash its two accepted `fm-st06-pitch-*` history entries match, so fakematch reports both again.
 - **Reverted to proposals, branchclash CONFLICT:** `Camera_run_script` (`func_8001EC0C`) and `Scene_step_script_record` (`func_8001F070`),
   farmhits st06; `Sce_flag_set` (`func_8001DA8C`), reverted with them; `Contact_clear_carry_links` (`func_80052528`), farmhits st05;
   `Stage_pickup_drop_first` (`func_80047148`), farmhits st05; `Stage_pickup_drop_row` (`func_80047228`), lane6 st0d;
