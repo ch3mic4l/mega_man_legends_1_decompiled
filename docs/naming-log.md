@@ -11115,7 +11115,9 @@ a CONFLICT, or whose callers carry a devicelint, formlint or fakematch finding w
   (`func_80030418`), the `Stg_walker_check_player_behind` copies; `Cd_enqueue_7_id` (`func_8001D648`), st0c `Stg_route_point_event`;
   `Actor_anim_unpack_pose` (`func_80033A28`), st19 `func_80113B78` / `func_80114800`.
 - **Reverted to a proposal, fakematch:** `Bearing_step_pitch` (`func_80031CA4`): renaming it inside the FAKEMATCH st06
-  `Stg_init_contact_approach` changes the body hash its two accepted `fm-st06-pitch-*` history entries match, so fakematch reports both again.
+  `Stg_init_contact_approach` adds causal commits to the history walk (the body hash stays identical), so the commit set its two
+  accepted `fm-st06-pitch-*` history entries match no longer equals the walk's and fakematch reports both again (corrected in
+  m7-mainname17fix r1, which adds `722b1be8c7` and `76cb784075` to both entries).
 - **Reverted to proposals, branchclash CONFLICT:** `Camera_run_script` (`func_8001EC0C`) and `Scene_step_script_record` (`func_8001F070`),
   farmhits st06; `Sce_flag_set` (`func_8001DA8C`), reverted with them; `Contact_clear_carry_links` (`func_80052528`), farmhits st05;
   `Stage_pickup_drop_first` (`func_80047148`), farmhits st05; `Stage_pickup_drop_row` (`func_80047228`), lane6 st0d;
@@ -11233,3 +11235,14 @@ Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-rev
   `docs/hard-m7-farmhits3.md` now names the direct `D_80122B78[0].idx1` read that replaced the separate `D_80122B82` reference.
 - **Functest registry:** swfix d16sweep5's claim naming `src/pc/functest/functest.h` and `main.c` does not block lane4's entries in
   them (orchestrator ruling 2026-11-23 14:45, `.team/orch/carried-findings.md`: union-merged shared append lists); no change.
+
+## m7-mainname17fix r1
+
+Fix round of review m7-mainname17-r1 (decomp, 2026-11-23). No rename and no new name.
+- **P2 #1:** the two `fm-st06-pitch-*` entries of `config/lint_accepted.yaml` take the second verified rename/revert pair
+  (`722b1be8c7`, `76cb784075`; body hash identical; orchestrator 2026-11-23 18:05); `tests/test_lint_accepted.py` pins the six
+  commits. `Bearing_step_pitch` (`func_80031CA4`) stays a proposal.
+- **P2 #2:** `8001DDE4`, `80031498`, `8001DD88` keep their names as accepted history (orchestrator disposition); this round's claim
+  row names them by address.
+- **P2 #3:** st08 `func_80102A24` gets the functest `st08_func_80102A24` (case 1 and the states with no arm; it observes the
+  `PL_WORK.f0A` increment between `func_80042314` and `func_80039820`; a mutant without the increment fails 72 of 362 checks).
