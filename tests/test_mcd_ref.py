@@ -22,6 +22,10 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import mcd_ref  # noqa: E402
 from mcd_ref import DEFAULT, Card, Rules  # noqa: E402
 
+# m7-parpytest1fix (review P2 #1): mergetests runs this file with pytest-xdist (--dist loadgroup); its tests and their parameter cases write fixed names in build/pc/cardtest-work (`{kind}.img`, fmt-ops.txt, zero-refuse.img, ...), so the tests of this file share
+# one xdist_group and run on one worker, one after another, as they did serially.
+pytestmark = pytest.mark.xdist_group("mcd_ref_cardtest_work")
+
 PROGRAM = ROOT / "build/pc/pc_cardtest"
 WORK = ROOT / "build/pc/cardtest-work"
 needs_program = pytest.mark.skipif(not PROGRAM.is_file(), reason="pc_cardtest not built")
