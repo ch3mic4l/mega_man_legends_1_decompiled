@@ -11506,3 +11506,15 @@ findings, formlint after `make expected`); each finding was traced to the rename
   (the message text's price, timer and two-digit number words); `game_80017618.c`: `Cd_enqueue_7_id` (the m7-mainname16 r1 proposal).
 - **Named, third commit (2 functions):** `actor_anim.c`: `Actor_pose_build_yxz`; `game_800485E4.c`: `Hud_life_gauge_blink_clear`
   (its FAKEMATCH caller in st17 takes it as a proved `[sym]` callee rename).
+- **Fixes the third commit needed, own commits:** st1e and st18 declared `func_800334C4` on `StgRec *` where main and
+  `include/poseangles.h` say `u8 *` (xdeclcheck flags the pair once the name is in a range): the prototypes take `u8 *` and the callers
+  cast; st06 `func_80114CFC` takes formlint's plain forms (three `(u8)` casts dropped, the `r->state` reread commented).
+- **Kept as proposals (blocker):** `Math_distance_3d` (`func_800302E4`): the extentlint tags of its twelve byte-view call sites and the
+  duplicate `__real_` declaration in `src/pc/functest/wraps.c` are a ready fix, and a `[sym]` commit proves the callee rename in its
+  four FAKEMATCH callers, but the rename changes the bodies of st09 `func_8010E94C` and st13 `func_8010F4A0`, whose four accepted
+  fakematch history findings (`config/lint_accepted.yaml`, `fm-st09-watch-revert-*`, `fm-st13-watch-revert-*`) are keyed on the body
+  hash: they would need re-keyed entries, an orchestrator ruling. `Actor_pose_build_yaw` (`func_8003346C`) and `Backdrop_load_layers`
+  (`func_80022FD4`): their renames clash with lane6 (st19 `text_801141F4.c`) and lane3 (`src/pc/functest/st05_Stg_entry_setup_dbl.c`).
+  `Scene_add_fade_step`, `Actor_probe_target_direction` and `Contact_probe_actor`: formlint findings in the stage callers
+  (`Stg_walker_step` x6, `Stg_walker_check_player_behind` x3, `Stg_enemy_shot_init` x5 with others). `Stage_idx_swap_node`
+  (`func_8003AC9C`) and `Stage_pickup_drop_first` (`func_80047148`): callers inside live lane3 / lane6 claims.
