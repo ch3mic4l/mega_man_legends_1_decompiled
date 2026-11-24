@@ -68,7 +68,7 @@ static void rc_init(u8 *m, u32 sub, int second, u32 tab, u32 idx) {
     m[sub + (second ? 0x10 : 0xD)] = rc_flaw == 4 ? 0 : 0xFF;
     rc_sw(m, sub + (second ? 8 : 4), rc_w(m, tab + idx * 4));
 }
-/* func_801146B8 / Stg_step_model_row_script_pair_2A_40: one script at a time, the first then the second */
+/* Stg_step_model_row_script_pair_rows_10_12 / Stg_step_model_row_script_pair_2A_40: one script at a time, the first then the second */
 /* k: the two func_8002D320 ids, then func_8002D404's three constant arguments (they differ between the two steppers) */
 static void rc_step1(u8 *m, u32 rec, u32 sub, u32 wo, u32 io, u32 so, u32 lo, u32 id, const u32 *k) {
     s8 idx = (s8)m[sub + io], next;

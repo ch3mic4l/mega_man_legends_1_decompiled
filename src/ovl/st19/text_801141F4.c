@@ -432,7 +432,7 @@ void St19_group_09_step_clip_09(StgRec *arg0);
 void St19_group_09_step_clips_0A_and_0B(StgRec *actor);
 extern u32 D_80119D20[];
 void func_801141B8(StgRec *arg0);
-void func_801146B8(StgRec *, St19ScriptCur *);
+void Stg_step_model_row_script_pair_rows_10_12(StgRec *, St19ScriptCur *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
 void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
@@ -551,7 +551,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         }
         break;
     }
-    func_801146B8((StgRec *)h, sub);
+    Stg_step_model_row_script_pair_rows_10_12((StgRec *)h, sub);
     sub->f00 += 1;
 }
 
@@ -581,7 +581,7 @@ s32 func_8002D404(u32, s32, s32, u32);
  * when (s8)fC differs from fD calls func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)fC, 0x33,
  * 0x37, 5)); fD = fC. The same for the string at f08 with f11, fF, f10, calling func_8002D320 with
  * 0x120011. */
-void func_801146B8(StgRec *r, St19ScriptCur *sc) {
+void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 

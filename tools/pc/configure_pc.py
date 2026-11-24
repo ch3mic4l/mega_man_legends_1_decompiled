@@ -502,7 +502,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "Stg_route_point_event", "func_8010BD20", "Stg_select_halfword_script_pair", "Stg_select_script_pair", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
-                                    "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "func_801146B8", "func_80116060", "func_80116038", "func_80115888", "Stg_step_model_row_script_pair_2A_40",
+                                    "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "Stg_step_model_row_script_pair_rows_10_12", "func_80116060", "func_80116038", "func_80115888", "Stg_step_model_row_script_pair_2A_40",
                                   "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
                         # st1a_Stg_intro_effect_step.c: intro bursts; st1a_Stg_homing_trail_step.c: homing tail;
                         # st1a_func_80116874.c: actor steps; st1a_actor_init.c and st1a_St1a_init_actor_owner_states.c: entry;
@@ -526,7 +526,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_801176FC",
                                     "func_80114B70",
                                     "MainGate_init_timed_actor",
-                                    "func_80115828",
+                                    "Stg_step_model_row_script_pair_rows_10_12",
                                     "Stg_step_model_row_script_pair_2A_40",
                                     "Stg_near_actor_step",
                                     "func_80111BF0",
@@ -607,10 +607,10 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "St17_group_09_step_text_cursors",
                                   "func_80107EA8",
                                   "func_80107ED0",
-                                  "func_80107EF8",
+                                  "Stg_step_model_row_script_pair_rows_10_12_a",
                                   "func_8010832C",
                                   "func_80108354",
-                                  "func_8010837C",
+                                  "Stg_step_model_row_script_pair_rows_10_12_b",
                                   "func_801072E0",
                                   "func_80107308",
                                   "func_80107330",

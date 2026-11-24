@@ -305,3 +305,5 @@ St17_cue_timeline_06_spawn_record_2060 = 0x80119738; // type:func
 Stg_select_halfword_script_pair = 0x8010A364; // type:func
 Stg_step_model_row_script_pair_2A_40_a = 0x801091EC; // type:func
 Stg_step_model_row_script_pair_2A_40_b = 0x8010976C; // type:func
+Stg_step_model_row_script_pair_rows_10_12_a = 0x80107EF8; // type:func
+Stg_step_model_row_script_pair_rows_10_12_b = 0x8010837C; // type:func
