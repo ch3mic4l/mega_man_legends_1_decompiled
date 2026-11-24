@@ -2025,9 +2025,10 @@ void func_80103600(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 3, 0), state += 1. */
-/* Proposed Stg_start_anim_3_once. State zero starts animation 3 through func_800322A8 and advances state; later
+/* Slot 4 of D_801068E8 (the handlers of Stg_step_scheduled_actor).
+ * State zero starts animation 3 through func_800322A8 and advances state; later
  * calls do nothing. */
-void func_8010364C(StgRec *r) {
+void Stg_start_animation_3_scheduled(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
         r->state++;
@@ -2376,9 +2377,10 @@ void func_80104028(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 3, 0), state += 1. */
-/* Proposed Stg_start_anim_3_once. State zero starts animation 3 through func_800322A8 and advances state; later
+/* Slot 3 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 8 holds the twin _slot8).
+ * State zero starts animation 3 through func_800322A8 and advances state; later
  * calls do nothing. */
-void func_80104074(StgRec *r) {
+void Stg_start_animation_3_scheduled_alt_slot3(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
         r->state++;
@@ -2428,9 +2430,10 @@ void func_801041A4(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 3, 0), state += 1. */
-/* Proposed Stg_start_anim_3_once. State zero starts animation 3 through func_800322A8 and advances state; later
+/* Slot 8 of D_80106BCC (the handlers of Stg_step_scheduled_actor_alt; slot 3 holds the twin _slot3).
+ * State zero starts animation 3 through func_800322A8 and advances state; later
  * calls do nothing. */
-void func_801041F0(StgRec *r) {
+void Stg_start_animation_3_scheduled_alt_slot8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
         r->state++;
