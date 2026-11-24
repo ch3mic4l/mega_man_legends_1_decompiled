@@ -434,11 +434,11 @@ void Stg_obj_links_spin_16_frames(StgRec *rec) {
     }
 }
 
-/* A six-state handler of a pushed record: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
+/* Entry 6 of the linked-object actor's f09 table D_80114BB4 (hops back), a six-state handler: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
  * and nudges it back; 1 starts the push (f44 = -0x190) with a 3-tick countdown; 2 counts group f04 down and 3 keeps moving by (f44, f46); in 3 and 4
  * the hit mask of func_8004B414 (stored at group +0x5C) clears f44 on bits 0xF00 and leaves for state 4 / 5 on bit 0x1000 (state 4 ramps f46 up by
  * 16 per tick as f04 counts down); 5 counts f04 down and sets bit 0 of group f00 when it runs out. */
-void func_80104180(StgRec *actor) {
+void Stg_obj_links_hop_back(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
     s32 elapsed;
@@ -521,9 +521,9 @@ void func_80104180(StgRec *actor) {
     }
 }
 
-/* The mirror of func_80104180 (same six states, f44 push and f46 ramp with the opposite sign: f44 = +0x190 then +0xA0, nudge +0x460, fAC 0x1E / 0x1F,
+/* Entry 7 of D_80114BB4 (hops forward): the mirror of Stg_obj_links_hop_back (same six states, f44 push and f46 ramp with the opposite sign: f44 = +0x190 then +0xA0, nudge +0x460, fAC 0x1E / 0x1F,
  * -0x960 on the first move). State 4 ramps f46 up by 16 per tick as the group's f04 counts down; 5 sets bit 0 of group f00 when f04 runs out. */
-void func_801043B8(StgRec *actor) {
+void Stg_obj_links_hop_forward(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
     s32 elapsed;

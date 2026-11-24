@@ -999,7 +999,7 @@ void Stg_obj_links_spin_16_frames(StgRec *r) {
 s32 func_8004B414(u8 *rec);
 s32 func_80048E6C(u8 *rec);
 
-/* The group at 0x328 as the state handler func_80102050 sees it (PS1-layout, offsets from 0x328): the flags, the timer at +0x4, a halfword at +0x8 and the
+/* The group at 0x328 as the state handler Stg_obj_links_hop_back sees it (PS1-layout, offsets from 0x328): the flags, the timer at +0x4, a halfword at +0x8 and the
  * collision result word at +0x5C. */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -1012,14 +1012,14 @@ typedef struct {
 } Stg09Grp5C;
 PS1_LAYOUT(Stg09Grp5C, 0x60);
 
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase; phase 2 falls into 3). Phase 0 sets the animation 0x20, clears
+/* Entry 6 of the linked-object actor's f09 table D_8011DDE8 (hops back), a handler whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase; phase 2 falls into 3). Phase 0 sets the animation 0x20, clears
  * group flag 0x20 and, with +0x6E not above 0, flag 4, keeps the low 12 bits of +0x56 and moves (func_8002FEA4 with -0x460) and probes (func_8004B414). Phase 1 sets the
  * speeds +0x44 = -0x190, +0x46 = 0, timer 3 and moves with +0x44 and -0x960. Phase 2 counts the timer down to phase 3 and +0x46 = 0x158. Phases 2 and 3 move by +0x44 and +0x46 and
  * keep the probe result in the group (+0x5C): bits 0xF00 stop +0x44, bit 0x1000 starts phase 4 (animation 0x21, +0x44 = -0xA0, timer 6). Phase 4 counts the timer down
  * while +0x46 = 16 * (3 - timer), moves and on bit 0x1000 goes to phase 5 (timer 0xA); phase 5 sets group flag 1 when the timer underflows. */
-void func_80102050(StgRec *r) {
+void Stg_obj_links_hop_back(StgRec *r) {
     Stg09Grp5C *g = (Stg09Grp5C *)((u8 *)r + 0x328); /* PS1-layout */
-    s16 t;
+    s16 t; /* s16, not s32: the timer reads are sign-extended halfword loads (sll/sra 16) in the asm */
     s32 v;
 
     switch (r->state) {
@@ -1096,13 +1096,13 @@ void func_80102050(StgRec *r) {
     }
 }
 
-/* The twin of func_80102050 with the signs of the speeds turned (PS1-layout; group at +0x328, the byte +0xA is the phase, phase 2 falls into 3): phase 0 sets the
+/* Entry 7 of D_8011DDE8 (hops forward): the twin of Stg_obj_links_hop_back with the signs of the speeds turned (PS1-layout; group at +0x328, the byte +0xA is the phase, phase 2 falls into 3): phase 0 sets the
  * animation 0x1E, moves by +0x460 and probes; phase 1 sets +0x44 = 0x190, +0x46 = 0, timer 3 and moves with +0x44 and -0x960; phases 2 and 3 move by +0x44 and +0x46
  * and keep the probe result in the group (+0x5C): bits 0xF00 stop +0x44, bit 0x1000 starts phase 4 (animation 0x1F, +0x44 = 0xA0, timer 6); phase 4 steps +0x46 up with the
  * timer and on bit 0x1000 goes to phase 5 (timer 0xA); phase 5 sets group flag 1 when the timer underflows. */
-void func_80102288(StgRec *r) {
+void Stg_obj_links_hop_forward(StgRec *r) {
     Stg09Grp5C *g = (Stg09Grp5C *)((u8 *)r + 0x328); /* PS1-layout */
-    s16 t;
+    s16 t; /* s16, not s32: the timer reads are sign-extended halfword loads (sll/sra 16) in the asm */
     s32 v;
 
     switch (r->state) {

@@ -217,3 +217,5 @@ Stg_actor_reaction_turn_hold_tint = 0x8010D2FC; // type:func
 Stg_actor_wait_or_wake = 0x80103A68; // type:func
 Stg_actor_wander_walk = 0x80103CC4; // type:func
 Stg_throwable_fly = 0x80112E7C; // type:func
+Stg_obj_links_hop_back = 0x80102050; // type:func
+Stg_obj_links_hop_forward = 0x80102288; // type:func
