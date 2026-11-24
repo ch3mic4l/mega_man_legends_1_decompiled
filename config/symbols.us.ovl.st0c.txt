@@ -157,3 +157,4 @@ Stg_hold_marker_cycle_sprite_u = 0x8010BE64; // type:func
 Stg_hold_marker_wait_interact = 0x8010BAE8; // type:func
 Stg_actor_shadow_take_hit = 0x80102A60; // type:func
 Stg_hopper_hop_short = 0x801021A0; // type:func
+Stg_hopper_init = 0x80101D04; // type:func

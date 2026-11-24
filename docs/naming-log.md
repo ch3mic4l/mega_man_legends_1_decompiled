@@ -11427,3 +11427,4 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_actor_shadow_take_hit`: st0c 80102A60 (named copies: st05, st06, st0a, st10, st11).
 - `Stg_walker_slide_on_player_heading`: st03 8010F248 (named copies: st08, st10, st12, st13, st1b).
 - `Stg_hopper_hop_short`: st0c 801021A0 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_init`: st0c 80101D04 (named copies: st05, st06, st0a, st10, st11).
