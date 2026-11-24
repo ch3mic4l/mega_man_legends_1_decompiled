@@ -853,7 +853,7 @@ void Stg_actor_init_with_anim_f0E(StgRec *obj) {
 }
 
 /* Moves the record with func_8002FEA4(rec, f44, 0, 0). If f0D is 0 it calls func_80032488(rec); otherwise it calls func_800322A8(rec, f0E, 0) and clears f0D. */
-void func_8011A988(StgRec *obj) {
+void Stg_move_forward_and_animate(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
     if (obj->f0D == 0) {
         func_80032488(obj);

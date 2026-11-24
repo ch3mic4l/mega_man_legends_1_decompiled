@@ -2285,7 +2285,7 @@ void Stg_talker_wait_select_5130(StgRec *r) {
 
 /* Calls func_8002FEA4(r, f44, 0, 0). When f0D is 0, calls func_80032488(r); otherwise calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
-void func_8010C090(StgRec *r) {
+void Stg_move_forward_and_animate_a(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);

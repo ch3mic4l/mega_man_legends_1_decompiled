@@ -754,7 +754,7 @@ void Stg_actor_init_with_anim_f0E(StgRec *r) {
 }
 
 /* Calls func_8002FEA4(r, f44, 0, 0). When f0D is 0 calls func_80032488(r); otherwise calls func_800322A8(r, f0E, 0) and sets f0D = 0. */
-void func_80115A58(StgRec *r) {
+void Stg_move_forward_and_animate_e(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);

@@ -381,7 +381,7 @@ void Stg_talker_wait_select_5198(StgRec *r) {
 
 /* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
  * f0D = 0. */
-void func_8010DD0C(StgRec *r) {
+void Stg_move_forward_and_animate_b(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
