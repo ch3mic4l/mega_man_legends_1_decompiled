@@ -450,8 +450,9 @@ extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-/* func_8001E6C0(0, 0, 0), Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
-void func_80100A84(StgRec *r) {
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0),
+ * Scene_start_script(D_80102A78, D_801027B8), then func_8001EAE8 on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
+void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *rec;
     s32 i;
 
@@ -517,7 +518,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         scene->state++;
         return;
     case 3:
-        func_80100A84((StgRec *)scene);
+        Stg_start_scene_script_and_spawn_7((StgRec *)scene);
         scene->state++;
         /* fall through */
     case 4:
