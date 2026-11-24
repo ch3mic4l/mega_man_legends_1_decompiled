@@ -45,3 +45,14 @@ over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and 
 --summary`: 44 sites to 39 (24 functions, 18 files). Left: st06's two computed words at +0xC (C-wide-computed over four fields,
 no allowed form) and st00 `text_801010C4.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the
 stgapply16 D16 patch).
+
+## m7-sceneuse1 r4 (the D16 sweep from 39)
+
+`devicelint --classify --summary` at r4's BASE (`0725468703`): 39 sites in 24 functions, 18 files (as r3 left it). No site was
+converted, because none is both ruled and free:
+- st00 `text_801010C4.c` (3 A1, `func_80102884`, `func_80102AE0`): left to lane6's running m7-stgapply37 r1, whose brief item 1
+  applies stgapply16's saved D16 patch to exactly these sites before the five-copy renames.
+- st10 `text.c` `Stg_hopper_bounce_drop` and st0c `text.c` `func_80102568` (1 A1 each): the hopper clears, no observation point
+  for a functest (m7-d16sweep6, above).
+- st14 `text_8010CB98.c` `func_8010E594` (A1, A2): carried, not retried (orchestrator 2026-11-23 21:37, above).
+- The other 32 sites: `--classify` gives "by hand" (C-prim 8, C-wide 4, C-wide-computed 9, E 8) or class B with no macro (3).
