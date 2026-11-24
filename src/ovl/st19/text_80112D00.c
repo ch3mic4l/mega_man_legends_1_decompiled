@@ -526,11 +526,12 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
 extern u32 D_80119858[];
 void func_80113A2C(void *arg0, void *arg1);
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119858[f09], saves
- * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
- * func_80033A28 and func_8003346C otherwise, and calls func_80113A2C for the object and the block at +0x4E0. */
+/* Per-frame step of st19's early script actor (an outer ObjCall handler, `D_801161F0[12]`): runs its state handler
+ * D_80119858[f09] (slot 0 St19_init_early_script_actor), keeps last frame's position, fixed-point position and rotation, steps the
+ * animation (func_80032488 when f0D is 0, else func_80033A28 and func_8003346C) and its script cursors at +0x4E0 (func_80113A2C).
+ * Same family as St19_group_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
-void func_80113048(ObjHdr *h) {
+void St19_early_script_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *blk;
 
