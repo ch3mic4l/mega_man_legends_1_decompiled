@@ -714,7 +714,7 @@ static const struct {
     {"st08_Stg_update_bouncing_actor", functest_st08_Stg_update_bouncing_actor},
     {"st19_St19_step_group_09_actor_cues", functest_st19_St19_step_group_09_actor_cues},
     {"st19_St19_step_group_0B_actor_cues", functest_st19_St19_step_group_0B_actor_cues},
-    {"st08_func_801082F0", functest_st08_func_801082F0},
+    {"st08_St08_step_painter_talk_camera_on_kind_50", functest_st08_St08_step_painter_talk_camera_on_kind_50},
     {"st05_Title_setup_after_disc_load", functest_st05_Title_setup_after_disc_load},
     {"st05_St05_step_tossed_bounce", functest_st05_St05_step_tossed_bounce},
     {"st08_Stg_walker_slide_on_player_heading", functest_st08_Stg_walker_slide_on_player_heading},

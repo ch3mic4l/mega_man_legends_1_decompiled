@@ -256,3 +256,4 @@ Stg_route_group_check_stops = 0x8010FCD0; // type:func
 Stg_group_release_members = 0x8010F274; // type:func
 Stg_route_group_unpack_slots = 0x8010F32C; // type:func
 Stg_route_group_step = 0x8010F23C; // type:func
+St08_step_painter_talk_camera_on_kind_50 = 0x801082F0; // type:func
