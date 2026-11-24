@@ -1019,9 +1019,8 @@ void St05_spawn_actor_list_1B_08F4_4(TitleCtl *h) {
     }
 }
 
-/* When byte 4 == 0: Stg_spawn_list_by_index(0x15); with Sce_flag_test(0x234) set func_80105E2C(5) and (7), else func_80105E2C(4) and (6); func_8001DA8C(0x6F); byte 4 = 0xFF.
- * Slot 0 of the area step table D_80130908 (named like St05_spawn_actor_list_1B_08F4_4: list, low half of the table, slot). */
-void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
+/* When byte 4 == 0: Stg_spawn_list_by_index(0x15); with Sce_flag_test(0x234) set func_80105E2C(5) and (7), else func_80105E2C(4) and (6); func_8001DA8C(0x6F); byte 4 = 0xFF. */
+void func_80107950(TitleCtl *h) {
     u8 *record_bytes = (u8 *)h;
     s32 entry_index;
 
