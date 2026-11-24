@@ -307,12 +307,36 @@ def test_with_a_tip_a_passed_test_and_an_approve_need_no_wake_and_no_text_file(w
     assert w.poll() is None
     assert "j1328 PASS (131961073): tip t7 of lane6 is waiting" in (root / ".team/orch/wake-events.log").read_text()
     sh.tips = [a_tip(status="ready", test="passed", why="")]
-    finish_review(sh, review, "1. **P3 — A header typo.** `config/a.press:1`\n\nVERDICT: APPROVE\nREVIEW: DONE\n")
+    finish_review(sh, review, "No findings.\n\nVERDICT: APPROVE\nREVIEW: DONE\n")
     sh.automerging = True
     assert w.poll() is None
     log = (root / ".team/orch/wake-events.log").read_text()
-    assert "pcplay61 review APPROVE: tip t7 of lane6 is ready; the review's notes: P3 A header typo." in log
+    assert "pcplay61 review APPROVE: tip t7 of lane6 is ready" in log and "carry:" not in log
     assert (root / ".team/orch/held-tips.txt").read_text() == ""
+
+
+def test_an_approve_with_findings_wakes_with_the_carry_line(world):
+    """m7-prereview1 (verdict rule 2026-11-24): lint-only and P3-only reviews end APPROVE and their findings are carried into the lane's next
+    brief, so an APPROVE with at least one finding wakes the orchestrator even when an open tip names the task; one with none is logged only."""
+    sh, w, root, clock, review, brief = world
+    (root / ".team/orch/held-tips.txt").write_text("")
+    sh.tips = [a_tip(status="ready", test="passed", why="")]
+    finish_review(sh, review, "1. **P3 — A header typo.** `config/a.press:1`\n2. **P3 — A lint line.**\n\nVERDICT: APPROVE\nREVIEW: DONE\n")
+    sh.automerging = True
+    text = w.poll()
+    assert text.startswith("FINISHED ") and "mml-m7-pcplay61-r1-review (done): VERDICT APPROVE" in text
+    assert "  P3: A header typo. (config/a.press:1)" in text and "  P3: A lint line." in text and "  tip: t7 lane6 131961073 ready" in text
+    assert '\n  carry: the findings go into the lane\'s next brief as "Also first" (verdict rule 2026-11-24)\n' in text
+    assert "not handled here: APPROVE with 2 finding(s): the tip goes on as its status says; the findings are carried" in text
+    assert brief.read_text() == BRIEF and (root / ".team/orch/held-tips.txt").read_text() == ""
+    assert w.poll() is None                                                      # reported once only
+
+
+def test_an_approve_with_findings_and_no_tip_carries_them_too(world):
+    sh, w, root, clock, review, brief = world
+    finish_review(sh, review, "1. **P3 — A header typo.** `config/a.press:1`\n\nVERDICT: APPROVE\nREVIEW: DONE\n")
+    text = w.poll()
+    assert "  carry: the findings go into the lane's next brief" in text and "not handled here: APPROVE is a merge decision" in text
 
 
 def test_with_a_tip_a_p2_review_wakes_and_a_failed_test_wakes(world):
