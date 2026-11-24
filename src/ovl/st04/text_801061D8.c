@@ -389,12 +389,13 @@ void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
-/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_8010CA34, indexed by f08): copies fAC to fAD (the previous animation number), saves
+/* Per-frame step of the kind 0x13 stage object (class entry D_8010A558[2]; the mode handlers are the table D_8010CA34, indexed by f08,
+ * from St04_init_kind_13): copies fAC to fAD (the previous animation number), saves
  * the position, fixed-point position and rotation (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and stores a random halfword (rand) at +0x34A. After the mode handler
  * it restarts the animation when fAC changed (func_80032304; the plain tick func_80032538 otherwise), copies the halfword at +0x3E of the group at +0x348 (record +0x386) to the scratchpad
  * halfword 0x132 and runs func_8003346C. With bit 3 of the group's flags it copies the vector at +0x180 into the group (+0xC) and queues the effect func_800341BC (0x20, flags
  * 0x8000, the group's halfword at +8 or 0x4880000). Finally it draws the object (func_8002C8CC), queues the hit test func_80051B68 (kind 1, no id) and clears the group's word at +0x14. */
-void func_801065FC(ObjHdr *obj) {
+void St04_step_kind_13(ObjHdr *obj) {
     u8 *bytes = (u8 *)obj; /* PS1-layout */
     StgRec *rec = (StgRec *)bytes; /* PS1-layout */
     StgMove *mv = (StgMove *)bytes; /* PS1-layout */
@@ -1271,7 +1272,7 @@ void func_80107DB0(StgRec *h) {
 extern u32 D_8010CAB8[];
 
 /* f00 |= 2 when Sce_flag_test(4); calls D_8010CAB8[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, that mask cleared. */
-void func_80107EB0(StgRec *obj) {
+void Stg_run_route_phase(StgRec *obj) {
     if (Sce_flag_test(4) != 0) {
         obj->f00 = obj->f00 | 2;
     }

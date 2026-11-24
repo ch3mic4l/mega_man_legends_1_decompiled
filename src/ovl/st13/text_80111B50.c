@@ -28,7 +28,7 @@ void func_800319F4(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 extern u8 D_8011607C[];
 extern u8 D_8011621C[];
 extern u8 D_80116264[];
@@ -56,7 +56,7 @@ void Stg_actor_chase_player(StgRec *);
 void func_8010123C(StgRec *arg0);
 void func_8010160C(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
-void func_801018E4(StgRec *);
+void Stg_actor_turn_until_anim_end(StgRec *);
 void func_8010181C(StgRec *arg0);
 extern u32 D_80117534[];
 void func_80101938(StgRec *arg0);
@@ -71,14 +71,14 @@ void func_80102E04(ObjHdr *arg0);
 void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
-void func_80103DF4(StgRec *);
-void func_80103E30(StgRec *);
+void Stg_leaper_tilt_forward(StgRec *);
+void Stg_leaper_walk_step(StgRec *);
 void func_80103DB4(StgRec *arg0);
-void func_801041CC(StgRec *);
-void func_80104240(StgRec *);
+void Stg_leaper_turn_to_player(StgRec *);
+void Stg_leaper_approach_step(StgRec *);
 void func_8010418C(StgRec *arg0);
 void func_801043A8(StgRec *);
-void func_80104470(StgRec *);
+void Stg_leaper_leap_rebound_fall(StgRec *);
 void func_80104368(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
@@ -307,7 +307,7 @@ void Stg_actor4e0_step(StgRec *rec) {
                 fx->f3 = 0x40;
                 fx->f38 = rec->pos;
             }
-            func_8003187C((u8 *)rec);
+            Pool_defer_class40_free((u8 *)rec);
             func_80047228(rec, &rec->pos, rec->f0D);
             func_8001A050(0xA1, &rec->pos);
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
@@ -336,9 +336,9 @@ void Stg_actor4e0_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80111E70(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
@@ -1058,7 +1058,7 @@ s32 func_8011341C(StgRec *rec) {
 
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
- * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * is released and drops a pickup row (Pool_defer_class40_free, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st00. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1110,7 +1110,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                                 fx->f3 = 0x40;
                                 fx->f38 = rec->pos;
                             }
-                            func_8003187C((u8 *)rec);
+                            Pool_defer_class40_free((u8 *)rec);
                             func_80047228(rec, &rec->pos, rec->f0D);
                             func_8001A050(0xA1, &rec->pos);
                         }

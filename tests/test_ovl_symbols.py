@@ -160,12 +160,28 @@ def test_read_aliases_refuses_an_alias_listed_twice():
 
 
 def test_resolve_aliases_takes_the_targets_address_and_refuses_the_rest():
-    defined = {"D_800C4C48": 0x800C4C48, "Scene_work_old": 0x800C4C48}
+    defined = {"D_800C4C48": 0x800C4C48, "Scene_work_old": 0x800C4C4C}
     assert ovl_symbols.resolve_aliases([("Scene_work", "D_800C4C48")], defined) == {"Scene_work": 0x800C4C48}
     with pytest.raises(ValueError, match="does not define D_800C4C4C"):
         ovl_symbols.resolve_aliases([("Scene_work", "D_800C4C4C")], defined)
-    with pytest.raises(ValueError, match="defines this name itself"):
+    with pytest.raises(ValueError, match="defines this name itself at 0x800C4C4C"):
         ovl_symbols.resolve_aliases([("Scene_work_old", "D_800C4C48")], defined)
+
+
+def test_resolve_aliases_accepts_an_alias_main_links_at_its_target():
+    """m7-funcretry1: main links the same names (`aliases`), so main.elf defines the alias at its target's address."""
+    defined = {"D_800C4C48": 0x800C4C48, "Scene_work": 0x800C4C48}
+    assert ovl_symbols.resolve_aliases([("Scene_work", "D_800C4C48")], defined) == {"Scene_work": 0x800C4C48}
+
+
+def test_cli_aliases_writes_mains_symbolic_script(tmp_path, capsys):
+    out, aliases = tmp_path / "main.aliases.ld", tmp_path / "aliases.txt"
+    aliases.write_text("# header\nScene_work = D_800C4C48;  # the scene record\nOther = D_800B51B0;\n")
+    assert ovl_symbols.main(["aliases", "--aliases", str(aliases), "-o", str(out)]) == 0
+    assert out.read_text() == "Scene_work = D_800C4C48;\nOther = D_800B51B0;\n"   # file order, symbolic (follows a shift)
+    aliases.write_text("Scene_work = 0x800C4C48;\n")
+    assert ovl_symbols.main(["aliases", "--aliases", str(aliases), "-o", str(out)]) == 1
+    assert "not `ALIAS = TARGET;`" in capsys.readouterr().err
 
 
 def test_cli_export_with_aliases(tmp_path, monkeypatch, capsys):

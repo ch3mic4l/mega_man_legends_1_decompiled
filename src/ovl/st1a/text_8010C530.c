@@ -554,9 +554,9 @@ s32 func_8010D468(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at +0x180 of rec to +0xC4 and the player's pos to the player's fC4, builds
- * the three halfwords {2, 9, 4} and calls func_80030418(rec, player, those, buffer); returns 0
+ * the three halfwords {2, 9, 4} and calls Actor_probe_target_direction(rec, player, those, buffer); returns 0
  * when its result has mask 0x10 set, else 1. */
 s32 func_8010D4B4(StgRec *obj) {
     s32 result_words[4];
@@ -567,7 +567,7 @@ s32 func_8010D4B4(StgRec *obj) {
     test_params[0] = 2;
     test_params[1] = 9;
     test_params[2] = 4;
-    if (func_80030418((u8 *)obj, D_800B51B0, test_params, result_words) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)obj, D_800B51B0, test_params, result_words) & 0x10) {
         return 0;
     }
     return 1;
@@ -1132,7 +1132,7 @@ void func_8010E430(StgRec *obj) {
 /* Applies the landing impulse, then advances the actor. */
 /* FAKEMATCH(reload-block): the f09 test and the three stores sit in a `do { } while (0)` block, the permuter's zero form, which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E470(StgRec *obj) {
-    func_8010E564(obj);
+    Stg_actor_hop_wall_stop(obj);
     if ((s8)obj->f74 == 0) {
         do {
             if (obj->f09 == 6) {
@@ -1149,11 +1149,11 @@ void func_8010E470(StgRec *obj) {
     func_8010E588(obj);
 }
 
-/* Calls func_8010E564(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
+/* Calls Stg_actor_hop_wall_stop(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls func_8010E624(rec). When f74 is nonzero it calls
  * func_8010E588(rec). */
 void Stg_actor_hit_hop_land(StgRec *obj) {
-    func_8010E564(obj);
+    Stg_actor_hop_wall_stop(obj);
     if ((s8) obj->f74 == 0) {
         if (obj->f09 == 6) {
             obj->fAC = 4;
@@ -1168,7 +1168,7 @@ void Stg_actor_hit_hop_land(StgRec *obj) {
 }
 
 /* When the word at +0x35C has mask 0x1 set, clears f44 and f48. */
-void func_8010E564(StgRec *obj) {
+void Stg_actor_hop_wall_stop(StgRec *obj) {
     if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 1) {
         obj->f44 = 0;
         obj->f48 = 0;

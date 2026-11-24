@@ -288,10 +288,10 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
  * to 0x242 and f08 = 1; otherwise func_80032488(record). */
 void func_8010EA84(StgRec *r) {
     PL_WORK *pl;
-    s16 delta;
+    s32 delta;
 
     delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
@@ -356,9 +356,11 @@ s32 Stg_city_hall_flag_contribution_options(void) {
 
 extern u32 D_801251F0[];
 
-/* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
- * D_801251F0, then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the radius 0x30 (and 0x200). */
-void func_8010ECE8(ObjHdr *h) {
+/* The per-frame handler of talk NPC 14: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the
+ * step the state byte f03 picks from D_801251F0 (St06_talk_npc_14_init_mode, St06_step_talk_npc_message_14), then starts the
+ * animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the
+ * radius 0x30 (and 0x200). */
+void St06_step_talk_npc_14(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 anim; /* a u8 local: the field fAC itself is loaded signed */
 

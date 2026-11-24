@@ -1628,7 +1628,7 @@ void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
 }
 
 
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 
 /* Moves the actor after scene tick 0x3C. Releases its linked object
  * as scene phase 1 starts and advances the actor at scene phase 5. */
@@ -1648,7 +1648,7 @@ void St17_step_scene_actor_approach(StgRec *actor, StgRec *scene, u32 *work) {
         }
         return;
     case 1:
-        func_8003187C(PS1_P(u8, *work));
+        Pool_defer_class40_free(PS1_P(u8, *work));
         actor->f09 += 1;
         return;
     case 2:

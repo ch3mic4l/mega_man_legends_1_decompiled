@@ -50,3 +50,5 @@ Stg_install_kind_handlers = 0x80100034; // type:func
 Stg_start_animation_1_a = 0x80101064; // type:func
 Stg_start_animation_1_b = 0x801015A0; // type:func
 Stg_start_animation_0 = 0x80101A6C; // type:func
+Stg_step_scheduled_animation = 0x80101148; // type:func
+Stg_step_scheduled_animation_b = 0x8010191C; // type:func

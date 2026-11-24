@@ -17,7 +17,7 @@
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
 /* Step machine on state (f0B marks a started step); each step sets fAC and f330, and the group timer at +0x328 ends it. Steps 0,
- * 2 and 3 move the actor with func_8002FEA4. Any hit (func_80049C24) in step 2 restores pos, plays sound 0xEE and goes to step 3;
+ * 2 and 3 move the actor with func_8002FEA4. Any hit (Contact_probe_actor) in step 2 restores pos, plays sound 0xEE and goes to step 3;
  * only when *D_800C4C48 is 0 does the hit also get Stage_idx_damage_hit_mask, plus the func_80110734 effect near f180 when func_80037BB4 is
  * not 0. The last step sets mask 0x801 in the group's f04. */
 /* Wind up and charge until the group timer expires or the actor hits a target.
@@ -63,7 +63,7 @@ void Stg_step_charge_attack(StgRec *actor) {
             }
             actor->f44 = -0x90;
             func_8002FEA4((u8 *)actor, -0x90, 0, 0);
-            if (func_80049C24((u8 *)actor) != 0) {
+            if (Contact_probe_actor((u8 *)actor) != 0) {
                 ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
                 ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
             }
@@ -83,7 +83,7 @@ void Stg_step_charge_attack(StgRec *actor) {
             }
             actor->f44 = 0x400;
             func_8002FEA4((u8 *)actor, 0x400, 0, 0);
-            hit_target = func_80049C24((u8 *)actor);
+            hit_target = Contact_probe_actor((u8 *)actor);
             if (hit_target != 0) {
                 show_hit_effect = func_80037BB4(hit_target);
                 if (*D_800C4C48 == 0) {
@@ -488,11 +488,12 @@ void St06_init_scene_path_actor(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 
-/* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
+/* Mode 1 of the scene path actor (D_8012524C[1], after St06_init_scene_path_actor). When mask 2 of f32C is set calls func_80111DF0(record);
+ * calls the handler D_8012525C[f09] (slot 2 Stg_path_mover_step). Unless mask 0x200 of f32C
  * is set or f09 is 3: calls St06_step_actor_height_toward_player(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else
  * St06_step_actor_height_in_band(record). When mask 1 of f04 of the group at +0x328 is set: St06_select_mode_from_event_flags(record), f0B = 0, clears that mask.
  * Always sets the group's f18 = 0. */
-void func_80110E20(StgRec *r) {
+void St06_step_scene_path_actor(StgRec *r) {
     u32 flags;
     StgGrp328 *grp;
 
@@ -621,10 +622,10 @@ void St06_set_f32C_flag_1(StgRec *r) {
     r->f32C |= 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
 /* Switch on f0B. 0: when fAC (read unsigned) is not 5: fAC = 5, func_8001A050(0xE9, &pos), return; when fA7 is -1: fAC = 0xA, f0B = 1.
- * 1: copies 8 bytes from +0x180 to +0xC4 and Player_work pos to its fC4, then func_80030418(record, Player_work, {2, 9, 4}, out);
+ * 1: copies 8 bytes from +0x180 to +0xC4 and Player_work pos to its fC4, then Actor_probe_target_direction(record, Player_work, {2, 9, 4}, out);
  * when mask 0x01 of the result is set f56 -= 0x10 + 4 * (signed byte f0D), else when mask 0x02 is clear f56 += 0x10 + 4 * (signed byte f0D);
  * f44 = 0x200, f56 &= 0xFFF, func_8002FEA4(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
  * St06_spawn_kind_6_at_point_0(record) when the word at group +0x38 is below 0x400, state is 0 and *D_800C4C48 is 0. When mask 0x100 of the group's
@@ -655,7 +656,7 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
         vals[0] = 2;
         vals[1] = 9;
         vals[2] = 4;
-        hit = func_80030418((u8 *)r, D_800B51B0, vals, rotated_offset);
+        hit = Actor_probe_target_direction((u8 *)r, D_800B51B0, vals, rotated_offset);
         if (hit & 1) {
             yaw = r->f56 - 0x10;
             yaw = yaw - ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read here and in the other arm: caching it in a local changes 19 lines and shrinks the function from 520 to 512 bytes */

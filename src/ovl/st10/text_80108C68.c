@@ -171,7 +171,7 @@ void func_801096CC(StgRec *arg0, u32 arg1);
 void func_80109800(StgRec *arg0, u32 arg1);
 void func_8010988C(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 s32 func_800302E4(u8 *, u8 *);
@@ -189,11 +189,12 @@ void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
-    s8 limit;
+    s32 limit;
+    /* NEEDED (formlint plain variants): local n: s16 -> s32: 27 differing lines, size 860 -> 856 B. */
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        func_8001E3F0(2);
+        Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;
@@ -270,6 +271,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 11:
+        /* NEEDED (formlint plain variants): mask & 0xFF removed: 31 differing lines, size 860 -> 856 B. */
         if (!(Stg_walker_check_player_behind(obj) & 0xFF)) {
             break;
         }
@@ -623,8 +625,8 @@ typedef struct {
 PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* When the word at 0x350 is (unsigned) below 0x64: the position at 0xC4 = the position at 0x180; D_800B5274 = *D_800B51C4; builds hit_params = {2, 9, 4}; calls func_80030418(r, Player_work, hit_params, hit_result). When its result has mask 0x10 the function returns 1; otherwise pos = pos2, the 16 bytes at 0x1C = the 16 bytes at 0x34, and then: when the byte at 0xAC is nonzero, func_800322A8(r, 0, 0) and f0B = 0; otherwise f0B++ and, when it reaches 0x3D, func_800322A8(r, 1, 0), f09 = 0x14, the halfword at 0x34A = (f56 + 0x800) & 0xFFF. Returns 0 on that path. Returns 1 when the word at 0x350 is (unsigned) 0x64 or more. */
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+/* When the word at 0x350 is (unsigned) below 0x64: the position at 0xC4 = the position at 0x180; D_800B5274 = *D_800B51C4; builds hit_params = {2, 9, 4}; calls Actor_probe_target_direction(r, Player_work, hit_params, hit_result). When its result has mask 0x10 the function returns 1; otherwise pos = pos2, the 16 bytes at 0x1C = the 16 bytes at 0x34, and then: when the byte at 0xAC is nonzero, func_800322A8(r, 0, 0) and f0B = 0; otherwise f0B++ and, when it reaches 0x3D, func_800322A8(r, 1, 0), f09 = 0x14, the halfword at 0x34A = (f56 + 0x800) & 0xFFF. Returns 0 on that path. Returns 1 when the word at 0x350 is (unsigned) 0x64 or more. */
 s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
@@ -639,7 +641,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
-        if (!(func_80030418((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
@@ -966,7 +968,7 @@ extern u8 D_801148B4[12];
 extern u8 D_801148B5[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_801148A8 (flag 8 clear) / D_801148B4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_801148C0. */
 void Stg_sprite_drop_init(StgRec *obj) {
@@ -1020,7 +1022,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
     func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)obj) != 0) {
+    if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
     } else {
         obj->f08 = obj->f08 + 1;
@@ -1029,7 +1031,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
 
 void func_8002CA10(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 extern u8 D_801148A9[11]; /* element 1 of D_801148A8: k is even and at most 10, so every index stays inside the table (PS1-layout: the asm names both addresses) */
 extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
 
@@ -1037,7 +1039,7 @@ extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
  * D_801148A8 / D_801148B4 tables plus func_8002CA10, or a step of the u16 at 0x9A. While f0B runs and pos.y < 0
  * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
  * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
- * func_80049C24 is non-zero, whose result goes to Stage_idx_damage_hit_mask unless f0F has mask 4.
+ * Contact_probe_actor is non-zero, whose result goes to Stage_idx_damage_hit_mask unless f0F has mask 4.
  * Slot 1 of the sprite drop's state table (by f08) D_801148C0. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags = rec->f0F;
@@ -1081,7 +1083,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
-    ret = func_80049C24((u8 *)rec);
+    ret = Contact_probe_actor((u8 *)rec);
     if (ret != 0) {
         rec->f08++;
     }

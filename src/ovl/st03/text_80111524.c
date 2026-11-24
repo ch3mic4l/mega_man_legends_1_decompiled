@@ -269,7 +269,7 @@ void Stg_particle_emitter_run(ObjHdr *h);
 void func_80110128(StgRec *rec);
 void func_8011027C(StgRec *arg0);
 extern u32 D_80117260[];
-void func_801106B8(StgRec *rec);
+void Stg_run_route_phase(StgRec *rec);
 void func_80110768(StgRec *arg0);
 extern u32 D_8011734C[];
 void func_80110BEC(ObjHdr *h);
@@ -472,13 +472,13 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), Stage_idx_damage_hit_mask(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
+/* When Contact_probe_actor(rec) returns non-zero: func_80037BB4(rec), Stage_idx_damage_hit_mask(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
 void func_80111A50(StgMove *mv) {
     s32 ret;
 
     s32 func_8001A050(s32 id, StgPos *pos);
 
-    ret = func_80049C24((u8 *)mv);
+    ret = Contact_probe_actor((u8 *)mv);
     if (ret != 0) {
         func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(ret, 0x8000);
@@ -1292,7 +1292,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* The first-state handler of the D_8011C7FC pool (the st00 func_801193D4 pattern): point the slot at its script from D_8011C6EC,
+/* The first-state handler of the D_8011C7FC pool (the st00 Stg_anim_start_b pattern): point the slot at its script from D_8011C6EC,
  * set up the first frame, step it once with Stg_anim_advance, and func_800319F4 on a nonzero result; then state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec;

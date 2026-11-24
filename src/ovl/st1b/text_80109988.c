@@ -66,8 +66,9 @@ void Stg_start_animation_6(StgRec *obj) {
     }
 }
 
+/* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1b (the suffix rule, docs/naming.md). */
 /* Calls D_8010EA40[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). Then func_80109600(rec). */
-void func_80109B14(StgRec *obj) {
+void Stg_step_scheduled_animation_b(StgRec *obj) {
     PS1_FN(StgFn, D_8010EA40[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
@@ -79,7 +80,7 @@ void func_80109B14(StgRec *obj) {
 void Flutter_init_scene_animation_tracks(StgRec *arg0);
 
 /* Frame update of the track actor, variant 0 of its f03 table (D_8010C600[0]): the first frame (f08 0) runs the init
- * Flutter_init_scene_animation_tracks, then every frame the step func_80109B14 (f09 phase, fix to pos, the tracks); in any
+ * Flutter_init_scene_animation_tracks, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, the tracks); in any
  * phase but 0 and 5 it queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1e Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
     u32 phase;
@@ -87,7 +88,7 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_scene_animation_tracks((StgRec *)h);
     }
-    func_80109B14((StgRec *)h);
+    Stg_step_scheduled_animation_b((StgRec *)h);
     phase = ((StgRec *)h)->f09;
     if ((phase != 0) && (phase != 5)) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);

@@ -1058,14 +1058,14 @@ void Stg_launch_from_second_point(StgRec *rec) {
     ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* the original copies the rotation onto itself */
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 void Stg_turning_actor_fire_burst(StgRec *);
 void Stg_turning_actor_throw_fragments(StgRec *);
 
 /* Per-frame step of an actor with state f09 (PS1-layout: the block at +0x2E8 holds saved state bytes at +0x4C/+0x4D, flag bits at +0x4E, a timer +0x50, counters +0x4F,
  * +0x51, +0x52 and a cooldown +0x53). It copies the player position (pl->pos) to pl->fC4 and the actor position at +0x188 to +0xC4. When f80 is below 0x800000 and bit 7
  * of f06 is set it probes with Actor_probe_player_direction: a hit (bit 1) with the cooldown at zero saves f09 and byte +0xA, sets state 3 and flag bit 4; otherwise the cooldown counts
- * down. Outside state 3 a second probe (func_80030418) starts a short reaction (flag bit 1, timer 0x14, counter 3) unless flag bits 2 or 8 are set. In state 3 it sets
+ * down. Outside state 3 a second probe (Actor_probe_target_direction) starts a short reaction (flag bit 1, timer 0x14, counter 3) unless flag bits 2 or 8 are set. In state 3 it sets
  * fAC = 1, +0x52 = 3, clears the cooldown and flag bits 2 and 8, and runs Stg_turning_actor_fire_burst; otherwise it runs Stg_turning_actor_throw_fragments.
  * The turning actor's per-frame step (called by Stg_turning_actor_step): probes the player and enters the attack state 3, else runs Stg_turning_actor_throw_fragments. */
 void Stg_turning_actor_check_attack(StgRec *actor) {
@@ -1087,7 +1087,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((func_80030418((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
+        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
             s[0x4E] |= 2; /* PS1-layout */
             s[0x50] = 0x14; /* PS1-layout */
             s[0x4F] = 3; /* PS1-layout */
@@ -1748,7 +1748,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
 
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): mask 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010D6D8 (flag 8 clear) / D_8010D6E4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_init(StgRec *rec) {
@@ -1802,7 +1802,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     func_800341BC((u8 *)&rec->pos, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)rec) != 0) {
+    if (Contact_probe_actor((u8 *)rec) != 0) {
         rec->f08 = 2;
     } else {
         rec->f08 = rec->f08 + 1;
@@ -1814,7 +1814,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
  * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
- * r = func_80049C24(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
+ * r = Contact_probe_actor(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 r;
@@ -1864,7 +1864,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
     func_800341BC((u8 *)&rec->pos, (u16)rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
-    r = func_80049C24((u8 *)rec);
+    r = Contact_probe_actor((u8 *)rec);
     if (r != 0) {
         rec->f08 = rec->f08 + 1;
     }

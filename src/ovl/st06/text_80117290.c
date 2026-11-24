@@ -30,7 +30,7 @@ s32 St06_check_outside_area(StgRec *);
 s32 St06_apply_hit_damage_mode_4(StgRec *arg0);
 extern u32 D_80125890[];
 
-/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: func_8003187C(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
+/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler D_80125890[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), func_8005D6E8(r), a record from func_80031418() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = func_80031198(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise func_80033A28(r) and func_8003346C(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, func_8002CA10(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
 /* Update the flyer through the state table at D_80125890.
  * Handle mode changes and tail timers, then update animation and motion.
  * Refresh the active contact points and the environment flags. */
@@ -60,7 +60,7 @@ void Stg_update_flyer(u8 *record) {
     if (tail->f00 & 1) {
         switch (actor->f09) {
         case 4:
-            func_8003187C((u8 *)actor);
+            Pool_defer_class40_free((u8 *)actor);
             func_8005D6E8(actor);
             spawned_actor = (StgRec *)func_80031418();
             if (spawned_actor != NULL) {
@@ -146,9 +146,9 @@ void Stg_update_flyer(u8 *record) {
     tail->f78 = func_8004B414((u8 *)actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80117784(u8 *rec) {
-    func_8003187C(rec);
+    Pool_defer_class40_free(rec);
 }
 
 /* When state is 0: state = 1, fAC = 0, the word at +0x440 |= 0x20. */
@@ -757,7 +757,7 @@ s32 func_801189B4(StgRec *owner) {
     return 0;
 }
 
-/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and func_80042208() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
+/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
@@ -778,7 +778,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
             r->fB2 = r->f6E;
             r->f6E = r->f6E - step;
             if (r->f6E <= 0) {
-                if (r->f09 != 2 && func_80042208() != 0) {
+                if (r->f09 != 2 && Player_disable_hits_if_alive() != 0) {
                     r->f440 = r->f440 & 0xFFF3;
                     r->fB2 = 0;
                     r->f6E = 0;
@@ -1446,15 +1446,15 @@ void Stg_stage_slots_create(StgRec *rec) {
     rec->f08++;
 }
 
-/* Calls func_8011A204, Stg_route_group_keep_distance and func_8011ABA8 on rec. */
-void func_8011A114(StgRec *rec) {
-    func_8011A204(rec);
+/* Calls Stg_route_group_unpack_slots, Stg_route_group_keep_distance and Stg_route_group_check_stops on rec. */
+void Stg_route_group_step(StgRec *rec) {
+    Stg_route_group_unpack_slots(rec);
     Stg_route_group_keep_distance(rec);
-    func_8011ABA8(rec);
+    Stg_route_group_check_stops(rec);
 }
 
 /* For i below D_80125A04[f03].count: func_800318D8 on the record at D_8012BAC8[i]. Then func_80031A4C(r). */
-void func_8011A14C(StgRec *r) {
+void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
@@ -1467,7 +1467,7 @@ void func_8011A14C(StgRec *r) {
 void func_8011A1FC(StgRec *r) {}
 
 /* For i below D_80125A04[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_8012BB08[i] = w, else D_8012BB08[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries. */
-void func_8011A204(StgRec *r) {
+void Stg_route_group_unpack_slots(StgRec *r) {
     s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 w;
 
@@ -1729,7 +1729,7 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 delta, s16 width) {
 }
 
 /* For i below D_80125A04[f03].count: func_8011AC6C on the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C. */
-void func_8011ABA8(StgRec *r) {
+void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
@@ -1923,28 +1923,28 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     St06_update_raid_progress_effects(progress);
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
-            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
+            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
                 if (Sce_flag_test(0x629) == 0) {
                     func_8001DA8C(0x629);
                 }
-            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
+            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
                 scene->f09 = scene->f09 + 1;
@@ -3262,7 +3262,7 @@ void func_8011E128(StgRec *rec) {
 }
 
 /* f00 |= 2 when Sce_flag_test(4) is set. Calls the handler D_8012B6E0[f09](r); +0xAC = the 8 bytes at +0x14. When the halfword at +0xBC has mask 1: f09 = 0, the halfword over state and f0B = 0, and mask 1 of that halfword is cleared. */
-void func_8011E228(StgRec *r) {
+void Stg_run_route_phase(StgRec *r) {
     if (Sce_flag_test(4U) != 0) {
         r->f00 |= 2;
     }
@@ -3596,7 +3596,7 @@ typedef struct {
 PS1_LAYOUT(StgHitSub, 0x14);
 
 /* When low24 = hit & 0x00FFFFFF is not 0 and hit has mask 0x38000000: with flags mask 1, prev = hp, hp -= low24 (at 0 or below: clears mask 1,
- * f0C = 0, state = 1, func_8001E3F0(0x1B)), func_8001A050(0xA0, &pos), fB4 = 0x00FFFFFF; without it func_8001A050(0x9B, &pos). State 1: when
+ * f0C = 0, state = 1, Scene_add_fade_step(0x1B)), func_8001A050(0xA0, &pos), fB4 = 0x00FFFFFF; without it func_8001A050(0x9B, &pos). State 1: when
  * f0C % 5 is 0, an fx from func_80031618 (kind 5, f2 0x80, f3 0x41, f0D 1) at pos + the Offset_rotate_y(f56, -0x2000) offset + rand() bits;
  * f0C += 1, state += 1 at 0x15. State 2: an fx (kind 1, f2 0xB, f3 3, f0E 0x28, f0C 0, f0D 0, f0F 0xC, f09 = rand() & 0xF) at that offset. */
 void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
@@ -3617,7 +3617,7 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
                 sub->flags &= 0xFFFE;
                 rec->f0C = 0;
                 rec->state = 1;
-                func_8001E3F0(0x1B);
+                Scene_add_fade_step(0x1B);
             }
             func_8001A050(0xA0, &rec->pos);
             rec->fB4 = 0x00FFFFFF;
@@ -3714,7 +3714,7 @@ void func_8011F2B0(ObjHdr *hdr) {
 extern u32 D_800C4C6C[];
 extern VECTOR D_8012B838[1];
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it; f00 |= 6; func_8002F9C4(r, NULL); fB4 = 0x808080; f78 = 0; the matrix words f8C..fA8 = (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0); f08 += 1; ScaleMatrix(matrix at +0x8C, D_8012B838); +0xAC = pos. */
-void func_8011F2EC(StgRec *r) {
+void Stg_follow_slot0_init(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
     ((StgMove *)r)->pos = src->pos;
@@ -3739,7 +3739,7 @@ void func_8011F2EC(StgRec *r) {
 }
 
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it, rot.z = 0, +0xAC = pos. */
-void func_8011F3DC(StgRec *r) {
+void Stg_follow_slot0_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     ((StgMove *)r)->pos = src->pos;
     ((StgMove *)r)->fix = src->fix;

@@ -720,12 +720,12 @@ void St19_phase_00_cue_0D_set_saved_x_and_restart_actor(StgHdlRec *h) {
     }
 }
 
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 extern u8 D_80118530[0x14];
 
 /* D_80118DA8 phase 0 cue 0E: on its first tick sets the saved player Z to 0x12C (savedPos and savedFix),
  * player byte f448 to 0x84, restarts the f24 actor in mode 9 and spawns the actor entry D_80118530
- * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (func_8003187C). */
+ * (func_8001EAE8); at tick 0x262 it releases the actor linked at f28 (Pool_defer_class40_free). */
 void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
@@ -739,7 +739,7 @@ void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
         func_8001EAE8(D_80118530);
     }
     if (((StgRec *)h)->f10 == 0x262) {
-        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+        Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
     }
 }
 extern s16 D_800B55EC;

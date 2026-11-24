@@ -402,9 +402,9 @@ s32 func_80108B24(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the StgPos at +0x180 of rec into the StgPos at +0xC4 of rec and the player's pos
- * into the player's fC4. With sp20 = {2, 9, 4}, calls func_80030418(rec, D_800B51B0, sp20,
+ * into the player's fC4. With sp20 = {2, 9, 4}, calls Actor_probe_target_direction(rec, D_800B51B0, sp20,
  * sp10); returns 0 when mask 0x10 of its result is set, 1 otherwise. */
 s32 func_80108B70(StgRec *rec) {
     s32 probe_result[4];
@@ -415,7 +415,7 @@ s32 func_80108B70(StgRec *rec) {
     probe_args[0] = 2;
     probe_args[1] = 9;
     probe_args[2] = 4;
-    if (func_80030418((u8 *)rec, D_800B51B0, probe_args, probe_result) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, probe_args, probe_result) & 0x10) {
         return 0;
     }
     return 1;
@@ -1080,7 +1080,7 @@ void Stg_actor_patrol_turn_back(StgRec *h) {
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
- * st14 Stg_chase_player_timed, st1d func_8010965C and func_8010E278.
+ * st14 Stg_chase_player_timed, st1d Stg_chase_player_timed_b and func_8010E278.
  * Slot 2 of st14's mode table (as st0e's Stg_chase_player_timed): the copy of Stg_chase_player_timed. */
 /* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st14_Stg_chase_player_timed */
 void Stg_chase_player_timed(StgRec *rec) {
@@ -2349,11 +2349,11 @@ void func_8010C35C(StgRec *rec) {
     }
 }
 
-void func_8010C490(StgRec *arg0);
+void Stg_actor_hop_wall_stop(StgRec *arg0);
 /* Applies the landing impulse, then advances the actor. */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
 void func_8010C39C(StgRec *rec) {
-    func_8010C490(rec);
+    Stg_actor_hop_wall_stop(rec);
     if ((s8)rec->f74 == 0) {
         if (rec->f09 == 6) {
             rec->f44 = 0x40;
@@ -2370,10 +2370,10 @@ void func_8010C39C(StgRec *rec) {
     func_8010C4B4(rec);
 }
 
-/* func_8010C490(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
+/* Stg_actor_hop_wall_stop(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
  * and return; otherwise func_8010C550(rec) and return. When f74 != 0: func_8010C4B4(rec). */
 void Stg_actor_hit_hop_land(StgRec *rec) {
-    func_8010C490(rec);
+    Stg_actor_hop_wall_stop(rec);
     if ((s8) rec->f74 == 0) {
         if (rec->f09 == 6) {
             rec->fAC = 4;
@@ -2388,7 +2388,7 @@ void Stg_actor_hit_hop_land(StgRec *rec) {
 }
 
 /* When mask 0x01 of the word at +0x35C is set: f44 = 0 and f48 = 0. */
-void func_8010C490(StgRec *rec) {
+void Stg_actor_hop_wall_stop(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 1) {
         rec->f44 = 0;
         rec->f48 = 0;

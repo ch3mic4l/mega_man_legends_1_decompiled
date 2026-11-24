@@ -151,7 +151,7 @@ void func_80031824(u8 *rec) {
 }
 
 /* Returns the record `rec` of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
-void func_8003187C(u8 *rec) {
+void Pool_defer_class40_free(u8 *rec) {
     u32 slot_index = (u32)(rec - D_800C3580) / 0x5A4;
 
     D_80098B64 |= (1u << 31) >> slot_index;

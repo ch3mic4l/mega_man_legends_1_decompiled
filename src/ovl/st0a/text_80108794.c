@@ -85,7 +85,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -124,7 +124,6 @@ void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void func_8003187C(u8 *rec);
 void func_80031A4C(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {
@@ -1279,7 +1278,7 @@ void Stg_launch_from_second_point(StgRec *r) {
     ((StgMove *)r)->rot = ((StgMove *)r)->rot; /* the original copies the rotation onto itself */
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 void Stg_turning_actor_fire_burst(StgRec *);
 void Stg_turning_actor_throw_fragments(StgRec *);
 
@@ -1304,7 +1303,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((func_80030418((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
+        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
             s[0x4E] |= 2; /* PS1-layout */
             s[0x50] = 0x14; /* PS1-layout */
             s[0x4F] = 3; /* PS1-layout */
@@ -2412,7 +2411,7 @@ typedef struct {
 PS1_LAYOUT(StgLinks440, 0xF0);
 
 /* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
- * func_800318D8 pool, then gives the record itself back (func_8003187C). Any link may be 0. */
+ * func_800318D8 pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
 void func_8010CB1C(StgRec *rec) {
     StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
@@ -2428,7 +2427,7 @@ void func_8010CB1C(StgRec *rec) {
     if (links->part[1] != 0) {
         func_800318D8(PS1_P(u8, links->part[1]));
     }
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 /* Empty: the body does nothing. */
@@ -2451,11 +2450,11 @@ typedef struct {
 } StgRecB440;
 PS1_LAYOUT(StgRecB440, 0x88);
 
-s8 func_8010E95C(StgRec *, u8 *);
+s8 St0a_woods_boss_pick_next_attack(StgRec *, u8 *);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* evaluates its operand twice, as the original does */
 
-/* State 0: state 1, fAC = 0, sub (+0x440) f4 = 0x3C. State 1: f4 counts down; at its end f0D = func_8010E95C. Before
+/* State 0: state 1, fAC = 0, sub (+0x440) f4 = 0x3C. State 1: f4 counts down; at its end f0D = St0a_woods_boss_pick_next_attack. Before
  * that, unless the player holds this record (pl f76 != 0, fC0 = it) or sub f40 != 0: f0D = 2 or 0xB (height gap under
  * 0x200, turn under 0x80, f80 at most 0x1FFFFF or 0x11FFFFF) or 1 (turn under 0x600). With f0D set: sub f44 = (f56 +
  * f42) & 0xFFF and sub f0 mask 0x01 set. */
@@ -2479,12 +2478,12 @@ void Stg_woods_boss_choose_attack(StgRec *rec) {
             if ((s16)cnt >= 0) {
                 return;
             }
-            rec->f0D = func_8010E95C(rec, (u8 *)pl);
+            rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)pl);
         } else {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt < 0) {
-                rec->f0D = func_8010E95C(rec, (u8 *)pl);
+                rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)pl);
             } else {
                 if ((s16)r->f40 != 0) {
                     return;
@@ -2995,7 +2994,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
  * continues into state 1's body, which runs every frame: the point 0x800 in front of the record (angle f56 + f42) is turned towards by func_80031BEC (step 0x20, f42
  * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in Stg_woods_boss_step_orbit (vector D_80116248[0] / D_80116250[0] moved by func_8002FFC4(.., 0x5000, 0, 0),
  * f42 = (angle + f66 - f56) & 0xFFF, mask 1 of fF2 set). f0D (the next action) is then picked: when the player holds this record (pl->f76 set and pl->fC0 is the record)
- * only when r->f4 has counted down below 0, with f0D = func_8010E95C(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
+ * only when r->f4 has counted down below 0, with f0D = St0a_woods_boss_pick_next_attack(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
  * under 0x600 (step 0x600) gives f0D = 1. When one is picked, f44 = (f56 + f42) & 0xFFF and mask 1 of r->f0 is set. Last, when fA6 is not 0: sound 0xF6. */
 #ifdef NON_MATCHING
@@ -3004,7 +3003,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
     s32 ang;
-    s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of func_8010E95C */
+    s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of St0a_woods_boss_pick_next_attack */
     u32 w1;
     u32 w2;
     u32 w3;
@@ -3054,12 +3053,12 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
             if ((s16)cnt >= 0) {
                 break;
             }
-            rec->f0D = func_8010E95C(rec, NULL); /* the original passes w3 (a coordinate word) as the unused 2nd argument: never translated */
+            rec->f0D = St0a_woods_boss_pick_next_attack(rec, NULL); /* the original passes w3 (a coordinate word) as the unused 2nd argument: never translated */
         } else {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt < 0) {
-                rec->f0D = func_8010E95C(rec, NULL);
+                rec->f0D = St0a_woods_boss_pick_next_attack(rec, NULL);
             } else {
                 if ((s16)r->f40 != 0) {
                     break;
@@ -3348,14 +3347,16 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
     return 1;
 }
 
-/* Returns 4 or 3 (the second parameter is unused). When the player's f76 != 0 and its fC0 equals r's address:
- * 4 if (the halfword at fC0 + 0x442 & 0xF) < 6, else 3. Otherwise: 4 if (the halfword at r
- * + 0x442 & 0xF) < 9, else 3. */
-s8 func_8010E95C(StgRec *r, u8 *unused) {
+/* Picks the woods boss's next action (f0D; for Stg_woods_boss_choose_attack and Stg_woods_boss_step_circle): 4
+ * (Stg_woods_boss_step_spread_attack) or 3 (func_8010D2F4) of D_80116218. When the player holds the boss (f76 != 0, fC0 its
+ * address): 4 if (the halfword at fC0 + 0x442 & 0xF) < 6; otherwise 4 if (its own +0x442 & 0xF) < 9; else 3. The second
+ * parameter is unused. */
+s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 *blk = (u16 *)((u8 *)r + 0x440); /* PS1-layout */
 
     if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(r))) {
+        /* pl->fC0 read again, as the original does: one local of the field's own type gives 10 differing lines, 108 -> 100 B (formlint) */
         if ((*(u16 *)(PS1_P(u8, pl->fC0) + 0x442) & 0xF) < 6U) { /* PS1-layout */
             return 4;
         }
@@ -3441,10 +3442,10 @@ s32 Stg_spawn_woods_boss(void) {
     }
 }
 
-s32 func_80042208(void);
+s32 Player_disable_hits_if_alive(void);
 
 /* Damage intake (the group at 0x440 is read as blk): dmg is the low 24 bits of the word at 0x454. When dmg is not 0 and mask 0x20000000 of that word is clear: with mask
- * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and dmg is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless func_80042208() is not 0, in which case
+ * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and dmg is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless Player_disable_hits_if_alive() is not 0, in which case
  * f440 &= 0xFFF3, f6E = 0, f09 = 8, the halfword at 0x0A = 0 and dmg = byte 9 of the entry D_8009884C[f02]. Then, with mask 8 of f440 set, dmg is added to the halfword at
  * 0x44A and, when the mask 0x20000000 is set or the sum (as a signed halfword) reaches byte 9 of that entry, it is reset to 0 and sound 0xA2 plays; without the mask 8, sound 0xA0. The 15
  * halfwords at 0x186 + 8 * k are set to 0x7FFF and the halfword at 0x538 = f6E. Without the mask 0x18000000, sound 0xA3. Returns 1. */
@@ -3454,7 +3455,6 @@ s32 func_8010EBE8(StgRec *r) {
     u32 dmg = flags & ((1u << 24) - 1);
     s32 i;
     u32 brightp; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
-    s32 bright; /* the loop's constant in a local: the plain 0x7FFF in the loop body schedules differently */
 
     if (dmg != 0) {
         if (!(flags & 0x20000000)) {
@@ -3462,8 +3462,8 @@ s32 func_8010EBE8(StgRec *r) {
                 r->f440 = (r->f440 | 0x100) & 0xBBFF;
                 r->fB2 = r->f6E;
                 r->f6E = r->f6E - dmg;
-                if ((s16)r->f6E <= 0) {
-                    if (func_80042208() != 0) {
+                if (r->f6E <= 0) {
+                    if (Player_disable_hits_if_alive() != 0) {
                         r->f440 = r->f440 & 0xFFF3;
                         r->f6E = 0;
                         /* NEEDED (formlint): f02 read here and in the blk +0xA test below; cached, 20 differing lines, size 424 -> 428 B. */
@@ -3484,9 +3484,14 @@ s32 func_8010EBE8(StgRec *r) {
                 } else {
                     func_8001A050(0xA0, &r->pos);
                 }
-                bright = 0x7FFF;
-                for (i = 0xE, brightp = PS1_A(r) + 0x70; i >= 0; i--, brightp -= 8) {
-                    *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
+                {
+                    /* the value every slot halfword gets: a named constant local set once at its declaration (user 2026-11-01; the asm
+                     * holds 0x7FFF in its own register ahead of the loop) */
+                    s32 bright = 0x7FFF;
+
+                    for (i = 0xE, brightp = PS1_A(r) + 0x70; i >= 0; i--, brightp -= 8) {
+                        *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
+                    }
                 }
                 *(u16 *)(blk + 0xF8) = r->f6E; /* PS1-layout */
             } else {

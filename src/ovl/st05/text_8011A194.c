@@ -39,7 +39,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void Stg_install_kind_handlers(void);
@@ -58,7 +58,6 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
-void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -1068,13 +1067,13 @@ void func_8011AFA0(StgRec *obj) {
     } while (left >= 0);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8011B094(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 extern StgPos D_80131A14[];
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
 #ifdef NON_MATCHING
 /* Runs the eight-state landing sequence selected by f09. The flags/counter tail
@@ -1305,7 +1304,7 @@ void St05_step_dash_to_point_face_player(StgRec *obj) {
                 *(s16 *)((u8 *)obj + 0x508) = 2; /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
-                contact = func_80030418((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+                contact = Actor_probe_target_direction((u8 *)obj, (u8 *)player, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
                 bearing = (func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) + 0x1000) & 0xFFF; /* PS1-layout */
                 if (contact & 1) {
                     *(s8 *)(cycle_block + 0xEF) = -1; /* PS1-layout */
@@ -2178,10 +2177,10 @@ void func_8011D044(StgRec *obj, s32 variant) {
 
 extern u8 D_800B5558[];
 
-/* Adjusts the record's heading by the answer of func_80030418 (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
- * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls func_80030418 with the record, the player record, the halfwords at +0x508
+/* Adjusts the record's heading by the answer of Actor_probe_target_direction (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
+ * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls Actor_probe_target_direction with the record, the player record, the halfwords at +0x508
  * and the words at +0x510. Unless bit 1 of its result is set, the heading f56 (12 bits) goes down by turn_step when bit 0 is set and up otherwise (kept to 12 bits). Returns the result. What
- * func_80030418 computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
+ * Actor_probe_target_direction computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
 s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     s32 result;
 
@@ -2190,7 +2189,7 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x508) = query_value; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
-    result = func_80030418((u8 *)obj, D_800B51B0, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+    result = Actor_probe_target_direction((u8 *)obj, D_800B51B0, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
     if (!(result & 2)) {
         if (result & 1) {
             obj->f56 = obj->f56 - turn_step;
@@ -3043,9 +3042,9 @@ void func_8011EBAC(StgRec *obj) {
     St05_step_animation_block_cue(obj);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8011EBFC(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 extern u32 D_80131B84[];
@@ -3725,16 +3724,16 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
 extern u8 D_80131BBC[];
 
 /* A handler of the table D_80131B9C. When f09 is 0 it calls func_801200DC(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
- * and returns. Otherwise it calls func_8003187C(rec) when fA7 is -1, then func_80032488. */
+ * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
 void func_80120050(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         func_801200DC(sub_record, 3);
         func_800322A8((u8 *)obj, D_80131BBC[obj->f08], 0);
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     }
     if (obj->fA7 == -1) {
-        func_8003187C((u8 *)obj);
+        Pool_defer_class40_free((u8 *)obj);
     }
     func_80032488(obj);
 }
@@ -3903,7 +3902,7 @@ extern u8 D_80131CD1[11];
 
 /* Sets up the effect record that Stg_sprite_drop_run steps from its table D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80131CC4 (flag 8 clear) / D_80131CD0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * Slot 0 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
@@ -3958,7 +3957,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
     func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)obj) != 0) {
+    if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
     } else {
         obj->f08 = obj->f08 + 1;
@@ -3971,7 +3970,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
  * pos.y is below 0, f44, f46 and f48 gain f4C, f4E and f50, f1C, f20 and f24 gain those shifted left by 8, func_80030150 is called
  * on them and pos, and pos is copied to +0x90..+0x94; otherwise f00 is cleared and func_800318D8 is called. When the mask 0x02000000
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
- * +0xBC is cleared, and when func_80049C24 returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
+ * +0xBC is cleared, and when Contact_probe_actor returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
  * Stage_idx_damage_hit_mask(result, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_step(StgRec *rec) {
@@ -4025,7 +4024,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
-    r = func_80049C24((u8 *)rec);
+    r = Contact_probe_actor((u8 *)rec);
     if (r != 0) {
         rec->f08 = rec->f08 + 1;
     }
@@ -5209,7 +5208,7 @@ void func_80122E60(StgRec *obj) {
 }
 
 /* Sets the mask 2 in the first byte (f00). */
-void func_80122E74(StgRec *obj) {
+void Stg_floater_set_flag_02(StgRec *obj) {
     *(u8 *)obj |= 2; /* PS1-layout */
 }
 
@@ -5795,14 +5794,14 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_8001DA8C(u32 n);
-/* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
+/* If Contact_probe_actor reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
 void func_80123F4C(StgMove *obj) {
     s32 hit;
 
     s32 func_8001A050(s32 id, StgPos *pos);
 
-    hit = func_80049C24((u8 *)obj);
+    hit = Contact_probe_actor((u8 *)obj);
     if (hit != 0) {
         func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
@@ -6537,7 +6536,7 @@ void func_80125724(StgRec *obj) {
 }
 
 
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 /* Dispatches the actor's mode, consumes hit status
  * and updates its life, cooldown and spin. It moves the actor, rebuilds its
  * matrix and emits a collision effect after drawing. The actor identity and
@@ -6599,7 +6598,7 @@ void Stg_hit_spin_step(StgRec *obj) {
                     phase = (s8)obj->f0F;
                     sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
                     obj->f0F = (phase + 1) % 4;
-                    func_8001E3F0(0x1C);
+                    Scene_add_fade_step(0x1C);
                 }
                 if (sound != 0) func_80053A08(0, sound);
             }
@@ -8112,7 +8111,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001E3F0(0);
+            Scene_add_fade_step(0);
             obj->state++;
         }
         break;
@@ -8206,7 +8205,7 @@ void Stg_chance_event_step(StgRec *obj) {
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
             }
-            func_8001E3F0(1);
+            Scene_add_fade_step(1);
             obj->f0C |= 4;
             Stg_flag_681_set(obj->f0D, 0);
             obj->state++;
@@ -8957,21 +8956,21 @@ void Stg_stage_slots_create(StgRec *rec) {
     rec->f08++;
 }
 
-void func_80129DD4(u8 *);
+void Stg_route_group_unpack_slots(u8 *);
 void Stg_route_group_keep_distance(StgRec *);
-void func_8012A778(StgRec *);
+void Stg_route_group_check_stops(StgRec *);
 
-/* Calls func_80129DD4(rec), Stg_route_group_keep_distance(rec) and func_8012A778(rec). */
-void func_80129CE4(StgRec *obj) {
-    func_80129DD4((u8 *)obj);
+/* Calls Stg_route_group_unpack_slots(rec), Stg_route_group_keep_distance(rec) and Stg_route_group_check_stops(rec). */
+void Stg_route_group_step(StgRec *obj) {
+    Stg_route_group_unpack_slots((u8 *)obj);
     Stg_route_group_keep_distance(obj);
-    func_8012A778(obj);
+    Stg_route_group_check_stops(obj);
 }
 
 
 /* For each index below the count of the table entry D_801376EC[f03] calls func_800318D8 on the record whose address D_80137FC8[index] holds, then releases this record
  * (func_80031A4C). */
-void func_80129D1C(StgRec *obj) {
+void Stg_group_release_members(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 32 differing lines, size 176 -> 156 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
@@ -8988,7 +8987,7 @@ extern u8 D_80138008[];
 
 /* For each index below the count of D_801376EC[byte 3], unpacks the bytes of the words at +0x14 into D_80138008[index] (the low byte of word index >> 2 shifted right by
  * (index & 3) * 8). */
-void func_80129DD4(u8 *record_bytes) {
+void Stg_route_group_unpack_slots(u8 *record_bytes) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 31 differing lines, size 176 -> 144 B. */
     s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 word;
@@ -9263,7 +9262,7 @@ s16 Stg_route_cell_clear(StgBox *box, s16 direction, s16 forward_gap, s16 side_g
 void func_8012A83C(StgRec *);
 
 /* For each index below the count of the table entry D_801376EC[f03], calls func_8012A83C on the record at D_8009CF88 + D_80138008[index] * 0x10C. */
-void func_8012A778(StgRec *obj) {
+void Stg_route_group_check_stops(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 27 differing lines, size 196 -> 180 B. */
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 

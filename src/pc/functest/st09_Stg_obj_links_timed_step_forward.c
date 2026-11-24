@@ -1,8 +1,8 @@
-/* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st09 func_801024C0 and Stg_timed_step_back, two
+/* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st09 Stg_obj_links_timed_step_forward and Stg_timed_step_back, two
  * timed state machines with the same D16 site (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
  * ASM (both): a countdown (u16 at +0x32C, tested as s16) per state; while moving, func_8002FEA4(rec, dx, 0, 0),
  * func_8004B414(rec), pos.y = func_80048E6C(rec), f20 = pos.y << 16, and when |pos.y - pos2.y| > 0x20: f09 = 0xA, the
- * site, pos.y = pos2.y, f20 = fix2.y. func_801024C0: state 0 (fAC 0x1C, timer 7, +0x330 = 0) -> 1 -> 2 (timer 6) -> 3
+ * site, pos.y = pos2.y, f20 = fix2.y. Stg_obj_links_timed_step_forward: state 0 (fAC 0x1C, timer 7, +0x330 = 0) -> 1 -> 2 (timer 6) -> 3
  * (timer 0xA; moving with dx 0xF0 while it counts) -> 4 (timer 7): flags +0x328 |= 0x21 when it runs out.
  * Stg_timed_step_back: state 0 (fAC 0x1D, timer 0xD, +0x330 = 0) -> 1 (moving with dx -0x50 while it counts) -> 2
  * (timer 3) -> 3 (timer 8) -> 4 (timer 4, then return); state 4: flags |= 0x21 when it runs out, then moving with -0x80.
@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st09__func_801024C0(StgRec *);
+void st09__Stg_obj_links_timed_step_forward(StgRec *);
 void st09__Stg_timed_step_back(StgRec *);
 
 #define TS_REC 0x140000u
@@ -159,5 +159,5 @@ static void ts_run(void (*fn)(StgRec *), int (*model)(void), unsigned salt) {
     memcpy(ps1ram + TS_REC, saved, TS_WIN);
 }
 
-void functest_st09_func_801024C0(void) { ts_run(st09__func_801024C0, ts_model_24C0, 0); }
+void functest_st09_Stg_obj_links_timed_step_forward(void) { ts_run(st09__Stg_obj_links_timed_step_forward, ts_model_24C0, 0); }
 void functest_st09_Stg_timed_step_back(void) { ts_run(st09__Stg_timed_step_back, ts_model_back, 1000); }

@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st1a__func_80117658(StgRec *);
+void st1a__Stg_actor_wait_anim_end_start_clip_0D(StgRec *);
 #define REC 0x1e0000u
 #define SIZE 0x200u
 static u8 initial[SIZE], expected[SIZE];
@@ -27,7 +27,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-void functest_st1a_func_80117658(void) {
+void functest_st1a_Stg_actor_wait_anim_end_start_clip_0D(void) {
     u8 saved[SIZE];
     unsigned n, i, cached_diff = 0, flag_diff = 0, wrap_cases = 0;
     memcpy(saved, ps1ram + REC, SIZE);
@@ -48,7 +48,7 @@ void functest_st1a_func_80117658(void) {
         expected[0x1ff] ^= 0x5a;
         calls = 0;
         memcpy(ps1ram + REC, initial, SIZE);
-        st1a__func_80117658((StgRec *)(ps1ram + REC));
+        st1a__Stg_actor_wait_anim_end_start_clip_0D((StgRec *)(ps1ram + REC));
         FT_CHECK(calls == 1);
         FT_CHECK(memcmp(expected, ps1ram + REC, SIZE) == 0);
         cached_diff += selected && (u8)(initial[10] + 1u) != expected[10];

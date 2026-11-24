@@ -88,7 +88,7 @@ void Stg_apply_slot5_vertex_pair_12(StgRec *arg0);
 void func_8010264C(StgRec *arg0);
 void func_80102134(StgRec *);
 extern u32 D_80104E1C[];
-void func_80102698(StgRec *arg0);
+void Stg_step_scheduled_animation(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
 void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
 /* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
@@ -175,8 +175,9 @@ void Stg_start_animation_7(StgRec *r) {
 void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
+/* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
 /* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then func_80102940(rec). */
-void func_80102D70(StgRec *rec) {
+void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, D_801052D4[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -187,7 +188,7 @@ void func_80102D70(StgRec *rec) {
 
 void Stg_init_vertex_schedules_b(StgRec *arg0);
 /* Frame update of the track actor, the only entry of its f03 table (D_80103DC4[0]): the first frame (f08 0) runs the init
- * Stg_init_vertex_schedules_b, then every frame the step func_80102D70 (f09 phase, fix to pos, func_80102940); in any phase but 0 and 5 it
+ * Stg_init_vertex_schedules_b, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, func_80102940); in any phase but 0 and 5 it
  * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
     u32 phase;
@@ -195,7 +196,7 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Stg_init_vertex_schedules_b((StgRec *)h);
     }
-    func_80102D70((StgRec *)h);
+    Stg_step_scheduled_animation_b((StgRec *)h);
     phase = ((StgRec *)h)->f09;
     if ((phase != 0) && (phase != 5)) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);

@@ -132,3 +132,5 @@ Stg_start_sequence_a = 0x801029F4; // type:func
 Stg_start_sequence_b = 0x80102A68; // type:func
 Stg_install_kind_handlers = 0x80100048; // type:func
 Stg_start_animation_1 = 0x80103788; // type:func
+Stg_start_animation_7 = 0x80103894; // type:func
+Stg_start_animation_7_b = 0x80103B50; // type:func

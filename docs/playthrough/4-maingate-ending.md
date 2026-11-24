@@ -495,7 +495,7 @@ enemy pools are empty. It then sets 0x66/0x67/0x68 and 0x616..0x618. While enemi
 | 5 (sub-city 3) | (256,-97,0), 101, 0x39 | 0x539, 0x465 | `config/pc_play_seg_subcity_key3.press` |
 
 **How a chest gives its key.** CIRCLE facing the chest from the foot of its steps. The chest calls `func_8005C150(2, 0, item, 0)`,
-which keeps the item in `D_80098830`. Its text's command `func_80057A24` then sets flag `0x500 | item`, and the chest sets its own
+which keeps the item in `Moji_call_index`. Its text's command `func_80057A24` then sets flag `0x500 | item`, and the chest sets its own
 flag, 0x400 + f0C. In a key room, `func_80112D3C` (fx table `D_8011558C[1]`) waits for `D_801155A0[entry]`. For entries 3..5 that
 read runs past the table's three words into `D_801155AC`, so each room waits on its own key flag. The function then counts
 0x537..0x539 and starts message count + 3. With all three set, it sets 0x2B and calls `Game_advance_pending_chapter`.
@@ -1382,7 +1382,7 @@ nice -n 19 .venv/bin/python tools/pc/jev_play.py replay config/pc_play_seg_ch9_u
 **The record.** St19 area 0's chapter-9 record has life 8128 (`foe` on the probe's state line). Its top table is `D_80117B38[f08]`.
 Alive is `func_80105818`; dying is `func_80107090` (its step table `D_80117B70`).
 - `func_80106CF4` subtracts each hit's damage (`f314 & 0xFFFFFF`) from `f6E` and, below 0, sets f08 = 3.
-- The end step `func_8010720C` counts `f35E` down. Then, if the player's life is not negative (`func_80042208`), it sets 0x52
+- The end step `func_8010720C` counts `f35E` down. Then, if the player's life is not negative (`Player_disable_hits_if_alive`), it sets 0x52
   (`func_8001DA8C(0x52)`, sound 0xA4); else it waits again.
 - The record's ranged hits do 12 and 15 after cut 3: 27 life survives two and dies on the third.
 

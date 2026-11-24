@@ -567,6 +567,7 @@ def write_shared_rules(n, build_dir=None, shifted=False):
            description="PSXEXE $out")
     n.rule("export_symbols", command=f"{PYTHON} {OVL_SYMBOLS} export --elf $in $aliases -o $out",
            description="SYMS $out")
+    n.rule("alias_script", command=f"{PYTHON} {OVL_SYMBOLS} aliases --aliases $in -o $out", description="ALIASES $out")
     n.rule("filter_undefined", command=f"{PYTHON} {OVL_SYMBOLS} filter --elf $elf --baseline $baseline -o $out $in",
            description="UNDEF $out")
     n.rule("arc_pack", command=f"{PYTHON} {BUILD_ARC} --version $version pack $name -o $out $payloads",
@@ -848,11 +849,13 @@ def link_script(n, name, ld_path, version, build_dir, shift_cfg=None, measured=(
     return out
 
 
-def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None, tree=None):
+def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None, tree=None, aliases=()):
     """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path. `shift_args` (a shifted tree: see
     `shift_cli`) links the unit with the shifted script of tools/shift.py ld and its trimmed bss object instead of the
     blob's, with its absolute-symbol lists rebased (tools/shift.py syms) into the tree, and patches its payload between
-    objcopy and psxexe (tools/shift.py fixup: one edge, the census of `tree`, a ShiftTree, made here when not given)."""
+    objcopy and psxexe (tools/shift.py fixup: one edge, the census of `tree`, a ShiftTree, made here when not given).
+    `aliases` (the second-link-name files, for the EXE the overlays link against) become its own `ALIAS = TARGET;` script
+    (tools/ovl_symbols.py aliases), so its C may use the alias as well (m7-funcretry1)."""
     build_dir = build_dir or default_build_dir(version)
     stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
     stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
@@ -874,6 +877,10 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
     out_dir = build_dir
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     map_path = f"{out_dir}/{name}.map"
+    if aliases:
+        alias_ld = f"{out_dir}/{name}.aliases.ld"
+        n.build(alias_ld, "alias_script", list(aliases), implicit=[OVL_SYMBOLS])
+        extras = [*extras, Path(alias_ld)]
     ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}", f"-Map {map_path}"])
     n.build(elf, "ld", obj_paths, implicit=[ld_path, *(e.as_posix() for e in extras)],
             implicit_outputs=[map_path] if cfg else None, variables={"ldflags": ldflags})
@@ -1035,6 +1042,11 @@ def link_aliases(version):
     return [path] if (ROOT / path).is_file() else []
 
 
+def is_resident(units, name):
+    """True for the EXE the overlays link against (an overlay's `symbols_from`): its link takes the second link names too."""
+    return any(u.get("overlay") and u.get("symbols_from") == name for u in units.values())
+
+
 def main_symbols_script(version, unit, build_dir=None):
     return f"{build_dir or default_build_dir(version)}/{unit}.symbols.ld"
 
@@ -1050,6 +1062,8 @@ def regeneration_inputs(units, names, version, archives=(), disc_image=False):
         found += [f"config/overlays.{version}.yaml", "tools/extract_ovl.py", "tools/mmlarc.py"]
         found += [units[n]["archive"] for n in overlays]
         found += link_aliases(version)  # the export edge's --aliases flag is written only when the file exists
+    if any(is_resident(units, n) for n in names):
+        found += link_aliases(version)  # the resident EXE's alias script edge too (deduplicated below)
     if archives:
         # what unpacking reads: the archives, the inventory naming the code chunks, the unpacker
         found += [f"config/overlays.{version}.yaml", BUILD_ARC, "tools/mmlarc.py"]
@@ -1200,9 +1214,12 @@ def main(argv=None):
             else:
                 comp = unit_compiler(compilers, unit["compiler"])
                 # the -G tripwire probes only the default tree (it checks the sources, which no tree changes)
+                # the EXE the overlays link against links their second link names too (main's C may use them)
+                resident = is_resident(units, name)
                 exes.append(build_unit(n, name, unit, args.version, comp,
                                        probes if comp.get("g_provisional") and default_tree else None, build_dir,
-                                       shift_args if name == SHIFT_UNIT else None, tree))
+                                       shift_args if name == SHIFT_UNIT else None, tree,
+                                       link_aliases(args.version) if resident else ()))
                 outputs.append(exes[-1])
         if tree:
             tree.census_edge(n)

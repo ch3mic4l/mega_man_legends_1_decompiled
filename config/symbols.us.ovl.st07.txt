@@ -96,3 +96,6 @@ Stg_start_animation_0_b = 0x80102C80; // type:func
 Stg_start_animation_0_c = 0x80103034; // type:func
 Stg_start_animation_0_d = 0x8010351C; // type:func
 Stg_start_animation_0_e = 0x80103F90; // type:func
+Title_step_linked_actor_and_effect_cues = 0x801012A0; // type:func
+St07_init_scheduled_actor = 0x80103460; // type:func
+St07_init_scheduled_actor_alt = 0x80103EDC; // type:func
