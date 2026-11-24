@@ -11538,3 +11538,20 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
 - `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
 - `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).
+
+## m7-extfam2 r1
+
+The second pass of m7-extfam1 r1 (the family name on the unnamed copies `tools/families.py --extent` finds), at BASE 0e9419e84f.
+Pool: 1,252 families; 44 have a named and an unnamed member (637 unnamed copies); 11 of them have named copies that disagree
+(two or more names: excluded, 546 copies). The other 33 have one name and 91 unnamed copies. Per-copy drops as in m7-extfam1 r1:
+main/logo copy or name 34, several unnamed copies in one unit 30, the unit already has the name 11, unit-prefixed name 4,
+UNKNOWN piece 2. That leaves 10 copies (6,916 B). **No copy is renamed:**
+- st0a `func_8010B0A8` (`Stg_shooter_fire`), `func_8010AF04` (`Stg_shooter_watch`), st09 `func_80112E7C`, st13 `func_80102280`
+  (`Stg_throwable_fly`): already named by lane6 m7-stgapply30 r1, which reached master (4b68e4574e) after this pass's BASE.
+- st13 `func_80106A9C`, st14 `func_80102F6C` (`Stg_spawn_burst_square_and_finish`, named copy st0e): the mask hides a real
+  difference. st0e calls `Stg_fx_spawn_radial_burst` 16 times; these copies call the overlay-local stale tail `func_8010D9F8`
+  in its place (`include/pc_hooks.h`), so they spawn no burst and the name would misdescribe them.
+- st13 `func_8010BB8C` (`Stg_interactive_object_state`): devicelint D5 at BASE (frame slot `pad`, no same-file sibling).
+- st0c `func_80102568` (`Stg_hopper_bounce_drop`): devicelint D16 cast-wide-store at BASE (`+0xA`).
+- st1a `func_80107D68` (`Stg_actor_charge_at_player`): formlint 1 PLAIN MATCH at BASE (the `rec->pos.y` reread).
+- st0c `func_80102134` (`Stg_hopper_wait_hit`): formlint 2 NEEDED without a comment at BASE (local `state`).
