@@ -79,7 +79,7 @@ units:
       # which only -G0 produces; it cannot match at -G32. D1 amendment 2026-09-30, docs/compiler.md "-G for the main
       # EXE".
       src/main/game_80017618.c: {g: 0}
-      # The rest of the loader file after the -G32 block game_8001DD88.c (func_8001DD88, Load_copy_halfword): the same -G0 file as before, D1 amendment 2026-10-21 (eleventh), docs/compiler.md.
+      # The rest of the loader file after the -G32 block game_8001DD88.c (Load_read_stream_halfword, Load_copy_halfword): the same -G0 file as before, D1 amendment 2026-10-21 (eleventh), docs/compiler.md.
       src/main/game_8001DDE4.c: {g: 0}
       # Zone-absolute globals only (0 gp references), the same arrangement as the loader file: the 7 functions tried
       # match at -G0 with plain scalar externs and none at -G32. D1 amendment 2026-10-02, docs/compiler.md.
@@ -116,7 +116,7 @@ units:
       src/main/game_80043F34.c: {absolute_externs: [D_80098844]}
       # Effect_take_sprite_primitive and Effect_take_line_primitive (the effect-queue appenders) load and store the scalar queue count D_800988FC by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
       src/main/game_8002D004.c: {absolute_externs: [D_800988FC]}
-      # func_8001DD88 loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
+      # Load_read_stream_halfword loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
       src/main/game_8001DD88.c: {absolute_externs: [D_80098B60]}
       # Debug_draw_text accesses the debug cursor and queue end by lui/%lo (user Q35; see docs/compiler.md).
       src/main/game_800203A8.c: {absolute_externs: [D_800987DC, D_8009893C]}

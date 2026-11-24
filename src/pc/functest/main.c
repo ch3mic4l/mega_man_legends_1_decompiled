@@ -140,7 +140,7 @@ static const struct {
     {"Effect_draw_radial_mesh", functest_Effect_draw_radial_mesh},
     {"Mesh_draw_colour_attributes", functest_Mesh_draw_colour_attributes},
     {"Sound_command_start_sequence", functest_Sound_command_start_sequence},
-    {"func_8001DD88", functest_func_8001DD88},
+    {"Load_read_stream_halfword", functest_Load_read_stream_halfword},
     {"Model_table_entry", functest_Model_table_entry},
     {"func_800176DC", functest_func_800176DC},
     {"Cd_flush_marked_image_pages", functest_Cd_flush_marked_image_pages},

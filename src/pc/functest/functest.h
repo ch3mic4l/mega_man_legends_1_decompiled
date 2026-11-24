@@ -50,7 +50,7 @@ void functest_Effect_draw_queued_squares(void);
 void functest_Effect_draw_radial_mesh(void);
 void functest_Mesh_draw_colour_attributes(void);
 void functest_Sound_command_start_sequence(void);
-void functest_func_8001DD88(void);
+void functest_Load_read_stream_halfword(void);
 void functest_Model_table_entry(void);
 void functest_func_800176DC(void);
 void functest_Cd_flush_marked_image_pages(void);

@@ -1204,3 +1204,4 @@ Bearing_step_pitch = 0x80031CA4; // type:func
 Bearing_in_opposed_windows_vec = 0x80031DCC; // type:func
 Pool_defer_small_effect_free = 0x80031988; // type:func
 Position_add_rotated_offset = 0x8002FFC4; // type:func
+Load_read_stream_halfword = 0x8001DD88; // type:func

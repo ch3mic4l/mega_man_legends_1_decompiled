@@ -67,8 +67,8 @@ segments:
       - [0x4b94, c, game_80014394]       # the rest of the original game unit up to 0x80014AC0, -G0 (D1 amendment 2026-10-28)
       - [0x52c0, c, game_80014AC0]
       - [0x5da4, c, game_800155A4]
-      - [0x7e18, c, game_80017618]       # up to func_8001DD88, -G0
-      - [0xe588, c, game_8001DD88]       # func_8001DD88 and Load_copy_halfword (0x8001DD88..0x8001DDE4), the only functions of the unit that read globals through $gp: -G32 (D1 amendment 2026-10-21, eleventh)
+      - [0x7e18, c, game_80017618]       # up to Load_read_stream_halfword, -G0
+      - [0xe588, c, game_8001DD88]       # Load_read_stream_halfword and Load_copy_halfword (0x8001DD88..0x8001DDE4), the only functions of the unit that read globals through $gp: -G32 (D1 amendment 2026-10-21, eleventh)
       - [0xe5e4, c, game_8001DDE4]       # the rest of the original game_80017618 unit up to 0x8001F23C, -G0
       - [0xfa3c, c, game_8001F23C]       # up to Debug_text_append, -G32
       - [0x10638, c, game_8001FE38]       # Debug_text_append alone (0x8001FE38..0x8002037C): -G0 (D1 amendment 2026-10-25, twelfth)
