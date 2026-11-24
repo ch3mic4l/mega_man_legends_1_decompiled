@@ -1108,6 +1108,8 @@ static const struct {
     {"st0b_func_801170A8", functest_st0b_func_801170A8},
     {"st1d_Stg_gunner_fire_shot", functest_st1d_Stg_gunner_fire_shot},
     {"func_80031CA4", functest_func_80031CA4},
+    {"st00_func_80117D80", functest_st00_func_80117D80},
+    {"st00_func_80118648", functest_st00_func_80118648},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
 
