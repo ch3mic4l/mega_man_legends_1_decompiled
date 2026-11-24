@@ -344,3 +344,15 @@ post-1.0 per-kind record types (`docs/PLAN.md`, M12 note): a kind whose every us
 | st1d `Stg_actor_variant_init_alt` | 424 B | FAKEMATCH(D7, edited body), MATCH (`tools/diff.py`), `make check` green: the "overlap view" was only raw word and byte casts over fields StgRec and `StgVariantRec` now declare (f70..f77 bytes, 11-10; colour and sound bytes at 0x64..0x67; f384/f386; the u16 `descriptor_flags` at 0xC8), now `STG_SET_SCALEZ_COLOUR`, `STG_SET_BYTE_QUAD` and plain field stores, as in `Stg_actor_variant_init`. Its descriptor byte 0xB was already the plain store ahead (no temp). The one device left is the D7 hit pointer across `func_800322A8`. Functest `st1d_Stg_actor_variant_init_alt` kept (PASS 8800 checks). |
 | st1d `Stg_init_actor_record` | 356 B | FAKEMATCH(D7, edited body), MATCH, `make check` green: the raw `u8 *group` at +0x348 becomes the st1d `StgActTail` view (f66, the chase record `chase` named at +0x18 in its own struct commit, f60, f64: a typed sub-record used for four fields across calls), the +0x350 / +0x354 words `STG_SET_HALF_PAIR` over f350/f352 and f354.x/.y, the +0x73 byte `f73`, the f0F address `&actor->f0F`. The one device left is the +0x1D8 `StgTmr` view used once after `func_8002F9C4` (D7); the D7 R2 form (`s16 *` to f1D8 set at its declaration) gives 7 lines. Functest `st1d_Stg_init_actor_record` kept (PASS 3200 checks). |
 | st1a `Stg_init_actor_record` | 356 B | FAKEMATCH(D7, edited body), MATCH, `make check` green: the st1d copy's form, with `StgActTail` moved to `include/ovl/stgacttail.h` so both overlays share it (`include/ovl/stgrec.h` is at the hygiene hex-literal cap). The same D7 timer view is left. Functest `st1a_Stg_init_actor_record` kept (PASS 11264 checks). |
+
+Rows looked at and left (m7-stmatch1 r1), because the blocker is not a missing or wrong type:
+
+| Function | Size | Why it stays |
+| --- | ---: | --- |
+| st1d `Stg_init_object_with_children` | 404 B | The typed element copy `memcpy(&child->pos, &parent->f180[child_index + 1], ...)` (and `1 + i`, `(&f180[1])[i]`, `f180 + i + 1`) all miss by 1 line: `addu v0,v0,s0` against the original's `addu v0,s0,v0`. That is operand order (codegen), not a type. |
+| st1a `Stg_transition_step` | 532 B | FUNCTIONAL for the zero-f24 owner guard (PS1_P on a low-RAM point), not a type. |
+| st13 `Stg_ground_obj_run` | 828 B | A whole-StgPos copy over `f180[0]` and the 0x10-byte chase record wider than `f388` are overlapping views (refused, R3 / remb2 11-11). |
+| st05 `St05_init_landing_actor` | 492 B | The +0x440 sub-record overlaps the declared `f440` and later fields, and writes +4 as a word and then as a halfword: a typed view would overlap (R3) or need a union. A StgRec layout change, out of scope. |
+| st19 `St19_init_part_record` | 388 B | The +0x2C8 sub-record overlaps the declared `f2C8` (StgSaved06), `f308..` and `sub`: the same R3 overlap. |
+| st05 `St05_set_message_value_by_count`, `St05_step_message_35` | 204 B, 432 B | D8 (a view 8 bytes into a Row16 element, refused): not a type. |
+| st00 `St00_place_at_actor_point` | 160 B | A MATRIX view at +0x18 over pos and f1C..f34 (R3): it needs this kind's real record layout. |
