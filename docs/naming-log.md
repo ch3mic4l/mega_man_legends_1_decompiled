@@ -11454,3 +11454,11 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
 - Kept as proposals: `Stg_gunner_run` (st1a 8010FFD8, st1d 8010B8D0; an inherited formlint PLAIN MATCHES in st1d at BASE) and
   `Stg_watcher_clear_player_selection` (the live mainname17 r1 edits both bodies). Families whose files a live task claims are
   listed in the report.
+
+## m7-stgapply36 r1
+
+2- and 3-copy stage families as renames (ruling 23, live claims only), every copy of a family in one commit; BASE c04f08ea25.
+- `Stg_tile_script_event_run` (st03 801138D8, st13 8011417C, st1b 8010B9DC; 3 x 344 B): the m7-stgpair5 r1 proposal, deferred by
+  m7-stgpair5fix r1 for the D16 store at PL_WORK +0xC, which is `STG_SET_BYTE_QUAD` since m7-d16sweep4; functests renamed.
+- `St06_cue_walk_actor_then_place_actor_and_player_a` / `_b` (st06 80104084 / 80104E70; 2 x 376 B, byte-identical): new; cue 0
+  of scene 1 in `D_801242C4` and of scene 0xB in `D_80124374`.

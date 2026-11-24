@@ -410,3 +410,5 @@ St06_sample_raid_tile_progress = 0x8011B444; // type:func
 St06_step_scene_selection_script = 0x80107B94; // type:func
 St06_setup_scene_spawn_two_actors = 0x801067CC; // type:func
 St06_spawn_list_into_slots = 0x8010214C; // type:func
+St06_cue_walk_actor_then_place_actor_and_player_a = 0x80104084; // type:func
+St06_cue_walk_actor_then_place_actor_and_player_b = 0x80104E70; // type:func
