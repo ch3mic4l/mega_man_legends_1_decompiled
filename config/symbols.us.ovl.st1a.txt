@@ -552,3 +552,5 @@ Stg_actor_wait_anim_end_start_clip_0D = 0x80117658; // type:func
 Stg_obj_regrow_x = 0x80125DB4; // type:func
 Stg_obj_regrow_start_on_flags = 0x80125C88; // type:func
 Stg_actor_enter_phase2_clip_01 = 0x801177CC; // type:func
+St1a_fx_spawn_kind5_f3_2_at_pos = 0x80122064; // type:func
+St1a_fx_spawn_kind5_f3_2_at_pos_b = 0x80122C5C; // type:func
