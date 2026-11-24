@@ -135,7 +135,7 @@ extern u32 D_801138A4[];
 void func_80102F6C(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 func_8010545C(s32);
-void func_80102FA8(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
