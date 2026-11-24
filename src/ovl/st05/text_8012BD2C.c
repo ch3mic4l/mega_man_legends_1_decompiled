@@ -401,7 +401,7 @@ typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void St05_init_mode_actor_anim_9(StgRec *arg0);
+void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
@@ -565,7 +565,7 @@ PS1_LAYOUT(St05HitSub, 0x24);
 void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
-void St05_step_turn_angle_ramp(u8 *, u16 *);
+void func_80119718(u8 *, u16 *);
 void func_80119A90(u8 *, u16 *);
 void func_80119BE0(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
@@ -592,7 +592,7 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void St05_step_turn_angle_ramp(u8 *rec, u16 *s);
+void func_80119718(u8 *rec, u16 *s);
 extern s16 D_8013192C[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
@@ -620,7 +620,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
-void St05_step_ground_wave_states(StgRec *arg0);
+void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
 void func_8011E704(StgRec *arg0);
@@ -634,12 +634,12 @@ extern u32 D_80131B9C[];
 void func_80120434(StgRec *);
 void func_80120348(StgRec *);
 extern u8 D_80131BBC[];
-void St05_tab_obj_run_tables_0_and_1(StgRec *arg0, void *arg1);
+void func_8011F988(StgRec *arg0, void *arg1);
 void func_8011FEC8(StgRec *arg0, void *arg1);
 void func_80120050(StgRec *arg0, void *arg1);
 extern u32 D_80131C64[];
 extern u32 D_80131C80[];
-void St05_init_halfword_table_pair(u8 *arg0, s32 arg1);
+void func_801200DC(u8 *arg0, s32 arg1);
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
 void func_80120268(StgRec *arg0);

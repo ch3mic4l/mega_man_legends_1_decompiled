@@ -627,7 +627,7 @@ void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
 
 extern u32 D_80131358[];
 
-/* Per-frame step of a stage object that has a mode handler table (D_80131358, indexed by the byte at +0x08; St05_init_mode_actor_anim_9 is the first entry): remembers the
+/* Per-frame step of a stage object that has a mode handler table (D_80131358, indexed by the byte at +0x08; func_80110970 is the first entry): remembers the
  * animation number (+0xAC into +0xAD), copies the position (+0x14), the fixed-point position (+0x1C) and the heading (+0x54) to their previous-frame
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
  * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
@@ -654,7 +654,7 @@ void func_80110850(ObjHdr *h) {
 }
 
 /* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
-void St05_init_mode_actor_anim_9(StgRec *obj) {
+void func_80110970(StgRec *obj) {
     obj->f02 = 0;
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
