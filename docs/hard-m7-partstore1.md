@@ -44,14 +44,14 @@ Both lanes use `include/ovl/stgrec.h`. The common layout splits at +0x2C, +0x38 
 | `st06:func_8011D4AC` | 628 | [hard-m7-fakematch3.md:25](hard-m7-fakematch3.md#L25) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D12) | linked MATCH |
 | `st06:func_8011D82C` | 660 | [hard-m7-fakematch4.md:22](hard-m7-fakematch4.md#L22) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st09:func_80112E7C` | 628 | [hard-m7-matchsweep1.md:32](hard-m7-matchsweep1.md#L32) | excluded | branch-changed: farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c` | excluded |
-| `st09:func_80116104` | 220 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
+| `st09:Stg_start_hit_knockback` | 220 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
 | `st09:func_801161E0` | 268 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 ground flags (D7); typed member address retained | linked MATCH. Direct form: 11 differing lines (score 453), 260/268 B |
 | `st0a:func_80111C3C` | 628 | [hard-m7-cgenpat1.md:100](hard-m7-cgenpat1.md#L100) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad) | linked MATCH |
 | `st0a:func_80111FBC` | 660 | [hard-m7-fakematch4.md:23](hard-m7-fakematch4.md#L23) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st0b:func_80110B5C` | 628 | [hard-m7-fakematch4.md:19](hard-m7-fakematch4.md#L19) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
 | `st0b:func_80110EDC` | 660 | [hard-m7-fakematch4.md:24](hard-m7-fakematch4.md#L24) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st0d:func_80109944` | 244 | [hard-m7-matchsweep2.md:40](hard-m7-matchsweep2.md#L40) | MATCHING | Kind 0x55 selector; renamed `St0d_animation_preview_init` | linked MATCH |
-| `st0e:func_80106380` | 220 | [hard-m7-union1.md:42](hard-m7-union1.md#L42) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
+| `st0e:Stg_start_hit_knockback` | 220 | [hard-m7-union1.md:42](hard-m7-union1.md#L42) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
 | `st13:func_80102600` | 660 | [hard-m7-fakematch4.md:25](hard-m7-fakematch4.md#L25) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st14:Stg_actor_variant_init` | 408 | [hard-m7-union1.md:45](hard-m7-union1.md#L45) | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7) | linked MATCH |
 | `st14:func_8010FDB0` | 628 | [hard-m7-fakematch4.md:20](hard-m7-fakematch4.md#L20) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |

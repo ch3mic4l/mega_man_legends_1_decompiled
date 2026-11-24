@@ -22,7 +22,7 @@ The forged-card sweep (`ssweep.sh N 60000 600`, stages 14 and 26, a card saved a
 
 Stage 14 reaches **60,000 frames** after the first two commits; stage 26 reaches it after the last. (`tools/pc/ssweep.sh` is on the decomp branch (f5e4c39c), not yet on master: I ran a copy from the scratchpad with its `cd` changed.)
 
-`st0e:func_80106380` drops its unused `s32 arg1` (and `func_801060DC` its argument): byte-identical. The `st09` and `st13` copies still carry the parameter on this tree.
+`st0e:Stg_start_hit_knockback` drops its unused `s32 arg1` (and `func_801060DC` its argument): byte-identical. The `st09` and `st13` copies still carry the parameter on this tree.
 
 ### 2. The `st03:Stg_wander_pick` family (18 copies) (st03 MATCHING since m7-stagerule1 F18: the st12 C)
 

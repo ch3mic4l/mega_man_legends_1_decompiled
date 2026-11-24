@@ -124,7 +124,7 @@ All members below outside the pool remained untouched; no exact family was repor
 | 244 | st06 func_8011DEA8 | st00 func_80110070; st05 func_80122764; st09 func_80113878; st0a func_80112638; st0b func_80111558; st13 func_80102C7C; st14 func_801107AC; shl_05 func_800D935C |
 | 424 | st03 func_8011137C; st06 func_8011FC94 | st05 func_80123878; st08 func_8010B0A0; st0c func_80109974; st12 func_80106F28; st19 func_8010B64C; st1b func_8010A380 |
 | 472 | st03 Stg_intro_step; st1b Stg_intro_step | st08 func_80108D18; st10 Stg_intro_step; st12 func_80105DA0; st13 func_80110E1C |
-| 220 | st09 func_80116104 | st0e func_80106380; st13 func_80103B44 |
+| 220 | st09 Stg_start_hit_knockback | st0e Stg_start_hit_knockback; st13 func_80103B44 |
 | 268 | st09 func_801161E0 | st0e func_8010645C; st13 func_80103C20 |
 | 168 | st09 func_8011661C | st0e func_80106898; st13 func_8010405C |
 

@@ -132,3 +132,4 @@ St0e_test_pos_in_zone_box = 0x8010ECB0; // type:func
 Stg_hoverer_chase_player = 0x8010714C; // type:func
 Stg_actor_knockback_step = 0x80104624; // type:func
 Stg_watch_init = 0x80109094; // type:func
+Stg_start_hit_knockback = 0x80106380; // type:func

@@ -112,7 +112,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
 ## Remaining pool: measured/history-screened, no new conversion form
 
 - st1d func_8010E278: isolated MATCH, 268 B, but the +0x348 pointer still serves only f382.
-- st09 func_80116104: isolated MATCH, 220 B, but the +0xCC pointer still serves only +0xD4. Prior solsw16's
+- st09 Stg_start_hit_knockback: isolated MATCH, 220 B, but the +0xCC pointer still serves only +0xD4. Prior solsw16's
   extended view combining this region with the +0x100 bearing block is an unresolved layout question,
   not permission to promote it; that view was not repeated.
 - st09 func_801161E0: isolated MATCH, 268 B, but only the +0xEC flags field is reached through +0xCC.
@@ -167,7 +167,7 @@ These are all the pool's reported exact families; no main priority function has 
 | 388 | `st10:func_80101F5C` | `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:Stg_hopper_chase_player`, `st11:func_80101218` |
 | 268 | `st1d:func_8010E278` | `st09:func_8010BED8`, `st0e:func_80103710`, `st14:func_8010A02C`, `st1d:func_8010965C` |
 | 268 | `st09:func_801161E0` | `st0e:func_8010645C`, `st13:func_80103C20` |
-| 220 | `st09:func_80116104` | `st0e:func_80106380`, `st13:func_80103B44` |
+| 220 | `st09:Stg_start_hit_knockback` | `st0e:Stg_start_hit_knockback`, `st13:func_80103B44` |
 | 168 | `st09:func_8011661C` | `st0e:func_80106898`, `st13:func_8010405C` |
 
 ## Disposition

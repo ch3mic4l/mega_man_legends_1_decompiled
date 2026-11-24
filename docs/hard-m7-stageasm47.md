@@ -61,7 +61,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_80103710` | 6 | 6 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st14, st1d |
 | `st0e Stg_actor_reaction_begin` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Foreign family: st09, st13, st14, st1d |
 | `st0e func_80104F10` | 20 | 20 | FUNCTIONAL unchanged | 400 / 400 | Eligible; Nested unsigned lifetime gate stays 20; threshold constant and copy/load register scheduling differ |
-| `st0e func_80106380` | 1 | 1 | FUNCTIONAL unchanged | 220 / 220 | Foreign family: st09, st13 |
+| `st0e Stg_start_hit_knockback` | 1 | 1 | FUNCTIONAL unchanged | 220 / 220 | Foreign family: st09, st13 |
 | `st0e func_8010645C` | 1 | 1 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st13 |
 | `st0e func_80106898` | 5 | 5 | FUNCTIONAL unchanged | 168 / 168 | Foreign family: st09, st13 |
 | `st0e Stg_hoverer_chase_player` | 76 | 76 | FUNCTIONAL unchanged | 728 / 772 | Foreign family: st03, st05, st14, st1a |

@@ -44,7 +44,7 @@ its two scratch differences were section-relative relocations, which did not rem
 
 ## Fresh misses and withheld form
 
-### st0e func_80106380 (unchanged)
+### st0e Stg_start_hit_knockback (unchanged)
 
 A scratch LaunchBlock view at +0xCC with fields at +8 (actor +0xD4) and +0x3C (actor +0x108), size 0x3E,
 compiled to MATCH (score 0). It replaces the raw early pointer and writes both distinct fields. Not
@@ -96,7 +96,7 @@ The tools/families.py inventory has no exact family for func_8010D27C.
 Unchanged families outside the pool: F164 st00:func_80107060, st09:func_8010A68C,
 st13:func_8010C0DC, st14:func_801087E0, st1a:func_8010D124, st1d:func_80113788;
 F298 st09:func_8010BED8 and st14:func_8010A02C; F487 st09:func_801161E0 and
-st13:func_80103C20; F510 st09:func_80116104 and st13:func_80103B44; F534
+st13:func_80103C20; F510 st09:Stg_start_hit_knockback and st13:func_80103B44; F534
 st09:func_8011661C and st13:func_8010405C; F272 st03:func_801125F8,
 st05:func_8012478C, st14:Stg_hoverer_chase_player and st1a:func_80120950.
 

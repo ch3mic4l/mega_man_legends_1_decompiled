@@ -73,7 +73,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st0e Stg_actor_variant_init` | 10 | 408 / 408 | st09; st13; st14; st1d |
 | `st0e func_80103710` | 6 | 268 / 268 | st09; st14; st1d |
 | `st0e Stg_actor_reaction_begin` | 1 | 180 / 180 | st09; st13; st14; st1d |
-| `st0e func_80106380` | 1 | 220 / 220 | st09; st13 |
+| `st0e Stg_start_hit_knockback` | 1 | 220 / 220 | st09; st13 |
 | `st0e func_8010645C` | 1 | 268 / 268 | st09; st13 |
 | `st0e func_80106898` | 5 | 168 / 168 | st09; st13 |
 | `st0e Stg_hoverer_chase_player` | 76 | 728 / 772 | st03; st05; st14; st1a |

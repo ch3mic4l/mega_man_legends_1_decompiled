@@ -813,7 +813,7 @@ static const struct {
     {"st0b_func_80103D5C", functest_st0b_func_80103D5C},
     {"st0b_func_80104364", functest_st0b_func_80104364},
 
-    {"st09_func_80116104", functest_st09_func_80116104},
+    {"st09_Stg_start_hit_knockback", functest_st09_Stg_start_hit_knockback},
     {"st09_func_801161E0", functest_st09_func_801161E0},
     {"st09_Stg_ground_check_flags", functest_st09_Stg_ground_check_flags},
     {"st09_Stg_actor_reaction_begin", functest_st09_Stg_actor_reaction_begin},
@@ -872,7 +872,7 @@ static const struct {
     {"st0e_Stg_actor_reaction_begin", functest_st0e_Stg_actor_reaction_begin},
     {"st0e_func_8010645C", functest_st0e_func_8010645C},
     {"st1a_Stg_ground_check_flags", functest_st1a_Stg_ground_check_flags},
-    {"st0e_func_80106380", functest_st0e_func_80106380},
+    {"st0e_Stg_start_hit_knockback", functest_st0e_Stg_start_hit_knockback},
     {"st1e_Ending_init_forward_actor", functest_st1e_Ending_init_forward_actor},
     {"st1e_Ending_step_kind_09_effect", functest_st1e_Ending_step_kind_09_effect},
     {"st1e_Ending_step_kind_34_effect", functest_st1e_Ending_step_kind_34_effect},

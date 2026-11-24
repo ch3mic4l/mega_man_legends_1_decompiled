@@ -776,7 +776,7 @@ void functest_st0b_func_80104364(void);
 
 
 
-void functest_st09_func_80116104(void);
+void functest_st09_Stg_start_hit_knockback(void);
 
 void functest_st09_func_801161E0(void);
 void functest_st09_Stg_ground_check_flags(void);
@@ -869,7 +869,7 @@ void functest_st1a_Stg_ground_check_flags(void);
 
 
 
-void functest_st0e_func_80106380(void);
+void functest_st0e_Stg_start_hit_knockback(void);
 
 void functest_st1e_Ending_init_forward_actor(void);
 void functest_st1e_Ending_step_kind_09_effect(void);
