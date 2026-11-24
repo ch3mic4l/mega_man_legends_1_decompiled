@@ -100,6 +100,7 @@ exit 2 on a usage or git error. Standard library only; claim rows are parsed wit
 tools/branchclash.py's helper. Tests: tests/test_namepreflight.py.
 """
 import argparse
+import bisect
 import math
 import datetime
 import json
@@ -1498,6 +1499,25 @@ def _c_functions(text):
     return {n: (src.line(f[1]), src.line(f[3]), src.lit[f[2]:f[3] + 1], f[2], f[3] + 1) for n, f in src.funcs.items()}
 
 
+_ALL_FUNCS = {}
+
+
+def all_functions(text):
+    """[(name, first line, last line, literal-free body, body start, body end)] of every C definition in TEXT, the bodies of
+    every conditional group included (a FUNCTIONAL body under `#ifdef NON_MATCHING`, a `VERSION_PC` one), directive lines
+    blanked and comments ignored; a name defined in two groups is listed twice (m7-retrotool1 review P2 #2: callers and
+    changed functions are read in every build, the eligibility lints in the matching one, `c_functions`)."""
+    if text not in _ALL_FUNCS:
+        import devicelint
+        import formlint
+        _code, lit, _c = devicelint.scan(text)
+        lit, _spans = formlint.blank_directives(lit)
+        nl = [i for i, ch in enumerate(text) if ch == "\n"]
+        line = lambda pos: bisect.bisect_left(nl, pos) + 1  # noqa: E731
+        _ALL_FUNCS[text] = [(f[0], line(f[1]), line(f[3]), lit[f[2]:f[3] + 1], f[2], f[3] + 1) for f in devicelint.functions(lit)]
+    return _ALL_FUNCS[text]
+
+
 def definition_file(repo, rev, unit, name, cache):
     """The path under the unit's directory that defines NAME at REV (a C body or an INCLUDE_ASM line), else None."""
     for path in grep_files(repo, rev, name, [unit_dir(unit) + "/"]):
@@ -1531,9 +1551,8 @@ def manifest_entry_details(repo, base, tip, e, cache):
         text = file_at(repo, tip, path, cache)
         if path.endswith(".c"):
             rx = name_word(e["new"])
-            for fn, (_a, _b, body, *_s) in sorted(c_functions(text).items()):
-                if fn != e["new"] and rx.search(body):
-                    callers.append(f"{path}:{fn}")
+            hits = {fn for fn, _a, _b, body, *_s in all_functions(text) if fn != e["new"] and rx.search(body)}
+            callers += [f"{path}:{fn}" for fn in sorted(hits)]
         elif path.startswith("include/"):
             decls.append(path)
     e["callers"], e["decls"] = callers, decls
@@ -1926,19 +1945,19 @@ def func_key(repo, rev, path, fn, cache):
 
 
 def changed_functions(repo, b, t, path, cache):
-    """{(unit, addr or name)} of the functions the own first-parent commits of B..T change in PATH (a hunk inside a C body,
-    by the definition at that commit; a name resolves to its address through the unit's symbols file at that commit)."""
+    """{(unit, addr or name)} of the functions the own first-parent commits of B..T change in PATH (a hunk inside a C body of
+    any build, a FUNCTIONAL one included, by the definition at that commit; a name resolves to its address through the unit's symbols file at that commit)."""
     out = set()
     for c in own_commits(repo, b, t):
         diff = git(repo, "diff", "-U0", f"{c}^", c, "--", path)
         if not diff:
             continue
         text = git(repo, "show", f"{c}:{path}", check=False)
-        funcs = c_functions(text)
+        funcs = all_functions(text)  # FUNCTIONAL bodies too (m7-retrotool1 review P2 #2)
         for h in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.M):
             lo = int(h.group(1))
             hi = lo + max(int(h.group(2) if h.group(2) is not None else 1), 1) - 1
-            for fn, (a, z, *_r) in funcs.items():
+            for fn, a, z, *_r in funcs:
                 if a <= hi and lo <= z:
                     out.add(func_key(repo, c, path, fn, cache))
     return out

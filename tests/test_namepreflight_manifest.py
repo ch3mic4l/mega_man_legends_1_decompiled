@@ -36,14 +36,14 @@ def commit(repo, msg):
     return git(repo, "rev-parse", "HEAD")
 
 
-def make_repo(tmp_path, body=CLEAN, rows=()):
+def make_repo(tmp_path, body=CLEAN, rows=(), caller=None):
     repo = tmp_path / "r"
     repo.mkdir()
     git(repo, "init", "-q", "-b", "master")
     git(repo, "config", "user.email", "t@example.invalid")
     git(repo, "config", "user.name", "t")
     write(repo, SYM, "Boot_start = 0x800133D8; // type:func\n")
-    write(repo, CALLER, "void f(void) {\n    func_80031734();\n}\n\nvoid g(void) {\n    return;\n}\n")
+    write(repo, CALLER, caller or "void f(void) {\n    func_80031734();\n}\n\nvoid g(void) {\n    return;\n}\n")
     write(repo, DEF, body)
     write(repo, FIX_OLD, "void functest_func_80031734(void) { func_80031734(); }\n")
     write(repo, "src/pc/functest/main.c", '    {"func_80031734", functest_func_80031734},\n')
@@ -361,3 +361,90 @@ def test_a_row_naming_only_the_category_still_fails_with_a_hint(tmp_path, monkey
     code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
     line = next(l for l in out.splitlines() if l.startswith("namepreflight: [T3]"))
     assert "names only the category (`functests`" in line and code == 1
+
+
+# --- m7-retrotool1fix r1: the review's findings ----------------------------------------------------------------------
+
+def lane3_work(repo, base, tmp_path, old, new, state="running"):
+    """lane3's task m7-other r1: its Step 0 master merge, then one commit replacing OLD by NEW in CALLER; its report names
+    that range."""
+    git(repo, "checkout", "-q", "-b", "lane3", base)
+    git(repo, "checkout", "-q", "master")
+    write(repo, "README", "m\n")
+    commit(repo, "master moves")
+    git(repo, "checkout", "-q", "lane3")
+    git(repo, "merge", "-q", "--no-edit", "master")
+    step0 = git(repo, "rev-parse", "HEAD")
+    p = repo / CALLER
+    assert old in p.read_text()
+    p.write_text(p.read_text().replace(old, new))
+    tip = commit(repo, "[st05] the task's own work")
+    git(repo, "checkout", "-q", "swfix")
+    report = tmp_path / "other-report.md"
+    report.write_text(f"Summary.\n\nReview range: `{step0}..{tip}`\n\nSTATUS: DONE\n")
+    return {"id": "mml-m7-other-r1", "state": state, "lane": "lane3", "report": str(report), "started": "0"}
+
+
+TWO = ("void f(void) {\n    func_80031734();\n}\n\nvoid g(void) {\n    func_800317A0();\n}\n\n"
+       "void k(void) {\n    return;\n}\n")
+DEF2 = CLEAN + "\nvoid func_800317A0(void) {\n    D_800B0000 = 2;\n}\n"
+
+
+def two_renames(repo):
+    """A (func_80031734, called by f) renamed first, then B (func_800317A0, called by g) in its own commit."""
+    rename(repo)
+    sym = repo / SYM
+    sym.write_text(sym.read_text() + "Pool_give_object = 0x800317A0; // type:func\n")
+    for path in (CALLER, DEF):
+        p = repo / path
+        p.write_text(p.read_text().replace("func_800317A0", "Pool_give_object"))
+    return commit(repo, "[sym] rename B")
+
+
+def two_setup(tmp_path, scope, edit):
+    repo, base = make_repo(tmp_path, body=DEF2, caller=TWO, rows=[("lane3", scope, "in progress (lane3)")])
+    task = lane3_work(repo, base, tmp_path, *edit)
+    own_claim(repo, ALL_FILES)
+    two_renames(repo)
+    return repo, base, task
+
+
+FUNCTIONAL_CALLER = ("void f(void) {\n    return;\n}\n\n#ifdef NON_MATCHING\nvoid h(void) {\n    func_80031734();\n}\n#else\n"
+                     "INCLUDE_ASM(\"asm/us/ovl/st05/nonmatchings/text_80110D38\", h);\n#endif\n\nvoid k(void) {\n    return;\n}\n")
+
+
+def functional_setup(tmp_path, edit):
+    repo, base = make_repo(tmp_path, caller=FUNCTIONAL_CALLER, rows=[("lane3", f"m7-other r1: `{CALLER}`", "in progress (lane3)")])
+    task = lane3_work(repo, base, tmp_path, *edit)
+    own_claim(repo, ALL_FILES)
+    rename(repo)
+    return repo, base, task
+
+
+def test_finding2_functional_caller_is_in_the_manifest():
+    """Review P2 #2: the reviewer's probe (a FUNCTIONAL `Caller` of `Renamed_target`) now has a definition."""
+    text = ("#ifdef NON_MATCHING\nvoid Caller(void) {\n    Renamed_target();\n}\n#else\nINCLUDE_ASM(\"x\", Caller);\n#endif\n")
+    assert [f[0] for f in namepreflight.all_functions(text)] == ["Caller"]
+    assert "Caller" not in namepreflight.c_functions(text)  # the eligibility lints keep the matching-only view
+
+
+def test_finding2_functional_caller_changed_by_a_live_task_is_c1(tmp_path, monkeypatch, capsys):
+    """Review P2 #2 failing control: the other task edits only the FUNCTIONAL caller h's body."""
+    repo, base, task = functional_setup(tmp_path, ("    func_80031734();",
+                                                   "    func_80031734(); /* x */"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    mrow = next(l for l in out.splitlines() if l.startswith("| main | 80031734 |"))
+    assert f"{CALLER}:h" in mrow, mrow
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |"))
+    assert "st05 h" in row and row.endswith("| competing, LIVE (counted) |"), row
+    assert code == 1, out
+
+
+def test_finding2_functional_caller_untouched_passes(tmp_path, monkeypatch, capsys):
+    """Review P2 #2 passing control: the other task edits k, not the FUNCTIONAL caller."""
+    repo, base, task = functional_setup(tmp_path, ("void k(void) {\n    return;", "void k(void) {\n    return; /* x */"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    assert f"{CALLER}:h" in next(l for l in out.splitlines() if l.startswith("| main | 80031734 |"))
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |"))
+    assert row.endswith("| none | changes no manifest caller |"), row
+    assert "[C1]" not in out and code == 0, out
