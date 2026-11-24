@@ -651,12 +651,12 @@ PS1_LAYOUT(Quad4, 0x10);
 extern u8 D_801170F8[];
 extern Quad4 D_8011CAB8[];
 void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
-void func_8010C7E8(StgRec *rec);
+void St03_slow_walk_actor_frame_update(StgRec *rec);
 
 /* Init step of the stage object: flag bit 1, its stage-bank entry (keyed by f03 when that is set), the words +0x158/+0x15C, the sub-record at +0x348
  * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to func_8002FFC4 with the turn f56 and
  * 0x100; f6E, fB0, fB2 = 0x80, f78 = D_801170F8, the words +0x10, +0x44, +0x48 and f54/f58 cleared, state 1; then func_800322A8 and the per-frame
- * step func_8010C7E8. */
+ * step St03_slow_walk_actor_frame_update. */
 void func_8010C6A8(StgRec *rec) {
     StgTail348 *sub;
 
@@ -688,16 +688,17 @@ void func_8010C6A8(StgRec *rec) {
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_8010C7E8(rec);
+    St03_slow_walk_actor_frame_update(rec);
 }
 
 extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
- * f09 handler of D_801170EC; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
- * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
-void func_8010C7E8(StgRec *rec) {
+/* Slot 1 of the slow-walk actor's kind table D_801170E0 (after its init func_8010C6A8), every frame: snapshots pos/fix/rot, sets
+ * colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of D_801170EC (1 St03_step_slow_walk_to_near_object);
+ * sub mask 0x01 resets f09, state and f0B. Then the animation restart or step, func_8002C8CC on f00 mask 0x02 and
+ * func_80051B68(rec, 3, -1, 0). Same family as St03_fixed_point_walk_actor_frame_update (relocation-masked match). */
+void St03_slow_walk_actor_frame_update(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
     rec->fAD = rec->fAC;

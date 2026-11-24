@@ -2877,12 +2877,12 @@ void func_80105474(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8010C9AC[obj->f08])(obj);
 }
 
-void func_801055F0(StgRec *);
+void Stg_watcher_frame_update(StgRec *);
 extern u8 D_8010C9C0[];
 
 /* Set-up of the watcher kind (slot 0 of its kind table D_8010C9AC): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
  * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (func_8002FFC4); f10 = D_8010C9C0, mode 1, the
- * work fields cleared; then animation 0 and the first frame (func_801055F0, slot 1). Same family as st10's Stg_watcher_init
+ * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st10's Stg_watcher_init
  * (relocation-masked match). */
 void Stg_watcher_init(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -2915,19 +2915,17 @@ void Stg_watcher_init(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
-    func_801055F0(obj);
+    Stg_watcher_frame_update(obj);
 }
 
 extern u32 D_8010C9B8[];
 s32 func_80105A8C(s32 arg0);
 
-/* Per frame: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and the halfword
- * over sub.f2 and sub.cnt to rand(). Calls func_80105A8C(obj) when mask 0x0002 of sub.flags is set, then
- * D_8010C9B8[f09](obj). When mask 0x0001 of sub.flags is set, sets f09 = 0 if it is below 2, zeroes the halfword
- * over state and f0B and clears that mask. Then func_800322A8(obj, fAC, 0) if fAC differs from fAD, else
- * func_80032488(obj); func_8002C8CC(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; func_80051B68(obj, 1,
- * -1, 0) when mask 0x01 of f00 is set. */
-void func_801055F0(StgRec *obj) {
+/* Slot 1 of the watcher's kind table D_8010C9AC (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
+ * and a rand() seed over sub.f2/sub.cnt, calls func_80105A8C on sub mask 0x0002, then the state handler D_8010C9B8[f09] (0
+ * func_801057B4, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
+ * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st10's copy (relocation-masked match). */
+void Stg_watcher_frame_update(StgRec *obj) {
     /* NEEDED (formlint): local `anim`: u8 -> u32: 2 differing lines. */
     /* NEEDED (formlint): local `anim`: u8 -> s32: 2 differing lines. */
     u8 anim; /* u8 -> u32 or s32 changes 2 lines */

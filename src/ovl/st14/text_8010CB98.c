@@ -1016,10 +1016,10 @@ extern s32 D_80115D78[];
 /* Resets the sub-record r: the halfwords at +0, +4, +6 and +0xA = 0, the halfwords at +2 and +8 =
  * -1, the word at +0xC = D_80115D54[table_index], the word at +0x10 = D_80115D78[table_index]. the first parameter is unused. */
 void func_8010E594(s32 unused, StgRec *r, s32 table_index) {
-    *(u16 *)((u8 *)r + 0x04) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x00) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x0A) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x06) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(r->f04, r->f05, 0, 0);
+    STG_SET_BYTE_PAIR(r->f00, r->f01, 0, 0);
+    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
+    STG_SET_BYTE_PAIR(r->f06, r->f07, 0, 0);
     *(s16 *)((u8 *)r + 0x08) = -1; /* PS1-layout */
     *(s16 *)((u8 *)r + 0x02) = -1; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x0C) = D_80115D54[table_index]; /* PS1-layout */

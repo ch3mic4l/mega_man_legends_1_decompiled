@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st02 func_80101FD8 (104 B): func_8002F9C4(rec, 0); words 0x02000200 at +0x158,
+ * st02 St02_init_scaled_object_anim_0 (104 B): func_8002F9C4(rec, 0); words 0x02000200 at +0x158,
  * 0x21080200 at +0x15C and 0 at +0x78, all stored before func_800322A8(rec, 0, 0); f08
  * reloaded after that call and stored + 1 as a byte. Every f08 value; whole record
  * image at each call and at the return. */
@@ -8,7 +8,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st02__func_80101FD8(StgRec *);
+void st02__St02_init_scaled_object_anim_0(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -40,10 +40,10 @@ static void exercise(unsigned f08, unsigned seed) {
     expected[8] = (u8)(f08 ^ 0xc3);
     memcpy(ps1ram + REC, expected, WIN);
     phase = 0; after = f08;
-    st02__func_80101FD8((StgRec *)(ps1ram + REC));
+    st02__St02_init_scaled_object_anim_0((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 2 && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st02_func_80101FD8(void) {
+void functest_st02_St02_init_scaled_object_anim_0(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned v, cases = 0;

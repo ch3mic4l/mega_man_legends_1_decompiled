@@ -185,3 +185,4 @@ St04_init_talk_npc = 0x801051EC; // type:func
 St04_init_north_gate_actor = 0x80106048; // type:func
 St04_init_north_gate_camera_actor = 0x80106568; // type:func
 St04_init_north_gate_tutorial_actor = 0x80107C24; // type:func
+Stg_watcher_frame_update = 0x801055F0; // type:func

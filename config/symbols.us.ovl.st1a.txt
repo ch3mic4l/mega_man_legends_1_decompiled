@@ -530,3 +530,7 @@ Stg_actor_chaser_init = 0x80116780; // type:func
 Stg_actor_back_off_and_fire = 0x8010808C; // type:func
 Stg_watch_init = 0x80124060; // type:func
 Stg_area_row_handler_run = 0x8010098C; // type:func
+St1a_start_script_track_0_a = 0x80111F40; // type:func
+St1a_start_script_track_0_b = 0x80117910; // type:func
+St1a_start_script_track_1_a = 0x80111F60; // type:func
+St1a_start_script_track_1_b = 0x80117930; // type:func

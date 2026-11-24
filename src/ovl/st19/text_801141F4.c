@@ -759,9 +759,9 @@ void func_80114BDC(ObjHdr *h) {
 extern u32 D_80119D68[];
 void func_80115008(void *arg0, void *arg1);
 /* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
- * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), keeps last frame's position, fixed-point position and rotation,
- * steps the animation (func_80032488 when f0D is 0, else func_80033A28 and func_8003346C) and its script cursors at +0x4E0
- * (func_80115008). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
+ * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
+ * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
+ * func_8003346C) and its script cursors at +0x4E0 (func_80115008). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_group_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -782,10 +782,10 @@ void St19_group_actor_frame_update(ObjHdr *h) {
     func_80115008(obj, blk);
 }
 
-void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
+void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
 
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
- * 0x42100200, f00 |= 2, func_8002F9C4, func_800322A8(rec, 1, 0), func_80114FC4 on the sub-record
+ * 0x42100200, f00 |= 2, func_8002F9C4, func_800322A8(rec, 1, 0), Stg_select_halfword_script_pair on the sub-record
  * at f4E0 with index 1, f0D = 0, f09++, state++. */
 /* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void St19_init_group_actor_script_cursors(StgRec *r) {
@@ -800,7 +800,7 @@ void St19_init_group_actor_script_cursors(StgRec *r) {
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, NULL);
         func_800322A8((u8 *)r, 1, 0);
-        func_80114FC4((u8 *)r, (St19Ent *)sub /* PS1-layout */, 1);
+        Stg_select_halfword_script_pair((u8 *)r, (St19Ent *)sub /* PS1-layout */, 1);
         r->f0D = 0;
         r->f09++;
         r->state++;
@@ -813,33 +813,33 @@ void func_800322A8(u8 *, s32, s32);
 
 /* Per-stage setup: switch on the stage id D_800C4C58. Some ids start sound slot n
  * with func_800322A8(rec, n, 0); some reset the sub-record at +0x4E0 with
- * func_80114FC4 and the table index 4..8. Ids 0x168 and 0x214 share index 8. */
+ * Stg_select_halfword_script_pair and the table index 4..8. Ids 0x168 and 0x214 share index 8. */
 void St19_setup_stage_entry(StgRec *rec) {
-    /* Typed sub-record pointer, used by the five func_80114FC4 calls, whose second
+    /* Typed sub-record pointer, used by the five Stg_select_halfword_script_pair calls, whose second
      * parameter really is St19Ent * (it writes all its fields): ruling (b), 2026-11-01. */
     St19Ent *ent = (St19Ent *)rec->f4E0; /* PS1-layout */
 
     switch (D_800C4C58) {
     case 0xBA:
         func_800322A8((u8 *)rec, 2, 0);
-        func_80114FC4((u8 *)rec, ent, 4);
+        Stg_select_halfword_script_pair((u8 *)rec, ent, 4);
         break;
     case 0xEB:
-        func_80114FC4((u8 *)rec, ent, 5);
+        Stg_select_halfword_script_pair((u8 *)rec, ent, 5);
         break;
     case 0x104:
         func_800322A8((u8 *)rec, 3, 0);
-        func_80114FC4((u8 *)rec, ent, 6);
+        Stg_select_halfword_script_pair((u8 *)rec, ent, 6);
         break;
     case 0x17C:
-        func_80114FC4((u8 *)rec, ent, 7);
+        Stg_select_halfword_script_pair((u8 *)rec, ent, 7);
         break;
     case 0x1F4:
         func_800322A8((u8 *)rec, 4, 0);
         break;
     case 0x168:
     case 0x214:
-        func_80114FC4((u8 *)rec, ent, 8);
+        Stg_select_halfword_script_pair((u8 *)rec, ent, 8);
         break;
     case 0x258:
         func_800322A8((u8 *)rec, 5, 0);
@@ -849,8 +849,10 @@ void St19_setup_stage_entry(StgRec *rec) {
 
 extern s32 D_80119E68[];
 
-/* Sets f08 = -1, f02 = -1, and f04, f00, f0A, f06 to 0, and loads f0C and f10 from D_80119E68[idx]. */
-void func_80114FC4(u8 *rec, St19Ent *ini, s32 idx) {
+/* Restarts the two halfword-script cursors of the St19Ent at +0x4E0 on script pair idx: f08 = f02 = -1, f04,
+ * f00, f0A, f06 = 0, and both scripts f0C and f10 = D_80119E68[idx]; the owner argument is unused. Called by
+ * St19_setup_stage_entry and St19_init_group_actor_script_cursors; st17's copy is the same function (relocation-masked match). */
+void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
     ini->f08 = -1;
     ini->f02 = -1;
     ini->f04 = 0;
