@@ -595,7 +595,7 @@ void St06_step_forward_motion_actor(ObjHdr *h) {
 
 /* ORs 2 into f00, calls func_8002F9C4(r, 0), sets f56 = 0xC00, the word at +0x15C = 0x200, f158 = 0x02000200, f44 = 0x1640, f46 = -0x10B0,
  * f4C = -0x40, f4E = 0x30, f48, f50, f78 and f10 to 0, calls func_800322A8(r, 0, 0) and f08 += 1. */
-void func_80115524(StgRec *r) {
+void St06_init_forward_motion_launch(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f56 = 0xC00;
@@ -645,7 +645,7 @@ void St06_set_accel_and_enter_mode_4(StgRec *h) {
 /* Adds f4C, f4E and f50 to f44, f46 and f48 (16 bit), calls func_8002FEA4(r, -f44, 0, 0), subtracts f46 << 12 from f20, sets
  * pos.y = f20 >> 16 and calls func_80032488(r). Then, in the record at D_800C4C70, sets fix.x = f1C, fix.y = f20 + 0x02600000,
  * fix.z = f24 and calls func_80030150(&fix, &pos). */
-void func_8011569C(StgRec *r) {
+void St06_step_forward_motion_and_place_follower(StgRec *r) {
     StgMove *o;
     s32 t;
 
@@ -1168,7 +1168,7 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
 
 /* When state is 0: func_800322A8(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, func_80116A8C(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */
 /* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to func_80116A8C after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
-void func_80116760(StgRec *r) {
+void St06_init_tab_actor_and_slide_x(StgRec *r) {
     StgTabRec *tab_rec;
 
     tab_rec = (StgTabRec *)r->f4E0;

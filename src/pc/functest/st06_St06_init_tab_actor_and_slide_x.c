@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_80116760(StgRec *);
+void st06__St06_init_tab_actor_and_slide_x(StgRec *);
 extern s32 D_800C4C58;
 static u8 *active;
 static u8 expected[sizeof(StgRec)];
@@ -54,7 +54,7 @@ static void model(void) {
     }
     if (tick < 10) put16(0x14, get16(0x14) - 4);
 }
-void functest_st06_func_80116760(void) {
+void functest_st06_St06_init_tab_actor_and_slide_x(void) {
     static const s32 ticks[] = {-2147483648, -1, 0, 9, 10, 11, 2147483647};
     u8 saved[sizeof expected];
     FtGenHook *old_hook = ft_gen_hook;
@@ -69,7 +69,7 @@ void functest_st06_func_80116760(void) {
             memcpy(active, expected, sizeof expected);
             D_800C4C58 = tick = ticks[t]; next_tick = ticks[n]; mode = m; count = cursor = 0;
             model();
-            st06__func_80116760((StgRec *)active);
+            st06__St06_init_tab_actor_and_slide_x((StgRec *)active);
             FT_CHECK(cursor == count && memcmp(active, expected, sizeof expected) == 0 && D_800C4C58 == tick);
         }
     ft_gen_hook = old_hook; D_800C4C58 = old_tick; memcpy(active, saved, sizeof saved);
