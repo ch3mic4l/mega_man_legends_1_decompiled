@@ -87,7 +87,7 @@ are outside this pool and untouched. No successful form was available to port.
 | 244 | st00 func_80110070 | st05 func_80122764; st06 func_8011DEA8; st09 func_80113878; st0a func_80112638; st0b func_80111558; st13 func_80102C7C; st14 func_801107AC; shl_05 func_800D935C |
 | 280 | st06 func_8010C0F4 | st06 func_8010DD70; st06 func_8010E234; st06 func_80112F34 |
 | 360 | st00 func_8010C6B8 | st02 func_80102ADC |
-| 388 | st06 func_80108F6C | st05 func_8010B438; st0a func_801029CC; st0c func_801028DC; st10 func_80101F5C; st11 func_80101218 |
+| 388 | st06 func_80108F6C | st05 func_8010B438; st0a func_801029CC; st0c Stg_hopper_chase_player; st10 func_80101F5C; st11 func_80101218 |
 | 436 | st1a func_80122DEC; st1a func_80122FA0 | none |
 | 552 | st06 Stg_wander_pick | st03 Stg_wander_pick; st04 Stg_wander_pick; st05 Stg_wander_pick; st08 Stg_wander_pick; st12 Stg_wander_pick |
 | 772 | st1a func_80120950 | st03 func_801125F8; st05 func_8012478C; st0e Stg_hoverer_chase_player; st14 Stg_hoverer_chase_player |
