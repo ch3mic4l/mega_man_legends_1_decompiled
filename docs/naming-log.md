@@ -11211,7 +11211,14 @@ Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-rev
 
 ## m7-stgapply25fix r1
 
-Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; the claim row lists every path.
+Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only. **Corrected in m7-stgapply29 r1** (review
+m7-stgapply25fix-r1, P2 #1/#2): not every path was claimed. The five retained fixture rename sets' destination paths
+(`src/pc/functest/st00_St00_matrix_actor_setup.c`, `st05_St05_step_player_request_45_then_free.c`,
+`st06_St06_init_scene_actor_wait_selector_1.c`, `st06_St06_init_scene_actor_flight.c`, `st06_St06_init_table_cue_actor.c`) were
+outside m7-stgapply25 r1's first claim, and the route-history file `docs/pc-card-t9.md` was outside both claims (edited, then
+restored in 7ffd5a8e6d after the first release). The orchestrator accepted both on 2026-11-23 17:47: the five sets as history
+(new files no other claim named) and the pc-card-t9 edit and undo (net zero) as a claim-history exception. From m7-stgapply29
+r1 on, a claim row lists the destination path of every rename too.
 - **Finding 2 (st07):** `St07_step_grounded_actor_anim_13` (0x80102D84) and `St07_step_grounded_actor_anim_0` (0x80102EA8) become
   `St07_step_actor_anim_13` and `St07_step_actor_anim_0`. The first call sets pos.y = (u16)pos.y + `func_80048E6C`(a) and fix.y = that
   sum << 16, so the incoming Y is kept; nothing found shows the spawner passes a floor-relative Y of 0, so the name stays neutral. The
