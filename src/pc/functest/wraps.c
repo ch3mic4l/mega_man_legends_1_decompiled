@@ -619,12 +619,12 @@ FTG_D(FTG_ST03_B2CC, st03__St03_init_dialog_actor_on_floor, (StgRec *p), (p), p,
 _Static_assert(FT_SAME_TYPE(st03__St03_init_dialog_actor_on_floor, __real_st03__St03_init_dialog_actor_on_floor), "scene setup signature");
 FTG_D(FTG_ST03_A788, st03__func_8010A788, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010A788, __real_st03__func_8010A788), "record update signature");
-FTG_D(FTG_ST03_C7E8, st03__func_8010C7E8, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010C7E8, __real_st03__func_8010C7E8), "stage object step signature");
+FTG_D(FTG_ST03_C7E8, st03__St03_slow_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_slow_walk_actor_frame_update, __real_st03__St03_slow_walk_actor_frame_update), "stage object step signature");
 FTG_D(FTG_ST03_D268, st03__func_8010D268, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010D268, __real_st03__func_8010D268), "record update signature");
-FTG_D(FTG_ST03_DAE8, st03__func_8010DAE8, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010DAE8, __real_st03__func_8010DAE8), "record update signature");
+FTG_D(FTG_ST03_DAE8, st03__St03_fixed_point_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_fixed_point_walk_actor_frame_update, __real_st03__St03_fixed_point_walk_actor_frame_update), "record update signature");
 FTG_D(FTG_SHL05_94C0, shl_05__Shl05_update_distance_value, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_SHL05_90B0, shl_05__Shl05_resolve_shot_contact, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(shl_05__Shl05_update_distance_value, __real_shl_05__Shl05_update_distance_value), "spawn distance signature");
