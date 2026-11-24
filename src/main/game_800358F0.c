@@ -425,7 +425,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
                 chase[7] = 0; /* PS1-layout */
                 return 0;
             }
-            func_8005D4C0();
+            Hud_life_gauge_blink_once();
             velocity_or_step.vz = 9;
             velocity_or_step.vy = 9;
             velocity_or_step.vx = 9;

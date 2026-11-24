@@ -2960,7 +2960,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 }
 
 void func_8002CA10(void *, s32, s32, s32);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 /* Timer step: f0B is decremented (as a u8). With f0F mask 0x01 clear, the halfword at +0x9A =
  * (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6; bytes +0x96 and +0x97 = entries idx * 2 of
  * D_8011B61C and D_8011B61D (D_8011B628 and D_8011B629 when f0F mask 0x08 is set); f8C =
@@ -2970,7 +2970,7 @@ void func_80037738(s32 a, s32 b);
  * func_800318D8(rec). Then when the word at +0xBC has mask 0x02000000: that word = 0, f08++,
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
  * 0x08000000, 0, 0x80); word +0xBC = 0; v = func_80049C24(rec); f08++ when v is nonzero; when
- * f0F mask 0x04 is clear, func_80037738(v, 0x28).
+ * f0F mask 0x04 is clear, Stage_idx_damage_hit_mask(v, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 hit;
@@ -3025,7 +3025,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 += 1;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(hit, 0x28);
+        Stage_idx_damage_hit_mask(hit, 0x28);
     }
 }
 
@@ -3166,7 +3166,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
 
     hit = func_80049C24((u8 *)obj);
     if (hit != 0) {
-        func_80037738(hit, D_8011B64C[obj->f0D]);
+        Stage_idx_damage_hit_mask(hit, D_8011B64C[obj->f0D]);
     }
     if (hit != 0 || (obj->f9C & 0x02000000)) {
         obj->f0B = 0x18;

@@ -1257,13 +1257,13 @@ void func_8012C9B0(StgRec *obj) {
     PS1_FN(StgFn, D_80137A80[obj->state])(obj);
 }
 
-void func_8005C230(s32);
+void Moji_set_timer_value(s32);
 extern u32 D_80137A98[];
 
-/* Calls the function in D_80137A98 at index f09 with the record, then func_8005C230 with the word at f48. */
+/* Calls the function in D_80137A98 at index f09 with the record, then Moji_set_timer_value with the word at f48. */
 void func_8012C9EC(StgRec *obj) {
     PS1_FN(StgFn, D_80137A98[obj->f09])(obj);
-    func_8005C230(*(s32 *)&obj->f48); /* PS1-layout */
+    Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
 }
 
 extern s8 D_800C1B88;

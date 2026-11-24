@@ -354,7 +354,7 @@ static const struct {
     {"Camera_start_player", functest_Camera_start_player},
     {"Camera_move_start", functest_Camera_move_start},
     {"main_Nearobj_project_and_clear_vertices", functest_main_Nearobj_project_and_clear_vertices},
-    {"main_func_80039B80", functest_main_func_80039B80},
+    {"main_Camera_get_shot_pitch", functest_main_Camera_get_shot_pitch},
     {"Screen_curtain_draw", functest_Screen_curtain_draw},
     {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
     {"func_8004AC8C", functest_func_8004AC8C},

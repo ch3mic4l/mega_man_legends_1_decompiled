@@ -144,7 +144,7 @@ void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
 void func_80106798(ObjHdr *arg0);
 void func_80106BFC(StgRec *arg0);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80109428[];
@@ -167,7 +167,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                func_8001D648(0x140006);
+                Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -240,7 +240,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            func_8001D648(0x140009);
+            Cd_enqueue_7_id(0x140009);
         }
         break;
     case 12:
@@ -329,9 +329,9 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void func_8001DA8C(u32 n);
-/* temp = func_80049C24(obj); when non-zero: func_80037BB4(obj), func_80037738(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &obj->pos). */
+/* temp = func_80049C24(obj); when non-zero: func_80037BB4(obj), Stage_idx_damage_hit_mask(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &obj->pos). */
 void func_801075FC(StgMove *obj) {
     s32 object_rec;
 
@@ -340,7 +340,7 @@ void func_801075FC(StgMove *obj) {
     object_rec = func_80049C24((u8 *)obj);
     if (object_rec != 0) {
         func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(object_rec, 0x8000);
+        Stage_idx_damage_hit_mask(object_rec, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &obj->pos);

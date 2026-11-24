@@ -110,7 +110,7 @@ s32 Contact_probe_and_damage(u8 *record, s32 damage) {
 }
 
 /* The hit-mask step of Contact_probe_and_damage on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
-void func_80037738(s32 mask, s32 damage) {
+void Stage_idx_damage_hit_mask(s32 mask, s32 damage) {
     if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
         Stage_idx_damage(mask, damage);
     }
@@ -165,9 +165,10 @@ void Stage_idx_break_record(s32 record_index) {
     }
 }
 
-/* Clears the count halfword (+6) of IDX record `rec`.
+/* Clears the hit points halfword (+6) of IDX record `rec`: its low 12 bits are the hit points and its top 4 bits the damage shift
+ * (Stage_idx_damage), so the record is left with no hit points, as Stage_idx_break_record leaves it. Called from st0c and st19.
  * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
-void func_8003786C(u16 rec) {
+void Stage_idx_clear_hp(u16 rec) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
 }
 
@@ -1216,7 +1217,7 @@ extern s8 D_800A395A[], D_800A395B[];
 /* Return the camera word used as shot pitch by the shell spawn routines.
  * When the camera flag at +8 is clear, the shot pitch is zero. */
 /* FAKEMATCH(parked-const): the local one supplies the always-true guard on the enabled return path (refused 2026-11-04). */
-s32 func_80039B80(void) {
+s32 Camera_get_shot_pitch(void) {
     s32 v;
     s32 one;
 
