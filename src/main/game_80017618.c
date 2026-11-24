@@ -2306,8 +2306,8 @@ void Cd_loader_init(void) {
     D_800988D0 = 0;
 }
 
-/* Does nothing. */
-void func_8001B4C4(void) {
+/* The empty state handler of D_80087680, the slot of request kinds 0, 3 and 5 (Cd_supervise runs it): does nothing. */
+void Cd_state_nop(void) {
 }
 
 
@@ -2358,8 +2358,8 @@ c3:
     }
 }
 
-/* Does nothing. */
-void func_8001B63C(void) {
+/* Routine 0 of D_80087670, which Cd_state_dispatch runs for a kind-2 request with argument 0: does nothing. */
+void Cd_dispatch_nop(void) {
 }
 
 /* CD dispatch routine 1 fades the mix and pauses the drive. When the

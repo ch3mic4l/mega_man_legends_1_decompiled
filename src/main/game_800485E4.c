@@ -9020,12 +9020,12 @@ void Hud_life_gauge_check_idle(u8 *rec) {
     }
 }
 
-/* Does nothing. */
-void func_8005C858(u8 *rec) {
+/* Mode 1 of the life gauge's handler table D_8008D7B4 (Hud_life_gauge_dispatch): does nothing. */
+void Hud_life_gauge_mode1_nop(u8 *rec) {
 }
 
-/* Does nothing. */
-void func_8005C860(u8 *rec) {
+/* Mode 2 of the life gauge's handler table D_8008D7B4 (Hud_life_gauge_dispatch): does nothing. */
+void Hud_life_gauge_mode2_nop(u8 *rec) {
 }
 
 extern u32 D_8008D7C0[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
@@ -9072,7 +9072,7 @@ void Weapon_refill_normal_row_one(u8 *gauge_record) {
 }
 
 typedef void HudRowFn(u8 *row);
-extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
+extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: Hud_row_update_nop), the data after it is another table */
 
 /* The update of a HUD record (called by Hud_step for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
 void Hud_row_update(u8 *rec) {
@@ -9080,7 +9080,7 @@ void Hud_row_update(u8 *rec) {
 }
 
 /* Does nothing (the entry of D_8008D7C4, called through HudRowFn with the record, which it ignores). */
-void func_8005C9B4(u8 *unused_row) {
+void Hud_row_update_nop(u8 *unused_row) {
     (void)unused_row;
 }
 
