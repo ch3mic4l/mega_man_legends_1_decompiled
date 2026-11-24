@@ -5773,8 +5773,8 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA D_8011BD6C[];
 extern StgSparkRowB D_8011BE0C[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
- * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of Stg_fx_spawn_arc_burst with the first angle drawn (rand() & 0xFFF) and
+ * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see Stg_fx_spawn_arc_burst below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
  * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
 #ifdef NON_MATCHING
 void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
@@ -5824,10 +5824,11 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_fx_spawn_radial_burst);
 #endif
 
-/* A ring of `count` sparks around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
- * spawner as st0e's func_8010DC00. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_8011BD6C, any other kind the 0x14-byte table D_8011BE0C.
+/* An arc of `count` sparks (the partial-ring sibling of Stg_fx_spawn_radial_burst; nothing in st0b or st0e calls it, no jal and no
+ * table word) around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
+ * spawner as st0e's Stg_fx_spawn_arc_burst. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_8011BD6C, any other kind the 0x14-byte table D_8011BE0C.
  * Both rows begin with the head speed, three halfwords and a word, so one row pointer serves both arms (the target keeps only idx * 0x14 hoisted). count 0 divides by zero (the asm traps). */
-void func_80115270(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
+void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
     s32 angle = start;
     s32 step = (end - start) / count;
     s32 i;

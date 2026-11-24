@@ -243,7 +243,7 @@ void func_801011D8(StgRec *arg0);
 void func_8010122C(StgRec *arg0);
 void func_80101280(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *h);
-void func_80101350(s32 arg0);
+void Stg_request_entry_in_current_stage(s32 arg0);
 void func_80101398(StgRec *arg0);
 void func_801013C0(StgRec *arg0);
 void func_8010143C(StgRec *arg0);

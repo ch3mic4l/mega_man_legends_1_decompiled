@@ -586,11 +586,12 @@ s32 Stg_flag_1FF_set(StgRec *h) {
     return 0;
 }
 
-/* Sets D_800C356C = -1, D_800C356F = value, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF
+/* Requests entry point `entry` of the current stage (as st0b Stg_request_entry_in_current_stage; include/stgreq_ids.h):
+ * D_800C356C = -1, D_800C356F = entry, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF
  * and D_800C356E = *Game_stage (the byte). */
-void func_80101350(s32 value) {
+void Stg_request_entry_in_current_stage(s32 entry) {
     D_800C356C = -1;
-    D_800C356F = value;
+    D_800C356F = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -669,8 +670,8 @@ void func_801014BC(u8 *work) {
 }
 
 
-/* On the player work (D_800B51B0). When f10 is 0: if *Game_stage == STAGE_LAKE_JYUN, func_80101350(2) and
- * savedFix x and z = 0xFE000000, y = 0xFEFF0000; else func_80101350(0) and savedFix x =
+/* On the player work (D_800B51B0). When f10 is 0: if *Game_stage == STAGE_LAKE_JYUN, Stg_request_entry_in_current_stage(2) and
+ * savedFix x and z = 0xFE000000, y = 0xFEFF0000; else Stg_request_entry_in_current_stage(0) and savedFix x =
  * 0x0C000000, z = 0x14000000, y = 0xFFFF0000; then in both cases savedRot.y = 0x800. When f10 is 0xA,
  * player f0C = 1 and f0D = 0. */
 void Stg_cue_request_entry_place_player(StgHdlRec *h) {
@@ -679,12 +680,12 @@ void Stg_cue_request_entry_place_player(StgHdlRec *h) {
 
     if (rec->f10 == 0) {
         if (*Game_stage == STAGE_LAKE_JYUN) {
-            func_80101350(2);
+            Stg_request_entry_in_current_stage(2);
             pl->savedFix.x = 0xFE000000;
             pl->savedFix.z = 0xFE000000;
             pl->savedFix.y = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
         } else {
-            func_80101350(0);
+            Stg_request_entry_in_current_stage(0);
             pl->savedFix.x = 0x0C000000;
             pl->savedFix.z = 0x14000000;
             pl->savedFix.y = 0xFFFF0000;
@@ -697,7 +698,7 @@ void Stg_cue_request_entry_place_player(StgHdlRec *h) {
     }
 }
 
-/* By f10 of the record. 0: func_80101350(1) (6 when *Game_stage == STAGE_LAKE_JYUN) and mask 0x02 set in f00
+/* By f10 of the record. 0: Stg_request_entry_in_current_stage(1) (6 when *Game_stage == STAGE_LAKE_JYUN) and mask 0x02 set in f00
  * of the record at f24. 5: fills a func_80031618() record when it is not NULL (kind 1, f2 5, f0C
  * 5, f0E 2, f0D 0, f1C 0x85, f1E -0x16E, f20 -0xC8). 0x72: f09 = 1 and 0xAC: f09 = 0 in the record
  * at f24. */
@@ -711,7 +712,7 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
         if (Game_stage[0] == STAGE_LAKE_JYUN) {
             stage_arg = 6;
         }
-        func_80101350(stage_arg);
+        Stg_request_entry_in_current_stage(stage_arg);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f00 |= 2;
     }
     if (((StgRec *)h)->f10 == 5) {
@@ -737,17 +738,17 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
     }
 }
 
-/* On the player work (D_800B51B0), by f10 of the record. 0: func_80101350(2) when *Game_stage ==
- * 0xB, else func_80101350(0); mask 0x02 cleared in f00 of the record at f24; player f0C = 3, f0D =
+/* On the player work (D_800B51B0), by f10 of the record. 0: Stg_request_entry_in_current_stage(2) when *Game_stage ==
+ * 0xB, else Stg_request_entry_in_current_stage(0); mask 0x02 cleared in f00 of the record at f24; player f0C = 3, f0D =
  * 0. 1: mask 0x01 cleared in the player's f00. 0x14: mask 0x01 set in it. */
 void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0) {
         if (Game_stage[0] == STAGE_LAKE_JYUN) {
-            func_80101350(2);
+            Stg_request_entry_in_current_stage(2);
         } else {
-            func_80101350(0);
+            Stg_request_entry_in_current_stage(0);
         }
         PS1_P(StgRec, ((StgRec *)h)->f24)->f00 &= 0xFD;
         pl->f0C = 3;
@@ -761,7 +762,7 @@ void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
     }
 }
 
-/* By f10 of the record. 0: mask 0x02 set in f00 of the records at f28 and f2C, func_80101350(7) (2
+/* By f10 of the record. 0: mask 0x02 set in f00 of the records at f28 and f2C, Stg_request_entry_in_current_stage(7) (2
  * unless *Game_stage == STAGE_LAKE_JYUN), player savedFix x, z, y = 0, player f0D = 0 and f0C = 0. 0xF: f09 +=
  * 1 in the records at f28 and f2C. 0x46: player f0C = 2, f0D = 0. */
 void Stg_cue_request_entry_two_links(StgHdlRec *h) {
@@ -772,9 +773,9 @@ void Stg_cue_request_entry_two_links(StgHdlRec *h) {
         PS1_P(StgRec, rec->f28)->f00 |= 2;
         PS1_P(StgRec, rec->f2C)->f00 |= 2;
         if (*Game_stage == STAGE_LAKE_JYUN) {
-            func_80101350(7);
+            Stg_request_entry_in_current_stage(7);
         } else {
-            func_80101350(2);
+            Stg_request_entry_in_current_stage(2);
         }
         pl->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
         pl->savedFix.z = 0;

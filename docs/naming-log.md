@@ -11651,3 +11651,7 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
   `Stg_actor_chaser_check_wall_and_ground` (st13 8010103C, st1a 80116C10; 2 x 248 B), `Stg_actor_wait_anim_end_start_clip_0D`
   (st13 80101A84, st1a 80117658; 2 x 88 B) and `Stg_entry_object_wait_player_use` (st0e 8010A2A4, st13 80105F14, st14 801023E4;
   3 x 820 B; the st13 row had kept the address name, the object kind unknown: phases 1 and 2 show a lift); functests renamed.
+- New names (no earlier proposal): `Stg_fx_spawn_arc_burst` (st0b 80115270, st0e 8010DC00; 2 x 520 B; uncalled in both overlays;
+  functests and the d16sweep6 spark-pair test renamed), and `Stg_request_entry_in_current_stage`
+  (st0b 801186E8, st0c 80101350; 2 x 72 B; parameter `entry`). Proposed only: `Stg_spawn_queue_run_slot` (st04 8010207C, st09
+  80100D14; 2 x 224 B): five st04 files declare `func_8010207C` twice (extentlint at BASE).

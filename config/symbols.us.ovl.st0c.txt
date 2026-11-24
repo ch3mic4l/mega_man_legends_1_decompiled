@@ -167,3 +167,4 @@ Stg_cue_request_entry_and_spawn_fx = 0x801015E0; // type:func
 Stg_cue_request_entry_two_links = 0x801017A0; // type:func
 Stg_cue_request_entry_place_player = 0x8010151C; // type:func
 Stg_cue_request_entry_clear_link = 0x801016DC; // type:func
+Stg_request_entry_in_current_stage = 0x80101350; // type:func

@@ -1454,13 +1454,13 @@ void func_801185D4(ObjHdr *arg0) {
 }
 
 extern s8 Game_stage[];
-/* Resets the six bytes at D_800C356C: D_800C356C = -1, D_800C356D = 0, D_800C356E = the current
- * stage, D_800C356F = mode, D_800C3570 = D_800C3571 = 0xFF. Stg_cue_request_entry_place_player calls it with mode 2
- * on stage 0xB and 0 elsewhere. */
-void func_801186E8(s32 mode) {
+/* Requests entry point `entry` of the current stage: resets the six bytes at D_800C356C (D_800C356C = -1, D_800C356D = 0,
+ * D_800C356E = the current stage, D_800C356F = entry, D_800C3570 = D_800C3571 = 0xFF; include/stgreq_ids.h). The cue
+ * entries call it (Stg_cue_request_entry_place_player with 2 on stage 0xB and 0 elsewhere). */
+void Stg_request_entry_in_current_stage(s32 entry) {
     D_800C356E = *Game_stage;
     D_800C356C = -1;
-    D_800C356F = mode;
+    D_800C356F = entry;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -1531,7 +1531,7 @@ void func_80118854(u8 *record_bytes) {
     func_80030150(((StgMotionArr *)record_bytes)->fix.values, ((StgMotionArr *)record_bytes)->pos.values);
 }
 
-/* When f10 is 0, calls func_801186E8(2) if *Game_stage is 0xB and func_801186E8(0) otherwise, and sets the player's savedFix and savedRot.y = 0x800:
+/* When f10 is 0, calls Stg_request_entry_in_current_stage(2) if *Game_stage is 0xB and Stg_request_entry_in_current_stage(0) otherwise, and sets the player's savedFix and savedRot.y = 0x800:
  * stage 0xB: x = z = 0xFE000000, y = 0xFEFF0000; other stages: x = 0x0C000000, z = 0x14000000, y = 0xFFFF0000. When f10 is 0xA, sets the player's f0C = 1 and f0D = 0. */
 void Stg_cue_request_entry_place_player(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
@@ -1539,12 +1539,12 @@ void Stg_cue_request_entry_place_player(StgHdlRec *h) {
 
     if (rec->f10 == 0) {
         if (*Game_stage == STAGE_LAKE_JYUN) {
-            func_801186E8(2);
+            Stg_request_entry_in_current_stage(2);
             pl->savedFix.x = 0xFE000000;
             pl->savedFix.z = 0xFE000000;
             pl->savedFix.y = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
         } else {
-            func_801186E8(0);
+            Stg_request_entry_in_current_stage(0);
             pl->savedFix.x = 0x0C000000;
             pl->savedFix.z = 0x14000000;
             pl->savedFix.y = 0xFFFF0000;
@@ -1557,8 +1557,8 @@ void Stg_cue_request_entry_place_player(StgHdlRec *h) {
     }
 }
 
-void func_801186E8(s32 arg0);
-/* By f10. 0: func_801186E8(6) if *Game_stage is 0xB, else func_801186E8(1), then mask 2 ORed into f00 of the record at f24.
+void Stg_request_entry_in_current_stage(s32 arg0);
+/* By f10. 0: Stg_request_entry_in_current_stage(6) if *Game_stage is 0xB, else Stg_request_entry_in_current_stage(1), then mask 2 ORed into f00 of the record at f24.
  * 5: func_80031618() allocates an effect; when it returns one, sets kind = 1, f2 = 5, f0C = 5, f0E = 2, f1C = 0x85, f1E = -0x16E, f0D = 0, f20 = -0xC8.
  * 0x72: f09 = 1 on the record at f24. 0xAC: f09 = 0 on it. */
 void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
@@ -1571,7 +1571,7 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
         if (Game_stage[0] == STAGE_LAKE_JYUN) {
             stage_arg = 6;
         }
-        func_801186E8(stage_arg);
+        Stg_request_entry_in_current_stage(stage_arg);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f00 |= 2;
     }
     if (((StgRec *)h)->f10 == 5) {
@@ -1597,16 +1597,16 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
     }
 }
 
-/* By f10. 0: func_801186E8(2) if *Game_stage is 0xB, else func_801186E8(0); f00 of the record at f24 &= 0xFD; the player's f0C = 3, f0D = 0.
+/* By f10. 0: Stg_request_entry_in_current_stage(2) if *Game_stage is 0xB, else Stg_request_entry_in_current_stage(0); f00 of the record at f24 &= 0xFD; the player's f0C = 3, f0D = 0.
  * 1: the player's f00 &= 0xFE. 0x14: the player's f00 |= 1. */
 void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0) {
         if (Game_stage[0] == STAGE_LAKE_JYUN) {
-            func_801186E8(2);
+            Stg_request_entry_in_current_stage(2);
         } else {
-            func_801186E8(0);
+            Stg_request_entry_in_current_stage(0);
         }
         PS1_P(StgRec, ((StgRec *)h)->f24)->f00 &= 0xFD;
         pl->f0C = 3;
@@ -1632,9 +1632,9 @@ void Stg_cue_request_entry_two_links(StgHdlRec *h) {
         PS1_P(StgRec, rec->f28)->f00 |= 2;
         PS1_P(StgRec, rec->f2C)->f00 |= 2;
         if (*Game_stage == STAGE_LAKE_JYUN) {
-            func_801186E8(7);
+            Stg_request_entry_in_current_stage(7);
         } else {
-            func_801186E8(2);
+            Stg_request_entry_in_current_stage(2);
         }
         player->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
         player->savedFix.z = 0;
