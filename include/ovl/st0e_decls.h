@@ -243,7 +243,7 @@ void Stg_actor_patrol_turn_back(StgRec *);
 void Stg_actor_approach_give_up(StgRec *);
 void Stg_actor_approach_return_after_wait(StgRec *arg0);
 void func_80103E30(StgRec *arg0);
-void func_80103F14(StgRec *arg0);
+void Stg_actor_close_wait_event(StgRec *arg0);
 void func_80103F30(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);

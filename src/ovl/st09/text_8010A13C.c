@@ -1304,8 +1304,9 @@ void Stg_actor_close_face_player(StgRec *r) {
     }
 }
 
-/* fA6 == 2 sets state = 2. */
-void func_8010C6DC(StgRec *r) {
+/* State 1 of the foe's close-range mode: when the animation event fA6 is 2, state = 2 (the ramp-up).
+ * The Stg_actor_close_wait_event family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_wait_event(StgRec *r) {
     if (r->fA6 == 2) {
         r->state = 2;
     }
