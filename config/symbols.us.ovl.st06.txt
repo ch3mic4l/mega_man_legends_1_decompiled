@@ -449,3 +449,5 @@ Stg_follow_slot0_step = 0x8011F3DC; // type:func
 Stg_run_route_phase = 0x8011E228; // type:func
 St06_init_grounded_scene_actor = 0x80113DE4; // type:func
 St06_init_grounded_scene_actor_b = 0x801141EC; // type:func
+St06_actor_append_near_object = 0x80110A54; // type:func
+St06_actor_append_near_object_b = 0x80111D54; // type:func

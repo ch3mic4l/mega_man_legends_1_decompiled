@@ -338,8 +338,9 @@ void St06_select_mode_from_event_flags(StgRec *r) {
 }
 
 /* Returns 1. f334 = byte +0x0A of the entry D_80098844[f02] (read through PS1_P); copies 8 bytes of f180[0] to +0x338;
- * func_800341BC(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
-s32 func_80111D54(StgRec *r) {
+ * func_800341BC(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). The second copy of
+ * St06_actor_append_near_object (suffix rule; identical asm), called from func_80110BA4. */
+s32 St06_actor_append_near_object_b(StgRec *r) {
     Bytes8 *d = (Bytes8 *)((u8 *)r + 0x338); /* PS1-layout */
 
     r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];

@@ -120,7 +120,7 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
 }
 
 void func_8003346C(u8 *);
-s32 func_80110A54(StgRec *);
+s32 St06_actor_append_near_object(StgRec *);
 extern u32 D_80125204[];
 
 /* Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C; f15E = 0x4210,
@@ -128,7 +128,7 @@ extern u32 D_80125204[];
  * func_80032304(record, fAC, 0) if fAC differs from fAD, else func_80032538(record); unless f08 == 4 it moves f38 and f3A of
  * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when mask 0x100 of the group's f04 is set, else both by f44 / 2, mask
  * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then func_8003346C(record). Otherwise func_800322A8(record, fAC, fA4).
- * When mask 8 of the group's f04 is set calls func_80110A54(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
+ * When mask 8 of the group's f04 is set calls St06_actor_append_near_object(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
 void St06_step_timed_motion_actor(ObjHdr *h) {
     StgGrp328 *grp;
     u8 anim; /* matching: narrow local; s32/u32 changes 2 lines (fAD != anim compares the byte as the original does) */
@@ -165,7 +165,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
         func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, ((StgRec *)h)->fA4);
     }
     if ((grp->f04 & 8) != 0) {
-        func_80110A54((StgRec *)h);
+        St06_actor_append_near_object((StgRec *)h);
     }
     func_8002CA10(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
 }
