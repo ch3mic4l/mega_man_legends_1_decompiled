@@ -63,7 +63,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
-s32 func_8011974C(StgAnim *);
+s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -948,7 +948,7 @@ void func_80119398(ObjHdr *h) {
 }
 
 /* Sets script and entry to D_8011CF28[script_id], entry_ticks to the entry's dur, ticks_shown to 0 and cur_image to D_800AD168 + 2 * (lo + (hi << 8))
- * of the first command; calls func_8011974C(a) and, when it is not 0, func_80031988(slot); sets f08 = 1. */
+ * of the first command; calls Stg_anim_advance_b(a) and, when it is not 0, func_80031988(slot); sets f08 = 1. */
 void func_801193D4(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -957,7 +957,7 @@ void func_801193D4(StgAnim *a) {
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
-    if (func_8011974C(a) != 0) {
+    if (Stg_anim_advance_b(a) != 0) {
         func_80031988((u8 *)a);
     }
     a->f08 = 1;
@@ -969,7 +969,7 @@ void func_801193D4(StgAnim *a) {
 void St00_step_animation_script_switch(StgAnim *anim) {
     StgAnimCmd *command = PS1_P(StgAnimCmd, anim->entry);
     anim->ticks_shown++;
-    if (anim->entry_ticks < anim->ticks_shown && func_8011974C(anim) != 0) {
+    if (anim->entry_ticks < anim->ticks_shown && Stg_anim_advance_b(anim) != 0) {
         func_80031988((u8 *)anim);
     }
     if (anim->script_id == 1 && command->lo == 0x70) {
@@ -981,10 +981,10 @@ void St00_step_animation_script_switch(StgAnim *anim) {
     func_80119580(anim);
 }
 
-/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot); then func_80119580(a). */
+/* ticks_shown += 1; when entry_ticks < ticks_shown and Stg_anim_advance_b(a) is not 0 it calls func_80031988(slot); then func_80119580(a). */
 void func_80119518(StgAnim *a) {
     a->ticks_shown++;
-    if (a->entry_ticks < a->ticks_shown && func_8011974C(a) != 0) {
+    if (a->entry_ticks < a->ticks_shown && Stg_anim_advance_b(a) != 0) {
         func_80031988((u8 *)a);
     }
     func_80119580(a);
@@ -1022,12 +1022,13 @@ void func_80119580(StgAnim *anim) {
     }
 }
 
+/* The Stg_anim_advance family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_advance. The second copy in st00 (the suffix rule, docs/naming.md): the script step of the D_8011CF28 animation slots, whose start func_801193D4 and update func_80119518 free a finished slot through func_80031988 (the 0x48-byte pool) where the named copies' callers use func_800319F4. */
 /* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the
  * current entry: -1 returns -1 if entry_ticks == ticks_shown (otherwise the entry stays), another
  * negative value sets entry = script + (ctl & 0x7F) * 4, a non-negative one advances entry by 4.
  * Then entry_ticks = the entry's duration byte, ticks_shown = 0, cur_image = D_800AD168 + (lo +
  * (hi << 8)) * 2 of the entry, and it returns 0. */
-s32 func_8011974C(StgAnim *a) {
+s32 Stg_anim_advance_b(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -1117,7 +1118,7 @@ void Stg_anim_palette_step(StgAnim *a) {
 }
 
 /* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
- * The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
+ * The sibling of Stg_anim_advance_b: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
 s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
