@@ -11236,5 +11236,5 @@ no `tools/families.py` family and with no proposal row (address column). A full-
 - **Skipped copies, families with no name (left to a family round):** the 104 B table install without the `D_800B5320` clear (21 copies;
   st10 `func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4`, st13 `func_801002E8`, st14 `func_801001E8`); st17 `func_80101E74` (4);
   st1b `func_8010157C` (st03); st15 `func_80100A84` (st1b `func_80101C00`, proposed); st1a `func_801177CC` (st13 `func_80101BF8`, proposed);
-  the 16 B and 12 B stubs (`(v & 0xFF) == 0x11`, `f08 = 1; f09 = 0`, `D_800989FC = 0`, `f08 = 1`, `f89 = v & 0x3F`: 27 pool members);
+  the 16 B and 12 B stubs (`(v & 0xFF) == 0x11`, `f08 = 1; f09 = 0`, `D_800989FC = 0`, `f08 = 1`, `f89 = v & 0x3F`: 26 pool members);
   st14 `func_80113330` (`return 1`, 2 copies); 134 empty 8 B bodies (one masked group of 360 with main's and LOGO's empty functions).
