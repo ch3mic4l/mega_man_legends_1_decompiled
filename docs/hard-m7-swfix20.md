@@ -80,7 +80,7 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
   tried; not tried again.
 - `Actor_try_weapon_request` (664 B, 29 lines at its best build): too large for the time left.
 - `Light_fixed_models` / `Light_stage_models`: tried at length before (`docs/hard-m7-swfix19.md`).
-- `func_800317AC`, `func_80031824`, `Pool_defer_class40_free`: the `-G` question of `game_80031618.c` (`docs/hard-m7-swfix19.md`): not mine to
+- `func_800317AC`, `func_80031824`, `func_8003187C`: the `-G` question of `game_80031618.c` (`docs/hard-m7-swfix19.md`): not mine to
   change (a decision gate).
 - `Moji_cmd_EC_swap_answers`, `func_8001C95C`, `func_80019210`, `func_80015DB4`, `func_800175FC` / `func_800175D8`: as in `docs/hard-m7-swfix19.md`.
 

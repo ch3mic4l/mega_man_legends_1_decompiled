@@ -60,7 +60,7 @@ for every row.
   and the meaning of the adjacent bytes unresolved. A declared shared
   representation or a ruling on the mixed-width access is needed.
 - st05 `func_8011CE1C` remains FUNCTIONAL. The parent target at +0xC4
-  is corroborated by the query setup before `Actor_probe_target_direction`, and
+  is corroborated by the query setup before `func_80030418`, and
   `func_8011A9EC` writes the halfword at +0x442. The allocated child
   comes from the 0x10C-byte pool and selects kind 1. Its three original
   unscaled word stores and shifted readbacks supply the held schedule.

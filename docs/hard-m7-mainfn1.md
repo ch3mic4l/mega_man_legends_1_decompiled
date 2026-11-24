@@ -24,7 +24,7 @@ Store loop: target `sw zero,0(a0); bne a1,a0,loop; addiu a0,a0,4`. Best form so 
 
 ## `config/compilers.yaml`: `game_80031618.c` at `-G0` (a proposal for the user: decision gate D1)
 
-The unit holds the FUNCTIONAL pool-free pair and its neighbours. Measured with a one-line `-G0` change (not committed): `func_80031824`, `Pool_defer_class40_free`, `func_800319F4` and `func_80031A4C` become
+The unit holds the FUNCTIONAL pool-free pair and its neighbours. Measured with a one-line `-G0` change (not committed): `func_80031824`, `func_8003187C`, `func_800319F4` and `func_80031A4C` become
 MATCH with unchanged C; `func_800317AC`, `func_800318D8` and `func_80031930` fall to 1 differing line; `make check` stays green. This is a `-G` unit amendment, so I did not make it.
 Figures per function are in `docs/hard-m7-swfix19.md` ("-G32 vs -G0").
 
