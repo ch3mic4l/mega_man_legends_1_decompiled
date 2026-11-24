@@ -641,7 +641,7 @@ void func_8010DA68(StgRec *arg0);
 void func_8010DAA4(StgRec *arg0);
 void St06_init_actor_pose_and_anim_f0E(StgRec *arg0);
 void func_8010E0E0(StgRec *arg0);
-void func_8010EA84(StgRec *actor);
+void St06_end_city_hall_contribution_dialogue(StgRec *actor);
 void St06_talk_npc_14_setup(StgRec *);
 void St06_step_actor_modes_with_f32C_requests(StgRec *arg0);
 void St06_run_follow_fall_land_state(StgRec *arg0);
