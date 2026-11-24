@@ -14,18 +14,19 @@ sides conflict on adjacent added lines (t299-t303, 2026-11-23: four hand merges)
 2. Union: OURS's lines, less the entries THEIRS removed from BASE, plus THEIRS's new entries, each after its nearest preceding
    THEIRS line found once in the result (else before the next one). When only THEIRS changed the other (non-entry) lines,
    THEIRS's lines are the skeleton and OURS's changes are applied to them.
-3. `d16grab_restore` stays last in its list: it runs after every d16grab.h user (its comment in main.c), so entries placed
-   after it are moved before it, also across blank and comment lines (m7-harden8fix r1) and multi-line block comments
-   (m7-harden8fix2 r1; an entry-shaped line inside one is a comment, not an entry).
+3. Only the plain case merges (m7-harden8fix3 r1, harden8fix2 review P2 #1, after three placement bugs): every change of
+   either side, and of the result, against BASE adds or removes entry lines with no comment in them, and no line next to a
+   change is a comment line (a line inside, opening or closing a `/* ... */` block, or a non-entry line with `/*` or `//`;
+   an entry's own trailing `/* ... */` is part of the entry). `d16grab_restore` must end last in its list (it runs after every
+   d16grab.h user, its comment in main.c); the tool never moves an entry to make it so.
 
-Refused (exit 1, the reason on stdout, nothing written; mergetip.sh leaves the conflict open for the orchestrator): several
-merge bases; the two sides rename one function to different names, or two functions to one name; a side repeats an entry; both
-sides changed the non-entry lines differently; an entry removed on one side and edited on the other (entries are matched by
-NAME and kind, m7-harden8fix r1 and m7-harden8fix2 r1); an entry line changed on both sides differently (compared with BASE's line before either is
-taken, m7-harden8fix2 r1), or any NAME on two different
-lines of the result; a THEIRS entry with no line of its side in the result to place it by; a list end after
-d16grab_restore that cannot be told (a block comment never closed, or sharing a line with code). An entry either side removed stays
-removed. Exit 2: usage or a git failure.
+Refused (exit 1, the reason on stdout, nothing written; mergetip.sh leaves the conflict open for the orchestrator, a hand
+resolve): several merge bases; the two sides rename one function to different names, or two functions to one name; a side
+repeats an entry; both sides changed the non-entry lines differently; an entry removed on one side and edited on the other
+(entries are matched by NAME and kind: main.c's forward declarations and table rows are two kinds); an entry line changed on
+both sides differently, or any NAME on two different lines of the result; a THEIRS entry with no line of its side in the
+result to place it by; a change that is not plain (3: a comment in a changed line, a comment line next to a change, a block
+comment never closed); an entry after d16grab_restore in its list. An entry either side removed stays removed. Exit 2: usage or a git failure.
 """
 import argparse
 import os
@@ -141,42 +142,66 @@ def union(primary, other, base):
     return result
 
 
-NOTE = re.compile(r"^\s*(?:/\*.*\*/|//.*)?\s*$")  # a blank or one-line comment-only line inside a list
-OPEN = re.compile(r"^\s*/\*(?!.*\*/)")  # a line that only opens a block comment, closed on a later line
+COMMENT = ("/*", "*/", "//")
 
 
-def keep_last(result):
-    """Entries after a d16grab_restore entry (each list's: a declaration and a table row are two lists) in its list are moved before it: the list runs on across blank and comment-only
-    lines (m7-harden8fix r1, harden8 review P2 #1), multi-line `/* ... */` comments included, whose lines are never entries
-    (m7-harden8fix2 r1, harden8fix review P2 #2), to its first other line (`};`, `#endif`, ...) or the end of the file. A list
-    end that cannot be told (code after a comment's `*/` or before an unclosed `/*`, a comment never closed) is refused."""
-    for i, line in enumerate(result):
-        if name(line) != LAST:
-            continue
-        j, note, block = i + 1, set(), False
-        while j < len(result):
-            x = result[j]
+def comment_flags(lines):
+    """[True for each comment line]: a line inside, opening or closing a `/* ... */` block, or a line that is no entry and holds
+    `/*` or `//`. An entry's own trailing comment closed on its line (`{"X", functest_X}, /* note */`) is part of the entry, so
+    d16grab_restore's row is no comment line. A block comment never closed is refused (m7-harden8fix3 r1)."""
+    flags, block = [], False
+    for x in lines:
+        start, touched, i = block, block, 0
+        while i < len(x):
             if block:
-                if "*/" in x:
-                    if x.split("*/", 1)[1].strip():
-                        raise Refused(f"no list end after {LAST}: code after a block comment: {x!r}")
-                    block = False
-            elif OPEN.match(x):
-                block = True
-            elif name(x) is None and not NOTE.match(x):
-                if "/*" in x and "*/" not in x.split("/*", 1)[1]:
-                    raise Refused(f"no list end after {LAST}: a block comment opens after code: {x!r}")
-                break
-            if block or name(x) is None:
-                note.add(j)
-            j += 1
-        if block:
-            raise Refused(f"no list end after {LAST}: a block comment is never closed")
-        while j > i + 1 and j - 1 in note:  # trailing notes stay after the list
-            j -= 1
-        moved = [result[k] for k in range(i + 1, j) if k not in note]
-        if moved:
-            result[i:j] = moved + [line] + [result[k] for k in range(i + 1, j) if k in note]
+                k = x.find("*/", i)
+                if k < 0:
+                    break
+                block, touched, i = False, True, k + 2
+            else:
+                a, c = x.find("/*", i), x.find("//", i)
+                if c >= 0 and (a < 0 or c < a):
+                    touched = True
+                    break
+                if a < 0:
+                    break
+                block, touched, i = True, True, a + 2
+        flags.append(start or block or (touched and name(x) is None))
+    if block:
+        raise Refused("a block comment is never closed")
+    return flags
+
+
+def plain(base, side, what):
+    """Refuse unless every change from BASE to SIDE is plain: no added or removed line holds comment syntax, and no line next
+    to a change (above or below it, in BASE or in SIDE) is a comment line (m7-harden8fix3 r1, harden8fix2 review P2 #1: the
+    tool stops placing entries around comments; such a merge goes to a hand resolve)."""
+    from difflib import SequenceMatcher
+    fb, fs = comment_flags(base), comment_flags(side)
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, base, side, autojunk=False).get_opcodes():
+        if op == "equal":
+            continue
+        for x in base[i1:i2] + side[j1:j2]:
+            if any(t in x for t in COMMENT):
+                raise Refused(f"{what}: a changed line holds a comment: {x!r}")
+        for flags, lines, k in ((fb, base, i1 - 1), (fb, base, i2), (fs, side, j1 - 1), (fs, side, j2)):
+            if 0 <= k < len(lines) and flags[k]:
+                raise Refused(f"{what}: a change sits next to a comment line: {lines[k]!r}")
+        for k in range(j1, j2):
+            if fs[k]:
+                raise Refused(f"{what}: a changed line sits inside a comment: {side[k]!r}")
+
+
+def check_last(result):
+    """d16grab_restore must end last among the entries of its kind (a declaration and a table row are two lists): it runs
+    after every d16grab.h user (its comment in main.c). An entry after it is refused, never moved (m7-harden8fix3 r1)."""
+    flags = comment_flags(result)
+    for i, line in enumerate(result):
+        if name(line) != LAST or flags[i]:
+            continue
+        for j in range(i + 1, len(result)):
+            if not flags[j] and key(result[j]) is not None and key(result[j])[0] == key(line)[0]:
+                raise Refused(f"{LAST} would not end last: {result[j]!r} after it")
     return result
 
 
@@ -190,6 +215,8 @@ def merge(base, ours, theirs, m_ours=None, m_theirs=None):
         dup = [x for x, n in Counter(x for x in lines if name(x) is not None).items() if n > 1]
         if dup:
             raise Refused(f"entry repeated in {side}: {dup[0]!r}")
+    plain(base, ours, "OURS")
+    plain(base, theirs, "THEIRS")
     sb, so, st = skeleton(base), skeleton(ours), skeleton(theirs)
     if so != sb and st not in (sb, so):
         raise Refused("the non-entry lines changed differently on both sides")
@@ -199,7 +226,8 @@ def merge(base, ours, theirs, m_ours=None, m_theirs=None):
         n = key(x)
         if n is not None and seen.setdefault(n, x) != x:
             raise Refused(f"{n[1]} on two different lines after the merge: {seen[n]!r} and {x!r}")
-    return keep_last(result)
+    plain(base, result, "the result")
+    return check_last(result)
 
 
 def main(argv=None):

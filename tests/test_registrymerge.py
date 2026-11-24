@@ -40,52 +40,64 @@ def test_adjacent_additions_on_both_sides_are_kept_before_d16grab_restore():
     assert rm.merge(hb, ho, ht) == [decl("x"), decl("y"), decl("st03_B"), decl("st02_A")]
 
 
-def test_d16grab_restore_is_moved_last():
-    """A side's entry placed after d16grab_restore (its base had the list end there) goes before it."""
-    base = table("a1")
-    ours = table("a1", "o1")
-    theirs = TOP + [row("a1"), LAST, row("t1")] + END
-    assert rm.merge(base, ours, theirs) == table("a1", "o1", "t1")
+def ind(n):
+    """`n`'s row with another indentation: an edit of the entry line that holds no comment."""
+    return f'  {{"{n}", functest_{n}}},'
 
 
-@pytest.mark.parametrize("note", ["", "    /* stage 2 */", "    // stage 2"])
-def test_d16grab_restore_stays_last_across_blank_and_comment_lines(note):
-    """m7-harden8fix r1 (harden8 review P2 #1): THEIRS's entry after d16grab_restore with a blank or comment line between them
-    is moved before it too (the list runs to `};`); OURS's addition goes before it as well. The note line stays after it."""
-    base = table("a1")
-    ours = table("a1", "o1")
-    theirs = TOP + [row("a1"), LAST, note, row("t1")] + END
-    assert rm.merge(base, ours, theirs) == TOP + [row("a1"), row("o1"), row("t1"), LAST, note] + END
-    # control: a note at the end of the list with nothing after it stays where it is
-    theirs = TOP + [row("a1"), LAST, note] + END
-    assert rm.merge(base, ours, theirs) == TOP + [row("a1"), row("o1"), LAST, note] + END
-    # control: an entry after the list's end (another list) is not moved
-    assert rm.keep_last([LAST, "};", "", row("x")]) == [LAST, "};", "", row("x")]
-
-
-def test_d16grab_restore_stays_last_across_a_multiline_block_comment():
-    """m7-harden8fix2 r1 (harden8fix review P2 #2): a two-line `/* ... */` between d16grab_restore and THEIRS's entry: the
-    entry is moved before it, the comment stays after it; an entry-shaped line inside the comment is never moved."""
-    base = table("a1")
-    ours = table("a1", "o1")
-    block = ["    /* stage 2", "       tests */"]
-    theirs = TOP + [row("a1"), LAST, *block, row("t1")] + END
-    assert rm.merge(base, ours, theirs) == TOP + [row("a1"), row("o1"), row("t1"), LAST, *block] + END
-    inner = ["    /*", row("off"), "    */"]
-    assert rm.keep_last([LAST, *inner, row("x"), "};"]) == [row("x"), LAST, *inner, "};"]
-    assert rm.keep_last([LAST, *inner, "};"]) == [LAST, *inner, "};"]
-    # control: an entry after the list's end, past a block comment (another list), is not moved
-    assert rm.keep_last([LAST, "};", *block, row("x")]) == [LAST, "};", *block, row("x")]
-
-
-@pytest.mark.parametrize("lines, why", [
-    ([LAST, "    /* open", row("x")], "never closed"),
-    ([LAST, "    /* a", "    */ int y;", row("x")], "code after a block comment"),
-    ([LAST, "    int y; /* a", "    */", row("x")], "opens after code"),
+@pytest.mark.parametrize("theirs", [
+    TOP + [row("a1"), LAST, row("t1")] + END,
+    TOP + [row("a1"), LAST, "", row("t1")] + END,
 ])
-def test_an_unclear_list_end_after_d16grab_restore_is_refused(lines, why):
+def test_an_entry_after_d16grab_restore_is_refused_never_moved(theirs):
+    """m7-harden8fix3 r1 (harden8fix2 review P2 #1): THEIRS's entry after d16grab_restore (also past a blank line) is refused,
+    no longer moved before it (harden8 r1 and harden8fix r1 moved it: those cases now refuse)."""
+    with pytest.raises(rm.Refused, match="d16grab_restore would not end last"):
+        rm.merge(table("a1"), table("a1", "o1"), theirs)
+    # control: an entry after the list's end (another list's kind) is no entry of its list
+    assert rm.check_last([decl("x"), LAST, "};", "", decl("y")]) == [decl("x"), LAST, "};", "", decl("y")]
+
+
+@pytest.mark.parametrize("theirs, why", [
+    (TOP + [row("a1"), LAST, "    /* stage 2 */", row("t1")] + END, "holds a comment"),
+    (TOP + [row("a1"), LAST, "    // stage 2", row("t1")] + END, "holds a comment"),
+    (TOP + [row("a1"), LAST, "    /* stage 2", "       tests */", row("t1")] + END, "holds a comment"),
+    (TOP + [row("a1"), LAST, "    /* open", row("t1")] + END, "never closed"),
+    (TOP + [row("a1"), row("t1", "note"), LAST] + END, "holds a comment"),
+])
+def test_comments_in_a_change_are_refused(theirs, why):
+    """m7-harden8fix3 r1: a side's change that adds a comment line, a block comment (closed or not) or an entry with a trailing
+    comment is refused (harden8fix r1 / harden8fix2 r1 merged the first three by moving t1: they now refuse)."""
     with pytest.raises(rm.Refused, match=why):
-        rm.keep_last(lines)
+        rm.merge(table("a1"), table("a1", "o1"), theirs)
+
+
+def test_an_anchor_wrapped_in_a_block_comment_is_refused():
+    """harden8fix2 review P2 #1: BASE has `alpha` right before d16grab_restore; OURS wraps it in a two-line block comment, THEIRS
+    adds `beta` after it. harden8fix2 r1 merged `beta` into OURS's comment; it is refused now (either side order)."""
+    base = table("a1", "alpha")
+    ours = TOP + [row("a1"), "    /* off for now", row("alpha") + " */", LAST] + END
+    theirs = table("a1", "alpha", "beta")
+    for o, t in ((ours, theirs), (theirs, ours)):
+        with pytest.raises(rm.Refused, match="comment"):
+            rm.merge(base, o, t)
+    ours = TOP + [row("a1"), "    /*", row("alpha"), "    */", LAST] + END
+    for o, t in ((ours, theirs), (theirs, ours)):
+        with pytest.raises(rm.Refused, match="comment"):
+            rm.merge(base, o, t)
+
+
+def test_a_change_next_to_an_unchanged_comment_is_refused():
+    """The insertion point next to a comment line that neither side changed is refused too (in a side and in the result)."""
+    base = TOP + [row("a1"), "    /* d16grab.h users */", row("b1"), LAST] + END
+    with pytest.raises(rm.Refused, match="next to a comment line"):
+        rm.merge(base, base, TOP + [row("a1"), row("t1"), "    /* d16grab.h users */", row("b1"), LAST] + END)
+    blk = ["    /*", row("off"), "    */"]
+    with pytest.raises(rm.Refused, match="next to a comment line"):
+        rm.plain(TOP + [row("a1"), *blk, LAST] + END, TOP + [row("a1"), *blk, row("t1"), LAST] + END, "the result")
+    # control: a change away from the comment merges
+    ours = TOP + [row("a1"), "    /* d16grab.h users */", row("b1"), row("o1"), LAST] + END
+    assert rm.merge(base, ours, base) == ours
 
 
 def test_main_c_forward_declarations_and_rows_of_one_name_are_two_entries():
@@ -97,7 +109,7 @@ def test_main_c_forward_declarations_and_rows_of_one_name_are_two_entries():
     assert rm.merge(base, ours, theirs) == [decl("a1"), decl("t1"), decl("o1"), "", *table("a1", "t1", "o1")]
     # control: the same NAME on two different rows of one kind is still refused
     with pytest.raises(rm.Refused, match="o1 on two different lines"):
-        rm.merge(base, ours, [decl("a1"), "", *TOP, row("a1"), row("o1", "THEIRS"), LAST, *END])
+        rm.merge(base, ours, [decl("a1"), "", *TOP, row("a1"), ind("o1"), LAST, *END])
 
 
 def test_a_rename_on_one_side_reaches_the_other_sides_entries():
@@ -123,10 +135,10 @@ def test_entry_removed_on_one_side_stays_removed():
 
 @pytest.mark.parametrize("swap", [False, True])
 def test_a_removal_against_an_edit_of_the_same_entry_is_refused(swap):
-    """m7-harden8fix r1 (harden8 review P2 #2): BASE has `alpha`; one side appends a trailing comment to its row, the other
-    removes it: refused (either side), never kept as an addition."""
+    """m7-harden8fix r1 (harden8 review P2 #2): BASE has `alpha`; one side edits its row (its indentation; a trailing comment is
+    refused as a comment since m7-harden8fix3 r1), the other removes it: refused (either side), never kept as an addition."""
     base = table("a1", "alpha", "b1")
-    edited = [*TOP, row("a1"), row("alpha", "kept for st05"), row("b1"), LAST, *END]
+    edited = [*TOP, row("a1"), ind("alpha"), row("b1"), LAST, *END]
     removed = table("a1", "b1")
     ours, theirs = (removed, edited) if swap else (edited, removed)
     with pytest.raises(rm.Refused, match="alpha removed on one side and edited on the other"):
@@ -137,18 +149,19 @@ def test_a_removal_against_an_edit_of_the_same_entry_is_refused(swap):
 def test_an_edit_on_one_side_only_is_kept(swap):
     """Control for P2 #2: an entry one side edits and the other leaves as BASE has it takes the edit (matched by NAME)."""
     base = table("a1", "alpha", "b1")
-    edited = [*TOP, row("a1"), row("alpha", "kept for st05"), row("b1"), LAST, *END]
+    edited = [*TOP, row("a1"), ind("alpha"), row("b1"), LAST, *END]
     ours, theirs = (base, edited) if swap else (edited, base)
     assert rm.merge(base, ours, theirs) == edited
 
 
 @pytest.mark.parametrize("swap", [False, True])
 def test_two_different_edits_of_the_same_entry_are_refused(swap):
-    """m7-harden8fix2 r1 (harden8fix review P2 #1): BASE has `alpha`; each side gives its row a different trailing comment:
-    refused (either order), never one side's edit kept silently. Control: the same edit on both sides is kept once."""
+    """m7-harden8fix2 r1 (harden8fix review P2 #1): BASE has `alpha`; each side edits its row differently (indentation; trailing
+    comments are refused as comments since m7-harden8fix3 r1): refused (either order), never one side's edit kept silently.
+    Control: the same edit on both sides is kept once."""
     base = table("a1", "alpha", "b1")
-    e1 = [*TOP, row("a1"), row("alpha", "kept for st05"), row("b1"), LAST, *END]
-    e2 = [*TOP, row("a1"), row("alpha", "kept for st08"), row("b1"), LAST, *END]
+    e1 = [*TOP, row("a1"), ind("alpha"), row("b1"), LAST, *END]
+    e2 = [*TOP, row("a1"), "      " + ind("alpha").lstrip(), row("b1"), LAST, *END]
     ours, theirs = (e2, e1) if swap else (e1, e2)
     with pytest.raises(rm.Refused, match="alpha edited differently on both sides"):
         rm.merge(base, ours, theirs)
@@ -163,9 +176,10 @@ def test_different_additions_on_both_sides_are_kept():
 
 @pytest.mark.parametrize("ours, theirs, maps, why", [
     (table("a1", "o1", "o1"), table("a1", "t1"), ({}, {}), "entry repeated in OURS"),
-    (TOP + ["// ours"] + [row("a1"), LAST] + END, TOP + ["// theirs"] + [row("a1"), LAST] + END, ({}, {}),
+    (TOP + ["int ours;"] + [row("a1"), LAST] + END, TOP + ["int theirs;"] + [row("a1"), LAST] + END, ({}, {}),
      "non-entry lines changed differently"),
-    (table("a1", "x"), [*TOP, row("a1"), row("x", "THEIRS's note"), LAST, *END], ({}, {}), "x on two different lines"),
+    (TOP + ["// ours"] + [row("a1"), LAST] + END, table("a1"), ({}, {}), "OURS: a changed line holds a comment"),
+    (table("a1", "x"), [*TOP, row("a1"), ind("x"), LAST, *END], ({}, {}), "x on two different lines"),
     (table("a1"), table("a1"), ({"st1b_func_1": "st1b_A"}, {"st1b_func_1": "st1b_B"}), "renamed to st1b_A on one side"),
     (table("a1"), table("a1"), ({"st1b_func_1": "st1b_A"}, {"st1b_func_2": "st1b_A"}), "both renamed to st1b_A"),
 ])
