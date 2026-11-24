@@ -11489,3 +11489,29 @@ taken as clean when it printed exactly those 40.
   `func_80047228`, `func_8001DA8C`, `func_8001DCD0`, `func_80031518`, `func_80031824`, `func_800318D8`, `func_80031A4C`,
   `func_80048E6C`, `func_80030150`, `func_80031618` and `func_80042314`; a live claim covers a caller hunk of `func_8005C150`,
   `func_8003AC9C` and `func_800302E4`.
+## m7-stgapply33 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Families come from the full-extent masked hash over every function symbol above 16 B
+(as in m7-stgapply31 r1).
+- Proposals applied: `Stg_watcher_clear_player_selection` (m7-stgpair10 r1; st04 80105A8C, st10 80105360; no live claim
+  on its files at BASE); `St08_area_spawn_then_unlock_museum_door_a` / `_b` (m7-stgapply26 r1; st08 801010B0 / 8010116C, renamed after
+  `St08_unlock_museum_door_on_flag_225_or_37`); `Stg_ground_obj_mode6_walk` (m7-stgpair4 r1; st09 8010F780, st13 801102D4, st1a
+  8010F9A8; FAKEMATCH, identifier-only); `Stg_roamer_frame` (m7-stgpair3 r1; st03 80105178, st05 80107E08); `Stg_waypoint_actor_run`
+  (m7-stgpair9 r1; st03 801104C0, st04 80107CB8, st06 8011E030).
+- Superseded: `Stg_advance_flags_23A_23B_by_timer_and_spawn` (st03 80101B70, st1b 8010157C) replaces the single-copy proposal
+  `St03_advance_flags_23A_23B_by_timer` (m7-stgsingle23 r1). Its `St03_` prefix cannot name the st1b copy, and the body ends with
+  the record spawn (st13's twin is `St13_step_flag_23A_23B_phase_and_spawn_records`).
+- New names: `St0b_start_mode_1_anim_1_script_row_0_a` / `_b` (st0b 80102F98 / 80103DE0, after `St0b_start_mode_3_anim_2_script_row_B`);
+  `Stg_hold_marker_hold_player` (st0c 8010BBD4, st10 8010DFB8, st11 80108DA4; step 2 of the hold marker after `Stg_hold_marker_init`
+  and `Stg_hold_marker_wait_interact`; the older "kept" rows predate that family).
+- Applied and corrected in the pass, because the first name missed an existing proposal (the m7-stgapply8 r1 review's P2 1):
+  - `Stg_roamer_frame_update`, renamed to `Stg_roamer_frame`.
+  - `Stg_half_scale_obj_frame_update`, renamed to `Stg_waypoint_actor_run`.
+  - `Stg_cue_wait_98A72_then_advance_script`, reverted. The standing `Stg_scene_cue_arm_skip_after_fade` (m7-stgpair10 r1) stays
+    a proposal; its own text calls it weak for st06.
+- Applied and reverted: `Stg_actor_start_walk` (m7-stgpair10 r1). The st14 caller `func_8010C2BC` has an inherited formlint finding
+  that the rename brings into the range.
+- Kept as proposals:
+  - Inherited formlint: `Stg_actor_start_turn_around` and `Stg_waypoint_actor_init` / `Stg_route_phase_pause` (in their st04 copies).
+  - Inherited fakematch findings in a caller: `Stg_actor_airborne_move` and `Stg_actor_hop_wall_stop`.
+  - Families whose files a live task claims are listed in the report.

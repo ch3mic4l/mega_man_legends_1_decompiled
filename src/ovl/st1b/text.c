@@ -610,7 +610,7 @@ s32 Flutter_check_entry_7_story(StgRec *entry) {
     switch (entry->f04) {
     case 0:
         if (Sce_flag_test(0x239U) != 0) {
-            func_8010157C();
+            Stg_advance_flags_23A_23B_by_timer_and_spawn();
         }
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
             Scene_spawn_preserving_slot(D_8010DA8C);
@@ -635,7 +635,7 @@ s32 Flutter_check_entry_8_story(StgRec *entry) {
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
             func_8001DCD0(0x22D);
         } else if (Sce_flag_test(0x239U) != 0) {
-            func_8010157C();
+            Stg_advance_flags_23A_23B_by_timer_and_spawn();
         }
     }
     func_8001DA8C(0x1FFU);
@@ -648,8 +648,10 @@ s32 Stg_flag_1FF_set(StgRec *obj) {
     return 0;
 }
 
-/* sel = Sce_flag_test(0x23B) * 2 | Sce_flag_test(0x23A). With t = D_800C1B72 (u16): sel 0: if *t >= 0xB: func_8001DA8C(0x23A), func_8001DCD0(0x23B), *t = 0. sel 1: if *t >= 0x15: func_8001DCD0(0x23A), func_8001DA8C(0x23B), *t = 0. sel 2: if *t >= 0x1F: func_8001DA8C(0x23A), func_8001DA8C(0x23B), *t = 0. Then if D_800C1B61[0] == 8: cnt = D_8010DB0C + sel, base = 0xA; else cnt = D_8010DB08 + sel, base = 2. For i = 0 while i < *cnt: Scene_spawn_preserving_slot(D_8010D974 + (base + i) * 0x14). */
-void func_8010157C(void) {
+/* Scene-flag timer step (the st03 copy's twin). Scene flags 0x23B and 0x23A form a two-bit state; when the timer halfword
+ * D_800C1B72 reaches 0xB, 0x15 or 0x1F (states 0, 1, 2) the state advances by one and the timer restarts. Then the first cnt
+ * records (0x14 bytes each, from D_8010D974, base 2, or 10 when D_800C1B61[0] is 8) of that state go to Scene_spawn_preserving_slot. */
+void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     s32 hi;
     s32 sel;
     u8 *cnt;

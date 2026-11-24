@@ -1135,7 +1135,7 @@ void func_80102F24(ObjHdr *h) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_801033C8(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
-void func_80102F98(StgRec *rec) {
+void St0b_start_mode_1_anim_1_script_row_0_a(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
@@ -1588,7 +1588,7 @@ void func_80103D5C(ObjHdr *h) {
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and func_80104404(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
-void func_80103DE0(StgRec *rec) {
+void St0b_start_mode_1_anim_1_script_row_0_b(StgRec *rec) {
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;

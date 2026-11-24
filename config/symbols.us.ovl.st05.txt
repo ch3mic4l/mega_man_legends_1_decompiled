@@ -416,6 +416,7 @@ Title_cue_request_entry_3_actors_f08_2 = 0x801020B4; // type:func
 Title_step_actor_shift_z_and_sound_111 = 0x80100D90; // type:func
 Title_cue_bump_actor_then_release_at_122 = 0x80102854; // type:func
 Title_cue_request_entry_3_actor_mode_0 = 0x80101FC0; // type:func
+Stg_roamer_frame = 0x80107E08; // type:func
 St05_step_talk_npc_turn_and_talk = 0x80116F7C; // type:func
 St05_play_anim_C_on_ground_once = 0x8010B8B0; // type:func
 St05_init_turned_model_object = 0x8012B0B4; // type:func
