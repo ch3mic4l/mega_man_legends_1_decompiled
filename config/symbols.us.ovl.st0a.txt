@@ -263,3 +263,4 @@ Stg_advance_from_state_0_clear_fAC = 0x801043D8; // type:func
 Stg_spark_groups_step_six = 0x80108794; // type:func
 Stg_set_slot2_flag = 0x80107ECC; // type:func
 Stg_set_slot01_flags = 0x80107EEC; // type:func
+Stg_run_state_clear_f35C = 0x80101DA8; // type:func

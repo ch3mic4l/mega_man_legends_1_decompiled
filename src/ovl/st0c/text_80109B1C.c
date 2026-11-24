@@ -979,7 +979,7 @@ void func_8010B6D8(ObjHdr *hdr) {
 }
 
 /* Calls the handler D_8010D848[f08](rec), then the word at 0x48 = 0. */
-void func_8010B7EC(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn, D_8010D848[rec->f08])(rec);

@@ -515,7 +515,7 @@ void func_801089B4(StgRec *unused) {}
 extern u32 D_8010E178[];
 
 /* Calls D_8010E178[f08](rec), then the word at 0x48 = 0. */
-void func_801089BC(ObjHdr *hdr) {
+void Stg_run_state_clear_f48(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E178[r->f08])(r);
     STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);

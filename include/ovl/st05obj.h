@@ -45,10 +45,10 @@ void func_8011CF8C(StgRec *obj);
 void func_80111F80(StgRec *obj);
 /* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
 void func_8011214C(StgRec *obj);
-/* The per-frame step of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_8010AECC.c): an entry of the state table D_80130B3C (func_8010C1A8 dispatches by f08),
+/* The per-frame step of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_8010AECC.c): an entry of the state table D_80130B3C (Stg_run_state_clear_f35C_b dispatches by f08),
  * so StgFn, and the call that ends the init func_8010C1F4. */
 void func_8010C37C(StgRec *obj);
-/* Entry 1 of the mode table D_80130AAC (src/ovl/st05/text_801060D4.c): the per-frame step of the object that func_8010A860 sets up (the throw's object), run by func_8010A814; StgFn. */
+/* Entry 1 of the mode table D_80130AAC (src/ovl/st05/text_801060D4.c): the per-frame step of the object that func_8010A860 sets up (the throw's object), run by Stg_run_state_clear_f35C; StgFn. */
 void St05_actor_shadow_step(StgRec *obj);
 /* The sub-record routine St05_actor_shadow_step runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/text_8010AECC.c, C); it takes the object, and always returns 1. */
 s32 Stg_actor_shadow_take_hit(StgRec *obj);

@@ -539,7 +539,7 @@ void func_80110BA0(ObjHdr *hdr) {
 extern u32 D_801143A0[];
 
 /* Calls the handler D_801143A0[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
-void func_80110BDC(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);

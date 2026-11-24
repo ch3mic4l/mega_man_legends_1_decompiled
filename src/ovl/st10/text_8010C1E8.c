@@ -1173,7 +1173,7 @@ s32 Stg_award_b_ready(StgRec *obj) {
 extern u32 D_801149A8[];
 
 /* Calls D_801149A8[f08](rec), then the word at 0x48 = 0. */
-void func_8010DBD0(ObjHdr *h) {
+void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn, D_801149A8[rec->f08])(rec);

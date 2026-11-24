@@ -267,3 +267,4 @@ St08_spawn_list_set_FF_3010_1 = 0x80100D48; // type:func
 St08_spawn_list_set_FF_3028_1 = 0x80100E48; // type:func
 Stg_set_slot2_flag = 0x80107008; // type:func
 Stg_set_slot01_flags = 0x80107028; // type:func
+Stg_run_state_clear_f48 = 0x80110BDC; // type:func
