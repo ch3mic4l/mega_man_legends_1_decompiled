@@ -102,9 +102,9 @@ static void k_check_clear(const u8 *before, unsigned *ctl) {
     u8 alt[sizeof(StgRec)];
     ((u8 *)&k_want)[0xA] = 0; ((u8 *)&k_want)[0xB] = 0; /* PS1-layout: the D16 pair */
     FT_CHECK(memcmp(k_rec(), &k_want, sizeof(StgRec)) == 0);
-    memcpy(alt, &k_want, sizeof alt); alt[0xB] = before[0xB]; /* state only */
+    memcpy(alt, &k_want, sizeof alt); alt[0xB] = before[0xB]; /* PS1-layout: state only */
     FT_CHECK(memcmp(k_rec(), alt, sizeof alt) != 0);
-    memcpy(alt, &k_want, sizeof alt); alt[0xA] = before[0xA]; /* f0B only */
+    memcpy(alt, &k_want, sizeof alt); alt[0xA] = before[0xA]; /* PS1-layout: f0B only */
     FT_CHECK(memcmp(k_rec(), alt, sizeof alt) != 0);
     (*ctl)++;
 }
