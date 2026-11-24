@@ -207,3 +207,5 @@ Stg_obj_links_timed_step_forward = 0x801045F0; // type:func
 Stg_chase_player_timed_b = 0x8010965C; // type:func
 Stg_actor_close_wait_event = 0x80109E60; // type:func
 Stg_actor_close_wait_event_b = 0x8010EA70; // type:func
+Stg_actor_close_ramp_up = 0x80109E7C; // type:func
+Stg_actor_close_ramp_up_b = 0x8010EA8C; // type:func

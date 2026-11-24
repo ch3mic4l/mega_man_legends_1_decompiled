@@ -207,7 +207,7 @@ void Stg_actor_approach_return_after_wait(StgRec *arg0);
 extern u32 D_801184E4[];
 void func_8010E048(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
-void func_8010E148(StgRec *arg0);
+void Stg_actor_close_ramp_up(StgRec *arg0);
 void func_8010E170(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);

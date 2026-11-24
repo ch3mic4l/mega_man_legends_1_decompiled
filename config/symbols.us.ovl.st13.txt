@@ -290,3 +290,4 @@ St13_spawn_list_set_FF_72A4_11 = 0x80100808; // type:func
 Stg_area_start_transition_0_on_flag_7B0 = 0x801007D0; // type:func
 Stg_tile_trigger_restore_node = 0x80108B44; // type:func
 Stg_actor_close_wait_event = 0x8010E12C; // type:func
+Stg_actor_close_ramp_up = 0x8010E148; // type:func

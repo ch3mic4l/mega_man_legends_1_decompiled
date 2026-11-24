@@ -2250,8 +2250,9 @@ void Stg_actor_close_wait_event_b(StgRec *rec) {
     }
 }
 
-/* Adds 8 to f395; when fA6 == 1 sets state = 3. */
-void func_8010EA8C(StgRec *rec) {
+/* State 2 of the foe's close-range mode: f395 += 8 each frame; when the animation event fA6 is 1, state = 3 (the ramp-down).
+ * The Stg_actor_close_ramp_up family (its b copy in st1d by the suffix rule): six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_up_b(StgRec *rec) {
     rec->f395 += 8;
     if (rec->fA6 == 1) {
         rec->state = 3;
