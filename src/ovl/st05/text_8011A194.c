@@ -3903,7 +3903,7 @@ extern u8 D_80131CD1[11];
 
 /* Sets up the effect record that Stg_sprite_drop_run steps from its table D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80131CC4 (flag 8 clear) / D_80131CD0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * Slot 0 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
@@ -3958,7 +3958,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
     func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)obj) != 0) {
+    if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
     } else {
         obj->f08 = obj->f08 + 1;
@@ -3971,7 +3971,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
  * pos.y is below 0, f44, f46 and f48 gain f4C, f4E and f50, f1C, f20 and f24 gain those shifted left by 8, func_80030150 is called
  * on them and pos, and pos is copied to +0x90..+0x94; otherwise f00 is cleared and func_800318D8 is called. When the mask 0x02000000
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
- * +0xBC is cleared, and when func_80049C24 returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
+ * +0xBC is cleared, and when Contact_probe_actor returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
  * Stage_idx_damage_hit_mask(result, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_step(StgRec *rec) {
@@ -4025,7 +4025,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
-    r = func_80049C24((u8 *)rec);
+    r = Contact_probe_actor((u8 *)rec);
     if (r != 0) {
         rec->f08 = rec->f08 + 1;
     }
@@ -5795,14 +5795,14 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_8001DA8C(u32 n);
-/* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
+/* If Contact_probe_actor reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
 void func_80123F4C(StgMove *obj) {
     s32 hit;
 
     s32 func_8001A050(s32 id, StgPos *pos);
 
-    hit = func_80049C24((u8 *)obj);
+    hit = Contact_probe_actor((u8 *)obj);
     if (hit != 0) {
         func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);

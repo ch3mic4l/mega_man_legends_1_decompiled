@@ -968,7 +968,7 @@ extern u8 D_801148B4[12];
 extern u8 D_801148B5[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_801148A8 (flag 8 clear) / D_801148B4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_801148C0. */
 void Stg_sprite_drop_init(StgRec *obj) {
@@ -1022,7 +1022,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
     func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)obj) != 0) {
+    if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
     } else {
         obj->f08 = obj->f08 + 1;
@@ -1031,7 +1031,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
 
 void func_8002CA10(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 extern u8 D_801148A9[11]; /* element 1 of D_801148A8: k is even and at most 10, so every index stays inside the table (PS1-layout: the asm names both addresses) */
 extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
 
@@ -1039,7 +1039,7 @@ extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
  * D_801148A8 / D_801148B4 tables plus func_8002CA10, or a step of the u16 at 0x9A. While f0B runs and pos.y < 0
  * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
  * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
- * func_80049C24 is non-zero, whose result goes to Stage_idx_damage_hit_mask unless f0F has mask 4.
+ * Contact_probe_actor is non-zero, whose result goes to Stage_idx_damage_hit_mask unless f0F has mask 4.
  * Slot 1 of the sprite drop's state table (by f08) D_801148C0. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags = rec->f0F;
@@ -1083,7 +1083,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     }
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
-    ret = func_80049C24((u8 *)rec);
+    ret = Contact_probe_actor((u8 *)rec);
     if (ret != 0) {
         rec->f08++;
     }

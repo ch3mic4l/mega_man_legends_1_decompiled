@@ -2407,7 +2407,7 @@ extern u8 D_8011C0F8[12];
 extern u8 D_8011C0F9[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8011C0EC (flag 8 clear) / D_8011C0F8 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_8011C104. */
 void Stg_sprite_drop_init(StgRec *obj) {
@@ -2461,7 +2461,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
     func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)obj) != 0) {
+    if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
     } else {
         obj->f08 = obj->f08 + 1;
@@ -2477,7 +2477,7 @@ extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
  * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
- * func_80049C24, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
+ * Contact_probe_actor, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
  * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
 void Stg_sprite_drop_step(StgRec *r) {
     s32 idx;
@@ -2526,7 +2526,7 @@ void Stg_sprite_drop_step(StgRec *r) {
     }
     func_800341BC((u8 *)&r->pos, *(u16 *)&r->f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC, *(s8 *)&r->f0E | 0x08000000, 0, 0x80); /* PS1-layout */
     *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
-    hit = func_80049C24((u8 *)r);
+    hit = Contact_probe_actor((u8 *)r);
     if (hit != 0) {
         r->f08 += 1;
     }
@@ -2666,7 +2666,7 @@ typedef struct {
 } StgTrail;
 PS1_LAYOUT(StgTrail, 0x104);
 
-/* Calls func_80049C24 on the record; a nonzero hit also calls Stage_idx_damage_hit_mask(hit, D_8011C11C[f0D]).
+/* Calls Contact_probe_actor on the record; a nonzero hit also calls Stage_idx_damage_hit_mask(hit, D_8011C11C[f0D]).
  * When hit is nonzero or the mask 0x02000000 of f9C is set: f0B = 0x18, fCC = 0, f08++,
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
@@ -2685,7 +2685,7 @@ void Stg_homing_orb_fly(StgRec *r) {
     s32 hit;
     u8 left; /* matching form: a byte countdown copy; an s32 local changes 12 listing lines and shrinks the function from 1088 to 1084 bytes */
 
-    hit = func_80049C24((u8 *)r);
+    hit = Contact_probe_actor((u8 *)r);
     if (hit != 0) {
         Stage_idx_damage_hit_mask(hit, D_8011C11C[r->f0D]);
     }
@@ -3348,7 +3348,7 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
 /* When the word at +0xBC has any of the mask 0x0A000000 set, sets the mask 0x01 of byte 0 of sub_bytes. Otherwise: when f03 is 0 or 1
  * and either f0C is 0 with pos.x below the halfword at sub_bytes + 0xA or f0C is 1 with pos.x above it, sets that mask too; then, whether
  * or not it did, calls func_800341BC(&pos, 0x40, 0, 0x8000, f01, rec + 0xBC, (halfword at sub_bytes + 0xC) | 0x04000000, 0, (f0E != 0) << 7).
- * In both cases it then clears the word at +0xBC, and sets the mask 0x01 of byte 0 of sub_bytes when func_80049C24(obj) is nonzero. */
+ * In both cases it then clears the word at +0xBC, and sets the mask 0x01 of byte 0 of sub_bytes when Contact_probe_actor(obj) is nonzero. */
 void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
     u8 *effect_word_bytes;
     s32 shape_flag; /* computed up front, as the original does, as a local so cc1 keeps the sltu/sll pair */
@@ -3376,7 +3376,7 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
         func_800341BC((u8 *)&obj->pos, 0x40, 0, 0x8000, obj->f01, effect_word_bytes, *(s16 *)(sub_bytes + 0xC) | 0x04000000, 0, shape_flag); /* PS1-layout */
     }
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
-    if (func_80049C24((u8 *)obj) != 0) {
+    if (Contact_probe_actor((u8 *)obj) != 0) {
         sub_bytes[0] = sub_bytes[0] | 1; /* PS1-layout */
     }
 }

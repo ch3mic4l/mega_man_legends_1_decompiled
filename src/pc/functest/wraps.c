@@ -289,7 +289,7 @@ FtMove *ft_hook_func_8002FEA4;
 FtPosMove *ft_hook_func_8002FFC4;
 FtProbeRec *ft_hook_func_8004B414;
 FtProbeRec *ft_hook_func_80048E6C;
-FtProbeRec *ft_hook_func_80049C24;
+FtProbeRec *ft_hook_Contact_probe_actor;
 FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
@@ -311,7 +311,7 @@ void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
-s32 __real_func_80049C24(u8 *rec);
+s32 __real_Contact_probe_actor(u8 *rec);
 s32 __real_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 s32 __real_func_8001A050(s32 id, StgPos *pos);
 u8 *__real_func_80031518(void);
@@ -1147,9 +1147,9 @@ u8 *st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first) {
     return ft_gen_hook != NULL ? (u8 *)(intptr_t)ft_gen_hook(FTG_ST0B_ROWTAB, FTG_ARG(owner), FTG_ARG(count), FTG_ARG(first)) : __real_st0b__Stg_rowtab_create(owner, count, first);
 }
 
-/* func_80049C24 (the hit probe of an actor record, game_800485E4.c: cross-object) as st1a's Stg_enemy_shot_fly_aimed test replaces it (st1a_Stg_enemy_shot_fly_aimed.c); NULL (every other test) calls the production function */
-s32 __wrap_func_80049C24(u8 *rec) {
-    return ft_hook_func_80049C24 != NULL ? ft_hook_func_80049C24(rec) : __real_func_80049C24(rec);
+/* Contact_probe_actor (the hit probe of an actor record, game_800485E4.c: cross-object) as st1a's Stg_enemy_shot_fly_aimed test replaces it (st1a_Stg_enemy_shot_fly_aimed.c); NULL (every other test) calls the production function */
+s32 __wrap_Contact_probe_actor(u8 *rec) {
+    return ft_hook_Contact_probe_actor != NULL ? ft_hook_Contact_probe_actor(rec) : __real_Contact_probe_actor(rec);
 }
 
 FtEffect430C *ft_hook_Nearobj_append_pair;
@@ -1320,8 +1320,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_800341BC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800341BC, func_800341BC), "__wrap_func_800341BC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80049C24, func_80049C24), "__real_func_80049C24 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80049C24, func_80049C24), "__wrap_func_80049C24 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Contact_probe_actor, Contact_probe_actor), "__real_Contact_probe_actor vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Contact_probe_actor, Contact_probe_actor), "__wrap_Contact_probe_actor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80048EA4, func_80048EA4), "__real_func_80048EA4 vs its declaration");

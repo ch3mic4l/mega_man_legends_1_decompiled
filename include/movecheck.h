@@ -10,7 +10,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 
 /* The probe for an actor record (src/main/game_800485E4.c): its position (+0x14) moved to the saved one (+0x2C), the vector the pointer at +0x78 names and the class byte +1. The
  * overlays call it with the actor they hold, which the original passes in a0. */
-s32 func_80049C24(u8 *rec);
+s32 Contact_probe_actor(u8 *rec);
 
 /* Main's hit-word reader (src/main/game_80037534.c, asm): the low 16 bits of the word func_80049C54 returned index the 12-byte tile rows, the 0xF0000 bits select the part;
  * it returns -1, 0 or the row's value & 0xFFF. The overlays' stage-object wrappers call it with the record in a0 (PS1_A) and drop the result. */

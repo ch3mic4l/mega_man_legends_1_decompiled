@@ -17,7 +17,7 @@
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
 /* Step machine on state (f0B marks a started step); each step sets fAC and f330, and the group timer at +0x328 ends it. Steps 0,
- * 2 and 3 move the actor with func_8002FEA4. Any hit (func_80049C24) in step 2 restores pos, plays sound 0xEE and goes to step 3;
+ * 2 and 3 move the actor with func_8002FEA4. Any hit (Contact_probe_actor) in step 2 restores pos, plays sound 0xEE and goes to step 3;
  * only when *D_800C4C48 is 0 does the hit also get Stage_idx_damage_hit_mask, plus the func_80110734 effect near f180 when func_80037BB4 is
  * not 0. The last step sets mask 0x801 in the group's f04. */
 /* Wind up and charge until the group timer expires or the actor hits a target.
@@ -63,7 +63,7 @@ void Stg_step_charge_attack(StgRec *actor) {
             }
             actor->f44 = -0x90;
             func_8002FEA4((u8 *)actor, -0x90, 0, 0);
-            if (func_80049C24((u8 *)actor) != 0) {
+            if (Contact_probe_actor((u8 *)actor) != 0) {
                 ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
                 ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
             }
@@ -83,7 +83,7 @@ void Stg_step_charge_attack(StgRec *actor) {
             }
             actor->f44 = 0x400;
             func_8002FEA4((u8 *)actor, 0x400, 0, 0);
-            hit_target = func_80049C24((u8 *)actor);
+            hit_target = Contact_probe_actor((u8 *)actor);
             if (hit_target != 0) {
                 show_hit_effect = func_80037BB4(hit_target);
                 if (*D_800C4C48 == 0) {

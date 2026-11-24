@@ -381,10 +381,10 @@ void St06_free_contact_actor_and_key_off_12(StgRec *h) {
     Sound_key_off_voice(0x12);
 }
 
-/* Returns 1 when the top byte of f2C8.f08 is nonzero; otherwise returns func_80049C24(r) != 0. */
+/* Returns 1 when the top byte of f2C8.f08 is nonzero; otherwise returns Contact_probe_actor(r) != 0. */
 s32 St06_test_hit_or_collision(StgRec *r) {
     if ((r->f2C8.f08 & (0xFFu << 24)) == 0) {
-        return func_80049C24((u8 *)r) != 0;
+        return Contact_probe_actor((u8 *)r) != 0;
     }
     return 1;
 }

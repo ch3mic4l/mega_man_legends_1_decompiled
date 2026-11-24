@@ -1500,7 +1500,7 @@ void func_8011F4DC(ObjHdr *h) {
 
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80133060 (flag 8 clear) / D_8013306C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_80133078. */
 void Stg_sprite_drop_init(StgRec *record) {
@@ -1554,7 +1554,7 @@ void Stg_sprite_drop_init(StgRec *record) {
     STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     func_800341BC((u8 *)&record->pos, *(u16 *)((u8 *)record + 0x98) /* PS1-layout */, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */,
                   *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)record) != 0) {
+    if (Contact_probe_actor((u8 *)record) != 0) {
         record->f08 = 2;
     } else {
         record->f08 = record->f08 + 1;
@@ -1569,7 +1569,7 @@ void Stg_sprite_drop_init(StgRec *record) {
  * f24, calls func_80030150 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
  * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
  * that word, advances f08 and returns; otherwise it calls func_800341BC, clears the word, calls
- * func_80049C24 (nonzero advances f08) and, with mask 0x04 of f0F clear, calls Stage_idx_damage_hit_mask(r,
+ * Contact_probe_actor (nonzero advances f08) and, with mask 0x04 of f0F clear, calls Stage_idx_damage_hit_mask(r,
  * 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_80133078. */
 void Stg_sprite_drop_step(StgRec *record) {
@@ -1622,7 +1622,7 @@ void Stg_sprite_drop_step(StgRec *record) {
     }
     func_800341BC((u8 *)&record->pos, *(u16 *)&record->f98, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */, *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
-    r = func_80049C24((u8 *)record);
+    r = Contact_probe_actor((u8 *)record);
     if (r != 0) {
         record->f08 = record->f08 + 1;
     }
@@ -1760,7 +1760,7 @@ void func_8011FCA4(ObjHdr *hdr) {
  * on f03: cases 3 and 0 set f08 to 1, f0B to 0x78 and set f44 and f48 from rsin and rcos of f64
  * and f46 from the player's f3EA (case 3 first changes the halfword at 0x98, f8C and f0D); case
  * 1 sets f08 to 2, f0B to 0x3C and f56 from f64; case 2 sets f08 to 3, f0B to 0x3C, f44 from f0C
- * and f56 from f64. Ends with func_80049C24 (nonzero calls func_800318D8), f9C = 0 and
+ * and f56 from f64. Ends with Contact_probe_actor (nonzero calls func_800318D8), f9C = 0 and
  * func_8001A050(0x1AF, &pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80133090. */
 void Stg_enemy_shot_init(StgRec *rec) {
@@ -1843,7 +1843,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f56 = rec->f64;
         break;
     }
-    if (func_80049C24((u8 *)rec) != 0) {
+    if (Contact_probe_actor((u8 *)rec) != 0) {
         func_800318D8((u8 *)rec);
     }
     rec->f9C = 0;
@@ -1856,7 +1856,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
  * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
  * Otherwise the animation state advances 0, 2, 4, 6, 0 ...; it indexes the byte tables D_801330A4 / D_801330A5 for the bytes +0x96 / +0x97, the phase +0x9A advances by 8 (mod 64), the velocity
  * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
- * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0 and the allocation succeeds (f0E is then 2; on failure it stays 0); the previous position becomes pos. Always last: a hit (func_80049C24
+ * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0 and the allocation succeeds (f0E is then 2; on failure it stays 0); the previous position becomes pos. Always last: a hit (Contact_probe_actor
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
@@ -1867,7 +1867,7 @@ extern u8 D_801330A5[];
  * (masked 0x3F), moves fix by (f44 + f4C, f46, f48 + f50) shifted left by 16, calls
  * func_80030150, counts f0E down and, when it is 0, spawns a func_80031618 effect at the
  * halfwords at 0x90 to 0x94 (then f0E = 2), and copies pos to those halfwords. Then, when
- * func_80049C24 is nonzero or mask 0x02000000 of f9C is set, it sets f08 to 4 and the bytes at
+ * Contact_probe_actor is nonzero or mask 0x02000000 of f9C is set, it sets f08 to 4 and the bytes at
  * 0x96 and 0x97 to 0 and 0x40; else when mask 0x01 of f00 is set it calls func_800341BC. It
  * always clears f9C.
  * Slot 1 of the enemy shot's state table (by f08) D_80133090. */
@@ -1919,7 +1919,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
         *(u16 *)((u8 *)record + 0x92) = ((StgMove *)record)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)record + 0x94) = ((StgMove *)record)->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)record) != 0 || (record->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)record) != 0 || (record->f9C & 0x02000000)) {
         record->f08 = 4;
         *((u8 *)record + 0x96) = 0; /* PS1-layout */
         *((u8 *)record + 0x97) = 0x40; /* PS1-layout */
@@ -1975,7 +1975,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
         *(u16 *)&rec->f94 = rec->pos.z;
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
@@ -2031,7 +2031,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
         *(u16 *)&rec->f94 = rec->pos.z;
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;

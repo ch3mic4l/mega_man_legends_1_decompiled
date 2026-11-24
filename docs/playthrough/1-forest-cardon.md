@@ -117,7 +117,7 @@ the release assertion itself checks the exposed endpoint fields only.
 `func_8010A0B4` clears each of the four route-mask bits when the corresponding
 pointed record's selector byte ceases to be `0x33`. The route actor waits on
 those bits while advancing its scripted states. Separately, `func_8010A048`
-sets `0x30` and `0x31c` when `func_80049C24` returns nonzero; that function is
+sets `0x30` and `0x31c` when `Contact_probe_actor` returns nonzero; that function is
 a collision probe, not evidence that guard removal alone completes the battle.
 `func_80101000` waits for `0x30`. Navigation/fire probes after the first removal
 stalled against scenery or lost the remaining HP without clearing that gate.
@@ -171,7 +171,7 @@ death state 6. Its handler `Stg_launch_from_second_point` (st0c 0x80107530) chan
 to 0 and starts debris. `func_8010A0B4` clears each tracked mask bit when
 that record ceases to be selector `0x33`, advancing its wait states through
 the four removals. The final battle gate is still distinct:
-`func_8010A048` sets `0x30` and `0x31c` only after `func_80049C24` returns
+`func_8010A048` sets `0x30` and `0x31c` only after `Contact_probe_actor` returns
 nonzero, and `func_80101000` waits for `0x30`. The settled flags and subsequent
 underground entry establish that the PC route crossed this gate.
 

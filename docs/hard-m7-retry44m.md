@@ -38,7 +38,7 @@ other pool file is changed by farmhits, lane3, lane4, lane6 or swfix.
 `func_800497CC` (`game_800485E4.c`, the copy to scratchpad 0xC0) and `func_80049C54` (0xC0 and 0xC8). Callers: `func_800497CC` has
 one, `func_8004976C` (a record's +0x14, main RAM). `func_80049C54`: main `Chase_step_toward_object` (the near-object record, then a stack
 vector), `func_800364B0` / `Chase_step_toward_object` in `game_800358F0.c` (`blk`, `&dir`), `func_80038894`'s `&D_80098660` (`src/main/game_80037534.c:763`),
-`StgFx_move_shot_effect` (`rec + 0x1C`), `func_80049C24` (`rec + 0x14` and `rec + 0x2C`, `src/main/game_800485E4.c:823`; added in m7-incview1); st05 `func_8011CC64` (an effect's +0x14), st06 `func_80118708` (+0x478 and `rec->pos`), st13
+`StgFx_move_shot_effect` (`rec + 0x1C`), `Contact_probe_actor` (`rec + 0x14` and `rec + 0x2C`, `src/main/game_800485E4.c:823`; added in m7-incview1); st05 `func_8011CC64` (an effect's +0x14), st06 `func_80118708` (+0x478 and `rec->pos`), st13
 `func_80104C9C` (+0x1C), st1a `func_80121710` / `func_80128B28` (stack points, +0x1C), shl_0d (stack points): none in the
 scratchpad. The tests do pass scratchpad sources: `func_800497CC`'s `put_args` and `func_80049C54`'s `locate` use S+0xBC for `pos`,
 and S+0xC0 / S+0xC4 for `pos2`, which overlap the destinations (undefined as a C struct copy). Both copies now go through a local

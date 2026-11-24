@@ -2891,7 +2891,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, D_8011B634[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-s32 func_80049C24(u8 *rec);
+s32 Contact_probe_actor(u8 *rec);
 /* Two tables of 2-byte rows (PS1-layout: D_8011B61D and D_8011B629 are the second column of D_8011B61C and D_8011B628) */
 extern u8 D_8011B61C[11];
 extern u8 D_8011B61D[11];
@@ -2952,7 +2952,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     /* the call result is reused as the new state (a separate local puts the 2 in another register: 3 lines differ) */
-    next = func_80049C24((u8 *)rec);
+    next = Contact_probe_actor((u8 *)rec);
     if (next != 0) {
         next = 2;
     } else {
@@ -2971,7 +2971,7 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
  * func_80030150(fix, pos); halfwords at +0x90, +0x92, +0x94 = pos x, y, z. Otherwise f00 = 0 and
  * func_800318D8(rec). Then when the word at +0xBC has mask 0x02000000: that word = 0, f08++,
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
- * 0x08000000, 0, 0x80); word +0xBC = 0; v = func_80049C24(rec); f08++ when v is nonzero; when
+ * 0x08000000, 0, 0x80); word +0xBC = 0; v = Contact_probe_actor(rec); f08++ when v is nonzero; when
  * f0F mask 0x04 is clear, Stage_idx_damage_hit_mask(v, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_step(StgRec *rec) {
@@ -3022,7 +3022,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01,
                   (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
-    hit = func_80049C24((u8 *)rec);
+    hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
         rec->f08 += 1;
     }
@@ -3155,7 +3155,7 @@ extern u32 D_8011B640[];
 extern u32 D_8011B64C[];
 void Stg_row_prims_emit(u8 *obj);
 
-/* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
+/* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (Contact_probe_actor) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point Stg_unit_dir_to_player gives (Math_steer_direction turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
@@ -3166,7 +3166,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
     s32 hit;
     u8 life; /* a byte: the original truncates the counter before the zero test (an s32 gives 1084 B) */
 
-    hit = func_80049C24((u8 *)obj);
+    hit = Contact_probe_actor((u8 *)obj);
     if (hit != 0) {
         Stage_idx_damage_hit_mask(hit, D_8011B64C[obj->f0D]);
     }

@@ -277,7 +277,7 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void func_80042314(u8 *arg0);
 void func_80047148(void *, void *);
 s32 func_80048E6C(u8 *);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 s32 func_8004B414(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80053A08(s32, s32);

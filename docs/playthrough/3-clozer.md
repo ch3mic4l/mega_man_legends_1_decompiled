@@ -670,7 +670,7 @@ shl_0d and the Splash Mine (slot 11) is shl_0b. These cannot break it:
 - the buster (`func_80043A8C` and `func_800434F0`: damage 0);
 - the Splash Mine (shl_0b: 0);
 - this chain's beam (slot 13, shl_0d: `Shl_probe_beam_path` does no cell damage);
-- st13's enemy shots (`func_80049C24` alone; no st13 code calls the damage helpers).
+- st13's enemy shots (`Contact_probe_actor` alone; no st13 code calls the damage helpers).
 
 The shot must also get up to the slab:
 - Special weapons don't fire in the air (TRIANGLE in a jump leaves the energy unchanged).

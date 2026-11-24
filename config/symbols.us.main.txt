@@ -1223,3 +1223,4 @@ Actor_pose_build_yxz = 0x800334C4; // type:func
 Hud_life_gauge_blink_clear = 0x8005D4E8; // type:func
 Scene_add_fade_step = 0x8001E3F0; // type:func
 Actor_probe_target_direction = 0x80030418; // type:func
+Contact_probe_actor = 0x80049C24; // type:func

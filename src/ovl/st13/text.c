@@ -1559,7 +1559,7 @@ void func_80102E04(ObjHdr *hdr) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 
 /* Sets f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; copies the halfwords at +0x1E, +0x22,
  * +0x26 into pos and the halfwords at +0x90/+0x92/+0x94; fix2 = fix, pos2 = pos; the bytes at +0x96/+0x97 =
@@ -1569,7 +1569,7 @@ s32 func_80049C24(u8 *);
  * 36), f4C/f4E/f50 = 0. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f46/f48/f4C/f4E/f50/f54/f58 = 0, f56 = (u16)f64.
  * Case 2: f08 = 3, f0B = 0x3C, f44 = (s32)((u32)(u8)f0C << 24) >> 20 (the signed low byte of f0C times 16), the others
  * zeroed as in case 1, f56 = (u16)f64. After
- * the switch: func_800318D8(rec) when func_80049C24(rec) is nonzero; always f9C = 0 and func_8001A050(0x1AF,
+ * the switch: func_800318D8(rec) when Contact_probe_actor(rec) is nonzero; always f9C = 0 and func_8001A050(0x1AF,
  * &pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80117590. */
 void Stg_enemy_shot_init(StgRec *rec) {
@@ -1652,7 +1652,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f56 = rec->f64;
         break;
     }
-    if (func_80049C24((u8 *)rec) != 0) {
+    if (Contact_probe_actor((u8 *)rec) != 0) {
         func_800318D8((u8 *)rec);
     }
     rec->f9C = 0;
@@ -1665,7 +1665,7 @@ extern u8 D_801175A5[7]; /* PS1-layout: the same 8-byte table as D_801175A4, fro
 /* Per-frame step of a moving stage record (rec) that leaves a trail: saves its previous position, then counts f0B down;
  * at 0 func_800318D8 ends it. Otherwise it cycles state through 0/2/4/6 (animation bytes from D_801175A4), moves by
  * f44/f46/f48 plus f4C/f50 (func_80030150) and every third frame spawns an StgFx (kind 1) at the last trail position.
- * func_80049C24 nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C.
+ * Contact_probe_actor nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C.
  * Slot 1 of the enemy shot's state table (by f08) D_80117590. */
 void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *fx;
@@ -1712,7 +1712,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -1727,7 +1727,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
  * 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx
  * (kind 1, f2 0xF, f3 4, f0C = 0, f1C/f1E/f20 from the halfwords at +0x90/+0x92/+0x94) and, only when it is
  * non-NULL, sets f0E = 2; then copies pos.x/y/z into +0x90/+0x92/+0x94. Whichever branch ran: when
- * func_80049C24(rec) is nonzero or f9C has mask 0x02000000, f08 = 4 with +0x96 = 0 and +0x97 = 0x40; else when
+ * Contact_probe_actor(rec) is nonzero or f9C has mask 0x02000000, f08 = 4 with +0x96 = 0 and +0x97 = 0x40; else when
  * mask 0x01 of f00 is set, calls func_800341BC(&pos, (+0x98 halfword) + 0x10, 0, 0xA000, f01, rec+0x9C, f0D |
  * 0x08000000, 0, 0x80). Always f9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) D_80117590. */
@@ -1769,7 +1769,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -1784,7 +1784,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
  * D_801175A4/D_801175A5[state], the +0x9A halfword = (+0x9A + 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when
  * (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx (kind 1, f2 0xF, f3 4, f0C = 0, f1C/f1E/f20 from
  * the halfwords at +0x90/+0x92/+0x94) and, only when it is non-NULL, sets f0E = 2; then copies pos.x/y/z into
- * +0x90/+0x92/+0x94. Whichever branch ran: when func_80049C24(rec) is nonzero or f9C has mask 0x02000000, f08 = 4
+ * +0x90/+0x92/+0x94. Whichever branch ran: when Contact_probe_actor(rec) is nonzero or f9C has mask 0x02000000, f08 = 4
  * with +0x96 = 0 and +0x97 = 0x40; else when mask 0x01 of f00 is set, calls func_800341BC(&pos, (+0x98 halfword) +
  * 0x10, 0, 0xA000, f01, rec+0x9C, f0D | 0x08000000, 0, 0x80). Always f9C = 0.
  * Slot 3 of the enemy shot's state table (by f08) D_80117590. */
@@ -1826,7 +1826,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */

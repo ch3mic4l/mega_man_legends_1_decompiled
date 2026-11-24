@@ -650,7 +650,7 @@ extern u8 D_801163E0[12];
 extern u8 D_801163E1[11];
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_801163D4 (flag 8 clear) / D_801163E0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_801163EC. */
 void Stg_sprite_drop_init(StgRec *r) {
@@ -704,7 +704,7 @@ void Stg_sprite_drop_init(StgRec *r) {
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     func_800341BC((u8 *)&r->pos, *(u16 *)((u8 *)r + 0x98) /* PS1-layout */, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
                   *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)r) != 0) {
+    if (Contact_probe_actor((u8 *)r) != 0) {
         r->f08 = 2;
     } else {
         r->f08 = r->f08 + 1;
@@ -712,7 +712,7 @@ void Stg_sprite_drop_init(StgRec *r) {
 }
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 void func_8002CA10(void *, s32, s32, s32);
 
 /* The motion block's view from 0x8C (PS1-layout): the colour word, the saved position halfwords, two table bytes, the hit radius and the animation phase. */
@@ -732,7 +732,7 @@ PS1_LAYOUT(StgFxView, 0x10);
  * (0xF0 - count) % 6 (D_801163D4 or, with bit 3, D_801163E0) and sets the colour word 0x2C808080 and the effect func_8002CA10; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
  * While the count is non-zero and y is negative the piece moves (its velocity f4C..f50 added to f44..f48, those added to the 16.16 position, which func_80030150 rounds
  * to pos; the rounded x, y, z are saved at 0x90..0x94); otherwise it is removed. Then it waits for the hit word at 0xBC (bit 0x02000000 set: the state steps), else
- * registers itself (func_800341BC) and steps the state when func_80049C24 says so; bit 2 of f0F suppresses the sound Stage_idx_damage_hit_mask(.., 0x28).
+ * registers itself (func_800341BC) and steps the state when Contact_probe_actor says so; bit 2 of f0F suppresses the sound Stage_idx_damage_hit_mask(.., 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_801163EC. */
 void Stg_sprite_drop_step(StgRec *r) {
     u32 flags = r->f0F;
@@ -779,7 +779,7 @@ void Stg_sprite_drop_step(StgRec *r) {
     }
     func_800341BC((u8 *)&r->pos, ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */, (s8)r->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
-    ret = func_80049C24((u8 *)r);
+    ret = Contact_probe_actor((u8 *)r);
     if (ret != 0) {
         r->f08 = r->f08 + 1;
     }
@@ -904,14 +904,14 @@ extern u32 D_801163F8[3];
 extern u32 D_80116404[3];
 void Stg_row_prims_emit(u8 *obj);
 
-/* Per-frame handler. func_80049C24 (record) gives ret; when it is not 0, Stage_idx_damage_hit_mask (ret, D_80116404[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else Stg_unit_dir_to_player (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, D_801163F8[f0D] | 0x49000000, 0, 0x80). f9C = 0.
+/* Per-frame handler. Contact_probe_actor (record) gives ret; when it is not 0, Stage_idx_damage_hit_mask (ret, D_80116404[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else Stg_unit_dir_to_player (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, D_801163F8[f0D] | 0x49000000, 0, 0x80). f9C = 0.
  * Slot 2 of the homing orb's f08 table D_80116410: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR out;
     StgPos vec;
     s32 ret;
 
-    ret = func_80049C24((u8 *)r);
+    ret = Contact_probe_actor((u8 *)r);
     if (ret != 0) {
         Stage_idx_damage_hit_mask(ret, D_80116404[r->f0D]);
     }
@@ -1360,14 +1360,14 @@ void St0a_step_homing_object_fall(StgRec *rec) {
     func_80051BAC((u8 *)rec);
 }
 
-/* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: St0a_spawn_kind_5_fx_at_actor(rec),
+/* If (fC4 & 0x1A000000) is nonzero, Contact_probe_actor(rec) != 0 or f7C != 0: St0a_spawn_kind_5_fx_at_actor(rec),
  * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =
  * RotMatrixYXZ(rot) scaled by (0x200, 0x200, 0x200) with ScaleMatrix. */
 void St0a_prepare_pose_or_destroy(StgMove *motion) {
     VECTOR vec;
     MATRIX *mtx;
 
-    if ((((StgRec *)motion)->fC4 & 0x1A000000) || (func_80049C24((u8 *)motion) != 0) || (((StgRec *)motion)->f7C != 0)) {
+    if ((((StgRec *)motion)->fC4 & 0x1A000000) || (Contact_probe_actor((u8 *)motion) != 0) || (((StgRec *)motion)->f7C != 0)) {
         St0a_spawn_kind_5_fx_at_actor((StgRec *)motion);
         func_800318D8((u8 *)motion);
         return;
@@ -1865,7 +1865,7 @@ void func_801127C0(ObjHdr *hdr) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-/* Init, by f03. f88 = 0x3D08000E, f8C = 0x2C808080, f10 and f78 = 0, mask 0x22 set in f00; pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26; fix2 and pos2 = fix and pos; the bytes at +0x96 = 0xE0 and +0x97 = 0x20, the halfword at +0x98 = 0x20, f0D = 0x14, the halfword at +0x9A = 0. f03 = 3: the halfword at +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then as 0. f03 = 0: f08 = 1, f09, state and f0E = 0, f0B = 0x78; f44 = -rsin (f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((func_80030254 (record, player) + 0x24) / 36), f48 = -rcos (f64) * 9 >> 10; f4C, f4E and f50 = 0. f03 = 1: f08 = 2, f0B = 0x3C, f09, state and f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f56 = f64. f03 = 2: f08 = 3, f0B = 0x3C, f09, state, f0E, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f44 = the signed byte f0C * 16, f56 = f64. Then func_800318D8 (record) when func_80049C24 (record) is not 0; f9C = 0; func_8001A050 (0x1AF, pos).
+/* Init, by f03. f88 = 0x3D08000E, f8C = 0x2C808080, f10 and f78 = 0, mask 0x22 set in f00; pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26; fix2 and pos2 = fix and pos; the bytes at +0x96 = 0xE0 and +0x97 = 0x20, the halfword at +0x98 = 0x20, f0D = 0x14, the halfword at +0x9A = 0. f03 = 3: the halfword at +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then as 0. f03 = 0: f08 = 1, f09, state and f0E = 0, f0B = 0x78; f44 = -rsin (f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((func_80030254 (record, player) + 0x24) / 36), f48 = -rcos (f64) * 9 >> 10; f4C, f4E and f50 = 0. f03 = 1: f08 = 2, f0B = 0x3C, f09, state and f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f56 = f64. f03 = 2: f08 = 3, f0B = 0x3C, f09, state, f0E, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f44 = the signed byte f0C * 16, f56 = f64. Then func_800318D8 (record) when Contact_probe_actor (record) is not 0; f9C = 0; func_8001A050 (0x1AF, pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80116544. */
 void Stg_enemy_shot_init(StgRec *r) {
     u32 x, y, z;
@@ -1947,7 +1947,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f56 = r->f64;
         break;
     }
-    if (func_80049C24((u8 *)r) != 0) {
+    if (Contact_probe_actor((u8 *)r) != 0) {
         func_800318D8((u8 *)r);
     }
     r->f9C = 0;
@@ -1959,7 +1959,7 @@ extern u8 D_80116559[];
 /* The step of a moving object: keeps the previous fix and pos, counts f0B down and ends the object at 0
  * (func_800318D8); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
- * previous position. When func_80049C24 reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
+ * previous position. When Contact_probe_actor reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
  * The same function as st09's Stg_enemy_shot_fly_aimed (identical asm: tools/families.py).
  * Slot 1 of the enemy shot's state table (by f08) D_80116544. */
@@ -2003,7 +2003,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -2014,7 +2014,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
 }
 
 
-/* Per-frame handler, same body as Stg_enemy_shot_fly_kind2. pos2 and fix2 = pos and fix; f0B counts down and at 0 func_800318D8 (record). Otherwise state steps by 2 and wraps to 0 after 6; the view at +0x8C gets f96 and f97 = D_80116558[state] and D_80116559[state], f9A = (f9A + 8) & 0x3F; func_8002FEA4 (record, f44, f46, f48); the signed byte f0E counts down: when it is 0, or reaches 0 by the decrement, a func_80031618 effect (when not NULL) gets kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E and f20 = the view's f90, f92 and f94, and f0E = 2; then the view's f90, f92 and f94 = pos. When func_80049C24 (record) is not 0 or the word at +0x9C has mask 0x02000000: f08 = 4, the view's f96 = 0 and f97 = 0x40; else when f00 has mask 1: func_800341BC (pos, view f98 + 0x10, 0, 0xA000, f01, +0x9C, f0D | 0x08000000, 0, 0x80). The word at +0x9C = 0.
+/* Per-frame handler, same body as Stg_enemy_shot_fly_kind2. pos2 and fix2 = pos and fix; f0B counts down and at 0 func_800318D8 (record). Otherwise state steps by 2 and wraps to 0 after 6; the view at +0x8C gets f96 and f97 = D_80116558[state] and D_80116559[state], f9A = (f9A + 8) & 0x3F; func_8002FEA4 (record, f44, f46, f48); the signed byte f0E counts down: when it is 0, or reaches 0 by the decrement, a func_80031618 effect (when not NULL) gets kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E and f20 = the view's f90, f92 and f94, and f0E = 2; then the view's f90, f92 and f94 = pos. When Contact_probe_actor (record) is not 0 or the word at +0x9C has mask 0x02000000: f08 = 4, the view's f96 = 0 and f97 = 0x40; else when f00 has mask 1: func_800341BC (pos, view f98 + 0x10, 0, 0xA000, f01, +0x9C, f0D | 0x08000000, 0, 0x80). The word at +0x9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) D_80116544. */
 void Stg_enemy_shot_fly_kind1(StgRec *r) {
     StgFx *fx;
@@ -2059,7 +2059,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f92 = r->pos.y;
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f94 = r->pos.z;
     }
-    if (func_80049C24((u8 *)r) != 0 || (*(u32 *)((u8 *)r + 0x9C) & 0x02000000)) { /* PS1-layout */
+    if (Contact_probe_actor((u8 *)r) != 0 || (*(u32 *)((u8 *)r + 0x9C) & 0x02000000)) { /* PS1-layout */
         r->f08 = 4;
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f96 = 0;
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f97 = 0x40;
@@ -2114,7 +2114,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f92 = r->pos.y;
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f94 = r->pos.z;
     }
-    if (func_80049C24((u8 *)r) != 0 || (*(u32 *)((u8 *)r + 0x9C) & 0x02000000)) { /* PS1-layout */
+    if (Contact_probe_actor((u8 *)r) != 0 || (*(u32 *)((u8 *)r + 0x9C) & 0x02000000)) { /* PS1-layout */
         r->f08 = 4;
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f96 = 0;
         ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f97 = 0x40;

@@ -1268,8 +1268,8 @@ void func_80113A00(ObjHdr *hdr) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-s32 func_80049C24(u8 *);
-/* Init step. f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; pos and the +0x90/+0x92/+0x94 halfwords from the upper halves of the words at +0x1C/+0x20/+0x24; pos2/fix2 copied; +0x96 = 0xE0, +0x97 = 0x20, +0x98 = 0x20, f0D = 0x14. Then switch on f03: 3 sets +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0: f08 = 1, f0B = 0x78, velocity f44 = -rsin(f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((func_80030254 distance + 0x24) / 36), f48 from rcos. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f56 = low half of f64. Case 2: f08 = 3, f0B = 0x3C, f44 = the byte f0C * 16 (sign-extended), f56 = low half of f64. Each case sets f09 = 0, state = 0, f0E = 0; func_80049C24 nonzero frees the record; f9C = 0; sound 0x1AF.
+s32 Contact_probe_actor(u8 *);
+/* Init step. f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; pos and the +0x90/+0x92/+0x94 halfwords from the upper halves of the words at +0x1C/+0x20/+0x24; pos2/fix2 copied; +0x96 = 0xE0, +0x97 = 0x20, +0x98 = 0x20, f0D = 0x14. Then switch on f03: 3 sets +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0: f08 = 1, f0B = 0x78, velocity f44 = -rsin(f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((func_80030254 distance + 0x24) / 36), f48 from rcos. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f56 = low half of f64. Case 2: f08 = 3, f0B = 0x3C, f44 = the byte f0C * 16 (sign-extended), f56 = low half of f64. Each case sets f09 = 0, state = 0, f0E = 0; Contact_probe_actor nonzero frees the record; f9C = 0; sound 0x1AF.
  * Slot 0 of the enemy shot's state table (by f08) D_8011E2BC. */
 void Stg_enemy_shot_init(StgRec *r) {
     u32 x, y, z;
@@ -1351,7 +1351,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         r->f56 = r->f64;
         break;
     }
-    if (func_80049C24((u8 *)r) != 0) {
+    if (Contact_probe_actor((u8 *)r) != 0) {
         func_800318D8((u8 *)r);
     }
     r->f9C = 0;
@@ -1364,7 +1364,7 @@ extern u8 D_8011E2D1[];
 /* The step of a moving object: keeps the previous fix and pos, counts f0B down and ends the object at 0
  * (func_800318D8); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
- * previous position. When func_80049C24 reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
+ * previous position. When Contact_probe_actor reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
  * Slot 1 of the enemy shot's state table (by f08) D_8011E2BC. */
 void Stg_enemy_shot_fly_aimed(StgRec *rec) {
@@ -1407,7 +1407,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -1417,7 +1417,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), func_80049C24 nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
+/* Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) D_8011E2BC. */
 void Stg_enemy_shot_fly_kind1(StgRec *r) {
     StgFx *fx;
@@ -1460,7 +1460,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
         *(u16 *)((u8 *)r + 0x92) /* PS1-layout */ = r->pos.y;
         *(u16 *)&r->f94 = r->pos.z;
     }
-    if (func_80049C24((u8 *)r) != 0 || (r->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)r) != 0 || (r->f9C & 0x02000000)) {
         r->f08 = 4;
         *(u8 *)((u8 *)r + 0x96) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)r + 0x97) /* PS1-layout */ = 0x40;
@@ -1470,7 +1470,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
     r->f9C = 0;
 }
 
-/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), func_80049C24 nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
+/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with func_800318D8). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from D_8011E2D0/D_8011E2D1 indexed by state, the halfword at +0x9A = (+8) & 0x3F, func_8002FEA4 is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with func_80031618 (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
  * Slot 3 of the enemy shot's state table (by f08) D_8011E2BC. */
 void Stg_enemy_shot_fly_kind2(StgRec *r) {
     StgFx *fx;
@@ -1513,7 +1513,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
         *(u16 *)((u8 *)r + 0x92) /* PS1-layout */ = r->pos.y;
         *(u16 *)&r->f94 = r->pos.z;
     }
-    if (func_80049C24((u8 *)r) != 0 || (r->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)r) != 0 || (r->f9C & 0x02000000)) {
         r->f08 = 4;
         *(u8 *)((u8 *)r + 0x96) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)r + 0x97) /* PS1-layout */ = 0x40;

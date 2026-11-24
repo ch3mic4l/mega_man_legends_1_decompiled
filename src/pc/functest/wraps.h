@@ -93,7 +93,7 @@ typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
-extern FtProbeRec *ft_hook_func_80049C24; /* st1a_Stg_enemy_shot_fly_aimed.c */
+extern FtProbeRec *ft_hook_Contact_probe_actor; /* st1a_Stg_enemy_shot_fly_aimed.c */
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;

@@ -1724,7 +1724,7 @@ extern u8 D_8010A46C[12];
 extern u8 D_8010A46D[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010A460 (flag 8 clear) / D_8010A46C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_8010A478. */
 void Stg_sprite_drop_init(StgRec *obj) {
@@ -1778,7 +1778,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
     func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)obj) != 0) {
+    if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
     } else {
         obj->f08 = obj->f08 + 1;
@@ -1787,7 +1787,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
 
 void func_8002CA10(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 void func_800318D8(u8 *arg0);
 extern u8 D_8010A461[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010A460 */
 extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
@@ -1795,7 +1795,7 @@ extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 /* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
  * D_8010A460/D_8010A46C with func_8002CA10). While f0B runs and pos.y < 0 it moves the record; otherwise it
  * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
- * (func_800341BC) and processes the record func_80049C24 returns (Stage_idx_damage_hit_mask); f08 advances.
+ * (func_800341BC) and processes the record Contact_probe_actor returns (Stage_idx_damage_hit_mask); f08 advances.
  * Slot 1 of the sprite drop's state table (by f08) D_8010A478. */
 void Stg_sprite_drop_step(StgRec *obj) {
     s32 r;
@@ -1845,7 +1845,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
     }
     func_800341BC((u8 *)&obj->pos, (u16)obj->f98, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */, (s8)obj->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
-    r = func_80049C24((u8 *)obj);
+    r = Contact_probe_actor((u8 *)obj);
     if (r != 0) {
         obj->f08 = obj->f08 + 1;
     }

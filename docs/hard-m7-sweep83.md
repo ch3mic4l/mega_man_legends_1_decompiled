@@ -19,8 +19,8 @@ was made. The stops come from sweep82's list. After sweep82 every stop it named 
   lands in `a2` instead of `v0`. The farm permuter (25 min x 8 cores, 167,000 iterations) reached score 80 only with an empty `do { } while (0)` after the state store (a scheduling device,
   not MATCHING; applied by hand it gives 7 differing lines, score 85, the same register difference). Forms tried: `s32`/`u8` for `cur` and `state` (u8 `state`: 608 B), the ternary
   `(cur == 6) ? 0 : cur + 2` (604 B but the branch inverted, score 630), `StgMove` view or `&arg0->f1C` for the call, the 0x97 store before / after the 0x9A update (before: 1720 -> 515), the
-  D_801330A5 byte through a dead local. Needs a FUNCTIONAL with a functest (callees `func_800318D8`, `func_80031618`, `func_80049C24`, `func_800341BC`, `func_80030150`: all but
-  `func_80049C24` have a hook in `src/pc/functest/wraps.[ch]`; that one needs a wrapper first). The best C (score 515, our own code):
+  D_801330A5 byte through a dead local. Needs a FUNCTIONAL with a functest (callees `func_800318D8`, `func_80031618`, `Contact_probe_actor`, `func_800341BC`, `func_80030150`: all but
+  `Contact_probe_actor` have a hook in `src/pc/functest/wraps.[ch]`; that one needs a wrapper first). The best C (score 515, our own code):
 
 ```c
 extern u8 D_801330A4[];
@@ -69,7 +69,7 @@ void func_8011FFAC(StgRec *arg0) {
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
         arg0->f08 = 4;
         *(u8 *)((u8 *)arg0 + 0x96) = 0; /* PS1-layout */
         *(u8 *)((u8 *)arg0 + 0x97) = 0x40; /* PS1-layout */
