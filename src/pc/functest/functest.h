@@ -908,7 +908,7 @@ void functest_st07_Stg_step_actor_motion_snapshot(void);
 void functest_st07_func_80103EDC(void);
 void functest_st07_func_80102D84(void);
 void functest_st07_Stg_step_scripted_actor(void);
-void functest_st03_func_8010B63C(void);
+void functest_st03_St03_init_forest_dialog_partner(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
 void functest_st03_func_8010D020(void);
@@ -1089,9 +1089,9 @@ void functest_st1d_Stg_init_actor_with_children(void);
 
 
 void functest_st04_func_80100594(void);
-void functest_st04_func_80106568(void);
+void functest_st04_St04_init_north_gate_camera_actor(void);
 
-void functest_st04_func_80107C24(void);
+void functest_st04_St04_init_north_gate_tutorial_actor(void);
 
 
 void functest_st08_Stg_award_a_part_spawn(void);

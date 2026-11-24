@@ -5,7 +5,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st04__func_80106568(StgRec *);
+void st04__St04_init_north_gate_camera_actor(StgRec *);
 static u8 bytes[sizeof(StgRec) + 32] __attribute__((aligned(16))), expected[sizeof(StgRec) + 32];
 static unsigned phase;
 static s32 height;
@@ -33,7 +33,7 @@ static s32 floor_probe(u8 *p) {
     put16(0x6E, 0); put16(0xB0, 0); put16(0xB2, 0); phase++;
     return height;
 }
-void functest_st04_func_80106568(void) {
+void functest_st04_St04_init_north_gate_camera_actor(void) {
     static const s32 heights[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678, (s32)0xFFFF8001u};
     unsigned h, seed, i;
     ft_gen_hook = call; ft_hook_func_80048E6C = floor_probe;
@@ -41,7 +41,7 @@ void functest_st04_func_80106568(void) {
         for (i = 0; i < sizeof(bytes); i++) expected[i] = (u8)(i * 43 + seed * 71);
         memcpy(bytes, expected, sizeof(bytes)); height = heights[h]; phase = 0;
         put16(0x64, 0x80); expected[16] |= 2;
-        st04__func_80106568((StgRec *)(bytes + 16));
+        st04__St04_init_north_gate_camera_actor((StgRec *)(bytes + 16));
         FT_CHECK(phase == 3 && memcmp(bytes, expected, sizeof(bytes)) == 0);
     }
     ft_gen_hook = NULL; ft_hook_func_80048E6C = NULL;

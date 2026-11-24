@@ -218,7 +218,7 @@ void func_8001F158(void);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
-void func_8010B63C(StgRec *rec);
+void St03_init_forest_dialog_partner(StgRec *rec);
 
 /* Run the second forest actor's side of the dialogue. Face the
  * lead actor and the player at their cues, reply, then reset the
@@ -231,7 +231,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
 
     switch (obj->f08) {
     case 0:
-        func_8010B63C(obj);
+        St03_init_forest_dialog_partner(obj);
         obj->f08 += 1;
         obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->f56, 0x800);
         break;
@@ -293,9 +293,10 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
- * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_8010B63C(StgRec *rec) {
+/* Case 0 of Stg_step_forest_dialog_partner: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (func_8002F9C4 with
+ * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * and f09 = 0. Same family as st04 St04_init_north_gate_camera_actor and St04_init_north_gate_tutorial_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
+void St03_init_forest_dialog_partner(StgRec *rec) {
     s32 py;
 
     rec->f64 = 0x80;
