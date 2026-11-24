@@ -11864,3 +11864,18 @@ A naming pass on main's finished functions that are still called `func_`. It fol
   - `func_800423C8` -> `Actor_action_set_flag0` (20 B, `game_8003BE40.c`): sets bit 0 of the actor's byte +0x175, the flag `Actor_action_flags_reset` clears. The bit's meaning is not identified, so the name says only which bit.
 - **Taken back (fakematch):** `func_80022FD4` -> `Backdrop_load_layers` (368 B, `game_800203A8.c`), the m7-mainname20 r1 proposal, went into `05979511c5` with the four names above. Its lane3 and lane6 branch clashes are gone, but its `include/actorhelpers.h` declaration changes one fakematch line against the BASE baseline: the st0a FAKEMATCH `Stg_entry_setup` finding gains a "no shared-header rename proof" clause for it (an ordinary name, which the rename-only proof does not take). The next `[sym]` commit restores `func_80022FD4`; the name stays a proposal.
 - **Named after the take-back:** `func_8001E4C4` -> `Scene_apply_area_lock_rows` (FAKEMATCH, `game_8001DDE4.c`): applies up to eight entries of a stage's area lock rows (an ID row and the scene's flag row) through `Scene_update_paired_slot_flags`. Its callers are the stages' entry-time lock setups and a few stage step functions that change the locks mid-scene (st05, st0c, st14). First, in its own byte-identical commit, st03's `D_801152E4` (the ID row `Stg_setup_area_locks` passes) became an array, which clears the extentlint hit the rename brought into the range. The claim row got the address in its own commit before the rename.
+- **Left proposals (blockers measured in this pass):**
+  - `Backdrop_load_layers` (`func_80022FD4`): fakematch, the st0a FAKEMATCH `Stg_entry_setup` line through `include/actorhelpers.h` (above).
+  - `Stage_idx_swap_node` (`func_8003AC9C`): a hunk in st0e `func_80107C94`, which farmhits' live m7-stgapply46 r1 claims.
+  - `Actor_pose_build_yaw` (`func_8003346C`) and `Position_add_rotated_offset` (`func_8002FFC4`): `git merge-tree` conflicts with swfix in st19 `text.c`.
+  - `Record_height_probe` (`func_80048E6C`): conflicts with master, farmhits, lane3, lane6 and swfix.
+  - `Actor_anim_select_no_yaw_pose` (`func_80032304`): a conflict with farmhits in st06 `text_801142A8.c`.
+  - `Contact_clear_carry_links` (`func_80052528`): a conflict with lane3 in st0d `text_80104C9C.c`.
+  - `Map_cell_tile_attr` (`func_80048E18`): conflicts with lane6 in st05 `text_801060D4.c` and st06 `text.c`.
+  - `Sce_flag_clear` (`func_8001DCD0`): conflicts in many files, and fakematch (m7-mainname22 r1).
+  - `Model_rows_copy_with_delta` (`func_8002D320`) and `Math_pack_divmod_scaled`: conflicts with lane6 in st00 / st02.
+  - `Actor_position_distance` (`func_80030254`): xdeclcheck; 18 overlay files declare it `(u8 *, StgRec *)`.
+  - `Bearing_between_svec` (`func_80031198`): hunks in `Stg_route_walk_to_point` / `Stg_route_turn_advance` (eight overlays), which lane6's live m7-stgapply42 r1 row claims (its review is running); formlint in its callers before.
+  - `Bearing_step_pitch` and `Math_distance_3d`: their accepted fakematch history entries would need re-keying (an orchestrator ruling).
+  - `Stage_hed_find_node` (`func_8003AC24`): a D16 computed word over f0C..f0F in st0e `func_8010BFB4`, a shape no ruled macro of `docs/hard-m7-d16macros1.md` has.
+- **Not named, callers carry device findings:** `func_8005D298` (its own D16 word copies), `func_8003D6DC` (D12), `func_800665FC` (D15), `func_80032538` (D5), and `func_8001EC0C`, `func_8001F070`, `func_8001B314`, `func_8001D854`, `func_8001D878` (the st0c `func_801019A8` D15 carry-temp that cites the Carry Q2 ruling of 2026-11-11, which devicelint reports as "always a device": a question for the orchestrator).
