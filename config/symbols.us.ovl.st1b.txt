@@ -213,3 +213,4 @@ Flutter_init_actor_model_anim_0_b = 0x8010603C; // type:func
 Stg_advance_flags_23A_23B_by_timer_and_spawn = 0x8010157C; // type:func
 Stg_tile_script_event_run = 0x8010B9DC; // type:func
 Stg_start_scene_script_and_spawn_7 = 0x80101C00; // type:func
+Stg_step_exit_to_stage16_on_scene_flag = 0x8010C3EC; // type:func

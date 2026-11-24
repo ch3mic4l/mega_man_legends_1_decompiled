@@ -946,8 +946,10 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 /* Switch on f08. 0: if Sce_flag_test(D_80113E5C[f03]) != 0: D_800B526D[0] |= 0x40, f08++. 1: if D_80098A58 mask 0x08000000 is clear: func_80017C30(0xA); func_8001D854(0x10); f08++. 2: if D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2; D_800C356E = 0x16; D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0; D_800C3570 and D_800C3571 = 0xFF; D_800C356F = 2 if f03 == 0 else 0; func_800319F4(rec). */
-/* Address name retained: stage-change handler; owning actor identity unproven. */
-void func_8010C3EC(ObjHdr *header) {
+/* A stage exit (named m7-stgapply43 r1; the owning actor is still unidentified): once the scene flag is set it sets bit 0x40 of the
+ * player's fBD, calls func_80017C30(0xA) and func_8001D854(0x10), and when D_80098A72 and D_80098788 are 0 it requests stage 0x16,
+ * entry 2 when f03 is 0 else entry 0 (D_800C356E stage, D_800C356F entry), then calls func_800319F4(rec). */
+void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
     switch (rec->f08) {

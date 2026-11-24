@@ -750,7 +750,7 @@ extern u32 D_80118C80[];
  * D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2, D_800C356E = 0x16, D_800C356F = 2 if f03 ==
  * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
  * D_800C3570 = 0xFF, func_800319F4(rec). */
-void func_801150F4(ObjHdr *h) {
+void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *flags;
 
