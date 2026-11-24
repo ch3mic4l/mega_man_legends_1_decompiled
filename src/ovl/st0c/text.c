@@ -1077,6 +1077,7 @@ void func_80102134(StgRec *obj) {
     }
 }
 
+/* The Stg_hopper_hop_short family (same asm, tools/families.py --extent; m7-extfam1 r1): also st05, st06, st0a, st10, st11. */
 /* Switch on state with the sub-record at +0x348 (falls through 0 -> 1 -> 2). 0: state += 1, fAC =
  * 0x21, f44 = 0xD, f46 = -0x18, f110 = 7, sub f4 = 4, f8 = 0, mask 0x08 cleared in the sub flags.
  * Case 1: sub f4 -= 1; while it is >= 0 (as s16) the step returns, after func_8002FEA4 and
@@ -1084,7 +1085,7 @@ void func_80102134(StgRec *obj) {
  * = (4 - f4) * 8, func_8002FEA4, func_8004B414; if the hit result has mask 0xF00 then f44 = 0;
  * with mask 0x1000 and f4 <= 0: f4 = 0x12, fAC = 0x23, state += 1. 3: f4 -= 1; when it is < 0:
  * f110 = 6 and mask 0x109 set in the sub flags. */
-void func_801021A0(StgRec *obj) {
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
