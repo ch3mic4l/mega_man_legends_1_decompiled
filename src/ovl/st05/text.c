@@ -877,7 +877,7 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
 /* Handler step; only at f10 == 0: func_801028D0(1), halfword at +0x0A = 2 in the records at f34, f38 and f38.z,
    D_80137DBC = 1, bytes D_80137DC4..6 = 0x40, 0x40, 0x10 and D_80137DD4..6 = 0x48, 0x48, 0x12 (same table writes as
    func_80101F1C). */
-void func_80102008(TitleCtl *hdr) {
+void Title_cue_three_actors_state_2(TitleCtl *hdr) {
     u32 s1 = ((StgRec *)hdr)->f34;
     u32 s2 = *(u32 *)&((StgRec *)hdr)->f38; /* PS1-layout */
     u32 s0 = *(u32 *)&((StgRec *)hdr)->f38.z; /* PS1-layout */
@@ -937,7 +937,7 @@ void Title_cue_actor_mode_0_state_2(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: halfword at +0x0A of the record at f2C = 3. */
-void func_80102150(TitleCtl *hdr) {
+void Title_cue_actor_state_3(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj = (StgRec *)h;
     StgHalfA *half = PS1_P(StgHalfA, obj->f2C);
