@@ -33,7 +33,7 @@ void func_80101AB8(StgRec *);
 void St15_init_object_vertex_schedules_10_13(StgRec *r);
 void func_8010191C(StgRec *);
 
-void Stg_init_vertex_schedules(StgRec *);
+void func_80100FF0(StgRec *);
 void func_80101148(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
@@ -642,8 +642,8 @@ extern u8 D_80102C54[], D_80102C8C[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
  * StgScale halfwords at +0x158), points the stage's two schedule cursors (St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12) at their first entries and
- * advances f08. Called once (f08 == 0) by the object-loop handler func_801011B8; the st18/st1e copies share the body. */
-void Stg_init_vertex_schedules(StgRec *rec) {
+ * advances f08. Same form as st18 func_80101644. */
+void func_80100FF0(StgRec *rec) {
     StgScale *scale;
 
     func_8002F9C4((u8 *)rec, NULL);
@@ -696,7 +696,7 @@ void func_80101148(StgRec *rec) {
 /* An object-loop handler (D_80102604[9][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801011B8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        Stg_init_vertex_schedules((StgRec *)h);
+        func_80100FF0((StgRec *)h);
     }
     func_80101148((StgRec *)h);
 }

@@ -185,13 +185,13 @@ void func_80102D70(StgRec *rec) {
     func_80102940(rec);
 }
 
-void Stg_init_vertex_schedules_b(StgRec *arg0);
-/* If f08 == 0: Stg_init_vertex_schedules_b(rec). Then func_80102D70(rec). If f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+void func_80102A88(StgRec *arg0);
+/* If f08 == 0: func_80102A88(rec). Then func_80102D70(rec). If f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80102DE0(ObjHdr *h) {
     u32 kind;
 
     if (((StgRec *)h)->f08 == 0) {
-        Stg_init_vertex_schedules_b((StgRec *)h);
+        func_80102A88((StgRec *)h);
     }
     func_80102D70((StgRec *)h);
     kind = ((StgRec *)h)->f09;
