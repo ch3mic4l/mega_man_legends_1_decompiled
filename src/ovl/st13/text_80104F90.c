@@ -4269,12 +4269,10 @@ void Actor_reset_13_joint_scales(u8 *);
 
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: The exact form loads the descriptor flags before unrelated actor stores. */
+/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (D7, 2026-10-26). The descriptor byte 0xB store is written ahead of the f1DC..fCA stores (Carry Q1, user 2026-11-11: the asm loads it first, and that load through the descriptor table cannot move above the may-alias byte stores through actor). */
 void Stg_actor_variant_init(StgRec *actor) {
-    StgSubTail *block;
+    StgVariantHit *hit;
     s32 type_life;
-    u32 type_flags;
 
     Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
@@ -4284,21 +4282,21 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f158 = 0x01000100;
     STG_SET_SCALEZ_COLOUR(actor, 0x100, 0);
     actor->f78 = (s32)PS1_A(D_80118474);
-    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(((StgVariantRec *)actor)->colour_r, ((StgVariantRec *)actor)->colour_g,
+                      ((StgVariantRec *)actor)->colour_b, ((StgVariantRec *)actor)->sound_latch, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
-    actor->f386 = 0; /* PS1-layout */
+    actor->f386 = 0;
     actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB];
+    ((StgVariantRec *)actor)->descriptor_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* Carry Q1 (user 2026-11-11): stored ahead of the f1DC..fCA stores, as the asm loads it first */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
-    ((u8 *)&actor->f66)[1] = 0; /* PS1-layout: the high byte of f66 (+0x67) */
+    ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
-    actor->fC8 = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    block = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
+    hit = &((StgVariantRec *)actor)->hit;
     actor->f6E = type_life;
     actor->fB0 = type_life;
     actor->fB2 = type_life;
@@ -4310,23 +4308,20 @@ void Stg_actor_variant_init(StgRec *actor) {
         actor->f0F = 0;
         actor->fAC = 1;
         actor->f385 = 0x78;
-        actor->f384 = 0; /* PS1-layout */
+        actor->f384 = 0;
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
         actor->f385 = 0x78;
-        actor->f384 = 0; /* PS1-layout */
+        actor->f384 = 0;
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
+    hit->damage = 0;
     Stg_actor_variant_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_init);
-#endif
 
 extern u32 D_80118490[];
 void func_8010EF4C(StgRec *arg0);
