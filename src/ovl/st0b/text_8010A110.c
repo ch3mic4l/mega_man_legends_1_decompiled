@@ -623,9 +623,10 @@ void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
 
 extern u8 D_8011B3D8[];
 
-/* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
- * The packet primitive and effect identity are not identified, so the function
- * and coordinate table keep their address names. */
+/* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at
+ * spark_ref, fading color by its step; the coordinate words come from D_8011B3D8 indexed by
+ * the spark's life (the aged sprite writer). The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
@@ -647,9 +648,9 @@ void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     packet[8] = 8;
 }
 
-/* Builds the table-driven spark packet only while phase is below 2, with an
- * alternate word-5 marker. The packet primitive and effect identity are not
- * identified, so the function and coordinate table keep their address names. */
+/* The aged sprite writer's early form: builds the life-indexed packet only while phase is
+ * below 2, with an alternate word-5 marker. The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
