@@ -308,7 +308,7 @@ void St06_step_scene_actor_modes_6_and_7(StgHdlRec *h) {
 /* At f10 (+0x10) == 0: func_8001EAE8(D_80123A1C); sets f09 = 8 and state = 0 on the record at f28 (+0x28); then for the
  * four 0x38-byte entries 1..4 of D_800BBA90 copies a byte and two halfwords (at +0x20 and +0x22, from D_800BBAB0 and
  * D_800BBAB2) from the 6-byte table D_80123EF6. */
-void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
+void func_80103C34(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     s32 idx;
     s32 n;
