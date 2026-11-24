@@ -350,3 +350,4 @@ St00_init_scaled_actor_anim_0 = 0x801044B4; // type:func
 Stg_watch_init = 0x80111718; // type:func
 Stg_tile_trigger_start_close = 0x801127A0; // type:func
 St00_scaling_object_step = 0x80112B28; // type:func
+St00_init_entry_op_lists = 0x80114460; // type:func
