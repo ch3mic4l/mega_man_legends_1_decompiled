@@ -349,3 +349,4 @@ Stg_actor_mode_update = 0x80102600; // type:func
 St00_init_scaled_actor_anim_0 = 0x801044B4; // type:func
 Stg_watch_init = 0x80111718; // type:func
 Stg_anim_advance_b = 0x8011974C; // type:func
+Stg_anim_start_b = 0x801193D4; // type:func
