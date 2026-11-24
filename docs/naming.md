@@ -9171,8 +9171,6 @@ Each function is unique under the full-extent masked hash (`tools/families.py --
 | `st02 0x8010644C`, `st17 0x80114AA0`, `st1e 0x80103AA4` | `Stg_texture_sequence_pair6` (was st02 `func_8010644C`, st17 `func_80114AA0`, st1e `func_80103AA4`) | func (family) | named by m7-extfam4 r1 (all 3 copies; the m7-stgapply15 r1 item 3 proposal, not faulted by its review; ruling 23): pair 6, a 9-frame sequence (224 B, same masked asm, `tools/families.py --extent`). |
 | `st02 0x80106200`, `st17 0x80114854`, `st1e 0x80103858` | `Stg_texture_cycle_pair4` (was st02 `func_80106200`, st17 `func_80114854`, st1e `func_80103858`) | func (family) | named by m7-extfam4 r1 (all 3 copies; the m7-stgapply15 r1 item 3 proposal, not faulted by its review; ruling 23): pair 4, the U bytes cycled over four cells by mask 0x18 of f0C (140 B, same masked asm, `tools/families.py --extent`). |
 
-### m7-stgapply38 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)
-
 ### m7-stgapply44 r1: single-copy st00-st0f renames (retried reverts, pool rows, 2026-11-24)
 Each function is unique under the full-extent masked hash (`tools/families.py --extent`) and `tools/dupes.py --list`, lint-clean at BASE (formlint, devicelint, extentlint), and no hunk lies in a function a live row of another lane claims (ruling 23, section level). Rows of the m7-stgnamesw1 r1 pool are applied in place above; this section holds the names that had no proposal row.
 
