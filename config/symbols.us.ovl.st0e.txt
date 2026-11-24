@@ -145,3 +145,4 @@ Stg_obj_regrow_start_on_flags = 0x8010D250; // type:func
 St0e_init_prompt_zone_trigger = 0x8010E7F8; // type:func
 St0e_start_child_turn_countdown = 0x8010571C; // type:func
 St0e_init_hurtable_marker_object = 0x80107C94; // type:func
+St0e_step_object_kind_save_prev_pos = 0x80107BB4; // type:func
