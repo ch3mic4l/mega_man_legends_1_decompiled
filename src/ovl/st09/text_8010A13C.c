@@ -1321,8 +1321,9 @@ void Stg_actor_close_ramp_up(StgRec *r) {
     }
 }
 
-/* f395 -= 8; when f395 < 0x21: state = 4, fCA &= 0xFD. */
-void func_8010C720(StgRec *r) {
+/* State 3 of the foe's close-range mode: f395 -= 8 each frame; once f395 is below 0x21, state = 4 (Stg_actor_close_end) and fCA mask 2 cleared.
+ * The Stg_actor_close_ramp_down family: six copies in st09, st0e, st13, st14 and st1d (two foes) (tools/families.py --extent). */
+void Stg_actor_close_ramp_down(StgRec *r) {
     r->f395 -= 8;
     if (r->f395 < 0x21) {
         r->state = 4;

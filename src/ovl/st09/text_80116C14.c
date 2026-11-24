@@ -85,7 +85,7 @@ extern u32 D_8011E060[];
 void func_8010C5F8(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
-void func_8010C720(StgRec *arg0);
+void Stg_actor_close_ramp_down(StgRec *arg0);
 s32 func_80048E6C(u8 *rec);
 extern u32 D_8011E07C[];
 void Stg_actor_hop_step(StgRec *arg0);

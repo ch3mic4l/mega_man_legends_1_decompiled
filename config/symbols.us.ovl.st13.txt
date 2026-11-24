@@ -291,3 +291,4 @@ Stg_area_start_transition_0_on_flag_7B0 = 0x801007D0; // type:func
 Stg_tile_trigger_restore_node = 0x80108B44; // type:func
 Stg_actor_close_wait_event = 0x8010E12C; // type:func
 Stg_actor_close_ramp_up = 0x8010E148; // type:func
+Stg_actor_close_ramp_down = 0x8010E170; // type:func
