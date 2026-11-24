@@ -463,7 +463,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 #define STG_REC_36C \
     STG_REC_36C_PREFIX \
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
-    u32 f4F4;       /* 0x4F4, a flag word (st13 func_8010103C clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
+    u32 f4F4;       /* 0x4F4, a flag word (st13 Stg_actor_chaser_check_wall_and_ground clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
     u8 pad4F8[0x8]; \
     s16 f500;       /* 0x500, a halfword counter (st0a Stg_step_woods_turning_actor: cleared, compared with 0x40, incremented) */ \
     u8 pad502[0x66]; \
@@ -715,7 +715,7 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dis
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
-/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e func_8010B810) runs the states
+/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
  * D_8011068C (st13 D_801177A8, st14 D_80115568). State 0, Stg_obj_init_child, creates a child object and stores its address at
  * 0x48 as one word; state 1 (st0e func_8010B9D0) reads that word back and sets the child's f08. */
 typedef struct StgChildLinkRec {

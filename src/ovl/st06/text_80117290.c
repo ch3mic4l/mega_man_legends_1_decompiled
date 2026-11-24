@@ -1446,15 +1446,15 @@ void Stg_stage_slots_create(StgRec *rec) {
     rec->f08++;
 }
 
-/* Calls func_8011A204, Stg_route_group_keep_distance and func_8011ABA8 on rec. */
-void func_8011A114(StgRec *rec) {
-    func_8011A204(rec);
+/* Calls Stg_route_group_unpack_slots, Stg_route_group_keep_distance and Stg_route_group_check_stops on rec. */
+void Stg_route_group_step(StgRec *rec) {
+    Stg_route_group_unpack_slots(rec);
     Stg_route_group_keep_distance(rec);
-    func_8011ABA8(rec);
+    Stg_route_group_check_stops(rec);
 }
 
 /* For i below D_80125A04[f03].count: func_800318D8 on the record at D_8012BAC8[i]. Then func_80031A4C(r). */
-void func_8011A14C(StgRec *r) {
+void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
@@ -1467,7 +1467,7 @@ void func_8011A14C(StgRec *r) {
 void func_8011A1FC(StgRec *r) {}
 
 /* For i below D_80125A04[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_8012BB08[i] = w, else D_8012BB08[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries. */
-void func_8011A204(StgRec *r) {
+void Stg_route_group_unpack_slots(StgRec *r) {
     s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 w;
 
@@ -1729,7 +1729,7 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 delta, s16 width) {
 }
 
 /* For i below D_80125A04[f03].count: func_8011AC6C on the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C. */
-void func_8011ABA8(StgRec *r) {
+void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03].count; i++) {
@@ -3262,7 +3262,7 @@ void func_8011E128(StgRec *rec) {
 }
 
 /* f00 |= 2 when Sce_flag_test(4) is set. Calls the handler D_8012B6E0[f09](r); +0xAC = the 8 bytes at +0x14. When the halfword at +0xBC has mask 1: f09 = 0, the halfword over state and f0B = 0, and mask 1 of that halfword is cleared. */
-void func_8011E228(StgRec *r) {
+void Stg_run_route_phase(StgRec *r) {
     if (Sce_flag_test(4U) != 0) {
         r->f00 |= 2;
     }
@@ -3714,7 +3714,7 @@ void func_8011F2B0(ObjHdr *hdr) {
 extern u32 D_800C4C6C[];
 extern VECTOR D_8012B838[1];
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it; f00 |= 6; func_8002F9C4(r, NULL); fB4 = 0x808080; f78 = 0; the matrix words f8C..fA8 = (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0); f08 += 1; ScaleMatrix(matrix at +0x8C, D_8012B838); +0xAC = pos. */
-void func_8011F2EC(StgRec *r) {
+void Stg_follow_slot0_init(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
     ((StgMove *)r)->pos = src->pos;
@@ -3739,7 +3739,7 @@ void func_8011F2EC(StgRec *r) {
 }
 
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it, rot.z = 0, +0xAC = pos. */
-void func_8011F3DC(StgRec *r) {
+void Stg_follow_slot0_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     ((StgMove *)r)->pos = src->pos;
     ((StgMove *)r)->fix = src->fix;

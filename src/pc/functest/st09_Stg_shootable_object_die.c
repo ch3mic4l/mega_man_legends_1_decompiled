@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor/child images, lifecycle states and scale words.
- * func_80118DC0.s retains its selected state path across calls, reloads
+ * Stg_shootable_object_die.s retains its selected state path across calls, reloads
  * position after allocation and kind after release, and reads the flag
  * argument/mode at their separate call sites. Signed byte scaling wraps
  * at 32 bits. Compare every call image and complete final object images.
@@ -11,7 +11,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st09__func_80118DC0(StgRec *);
+void st09__Stg_shootable_object_die(StgRec *);
 extern VECTOR D_8011E4FC[];
 #define REC 0x140000u
 #define CHILD 0x148000u
@@ -53,7 +53,7 @@ static long long flag(int kind,long long a,long long b,long long c){event(kind);
 static void expect(int kind,StgRec *r,StgFx *e,VECTOR *v){
     kinds[needed]=kind;memcpy(actors[needed],r,sizeof(*r));memcpy(children[needed],e,sizeof(*e));memcpy(vectors[needed++],v,sizeof(*v));call_effects(kind,r,e,v);
 }
-void functest_st09_func_80118DC0(void){
+void functest_st09_Stg_shootable_object_die(void){
     static const u8 states[]={0,1,2,3,255},counts[]={0,1,2,3,4,5,127,128,254,255},types[]={0,1,2,3,0x11,0x12,0xff,5,6,9,10};
     static const u16 flags[]={0,1,0xffff};static const u32 scales[]={0,0x7fffffff,(1u<<31),0xffffffff};static const s16 halves[]={-32768,-1,0,32767};
     u8 saved[sizeof(StgRec)],cs[sizeof(StgFx)],vs[sizeof(VECTOR)],initial[sizeof(StgRec)],ci[sizeof(StgFx)],vi[sizeof(VECTOR)];
@@ -96,7 +96,7 @@ void functest_st09_func_80118DC0(void){
                 expected.f40+=0xffdfdfe0u;ve.vx=ve.vy=ve.vz=(s32)n;expect(KSCALE,&expected,&ce,&ve);
             }
         }
-        memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(ps1ram+CHILD,ci,sizeof(ci));memcpy(D_8011E4FC,vi,sizeof(vi));calls=0;st09__func_80118DC0((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(ps1ram+CHILD,ci,sizeof(ci));memcpy(D_8011E4FC,vi,sizeof(vi));calls=0;st09__Stg_shootable_object_die((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,r,sizeof(expected))==0);FT_CHECK(memcmp(ps1ram+CHILD,child,sizeof(ce))==0);FT_CHECK(memcmp(D_8011E4FC,&ve,sizeof(ve))==0);
     }
     ft_hook_pool=NULL;ft_hook_debris=NULL;ft_hook_func_80047228=NULL;ft_hook_ScaleMatrix=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+CHILD,cs,sizeof(cs));memcpy(D_8011E4FC,vs,sizeof(vs));

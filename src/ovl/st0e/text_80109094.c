@@ -362,7 +362,7 @@ void func_80109AE8(ObjHdr *hdr) {
  * func_80031618(); each non-NULL object address goes to D_80110D58[i] and its bytes 0, 2, 3 and 0xC are set to 1,
  * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
  * o[8]++, f0D++ and the record's word at +0x48 = its address. f08++ runs in every case. */
-void func_80109B24(StgRec *rec) {
+void Stg_spin_object_init(StgRec *rec) {
     u32 i;
     u8 *o;
     u8 *o2;
@@ -412,7 +412,7 @@ void func_80109B24(StgRec *rec) {
 /* On the StgMove view: clears fix.x, fix.z, the words of pos2.x and pos2.z and fix2.x; ang.z += 0x20; sets the
  * word at pos.z and fix.y/fix.w to 0x1000; RotMatrixY(ang.z, matrix at +0x18), then ScaleMatrix(matrix,
  * D_801105C4). */
-void func_80109C8C(StgRec *h) {
+void Stg_spin_object_turn_step(StgRec *h) {
     StgMove *r = (StgMove *)h;
     MATRIX *mtx;
 
@@ -432,7 +432,7 @@ void func_80109C8C(StgRec *h) {
 
 /* func_80031A4C(rec); when f0D != 0 also func_80031A4C on the record whose address is at +0x48. Then for i in
  * 0..6: func_80031988 on the object at D_80110D58[i]. */
-void func_80109D00(StgRec *rec) {
+void Stg_spin_object_release(StgRec *rec) {
     u32 i;
 
     func_80031A4C((u8 *)rec);
@@ -465,7 +465,7 @@ extern s16 D_800C1CAA;
 extern s32 D_801105E0[3];
 extern u8 D_801105EC[];
 extern u8 D_801105F8[];
-void func_8010A228(StgRec *arg0);
+void Stg_entry_object_step(StgRec *arg0);
 
 /* Builds the matrix at +0x18 (diagonal 0x1000, the rest of f1C..f34 cleared), f00 |= 6, sets the halfword at +0x32
  * to f0F as s8 times 16 and calls RotMatrixYXZ on the SVECTOR at +0x30. func_8002F9C4(rec, NULL) in stage 0xE,
@@ -473,7 +473,7 @@ void func_8010A228(StgRec *arg0);
  * D_801105EC and, depending on f05, *D_800C1CA4 and whether f38 matches the player's pos, either resets f09/state,
  * sets f38.y and f0E = 8, or moves the player to f38 and starts func_8001A050(0x176). Other stages pick f10 from
  * f0F, then adjust f38.y and f05 from D_800C1CAA, D_800C1CA6 or D_800C1CA8. Always ends with f08 = 1, f40 =
- * 0x2C808080, f0D = 0x78, func_8010A228(rec). */
+ * 0x2C808080, f0D = 0x78, Stg_entry_object_step(rec). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)rec + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st0e_Stg_init_entry_object (src/pc/functest/st0e_Stg_init_entry_object.c, model entryinit.h) is registered. */
 void Stg_init_entry_object(StgRec *rec) {
@@ -616,14 +616,14 @@ void Stg_init_entry_object(StgRec *rec) {
     rec->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
     rec->f40 = 0x2C808080;
     rec->f0D = 0x78;
-    func_8010A228(rec);
+    Stg_entry_object_step(rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_entry_object);
 #endif
 
 /* Calls D_80110630[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
-void func_8010A228(StgRec *rec) {
+void Stg_entry_object_step(StgRec *rec) {
     PS1_FN(StgFn, D_80110630[rec->f09])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
@@ -633,12 +633,13 @@ void func_8010A284(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/* Checks the bound player's heading against the gate heading.
+/* Phase 0 of the entry object, a lift (D_80110630[0], run by Stg_entry_object_step; phases 1 and 2 are
+ * Stg_lift_slide_to_limit and Stg_lift_carry_player). Checks the bound player's heading against the gate heading.
  * Scene flags and the player's readiness govern the gate's use animation
  * and sounds. Some uses also save the player's position and change mode.
- * Same body as st13's func_80105F14 (tools/families.py). */
+ * Same body as st13's Stg_entry_object_wait_player_use (tools/families.py). */
 /* FAKEMATCH(D7, edited body): the &gate sub-record address (StgTurnGateRec form 2, 2026-11-18 19:45) is formed at entry and read once, for the heading, after the flag calls (D7, refused 2026-10-26 / 11-02). */
-void func_8010A2A4(StgRec *obj) {
+void Stg_entry_object_wait_player_use(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTurnGate2C *gate = &((StgTurnGateRec *)obj)->gate;
     s32 msg_flags;
@@ -892,7 +893,7 @@ void Stg_set_camera_by_stage(StgRec *rec) {
 }
 
 /* When D_800C356C == 2 and D_80098A72 == 0: D_800C356C += 1 and func_80042314(D_800B51B0). */
-void func_8010ABC4(StgRec *rec) {
+void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
@@ -901,7 +902,7 @@ void func_8010ABC4(StgRec *rec) {
 
 /* When mask 0x08000000 of D_80098A58 is clear: f0E = 4, f09 = 2, func_8001A050(0x176, &f38), func_80053A08(0,
  * 0x1B). */
-void func_8010AC1C(StgRec *rec) {
+void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
         rec->f0E = 4;
         rec->f09 = 2;
@@ -953,7 +954,7 @@ void func_8010AD84(StgRec *rec) {
 
 /* When D_800B5226 != 0 and D_800B5270 equals the record's address: f09 = 1, f03 = 2, func_8001A050(0x113, &f38),
  * func_8002F9C4(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
-void func_8010ADA4(StgRec *rec) {
+void Stg_burst_object_wait_hold(StgRec *rec) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(rec)) {
             rec->f09 = 1;
@@ -1048,7 +1049,7 @@ void func_8010B1A0(StgFx *unused) {}
 
 /* Calls D_8011065C[f08](rec) as a StgFn, then RotMatrixYXZ(SVECTOR at +0x30, MATRIX at +0x18) and ScaleMatrix with
  * a vector of three 0x1000. */
-void func_8010B1A8(StgFx *h) {
+void Stg_player_contact_frame_update(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     s32 scale[3];
     u8 *m;
@@ -1157,7 +1158,7 @@ typedef void StgFnU8(u8 *);
 
 /* Calls D_80110674[f08](rec) as a StgFnU8, RotMatrixYXZ with a zero SVECTOR on the matrix at +0x18, then
  * ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
-void func_8010B4CC(StgFx *fx) {
+void Stg_hit_switch_frame_update(StgFx *fx) {
     SVECTOR ang;
     VECTOR sc;
     MATRIX *mtx;
@@ -1176,7 +1177,7 @@ void func_8010B4CC(StgFx *fx) {
 
 /* Init: matrix words at +0x18 (diagonal 0x1000; f1C, f24, f2C, f30, f34 cleared), f00 |= 6, func_8002F9C4(rec,
  * &f03), f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080 and finally f2C = 0x1000. */
-void func_8010B554(u8 *obj) {
+void Stg_hit_switch_init(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     r->f1C = 0;
@@ -1200,7 +1201,7 @@ extern u32 D_80110680[];
 /* Per-frame handler of an st0e stage object (installed through the object table; caller not visible in C): when the hit word over f48/f4A is nonzero, sets f09 to 1;
  * then calls func_800341BC (an area test whose purpose is unclear) at the position f38 moved by y -0x28 and z -0x80, runs the sub-handler D_80110680[f09], and clears the hit word.
  * Argument: the object record (as u8 * for the table). No return value. */
-void func_8010B5D8(u8 *obj) {
+void Stg_hit_switch_step(u8 *obj) {
     u32 *hit = (u32 *)((u8 *)obj + 0x48); /* PS1-layout: a word over f48/f4A */
     StgRec *rec = (StgRec *)obj; /* table handler type */
     StgPos pos;
@@ -1278,7 +1279,7 @@ extern u32 D_8011068C[];
 
 /* Calls D_8011068C[f08](rec) as a StgFn, RotMatrixYXZ with SVECTOR (0, 0x400, 0) on the matrix at +0x18, then
  * ScaleMatrix with the vector (0x1000, f2C, 0x1000). */
-void func_8010B810(StgFx *fx) {
+void Stg_switch_gate_frame_update(StgFx *fx) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
@@ -1728,7 +1729,7 @@ void func_8010C694(StgRec *rec) {
  * func_80053A08(4, 0xE) and f08++), 2 sets set1 and set2, 3 sets set1, set2 and set3. Then stage 0xE calls
  * Stg_row_spawn_walk(rec, D_801107D4[D_800C1B61[0]]) and func_80031A4C; stage 0x14 with f09 == 0 calls
  * Stg_row_spawn_walk_all(rec, D_801107E0[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: func_80031A4C(rec). */
-void func_8010C6B4(ObjHdr *h) {
+void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     u8 n; /* narrow counter: the original masks it with 0xFF */
     s32 table;
     u32 first;
@@ -2318,7 +2319,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
 }
 
 /* When f03 == 0: f00 |= 2. Then the halfword at +0x30 = 0x10 and f08++. */
-void func_8010D8AC(StgRec *r) {
+void Stg_effect_init_lifetime(StgRec *r) {
     if (r->f03 == 0) {
         r->f00 |= 2;
     }
@@ -2501,10 +2502,11 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spawn_radial_burst);
 #endif
 
-/* A ring of `count` sparks around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
- * spawner as st0b's func_80115270. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_80110B3C, any other kind the 0x14-byte table D_80110BDC.
+/* An arc of `count` sparks (the partial-ring sibling of Stg_fx_spawn_radial_burst; nothing in st0b or st0e calls it, no jal and no
+ * table word) around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
+ * spawner as st0b's Stg_fx_spawn_arc_burst. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_80110B3C, any other kind the 0x14-byte table D_80110BDC.
  * Both rows begin with the head speed, three halfwords and a word, so one row pointer serves both arms (the target keeps only idx * 0x14 hoisted). count 0 divides by zero (the asm traps). */
-void func_8010DC00(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
+void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
     s32 angle = start;
     s32 step = (end - start) / count;
     s32 i;

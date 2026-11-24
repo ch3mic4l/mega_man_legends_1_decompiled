@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of `func_8010E470` of the st1a overlay (src/ovl/st1a/text_8010C530.c, FAKEMATCH(reload-block); the same asm as st09 func_8010E248, src/pc/functest/st09_func_8010E248.c; the C symbol of the PC build is st1a__func_8010E470). The asm (func_8010E470.s of the matching
  * build's split, 128 bytes), in order, s0 = the record:
- *   - func_8010E564(rec); v0 = lb 0x74(s0); if v0 != 0 skip to the last call;
+ *   - Stg_actor_hop_wall_stop(rec); v0 = lb 0x74(s0); if v0 != 0 skip to the last call;
  *   - halfword 0x44 = 0x40; halfword 0x46 = (lbu 9(s0) == 6) ? -0xE0 : -0xA0; halfword 0x4E = 0x20; byte 0xA = lbu 0xA(s0) + 1;
  *   - func_8010E588(rec).
  *
@@ -26,7 +26,7 @@
 #include <string.h>
 
 void st1a__func_8010E470(StgRec *arg0);
-void st1a__func_8010E564(StgRec *arg0);
+void st1a__Stg_actor_hop_wall_stop(StgRec *arg0);
 void st1a__func_8010E588(StgRec *arg0);
 
 #define REC 0x001F0000u /* the record */
@@ -68,7 +68,7 @@ static void log_call(Log *l, const u8 *ram, int kind, u32 off) {
     l->n++;
 }
 
-/* the overlay's func_8010E564 and func_8010E588 (C in its own translation unit: FTG_D doubles, wraps.c) reach this hook; it logs one record (callee, the record's RAM offset, a snapshot) and changes nothing */
+/* the overlay's Stg_actor_hop_wall_stop and func_8010E588 (C in its own translation unit: FTG_D doubles, wraps.c) reach this hook; it logs one record (callee, the record's RAM offset, a snapshot) and changes nothing */
 static long long gen(int kind, long long a, long long b, long long c) {
     (void)b;
     (void)c;

@@ -2,7 +2,7 @@
 /* Test of st0b `func_801170A8` (src/ovl/st0b/text_80116A88.c, MATCHING; PC symbol st0b__func_801170A8), written for
  * m7-mainname15fix r1: it drives every state of the switch, whose `(u8)` casts on the state and fBD stores were dropped in
  * 5337884d39. Per state (pl the player):
- *   0: D_800C1B6C > 0 (st0b func_80117DFC, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, func_80053A08(0, 2), f1C = 0,
+ *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, func_80053A08(0, 2), f1C = 0,
  *      state 1; else f09 = 5, state 0;
  *   1: mask 0x08000000 of D_80098A58 clear: func_8001A008(0x101, 0, 0), state 2;   2: func_8001D854(0x10), func_80017C30(0xA), state 3;
  *   3: D_80098A72 and D_80098788 both 0: Hud_row5_clear() (real: D_800BBE2C[0] = 0), state 4;

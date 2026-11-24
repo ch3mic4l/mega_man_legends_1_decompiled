@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records and table bytes only. m7-d16sweep6 r1: st0b func_80115270, the spark ring spawner.
+/* DATA-OK: synthetic records and table bytes only. m7-d16sweep6 r1: st0b Stg_fx_spawn_arc_burst, the spark ring spawner.
  * ASM: step = (end - start) / count; for each of the count sparks take a record from func_80031618 and, if one comes,
  * store kind 1, +2 = 0x11, +3 = kind, +0xC = idx, the word +0x18 = 0x2E808080, +0x1C/+0x1E/+0x20 = pos[0..2]; with
  * kind != 0 the row is D_8011BE0C[idx] (0x14 bytes): the words +0x34 = row +8, +0x38 = row +0xC and +0x3C = row +0x10
@@ -6,7 +6,7 @@
  * bytes): the word +0x14 = row +8, +0x22/+0x23 = row bytes +0xC/+0xD; then +0x28 = (rsin(angle) * speed) >> 12, +0x2C =
  * (rcos(angle) * speed) >> 12, +0x2A/+0x2E = row halfwords +2/+4, +0x24 = row +6; after each spark (a missing record
  * too) angle += step + (rand() & 0x3F).
- * Kept beside the asm-derived functest_st0b_func_80115270 (whole-image model); this one pins the D16 pair. The test hooks the allocator, rsin and rcos (ft_hook_debris) and rand (FTG_RAND), checks the call order and the
+ * Kept beside the asm-derived functest_st0b_Stg_fx_spawn_arc_burst (whole-image model); this one pins the D16 pair. The test hooks the allocator, rsin and rcos (ft_hook_debris) and rand (FTG_RAND), checks the call order and the
  * angles, and compares every spark record (bytes +0..+0x4F) with a model. Negative controls: models that store only the
  * low halfword of each D16 word (the high one kept), or that write +0x40 (past the pair), must each differ from the C's
  * image (each counted). Saved and put back: the spark windows and the table rows used. */
@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0b__func_80115270(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end);
+void st0b__Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end);
 extern u8 D_8011BD6C[];
 extern u8 D_8011BE0C[];
 
@@ -111,7 +111,7 @@ void functest_d16sweep6_spark_pair(void) {
             angle += step + (p_rand[i] & 0x3F);
         }
         p_alloc = p_trig = p_rands = p_bad = p_nangle = 0;
-        st0b__func_80115270(kind, (s32)idx, count, pos, start, end);
+        st0b__Stg_fx_spawn_arc_burst(kind, (s32)idx, count, pos, start, end);
         FT_CHECK(p_bad == 0 && p_alloc == (unsigned)count && p_rands == (unsigned)count);
         FT_CHECK(memcmp(ps1ram + P_FX, want, sizeof want) == 0);
         /* the angles rsin and rcos got: the model's, for each record that came */
