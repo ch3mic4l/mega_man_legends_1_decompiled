@@ -476,3 +476,5 @@ Stg_run_route_phase = 0x8011E228; // type:func
 Stg_advance_record_state = 0x80114AE8; // type:func
 Stg_advance_from_state_0_clear_fAC = 0x801121C8; // type:func
 St06_talker_init_53D0 = 0x80112C9C; // type:func
+Stg_set_slot2_flag = 0x8010CD90; // type:func
+Stg_set_slot01_flags = 0x8010CDB0; // type:func
