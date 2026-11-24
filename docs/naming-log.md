@@ -11417,3 +11417,4 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
 The family names of `tools/families.py --extent` given to their unnamed `func_` copies (rows in `docs/naming.md`, section m7-extfam1 r1),
 one `[sym]` commit per family, `make check` byte-identical each; the pool, skips and checks are in the task report.
 - `Stg_actor_charge_at_player`: st00 80102C9C (named copies: st09, st14, st1d).
+- `Stg_hoverer_chase_player`: st0e 8010714C, st14 801115E0 (named copies: st03, st05, st1a).

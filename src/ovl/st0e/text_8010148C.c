@@ -3072,9 +3072,9 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
  * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and func_8002FFC4 moves r.
  * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
-/* The same function in st03 (func_801125F8), st05 (func_8012478C), st14 (func_801115E0), st1a (func_80120950) is in other files (refused as a frame sibling 2026-11-07). */
+/* The Stg_hoverer_chase_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st03, st05, st14, st1a, each in another file (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
-void func_8010714C(StgRec *r) {
+void Stg_hoverer_chase_player(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* the floor height as a halfword: the asm compares and stores its low 16 bits */
     s16 d; /* the height difference narrowed to 16 bits, as the asm tests it */

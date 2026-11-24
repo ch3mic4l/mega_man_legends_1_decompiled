@@ -90,7 +90,7 @@ are outside this pool and untouched. No successful form was available to port.
 | 388 | st06 func_80108F6C | st05 func_8010B438; st0a func_801029CC; st0c func_801028DC; st10 func_80101F5C; st11 func_80101218 |
 | 436 | st1a func_80122DEC; st1a func_80122FA0 | none |
 | 552 | st06 Stg_wander_pick | st03 Stg_wander_pick; st04 Stg_wander_pick; st05 Stg_wander_pick; st08 Stg_wander_pick; st12 Stg_wander_pick |
-| 772 | st1a func_80120950 | st03 func_801125F8; st05 func_8012478C; st0e func_8010714C; st14 func_801115E0 |
+| 772 | st1a func_80120950 | st03 func_801125F8; st05 func_8012478C; st0e Stg_hoverer_chase_player; st14 Stg_hoverer_chase_player |
 
 Questions: none. No uncertain form is proposed for MATCHING. Final checks and
 exact tested revision are in `.team/m7-solsw65-report.md`.

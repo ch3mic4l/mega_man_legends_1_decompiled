@@ -91,7 +91,7 @@ The census matches both overlay and symbol, avoiding same-address names in unrel
 | 388 | `st05:func_8010B438`, `st06:func_80108F6C` | `st0a:func_801029CC`, `st0c:func_801028DC`, `st10:func_80101F5C`, `st11:func_80101218` |
 | 180 | `st1d:Stg_actor_reaction_begin_alt` | `st09:Stg_actor_reaction_begin`, `st0e:Stg_actor_reaction_begin`, `st13:Stg_actor_reaction_begin`, `st14:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin` |
 | 116 | `st06:func_80115F34` | `st0b:func_801028E8`, `st0b:func_80102F24`, `st0b:func_8010355C`, `st17:func_8010787C`, `st17:func_80109CA4` |
-| 772 | `st1a:func_80120950` | `st03:func_801125F8`, `st05:func_8012478C`, `st0e:func_8010714C`, `st14:func_801115E0` |
+| 772 | `st1a:func_80120950` | `st03:func_801125F8`, `st05:func_8012478C`, `st0e:Stg_hoverer_chase_player`, `st14:Stg_hoverer_chase_player` |
 | 280 | `st06:func_8010C0F4` | `st06:func_8010DD70`, `st06:func_8010E234`, `st06:func_80112F34` |
 | 836 | `st09:func_80114A18` | `st00:func_8011085C` |
 | 436 | `st1a:func_80122DEC`, `st1a:func_80122FA0` | none |

@@ -265,8 +265,8 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F719 (520 x2) | st0e func_8010D9F8 | text_80109094 | FUNCTIONAL | 72 | stageasm2/23/44/55, farmhits12, families10, walkstops1 | frame 0x48 vs 0x40: frame pad, no sibling-shared slot (both copies FUNCTIONAL) | - | n | OUT: frame pad with no sibling-shared slot |
 | F730 (476 x2) | st00 func_80104A08 | text_80102C9C | FUNCTIONAL | 74 | ptrorder, stops9, sweep78/79, stagefam4 | layout of embedded effect state | st09 func_801088B0 MATCHING (stagefam4, typed Stg09Obj) | y | IN(a): port st09 C; st00 needs its own Stg09Obj-like view |
 | F272 (772 x5) | st03 func_801125F8 | text_80111524 | FUNCTIONAL | 75 | families4, sweep100, stageasm8/17/45/49/52, stagefam5 | frame 0x30/0x38 vs 0x58, dead 40 B local | - | n | OUT: frame pad, no sibling-shared slot |
-| F272 (772 x5) | st0e func_8010714C | text_8010148C | FUNCTIONAL | 75 | same | frame pad | - | n | OUT: frame pad |
-| F272 (772 x5) | st14 func_801115E0 | text_8010CB98 | FUNCTIONAL | 75 | same | frame pad | - | n | OUT: frame pad |
+| F272 (772 x5) | st0e Stg_hoverer_chase_player | text_8010148C | FUNCTIONAL | 75 | same | frame pad | - | n | OUT: frame pad |
+| F272 (772 x5) | st14 Stg_hoverer_chase_player | text_8010CB98 | FUNCTIONAL | 75 | same | frame pad | - | n | OUT: frame pad |
 | F272 (772 x5) | st1a func_80120950 | text_8011C870 | FUNCTIONAL | 75 | same | frame pad | - | n | OUT: frame pad |
 | F272 (772 x5) | st05 func_8012478C | text_8011A194 | FUNCTIONAL | 76 | same | frame pad | - | n | OUT: frame pad |
 | F129 (424 x8) | st0c func_80109974 | text_80105868 | FUNCTIONAL | 81 | as st03 | diff register, f44 order, size | - | y | OUT: far |

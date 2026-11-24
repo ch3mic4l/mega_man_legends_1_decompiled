@@ -64,7 +64,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_80106380` | 1 | 1 | FUNCTIONAL unchanged | 220 / 220 | Foreign family: st09, st13 |
 | `st0e func_8010645C` | 1 | 1 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st13 |
 | `st0e func_80106898` | 5 | 5 | FUNCTIONAL unchanged | 168 / 168 | Foreign family: st09, st13 |
-| `st0e func_8010714C` | 76 | 76 | FUNCTIONAL unchanged | 728 / 772 | Foreign family: st03, st05, st14, st1a |
+| `st0e Stg_hoverer_chase_player` | 76 | 76 | FUNCTIONAL unchanged | 728 / 772 | Foreign family: st03, st05, st14, st1a |
 | `st0e func_801081AC` | 34 | 34 | FUNCTIONAL unchanged | 276 / 300 | Recorded exclusion: Recorded single-use +0xCC view and toggle scheduling; hard-m7-farmhits24 |
 | `st0e func_8010918C` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st0e func_8010A2A4` | 17 | 17 | FUNCTIONAL unchanged | 820 / 820 | Foreign family: st13, st14 |

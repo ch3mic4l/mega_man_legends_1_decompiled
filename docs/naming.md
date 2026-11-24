@@ -8815,3 +8815,4 @@ own behaviour comment (its addresses are its own unit's) and gains a line naming
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st00 0x80102C9C` | `Stg_actor_charge_at_player` (was `func_80102C9C`) | func (family) | m7-extfam1 r1: same masked body as the named copies st09, st14, st1d (`tools/families.py --extent`). The state handler that winds up and charges at the player (entry of the +0x328 actor's f09 table). st1a's copy func_80107D68 stays unnamed: a formlint PLAIN MATCHES at BASE. |
+| `st0e 0x8010714C`, `st14 0x801115E0` | `Stg_hoverer_chase_player` (was `func_8010714C`, `func_801115E0`) | func (family) | m7-extfam1 r1: same masked body as the named copies st03, st05, st1a (`tools/families.py --extent`). The flight step of a hovering record: bobs on a sine, turns toward the player and follows the ground height. Both copies stay FAKEMATCH(frame-pad), bodies unchanged. |
