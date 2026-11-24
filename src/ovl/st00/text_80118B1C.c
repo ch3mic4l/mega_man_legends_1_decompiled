@@ -957,7 +957,7 @@ void Stg_anim_start_b(StgAnim *a) {
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance_b(a) != 0) {
         func_80031988((u8 *)a);
     }
@@ -1049,7 +1049,7 @@ s32 Stg_anim_advance_b(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 
