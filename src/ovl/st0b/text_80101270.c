@@ -2758,7 +2758,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_turret_sweep
 #endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
-void func_801060E0(StgRec *r) {
+void St0b_init_child_spawn_bursts(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: 0x434..0x43A have no named StgRec fields */
 
     *(u16 *)(b + 0x438) = 0; /* PS1-layout */

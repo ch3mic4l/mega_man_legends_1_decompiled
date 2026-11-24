@@ -294,3 +294,4 @@ St0b_step_animation_9_script_rows_1_2_1 = 0x801037AC; // type:func
 St0b_step_animation_9_script_rows_1_2_5 = 0x80102B30; // type:func
 St0b_init_turret_sweep = 0x80105DC8; // type:func
 St0b_cue_clear_f0D_at_0A = 0x80100F84; // type:func
+St0b_init_child_spawn_bursts = 0x801060E0; // type:func
