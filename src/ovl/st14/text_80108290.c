@@ -402,9 +402,9 @@ s32 func_80108B24(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the StgPos at +0x180 of rec into the StgPos at +0xC4 of rec and the player's pos
- * into the player's fC4. With sp20 = {2, 9, 4}, calls func_80030418(rec, D_800B51B0, sp20,
+ * into the player's fC4. With sp20 = {2, 9, 4}, calls Actor_probe_target_direction(rec, D_800B51B0, sp20,
  * sp10); returns 0 when mask 0x10 of its result is set, 1 otherwise. */
 s32 func_80108B70(StgRec *rec) {
     s32 probe_result[4];
@@ -415,7 +415,7 @@ s32 func_80108B70(StgRec *rec) {
     probe_args[0] = 2;
     probe_args[1] = 9;
     probe_args[2] = 4;
-    if (func_80030418((u8 *)rec, D_800B51B0, probe_args, probe_result) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, probe_args, probe_result) & 0x10) {
         return 0;
     }
     return 1;

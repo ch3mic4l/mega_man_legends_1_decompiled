@@ -34,7 +34,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
@@ -53,7 +53,6 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
-void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -1063,7 +1062,7 @@ void St05_step_message_34(StgRec *obj) {
 }
 
 
-void func_8001E3F0(s32 which);
+void Scene_add_fade_step(s32 which);
 void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
 
@@ -1082,7 +1081,7 @@ void St05_step_message_35(StgRec *rec) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St05_set_message_value_by_count(rec);
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x35);
             /* device: mid-record extern view (D8), refused */
             count = D_800C1BA0[(s8)rec->f0F].count;
@@ -1132,7 +1131,7 @@ void St05_step_message_36(StgRec *trial) {
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28);
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
         }
@@ -1176,7 +1175,7 @@ void St05_step_message_37(StgRec *obj) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             St05_set_message_value_by_count(obj);
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
             count = D_800C1B94[(s8)obj->f0F * 3].zero;
@@ -1222,7 +1221,7 @@ void St05_step_message_4D(StgRec *trial) {
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8005C218(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
-            func_8001E3F0(7);
+            Scene_add_fade_step(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
         }

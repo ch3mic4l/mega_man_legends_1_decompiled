@@ -97,7 +97,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
@@ -354,7 +354,7 @@ void Stg_actor4e0_step(StgRec *obj) {
                 fx->f3 = 0x40;
                 fx->f38 = obj->pos;
             }
-            func_8003187C((u8 *)obj);
+            Pool_defer_class40_free((u8 *)obj);
             func_80047228(obj, &obj->pos, obj->f0D);
             func_8001A050(0xA1, &obj->pos);
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -385,9 +385,9 @@ void Stg_actor4e0_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010ACE8(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 /* Entry 0 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): waits until its scene flag is set, then a hit or the player close
@@ -1080,7 +1080,7 @@ PS1_LAYOUT(StgSub4E0, 0x0C);
 
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
- * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * is released and drops a pickup row (Pool_defer_class40_free, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1132,7 +1132,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                                 fx->f3 = 0x40;
                                 fx->f38 = rec->pos;
                             }
-                            func_8003187C((u8 *)rec);
+                            Pool_defer_class40_free((u8 *)rec);
                             func_80047228(rec, &rec->pos, rec->f0D);
                             func_8001A050(0xA1, &rec->pos);
                         }

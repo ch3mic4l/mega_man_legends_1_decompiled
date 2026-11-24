@@ -260,7 +260,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
 }
 
 void Sce_flag_select_in_group(u32 which);
-void func_8001E3F0(s32 which);
+void Scene_add_fade_step(s32 which);
 void Moji_set_price(s32 value);
 extern s16 D_80098A72;
 extern s8 D_800C1B88;
@@ -304,7 +304,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
             func_8001DA8C(0x24C);
             Sce_flag_select_in_group(0x2E3);
             D_800C1B88 = 1;
-            func_8001E3F0(0xA);
+            Scene_add_fade_step(0xA);
             actor->f08 = 1;
             actor->f03 = 0;
         }
@@ -429,7 +429,7 @@ s32 Stg_select_city_hall_dialogue(void) {
             func_8001DCD0(0x20EU);
             func_8001DCD0(0x545U);
             Sce_flag_select_in_group(0x2E7);
-            func_8001E3F0(9);
+            Scene_add_fade_step(9);
             func_8001DA8C(0x211U);
             func_8001DA8C(0x223U);
             func_8001DA8C(0x568U);

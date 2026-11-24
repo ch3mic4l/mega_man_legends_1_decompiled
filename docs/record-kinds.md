@@ -61,8 +61,8 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
 `STG_REC_370`; the old names are their compositions (byte-identical).
 
 - `StgProbeRec` (0x350): `SVECTOR probe` at +0xC4, the position the walking and shooting kinds of st0a/st0c/st10/st11 copy from
-  `f180[0..2]` (one eight-byte SVECTOR copy). The reader of those positions is `func_80030418`: it subtracts the record's
-  +0xC4/+0xC6/+0xC8 from the player's (`src/main/game_8002D004.c`, `func_80030418`); the walker (st0a `func_8010A6C0`) calls it right
+  `f180[0..2]` (one eight-byte SVECTOR copy). The reader of those positions is `Actor_probe_target_direction`: it subtracts the record's
+  +0xC4/+0xC6/+0xC8 from the player's (`src/main/game_8002D004.c`, `Actor_probe_target_direction`); the walker (st0a `func_8010A6C0`) calls it right
   after the `f180[0]` copy. The probe `Actor_probe_player_direction` these kinds also call reads the positions at +0x14/+0x16/+0x18 instead, writes
   the turned offset through its fourth argument and returns the test bits; it neither reads nor writes +0xC4 (m7-matchsweep4fix2 r1).
 - `StgShooterRec` (0x370): the probe plus `StgShooter308 shooter` at +0x308, the shooter's 0x308..0x36F as one region struct

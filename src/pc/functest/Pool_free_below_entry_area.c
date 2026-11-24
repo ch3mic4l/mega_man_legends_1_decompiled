@@ -6,7 +6,7 @@
  *
  *       block  pool (first record)   count  stride  in-use word    pointer word  calls on an acting record
  *       1      D_8009F108            16     0x3C0   D_800987E8     +0x88         func_80052528(rec as a PS1 address), func_80031824(rec)
- *       2      D_800C3580            4      0x5A4   D_80098B20     +0x88         func_80052528, func_8003187C
+ *       2      D_800C3580            4      0x5A4   D_80098B20     +0x88         func_80052528, Pool_defer_class40_free
  *       3      D_800BFB20            16     0x10C   D_800989F0     +0x88         func_80052528, Pool_defer_child_effect_free
  *       4      D_8009CF88            32     0x10C   D_800987CC     +0x88         func_80052528, func_800318D8
  *       5      D_800A3B40            64     0x48    D_80098838[0] for the records 0..31, D_80098838[1] for 32..63 (the word loaded at the start of each group)   +0x14   func_80031988(rec) only

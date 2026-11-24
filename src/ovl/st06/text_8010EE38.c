@@ -395,7 +395,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
             actor->f44 = 0x200;
         }
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
-        hit_word = func_80049C24((u8 *)actor);
+        hit_word = Contact_probe_actor((u8 *)actor);
         if (hit_word != 0 && (tile_row = func_80037BB4(hit_word)) > 0) {
             finished = 1;
             move_state->f04 |= 0x200;
@@ -518,7 +518,7 @@ void Stg_step_city_hall_terrain_probe(StgRec *obj) {
                         obj->f44 = 0x200;
                     }
                     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-                    hit_word = func_80049C24((u8 *)obj);
+                    hit_word = Contact_probe_actor((u8 *)obj);
                     if (hit_word != 0) {
                         tile_row = func_80037BB4(hit_word);
                         if (D_800C4C48[0] == 0) {
