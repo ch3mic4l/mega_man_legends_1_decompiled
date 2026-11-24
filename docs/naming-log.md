@@ -11423,3 +11423,4 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_sprite_fx_init`: st13 80104654 (named copies: st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d).
 - `Stg_actor_back_off_and_fire`: st00 80102FC0, st1a 8010808C (named copies: st09, st14, st1d).
 - `Stg_draw_slot_pair_spiral`: st0d 8010B29C (named copies: st0b).
+- `Stg_actor_mode_update`: st00 80102600 (named copies: st09, st14, st1a, st1d).

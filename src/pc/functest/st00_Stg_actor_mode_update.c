@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Test of the st00 overlay function `func_80102600` (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80102600), the per-frame wrapper of an actor slot, for its
+/* Test of the st00 overlay function `Stg_actor_mode_update` (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_actor_mode_update), the per-frame wrapper of an actor slot, for its
  * PS1-layout word: the word at record +0x368 (group +0x40) holds the PS1 address of the effect record `func_80031618` returned, and four bytes follow it (+0x36C..+0x36F). A
  * pointer-sized store there would write 8 bytes on the PC, a host address into a 4-byte field (the review of m7-userpath17 r1, finding 1). The branch under test: record flag
  * bit 5 of +3 set (func_8003648C is not called; group flag 0x10 is cleared), group flags 1 and 2 clear (no state change, no Stg_actor_take_hit), group flag 0x40 set, the handler (a
@@ -19,7 +19,7 @@
 
 #include <stdlib.h>
 
-void st00__func_80102600(void *rec);
+void st00__Stg_actor_mode_update(void *rec);
 
 #define REC 0x0009F108u /* D_8009F108: slot 0 of the 0x3C0-byte pool func_80031824 returns slots to */
 #define REC_LEN 0x3C0u
@@ -215,14 +215,14 @@ static void run(const Case *c, const char *what) {
     expect(&want, c, &had);
     sf_to_ram(&pre);
     h_calls = n47 = 0;
-    st00__func_80102600(ps1ram + REC);
+    st00__Stg_actor_mode_update(ps1ram + REC);
     if (c->grp & 1) {
         c_done++;
         FT_CHECK(ps1ram[REC + 0xA] == 0 && ps1ram[REC + 0xB] == 0); /* stated once more: both bytes of the clear */
     }
     d = sf_diff(&want);
     if (d != 0) {
-        fprintf(stderr, "st00 func_80102600: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "st00 Stg_actor_mode_update: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     FT_CHECK(d == 0);
     FT_CHECK(h_calls == 1 && h_arg == ps1ram + REC);
@@ -247,7 +247,7 @@ static void run(const Case *c, const char *what) {
     FT_CHECK(canary[0] == (u8)(0xA0u + 0x36C) && canary[1] == (u8)(0xA0u + 0x36D) && canary[2] == (u8)(0xA0u + 0x36E) && canary[3] == (u8)(0xA0u + 0x36F));
 }
 
-void functest_st00_func_80102600(void) {
+void functest_st00_Stg_actor_mode_update(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
     u32 i;
@@ -339,7 +339,7 @@ void functest_st00_func_80102600(void) {
         run(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 func_80102600: record %u none %u nobranch %u done %u\n", c_ok, c_none, c_nobranch, c_done);
+        fprintf(stderr, "st00 Stg_actor_mode_update: record %u none %u nobranch %u done %u\n", c_ok, c_none, c_nobranch, c_done);
     }
     FT_CHECK(c_ok > 30 && c_none > 10 && c_nobranch > 100 && c_done > 100);
     ft_hook_func_80047228 = NULL;
