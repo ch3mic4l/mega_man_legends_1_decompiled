@@ -260,11 +260,10 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Run by Stg_actor_variant_step after the mode handler, except in modes 5-7: the ground check that starts the hop mode.
- * Calls func_80032488, sets fC4 = func_8004B414 and y = func_80048E6C. When y - pos2.y >= 0x10 it
+/* Calls func_80032488, sets fC4 = func_8004B414 and y = func_80048E6C. When y - pos2.y >= 0x10 it
  * sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0) and returns; otherwise pos.y =
  * y and f20 = y << 16. */
-void Stg_actor_ground_follow(StgRec *rec) {
+void func_8010AC80(StgRec *rec) {
     s32 y;
 
     func_80032488(rec);
@@ -1524,7 +1523,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];
-void Stg_actor_ground_follow_alt(StgRec *arg0);
+void func_8010F890(StgRec *arg0);
 
 /* Per frame, driven by f09. Sets mask 0x08 of fCA from func_8003648C(+0x368), counts down f1DD and
  * f1D8, and handles a damage word (the word at +0x350 & 0x00FFFFFF). With damage, f6E -= it; f6E
@@ -1532,7 +1531,7 @@ void Stg_actor_ground_follow_alt(StgRec *arg0);
  * reaches byte [9] of the D_80098844 record with mask 0x10 of fCA clear, or mask 0x20000000 of the
  * word is set) or sound 0xA0 with f09 = 5 or 6. With no damage and f09 not in 2, 3, 4, 5, 8 and
  * mask 0x10 of fCA clear, picks f09 and state from f80 and func_80031DCC. Then
- * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, Stg_actor_ground_follow_alt unless f09
+ * D_80114E54[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, func_8010F890 unless f09
  * is 5, 6 or 7, func_800341BC spawns at f180[0] (two more through ApplyMatrix when mask 0x02 of
  * fCA is set), and func_8002C8CC when f03 != 2 and mask 0x02 of f00 is set. */
 void Stg_actor_variant_step_alt(u8 *h) {
@@ -1705,7 +1704,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (rec->f09 != 5 && rec->f09 != 6 && rec->f09 != 7) {
-        Stg_actor_ground_follow_alt(rec);
+        func_8010F890(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && *(s8 *)(p64 + 2) /* PS1-layout: the byte at +0x66 */ == 0) {

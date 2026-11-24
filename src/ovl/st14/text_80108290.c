@@ -632,7 +632,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_variant_init
 #endif
 
 extern u32 D_80115B44[];
-void Stg_actor_ground_follow(StgRec *arg0);
+void func_8010B650(StgRec *arg0);
 
 /* Per-frame handler. Clears fCA mask 0x08 and sets it when func_8003648C(record_bytes + 0x368, record_bytes)
  * is nonzero; counts f1DD and the halfword f1D8 down when nonzero. dmg = the word at +0x350 &
@@ -648,7 +648,7 @@ void Stg_actor_ground_follow(StgRec *arg0);
  * state == 6 and fAC != 1, sets fAC = 1 and calls func_800322A8(record_bytes, 1, 0); with the mask clear
  * and f09 == 0, state == 6 it resets f44 (0x50), state, f0F, bytes +0x384/+0x385 and fCA &= 0x7E. Then in every path:
  * calls D_80115B44[f09](record_bytes);
- * sound 0x159 when mask 0x04 of fA6 is set, else 0x15A when mask 0x08 is set; Stg_actor_ground_follow
+ * sound 0x159 when mask 0x04 of fA6 is set, else 0x15A when mask 0x08 is set; func_8010B650
  * unless f09 is 5, 6 or 7; func_800341BC for the sub-record at +0x348 (last argument 0x80 only
  * when f03 == 2 and f00 mask 0x02 is clear, else 0; when f03 == 2, mask 0x8000 of (s16)f15E is
  * set and byte +0x66 is 0, f00 mask 0x02 is cleared first), and twice more with positions offset by
@@ -823,7 +823,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
         func_8001A050(0x15A, &((StgRec *)record_bytes)->pos);
     }
     if (((StgRec *)record_bytes)->f09 != 5 && ((StgRec *)record_bytes)->f09 != 6 && ((StgRec *)record_bytes)->f09 != 7) {
-        Stg_actor_ground_follow((StgRec *)record_bytes);
+        func_8010B650((StgRec *)record_bytes);
     }
     /* nested, with the same copy and call in each arm: f03 == 2 && !(f00 & 2) together would be one word compare */
     if (((StgRec *)record_bytes)->f03 == 2) {
@@ -1860,11 +1860,10 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Run by Stg_actor_variant_step after the mode handler, except in modes 5-7: the ground check that starts the hop mode.
- * func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y
+/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y
  * >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0) and return. Otherwise pos.y
  * = y and f20 = y << 16. */
-void Stg_actor_ground_follow(StgRec *rec) {
+void func_8010B650(StgRec *rec) {
     s32 y;
 
     func_80032488(rec);
