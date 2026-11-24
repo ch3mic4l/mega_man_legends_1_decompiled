@@ -31,7 +31,7 @@
  * Slot 3 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
-    u8 st;
+    u8 st; /* NEEDED: u8; u32 or s32 changes 35 lines, 1036 -> 1032 B (formlint) */
 
     switch (*((u8 *)obj + 0xEC) /* PS1-layout */) {
     case 2:
@@ -432,9 +432,9 @@ void Stg_shot_init(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
         r->f46 = (u32)(vec.vy * 0x19) >> 2;

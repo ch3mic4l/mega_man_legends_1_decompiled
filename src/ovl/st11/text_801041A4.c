@@ -1985,9 +1985,9 @@ void Stg_shot_init(StgRec *rec) {
     rec->f50 = 0;
     rec->f7C = 0;
     if (rec->f03 & 0x40) {
-        rec->f1C = (u32)rec->f1C + rec->f44 * 0x1C0;
-        rec->f20 = (u32)rec->f20 + rec->f46 * 0x1C0;
-        rec->f24 = (u32)rec->f24 + rec->f48 * 0x1C0;
+        rec->f1C = (u32)rec->f1C + rec->f44 * 0x1C0; /* each position word read twice: a local changes 9 lines (formlint) */
+        rec->f20 = (u32)rec->f20 + rec->f46 * 0x1C0; /* a local: 18 lines */
+        rec->f24 = (u32)rec->f24 + rec->f48 * 0x1C0; /* a local: 14 lines */
     }
     a = (u32)rec->f1C >> 16;
     b = (u32)rec->f20 >> 16;
