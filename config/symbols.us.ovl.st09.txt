@@ -227,3 +227,6 @@ Stg_leaper_queue_hit_test = 0x801162EC; // type:func
 Stg_leaper_leap_rebound_fall = 0x80116A30; // type:func
 Stg_leaper_turn_to_player = 0x8011678C; // type:func
 Stg_leaper_check_blocked = 0x801164BC; // type:func
+Stg_kind_actor_back_off_advance = 0x80109260; // type:func
+Stg_shootable_object_die = 0x80118DC0; // type:func
+Stg_shootable_object_init = 0x80118B7C; // type:func

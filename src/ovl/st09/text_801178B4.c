@@ -818,7 +818,7 @@ void func_80118B30(ObjHdr *h) {
 void func_80118C3C(StgRec *);
 
 /* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, func_8002F9C4 on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls func_80118C3C. */
-void func_80118B7C(StgRec *r) {
+void Stg_shootable_object_init(StgRec *r) {
     /* PS1-layout: the words at 0x30/0x34 through a pointer to 0x2C taken up front (a plain f30/f34 store takes another register) */
     u32 *tail = (u32 *)((u8 *)r + 0x2C);
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
@@ -892,8 +892,8 @@ extern VECTOR D_8011E4FC[1];
  * fading f40 and scaling the matrix with growing D_8011E4FC components. At count 5
  * it releases the record; f03 and the flag pair select effects and scene-flag writes.
  * The stage object is unidentified, so its function and flag fields keep their names. */
-/* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st09_func_80118DC0. */
-void func_80118DC0(StgRec *rec) {
+/* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st09_Stg_shootable_object_die. */
+void Stg_shootable_object_die(StgRec *rec) {
     u32 *p2C = &rec->f2C;
     u32 hit_kind;
     StgFx *effect;

@@ -420,3 +420,5 @@ Stg_route_group_check_stops = 0x8011ABA8; // type:func
 Stg_group_release_members = 0x8011A14C; // type:func
 Stg_route_group_unpack_slots = 0x8011A204; // type:func
 Stg_route_group_step = 0x8011A114; // type:func
+Stg_follow_slot0_init = 0x8011F2EC; // type:func
+Stg_follow_slot0_step = 0x8011F3DC; // type:func

@@ -3712,7 +3712,7 @@ void func_8011F2B0(ObjHdr *hdr) {
 extern u32 D_800C4C6C[];
 extern VECTOR D_8012B838[1];
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it; f00 |= 6; func_8002F9C4(r, NULL); fB4 = 0x808080; f78 = 0; the matrix words f8C..fA8 = (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0); f08 += 1; ScaleMatrix(matrix at +0x8C, D_8012B838); +0xAC = pos. */
-void func_8011F2EC(StgRec *r) {
+void Stg_follow_slot0_init(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
     ((StgMove *)r)->pos = src->pos;
@@ -3737,7 +3737,7 @@ void func_8011F2EC(StgRec *r) {
 }
 
 /* src = the record in D_800C4C6C[0]; pos and fix copied from it, rot.z = 0, +0xAC = pos. */
-void func_8011F3DC(StgRec *r) {
+void Stg_follow_slot0_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     ((StgMove *)r)->pos = src->pos;
     ((StgMove *)r)->fix = src->fix;

@@ -3879,7 +3879,7 @@ extern VECTOR D_8011B778[1];
  * 0x808080; f78 = 0; f8C, f90, f94, f98, f9C, fA0 = 0x1000, 0, 0x1000, 0, 0x1000, 0, and the
  * word at +0xA4 (fA4..fA7) and fA8 = 0; f08++; ScaleMatrix(matrix at +0x8C, D_8011B778); pos
  * copied to +0xAC. */
-void func_8011171C(StgRec *rec) {
+void Stg_follow_slot0_init(StgRec *rec) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
     ((StgMove *)rec)->pos = src->pos;
@@ -3904,7 +3904,7 @@ void func_8011171C(StgRec *rec) {
 }
 
 /* Copies pos and fix from the record at D_800C4C6C[0], sets rot.z = 0, and copies pos to +0xAC. */
-void func_8011180C(StgRec *rec) {
+void Stg_follow_slot0_step(StgRec *rec) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     ((StgMove *)rec)->pos = src->pos;
     ((StgMove *)rec)->fix = src->fix;

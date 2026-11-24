@@ -741,7 +741,7 @@ void functest_st06_Stg_init_contact_approach(void);
 void functest_st00_Stg_breakable_tip_over(void);
 
 
-void functest_st00_func_80114170(void);
+void functest_st00_Stg_shootable_object_die(void);
 
 
 void functest_st0b_St0b_start_animation_A_script_row_3(void);
@@ -802,7 +802,7 @@ void functest_st09_Stg_slot_hit_reaction(void);
 
 void functest_st08_Stg_intro_step(void);
 
-void functest_st09_func_80118DC0(void);
+void functest_st09_Stg_shootable_object_die(void);
 
 void functest_st14_Stg_actor_reaction_begin(void);
 

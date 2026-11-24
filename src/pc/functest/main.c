@@ -804,7 +804,7 @@ static const struct {
     {"st06_Stg_hopper_chase_player", functest_st06_Stg_hopper_chase_player},
     {"st06_Stg_init_contact_approach", functest_st06_Stg_init_contact_approach},
     {"st00_Stg_breakable_tip_over", functest_st00_Stg_breakable_tip_over},
-    {"st00_func_80114170", functest_st00_func_80114170},
+    {"st00_Stg_shootable_object_die", functest_st00_Stg_shootable_object_die},
     {"st0b_St0b_start_animation_A_script_row_3", functest_st0b_St0b_start_animation_A_script_row_3},
     {"st0b_St0b_step_cued_jitter", functest_st0b_St0b_step_cued_jitter},
     {"st0b_func_801028E8", functest_st0b_func_801028E8},
@@ -825,7 +825,7 @@ static const struct {
     {"st05_Stg_hopper_chase_player", functest_st05_Stg_hopper_chase_player},
     {"st09_Stg_slot_hit_reaction", functest_st09_Stg_slot_hit_reaction},
     {"st08_Stg_intro_step", functest_st08_Stg_intro_step},
-    {"st09_func_80118DC0", functest_st09_func_80118DC0},
+    {"st09_Stg_shootable_object_die", functest_st09_Stg_shootable_object_die},
 
     {"st14_Stg_actor_reaction_begin", functest_st14_Stg_actor_reaction_begin},
     {"st1d_Stg_actor_reaction_begin", functest_st1d_Stg_actor_reaction_begin},

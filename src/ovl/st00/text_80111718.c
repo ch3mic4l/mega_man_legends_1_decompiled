@@ -1820,7 +1820,7 @@ void func_80113EA4(StgRec *rec) {
 extern u32 D_8011CAE4[];
 
 /* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
- * D_8011CAE4[byte +8] on it (row 0 is func_80113F2C, the set-up, which moves the byte to 1: func_80113FEC, the per-frame step; row 2 is func_80114148) and then clears
+ * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: func_80113FEC, the per-frame step; row 2 is func_80114148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
 void func_80113EE0(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -1835,7 +1835,7 @@ void func_80113FEC(StgRec *);
  * are cleared, record flag bits 1 and 2 are set, func_8002F9C4 runs on the record, the colour +0x40 is grey 0x808080, the flag halfword +0x2C is 0xE (bit 1: takes
  * damage, bit 2: glow effect, bit 3: colour held grey), the rows move to 1 (+8) and 0 (+9), and the hit points +0x44 are 0x22 when the high nibble of the byte +3 is
  * not 0, else 0xA0. The halfword +0x46 takes the record's +0x3E. Ends with one run of the per-frame step. */
-void func_80113F2C(StgRec *obj) {
+void Stg_shootable_object_init(StgRec *obj) {
     u32 *words;
     s32 variant;
 
@@ -1910,8 +1910,8 @@ extern VECTOR D_8011CB08[1];
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls func_80031A4C on the record
  * and func_80047228 on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
  * flag func_8001DA8C numbered by +0x46. */
-/* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st00_func_80114170. */
-void func_80114170(StgRec *obj) {
+/* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st00_Stg_shootable_object_die. */
+void Stg_shootable_object_die(StgRec *obj) {
     u32 *flag_hw = &obj->f2C;
     StgFx *e;
     s8 cnt; /* NEEDED: s8; an s32 local changes 8 lines (512 -> 508 B) */

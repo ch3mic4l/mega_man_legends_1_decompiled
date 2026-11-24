@@ -11634,3 +11634,8 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_cue_request_entry_two_links` (st0b 80118B38, st0c 801017A0; 2 x 252 B): the m7-stgpair9 r1 proposal.
 - `Stg_cue_request_entry_place_player` (st0b 801188B4, st0c 8010151C; 2 x 196 B): the m7-stgpair10 r1 proposal.
 - `Stg_cue_request_entry_clear_link` (st0b 80118A74, st0c 801016DC; 2 x 196 B): the m7-stgpair10 r1 proposal.
+- `Stg_kind_actor_back_off_advance` (st00 801053B8, st09 80109260; 2 x 904 B): the m7-stgnamesw1 r1 proposal.
+- `Stg_shootable_object_die` (st00 80114170, st09 80118DC0; 2 x 512 B): the m7-stgpair6 r1 proposal.
+- `Stg_shootable_object_init` (st00 80113F2C, st09 80118B7C; 2 x 192 B): the m7-stgpair6 r1 proposal.
+- `Stg_follow_slot0_init` (st06 8011F2EC, st0b 8011171C; 2 x 240 B): the m7-stgpair8 r1 proposal.
+- `Stg_follow_slot0_step` (st06 8011F3DC, st0b 8011180C; 2 x 120 B): the m7-stgpair8 r1 proposal.
