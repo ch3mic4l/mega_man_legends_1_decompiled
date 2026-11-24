@@ -1168,7 +1168,7 @@ void Stg_start_sequence_a(StgRec *rec, s32 table_index) {
 
 /* D_80122468 = D_8011C2E0[table_index]; D_8012246C = 0; func_8002D320(f88, 0x130012, func_8002D404(the
  * byte at the address D_80122468, 0x2A, 0x33, 6)). */
-void func_8010C644(StgRec *rec, s32 table_index) {
+void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
     D_80122468 = D_8011C2E0[table_index];
     D_8012246C = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122468), 0x2A, 0x33, 6));
@@ -1178,7 +1178,7 @@ void func_8010C644(StgRec *rec, s32 table_index) {
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
  * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
- * sets it (Stg_start_sequence_a, func_8010C644), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
+ * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
  * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
  * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
  * `&counter` local and a volatile cursor pointer (20 lines, docs/hard-m7-swfix14.md), both devices. */
@@ -1232,7 +1232,7 @@ void Stg_step_sequence_triggers_ab(StgRec *a) {
     }
     t = PS1_P(StgTrig, D_80122474);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_8010C644(a, t->f4);
+        Stg_start_sequence_b(a, t->f4);
         D_80122474 += 6;
     }
     Stg_step_sequences_ab(a);
@@ -1722,7 +1722,7 @@ void Stg_start_sprite_sequence_a(StgRec *obj, s32 idx) {
 extern u32 D_8011C5F4[];
 /* Same as Stg_start_sprite_sequence_a for the second list: stores the idx-th pointer of table D_8011C5F4 in D_80122480, clears D_80122484, then
  * calls func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite with a trigger's value; idx is that value. */
-void func_8010D934(StgRec *obj, s32 idx) {
+void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
     D_80122480 = D_8011C5F4[idx];
     D_80122484 = 0;
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
@@ -1780,7 +1780,7 @@ extern u32 D_80122488;
 void Stg_start_sprite_sequence_a(StgRec *, s32);
 extern u32 D_8012248C;
 void Stg_step_sprite_sequences(StgRec *);
-void func_8010D934(StgRec *, s32);
+void Stg_start_sprite_sequence_b(StgRec *, s32);
 /* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
@@ -1794,7 +1794,7 @@ void Stg_step_sequence_triggers_sprite(StgRec *a) {
     }
     t = PS1_P(StgTrig, D_8012248C);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_8010D934(a, t->f4);
+        Stg_start_sprite_sequence_b(a, t->f4);
         D_8012248C += 6;
     }
     Stg_step_sprite_sequences(a);
@@ -2121,7 +2121,7 @@ void Stg_start_sprite_alt_sequence_a(StgRec *obj, s32 idx) {
 extern u32 D_8011C790[];
 /* Same for the second list: stores the idx-th pointer of table D_8011C790 in D_80122498, clears D_8012249C, then calls
  * func_8002D320 on obj's field f88. Called by Stg_step_sequence_triggers_sprite_alt with a trigger's value. */
-void func_8010E66C(StgRec *obj, s32 idx) {
+void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
     D_80122498 = D_8011C790[idx];
     D_8012249C = 0;
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
@@ -2179,7 +2179,7 @@ extern u32 D_801224A0;
 void Stg_start_sprite_alt_sequence_a(StgRec *, s32);
 extern u32 D_801224A4;
 void Stg_step_sprite_sequences_alt(StgRec *);
-void func_8010E66C(StgRec *, s32);
+void Stg_start_sprite_alt_sequence_b(StgRec *, s32);
 /* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
@@ -2193,7 +2193,7 @@ void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
     }
     t = PS1_P(StgTrig, D_801224A4);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_8010E66C(a, t->f4);
+        Stg_start_sprite_alt_sequence_b(a, t->f4);
         D_801224A4 += 6;
     }
     Stg_step_sprite_sequences_alt(a);

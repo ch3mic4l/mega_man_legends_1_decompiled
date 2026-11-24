@@ -129,3 +129,4 @@ St02_init_turning_actor = 0x801022CC; // type:func
 Stg_step_sequence_triggers_ab = 0x80102C44; // type:func
 Stg_step_sequence_triggers_cd = 0x801035F4; // type:func
 Stg_start_sequence_a = 0x801029F4; // type:func
+Stg_start_sequence_b = 0x80102A68; // type:func

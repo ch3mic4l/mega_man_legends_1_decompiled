@@ -1663,9 +1663,8 @@ extern u16 D_8010A604;
 
 /* Sets D_8010A600 = D_80107614[sequence_index] and D_8010A604 = 0, then func_8002D320(f88, 0x130012,
  * func_8002D404(the byte at the address in D_8010A600, 0x2A, 0x33, 6)). */
-/* Proposed: Stg_start_sequence_b. */
 /* Proposed globals: Stg_sequence_b_cursor, Stg_sequence_b_tick. */
-void func_80102A68(StgRec *rec, s32 sequence_index) {
+void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
     D_8010A600 = D_80107614[sequence_index];
     D_8010A604 = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
@@ -1726,12 +1725,12 @@ extern u32 D_8010A608;
 extern s32 D_800C4C64;
 void Stg_start_sequence_a(StgRec *, s32);
 extern u32 D_8010A60C;
-void func_80102A68(StgRec *arg0, s32 arg1);
+void Stg_start_sequence_b(StgRec *arg0, s32 arg1);
 void Stg_step_sequences_ab(StgRec *);
 /* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
  * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
  * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls Stg_start_sequence_a(rec, f4) for
- * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
+ * the first table or Stg_start_sequence_b(rec, f4) for the second and advances that cursor by 6. Always
  * ends with Stg_step_sequences_ab(rec). */
 /* Stg_step_sequence_triggers (the earlier proposal) with the suffix of the stepper it ends with, as the st00 copies (m7-stgname14 r1). */
 /* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
@@ -1744,7 +1743,7 @@ void Stg_step_sequence_triggers_ab(StgRec *rec) {
     }
     trigger = PS1_P(StgTrig, D_8010A60C);
     if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_80102A68(rec, trigger->f4);
+        Stg_start_sequence_b(rec, trigger->f4);
         D_8010A60C += 6;
     }
     Stg_step_sequences_ab(rec);
