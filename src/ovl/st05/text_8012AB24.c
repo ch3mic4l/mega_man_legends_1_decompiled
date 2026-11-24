@@ -831,7 +831,7 @@ void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 St05_finish_scene_from_flags(void);
 u8 *func_80031618(void);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
@@ -901,13 +901,13 @@ void func_8012AB24(StgRec *record) {
             fx->f38.y = record->f38.y - 0x32;
             func_8001A008(0xA4, 0, 0);
             if (record->f03 == 0) {
-                func_80037738(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
+                Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
             } else if (record->f03 == 1) {
-                func_80037738(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
+                Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
                 func_8001DA8C(0x671);
             } else if (record->f03 == 2) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_80037738(Map_cell_tile(D_80137820 + (s8)record->f0E * 4) | 0xF0000, 0x2710);
+                Stage_idx_damage_hit_mask(Map_cell_tile(D_80137820 + (s8)record->f0E * 4) | 0xF0000, 0x2710);
                 func_8001DA8C(0x672);
             }
             St05_finish_scene_from_flags();

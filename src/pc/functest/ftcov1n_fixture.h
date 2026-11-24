@@ -103,10 +103,10 @@ static void run(void (*setup)(void),void (*model)(void),void (*step)(void),unsig
         nmode=ncase%4;nm=ps1ram;setup();memcpy(want,ps1ram,PS1_RAM_SIZE);
         memset(&ne,0,sizeof ne);nm=want;nl=&ne;model();
         memset(&na,0,sizeof na);nm=ps1ram;nl=&na;nvec=0;nmat=NULL;
-        ft_hook_st17_ftcov1n=gen;ft_gen_hook=gen;ft_hook_st17_init=gen;ft_hook_func_800334C4=pose;
+        ft_hook_st17_ftcov1n=gen;ft_gen_hook=gen;ft_hook_st17_init=gen;ft_hook_Actor_pose_build_yxz=pose;
         ft_hook_st17_brightness=brightness;ft_hook_RotMatrixYXZ=rotate;ft_hook_ApplyMatrixSV=apply;
         step();
-        ft_hook_st17_ftcov1n=NULL;ft_gen_hook=NULL;ft_hook_st17_init=NULL;ft_hook_func_800334C4=NULL;
+        ft_hook_st17_ftcov1n=NULL;ft_gen_hook=NULL;ft_hook_st17_init=NULL;ft_hook_Actor_pose_build_yxz=NULL;
         ft_hook_st17_brightness=NULL;ft_hook_RotMatrixYXZ=NULL;ft_hook_ApplyMatrixSV=NULL;
         FT_CHECK(memcmp(ps1ram,want,PS1_RAM_SIZE)==0);
         FT_CHECK(memcmp(&na,&ne,sizeof na)==0);

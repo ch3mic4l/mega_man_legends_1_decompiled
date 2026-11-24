@@ -633,11 +633,11 @@ typedef struct Shl06Rec Shl06Rec;
 FTG_D(FTG_SHL06_8DD8, shl_06__Shl06_copy_shot, (Shl06Rec *p, Shl06Rec *q), (p, q), p, q, 0)
 FTG_D(FTG_SHL06_8E44, shl_06__Shl06_launch_shot, (StgRec *p, s32 a, s32 b), (p, a, b), p, a, b)
 FTG_V(FTG_NEARCLEAR, Nearobj_mask_clear, (s8 a), (a), a, 0, 0)
-FTG_R(FTG_39B80, func_80039B80, (void), (), 0, 0, 0)
+FTG_R(FTG_39B80, Camera_get_shot_pitch, (void), (), 0, 0, 0)
 _Static_assert(FT_SAME_TYPE(shl_06__Shl06_copy_shot, __real_shl_06__Shl06_copy_shot), "projectile copy signature");
 _Static_assert(FT_SAME_TYPE(shl_06__Shl06_launch_shot, __real_shl_06__Shl06_launch_shot), "projectile aim signature");
 _Static_assert(FT_SAME_TYPE(__wrap_Nearobj_mask_clear, Nearobj_mask_clear), "near clear signature");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80039B80, func_80039B80), "heading signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Camera_get_shot_pitch, Camera_get_shot_pitch), "heading signature");
 FTG_D(FTG_SHL06_8C2C, shl_06__Shl06_spawn_impact, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_SHL06_8D28, shl_06__Shl06_register_collision, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(shl_06__Shl06_spawn_impact, __real_shl_06__Shl06_spawn_impact), "flight burst signature");
@@ -818,7 +818,7 @@ FTG_D(FTG_SUP_B1C0, support__Support_weapon_list_frame_2, (void), (), 0, 0, 0)
 FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
-FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
+FTG_V(FTG_5C224, Moji_set_price, (s32 value), (value), value, 0, 0)
 FTG_R(FTG_4327C, Game_zenny_cannot_pay, (s32 cost), (cost), cost, 0, 0)
 
 /* St05_actor_shadow_step's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
@@ -1484,8 +1484,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031CA4, func_80031CA4), "__wrap_func_80031CA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Chase_reset, Chase_reset), "__real_Chase_reset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Chase_reset, Chase_reset), "__wrap_Chase_reset vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_set_price, Moji_set_price), "__real_Moji_set_price vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Moji_set_price, Moji_set_price), "__wrap_Moji_set_price vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__real_Game_zenny_cannot_pay vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_cannot_pay, Game_zenny_cannot_pay), "__wrap_Game_zenny_cannot_pay vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game_zenny_add vs its declaration");
@@ -2098,14 +2098,14 @@ s32 __wrap_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
     return __real_func_80031EF0(a,b,c,d,e,f);
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031EF0, func_80031EF0), "short cone double type");
-FTG_V(FTG_D4C0, func_8005D4C0, (void), (), 0, 0, 0)
+FTG_V(FTG_D4C0, Hud_life_gauge_blink_once, (void), (), 0, 0, 0)
 FTG_DR(FTG_ST0B_6550, st0b__St0b_apply_multi_part_damage, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0)
 
 /* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
  * are packed losslessly into the generic hook's third word pair. */
-FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
-FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_C230, Moji_set_timer_value, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_C23C, Moji_set_number_value, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_A0A8, Sound_seq_slot_is_playing, (s32 a), (a), a, 0, 0)
 FTG_DR(FTG_ST08_1508, st08__St08_insert_score_rank, (u8 *a, u32 b), (a,b), a, b, 0)
 FTG_D(FTG_ST08_159C, st08__St08_set_uptown_entry_request, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
@@ -2190,14 +2190,14 @@ void st11__Stg_turning_actor_check_attack(StgRec *r) {
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");
 
 /* Cross-object pose call; the hook is set only by st06_Stg_step_saved_path_return. */
-FtPoseAngles *ft_hook_func_800334C4;
-void __real_func_800334C4(u8 *);
-void __wrap_func_800334C4(u8 *rec) {
-    if (ft_hook_func_800334C4) ft_hook_func_800334C4(rec);
-    else __real_func_800334C4(rec);
+FtPoseAngles *ft_hook_Actor_pose_build_yxz;
+void __real_Actor_pose_build_yxz(u8 *);
+void __wrap_Actor_pose_build_yxz(u8 *rec) {
+    if (ft_hook_Actor_pose_build_yxz) ft_hook_Actor_pose_build_yxz(rec);
+    else __real_Actor_pose_build_yxz(rec);
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_800334C4, __real_func_800334C4), "pose wrapper signature");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800334C4, __real_func_800334C4), "pose hook signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Actor_pose_build_yxz, __real_Actor_pose_build_yxz), "pose wrapper signature");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Actor_pose_build_yxz, __real_Actor_pose_build_yxz), "pose hook signature");
 
 FtMapValue *ft_hook_Map_tile_in_stage_rect;
 s32 __real_Map_tile_in_stage_rect(s32, s16 *);
@@ -2209,7 +2209,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Map_tile_in_stage_rect, __real_Map_tile_in_st
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_tile_in_stage_rect, __real_Map_tile_in_stage_rect), "map lookup hook type");
 
 _Static_assert(FT_SAME_TYPE(__real_Map_tile_in_stage_rect, Map_tile_in_stage_rect), "map production prototype");
-_Static_assert(FT_SAME_TYPE(__real_func_800334C4, func_800334C4), "pose production prototype");
+_Static_assert(FT_SAME_TYPE(__real_Actor_pose_build_yxz, Actor_pose_build_yxz), "pose production prototype");
 
 FtOuterProduct *ft_hook_OuterProduct0;
 FtVectorNormal *ft_hook_VectorNormal;
@@ -2938,8 +2938,8 @@ FTG_D(FTG_ST17_A364, st17__Stg_select_halfword_script_pair, (u8 *a, St19Ent *b, 
 int ft_st17_timer_wrap;
 void __real_st17__St17_step_cursor_effect_group(u8 *);
 void st17__St17_step_cursor_effect_group(u8 *a) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_ST17_B7A4, FTG_ARG(a), 0, 0); else __real_st17__St17_step_cursor_effect_group(a); }
-void __real_func_8005D4E8(void);
-void __wrap_func_8005D4E8(void) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_5D4E8, 0, 0, 0); else __real_func_8005D4E8(); }
+void __real_Hud_life_gauge_blink_clear(void);
+void __wrap_Hud_life_gauge_blink_clear(void) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_5D4E8, 0, 0, 0); else __real_Hud_life_gauge_blink_clear(); }
 
 FTG_D(FTG_ST03_NEAR_STEP, st03__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 

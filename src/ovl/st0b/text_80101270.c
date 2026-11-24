@@ -2143,7 +2143,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     } else actor->f15E = 0x4210;
     PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
     tail->random = rand();
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     if (tail->flags & 0x40) St0b_apply_multi_part_damage((StgRec *)actor);
     if ((tail->flags & 0x1000) &&
         func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
@@ -2273,7 +2273,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     }
     PS1_P(StgRec, *(u32 *)(sub + 0xD0))->f15E = 0x4210; /* PS1-layout */
     *(u16 *)(sub + 2) = rand(); /* PS1-layout */
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     tick = *(s32 *)(sub + 0xCC); /* PS1-layout */
     *(s32 *)(sub + 0xCC) = tick + 1; /* PS1-layout */
     offs = D_800BBCF8[tick]; /* matching form: an unsigned halfword local, so the table entry is loaded with lhu before the shifts */

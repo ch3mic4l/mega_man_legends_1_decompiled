@@ -198,7 +198,7 @@ def main_range(a, b):
 # --- --all: every function declaration in the tree against its function's real signature --------------------------
 #
 # --range only judges declarations a range changes, so an old wrong prototype is never seen (m7-pcplay3 P8: st02 declared
-# `void func_800334C4(s32)` while main defines it on `u8 *`; the PC passed a truncated pointer). --all judges every one.
+# `void Actor_pose_build_yxz(s32)` while main defines it on `u8 *`; the PC passed a truncated pointer). --all judges every one.
 # Link scopes: main (src/main/, and src/pc/ for the names main defines or a header outside include/ovl/ declares), each
 # overlay (src/ovl/<id>/: the names it defines or splices with INCLUDE_ASM; any other name main defines is main's), LOGO,
 # and the port's own functions (src/pc/; `<id>__name` and `__real_`/`__wrap_` names map to the overlay's or main's name;

@@ -522,7 +522,7 @@ void Stg_step_city_hall_terrain_probe(StgRec *obj) {
                     if (hit_word != 0) {
                         tile_row = func_80037BB4(hit_word);
                         if (D_800C4C48[0] == 0) {
-                            func_80037738(hit_word, 5);
+                            Stage_idx_damage_hit_mask(hit_word, 5);
                             if (tile_row != 0) {
                                 spark_pos = (StgPos *)&obj->f180[2];
                                 if (!(hit_state->f0A & 1)) {

@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the state/f0B halfword clears (STG_SET_BYTE_PAIR) of three st09
  * kind-actor steps in text_801059D4.c, each on the path that clears and returns:
- * - func_80106904, state 1: func_8005D4C0; f56 += func_80031BEC(&pos, &player pos, f56, 0x20) (mod 0x1000);
+ * - func_80106904, state 1: Hud_life_gauge_blink_once; f56 += func_80031BEC(&pos, &player pos, f56, 0x20) (mod 0x1000);
  *   func_8002FEA4(rec, 0x80, 0, 0); mask = func_8004B414(rec); pos.y = func_80048E6C(rec), the word +0x20 = pos.y << 16;
  *   the halfword +0x38C = 0; when pos.y - pos2.y >= 0x21: f09 = 6, state = f0B = 0, pos = pos2, fix = fix2, return.
  * - Stg_kind_actor_wander, state 1: sub f6--, at < 0 f6 = 0x19 and f44 = 0x30; f56 += f66; func_8002FEA4(rec, f44, 0, 0);
@@ -11,7 +11,7 @@
  *   when pos.y - pos2.y > 0x20: pos/fix = pos2/fix2, f09 = 4, state = f0B = 0, fAC = fAD, return (site 1); else on
  *   |pos.y - pos2.y| > 0x20 the turn round; when f80 <= 0x1E847 and func_80031DCC(&fix, f56, 0x40, &player fix,
  *   player rot.y, 0x400) != 0: f09 = 5, state = f0B = 0, fAC = fAD, return (site 2).
- * The test hooks the callees (func_8005D4C0 runs for real: its byte is saved and checked), checks their arguments and
+ * The test hooks the callees (Hud_life_gauge_blink_once runs for real: its byte is saved and checked), checks their arguments and
  * the call order, and compares the whole record with a model built on a typed copy of it (the two cleared bytes +0xA and
  * +0xB written by offset). Every case seeds state 1 and a non-zero f0B. Negative controls: models that clear state only
  * (f0B kept) or f0B only (state kept) must each differ from the C's image (each counted); on the paths that do not

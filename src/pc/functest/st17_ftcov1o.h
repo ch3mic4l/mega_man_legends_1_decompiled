@@ -86,13 +86,13 @@ static inline void o_start(void) {
     memcpy(o_initial,o_expected,O_SIZE); memcpy(o_rec(),o_initial,O_SIZE);
     ft_st17_ftcov1o_wrap=1;
     ft_gen_hook=o_hook; ft_hook_st06_Stg_step_actor_motion_snapshot=o_hook;
-    ft_hook_func_8002FEA4=o_move; ft_hook_func_800334C4=o_pose;
+    ft_hook_func_8002FEA4=o_move; ft_hook_Actor_pose_build_yxz=o_pose;
 }
 static inline void o_finish(void) {
     FT_CHECK(o_seen==o_count); FT_CHECK(memcmp(o_rec(),o_expected,O_SIZE)==0);
     for(unsigned i=0;i<16;i++) { FT_CHECK(o_rec()[-16+(int)i]==0xA6); FT_CHECK(o_rec()[O_SIZE+i]==0xA6); }
     ft_gen_hook=NULL; ft_hook_st06_Stg_step_actor_motion_snapshot=NULL;
-    ft_hook_func_8002FEA4=NULL; ft_hook_func_800334C4=NULL;
+    ft_hook_func_8002FEA4=NULL; ft_hook_Actor_pose_build_yxz=NULL;
     ft_st17_ftcov1o_wrap=0;
 }
 #endif
