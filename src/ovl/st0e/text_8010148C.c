@@ -2507,7 +2507,7 @@ void func_80105FF4(ObjHdr *hdr) {
 
 /* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(rec, 0); func_80036478(rec + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
  * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then func_80106288(rec). */
-void func_80106030(StgRec *rec) {
+void Stg_leaper_init(StgRec *rec) {
     rec->f54 = 0;
     rec->f58 = 0;
     rec->f48 = 0;
@@ -2539,7 +2539,7 @@ void Stg_leaper_frame_update(StgRec *arg0);
  * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
  * handler D_80110414[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
  * D_80110430 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
- * func_80106568 (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set.
+ * Stg_leaper_queue_hit_test (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set.
  * The same function as st09's Stg_leaper_frame_update (identical asm: tools/families.py). */
 void Stg_leaper_frame_update(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
@@ -2569,7 +2569,7 @@ void Stg_leaper_frame_update(StgRec *obj) {
         ScaleMatrix(mat, (VECTOR *)scale);
         Stg_leaper_check_wall_and_ground((StgRec *)obj);
         if (((StgRec *)obj)->f09 != 6) {
-            func_80106568((StgRec *)obj);
+            Stg_leaper_queue_hit_test((StgRec *)obj);
         }
         if (((StgRec *)obj)->f00 & 2) {
             func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
@@ -2681,7 +2681,7 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
 
 /* fF8 = 0; copies pos to +0xF0 and takes 0x28 off the halfword at +0xF2; func_800341BC(rec + 0xF0, 0x28, 0, 0x8000,
  * f01, rec + 0xF8, (halfword at +0x108) | 0x04080000, 0x800000, 0). */
-void func_80106568(StgRec *rec) {
+void Stg_leaper_queue_hit_test(StgRec *rec) {
     rec->fF8 = 0;
     *(StgPos *)((u8 *)rec + 0xF0) = ((StgMove *)rec)->pos; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0xF2) -= 0x28; /* PS1-layout */
@@ -2709,13 +2709,13 @@ void func_80106630(StgRec *rec) {
     rec->f54 = current_f54 + 0x20;
 }
 
-/* When func_80106738(rec) returns 0: the halfword at 0xCE decrements; when it reaches 0, func_80106288(rec) and return.
+/* When Stg_leaper_check_blocked(rec) returns 0: the halfword at 0xCE decrements; when it reaches 0, func_80106288(rec) and return.
  * Otherwise, when (rand() & 0xF) >= 0xA: f56 += 0x40 if the byte at 0xCD is non-zero, else f56 -= 0x40; f56 &= 0xFFF.
  * Then func_8002FEA4(rec, f44, f46, f48); func_80106338(rec). */
 void Stg_leaper_walk_step(StgRec *rec) {
     u16 cnt;
 
-    if (func_80106738(rec) == 0) {
+    if (Stg_leaper_check_blocked(rec) == 0) {
         cnt = *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */;
         cnt--;
         *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */ = cnt;
@@ -2737,7 +2737,7 @@ void Stg_leaper_walk_step(StgRec *rec) {
 }
 
 /* When fEC has mask 1: func_80106788(rec), returns 1. When fEC has mask 4: func_801067E8(rec), returns -1. Otherwise returns 0. */
-s32 func_80106738(StgRec *rec) {
+s32 Stg_leaper_check_blocked(StgRec *rec) {
     if (rec->fEC & 1) {
         func_80106788(rec);
         return 1;
@@ -2831,17 +2831,17 @@ void func_80106940(StgRec *rec) {
     }
 }
 
-/* State 0: func_80106A08(rec); otherwise Stg_leaper_approach_step(rec). */
+/* State 0: Stg_leaper_turn_to_player(rec); otherwise Stg_leaper_approach_step(rec). */
 void func_801069C8(StgRec *rec) {
     if (rec->state == 0) {
-        func_80106A08(rec);
+        Stg_leaper_turn_to_player(rec);
     } else {
         Stg_leaper_approach_step(rec);
     }
 }
 
 /* v = func_80031BEC(&pos, D_800B51C4, f56, 0x80). When the low halfword of v is non-zero: f56 = (f56 + v) & 0xFFF. Otherwise state += 1. */
-void func_80106A08(StgRec *rec) {
+void Stg_leaper_turn_to_player(StgRec *rec) {
     s32 turn_step;
 
     turn_step = func_80031BEC((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
@@ -2852,7 +2852,7 @@ void func_80106A08(StgRec *rec) {
     rec->state += 1;
 }
 
-/* When func_80106738(rec) returns 0: f54 += the halfword at 0x10A; that halfword becomes 0x20 when f54 is 0x40 and -0x20 when f54 is 0x180.
+/* When Stg_leaper_check_blocked(rec) returns 0: f54 += the halfword at 0x10A; that halfword becomes 0x20 when f54 is 0x40 and -0x20 when f54 is 0x180.
  * When the halfword at 0xD2 is non-zero: it decrements, func_8002FEA4(rec, f44, f46, f48), and func_80031DCC(the vector at 0x1C, f56, 0x400, &Player_work.fix, D_800B5206[0], 0x800) is tested:
  * non-zero with f80 <= 0x9C40 calls func_801067E8(rec); zero with f80 > 0x3D08F falls to the exit below.
  * When the halfword at 0xD2 is 0 (or on that exit): the halfword at 0xD0 = 0x1E; f09 = 3; state = 0. */
@@ -2861,7 +2861,7 @@ void Stg_leaper_approach_step(StgRec *rec) {
     u32 left;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
-    if (func_80106738(rec) == 0) {
+    if (Stg_leaper_check_blocked(rec) == 0) {
         turn = rec->f54 + *(u16 *)((u8 *)rec + 0x10A); /* PS1-layout */
         rec->f54 = turn;
         if (turn == 0x40) {
@@ -2891,12 +2891,12 @@ block_10:
     }
 }
 
-/* State 0: func_80106BE4(rec); otherwise func_80106CAC(rec). */
+/* State 0: func_80106BE4(rec); otherwise Stg_leaper_leap_rebound_fall(rec). */
 void func_80106BA4(StgRec *rec) {
     if (rec->state == 0) {
         func_80106BE4(rec);
     } else {
-        func_80106CAC(rec);
+        Stg_leaper_leap_rebound_fall(rec);
     }
 }
 
@@ -2928,7 +2928,7 @@ void func_80106BE4(StgRec *rec) {
 
 /* When fEC has mask 1: f44 = 0. When the byte f74 is 0: the halfword at 0xD0 = 0x1E; f09 = 3; state = 0; return.
  * Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
-void func_80106CAC(StgRec *rec) {
+void Stg_leaper_leap_rebound_fall(StgRec *rec) {
     if (rec->fEC & 1) {
         rec->f44 = 0;
     }

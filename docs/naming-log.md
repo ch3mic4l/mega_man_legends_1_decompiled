@@ -11602,3 +11602,8 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_leaper_check_wall_and_ground` (st09 801161E0, st0e 8010645C, st13 80103C20; 3 x 268 B): the m7-stgpair7 r1 proposal (corrected by m7-stgpair8 r1); FAKEMATCH bodies, identifiers only; functests renamed.
 - `Stg_leaper_hit_spin_and_explode` (st09 80116AB8, st0e 80106D34, st13 801044F8; 3 x 256 B): the m7-stgpair7 r1 proposal.
 - `Stg_leaper_walk_step` (st09 801163F0, st0e 8010666C, st13 80103E30; 3 x 204 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_init` (st09 80115DB4, st0e 80106030, st13 801037F4; 3 x 172 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_queue_hit_test` (st09 801162EC, st0e 80106568, st13 80103D2C; 3 x 136 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_leap_rebound_fall` (st09 80116A30, st0e 80106CAC, st13 80104470; 3 x 136 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_turn_to_player` (st09 8011678C, st0e 80106A08, st13 801041CC; 3 x 116 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_check_blocked` (st09 801164BC, st0e 80106738, st13 80103EFC; 3 x 80 B): the m7-stgpair7 r1 proposal.
