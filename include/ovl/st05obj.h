@@ -59,7 +59,7 @@ void func_80105F2C(s8 slot);
 void func_80105E2C(s8 slot);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table D_8012D8C4, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
-void func_80107E08(ObjHdr *h);
+void Stg_roamer_frame_update(ObjHdr *h);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80111F80.c): an entry of the dispatch table D_8012D960, so ObjCall (same assert). */
 void func_801137AC(ObjHdr *h);
 
