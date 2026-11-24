@@ -56,7 +56,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];

@@ -1684,7 +1684,7 @@ inputs; the crystal and the X Buster are late.)
 **The Shining Laser's ingredients: when each opens (m7-pcplay51, `build/pc/p51/`, measured on the PC).**
 - **Prism Crystal 0x56B, the museum's opening.** Stage 8's install (st08 `func_80100578`) writes the lock slots `D_80113128`
   (1, 4, 3, 2, 5, 7) from `D_80113130[chapter]`: every chapter's entry locks slot 4, the museum door (stage 8 door 4), and then
-  `Sce_flag_test(0x37)` clears it (`func_8001E460(4, 0, 0)`). Flag 0x37 is set by the painter girl's scene (st08 `func_80102A24`
+  `Sce_flag_test(0x37)` clears it (`Scene_update_paired_slot_flags(4, 0, 0)`). Flag 0x37 is set by the painter girl's scene (st08 `func_80102A24`
   case 1, which also takes the Lipstick 0x549 and places the player at (-1300, 1682)); her talk handler `Stg_step_painter_talk` shows message 0x1A while 0x36 is set.
   Otherwise, it starts the scene when the player holds the Lipstick. The chain: her talk (`st08_00.msg` 0x19 sets 0x36), the Market's clothes
   shop (stage 4 area 3; `ST04_03.MSG` entry 1 tests 0x36 and goes to entry 5, the red lipstick offer; entry 7 clears 0x36 and

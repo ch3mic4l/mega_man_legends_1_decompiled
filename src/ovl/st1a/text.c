@@ -171,7 +171,7 @@ void MainGate_step_area_02_intro(StgRec *area) {
     switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
-            func_8001DF10(&D_8012E944);
+            Scene_spawn_list(&D_8012E944);
             area->f04 = 1;
         } else {
             area->f04 = 0xFF;

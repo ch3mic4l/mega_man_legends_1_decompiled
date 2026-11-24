@@ -260,7 +260,7 @@ void func_8001D854(u8 arg0);
 s32 Sce_flag_test(u32 n);
 void func_8001DA8C(u32);
 void Game_advance_pending_chapter(void);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002CA10(void *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);

@@ -85,7 +85,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001E460(s32 a, s32 b, s32 c);
+void Scene_update_paired_slot_flags(s32 a, s32 b, s32 c);
 extern s16 D_800C1CA4[];
 
 /* Clears the Cardon entry counter, then enables entry 3 until scene flag 0x43 is set.
@@ -102,7 +102,7 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 1:
         if (Sce_flag_test(0x43) == 0) {
-            func_8001E460(3, 1, 0);
+            Scene_update_paired_slot_flags(3, 1, 0);
             controller->f04 = 2;
         } else {
             controller->f04 = 3;
@@ -110,7 +110,7 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 2:
         if (Sce_flag_test(0x43) != 0) {
-            func_8001E460(3, 0, 0);
+            Scene_update_paired_slot_flags(3, 0, 0);
             controller->f04 = 3;
         }
         break;

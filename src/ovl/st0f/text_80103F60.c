@@ -37,7 +37,7 @@ extern u32 D_80104DE4[];
 extern u32 D_80104E24[];
 void Stg_area_handler_run(void);
 void func_80100354(s32 *h);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80105848[];
 void func_8010035C(s32 *h);
 void func_80100458(s32 *h);

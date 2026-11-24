@@ -730,9 +730,9 @@ s32 func_801017D8(TitleCtl *h) {
 }
 
 void func_80101B70(void);
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_801151DC[];
-/* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), func_8001EB98(D_801151DC).
+/* When f04 is 0 and Sce_flag_test(0x238) is non-zero: if Sce_flag_test(0x239) is non-zero, func_80101B70(); else func_8001DA8C(0x239), Scene_spawn_preserving_slot(D_801151DC).
  * Then func_8001DA8C(0x1FF); returns 0. */
 s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
@@ -740,7 +740,7 @@ s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
             func_80101B70();
         } else {
             func_8001DA8C(0x239);
-            func_8001EB98(D_801151DC);
+            Scene_spawn_preserving_slot(D_801151DC);
         }
     }
     func_8001DA8C(0x1FF);
@@ -836,7 +836,7 @@ extern u8 D_801151C8[];
 
 /* Scene-flag timer step. The scene flags 0x23B and 0x23A form a two-bit state (sel). When the timer halfword at D_800C1B72 reaches 0xB (state 0), 0x15 (state 1)
  * or 0x1F (state 2), the state advances (0 -> 1, 1 -> 2, 2 -> 3) by setting or clearing the two flags, and the timer restarts. Then the first cnt entries of a record
- * table (base 2, or 10 when D_800C1B61[0] is 8) selected by the state are handed to func_8001EB98, one record of 0x14 bytes each. */
+ * table (base 2, or 10 when D_800C1B61[0] is 8) selected by the state are handed to Scene_spawn_preserving_slot, one record of 0x14 bytes each. */
 void func_80101B70(void) {
     s32 flag_hi;
     s32 sel;
@@ -886,7 +886,7 @@ void func_80101B70(void) {
     i = 0;
     if (*cnt != 0) {
         do {
-            func_8001EB98(D_801151C8 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            Scene_spawn_preserving_slot(D_801151C8 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }

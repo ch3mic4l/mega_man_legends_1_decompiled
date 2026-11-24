@@ -6833,7 +6833,7 @@ void func_801260D0(StgRec *rec) {
 }
 
 extern u8 D_80132354[];
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 
 /* Handles the Downtown object's burst phase. Turns and drains f44 until a hit or the cutoff, then
  * spawns fragments and a marker, links the effect and advances. */
@@ -6843,22 +6843,22 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
     StgRec *effect;
 
     if (obj->f44 < 0x20 || func_8004B414((u8 *)obj) != 0) {
-        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        marker = (StgRec *)func_8001EB98(D_80132354 + 0x14);
+        marker = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x14);
         marker->f38 = obj->pos;
         marker->f0F = (u8)obj->f56 >> 6;
-        fragment = (StgRec *)func_8001EB98(D_80132354 + 0x28);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x28);
         fragment->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */

@@ -100,7 +100,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80103C84[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 void Scene_release_spawned_actor(s32);
 s32 St1c_scene_flag_score_band(void);
 extern u8 D_80103C3C[];
@@ -111,7 +111,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
     s32 score_band = St1c_scene_flag_score_band() & 0xFF;
 
     if (ctl->f04 == 0) {
-        func_8001DF10(D_80103C3C + score_band * 8);
+        Scene_spawn_list(D_80103C3C + score_band * 8);
         if (D_800C1B62[0] < 8) {
             Scene_release_spawned_actor(0);
         }
@@ -130,7 +130,7 @@ void Museum_setup_upper_gallery(StgRec *ctl) {
     s32 relic_index;
 
     if (ctl->f04 == 0) {
-        func_8001DF10(D_80103C5C + score_band * 8);
+        Scene_spawn_list(D_80103C5C + score_band * 8);
         relic_index = 0;
         do {
             if (Sce_flag_test(relic_index + 0x38) != 0) {

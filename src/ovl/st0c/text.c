@@ -456,20 +456,20 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB40), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB40), f04 = 0xFF. */
 void func_80100F58(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB40);
+        Scene_spawn_list(D_8010CB40);
         rec->f04 = 0xFF;
     }
 }
 
 void func_80100FA4(StgRec *rec) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100FAC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010CB40);
+        Scene_spawn_list(D_8010CB40);
         obj->f04 = 0xFF;
     }
 }
@@ -512,69 +512,69 @@ void St0c_step_flag_28_transition(StgRec *rec) {
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801010DC(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB48);
+        Scene_spawn_list(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101130(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB48);
+        Scene_spawn_list(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101184(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB50);
+        Scene_spawn_list(D_8010CB50);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801011D8(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB58);
+        Scene_spawn_list(D_8010CB58);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
 void func_8010122C(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB60);
+        Scene_spawn_list(D_8010CB60);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101280(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB68);
+        Scene_spawn_list(D_8010CB68);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_8010D874[];
 
 /* Area 0 handler of the South Cardon flag table D_8010C888, whose other areas are Stg_flag_1FF_set. When the byte at
- * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (func_8001EB98). It always
+ * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (Scene_spawn_preserving_slot). It always
  * sets flag 0x1FF and returns 0. */
 s32 St0c_flag_1FF_set_with_flag_21B_spawn(StgRec *area) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21B) != 0) && (Sce_flag_test(0x22A) == 0)) {
-        func_8001EB98(D_8010D874);
+        Scene_spawn_preserving_slot(D_8010D874);
     }
     func_8001DA8C(0x1FF);
     return 0;
