@@ -245,3 +245,6 @@ St03_spawn_actor_list_23_5078_1 = 0x801015B0; // type:func
 St03_spawn_actor_list_16_4F58_0 = 0x80100ECC; // type:func
 St03_spawn_actor_list_17_4FC4_0 = 0x801011F0; // type:func
 St03_spawn_actor_list_13_4FE8_1 = 0x801012C4; // type:func
+St03_player_dialog_frame_update = 0x8010AEEC; // type:func
+St03_forest_dialog_partner_frame_update = 0x8010B370; // type:func
+St03_forest_dialog_lead_frame_update = 0x8010CC94; // type:func

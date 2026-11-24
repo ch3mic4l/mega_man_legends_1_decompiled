@@ -11181,3 +11181,9 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   list 0x0A: st04 80100EBC `St04_spawn_actor_list_0A_AE14_0`, st04 8010105C `St04_spawn_actor_list_0A_AE2C_0`
   list 0x11: st04 80101130 `St04_spawn_actor_list_11_AE2C_3`, st04 80100F90 `St04_spawn_actor_list_11_AE14_3`
   list 0x30: st04 80100CD8 `St04_spawn_actor_list_30_ADE4_5`, st04 80100E78 `St04_spawn_actor_list_30_ADFC_5`
+- Batch 4 (rows in `docs/naming.md` "m7-stgapply26 r1"): st03 `St03_player_dialog_frame_update` (8010AEEC),
+  `St03_forest_dialog_partner_frame_update` (8010B370), `St03_forest_dialog_lead_frame_update` (8010CC94); st17
+  `St17_step_entry_actor` (8010F724), `St17_step_kind_1_effect_rows` / `_2_` (80105EC8, 80105F90; the m7-stgsingle19 r1
+  proposal); st04 `St04_spawn_actor_list_0F_37_AE14_1` / `_AE2C_1` (80100F00, 801010A0); st08
+  `St08_area_release_5_6_wait_flag_225_3088_0` / `_30A0_0` (801010B0, 8010116C); st19 `St19_start_anim_9_once_a` / `_b`
+  (80105408, 8010767C).

@@ -291,3 +291,6 @@ St17_set_stage17_entry_request_saved_pose_a = 0x8011896C; // type:func
 St17_set_stage17_entry_request_saved_pose_b = 0x80119838; // type:func
 Stg_particle_emitter_spawn_warmed = 0x80105530; // type:func
 Stg_texture_spawn_set = 0x8011475C; // type:func
+St17_step_entry_actor = 0x8010F724; // type:func
+St17_step_kind_1_effect_rows = 0x80105EC8; // type:func
+St17_step_kind_2_effect_rows = 0x80105F90; // type:func

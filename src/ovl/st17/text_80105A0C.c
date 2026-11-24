@@ -227,7 +227,7 @@ void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
  * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
  * the loop adds 1 to the halfword at rec + 0x12. */
-void func_80105EC8(StgRec *unused_0, s32 *sub_words) {
+void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
     s32 i;
     s32 j;
@@ -258,8 +258,8 @@ void func_80105EC8(StgRec *unused_0, s32 *sub_words) {
 
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
  * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
- * the loop adds 1 to the halfword at rec + 0x12 (same body as func_80105EC8). */
-void func_80105F90(StgRec *unused_0, s32 *sub_words) {
+ * the loop adds 1 to the halfword at rec + 0x12 (same body as St17_step_kind_1_effect_rows). */
+void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
     StgRec *rec;
     s32 i;
     s32 j;
@@ -289,7 +289,7 @@ void func_80105F90(StgRec *unused_0, s32 *sub_words) {
 }
 
 
-/* As func_80105EC8 but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
+/* As St17_step_kind_1_effect_rows but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
  * i, j) for j in 0..n-1; adds 1 to that byte if it is below 0x40; after the loop adds 1 to the
  * halfword at rec + 0x12. */
 void func_80106058(StgRec *unused_0, s32 *sub_words) {

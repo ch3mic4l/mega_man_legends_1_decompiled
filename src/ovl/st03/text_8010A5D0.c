@@ -532,9 +532,11 @@ void Stg_step_roll_dialog(StgRec *actor) {
 }
 
 void Stg_player_dialog_step(StgRec *);
-/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls Stg_player_dialog_step(rec), and with f00
- * mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
-void func_8010AEEC(ObjHdr *obj) {
+/* Per-frame update of the object whose step is Stg_player_dialog_step: saves the previous position, rotation and
+ * scale blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the shadow (func_8002C8CC) when
+ * mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame on (f09 counts the first).
+ * Same family (212 B) as St03_forest_dialog_partner_frame_update and St03_forest_dialog_lead_frame_update. */
+void St03_player_dialog_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
@@ -706,10 +708,11 @@ void St03_init_dialog_actor_on_floor(StgRec *rec) {
 }
 
 void Stg_step_forest_dialog_partner(u8 *);
-/* Per-frame update like func_8010AEEC, but it calls Stg_step_forest_dialog_partner(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
- * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
- * afterwards it calls func_80032488(rec). */
-void func_8010B370(ObjHdr *obj) {
+/* Per-frame update of the object whose step is Stg_step_forest_dialog_partner: saves the previous position, rotation
+ * and scale blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the shadow (func_8002C8CC)
+ * when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame on (f09 counts the first).
+ * Same family (212 B) as St03_player_dialog_frame_update and St03_forest_dialog_lead_frame_update. */
+void St03_forest_dialog_partner_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */

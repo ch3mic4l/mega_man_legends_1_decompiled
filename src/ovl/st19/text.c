@@ -2668,8 +2668,9 @@ void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(rec, 9, 0), f0D += 1, state += 1. Then, whatever the state, when
- * D_800C4C58 == 5: f0D = 0. */
-void func_80105408(StgRec *r) {
+ * D_800C4C58 == 5: f0D = 0.
+ * Slot 5 of D_80117AB4; same body as St19_start_anim_9_once_b (slot 5 of D_80117BD4). */
+void St19_start_anim_9_once_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 9, 0);
         *((u8 *)r + 0xD) += 1; /* PS1-layout */
@@ -3800,8 +3801,9 @@ void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(rec, 9, 0), f0D += 1, state += 1. Then, whatever the state, when
- * D_800C4C58 == 5: f0D = 0. */
-void func_8010767C(StgRec *r) {
+ * D_800C4C58 == 5: f0D = 0.
+ * Slot 5 of D_80117BD4; same body as St19_start_anim_9_once_a (slot 5 of D_80117AB4). */
+void St19_start_anim_9_once_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 9, 0);
         *((u8 *)r + 0xD) += 1; /* PS1-layout */

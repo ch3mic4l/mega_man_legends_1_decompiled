@@ -852,9 +852,11 @@ void Stg_step_forest_cued_actor(ObjHdr *rec) {
 }
 
 void Stg_step_forest_dialog_lead(u8 *);
-/* Per-frame update like func_8010AEEC with Stg_step_forest_dialog_lead(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,
- * calls Stg_step_forest_dialog_lead(rec), with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++, afterwards func_80032488(rec). */
-void func_8010CC94(ObjHdr *obj) {
+/* Per-frame update of the object whose step is Stg_step_forest_dialog_lead: saves the previous position, rotation and
+ * scale blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the shadow (func_8002C8CC) when
+ * mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame on (f09 counts the first).
+ * Same family (212 B) as St03_player_dialog_frame_update and St03_forest_dialog_partner_frame_update. */
+void St03_forest_dialog_lead_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */

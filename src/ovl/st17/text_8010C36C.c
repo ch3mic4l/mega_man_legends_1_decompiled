@@ -1995,9 +1995,10 @@ void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
 
 extern u32 D_8011BF78[];
 
-/* Calls the handler D_8011BF78[f09] with the record, then saves pos, fix, rot into pos2, fix2, rot2
- * and calls func_80032538 and func_800334C4 on it. */
-void func_8010F724(ObjHdr *h) {
+/* Object handler of the entry actor (slot 3 of D_8011A81C): runs its phase D_8011BF78[f09] (St17_init_actor_at_entry_position,
+ * St17_step_entry_actor_*), saves pos, fix and rot into pos2, fix2 and rot2, then calls func_80032538 and func_800334C4.
+ * Same family (184 B) as St17_step_flyby_actor, which runs the flyby phase table D_8011AEF0. */
+void St17_step_entry_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_8011BF78[obj->f09])(obj);
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
