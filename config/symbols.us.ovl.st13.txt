@@ -291,3 +291,4 @@ Stg_burst_object_init = 0x80106920; // type:func
 Stg_hit_switch_hold_release = 0x80107410; // type:func
 Stg_actor_enter_phase2_clip_01 = 0x80101BF8; // type:func
 Stg_step_exit_to_stage16_on_scene_flag = 0x801150F4; // type:func
+Stg_hit_switch_press = 0x80107340; // type:func

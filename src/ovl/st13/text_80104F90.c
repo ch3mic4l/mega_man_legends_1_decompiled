@@ -1295,10 +1295,11 @@ void func_80107338(StgRec *rec) {}
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
 /* Checks scene flags for the record selection, plays its sound and sets its timer.
- * The scripted object is unidentified, so its offset name stays. */
-/* Equivalence test (kept): src/pc/functest/st13_func_80107340.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
+ * The hit switch's press state: f09 slot 1 of D_8011779C, between the empty slot 0 and
+ * Stg_hit_switch_hold_release (slot 2), which undoes the scale and clears the flag (m7-stgapply53 r1). */
+/* Equivalence test (kept): src/pc/functest/st13_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
 /* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
-void func_80107340(StgRec *rec) {
+void Stg_hit_switch_press(StgRec *rec) {
     u32 flag_choice = rec->f05;
     u32 *timer = &rec->f2C; /* D7 R2 (2026-11-11): addiu s1,s0,0x2C before the flag/sound calls; real member, one later store. */
 
