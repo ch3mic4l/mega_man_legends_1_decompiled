@@ -620,7 +620,6 @@ s32 func_80101280(StgRec *r) {
 }
 
 void func_8001E3F0(s32);
-u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
