@@ -1064,7 +1064,7 @@ void func_80102114(u8 *rec) {
  * nonzero mask 0x00FFFFFF, sets mask 0x01 in the sub flags. */
 void func_80102134(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u8 state = obj->state;
+    u8 state = obj->state; /* u8: a u32 or s32 local changes 4 lines, 108 -> 104 B (tools/formlint.py) */
 
     switch (state) {
     case 0:
