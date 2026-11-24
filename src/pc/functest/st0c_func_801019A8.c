@@ -80,6 +80,7 @@ static long long cc_hook(int kind, long long a, long long b, long long c) {
 void functest_st0c_func_801019A8(void) {
     u8 saved[CC_WIN], savepl[sizeof(PL_WORK)], want[CC_WIN];
     s16 savecam[4], cam[4], ctl[4];
+    s32 xyz[3];
     s8 savemode = D_800C356C;
     s16 savea72 = D_80098A72;
     u8 save788 = D_80098788;
@@ -121,10 +122,11 @@ void functest_st0c_func_801019A8(void) {
             if (!cc_copy) continue;
             copies++;
             /* negative controls: a wrong shift, the lower halves, and a dropped z store */
-            for (i = 0; i < 3; i++) ctl[i] = (s16)((&k->x)[i] >> 15);
+            xyz[0] = k->x; xyz[1] = k->y; xyz[2] = k->z; /* the members are separate scalars: index a real array */
+            for (i = 0; i < 3; i++) ctl[i] = (s16)(xyz[i] >> 15);
             ctl[3] = (s16)k->roty;
             if (memcmp(cam, ctl, sizeof ctl) != 0) shift15++;
-            for (i = 0; i < 3; i++) ctl[i] = (s16)((&k->x)[i] & 0xFFFF);
+            for (i = 0; i < 3; i++) ctl[i] = (s16)(xyz[i] & 0xFFFF);
             if (memcmp(cam, ctl, sizeof ctl) != 0) low++;
             memcpy(ctl, cc_want, sizeof ctl); ctl[2] = cc_sent[2];
             if (memcmp(cam, ctl, sizeof ctl) != 0) nozstore++;
