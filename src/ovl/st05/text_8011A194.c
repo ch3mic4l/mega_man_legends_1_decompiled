@@ -3729,7 +3729,7 @@ void func_80120050(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         func_801200DC(sub_record, 3);
         func_800322A8((u8 *)obj, D_80131BBC[obj->f08], 0);
-        obj->f09 = (u8) (obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
         return;
     }
     if (obj->fA7 == -1) {
