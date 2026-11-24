@@ -1810,6 +1810,7 @@ void Stg_throwable_run(ObjHdr *h) {
 
     PS1_FN(StgFn, D_80115E60[r->f08])(r);
     if (!(r->f03 & 1)) {
+        /* NEEDED (formlint): reread `r->f0F` x2 cached in a new local of the field's own type: 13 differing lines. */
         r->f0F = r->f0F + 1;
     }
     if (*(s8 *)&r->f0F == 6) {

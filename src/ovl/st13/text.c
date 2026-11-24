@@ -1100,7 +1100,7 @@ void Stg_throwable_run(ObjHdr *h) {
 
     PS1_FN(StgFn, D_8011757C[((StgRec *)h)->f08])((StgRec *)h);
     if (!(((StgRec *)h)->f03 & 1)) {
-        ((StgRec *)h)->f0F = (u8)(((StgRec *)h)->f0F + 1);
+        ((StgRec *)h)->f0F = ((StgRec *)h)->f0F + 1;
     }
     if (*(s8 *)&((StgRec *)h)->f0F == 6) {
         ((StgRec *)h)->f0F = 0;

@@ -2512,6 +2512,8 @@ void Stg_throwable_run(ObjHdr *h) {
     u16 pos[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
 
     PS1_FN(StgFn, D_8011C84C[rec->f08])(rec);
+    /* NEEDED (formlint): reread `rec->f03` x2 cached in a new local of the field's own type: 9 differing lines,
+     * size 296 -> 276 B. */
     if (!(rec->f03 & 1)) {
         rec->f0F++;
     }

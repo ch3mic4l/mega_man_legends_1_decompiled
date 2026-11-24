@@ -4575,7 +4575,7 @@ void Stg_throwable_run(ObjHdr *h) {
     if (!(obj->f03 & 1)) {
         /* NEEDED (formlint): reread `obj->f0F` x2 cached in a new local of the field's own type: 10 differing
          * lines, size 296 -> 292 B. */
-        obj->f0F = (u8)(obj->f0F + 1);
+        obj->f0F = obj->f0F + 1;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     if ((s8)obj->f0F == 6) {
