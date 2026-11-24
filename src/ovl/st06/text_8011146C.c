@@ -992,11 +992,11 @@ void func_801130F4(StgRec *r) {
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
 void Stg_talker_turn_back_release_53DC(StgRec *r) {
-    s16 delta;
+    s32 delta;
     PL_WORK *pl;
 
     delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);

@@ -465,11 +465,11 @@ void func_8010DF30(StgRec *r) {
  * func_800322A8(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
  * otherwise func_80032488(record). */
 void Stg_talker_turn_back_release_51A4(StgRec *r) {
-    s16 delta;
+    s32 delta;
     PL_WORK *pl;
 
     delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
