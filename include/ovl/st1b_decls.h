@@ -305,7 +305,7 @@ s32 func_80101340(StgRec *arg0);
 s32 func_801013A0(StgRec *arg0);
 s32 Flutter_check_entry_8_story(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
-void func_8010157C(void);
+void Stg_advance_flags_23A_23B_by_timer_and_spawn(void);
 void Flutter_cue_01_step_scene_48_actor_2(StgRec *scene);
 void Flutter_cue_02_place_scene_48_actor_2(StgRec *arg0);
 void Flutter_cue_03_update_scene_48_pair(StgRec *arg0);
