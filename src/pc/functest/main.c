@@ -688,7 +688,7 @@ static const struct {
     {"st05_Stg_route_turn_advance", functest_st05_Stg_route_turn_advance},
     {"st08_Stg_route_turn_advance", functest_st08_Stg_route_turn_advance},
     {"st19_St19_step_phase_02_stage_request", functest_st19_St19_step_phase_02_stage_request},
-    {"st06_func_801067CC", functest_st06_func_801067CC},
+    {"st06_St06_setup_scene_spawn_two_actors", functest_st06_St06_setup_scene_spawn_two_actors},
     {"st10_Stg_near_mode2_pick", functest_st10_Stg_near_mode2_pick},
     {"Stage_node_pair_read", functest_Stage_node_pair_read},
     {"st03_Stg_face_near_obj_step", functest_st03_Stg_face_near_obj_step},
@@ -910,9 +910,9 @@ static const struct {
     {"st0a_func_8010F1F0", functest_st0a_func_8010F1F0},
     {"st06_St06_start_anim_10_select_table_0", functest_st06_St06_start_anim_10_select_table_0},
     {"st06_St06_start_anim_1_select_table_0", functest_st06_St06_start_anim_1_select_table_0},
-    {"st06_func_80115524", functest_st06_func_80115524},
+    {"st06_St06_init_forward_motion_launch", functest_st06_St06_init_forward_motion_launch},
     {"st06_St06_init_table_cue_actor", functest_st06_St06_init_table_cue_actor},
-    {"st06_func_80116760", functest_st06_func_80116760},
+    {"st06_St06_init_tab_actor_and_slide_x", functest_st06_St06_init_tab_actor_and_slide_x},
     {"st06_func_8011594C", functest_st06_func_8011594C},
     {"st06_Stg_leash_obj_init", functest_st06_Stg_leash_obj_init},
 
@@ -996,7 +996,7 @@ static const struct {
     {"st17_St17_transform_18_model_points", functest_st17_St17_transform_18_model_points},
     {"st05_Stg_leash_obj_init", functest_st05_Stg_leash_obj_init},
 
-    {"st00_func_8010F0B4", functest_st00_func_8010F0B4},
+    {"st00_St00_init_actor_slot_flags", functest_st00_St00_init_actor_slot_flags},
     {"st00_St00_init_tracked_scene_actor", functest_st00_St00_init_tracked_scene_actor},
     {"st04_St04_init_talk_npc", functest_st04_St04_init_talk_npc},
     {"st04_St04_init_north_gate_actor", functest_st04_St04_init_north_gate_actor},
@@ -1061,7 +1061,7 @@ static const struct {
 
     {"st06_St06_talk_npc_13_setup", functest_st06_St06_talk_npc_13_setup},
     {"st06_func_80113DE4", functest_st06_func_80113DE4},
-    {"st06_func_8010D7E8", functest_st06_func_8010D7E8},
+    {"st06_St06_init_grounded_actor_facing_F38", functest_st06_St06_init_grounded_actor_facing_F38},
     {"st06_func_8010DAE0", functest_st06_func_8010DAE0},
     {"st05_St05_init_offset_actor", functest_st05_St05_init_offset_actor},
     {"st05_St05_step_message_37", functest_st05_St05_step_message_37},

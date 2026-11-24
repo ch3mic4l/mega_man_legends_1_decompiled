@@ -8,7 +8,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st00__func_8010F0B4(StgRec *);
+void st00__St00_init_actor_slot_flags(StgRec *);
 #define REC 0x140010u
 #define WIN 0x420u
 static u8 expected[WIN];
@@ -32,7 +32,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     }
     return 0;
 }
-void functest_st00_func_8010F0B4(void) {
+void functest_st00_St00_init_actor_slot_flags(void) {
     static const u8 next[] = {0, 1, 0x7F, 0xFE, 0xFF};
     ft_gen_hook = call;
     for (unsigned f = 0; f < 256; f++) for (unsigned m = 0; m < sizeof(next); m++) {
@@ -40,7 +40,7 @@ void functest_st00_func_8010F0B4(void) {
         expected[16] = (u8)f;
         memcpy(ps1ram + REC - 16, expected, WIN);
         expected[16] |= 2; phase = 0; mode = next[m];
-        st00__func_8010F0B4((StgRec *)(ps1ram + REC));
+        st00__St00_init_actor_slot_flags((StgRec *)(ps1ram + REC));
         FT_CHECK(phase == 2 && image_ok());
     }
     ft_gen_hook = NULL;

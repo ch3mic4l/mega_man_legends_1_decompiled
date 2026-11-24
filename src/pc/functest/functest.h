@@ -396,7 +396,7 @@ void functest_st1a_St1a_draw_packet_row(void);
 void functest_st1a_MainGate_place_camera_offset_sprite(void);
 void functest_st1a_St1a_draw_screen_flash(void);
 void functest_st1a_Stg_colour_fade_step(void);
-void functest_st06_func_801067CC(void);
+void functest_st06_St06_setup_scene_spawn_two_actors(void);
 void functest_st06_Stg_homing_shot_draw_quads(void);
 void functest_st06_Stg_linked_slot_create(void);
 void functest_st06_Stg_track_place_record(void);
@@ -923,9 +923,9 @@ void functest_st0a_func_8010F774(void);
 void functest_st0a_func_8010F1F0(void);
 void functest_st06_St06_start_anim_10_select_table_0(void);
 void functest_st06_St06_start_anim_1_select_table_0(void);
-void functest_st06_func_80115524(void);
+void functest_st06_St06_init_forward_motion_launch(void);
 void functest_st06_St06_init_table_cue_actor(void);
-void functest_st06_func_80116760(void);
+void functest_st06_St06_init_tab_actor_and_slide_x(void);
 void functest_st06_func_8011594C(void);
 void functest_st06_Stg_leash_obj_init(void);
 
@@ -1030,7 +1030,7 @@ void functest_st05_Stg_leash_obj_init(void);
 
 
 
-void functest_st00_func_8010F0B4(void);
+void functest_st00_St00_init_actor_slot_flags(void);
 void functest_st00_St00_init_tracked_scene_actor(void);
 void functest_st04_St04_init_talk_npc(void);
 void functest_st04_St04_init_north_gate_actor(void);
@@ -1109,7 +1109,7 @@ void functest_st1b_Stg_near_actor_init(void);
 
 void functest_st06_St06_talk_npc_13_setup(void);
 void functest_st06_func_80113DE4(void);
-void functest_st06_func_8010D7E8(void);
+void functest_st06_St06_init_grounded_actor_facing_F38(void);
 void functest_st06_func_8010DAE0(void);
 void functest_st05_St05_init_offset_actor(void);
 void functest_st05_St05_step_message_37(void);
