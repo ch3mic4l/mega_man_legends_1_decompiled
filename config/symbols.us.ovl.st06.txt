@@ -406,3 +406,6 @@ St06_step_actor_modes_with_f32C_requests = 0x8010F490; // type:func
 St06_step_state_object_and_draw = 0x8011201C; // type:func
 St06_run_ray_hit_fx_sequence = 0x801180F8; // type:func
 St06_sample_raid_tile_progress = 0x8011B444; // type:func
+St06_step_scene_selection_script = 0x80107B94; // type:func
+St06_setup_scene_spawn_two_actors = 0x801067CC; // type:func
+St06_spawn_list_into_slots = 0x8010214C; // type:func

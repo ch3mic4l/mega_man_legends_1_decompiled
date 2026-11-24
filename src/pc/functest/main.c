@@ -687,7 +687,7 @@ static const struct {
     {"st05_Stg_route_turn_advance", functest_st05_Stg_route_turn_advance},
     {"st08_Stg_route_turn_advance", functest_st08_Stg_route_turn_advance},
     {"st19_St19_step_phase_02_stage_request", functest_st19_St19_step_phase_02_stage_request},
-    {"st06_func_801067CC", functest_st06_func_801067CC},
+    {"st06_St06_setup_scene_spawn_two_actors", functest_st06_St06_setup_scene_spawn_two_actors},
     {"st10_Stg_near_mode2_pick", functest_st10_Stg_near_mode2_pick},
     {"Stage_node_pair_read", functest_Stage_node_pair_read},
     {"st03_Stg_face_near_obj_step", functest_st03_Stg_face_near_obj_step},
