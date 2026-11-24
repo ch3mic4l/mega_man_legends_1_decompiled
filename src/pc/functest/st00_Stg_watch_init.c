@@ -411,11 +411,11 @@ static void make_lit(const Row *w, Case *c, Lit *lit) {
     r[8] = 1;
     /* the callee, by list: L1, L2, L3 hold an entry with a key other than -1 whose box holds the player (the last such entry wins); L0, L4, L5 none */
     if (n == 1 || n == 3) {
-        wr32(r + 0x18, w->word);
-        r[8] = 2;
+        wr32(r + 0x18, w->word); /* PS1-layout */
+        r[8] = 2; /* PS1-layout */
     } else if (n == 2) {
-        wr32(r + 0x18, w->word + 12);
-        r[8] = 2;
+        wr32(r + 0x18, w->word + 12); /* PS1-layout */
+        r[8] = 2; /* PS1-layout */
     }
     lit->want.fb[0x1C] = 0xFF;
     lit->want.fb[0x1D] = 0xFF;
