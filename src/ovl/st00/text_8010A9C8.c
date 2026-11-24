@@ -2075,12 +2075,11 @@ void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-/* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
- * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
- * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
- * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
- * meaning are not known, so the name stays. */
-void func_8010E500(ObjHdr *h) {
+/* D_8011A4B0[2], the sibling of St00_step_scene_actor_and_publish_position: publishes the record's position to the two position words the main
+ * camera compares (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + func_8010DAE0 once
+ * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 fades the colour in: every 4th frame (f0D)
+ * the colour word f15E steps by 0x421, and the flag clears when it reaches 0x4210. h: the record. */
+void St00_step_scene_actor_fade_in_and_publish_position(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 f0B_value;
 

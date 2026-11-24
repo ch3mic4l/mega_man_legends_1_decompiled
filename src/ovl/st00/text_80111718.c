@@ -1535,10 +1535,10 @@ void St00_init_fall_velocity(StgRec *rec) {
     rec->state++;
 }
 
-void func_80113C30(StgRec *rec);
+void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
 
-/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
+/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
@@ -1546,7 +1546,7 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     *(s32 *)&rec->f44 = v;
     rec->f38.y += v >> 16;
     if (rec->f38.y > 0) {
-        func_80113C30(rec);
+        St00_spawn_land_fx(rec);
         D_800BC744[0] += 0x100000;
         rec->state++;
     } else {
@@ -1709,9 +1709,9 @@ void func_80113BF0(StgRec *rec) {
     rec->f38.z = src->f38.z;
 }
 
-/* Spawns a kind-1, sub-kind-4 effect at the record's f38 x/z position, y 0.
- * The owning object and its caller are unidentified, so the function keeps its offset name. */
-void func_80113C30(StgRec *rec) {
+/* The landing effect of St00_step_fall_to_y0_then_land_fx (its only caller, once f38.y passes 0): spawns a kind-1, sub-kind-4 effect at the
+ * record's f38 x/z position, y 0. */
+void St00_spawn_land_fx(StgRec *rec) {
     StgFx *fx;
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
