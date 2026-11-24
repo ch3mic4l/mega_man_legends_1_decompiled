@@ -2063,12 +2063,12 @@ void func_80105228(StgRec *object) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, f48) and St0e_clamp_actor_below_ceiling(rec); func_8010571C(rec) when fA7 is nonzero. */
+/* func_8002FEA4(rec, f44, f46, f48) and St0e_clamp_actor_below_ceiling(rec); St0e_start_child_turn_countdown(rec) when fA7 is nonzero. */
 void St0e_step_child_rise_to_ceiling(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     St0e_clamp_actor_below_ceiling(rec);
     if (rec->fA7 != 0) {
-        func_8010571C(rec);
+        St0e_start_child_turn_countdown(rec);
     }
 }
 
@@ -2209,8 +2209,9 @@ void St0e_reset_move_state(StgRec *rec) {
     rec->f374 = temp;
 }
 
-/* f376 = 0x80; fAC = 0; f09 = 1; state = 0. */
-void func_8010571C(StgRec *rec) {
+/* Called by St0e_step_child_rise_to_ceiling once fA7 is set: loads the countdown f376 = 0x80, fAC = 0 and switches to mode 1
+ * of D_801103B0 (f09 = 1, state = 0), St0e_step_child_turn_countdown. */
+void St0e_start_child_turn_countdown(StgRec *rec) {
     rec->f376 = 0x80;
     rec->fAC = 0;
     rec->f09 = 1;
