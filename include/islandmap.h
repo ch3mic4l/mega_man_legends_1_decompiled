@@ -9,10 +9,13 @@
  * as Island_map_reset's match shows. Island_map_reset clears both words and sets `mode`. */
 typedef struct {
     s8 step;       /* the step machine of Island_map_step: 0 shows the page and reads the pad, 1 queues the CD file of the new page, 2 waits for the CD */
-    u8 spare1[3];  /* cleared with the step by Island_map_reset's word store */
+    u8 spare1;     /* +1..+3: three bytes the game only writes as zero, with the step, in Island_map_reset's word store; named fields */
+    u8 spare2;     /* under the stored-pad-lane ruling (user 2026-11-19), so the store can name them (PS1_SET_BYTE_QUAD) */
+    u8 spare3;
     s8 mode;       /* 0 for the game byte b52 below 9 (two pages), 1 otherwise (three) */
     s8 cursor;     /* the page shown */
-    u8 spare6[2];  /* cleared by Island_map_reset's word store */
+    u8 spare6;     /* +6..+7: two bytes the game only writes as zero, in Island_map_reset's word store over mode..spare7 */
+    u8 spare7;
 } IslandMap;
 PS1_LAYOUT(IslandMap, 8);
 
