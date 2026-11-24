@@ -1080,9 +1080,11 @@ void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 extern u32 D_80115D9C[];
 
-/* Calls D_80115D9C[f09](rec); then pos2, fix2 and rot2 = pos, fix and rot. When f0D == 0:
- * func_80032488(rec); else func_80033A28(rec) and func_8003346C(rec). */
-void func_8010E728(ObjHdr *h) {
+/* The step entry of the actor table D_801144EC (its only slot). Runs the phase handler D_80115D9C[f09],
+ * then saves pos, fix and rot into pos2, fix2 and rot2. When f0D == 0 it ticks the animation
+ * (func_80032488), else func_80033A28 and func_8003346C. Same asm as st19 Stg_actor_phase_update
+ * and Stg_actor_phase_update_b (other phase tables). */
+void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80115D9C[((StgRec *)h)->f09])((StgRec *)h);
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -1095,7 +1097,7 @@ void func_8010E728(ObjHdr *h) {
     }
 }
 
-/* Slot 0 of the phase table D_80115D9C (run by func_8010E728), once, when state == 0: f00
+/* Slot 0 of the phase table D_80115D9C (run by Stg_actor_phase_update), once, when state == 0: f00
  * mask 0x02, func_8002F9C4(rec, &f03), scale 0x200 on all three axes, colour 0x4210, f56 = 0x800, clip 0
  * started (func_800322A8(rec, 0, 0)), then f0D, f0E and state each advance by 1. */
 void St14_init_phase_actor_play_clip_0(StgRec *rec) {

@@ -2582,10 +2582,11 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 
-/* Calls D_80117AB4[f09], copies the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to
- * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls func_80032488, else
- * func_80033A28 and func_8003346C. */
-void func_80105154(ObjHdr *h) {
+/* Slot 1 of the class table D_801161D4. Runs the phase handler D_80117AB4[f09], then saves the pose:
+ * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
+ * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
+ * (func_80032488), else func_80033A28 and func_8003346C. Same asm as st14 Stg_actor_phase_update. */
+void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, D_80117AB4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
     *(s32 *)((u8 *)(StgRec *)h + 0x34) = *(s32 *)((u8 *)(StgRec *)h + 0x1C); /* PS1-layout */
@@ -3716,10 +3717,11 @@ void func_801073C4(StgRec *r) {}
 
 extern u32 D_80117BD4[];
 
-/* Calls D_80117BD4[f09], copies the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to
- * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls func_80032488, else
- * func_80033A28 and func_8003346C. */
-void func_801073CC(ObjHdr *h) {
+/* Slot 1 of the class table D_801161DC: Stg_actor_phase_update (above) with the phase table
+ * D_80117BD4. Runs D_80117BD4[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
+ * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else func_80033A28 and
+ * func_8003346C. */
+void Stg_actor_phase_update_b(ObjHdr *h) {
     PS1_FN(StgFn, D_80117BD4[((StgRec *)h)->f09])((StgRec *)h);
     *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
     *(s32 *)((u8 *)(StgRec *)h + 0x34) = *(s32 *)((u8 *)(StgRec *)h + 0x1C); /* PS1-layout */
