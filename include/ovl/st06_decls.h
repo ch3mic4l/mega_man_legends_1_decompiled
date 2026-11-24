@@ -662,7 +662,7 @@ void func_80111EA8(ObjHdr *arg0);
 void St06_init_offset_waypoint_actor(StgRec *r);
 void St06_step_state_object_and_draw(StgRec *);
 void func_801121A8(StgRec *arg0);
-void func_801121C8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St06_step_turn_to_point_flag_609(StgRec *arg0);
 s32 St06_unbind_player_and_set_flag_605(s32 arg0);
 void Stg_kind_dispatch_frame_update_b(ObjHdr *h);

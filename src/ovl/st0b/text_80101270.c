@@ -2330,8 +2330,9 @@ void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
 }
 
-/* When state is 0, increments state and clears fAC. */
-void func_801053E4(StgRec *rec) {
+/* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
+ * Stg_advance_from_state_0_clear_fAC family: ten copies in st03, st05, st06, st0a and st0b (tools/families.py --extent). */
+void Stg_advance_from_state_0_clear_fAC(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->fAC = 0;

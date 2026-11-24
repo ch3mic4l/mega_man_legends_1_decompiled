@@ -168,7 +168,7 @@ void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
-void func_801043D8(StgRec *arg0);
+void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 extern u32 D_80115EF0[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
