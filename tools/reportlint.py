@@ -69,6 +69,11 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         `fakematch` finding count equals the retained output's (its summary line, else its finding lines).
                         Advisory: claim authorization stays ruling 23 (namepreflight is advisory, ruling 22).
 
+  [K1-K3] retained runs  For every `.team/` output the report names (tools/checksummary.py reads its record header, or an older
+          (m7-retrotool2)  plain output): [K1] a lane-refs passage holds one retained run's shas (and the recorded refs of the output
+                        it names); [K2] counts stated for BASE and tip are not the other run's; [K3] a stated count or exit status
+                        agrees with the output on the same sentence (retro 2026-11-24 #2: stmatch2, harden7fix, stgapply41 reviews).
+
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
@@ -88,6 +93,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import checksummary  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
 import retrypool  # noqa: E402
@@ -700,6 +706,38 @@ def fakematch_count(text):
     return len(hits) or None
 
 
+def run_labels(x, matches):
+    """The run each count match on line X is stated for (`2 findings at tip`, `BASE: 3 findings`): `tip`, `base` or None
+    (m7-harden8 r1, harden7fix review P3 #5; shared with [K2]/[K3] since m7-retrotool2 r1)."""
+    labels = []
+    for k, m in enumerate(matches):
+        stop = matches[k + 1].start() if k + 1 < len(matches) else len(x)
+        after = re.match(rf"[^;,.(]*?\b(?:at|on|for|in)\s+(?:the\s+)?{FM_RUN}", x[m.end():stop], re.I)
+        before = re.search(rf"{FM_RUN}\s*[:=]\s*`?$", x[matches[k - 1].end() if k else 0:m.start()], re.I)
+        labels.append(fm_run((after or before).group("run")) if after or before else None)
+    return labels
+
+
+def bind_counts(stated, labels, kept_l):
+    """The stated counts no retained output of their own run holds: each output (count, run label) stands for one stated count;
+    a labelled count needs an output of its label, a count with no label may take any (m7-harden8fix r1, harden8 review P3 #9)."""
+    pool, bad = list(kept_l), []
+    for c, lab in sorted(zip(stated, labels), key=lambda z: z[1] is None):
+        same = [q for q in pool if q[1] == lab] if lab else pool
+        hit = next((q for q in same if q[0] == c), None)
+        if hit is not None:
+            pool.remove(hit)
+        else:
+            bad.append(c)
+    return bad
+
+
+def att_label(path, body, tree, rng):
+    """The run (`tip`, `base` or None) of an attached output: checksummary's record label, the revision it checked (record
+    header, a sha in its file name) against the review range's ends, else the run word of its file name."""
+    return checksummary.parse_output(path, body, tree, rng)["label"]
+
+
 def fenced_blocks(lines):
     """[(first line number, text)] of the report's fenced (```) blocks."""
     out, start = [], None
@@ -857,14 +895,12 @@ def naming_evidence(text, lines, brief, tree, rng):
             continue
         # m7-harden8 r1 (harden7fix review P3 #5): a count stated for a run (`2 findings at tip`, `BASE: 3 findings`) is matched
         # to the output labelled for that run (the attachment's name, or the line above the fenced block), never by count alone
-        labels = []
-        for k, m in enumerate(found_counts):
-            stop = found_counts[k + 1].start() if k + 1 < len(found_counts) else len(x)
-            after = re.match(rf"[^;,.(]*?\b(?:at|on|for|in)\s+(?:the\s+)?{FM_RUN}", x[m.end():stop], re.I)
-            before = re.search(rf"{FM_RUN}\s*[:=]\s*`?$", x[found_counts[k - 1].end() if k else 0:m.start()], re.I)
-            labels.append(fm_run((after or before).group("run")) if after or before else None)
+        labels = run_labels(x, found_counts)
         near = "\n".join(lines[i - 1:i + 3])
-        kept_l = [(c, fm_run(fm_label(p))) for p, body in att.items() if p in near and (c := fakematch_count(body)) is not None]
+        # m7-retrotool2 r1: an attachment's run is the one its record header or checked revision names against the review range
+        # (`fakematch-head-<BASE sha>.txt` is BASE's run, not the tip's), else its file name's run word
+        kept_l = [(c, att_label(p, body, tree, rng)) for p, body in att.items()
+                  if p in near and (c := fakematch_count(body)) is not None]
         kept_l += [(c, fm_run(fm_label(next((y for y in reversed(lines[i:s - 1]) if y.strip()), ""))))
                    for s, body in fences if i < s <= i + 40 and (c := fakematch_count(body)) is not None]
         kept = [c for c, _l in kept_l]
@@ -875,20 +911,150 @@ def naming_evidence(text, lines, brief, tree, rng):
             continue
         # m7-harden7fix r1 (harden7 review P3, E4): every count on the line is bound to a retained output of its own (each
         # output stands for one stated count), not only the first
-        pool, bad = list(kept_l), []
-        for c, lab in sorted(zip(stated, labels), key=lambda z: z[1] is None):
-            # m7-harden8fix r1 (harden8 review P3 #9): a labelled count needs an output of its own label (no fallback to
-            # every output); a count with no run label may match any output
-            same = [q for q in pool if q[1] == lab] if lab else pool
-            hit = next((q for q in same if q[0] == c), None)
-            if hit is not None:
-                pool.remove(hit)
-            else:
-                bad.append(c)
+        bad = bind_counts(stated, labels, kept_l)
         if bad:
             out.append(("E4", i, f"the report states {', '.join(map(str, stated))} FAKEMATCH finding(s); its retained output(s) "
                         f"hold {', '.join(map(str, kept))}, none of them left for {', '.join(map(str, bad))}: state each count "
                         "the output of its own run gives, with that output retained"))
+    return out
+
+
+# --- [K1]-[K3] results against their retained run records (m7-retrotool2 r1, retro 2026-11-24 #2) ---------------------------
+# The nouns a stated count of each check's result uses (`3 finding(s)`, `0 functions`, `2 hits`), as its own summary line does.
+K_NOUN = {"fakematch": r"(?:FAKEMATCH\s+)?finding(?:\(s\)|s)?", "devicelint": r"finding(?:\(s\)|s)?",
+          "formlint": r"functions?", "extentlint": r"hit(?:\(s\)|s)?", "xdeclcheck": r"mismatch(?:\(es\)|es)?",
+          "tablecheck": r"mismatch(?:\(es\)|es)?", "reportlint": r"findings?|not accounted for",
+          "namepreflight": r"rename(?:\(s\)|s)?", "namepreflight --evidence": r"rename(?:\(s\)|s)?",
+          "make check": r"files", "farm": r"checks", "pytest": r"passed"}
+K_SENTENCE_RE = re.compile(r"(?<=[\w)\]`'\"])\.\s+(?=[A-Z`(\[])")
+K_EXIT_RE = re.compile(r"\bexit(?:\s+(?:code|status))?\s*[:=]?\s*(\d+)\b", re.I)
+
+
+def k_tool(kind):
+    """The word a report line uses for a check's tool: `make check`, `pc-functest FARM` (or farm), `fakematch`, ..."""
+    return {"farm": r"farm|pc-functest", "make pc-check": r"pc-check", "make check": r"make check"}.get(
+        kind, re.escape(kind.split()[0]))
+
+
+def retained_results(text, lines, brief, tree, rng):
+    """[K1]-[K3]: what a report line says about a run, against the retained output it names (tools/checksummary.py parses both
+    the record header `checksummary run` writes and an older plain output).
+      [K1] a lane-refs passage whose branch shas come from two different retained runs, none of which holds them all, or that
+           differs from the recorded refs of the output it names;
+      [K2] counts stated for BASE and tip that are the other run's (BASE and tip swapped);
+      [K3] a stated count or exit status that its retained output contradicts (the output's summary line, its recorded exit).
+    The fakematch count of a naming brief stays [E4]'s."""
+    att = attachments(text, tree)
+    parsed = {}
+    for p, body in att.items():
+        if p.endswith(".md"):
+            continue
+        o = checksummary.parse_output(p, body, tree, rng)
+        if o["kind"]:
+            parsed[p] = o
+    if not parsed:
+        return []
+    out, fences = [], fenced_blocks(lines)
+    in_fence = lambda i: any(st < i < st + body.count("\n") + 2 for st, body in fences)
+    skip_fm = naming_brief(brief)
+    for i, x in enumerate(lines, 1):
+        if in_fence(i) or DIAG_PREFIX_RE.match(x) and re.search(r"reportlint(?:\.py)?`?\s*(?::\s*\[|\s+ack\b)", x):
+            continue
+        if not any(p in x for p in parsed):
+            continue
+        # a sentence is the unit: a count in another sentence of the line is about something else (the m7-stgsingle18fix2
+        # report's "the same count as `.team/...txt` ... That is 59 renames": the sweep of m7-retrotool2 r1)
+        for seg in K_SENTENCE_RE.split(x):
+            out += k_segment(i, seg, parsed, skip_fm)
+    return out + k_lane_refs(lines, parsed, in_fence)
+
+
+def k_segment(i, x, parsed, skip_fm):
+    """[K2]/[K3] findings of one sentence X of report line I."""
+    out = []
+    here = [(p, o) for p, o in parsed.items() if p in x]
+    # the quoted command of a run is no result (`python3 -c "print('2 hit(s)')"`): its text is set aside before counting
+    for _p, o in here:
+        if o["command"]:
+            x = x.replace(f"`{o['command']}`", "`command`")
+    if here:
+        for kind in dict.fromkeys(o["kind"] for _p, o in here):
+            if kind not in K_NOUN or kind == "fakematch" and skip_fm:
+                continue
+            outs = [(p, o) for p, o in here if o["kind"] == kind]
+            noun = K_NOUN[kind]
+            ms = list(re.finditer(rf"(?<![\w.])(\d[\d,]*)\s+(?:{noun})(?![\w(])", x))
+            # the count inside a quoted summary line of the tool is the output's own text: it is compared like any other
+            stated = [int(m.group(1).replace(",", "")) for m in ms]
+            kept_l = [(o["count"], o["label"]) for _p, o in outs if o["count"] is not None]
+            if stated and kept_l:
+                labels = run_labels(x, ms)
+                bad = bind_counts(stated, labels, kept_l)
+                if bad:
+                    swapped = {"base": "tip", "tip": "base"}
+                    flip = [swapped.get(lab, lab) for lab in labels]
+                    if any(labels) and not bind_counts(stated, flip, kept_l):
+                        out.append(("K2", i, f"the line states {kind} counts " + ", ".join(
+                            f"{c} at {lab or 'a run'}" for c, lab in zip(stated, labels)) + "; the retained outputs hold "
+                            + ", ".join(f"{c} at {lab}" for c, lab in kept_l) + ": BASE and tip are swapped; state each "
+                            "count its own run's output gives (paste `tools/checksummary.py summary`'s lines)"))
+                    else:
+                        out.append(("K3", i, f"the line states {', '.join(map(str, stated))} for {kind}; its retained output(s) "
+                                    + ", ".join(f"`{p}` {o['count']}" for p, o in outs if o["count"] is not None)
+                                    + f": none left for {', '.join(map(str, bad))}; state the count the output holds "
+                                    "(paste `tools/checksummary.py summary`'s line)"))
+            rec = [o for _p, o in outs if o["exit"] is not None]
+            tool = re.search(rf"(?i)(?:{k_tool(kind)})", x)
+            ex = [m for m in K_EXIT_RE.finditer(x) if tool and m.start() > tool.start()]
+            if len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) != rec[0]["exit"]:
+                out.append(("K3", i, f"the line states exit {ex[0].group(1)} for {kind}; its retained output `{outs[0][0]}` "
+                            f"recorded exit {rec[0]['exit']}: state the recorded exit status"))
+    return out
+
+
+def k_lane_refs(lines, parsed, in_fence):
+    """[K1]: each lane-refs passage of the report holds the refs of one retained run (and of the output it names)."""
+    out = []
+    runs = {p: o["lane_refs"] for p, o in parsed.items() if o["lane_refs"]}
+    if runs:
+        lanes = set().union(*runs.values())
+        alt = "|".join(sorted((re.escape(n) for n in lanes), key=len, reverse=True))
+        pair_re = re.compile(rf"(?<![\w/.~-])({alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?([0-9a-f]{{7,40}})\b")
+        agree = lambda a, b: len(min(a, b, key=len)) >= 7 and (a.startswith(b) or b.startswith(a))
+        k = 0
+        while k < len(lines):
+            x = lines[k]
+            if in_fence(k + 1) or not re.search(r"lane refs?\b", x, re.I):
+                k += 1
+                continue
+            j = k + 1
+            while j < len(lines) and lines[j].strip() and not re.match(r"\s*(?:[-*]\s|#+\s|\d+\.\s|```|\|)", lines[j]):
+                j += 1
+            passage = " ".join(y.strip() for y in lines[k:j])
+            line_no, k = k + 1, j
+            if E2_EARLIER_RE.search(passage) and not E2_CURRENT_RE.search(passage):
+                continue
+            pairs = {}
+            for b, sha in pair_re.findall(re.sub(r"`([^`\n]*)`", lambda m: m.group(0) if not re.search(r"\s", m.group(1).strip())
+                                                  or re.search(r"lane refs?\b", m.group(1), re.I) else " ", passage)):
+                pairs.setdefault(b, sha)
+            if not pairs:
+                continue
+            named = [p for p in runs if p in passage]
+            for p in named:
+                diff = [f"{b} {s[:10]} (recorded {runs[p][b][:10]})" for b, s in pairs.items() if b in runs[p]
+                        and not agree(s, runs[p][b])]
+                if diff:
+                    out.append(("K1", line_no, f"the lane refs name {', '.join(diff)}, not the refs its output `{p}` recorded: "
+                                "paste the refs of the run that output is (`tools/checksummary.py summary`)"))
+            if named:
+                continue
+            held = {b: [p for p, r in runs.items() if b in r and agree(s, r[b])] for b, s in pairs.items()}
+            known = {b: ps for b, ps in held.items() if any(b in r for r in runs.values())}
+            if len(known) > 1 and all(known.values()) and not set.intersection(*(set(ps) for ps in known.values())):
+                out.append(("K1", line_no, "the lane refs come from different runs: " + "; ".join(
+                    f"{b} {pairs[b][:10]} is `{ps[0]}`'s" for b, ps in sorted(known.items())) + "; no one retained run "
+                    "holds them all: name the refs of the one run the result is (`tools/checksummary.py summary`)"))
     return out
 
 
@@ -1012,6 +1178,7 @@ def lint_text(text, brief, tree, revision=None):
     read_base = (lambda path: show_strict(tree, f"{rbase}:{path}")[0]) if rbase else None
     out += retrypool.check_report(text, brief or "", summary_lines, tree, read_at, read_base, changed)
     out += naming_evidence(text, lines, brief, tree, rng)
+    out += retained_results(text, lines, brief, tree, rng)
     if brief is not None:
         # m7-prereview1fix: a pasted reportlint diagnostic or ack line quotes the check it names; it is no result line for it
         own = [diagnostic_cut(x) for x in lines]

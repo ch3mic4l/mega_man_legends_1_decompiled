@@ -1312,3 +1312,103 @@ def test_pre_review_ack_subject_must_identify_one_finding(tree, capsys):
     assert (left, done) == (found, 0) and "no [C1 line 7] finding" in notes[0][1]
     left, done, bad, notes = rp.account([found[0], found[0]], "- reportlint ack [C1] \"name `make pc-check`\"" + why)
     assert (left, done, bad, notes) == ([], 2, [], [])
+
+
+# --- m7-retrotool2 r1 (retro 2026-11-24 #2): [K1]-[K3] paired controls, results against their retained run records -------------
+
+
+def rec(tree, name, check, line, exit=0, label="", refs="lane3 1111111111, lane4 2222222222", rev=""):
+    """A retained output under tools/checksummary.py's record header (what `checksummary run` writes)."""
+    (tree / ".team" / name).write_text(f"# checksummary: record v1\n# check: {check}\n# label: {label}\n# command: tools/{check}.py "
+                                       f"--range BASE\n# rev: {rev}\n# range: \n# lane refs: {refs}\n# dirty: 0\n# exit: {exit}\n"
+                                       f"# ---\n{line}\n")
+
+
+def k_rules(tree, head, checks, brief=None):
+    base = git(tree, "rev-parse", "HEAD~1")
+    p = report(tree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n{checks}")
+    return [(r, x) for r, _, x in rp.lint_text(p.read_text(), brief, tree) if r.startswith("K")]
+
+
+def test_retrotool2_k1_lane_refs_of_one_run(tree):
+    """(a) Valid: a lane-refs line whose shas are all one retained run's. Invalid: lane3 from run A and lane4 from run B (no run
+    holds both); and a line naming output A with run B's lane4 sha."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-formlint.txt", "formlint", "formlint: 0 functions in the range: clean",
+        refs="lane3 1111111111, lane4 2222222222")
+    rec(tree, "m7-x-r1-devicelint.txt", "devicelint", "devicelint --range: 0 finding(s)",
+        refs="lane3 4444444444, lane4 3333333333")
+    cite = "- outputs: `.team/m7-x-r1-formlint.txt`, `.team/m7-x-r1-devicelint.txt`\n"
+    assert k_rules(tree, head, cite + "- lane refs: lane3 1111111111, lane4 2222222222\n") == []
+    assert k_rules(tree, head, cite + "- lane refs: lane3 4444444444, lane4 3333333333\n") == []
+    found = k_rules(tree, head, cite + "- lane refs: lane3 1111111111, lane4 3333333333\n")
+    assert [r for r, _ in found] == ["K1"] and "different runs" in found[0][1], found
+    found = k_rules(tree, head, "- formlint: 0 functions (lane refs: lane3 1111111111, lane4 3333333333; output "
+                                "`.team/m7-x-r1-formlint.txt`)\n")
+    assert [r for r, _ in found] == ["K1"] and "lane4 3333333333 (recorded 2222222222)" in found[0][1], found
+    # an earlier run's refs are set aside, as [E2] does
+    assert k_rules(tree, head, cite + "- the earlier run's lane refs: lane3 1111111111, lane4 3333333333\n") == []
+
+
+@pytest.mark.parametrize("named", ["label", "sha"])
+def test_retrotool2_k2_base_and_tip_counts_swapped(tree, named):
+    """(b) Valid: each count stated for the run whose output holds it. Invalid: BASE's count stated for the tip and the tip's for
+    BASE. The run comes from the record's label, or from the sha in an older output's file name against the review range."""
+    head = git(tree, "rev-parse", "HEAD")
+    base = git(tree, "rev-parse", "HEAD~1")
+    if named == "label":
+        b, t = "m7-x-r1-devicelint-base.txt", "m7-x-r1-devicelint-tip.txt"
+        rec(tree, b, "devicelint", "devicelint --range: 3 finding(s)", exit=1, label="base")
+        rec(tree, t, "devicelint", "devicelint --range: 2 finding(s)", exit=1, label="tip")
+    else:
+        b, t = f"m7-x-r1-devicelint-head-{base[:10]}.txt", f"m7-x-r1-devicelint-head-{head[:10]}.txt"
+        (tree / ".team" / b).write_text("devicelint --range: 3 finding(s)\n")
+        (tree / ".team" / t).write_text("devicelint --range: 2 finding(s)\n")
+    line = "- devicelint: {t} findings at tip and {b} findings at BASE (`.team/" + b + "`, `.team/" + t + "`)\n"
+    assert k_rules(tree, head, line.format(t=2, b=3)) == []
+    found = k_rules(tree, head, line.format(t=3, b=2))
+    assert [r for r, _ in found] == ["K2"] and "swapped" in found[0][1], found
+
+
+def test_retrotool2_k3_a_result_its_retained_output_contradicts(tree):
+    """(c) Valid: the count and exit status the retained output holds. Invalid: another count; another exit status."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec(tree, "m7-x-r1-formlint.txt", "formlint", "formlint: 2 functions in the range: findings", exit=1)
+    at = "`.team/m7-x-r1-formlint.txt`"
+    assert k_rules(tree, head, f"- formlint: `formlint: 2 functions in the range: findings` (exit 1; output {at})\n") == []
+    found = k_rules(tree, head, f"- formlint: 0 functions in the range: clean (exit 1; output {at})\n")
+    assert [r for r, _ in found] == ["K3"] and "states 0 for formlint" in found[0][1], found
+    found = k_rules(tree, head, f"- formlint: 2 functions, exit 0 (output {at})\n")
+    assert [r for r, _ in found] == ["K3"] and "recorded exit 1" in found[0][1], found
+    # a count in another sentence of the line is about something else (the m7-stgsingle18fix2 report, the sweep)
+    assert k_rules(tree, head, f"- formlint: rerun beside {at} (its 2 functions). That is 59 functions in all units.\n") == []
+    # an older output without a record header gives no exit status: an exit stated for it is not checked
+    (tree / ".team/m7-x-r1-formlint.txt").write_text("formlint: 2 functions in the range: findings\n")
+    assert k_rules(tree, head, f"- formlint: 2 functions, exit 0 (output {at})\n") == []
+
+
+def test_retrotool2_checksummary_lines_pass_reportlint(tree):
+    """The helper's own lines, pasted, are silent: `checksummary run` retains the output, `summary` prints the line."""
+    import checksummary
+    head = git(tree, "rev-parse", "HEAD")
+    cmd = [sys.executable, "-c", "print('extentlint --range: 2 hit(s)'); raise SystemExit(1)"]
+    buf = __import__("io").StringIO()
+    with __import__("contextlib").redirect_stdout(buf):
+        assert checksummary.main(["run", "--task", "mml-m7-x-r1", "--check", "extentlint", "--tree", str(tree), "--", *cmd]) == 1
+    line = buf.getvalue().strip()
+    assert line.startswith("- extentlint: `extentlint --range: 2 hit(s)`") and "exit 1;" in line, line
+    assert k_rules(tree, head, line + "\n") == []
+    assert [r for r, _ in k_rules(tree, head, line.replace("exit 1;", "exit 0;") + "\n")] == ["K3"]
+
+
+def test_retrotool2_e4_an_output_named_for_its_revision(ntree):
+    """The m7-stgapply41fix r1 naming (`fakematch-head-<sha>.txt`): the output's run is its sha against the review range, so
+    `head-<BASE sha>` is BASE's output, not the tip's; the swapped counts still fail."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    (ntree / f".team/fm-head-{base[:10]}.txt").write_text("fakematch --check: 3 finding(s)\n")
+    (ntree / f".team/fm-head-{tip[:10]}.txt").write_text("fakematch --check: 2 finding(s)\n")
+    fm = (f"- fakematch: {{t}} findings at tip and {{b}} findings at BASE (`.team/fm-head-{tip[:10]}.txt`, "
+          f"`.team/fm-head-{base[:10]}.txt`)\n")
+    assert e_rules(ntree, tip, good(base, tip, fm=fm.format(t=2, b=3))) == []
+    assert [r for r, _ in e_rules(ntree, tip, good(base, tip, fm=fm.format(t=3, b=2)))] == ["E4"]
