@@ -6111,7 +6111,7 @@ s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
     return 1;
 }
 
-extern u8 D_800987F8, D_80098850, D_80098830;
+extern u8 D_800987F8, D_80098850, Moji_call_index;
 
 /* Records the hovered list entry for the draw opcode 0xB6. A mode flag
  * adds 0x20 to the result. With slot flag 0x2000, opens the corresponding
@@ -6120,9 +6120,9 @@ void Moji_draw_B6_select_list_entry(MojiSlot *slot) {
     u32 text;
 
     if (D_80098850 == 0) {
-        D_80098830 = D_800BE2F8[D_8009899C + slot->b71];
+        Moji_call_index = D_800BE2F8[D_8009899C + slot->b71];
     } else {
-        D_80098830 = D_800BE2F8[D_8009899C + slot->b71] + 0x20;
+        Moji_call_index = D_800BE2F8[D_8009899C + slot->b71] + 0x20;
     }
     if (slot->flags & 0x2000) {
         text = slot->w44;
@@ -6248,9 +6248,9 @@ s32 Moji_cmd_B7_read_scroll_choice(MojiSlot *slot) {
 
     script[5] = D_800987F8; /* PS1-layout: the command's parameter bytes (+1..+5) */
     if (D_80098850 == 0) {
-        D_80098830 = D_800BE2F8[D_8009899C + (s8)slot->b72]; /* codegen: slot->b72 is read again below; caching it in a local gives 15 differing lines, 168 -> 160 B */
+        Moji_call_index = D_800BE2F8[D_8009899C + (s8)slot->b72]; /* codegen: slot->b72 is read again below; caching it in a local gives 15 differing lines, 168 -> 160 B */
     } else {
-        D_80098830 = D_800BE2F8[D_8009899C + (s8)slot->b72] + 0x20;
+        Moji_call_index = D_800BE2F8[D_8009899C + (s8)slot->b72] + 0x20;
     }
     slot->flags |= 0x402000;
     slot->hBC = 0;
@@ -6267,7 +6267,7 @@ extern u8 D_80098A65[]; /* lui addressing */
  * cursor byte +0x71 by the targets in the script bytes at the draw position), for lists longer than the window: when D_800989A8 is 6 or more, a move of the up / down bits that leaves the cursor
  * where it was steps the offset D_8009899C down / up (cue 0x81) within D_800989A8 - 5, and the arrows are kept up to date with Screen_fx_stop and Screen_fx_start (0x20003 / 0x20004). The triangle
  * bit 0x1000 (cue 0x83, clears +0xB8 and +0xBA) chooses at once and then starts the text of the entry with func_8005382C (the window D_80098A64, the text at the slot's +0x44 with the entry
- * D_80098A65, else the D_8008CACC entry and 0xFF). Also sets D_80098830 = D_800BE2F8[D_8009899C + the index +0x73] (plus 0x20 with D_80098850), the script byte +5 and the draw byte +3
+ * D_80098A65, else the D_8008CACC entry and 0xFF). Also sets Moji_call_index = D_800BE2F8[D_8009899C + the index +0x73] (plus 0x20 with D_80098850), the script byte +5 and the draw byte +3
  * (0xED, then 0x60), and steps the draw position by 3. Form notes: `previous_cursor = (s8)cursor` (`previous_cursor = cursor` folds the cursor compares onto the unextended register: 20 differing lines); the tail's
  * goto is the shape of the two arrow tests. */
 void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
@@ -6387,9 +6387,9 @@ none_left:
         }
     }
     if (D_80098850 == 0) {
-        D_80098830 = D_800BE2F8[D_8009899C + (s8)slot->b73];
+        Moji_call_index = D_800BE2F8[D_8009899C + (s8)slot->b73];
     } else {
-        D_80098830 = D_800BE2F8[D_8009899C + (s8)slot->b73] + 0x20;
+        Moji_call_index = D_800BE2F8[D_8009899C + (s8)slot->b73] + 0x20;
     }
     PS1_P(u8, slot->draw)[5] = D_800987F8;
     slot->shade += 0x50;
@@ -6712,20 +6712,20 @@ void Moji_draw_C0_write_price(MojiSlot *slot) {
     slot->draw++;
 }
 
-extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
+extern s32 D_8008CBA4[]; /* per Moji_call_index: the PS1 address of a text */
 
 /* Moji command 0xC1 is the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of D_8008CBA4 that
- * D_80098830 selects. Returns 1. */
+ * Moji_call_index selects. Returns 1. */
 s32 Moji_cmd_C1_call(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
-    slot->w6C = D_8008CBA4[D_80098830];
+    slot->w6C = D_8008CBA4[Moji_call_index];
     return 1;
 }
 
-/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that Moji_call_index selects. */
 void Moji_draw_C1_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CBA4[D_80098830];
+    slot->draw = D_8008CBA4[Moji_call_index];
 }
 
 /* Parser opcode 0xC2 selects one of two message indices according to
@@ -6823,23 +6823,23 @@ void Moji_draw_C5_write_count_fee(MojiSlot *slot) {
  * Reloads the selected table entry after the flag helper returns. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: saves the parse position and switches to the script selected by
- * D_80098830 after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
+ * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
 s32 Moji_cmd_call_selected(MojiSlot *slot) {
     u16 depth = slot->hC0++;
     /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
     *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
-    func_8001DA8C(D_80098830 | 0x500);
-    slot->w6C = D_8008CBA4[D_80098830];
+    func_8001DA8C(Moji_call_index | 0x500);
+    slot->w6C = D_8008CBA4[Moji_call_index];
     return 1;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_call_selected);
 #endif
 
-/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that Moji_call_index selects. */
 void Moji_draw_C7_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = D_8008CBA4[D_80098830];
+    slot->draw = D_8008CBA4[Moji_call_index];
 }
 
 /* A MojiCmdFn, the call by index: [cmd, n]. Pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the entry n of the table D_8008CBA4.
@@ -8726,7 +8726,7 @@ extern u16 D_8008AF40[];
 void func_8005C150(s32 text_row, u32 mode, u32 value, s32 window) {
     switch (mode) {
     case 0:
-        D_80098830 = value;
+        Moji_call_index = value;
         func_8005382C(window, D_8008CACC[D_8008AF40[text_row] + 1], 0xFF);
         break;
     case 1:
@@ -8739,10 +8739,10 @@ void func_8005C150(s32 text_row, u32 mode, u32 value, s32 window) {
     }
 }
 
-/* Sets the byte D_80098830, the index into D_8008CBA4 of the text that the call opcodes (Moji_cmd_C1_call, Moji_draw_C1_call,
+/* Sets the byte Moji_call_index, the index into D_8008CBA4 of the text that the call opcodes (Moji_cmd_C1_call, Moji_draw_C1_call,
  * Moji_draw_C7_call, Moji_cmd_call_selected) jump to. Start_down_menu_step and the st05 / st08 stage scripts set it before a message. */
 void Moji_set_call_index(s32 value) {
-    D_80098830 = value;
+    Moji_call_index = value;
 }
 
 

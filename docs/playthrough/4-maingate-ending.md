@@ -495,7 +495,7 @@ enemy pools are empty. It then sets 0x66/0x67/0x68 and 0x616..0x618. While enemi
 | 5 (sub-city 3) | (256,-97,0), 101, 0x39 | 0x539, 0x465 | `config/pc_play_seg_subcity_key3.press` |
 
 **How a chest gives its key.** CIRCLE facing the chest from the foot of its steps. The chest calls `func_8005C150(2, 0, item, 0)`,
-which keeps the item in `D_80098830`. Its text's command `func_80057A24` then sets flag `0x500 | item`, and the chest sets its own
+which keeps the item in `Moji_call_index`. Its text's command `func_80057A24` then sets flag `0x500 | item`, and the chest sets its own
 flag, 0x400 + f0C. In a key room, `func_80112D3C` (fx table `D_8011558C[1]`) waits for `D_801155A0[entry]`. For entries 3..5 that
 read runs past the table's three words into `D_801155AC`, so each room waits on its own key flag. The function then counts
 0x537..0x539 and starts message count + 3. With all three set, it sets 0x2B and calls `Game_advance_pending_chapter`.
