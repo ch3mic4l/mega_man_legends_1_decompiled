@@ -11910,3 +11910,7 @@ A naming pass on main's finished functions that are still called `func_`. It fol
 - **Named:**
   - `func_8001B314` -> `Sound_key_off_voices_15_to_23` (40 B, `game_80017618.c`): `SpuSetKey(0, 0xFF8000)`.
   - `func_8001D878` -> `Cd_is_reading` (16 B, `game_80017618.c`): bit 0x20 (Read) of the cached drive status byte `D_80098AB8[0]`.
+- **Fix first, its own byte-identical commit (`111d58b3f6`):** `func_80051BAC`'s permuter temps (`new_var`, `new_var2` holding the record word and then the constant 4, `new_var3`) become a `cursor` / `tail` pair in the form of its sibling `func_80051B68`; the direct form without the cursor gives 5 differing lines.
+- **Named (second commit):**
+  - `func_80037BB4` -> `Stage_idx_hit_mask_hp` (96 B, `game_80037534.c`) and `func_80037C14` -> `Stage_idx_record_hp` (60 B): m7-mainname19 to 23 kept them because their comments disagreed on what the low 12 bits of the IDX halfword at +6 are. `Stage_idx_damage` takes the damage off exactly those bits (the top 4 are its shift), and `Stage_idx_break_record` / `Stage_idx_clear_hp` clear them, so they are hit points; `func_80037BB4`'s "tile" comment and its local `tile` are corrected. st06's City Hall raid reads the hit points of seven map cells' records through `Stage_idx_record_hp`.
+  - `func_80051BAC` -> `Hit_queue_target` (56 B, `game_800485E4.c`): appends the object to the target queue `D_80098898` and clears its hit result +0x7C (`Contact_run_queue` writes it).

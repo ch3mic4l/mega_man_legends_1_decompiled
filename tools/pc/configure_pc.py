@@ -392,7 +392,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       # st0a Stg_launch_from_third_point's test (src/pc/functest/st0a_Stg_launch_from_third_point.c): the effect hand-over
                       "Stage_pickup_drop_first",
                       # st0a St0a_step_homing_object_fall's test (src/pc/functest/st0a_St0a_step_homing_object_fall.c): the list insert it ends in
-                      "func_80051BAC",
+                      "Hit_queue_target",
                       # st0b_Stg_waypoint_component_step.c: distance; st05_Stg_update_paired_actor.c: cone; st0b_Stg_update_multi_part_actor.c: bearing/sound;
                       # st08_Stg_update_score_scene.c: rank, message and scene calls; st05_Stg_hit_spin_step.c: sound.
                       "Math_horizontal_distance_squared", "func_80031EF0", "Hud_life_gauge_blink_once", "Moji_set_timer_value", "Moji_set_number_value", "Sound_seq_slot_is_playing",

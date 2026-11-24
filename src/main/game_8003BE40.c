@@ -452,7 +452,7 @@ typedef void RecFn(u8 *rec);
 extern u32 Actor_action_first_handlers[], Actor_action_second_handlers[];
 s32 Map_probe_trigger_part(SVECTOR *pos);
 void Player_hit_react(u8 *rec);
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
 /* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
  * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test Map_probe_trigger_part on the position: a nonzero result starts
@@ -460,7 +460,7 @@ void func_80051BAC(u8 *rec);
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers Actor_action_first_handlers[+9] and then
  * Actor_action_second_handlers[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
- * (Actor_anim_request) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets: the position
+ * (Actor_anim_request) and phase 4; Hit_queue_target ends it. The record is accessed at raw byte offsets: the position
  * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
 /* PS1-layout */
 void Actor_action_step(u8 *rec) {
@@ -535,7 +535,7 @@ void Actor_action_step(u8 *rec) {
         *(s16 *)(rec + 0x46) = 0;
         *(s16 *)(rec + 0x4E) = 0;
     }
-    func_80051BAC(rec);
+    Hit_queue_target(rec);
 }
 
 
@@ -3500,7 +3500,7 @@ void Actor_state_save(u8 *rec) {
 
 /* Actor mode 3. Hold the saved position and rotation while a scene drives animation requests
  * through the byte at +0x448. On release, restore actor mode 1 and its status flag.
- * Call func_80051BAC each frame. Record accesses use the PS1 layout. */
+ * Call Hit_queue_target each frame. Record accesses use the PS1 layout. */
 void Actor_step_scripted_pose(ActRec *act) {
     u8 *rec = (u8 *)act;
     u32 requested_animation;
@@ -3546,7 +3546,7 @@ void Actor_step_scripted_pose(ActRec *act) {
         rec[0xBD] = 8;
         break;
     }
-    func_80051BAC(rec);
+    Hit_queue_target(rec);
 }
 
 /* The part of an actor record (PS1-layout) that Actor_anim_request reads and writes. */

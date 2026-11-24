@@ -3949,7 +3949,7 @@ typedef struct {
 PS1_LAYOUT(HitRec, 12);
 
 /* Queues a test of the object (when its flag byte has bit 0 or 1): appends the 12-byte record {object, kind, arg, val} at *D_80098894, which advances. */
-/* (pp is loaded before the test and reassigned, as in func_80051BAC: that makes the final store reload the address, as the asm does.) */
+/* (pp is loaded before the test and reassigned, as in Hit_queue_target: that makes the final store reload the address, as the asm does.) */
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
     u32 *pp;
 
@@ -3972,7 +3972,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
  * *D_80098898, which advances, and clears its halfword +0x7C, where Contact_run_queue stores the first hit result.
  * (cursor is loaded before the test and reassigned, as pp is in func_80051B68: the final store then reloads the address, as the asm does;
  * the direct form `*PS1_P(u32, D_80098898[0]) = ...` gives 5 differing lines.) */
-void func_80051BAC(u8 *rec) {
+void Hit_queue_target(u8 *rec) {
     u32 *cursor;
 
     cursor = D_80098898;

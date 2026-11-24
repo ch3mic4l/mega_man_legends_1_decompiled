@@ -425,7 +425,7 @@ void func_80032538(void *);
 void Actor_pose_build_yxz(u8 *);
 void Fog_first_setup(void);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80037C14(s32);
+s32 Stage_idx_record_hp(s32);
 void func_80039820(void);
 #include "distbyte.h"
 s32 Camera_move_end_scene_restore(void);
@@ -443,7 +443,7 @@ s32 func_80048E6C(u8 *arg0);
 s32 Map_ground_height(s16 *);
 s32 func_8004B414(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
-void func_80051BAC(u8 *);
+void Hit_queue_target(u8 *);
 s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void func_80053AA4(s32);

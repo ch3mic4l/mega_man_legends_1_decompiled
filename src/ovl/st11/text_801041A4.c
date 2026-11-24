@@ -1895,16 +1895,16 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
     fx->f20 = obj->pos.z;
 }
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 D_8010A490[];
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
- * Calls D_8010A490[f08](rec), then func_80051BAC(rec). */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_8010A490[f08](rec), then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgFn, D_8010A490[r->f08])(r);
-    func_80051BAC((u8 *)r);
+    Hit_queue_target((u8 *)r);
 }
 
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);

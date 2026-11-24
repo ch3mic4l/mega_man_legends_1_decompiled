@@ -796,10 +796,10 @@ s32 Stg_take_hit_mark_children(StgRec *r) {
     return 1;
 }
 
-void func_80051BAC(u8 *);
+void Hit_queue_target(u8 *);
 extern u32 D_8011E2A8[];
 
-/* Per-frame wrapper: calls the handler D_8011E2A8[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and func_80051BAC; ends with func_8002C8CC(0x3C, 0x200, 0).
+/* Per-frame wrapper: calls the handler D_8011E2A8[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and Hit_queue_target; ends with func_8002C8CC(0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011E2A8 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -823,7 +823,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         }
-        func_80051BAC((u8 *)rec);
+        Hit_queue_target((u8 *)rec);
     }
     func_8002C8CC((u8 *)rec, 0x3C, 0x200, 0);
 }

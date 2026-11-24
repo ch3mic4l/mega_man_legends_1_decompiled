@@ -1795,13 +1795,13 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
     }
 }
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 extern u32 D_80115E60[];
 
 /* Calls D_80115E60[f08](rec). When f03 has mask 0x01 clear: f0F += 1. When (s8)f0F == 6: f0F = 0.
  * A local pos is built from the halfwords at +0x90, +0x92 and +0x94 (its w is never written). When
  * f03 has mask 0x01 clear: func_800341BC(&pos, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec
- * + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec). Always last: func_8002C8CC(rec, 0x3C,
+ * + 0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(rec). Always last: func_8002C8CC(rec, 0x3C,
  * 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_80115E60 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -1827,7 +1827,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)&pos, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         }
-        func_80051BAC((u8 *)r);
+        Hit_queue_target((u8 *)r);
     }
     func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
 }

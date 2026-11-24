@@ -2502,10 +2502,10 @@ void func_8010F314(ObjHdr *h) {
 }
 
 extern u32 D_8011C84C[];
-void func_80051BAC(u8 *);
+void Hit_queue_target(u8 *);
 
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
- * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC.
+ * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC.
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_8011C84C (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -2529,7 +2529,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)pos, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         }
-        func_80051BAC((u8 *)rec);
+        Hit_queue_target((u8 *)rec);
     }
     func_8002C8CC((u8 *)rec, 0x3C, 0x200, 0);
 }

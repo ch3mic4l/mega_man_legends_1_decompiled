@@ -333,7 +333,7 @@ enum {
     FTG_1F5E4, FTG_425FC,
     /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's Stage_pickup_drop_first (--wrap) */
     FTG_47148,
-    /* st0a_St0a_step_homing_object_fall.c (a projectile step): main's func_80051BAC (--wrap) */
+    /* st0a_St0a_step_homing_object_fall.c (a projectile step): main's Hit_queue_target (--wrap) */
     FTG_51BAC,
     /* st13_Stg_actor_chaser_frame_update.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,

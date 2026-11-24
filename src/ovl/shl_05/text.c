@@ -16,7 +16,7 @@ extern u32 Shl05_player_distance;
 u32 Shl05_distance_3s16(StgPos *pos_a, StgPos *pos_b);
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80051BAC(u8 *);
+void Hit_queue_target(u8 *);
 /* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
 typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
 PS1_LAYOUT(Shl05Tuning, 8);
@@ -27,7 +27,7 @@ extern s8 D_800B56CC;
 /* Calls Shl05_state_handlers[f08](rec), copies the halfwords x, y, z of the position at +0x90 into a
  * local, then calls func_800341BC(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
  * 0xC4, the halfword at D_80089C6C + D_800B56CC * 8 | 0x08000000, 0, 0x80); finally
- * func_8002C8CC(rec, 0x18, 0x200, 0) and func_80051BAC(rec), whichever branch ran. */
+ * func_8002C8CC(rec, 0x18, 0x200, 0) and Hit_queue_target(rec), whichever branch ran. */
 /* Runs the shot state, then registers its display position for contact.
  * Uses D_80089C6C's selected contact value, updates its display and queues the contact target.
  * Called by the shell overlay entry table. */
@@ -46,7 +46,7 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
                       D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
     func_8002C8CC((u8 *)rec, 0x18, 0x200, 0);
-    func_80051BAC((u8 *)rec);
+    Hit_queue_target((u8 *)rec);
 }
 
 extern u32 D_800D95B0[];

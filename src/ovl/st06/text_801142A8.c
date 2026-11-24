@@ -84,7 +84,7 @@ void func_80114450(ObjHdr *h) {
     PS1_FN(StgFxFn, D_8012547C[fx_rec->f3])(fx_rec);
 }
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C.
  * Calls the handler D_80125480[f08](record), then St06_step_actor_scene_trigger(record). */
 void Stg_dispatch_and_queue_contact(StgFx *h) {
     StgRec *stg_rec = (StgRec *)h;

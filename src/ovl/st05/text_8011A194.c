@@ -2064,7 +2064,7 @@ void St05_step_ground_wave(StgRec *rec) {
     pos += 0x24; /* the effect's position copy at +0x38 */
     hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit_mask != 0) {
-        if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
+        if ((s16)Stage_idx_hit_mask_hp(hit_mask) != 0) { /* The asm tests the low signed halfword. */
             Stage_idx_damage_hit_mask(hit_mask, 0x190);
             *flags &= 0xFFBF;
         } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
@@ -4557,11 +4557,11 @@ void Stg_cell_select_next(StgRec *rec) {
 
 
 extern u32 D_80132170[];
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
 /* Runs the handler that the table D_80132170 holds at f08 with the record. When the mask 1 of f03 is clear f0F moves up by 1; when f0F is 6 it
  * is cleared. The halfwords f90, +0x92 and f94 are gathered into a position; when the mask 1 of f03 is clear, func_800341BC registers a
- * 0x20 area there (flag 0x4000 when the state byte is not 0, else 0x8000, handle word +0x9C) and func_80051BAC(rec) is called. Ends with
+ * 0x20 area there (flag 0x4000 when the state byte is not 0, else 0x8000, handle word +0x9C) and Hit_queue_target(rec) is called. Ends with
  * func_8002C8CC(rec, 0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row D_80132170 (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -4591,7 +4591,7 @@ void Stg_throwable_run(ObjHdr *h) {
         } else {
             func_800341BC((u8 *)effect_pos, 0x20, 0, 0x8000, (s32)obj->f01, (u8 *)obj + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         }
-        func_80051BAC((u8 *)obj);
+        Hit_queue_target((u8 *)obj);
     }
     func_8002C8CC((u8 *)obj, 0x3C, 0x200, 0);
 }
@@ -5794,7 +5794,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_8001DA8C(u32 n);
-/* If Contact_probe_actor reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
+/* If Contact_probe_actor reports a hit on the record, it calls Stage_idx_hit_mask_hp with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
 void func_80123F4C(StgMove *obj) {
     s32 hit;
@@ -5803,7 +5803,7 @@ void func_80123F4C(StgMove *obj) {
 
     hit = Contact_probe_actor((u8 *)obj);
     if (hit != 0) {
-        func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        Stage_idx_hit_mask_hp(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
@@ -7100,10 +7100,10 @@ void func_801267B0(StgRec *obj, s32 variant) {
 
 extern u32 D_80132400[];
 
-/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C. */
+/* Per-frame step of a stage record: runs its state handler by f08, then Hit_queue_target queues it (flag byte mask 3) and clears +0x7C. */
 void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_80132400[((StgRec *)h)->f08])((StgRec *)h);
-    func_80051BAC((u8 *)(StgRec *)h);
+    Hit_queue_target((u8 *)(StgRec *)h);
 }
 
 

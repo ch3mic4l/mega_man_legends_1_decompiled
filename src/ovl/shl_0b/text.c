@@ -16,7 +16,7 @@ typedef void ShlFn(u8 *);
 
 typedef struct { u8 b[8]; } B8;   /* an 8-byte block copied as bytes (lwl/lwr pairs in the asm), byte-aligned */
 
-void func_80051BAC(u8 *rec);
+void Hit_queue_target(u8 *rec);
 
 /* PS1-layout: the parts of the record of the SHL effect handlers that these functions read and write (offsets in the
  * comments; the rest is not understood yet). */
@@ -70,10 +70,10 @@ typedef struct ShlFxRec {
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
-/* Calls the handler Shl0b_state_handlers[f08] with the record, then func_80051BAC(rec). */
+/* Calls the handler Shl0b_state_handlers[f08] with the record, then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(u8 *rec) {
     PS1_FN(ShlFn, Shl0b_state_handlers[((ShlFxRec *)rec)->f08])(rec);
-    func_80051BAC(rec);
+    Hit_queue_target(rec);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
