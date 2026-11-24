@@ -1994,7 +1994,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     tail->f34 = step_wait;
     if (!(step_wait & 0xFFFF)) { /* NEEDED: low-halfword timer wrap; no mask differs by 12 lines, 540 vs 548 B. */
         if (tail->f10 == 0) {
-            func_801177CC(rec);
+            Stg_actor_enter_phase2_clip_01(rec);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
@@ -2254,9 +2254,10 @@ void func_801177AC(u8 *record_bytes) {
     Stg_actor_enter_phase1_clip_0F(record_bytes);
 }
 
-/* func_800322A8(rec, 1, 0); the halfword at +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2;
+/* Enters phase 2 (f09 = 2; the twin of Stg_actor_enter_phase1_clip_0F, which enters phase 1): func_800322A8(rec, 1, 0) (clip 1); the halfword at
+ * +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2;
  * state = 0. */
-void func_801177CC(StgRec *record) {
+void Stg_actor_enter_phase2_clip_01(StgRec *record) {
     func_800322A8((u8 *)record, 1, 0);
     *(s16 *)((u8 *)record + 0x514) /* PS1-layout */ = 0x78;
     record->f44 = 0x100;

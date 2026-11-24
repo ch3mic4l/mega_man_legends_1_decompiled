@@ -9077,3 +9077,11 @@ New names for free 4+-copy families of the live-claim census (every copy read wi
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st08 0x80100A94`, `0x80100B94`, `0x80100C94`, `0x80100D94` | `St08_spawn_list_and_clear_slot_4_flags_2FE0`, `_2FF8`, `_3010`, `_3028` (was `func_`) | func | m7-stgapply37 r1 (proposed and applied, ruling 23; family 388, 180 B, four identical copies, all in st08 `text.c`): slot 0 of the area records `D_80112FE0`, `D_80112FF8`, `D_80113010`, `D_80113028` (the suffix names the record, as the st0d `St0d_spawn_list_and_set_flags_7E1_7E3_<table>` rows do). State f04 0 spawns the list `D_80112F80` (`Scene_spawn_list`), releases spawned actors 2 and 3 when scene flag 0x37 is set, and moves to state 1; state 1 waits for scene flag 0x225 or 0x37, then `Scene_update_paired_slot_flags(4, 0, 0)` clears slot 4's flags 0x7E4 and 0x7C4 and f04 = 0xFF (done). Each copy keeps its comment. |
+
+### m7-stgapply43 r1: new 2-copy family names (proposed and applied)
+
+New names for 2- and 3-copy stage families with no honest name before (every copy read with its caller); the reviewed proposals this pass applied are marked in their own rows above.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st13 0x80101BF8`, `st1a 0x801177CC` | `Stg_actor_enter_phase2_clip_01` (was `func_`) | func | m7-stgapply43 r1 (proposed and applied, ruling 23; 84 B, 2 identical copies, one commit): `func_800322A8(rec, 1, 0)` (clip 1), the halfword at +0x514 = 0x78, f44 = 0x100, f46 = f4E = 0, f09 = 2, state = 0; the one caller in each unit is `Stg_actor_chase_player` (st13 `text.c`, st1a `text_80113460.c`) when its step timer runs out with the tail's f10 clear. Named as the phase-2 twin of `Stg_actor_enter_phase1_clip_0F` (clip 0x0F, 0x3C, 0x200, f09 = 1) in the same files. |
