@@ -2440,8 +2440,8 @@ pad:
     *(s16 *)(rec + 0xA) = 0;
 }
 
-/* Does nothing. */
-void func_8003FFA8(void) {
+/* Entry 5 of Actor_action_first_handlers (linked word 0x8008A00C), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_5(void) {
 }
 
 /* Action 6 in Actor_action_first_handlers. Try weapon and movement requests for the
@@ -2483,12 +2483,12 @@ void Actor_action_choose_jump_followup(u8 *actor) {
     }
 }
 
-/* Does nothing. */
-void func_80040130(void) {
+/* Entry 9 of Actor_action_first_handlers (linked word 0x8008A01C), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_9(void) {
 }
 
-/* Does nothing. */
-void func_80040138(void) {
+/* Entry 10 of Actor_action_first_handlers (linked word 0x8008A020), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_10(void) {
 }
 
 
@@ -2500,8 +2500,8 @@ void Actor_action_try_phase_two_leap(u8 *actor) {
     }
 }
 
-/* Does nothing. */
-void func_80040170(void) {
+/* Entry 12 of Actor_action_first_handlers (linked word 0x8008A028), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_12(void) {
 }
 
 /* During phase 1, compare the actor height with the probed floor less the
@@ -2545,8 +2545,8 @@ void Actor_action_check_aim_exit(u8 *actor) {
     }
 }
 
-/* Does nothing. */
-void func_80040294(void) {
+/* Entry 15 of Actor_action_first_handlers (linked word 0x8008A034), its only reference: an action with no first step, so it does nothing. */
+void Actor_action_first_nop_15(void) {
 }
 
 /* Does nothing. */
