@@ -535,7 +535,7 @@ static const struct {
     {"st1d_Stg_state_tint_step", functest_st1d_Stg_state_tint_step},
     {"st1d_Stg_actor_variant_init_alt", functest_st1d_Stg_actor_variant_init_alt},
     {"st1d_Stg_actor_fade_step", functest_st1d_Stg_actor_fade_step},
-    {"st1d_func_80101DFC", functest_st1d_func_80101DFC},
+    {"st1d_St1d_path_start_link_wait", functest_st1d_St1d_path_start_link_wait},
     {"st1d_St1d_step_damage_dispatch", functest_st1d_St1d_step_damage_dispatch},
     {"st1d_Stg_actor_update_fade", functest_st1d_Stg_actor_update_fade},
     {"st1d_St1d_step_countdown_point_fx", functest_st1d_St1d_step_countdown_point_fx},

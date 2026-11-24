@@ -300,7 +300,7 @@ void functest_st09_Stg_sprite_fx_init(void);
 void functest_st1d_Stg_state_tint_step(void);
 void functest_st1d_Stg_actor_variant_init_alt(void);
 void functest_st1d_Stg_actor_fade_step(void);
-void functest_st1d_func_80101DFC(void);
+void functest_st1d_St1d_path_start_link_wait(void);
 void functest_st1d_St1d_step_damage_dispatch(void);
 void functest_st1d_Stg_actor_update_fade(void);
 void functest_st1d_St1d_step_countdown_point_fx(void);
