@@ -489,3 +489,76 @@ def test_finding2_functional_caller_untouched_passes(tmp_path, monkeypatch, caps
     row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |"))
     assert row.endswith("| none | changes no manifest caller |"), row
     assert "[C1]" not in out and code == 0, out
+
+
+HDR = "include/form.h"
+MACRO_BODY = '#include "form.h"\n\nvoid func_80031734(void) {\n    FORM_STORE(D_800B0000);\n}\n'
+
+
+def macro_setup(tmp_path, base_macro, tip_macro):
+    """The renamed function's body is FORM_STORE(...); the macro's text at BASE is BASE_MACRO, and a cleanup commit after the
+    rename sets it to TIP_MACRO, leaving the function's body text as it was."""
+    repo, base = make_repo(tmp_path, body=MACRO_BODY)
+    write(repo, HDR, f"#define FORM_STORE(x) {base_macro}\n")
+    base = commit(repo, "the header")
+    own_claim(repo, ALL_FILES + f", `{HDR}`")
+    rename(repo)
+    if tip_macro != base_macro:
+        write(repo, HDR, f"#define FORM_STORE(x) {tip_macro}\n")
+        commit(repo, "[sym] cleanup: the macro, not the body")
+    return repo, base
+
+
+def fake_formlint(seen):
+    """A formlint stand-in: a finding when the job's header (its context's tree for a BASE job, the checkout otherwise)
+    still has the `(s16)` form. Records (side, text, ctx) of each job in SEEN."""
+    def run(repo, root, jobs, nproc, work=None):
+        out = {}
+        for job in jobs:
+            key, path, func, text = job[:4]
+            ctx = job[4] if len(job) > 4 else None
+            if ctx:
+                hdr = Path(namepreflight.base_tree(repo, ctx["rev"], work)) / HDR
+            else:
+                hdr = Path(root) / HDR
+            seen.append((key[2], func, text, ctx))
+            out[key] = "1 finding(s): PLAIN MATCHES  x" if "(s16)" in hdr.read_text() else "clean"
+        return out
+    return run
+
+
+def test_finding3_a_header_cleanup_after_base_keeps_base_ineligible(tmp_path, monkeypatch, capsys):
+    """Review P2 #3 failing control: the body text is the same, a post-BASE macro edit cleans the form. BASE formlint is
+    measured in BASE's context (its whole file, its include tree), never copied from the tip: B1."""
+    repo, base = macro_setup(tmp_path, "(x) = (s16)1", "(x) = 1")
+    seen = []
+    monkeypatch.setattr(namepreflight, "formlint_runs", fake_formlint(seen))
+    code, out = manifest(repo, base, "--formlint", monkeypatch=monkeypatch, capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    assert cells[3].startswith("1 finding(s)") and cells[6] == "clean" and cells[7] == "same", row
+    assert cells[8] == "no (BASE finding)", row
+    b = next(x for x in seen if x[0] == "BASE")
+    assert b[1] == "func_80031734" and b[2] == MACRO_BODY and b[3]["rev"] == base and b[3]["source"] == DEF
+    assert b[3]["redefine"].get("func_80031734") == "Pool_take_object" and b[3]["obj_func"] == "Pool_take_object"
+    assert any(l.startswith("namepreflight: [B1]") for l in out.splitlines()) and code == 1, out
+
+
+def test_finding3_an_unchanged_context_is_measured_clean(tmp_path, monkeypatch, capsys):
+    """Review P2 #3 passing control: the macro is clean at BASE too: BASE measured (a job of its own) and eligible."""
+    repo, base = macro_setup(tmp_path, "(x) = 1", "(x) = 1")
+    seen = []
+    monkeypatch.setattr(namepreflight, "formlint_runs", fake_formlint(seen))
+    code, out = manifest(repo, base, "--formlint", monkeypatch=monkeypatch, capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith("| main 80031734 Pool_take_object |"))
+    assert row.endswith("| clean | same | yes |"), row
+    assert [x[0] for x in seen].count("BASE") == 1 and code == 0, out
+
+
+def test_finding3_pipeline_proof_reads_only_the_pipeline_definitions():
+    """A configure.py edit outside the pipeline proves nothing changed; one inside cc_stages is named (the context then is
+    not BASE's: the BASE job is an error, so unresolved)."""
+    a = 'TOOLS = "x-"\nlink = 1\n\ndef cc_stages(comp, g, extra=()):\n    return [comp]\n'
+    assert namepreflight.pipeline_defs(a) == namepreflight.pipeline_defs(a.replace("link = 1", "link = 2"))
+    d1, d2 = namepreflight.pipeline_defs(a), namepreflight.pipeline_defs(a.replace("[comp]", "[comp, g]"))
+    assert [n for n in namepreflight.PIPELINE_NAMES if d1.get(n) != d2.get(n)] == ["cc_stages"]

@@ -1844,22 +1844,145 @@ def body_status(base_body, tip_body, renames, base_raw=None, tip_raw=None):
     return "edited"
 
 
-def formlint_runs(repo, root, jobs_in, nproc):
-    """{key: summary} for formlint jobs (key, path, func, text): each text compiled as the unit's file in ROOT's build
-    (tools/formlint.py, prepare_job with the text). One run per distinct (path, text)."""
+# what the compile pipeline runs besides compilers.yaml, units and the sources: a BASE measurement in this checkout's
+# pipeline is that of BASE only when these are BASE's (m7-retrotool1 review P2 #3): the maspsx pin and wrapper as files,
+# and configure.py's pipeline and settings definitions (compared as syntax trees, so an edit elsewhere in configure.py,
+# a link rule, leaves the pipeline proven the same)
+PIPELINE_PATHS = ("tools/maspsx", "tools/extern_absolute.py")
+PIPELINE_NAMES = ("PYTHON", "MASPSX", "EXTERN_ABSOLUTE", "TOOLS", "CPP", "AS_EXTRA_FLAGS", "INCLUDE_ASM_HACK_DEFINE",
+                  "unit_compiler", "file_key", "cpp_flags", "cc_stages")
+
+
+def pipeline_defs(text):
+    """{name: ast dump} of configure.py TEXT's top-level definitions of PIPELINE_NAMES (None when it does not parse)."""
+    import ast
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    out = {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            names = [node.name]
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = [t.id for t in targets if isinstance(t, ast.Name)]
+        else:
+            continue
+        for n in names:
+            if n in PIPELINE_NAMES:
+                out[n] = ast.dump(node, include_attributes=False)
+    return out
+
+
+def pipeline_changes(repo, rev):
+    """The pipeline parts (PIPELINE_PATHS, PIPELINE_NAMES of configure.py) where the checkout at REPO differs from REV."""
+    moved = git(repo, "diff", "--name-only", rev, "--", *PIPELINE_PATHS, check=False).split()
+    try:
+        with open(os.path.join(repo, "configure.py"), encoding="utf-8") as fh:
+            here = pipeline_defs(fh.read())
+    except OSError:
+        here = None
+    there = pipeline_defs(git(repo, "show", f"{rev}:configure.py", check=False))
+    if here is None or there is None:
+        return moved + ["configure.py (unreadable)"]
+    return moved + [f"configure.py {n}" for n in PIPELINE_NAMES if here.get(n) != there.get(n)]
+
+
+def base_tree(repo, rev, work):
+    """REV's `src/`, `include/` and `config/` extracted under WORK (cached per revision): a revision's whole compilation
+    context, read by `base_context` and the formlint job."""
+    out = os.path.join(work, "ctx-" + rev[:12])
+    if not os.path.isdir(out):
+        os.makedirs(out)
+        arch = subprocess.run(["git", "-C", repo, "archive", rev, "src", "include", "config"], capture_output=True, check=False)
+        if arch.returncode:
+            raise Error(f"git archive {rev[:10]} src include config: {arch.stderr.decode(errors='replace').strip()}")
+        x = subprocess.run(["tar", "-x", "-C", out], input=arch.stdout, capture_output=True, check=False)
+        if x.returncode:
+            raise Error(f"extracting {rev[:10]}'s tree: {x.stderr.decode(errors='replace').strip()}")
+    return out
+
+
+def base_context(repo, rev, unit_name, source, work):
+    """The compiler settings of SOURCE (objdiff unit UNIT_NAME) at revision REV, for a formlint job: REV's compilers.yaml
+    and units (merged by `configure.unit_compiler`), its `-I` paths pointed at REV's tree and REV's source
+    directory `-iquote`d first. Raises Error when the context cannot be built or this checkout's pipeline
+    (PIPELINE_PATHS) differs from REV's (the measurement would not be REV's)."""
+    import copy
+    import configure
+    moved = pipeline_changes(repo, rev)
+    if moved:
+        raise Error(f"the compile pipeline differs from {rev[:10]}'s ({', '.join(moved)})")
+    tree = base_tree(repo, rev, work)
+    import yaml
+
+    def cfg(path):
+        with open(os.path.join(tree, path), encoding="utf-8") as fh:
+            return yaml.safe_load(fh)
+    saved = configure.validate_file_overrides
+    try:
+        # the link unit's compiler from REV's units (an EXE unit's own, an overlay's from the `overlays:` block for an id
+        # of REV's overlay inventory); the settings merged by configure.unit_compiler (the same definition at REV,
+        # pipeline_changes) from REV's compilers.yaml. Its `files:` validation reads this checkout's splat output, not
+        # REV's, so it is left out: REV's own build validated them.
+        units_cfg, link = cfg("config/units.us.yaml"), unit_name.split("/")[0]
+        if link in units_cfg["units"]:
+            cname = units_cfg["units"][link]["compiler"]
+        elif units_cfg.get("overlays") and link in {u["id"] for u in cfg("config/overlays.us.yaml")["units"]}:
+            cname = units_cfg["overlays"]["compiler"]
+        else:
+            raise Error(f"no link unit '{link}' at {rev[:10]}")
+        configure.validate_file_overrides = lambda *_a, **_k: None
+        comp = copy.deepcopy(configure.unit_compiler(cfg("config/compilers.yaml"), cname, source, "us"))
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, SystemExit, yaml.YAMLError) as ex:
+        raise Error(f"{rev[:10]}'s compiler settings: {ex}") from None
+    finally:
+        configure.validate_file_overrides = saved
+    flags = [f"-I{os.path.join(tree, f[2:])}" if f.startswith("-I") and not os.path.isabs(f[2:]) else f
+             for f in comp["cpp"]["flags"]]
+    comp["cpp"] = {**comp["cpp"], "flags": ["-iquote", os.path.join(tree, os.path.dirname(source)), *flags]}
+    return comp
+
+
+def formlint_runs(repo, root, jobs_in, nproc, work=None):
+    """{key: summary} for formlint jobs (key, path, func, text[, ctx]): each text compiled as the unit's file PATH in ROOT's
+    build (tools/formlint.py, prepare_job with the text). CTX (a BASE job, m7-retrotool1 review P2 #3): {rev, source,
+    redefine, obj_func}: compiled in REV's context (`base_context`: its tree, headers and settings; SOURCE the file at REV),
+    the object's symbols renamed by REDEFINE to this checkout's names, the function compared as OBJ_FUNC. A summary is
+    `clean`, `N finding(s): ...`, `skipped: ...` or `error: ...`. One run per distinct (path, text, context)."""
     import formlint
     import diff as diffmod
-    units = {u["source"]: u for u in diffmod.load_units(root)}
     out, groups = {}, {}
-    for key, path, func, text in jobs_in:
-        groups.setdefault((path, text), []).append((key, func))
-    for (path, text), items in groups.items():
+    try:
+        units = {u["source"]: u for u in diffmod.load_units(root)}
+    except Exception as ex:  # noqa: BLE001  no objdiff.json: every job is an error, never a crash
+        return {j[0]: f"error: {cell(str(ex), 140)}" for j in jobs_in}
+    for job in jobs_in:
+        key, path, func, text = job[:4]
+        ctx = job[4] if len(job) > 4 else None
+        ck = json.dumps(ctx, sort_keys=True) if ctx else ""
+        groups.setdefault((path, text, ck), []).append((key, func, ctx))
+    for (path, text, _ck), items in groups.items():
         unit = units.get(path)
         if unit is None:
-            for key, _f in items:
+            for key, _f, _c in items:
                 out[key] = "error: no objdiff unit for " + path
             continue
-        jl = [(key, formlint.prepare_job(root, unit, func, text)) for key, func in items]
+        jl = []
+        for key, func, ctx in items:
+            if not ctx:
+                jl.append((key, formlint.prepare_job(root, unit, func, text)))
+                continue
+            try:
+                comp = base_context(repo, ctx["rev"], unit["name"], ctx["source"], work)
+            except Error as ex:
+                out[key] = f"error: BASE compilation context: {cell(str(ex), 140)}"
+                continue
+            comp["_redefine"] = dict(ctx.get("redefine") or {})
+            jl.append((key, formlint.prepare_job(root, unit, func, text, comp=comp, obj_func=ctx.get("obj_func"))))
+        if not jl:
+            continue
         try:
             formlint.run_jobs(root, [j for _k, j in jl], nproc)
         except Exception as ex:  # noqa: BLE001  a build or setup error is a result, never a crash
@@ -1878,6 +2001,34 @@ def formlint_runs(repo, root, jobs_in, nproc):
                 out[key] = f"{bad} finding(s): " + cell("; ".join(hits), 160)
             else:
                 out[key] = "clean"
+    return out
+
+
+def current_names(root, symfile):
+    """{ADDR: (name, rest)} of SYMFILE in the checkout at ROOT (the names its expected objects and ELF use)."""
+    out = {}
+    try:
+        with open(os.path.join(root, symfile), encoding="utf-8") as fh:
+            for line in fh:
+                m = SYMBOL_LINE.match(line.strip())
+                if m:
+                    out[m.group(2).upper()] = (m.group(1), m.group(3))
+    except OSError:
+        pass
+    return out
+
+
+def name_map(repo, rev, root, symfiles, cache):
+    """{name at REV: name in the checkout at ROOT} for every address whose name differs between REV's SYMFILES and the
+    checkout's (a default `func_`/`D_` name where a file has no line): the symbol-name adaptation of a BASE job."""
+    out = {}
+    for sf in symfiles:
+        old, cur = symfile_names(repo, rev, sf, cache), current_names(root, sf)
+        for addr in set(old) | set(cur):
+            o = old[addr][0] if addr in old else default_name(addr, cur[addr][1])
+            c = cur[addr][0] if addr in cur else default_name(addr, old[addr][1])
+            if o != c:
+                out[o] = c
     return out
 
 
@@ -2026,14 +2177,17 @@ def run_manifest(a, base, tip, own, r):
             bstat = body_status(res["BASE"][3], res["tip"][3], renames, res["BASE"][4], res["tip"][4])
             e["body"] = bstat
             if a.formlint and res["tip"][3] is not None:
-                tip_text = res["tip"][2]
-                fl_jobs.append(((e["addr"], e["unit"], "tip"), e["def_tip"], e["new"], tip_text))
-                if res["BASE"][3] is not None and bstat in ("edited", "identifiers", "comments"):
-                    b = res["BASE"][4]
-                    for old, new in renames:
-                        b = name_word(old).sub(new, b)
-                    _f, _l, _lit, i, j = c_functions(tip_text)[e["new"]]
-                    fl_jobs.append(((e["addr"], e["unit"], "BASE"), e["def_tip"], e["new"], tip_text[:i] + b + tip_text[j:]))
+                fl_jobs.append(((e["addr"], e["unit"], "tip"), e["def_tip"], e["new"], res["tip"][2]))
+            if a.formlint and res["BASE"][3] is not None:
+                # m7-retrotool1 review P2 #3: BASE's whole file in BASE's compilation context (its headers, macros,
+                # declarations and compiler settings), whatever the body status; only the object's symbol names are
+                # adapted to this checkout's (the expected objects and the linked ELF use those)
+                main_sf = "config/symbols.us.main.txt"
+                ren = name_map(a.repo, base, a.repo, sorted({e["symfile"], main_sf}), cache)
+                cur = current_names(a.repo, e["symfile"]).get(e["addr"])
+                obj = cur[0] if cur else default_name(e["addr"], "type:func")
+                fl_jobs.append(((e["addr"], e["unit"], "BASE"), e["def_tip"] or e["def_base"], e["old"], res["BASE"][2],
+                                {"rev": base, "source": e["def_base"], "redefine": ren, "obj_func": obj}))
             rows.append((e, res, bstat))
         if fl_jobs:
             # formlint compiles in this checkout's build: each manifest name becomes the name this checkout's symbols file
@@ -2049,13 +2203,17 @@ def run_manifest(a, base, tip, own, r):
                 if name != x["new"]:
                     here.setdefault(x["unit"], {})[x["new"]] = name
             mapped = []
-            for key, path, func, text in fl_jobs:
+            for job in fl_jobs:
+                key, path, func, text = job[:4]
+                if len(job) > 4:  # a BASE job: its text stays BASE's, its object's symbols are renamed (`formlint_runs`)
+                    mapped.append(job)
+                    continue
                 unit_map = here.get(key[1], {})  # names are per unit: ten copies of a family share the new name
                 for new, name in unit_map.items():
                     text = name_word(new).sub(name, text)
                 mapped.append((key, path, unit_map.get(func, func), text))
             fl_jobs = mapped
-        fl = formlint_runs(a.repo, os.path.abspath(a.repo), fl_jobs, a.jobs) if fl_jobs else {}
+        fl = formlint_runs(a.repo, os.path.abspath(a.repo), fl_jobs, a.jobs, work) if fl_jobs else {}
     finally:
         if os.path.isdir(work):
             import shutil
@@ -2074,7 +2232,7 @@ def run_manifest(a, base, tip, own, r):
             bf = tf_ = "not run (--formlint)"
         else:
             tf_ = fl.get(key + ("tip",), "-")
-            bf = fl.get(key + ("BASE",), tf_ if bstat == "same" else "-")
+            bf = fl.get(key + ("BASE",), "-")  # measured at BASE, never copied from the tip (review P2 #3)
         bdev, bfake = res["BASE"][0], res["BASE"][1]
         base_bad = [x for x in (bdev if isinstance(bdev, list) else []) + (bfake if isinstance(bfake, list) else [])]
         if a.formlint and "finding(s)" in bf:
