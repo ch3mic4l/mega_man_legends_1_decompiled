@@ -11246,4 +11246,3 @@ branch changed is no longer counted as claimed, and m7-stgapply23 r1 (in master,
   inside their bodies.
 - **Ineligible (7):** families whose every unnamed copy is a mid-function piece (six groups) or the st14 `80108290` piece.
 - **Also:** the m7-mainname16 r1 / m7-stgapply16 r1 / m7-stgapply24 r1 sections repaired; the m7-stgprop1 r1 review fixes (section above).
-
