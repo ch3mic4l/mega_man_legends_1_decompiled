@@ -11350,6 +11350,30 @@ r1 on, a claim row lists the destination path of every rename too.
   `func_80107054` and `func_801068A4` (extentlint scalar-extern findings at BASE) and st05 `func_80102188` (extentlint finding at
   `text.c:970`).
 
+## m7-mainname18 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+BASE `bac562dfb4` (the Step 0 master merge). Before each rename commit the renamed tree was linted as a temporary commit (devicelint,
+extentlint, xdeclcheck, fakematch, formlint), then `make check`, the commit and `tools/branchclash.py`. fakematch prints 40 findings
+for any range from BASE, the docs-only claim commit included (FAKEMATCH history walks of st0a, st13, st19, st1a, st1d, main
+`game.c` and others, none in a file this range changes); a rename was taken as clean when its run printed exactly those 40.
+- **Named (14 functions, 296 B):** `game_8002D004.c`: `Table_copy_row16_first_word`, `Table_copy_row16_last_words`,
+  `Table_set_row16_first_word`, `Table_set_row16_last_words` (the 16-byte-row twins of `Table_copy_row8`); `game_8003BE40.c`: the ten
+  empty entries of `Actor_action_first_handlers` as `Actor_action_first_nop_<slot>` (slots 5, 9, 10, 12, 15..20). Rows in `docs/naming.md`.
+- **Left a proposal, formlint in callers:** `Bearing_between_svec` (`func_80031198`, the `SVECTOR` twin of `Bearing_between_vec`):
+  the rename reaches 113 functions; the `Stg_route_walk_to_point` copies (st03, st05, st08, st12, st19; 5 PLAIN MATCHES each, 3 NEEDED
+  without a comment in three) and the `Stg_actor_take_hit` copies (st1a, st1d; 5 PLAIN MATCHES, 1 NEEDED) would need their forms
+  applied, and st05 `text_8011A194.c` is in swfix's live m7-d16sweep6 r1 claim. Also extentlint: st00 `text_80102C9C.c` declares it
+  twice and has an untagged `s + 0x44` byte view at its second call.
+- **Applied, linted and dropped before commit:** `Contact_clear_carry_links` (`func_80052528`; `make check`, devicelint and formlint
+  clean): fakematch adds four findings in the FAKEMATCH callers st00 `func_80114170` and st09 `func_80118DC0` (a callee rename in a
+  FAKEMATCH body with no proved `[sym]` rename), and extentlint reports st0e `func_801021D4`'s empty-paren declaration (the 2026-11-01
+  fewer-arguments form). Not committed; it stays a proposal.
+- **Kept `func_`:** the unreferenced empty functions (`func_8005D974`, `func_8005D96C`, `func_8004E488`, `func_800394A4`,
+  `func_8003949C`, `func_8003BE38`, `func_800358E8`, `func_8002D318`, `func_8002AB68`, `func_8002A158`, `func_800272C8`): no caller and
+  no table entry, so no role to name; the empty table entries of the unnamed tables `D_8008D7B4` / `D_8008D7C4` (`func_8005C858`,
+  `func_8005C860`, `func_8005C9B4`), `D_8008A9F4` (`func_80048BE4`), `D_80087670` (`func_8001B63C`) and `D_80087680` (`func_8001B4C4`)
+  wait for names of their tables.
 ## m7-stgprop1 r1
 
 Docs only (rows in `docs/naming.md`, section m7-stgprop1 r1; no rename, no claim). Pool, after review (m7-stgprop1-r1-review, fixed in
@@ -11412,6 +11436,59 @@ function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): eac
   replaces the m7-solsw87 r1 note `Stg_scene_update_animated_actor` (nothing in the body ties it to a scene).
 - Skipped: `Stg_watcher_clear_player_selection` (st04 80105A8C, st10 80105360; the m7-stgpair6 proposal) because the live
   mainname17 r1 edits those bodies; families whose range is not lint-clean at BASE or whose files a live task claims (the report).
+## m7-stgapply31 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
+symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- First, the m7-stgapply28 r1 review's two P3 comment fixes: the st19 frame updates snapshot pos/fix/rot after the state handler
+  (not last frame's values), and `Stg_hold_marker_wait_interact` steps its sprite only for f3 nonzero and not 3, before it queues
+  the marker (all three copies and their naming rows).
+- Two proposals applied: `Stg_watcher_frame_update` (m7-stgpair6 r1; st04 801055F0, st10 80104EC4) and
+  `Stg_select_halfword_script_pair` (m7-stgpair10 r1; st17 8010A364, st19 80114FC4); new comments.
+- New names (rows in `docs/naming.md`, section m7-stgapply31 r1): `Stg_actor4e0_frame_update` (st00 8010A68C, st13 80111814; it
+  runs the `Stg_actor4e0_*` state table); `St03_slow_walk_actor_frame_update` / `St03_fixed_point_walk_actor_frame_update` (st03
+  8010C7E8 / 8010DAE8, named per kind table; m7-macretry1 r1 had kept them for want of the walk names their handlers now carry);
+  `St1a_start_script_track_0_a` / `_b` and `St1a_start_script_track_1_a` / `_b` (st1a 80111F40 / 80117910, 80111F60 / 80117930).
+- Kept as proposals: `Stg_gunner_run` (st1a 8010FFD8, st1d 8010B8D0; an inherited formlint PLAIN MATCHES in st1d at BASE) and
+  `Stg_watcher_clear_player_selection` (the live mainname17 r1 edits both bodies). Families whose files a live task claims are
+  listed in the report.
+## m7-mainname19 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+BASE `24136e7e82` (the Step 0 master merge). Each batch of candidates was first test-applied and merged (`git merge-tree`) against master
+and the open lane branches, and its hunks checked against the live claims' functions; the survivors were applied together and linted
+as a temporary commit (devicelint, extentlint, xdeclcheck, fakematch, formlint after `make expected`), each finding traced to the
+renames whose new name appears in the flagged function; only the clean renames were committed, after `make check`, each commit
+followed by `tools/branchclash.py`. fakematch prints 40 findings for any range from BASE (the m7-mainname18 r1 baseline); a run was
+taken as clean when it printed exactly those 40.
+- **Named (5 functions, 184 B):** `game_800358F0.c`: `Fog_first_setup` (the earlier proposal); `game_80017618.c`: `Memory_copy_words`,
+  `Sound_key_off_voice`; `game_80037534.c`: `Camera_set_shake_offset` (the earlier proposal); `game_800426F8.c`:
+  `Game_zenny_cannot_pay`. Rows in `docs/naming.md`.
+- **Fixes the renames needed, own commits:** st06 `func_80101470` takes formlint's plain form (`h->f0A` read once into a `u32` local;
+  `db17d4ece9`); `Table_lookup_entry`'s `rec + 0xF8` word copy gets its `/* PS1-layout */` tag (`137283ffcd`); `actor_anim.c` keeps one
+  declaration of the word copy, above its `#ifdef NON_MATCHING` block (`bd4ea6cd9a`). All byte-identical.
+- **Left proposals, devicelint in callers:** `Camera_run_script` (`func_8001EC0C`) and `Scene_step_script_record` (`func_8001F070`): D16
+  in st06 `func_8010246C`, `func_8010374C`, st0a `func_80100860`, `func_801011B4`, st0e `func_801005A0`, D15 in st0c `func_801019A8`;
+  `Camera_reset_to_player` (`func_80039820`) and `Moji_work_stop_window` (`func_80053AA4`): D5 in st04 `Stg_step_north_gate_camera`;
+  `Stage_pickup_drop_first` (`func_80047148`): D16 in st05 `func_8011A194`; `Shadow_queue_at_ground` (`func_8002CA10`): D7 in st06
+  `func_80110BA4`; `Pool_defer_classC0_free` (`func_800319F4`): D5 in st18 `func_80101CE8`; `Table_set_row8` (`func_8002DE04`, the store
+  twin of `Table_copy_row8`): D5 in st18 `func_80101CE8`; `Player_post_request` (`func_80063BC8`): D5 in st04 `Stg_step_north_gate_camera` and st13
+  `func_8010BB8C`, D16 in st08 `Stg_walker_appear_at_player`, D7 in st0f `Stg_step_player_turn_sequence`, and 15 files declaring it twice; `Stage_hed_find_node` (`func_8003AC24`): D16 in st0e `func_8010BFB4`; `Pool_class_of_kind` (`func_8002FE74`):
+  D5 in main `Contact_move_target`, and untagged byte views at its call sites; `Weapon_get_slot_shot_param` (`func_80037634`): D5 in shl_03 `Shl03_update_shot`;
+  `Cd_is_reading` (`func_8001D878`): D16 in st06 `func_8010246C`, `func_8010374C`, st0e `func_801005A0`, D15 in st0c `func_801019A8`;
+  `Sound_request_mix_fade` (`func_8001D854`) and `Sound_key_off_voices_15_to_23` (`func_8001B314`): D15 in st0c `func_801019A8` (and
+  st0e `func_801005A0` for the first); `Sound_command_add` (`func_8001A008`): D5 in shl_04 `Shl04_update_follow`, and declared more
+  than once in main `game_8003BE40.c` and st05 `text_8012B314.c` / `text_8012BD2C.c`.
+- **Left proposals, formlint in callers:** `Model_rows_copy_with_delta` (`func_8002D320`) and `Math_pack_divmod_scaled`
+  (`func_8002D404`): 17 model-script caller functions in st05, st0b, st0d, st0e, st14, st17, st19 and st1a with PLAIN MATCHES or NEEDED
+  without a comment; `Contact_probe_actor` (`func_80049C24`): the `Stg_enemy_shot_init` copies (st09, st0a, st14, st1a, st1d; 3 PLAIN
+  MATCHES each) and st0a / st0b callers with NEEDED sites without a comment.
+- **Left proposals, xdeclcheck or extentlint:** `Actor_position_distance` (`func_80030254`): 18 overlay files declare it with other
+  parameter types; `Pool_defer_class40_free` (`func_8003187C`): declared twice in about 20 overlay files.
+- **Skipped, branch clash or live claim:** a test merge against an open lane branch conflicts in a file the rename changes for
+  `func_80047228`, `func_8001DA8C`, `func_8001DCD0`, `func_80031518`, `func_80031824`, `func_800318D8`, `func_80031A4C`,
+  `func_80048E6C`, `func_80030150`, `func_80031618` and `func_80042314`; a live claim covers a caller hunk of `func_8005C150`,
+  `func_8003AC9C` and `func_800302E4`.
 ## m7-stgapply33 r1
 Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
 commit, `make check` byte-identical. Families come from the full-extent masked hash over every function symbol above 16 B
@@ -11492,3 +11569,26 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
 - Proposed, not applied (inherited formlint at BASE): `St06_cue_spawn_and_face_actor_800_a` / `_b` (st06 8010400C / 80104DF8),
   `St06_start_scene_place_player_and_spawn_4_a` / `_b` (st06 801043FC / 801052F0) and `St06_step_message_38_actor_cue_a` / `_b`
   (st06 801046DC / 801055D0).
+
+## m7-extfam1 r1
+The family names of `tools/families.py --extent` given to their unnamed `func_` copies (rows in `docs/naming.md`, section m7-extfam1 r1),
+one `[sym]` commit per family, `make check` byte-identical each; the pool, skips and checks are in the task report.
+- `Stg_actor_charge_at_player`: st00 80102C9C (named copies: st09, st14, st1d).
+- `Stg_hoverer_chase_player`: st0e 8010714C, st14 801115E0 (named copies: st03, st05, st1a).
+- `Stg_actor_knockback_step`: st0e 80104624, st14 8010AF40 (named copies: st09, st13, st1d).
+- `Stg_actor_take_hit`: st00 801041B0 (named copies: st09, st14, st1a, st1d).
+- `Stg_sprite_fx_init`: st13 80104654 (named copies: st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d).
+- `Stg_actor_back_off_and_fire`: st00 80102FC0, st1a 8010808C (named copies: st09, st14, st1d).
+- `Stg_draw_slot_pair_spiral`: st0d 8010B29C (named copies: st0b).
+- `Stg_actor_mode_update`: st00 80102600 (named copies: st09, st14, st1a, st1d).
+- `Stg_actor_shadow_take_hit`: st0c 80102A60 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_walker_slide_on_player_heading`: st03 8010F248 (named copies: st08, st10, st12, st13, st1b).
+- `Stg_hopper_hop_short`: st0c 801021A0 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_init`: st0c 80101D04 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_chase_player`: st0c 801028DC (named copies: st05, st06, st0a, st10, st11).
+- `Stg_watch_init`: st00 80111718, st09 801178B4, st0e 80109094, st14 801011D4, st1a 80124060, st1d 801108AC (named copies: st13).
+- `Stg_start_hit_knockback`: st09 80116104, st0e 80106380 (named copies: st13).
+- `Stg_talk_npc_setup`: st0c 80105794 (named copies: st03, st05, st06, st08, st0a, st10, st11, st12, st1b).
+- `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
+- `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
+- `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).

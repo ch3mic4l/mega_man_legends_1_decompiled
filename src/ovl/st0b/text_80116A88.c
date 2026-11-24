@@ -65,7 +65,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void func_8002EE90(s32 a, s32 b);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;

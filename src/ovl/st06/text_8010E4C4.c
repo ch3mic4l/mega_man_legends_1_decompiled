@@ -19,20 +19,20 @@ extern u8 D_800C1B77;
 extern s32 D_800987E0;
 extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
-s32 func_8004327C(s32 cost);
+s32 Game_zenny_cannot_pay(s32 cost);
 void func_8005C224(s32 value);
 
 /* Switch on f09; each case acts only when (s32)D_80098A58 >= 0, and its choice is the low byte of
  * D_80098A58. Every func_80053A08(0, n) call below is paired with f0E = 8 and f0D = 1. Case 0 -
  * choice 1 gives message 0x63, f09 = 0xFF; choice 0 gives 0x68 and f09 = 0xFF when
- * func_8004327C(-1) is -1, else 0x58 and f09 = 1; choice 2 calls func_8005C224(0x5DC), gives 0x67
+ * Game_zenny_cannot_pay(-1) is -1, else 0x58 and f09 = 1; choice 2 calls func_8005C224(0x5DC), gives 0x67
  * and f09 = 9. Case 1 - choices 0-5 call func_8005C224 with a constant (for 4 and 5 a byte global
  * times 0xB4 / 0x96) minus one of the counters D_800C1B38, 3C, 40, 44, 4C, 48; choice 6 sets f09 =
  * 0xFF and returns; otherwise message choice + 0x6C and f09 += 1 + D_80098A58. Cases 2-7 - when
  * D_800987E0 is nonzero, add it to one of those six counters, Game_zenny_add(-amt, 0, 1) and
  * message 0x73; then f09 = 0xFF, f0E = 8, f0D = 1 regardless. Case 8 - choice 0 message 0x62, 1
  * message 0x63 (both f09 = 0xFF), 2 as case 0 choice 2. Case 9 - a nonzero choice gives message
- * 0x6A and f09 = 0xFF; else 0x68 and f09 = 0xFF when func_8004327C(-0x5DC) is -1, else message
+ * 0x6A and f09 = 0xFF; else 0x68 and f09 = 0xFF when Game_zenny_cannot_pay(-0x5DC) is -1, else message
  * 0x69, Game_zenny_add(-0x5DC, 0, 1), func_8001DA8C(0x233) and f09 = 0xFF. Case 10 - choice 0 as
  * case 0 choice 0, choice 1 message 0x57 and f09 = 0xFF. Case 0xFF -
  * Camera_move_end_scene_restore(), f0E = 1, f0D = 1, f08 += 1. */
@@ -53,7 +53,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
             } else if (choice == 0) {
-                if (func_8004327C(-1) == -1) {
+                if (Game_zenny_cannot_pay(-1) == -1) {
                     func_80053A08(0, 0x68);
                     actor->f0E = 8;
                     actor->f0D = 1;
@@ -226,7 +226,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
-            } else if (func_8004327C(-0x5DC) == -1) {
+            } else if (Game_zenny_cannot_pay(-0x5DC) == -1) {
                 func_80053A08(0, 0x68);
                 actor->f0E = 8;
                 actor->f0D = 1;
@@ -245,7 +245,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         if ((s32)D_80098A58 >= 0) {
             switch (D_80098A58 & 0xFF) {
             case 0:
-                if (func_8004327C(-1) == -1) {
+                if (Game_zenny_cannot_pay(-1) == -1) {
                     func_80053A08(0, 0x68);
                     actor->f0E = 8;
                     actor->f0D = 1;

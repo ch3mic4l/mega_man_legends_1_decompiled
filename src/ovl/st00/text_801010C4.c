@@ -1013,14 +1013,15 @@ extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
 s32 Stg_turn_pick_weighted(StgRec *);
-s32 func_801041B0(StgRec *);
+s32 Stg_actor_take_hit(StgRec *);
 
+/* The Stg_actor_mode_update family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1a, st1d. */
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_update with the state handler row D_8011BEA8): group flag 4
- * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs Stg_actor_take_hit; the handler runs; group flag bit 0 (state
  * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
-void func_80102600(StgRec *rec) {
+void Stg_actor_mode_update(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     StgFx *fx;
 
@@ -1030,7 +1031,7 @@ void func_80102600(StgRec *rec) {
         *(u16 *)s &= 0xFFEF;
     }
     if (*(u16 *)s & 2) {
-        func_801041B0(rec);
+        Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, D_8011BEA8[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
     if (*(u16 *)s & 1) {

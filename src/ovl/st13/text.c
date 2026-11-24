@@ -1966,11 +1966,11 @@ void func_80103AFC(StgRec *rec) {
 }
 
 
-/* The same function as st0e's func_80106380 (identical asm: tools/families.py).
- * The same function as st09's func_80116104 (identical asm: tools/families.py). */
+/* The same function as st0e's Stg_start_hit_knockback (identical asm: tools/families.py).
+ * The same function as st09's Stg_start_hit_knockback (identical asm: tools/families.py). */
 /* On a hit outside reaction mode 6, computes facing from the hit record,
  * sets movement and reaction fields, and starts the reaction step. */
-/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08), as in the st09 copy (func_80116104); functest st13_Stg_start_hit_knockback */
+/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08), as in the st09 copy (Stg_start_hit_knockback, 0x80116104); functest st13_Stg_start_hit_knockback */
 void Stg_start_hit_knockback(StgRec *rec) {
     s32 facing;
     StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;
@@ -2381,12 +2381,13 @@ PS1_LAYOUT(Tab3, 3);
 extern Tab3 D_80100004;
 extern Tab3 D_80100008;
 
+/* The Stg_sprite_fx_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d. */
 /* Sets kind |= 2 on the StgFx and switches on f3; every case also sets f14, f22, f23 and f18 to constants. Case 0:
  * f08 = 1, f24 = 0x30, f0B = 3. Case 1: f08 = 2, f09 = 1, f24 = 1, the +0xA halfword = 0, and f18/f26 chosen by
  * (s8)f0C of 0, 1, 2. Case 2: f08 = 3, f09 = f3, f26 = 0x10, f24 = 0x28, +0xA = 0. Case 3: f08 = 4, f09 = 0xC, f26
  * = 0, +0xA = 0, f24 and f0C from the Tab3 tables D_80100004 and D_80100008 at (s8)f0C, kind |= 0x20. Case 4: f08
  * = 3, f09 = 0, f26 = 0, f24 = 0x28, +0xA = 0, kind |= 0x20. */
-void func_80104654(StgRec *rec) {
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
 

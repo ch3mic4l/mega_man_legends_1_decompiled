@@ -352,7 +352,7 @@ extern u8 D_800BC738;
 extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, D_800A3968, D_800A3964;
 extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
-void func_800398E0(s32 arg0);
+void Camera_set_shake_offset(s32 arg0);
 
 /* Initializes scripted camera motion in mode 3. Saves the current eye and
  * the low 12 bits of each angle as 16.16 values and clears the three rate
@@ -379,7 +379,7 @@ void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC770 = (D_800A3968 & 0xFFF) << 16;
     D_800BC774 = (D_800A396C & 0xFFF) << 16;
     D_800BC778 = (D_800A3964 & 0xFFF) << 16;
-    func_800398E0(0);
+    Camera_set_shake_offset(0);
 }
 
 extern s32 D_800BC740;
@@ -540,7 +540,7 @@ u8 *Scene_spawn_preserving_slot(u8 *spawn_record) {
 
 extern u8 D_800BC730[]; /* the camera object (PS1-layout); declared the same in Camera_build_eye's FUNCTIONAL block */
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
-void func_8003697C(void);
+void Fog_first_setup(void);
 void Fog_second_setup(void);
 void Fog_third_setup(void);
 
@@ -633,7 +633,7 @@ void func_8001EC0C(void) {
                 LOAD_VEC(0x80, 0x84, 0x88);
                 break;
             case 0x20:
-                func_8003697C();
+                Fog_first_setup();
                 *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 0x21:

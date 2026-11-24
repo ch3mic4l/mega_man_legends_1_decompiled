@@ -334,7 +334,7 @@ extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
 void func_8001A008(u16, s32, s32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
@@ -389,7 +389,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         scene->f05++;
         break;
     case 4:
-        func_8003697C();
+        Fog_first_setup();
         D_800A395C = 1;
         func_80039820();
         D_800C356C = -1;

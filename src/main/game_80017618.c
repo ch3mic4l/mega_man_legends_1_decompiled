@@ -41,7 +41,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_restore_high);
 #endif
 
 /* Copies `count` words from `src` to `dst` (a do-while: at least one). */
-void func_80017684(s32 *src, s32 *dst, s32 count) {
+void Memory_copy_words(s32 *src, s32 *dst, s32 count) {
     do {
         *dst++ = *src++;
     } while (--count != 0);
@@ -2195,7 +2195,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_mixer_step);
 #endif
 
 /* Keys off the SPU voice `voice` (SsUtKeyOffV). */
-void func_8001B2F0(s16 voice) {
+void Sound_key_off_voice(s16 voice) {
     SsUtKeyOffV(voice);
 }
 
@@ -2800,7 +2800,7 @@ void Cd_state_read_chunks(void) {
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
                 } else if (r[-2] != 0) {
-                    func_80017684((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
+                    Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
                     r[-2] = 0;
                     D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {

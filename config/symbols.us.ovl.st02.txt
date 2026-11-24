@@ -100,6 +100,7 @@ St02_scene_step_actor_bob = 0x801027A8; // type:func
 St02_scene_step_turning_actor = 0x80102338; // type:func
 St02_flight_scene_C_2_spawn_fx7 = 0x801012A0; // type:func
 Stg_animated_actor_frame_update = 0x80102990; // type:func
+St02_scene_start_animation_10_clear_count = 0x80102DDC; // type:func
 St02_step_sequence_actor_ab = 0x80103360; // type:func
 St02_scene_start_animation_1A_clear_timer = 0x801031B8; // type:func
 St02_update_actor_pos_and_pose = 0x80102040; // type:func

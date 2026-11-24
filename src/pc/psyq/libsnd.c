@@ -348,7 +348,7 @@ void SsSetRVol(s16 l_vol, s16 r_vol) {
     rvb_out_volume((u16)rvol_level(l_vol), (u16)rvol_level(r_vol));
 }
 
-/* [M] 0 on both calls (the game stops a voice by number; [R] the result is not read: func_8001B2F0 is a wrapper that returns
+/* [M] 0 on both calls (the game stops a voice by number; [R] the result is not read: Sound_key_off_voice is a wrapper that returns
  * nothing). [M] The library's status for the voice drops at once; the key off reaches the SPU later (libspu.c, pc_snd_spu_key_off:
  * queued, written at the next sequencer tick). [A] a number outside 0..23 does nothing. */
 s16 SsUtKeyOffV(s16 vc) {

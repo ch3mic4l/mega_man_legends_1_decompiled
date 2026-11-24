@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `Table_lookup_entry` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
- * `build/pc/fncov/default.json`. Its callees func_8002FE74 (the class of a type byte) and func_80017684 (a word copy) are C and run for real. The
+ * `build/pc/fncov/default.json`. Its callees func_8002FE74 (the class of a type byte) and Memory_copy_words (a word copy) are C and run for real. The
  * expectation comes from the original asm, read instruction by instruction (Table_lookup_entry.s of the matching build's split):
  *
  *   - the table's first word is the entry count, read as a signed word (blez: zero and negative counts search nothing); the entries are 16 bytes

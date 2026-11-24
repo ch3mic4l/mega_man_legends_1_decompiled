@@ -14,12 +14,12 @@
  *      down edge (hBA & 0x40) / down held (& 0x400040) == 0x40: the same with h - 1.
  *   3. h >= 10: h = 0; h < 0: h = 9.
  *   4. ret 0: cell k [1] = 0x50 for k < n, cell c [2] = D[h], cell c [1] = E8, E8 += EC (bytes), and EC = -EC when E8 is then 0x90 or 0x60; E0 = the decimal value of cell k [2] - D[0]
- *      for k < n - 1 (E0 * 10 + digit, wrapping); lim = func_8004327C(-D_80098AF4) != 0 ? D_800C1B2C : D_80098AF4; if (u32)lim < (u32)E0: Moji_write_number(2, lim, D_800BE2F8),
+ *      for k < n - 1 (E0 * 10 + digit, wrapping); lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? D_800C1B2C : D_80098AF4; if (u32)lim < (u32)E0: Moji_write_number(2, lim, D_800BE2F8),
  *      cell k [2] = D_800BE2F8[1 + k] for k < n - 1, E0 = lim, h = (u16)(cell c [2] - D[0]).
  *      ret 1: Moji_write_number(2, E0, D_800BE2F8), the same copy, cell k [1] = 0x80 for k < n, W += 2.
  *   5. flags |= 0x800000; return ret.
  *
- * func_8001A008 (the sound call) and func_8004327C (the price check) are recording doubles (wraps.c: ft_gen_hook, FTG_A008 and FTG_4327C; the price check answers the case's zret); each call
+ * func_8001A008 (the sound call) and Game_zenny_cannot_pay (the price check) are recording doubles (wraps.c: ft_gen_hook, FTG_A008 and FTG_4327C; the price check answers the case's zret); each call
  * saves the whole RAM and scratchpad (model run) or compares with it (C run, flawed models) so that a store on the wrong side of a call is seen. Moji_write_number (FUNCTIONAL) runs for real; the
  * model has its own copy (D_8008AF24 the places, D_8008AF3C the blanks, D_800986F0 the leading-zero state).
  *

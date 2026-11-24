@@ -1484,7 +1484,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
 
 extern u8 D_800B51B9;
 extern u8 D_800B526D;
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80103768(s32);
 void func_801037CC(u8 *);
 
@@ -1499,7 +1499,7 @@ void St05_finish_intro_scene(StgRec *obj) {
     case 1:
         switch (obj->f05) {
         case 0:
-            func_8003697C();
+            Fog_first_setup();
             func_8002EE90(0x76, 0x80);
             Cd_enqueue_2(0, 1, 0);
             *(u8 *)&D_800B51B8 = 3; /* PS1-layout: the byte before D_800B51B9; the file declares the halfword */
@@ -1524,7 +1524,7 @@ void St05_finish_intro_scene(StgRec *obj) {
     case 2:
         switch (obj->f05) {
         case 0:
-            func_8003697C();
+            Fog_first_setup();
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             func_80103768(0);

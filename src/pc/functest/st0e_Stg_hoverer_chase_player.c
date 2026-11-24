@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010714C` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__func_8010714C): the per-frame step of a homing actor
- * record that bobs on a sine and turns toward the player. The asm (func_8010714C.s of the matching build's split, 772 bytes), in order, s1 = the record, the sub-record at +0xCC:
+/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__Stg_hoverer_chase_player): the per-frame step of a homing actor
+ * record that bobs on a sine and turns toward the player. The asm (Stg_hoverer_chase_player.s of the matching build's split, 772 bytes), in order, s1 = the record, the sub-record at +0xCC:
  *   - v0 = func_8003648C(rec + 0xCC, rec); when v0 == 0 byte 9 = 0;
  *   - halfword 0xDC += 0x22; y = (hw 0xDE + hw 0xE0) << 16; word 0x20 = y; hw 0x46 += (word 0xB51D0 - y >= 0 ? 5 : -5); |hw 0x46| >= 0xA1 -> hw 0x46 = +-0xA0;
  *   - hw 0xE0 += hw 0x46 >> 4; when hw 0xE2 < hw 0xE0: hw 0xE0 = hw 0xE2, hw 0x46 = 0; word 0x20 = ((hw 0xDE + hw 0xE0) << 16) + rsin(hw 0xDC) * 0x190;
@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__func_8010714C(StgRec *arg0);
+void st0e__Stg_hoverer_chase_player(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
@@ -359,14 +359,14 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     ft_st1a_wrap = 1;
     ft_hook_func_80031BEC = hook_turn;
     ft_hook_func_8002FFC4 = hook_ffc4;
-    st0e__func_8010714C((StgRec *)(ps1ram + REC));
+    st0e__Stg_hoverer_chase_player((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_8002FFC4 = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st0e func_8010714C (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st0e Stg_hoverer_chase_player (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         for (k = 0; k < (u32)mlog.n && k < (u32)clog.n && k < MAXCALL; k++)
             fprintf(stderr, "  call %u: got kind %d (%llx %llx %llx) want kind %d (%llx %llx %llx) rec %s\n", k, clog.c[k].kind, clog.c[k].v[0], clog.c[k].v[1], clog.c[k].v[2], mlog.c[k].kind, mlog.c[k].v[0], mlog.c[k].v[1], mlog.c[k].v[2], memcmp(clog.c[k].rec, mlog.c[k].rec, SZ_R) ? "differs" : "same");
         ok = 0;
@@ -374,13 +374,13 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st0e func_8010714C (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st0e Stg_hoverer_chase_player (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0e func_8010714C (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st0e Stg_hoverer_chase_player (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -412,7 +412,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
                 bad = 1;
         }
         if (bad) {
-            fprintf(stderr, "st0e func_8010714C (%s, seed %u): by construction: a field is wrong\n", what, seed);
+            fprintf(stderr, "st0e Stg_hoverer_chase_player (%s, seed %u): by construction: a field is wrong\n", what, seed);
             ok = 0;
         }
     }
@@ -430,7 +430,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     return ok;
 }
 
-void functest_st0e_func_8010714C(void) {
+void functest_st0e_Stg_hoverer_chase_player(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -453,7 +453,7 @@ void functest_st0e_func_8010714C(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0e func_8010714C: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0e Stg_hoverer_chase_player: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

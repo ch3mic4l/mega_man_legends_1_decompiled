@@ -1087,7 +1087,7 @@ void func_80102158(StgRec *h) {
     func_8001F070();
 }
 
-void func_8003697C(void);
+void Fog_first_setup(void);
 
 /* After the scene clears, resets the fog, player and camera, then requests
  * Uptown entry 1 at (-256, -1, 128). Sets story flag 0x22E and releases
@@ -1103,7 +1103,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
         break;
     case 1:
         if (D_80098A72 == 0) {
-            func_8003697C();
+            Fog_first_setup();
             func_80042314((u8 *)player);
             D_800A395C = 1;
             func_80039820();

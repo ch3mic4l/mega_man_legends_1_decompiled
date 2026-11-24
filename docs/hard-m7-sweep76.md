@@ -8,7 +8,7 @@ Range base `b7842c9d` (m7-sweep75's merge), then master merged in (`e1e7ce89`, t
 |---|---|---|---|
 | 1-13, 15-19, 21-25, 27-30 | **60,000 frames reached** | | |
 | 14 | `pc_missing_func` | `st0e:Stg_row_spawn_walk` (700 B, ASM, family copy) | mml-coder3's family |
-| 20 | `pc_missing_func` | `st14:func_801011D4` (248 B, ASM) | the swarm's |
+| 20 | `pc_missing_func` | `st14:Stg_watch_init` (248 B, ASM) | the swarm's |
 | 26 | `pc_missing_func` | `st1a:func_80125840` (756 B, ASM, family) | mml-coder3 |
 
 27 of 30 stages reach 60,000 frames (sweep75: 26). Stage 18 is new: its forged card (`docs/hard-m7-sweep72.md`) indexed a one-word table through New Game's entry index 1; `pc_game --save-entry 0` makes the card with the entry a card made in the game has, and `ssweep.sh` passes it for stage 18.

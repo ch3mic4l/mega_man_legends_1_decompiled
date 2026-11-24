@@ -455,3 +455,13 @@ def test_real_unit_first_and_last_function_match(name, capsys):
     for func_name in (by_offset[0], by_offset[-1]):
         rc = diff.main([func_name, "--unit", name])
         assert rc == 0, capsys.readouterr().out
+
+
+def test_alias_originals_give_an_overlay_alias_its_targets_original_address(tmp_path):
+    """m7-sceneal1: the overlays' second link names compare by place, not by name; main and logo link without them."""
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "link_aliases.us.txt").write_text("Scene_work = D_800C4C48;\nNamed_alias = Some_name;\nGone = Missing;\n")
+    got = diff.alias_originals(tmp_path, "st17", {"Some_name": 0x800B51B0})
+    assert got == {"Scene_work": 0x800C4C48, "Named_alias": 0x800B51B0}   # the auto name spells its address; Missing has none
+    assert diff.alias_originals(tmp_path, "main", {}) == {} and diff.alias_originals(tmp_path, "logo", {}) == {}
+    assert diff.alias_originals(tmp_path / "nowhere", "st17", {}) == {}

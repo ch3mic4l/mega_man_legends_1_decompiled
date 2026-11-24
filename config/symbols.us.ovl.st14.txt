@@ -202,3 +202,6 @@ St14_init_phase_actor_play_clip_0 = 0x8010E800; // type:func
 Stg_actor_setup = 0x80105FC4; // type:func
 St14_step_interpolated_leap_and_turn = 0x8010D374; // type:func
 Stg_cue_linked_actor_phase_4 = 0x80100C9C; // type:func
+Stg_hoverer_chase_player = 0x801115E0; // type:func
+Stg_actor_knockback_step = 0x8010AF40; // type:func
+Stg_watch_init = 0x801011D4; // type:func

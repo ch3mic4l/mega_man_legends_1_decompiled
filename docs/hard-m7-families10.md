@@ -48,7 +48,7 @@ MATCHING rulings exclude, and they still do not match. Nothing from these attemp
   `fCC + 0xCC` into `t0` before the first load and keeps `dir` as a copy (`move v1,s1`); every form of the 0xCC pointer (initialised at the
   declaration, assigned just before use, spelled out at the use) gives 556 B. Farm permuter (20 min, 142,741 iterations): best score 210; the source
   needs `new_var = x + 0x40` (a temporary for a constant sum), and even with it the function has 12 differing lines, 560 vs 568 B. Left as ASM.
-- **556 B x6 (`st03:func_8010F248`, with `st08:func_80108F00`, `st10:func_8010925C`, `st12`, `st13`, `st1b`)**: a state-0/1 step that restores the saved position (`pos = pos2; fix = fix2`, the typed
+- **556 B x6 (`st03:Stg_walker_slide_on_player_heading`, with `st08:func_80108F00`, `st10:func_8010925C`, `st12`, `st13`, `st1b`)**: a state-0/1 step that restores the saved position (`pos = pos2; fix = fix2`, the typed
   copies that st00's `func_801053B8` uses), damps the speed by the halfword at 0x364 and calls `func_8010F7EC`. Draft: 25 differing lines,
   564 vs 556 B (score 934), with the abs temporaries as `s32`. The target's frame is 0x30 against 0x28 and the speed lives in `a2` with a copy in `a1`.
   Farm permuter (20 min, 121,764 iterations): best score 255; the best source copies `arg0` into two throwaway `StgRec *` temporaries. Left as ASM.

@@ -7922,7 +7922,7 @@ void Player_change_life(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
 /* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
- * func_8004327C(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
+ * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
  * The same function as st08's Stg_paid_heal_event_step (identical asm: tools/families.py). */
 void Stg_paid_heal_event_step(StgRec *obj) {
@@ -7949,7 +7949,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         }
         break;
     case 3:
-        if (func_8004327C(-0xA) < 0) {
+        if (Game_zenny_cannot_pay(-0xA) < 0) {
             func_8005382C(0, D_8008CE08, -1);
             obj->state = 0x14;
         } else {

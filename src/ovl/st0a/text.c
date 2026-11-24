@@ -114,10 +114,11 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
+/* The Stg_area_row_handler_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d. */
 /* Calls the function at index D_800C1B61 (a signed byte) of the table whose address is D_80114B08[D_800C1B62[0]], with
  * the record D_800989F8 as its argument.
  * The same function as st0e's Stg_area_row_handler_run (identical asm: tools/families.py). */
-void func_80100530(void) {
+void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114B08[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
@@ -364,7 +365,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
@@ -404,7 +405,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
             func_80031824(PS1_P(u8, scene->f2C));
             func_80031824(PS1_P(u8, scene->f30));
         }
-        func_8003697C();
+        Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -699,7 +700,7 @@ void St0a_step_woods_scene_player_restore(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x156, 0x80);
-        func_8003697C();
+        Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);

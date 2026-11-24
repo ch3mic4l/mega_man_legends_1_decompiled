@@ -66,7 +66,7 @@ no artificial pointer use or carried timer load across the angle store.
 Unchanged FUNCTIONAL; about one focused minute. The old zero is not an eligible
 promotion. No candidate source or fixture change retained.
 
-### st0e func_80106380
+### st0e Stg_start_hit_knockback
 
 Prior: `hard-m7-stagefam2.md`, `hard-m7-functd7.md`,
 `hard-m7-farmhits23.md`, `hard-m7-families6.md` / `7.md`,
@@ -143,10 +143,10 @@ No family was promoted or ported. All copies outside the pool were untouched.
 | 268 | st0e:func_80103710 | st09:func_8010BED8, st14:func_8010A02C, st1d:func_8010965C, st1d:func_8010E278 |
 | 280 | st06:func_8010DD70, st06:func_8010E234 | st06:func_8010C0F4, st06:func_80112F34 |
 | 268 | st0e:func_8010645C | st09:func_801161E0, st13:func_80103C20 |
-| 220 | st0e:func_80106380 | st09:func_80116104, st13:func_80103B44 |
+| 220 | st0e:Stg_start_hit_knockback | st09:Stg_start_hit_knockback, st13:func_80103B44 |
 | 168 | st0e:func_80106898 | st09:func_8011661C, st13:func_8010405C |
 | 660 | st0d:func_8010B6E8 | st0b:func_80115BCC |
-| 620 | st0d:func_8010B29C | st0b:func_80115780 |
+| 620 | st0d:Stg_draw_slot_pair_spiral | st0b:func_80115780 |
 | 316 | st1a:func_80116874 | st13:func_80100CA0 |
 | 248 | st1a:func_80116C10 | st13:func_8010103C |
 
