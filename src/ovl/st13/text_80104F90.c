@@ -4329,7 +4329,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_init
 #endif
 
 extern u32 D_80118490[];
-void func_8010EF4C(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
 /* The small groups the handler keeps registers on (PS1-layout, offsets from the record start in the comments). */
@@ -4523,7 +4523,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         func_8001A050(0x15A, &rec->pos);
     }
     if (!(rec->f09 >= 5 && rec->f09 < 7) && rec->f09 != 7) {
-        func_8010EF4C(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && g64[2] /* PS1-layout */ == 0) {
@@ -5569,10 +5569,11 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Calls func_80032488(r), fC4 = func_8004B414(r), y = func_80048E6C(r). When y - pos2.y >= 0x10:
+/* Run by Stg_actor_variant_step after the mode handler, except in modes 5-7: the ground check that starts the hop mode.
+ * Calls func_80032488(r), fC4 = func_8004B414(r), y = func_80048E6C(r). When y - pos2.y >= 0x10:
  * f09 = 5, state = 0, fAC = 6, func_800322A8(r, 6, 0) and return; otherwise pos.y = y and f20 = y
  * << 16. */
-void func_8010EF4C(StgRec *rec) {
+void Stg_actor_ground_follow(StgRec *rec) {
     s32 y;
 
     func_80032488(rec);

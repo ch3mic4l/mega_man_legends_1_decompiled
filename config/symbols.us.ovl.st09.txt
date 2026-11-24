@@ -223,3 +223,4 @@ Stg_actor_close_face_player = 0x8010C634; // type:func
 Stg_actor_close_end = 0x8010C758; // type:func
 Stg_actor_patrol_look_start = 0x8010BDB4; // type:func
 Stg_actor_approach_start = 0x8010C0F4; // type:func
+Stg_actor_ground_follow = 0x8010D4FC; // type:func

@@ -733,7 +733,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_actor_variant_init
 #endif
 
 extern u32 D_80110308[];
-void func_80104D34(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
@@ -908,7 +908,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     }
     st = rec->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_80104D34(rec);
+        Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
         if (((s16)rec->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1884,9 +1884,10 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y is at least 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0).
+/* Run by Stg_actor_variant_step after the mode handler, except in modes 5-7: the ground check that starts the hop mode.
+ * func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y is at least 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0).
  * Otherwise pos.y = y and f20 = y << 16. */
-void func_80104D34(StgRec *rec) {
+void Stg_actor_ground_follow(StgRec *rec) {
     s32 y;
 
     func_80032488(rec);
