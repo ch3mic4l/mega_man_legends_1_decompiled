@@ -3968,24 +3968,22 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
     }
 }
 
-/* Queues the record (a pointer-sized word at *D_80098898, which then advances) when its flag byte has bit 0 or 1, and clears its halfword +0x7C. */
+/* Registers the object as a hit target for this frame (when its flag byte has bit 0 or 1): appends its address to the target queue at
+ * *D_80098898, which advances, and clears its halfword +0x7C, where Contact_run_queue stores the first hit result.
+ * (cursor is loaded before the test and reassigned, as pp is in func_80051B68: the final store then reloads the address, as the asm does;
+ * the direct form `*PS1_P(u32, D_80098898[0]) = ...` gives 5 differing lines.) */
 void func_80051BAC(u8 *rec) {
-    u32 new_var;
-    int new_var2;
-    u32 *new_var3;
+    u32 *cursor;
 
-    new_var3 = D_80098898;
+    cursor = D_80098898;
     if ((rec[0] & 3) != 0U) {
-        u32 q = new_var3[0];
+        u32 tail = cursor[0];
 
-        new_var2 = PS1_A(rec);
-        new_var3 = PS1_P(u32, q);
-        *new_var3 = new_var2;
-        new_var = q;
-        new_var2 = 4;
-        D_80098898[0] = new_var2 + new_var;
+        cursor = PS1_P(u32, tail);
+        *cursor = PS1_A(rec);
+        D_80098898[0] = tail + 4;
     }
-    *((u16 *)(rec + 0x7C)) = 0;
+    *((u16 *)(rec + 0x7C)) = 0; /* PS1-layout: the target's hit result */
 }
 
 #ifdef NON_MATCHING
