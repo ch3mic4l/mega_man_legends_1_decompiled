@@ -649,7 +649,7 @@ void St06_step_turn_toward_fixed_point(StgRec *arg0);
 void func_80110734(StgPos *arg0);
 void Stg_select_actor_mode(void *actor);
 s32 func_80110AF0(StgRec *arg0);
-void func_80110E20(StgRec *arg0);
+void St06_step_scene_path_actor(StgRec *arg0);
 void St06_set_f32C_flag_1(StgRec *arg0);
 void St06_step_path_mover_fall(StgRec *arg0);
 void St06_step_actor_height_toward_player(StgRec *);
