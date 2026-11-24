@@ -1060,7 +1060,7 @@ static const struct {
     {"st1b_Stg_near_actor_init", functest_st1b_Stg_near_actor_init},
 
     {"st06_St06_talk_npc_13_setup", functest_st06_St06_talk_npc_13_setup},
-    {"st06_func_80113DE4", functest_st06_func_80113DE4},
+    {"st06_St06_init_grounded_scene_actor", functest_st06_St06_init_grounded_scene_actor},
     {"st06_St06_init_grounded_actor_facing_F38", functest_st06_St06_init_grounded_actor_facing_F38},
     {"st06_St06_init_actor_pose_and_anim_f0E", functest_st06_St06_init_actor_pose_and_anim_f0E},
     {"st05_St05_init_offset_actor", functest_st05_St05_init_offset_actor},

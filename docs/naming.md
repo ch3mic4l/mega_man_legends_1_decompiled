@@ -9140,3 +9140,11 @@ the lowest-address unnamed copy takes the plain name when the unit lacks it, eve
 | `st1b 0x801063B4`, `st1b 0x80106D08` | `Stg_start_animation_19` (was `func_801063B4`), `Stg_start_animation_19_b` (was `func_80106D08`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st02, st18 |
 | `st02 0x80103894`, `st02 0x80103B50` | `Stg_start_animation_7` (was `func_80103894`), `Stg_start_animation_7_b` (was `func_80103B50`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st07, st15, st18, st1e |
 | `st1b 0x80109104` | `Stg_idle_anim_wait_b` (was `func_80109104`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (28 B) as the named copies st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |
+
+### m7-stgapply47 r1: new 2- and 3-copy family names
+
+New names for 2- and 3-copy stage families with no row before (`tools/families.py --extent`, every copy read with its caller or table slot); same-unit copies take the suffix rule (the lowest address the plain name, then `_b`, `_c`).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st06 0x80113DE4`, `st06 0x801141EC` | `St06_init_grounded_scene_actor` (was `func_80113DE4`), `St06_init_grounded_scene_actor_b` (was `func_801141EC`) | func | m7-stgapply47 r1 (proposed and applied, ruling 23; 188 B, 2 copies in one unit, suffix rule, one commit): state 0 of two scene actors' three-entry state tables (`D_8012544C[0]`, step `Stg_step_scene_walk_cues`; `D_80125464[0]`, step `Stg_step_scene_actor_reposition`). Registers the record in the stage bank (`func_8002F9C4`), sets scale and colour, puts it on the floor (`func_80048E6C`: pos.y and f20), points f78 at `D_80125458` / `D_80125470` (the same three words), clears its motion fields and enters state 1 with anim 2 (`func_800322A8(rec, 2, 0)`). What the two actors are is not read (m7-structural1 kept the address names for that reason); the name says only the role. |
