@@ -2048,15 +2048,15 @@ void Stg_actor_try_start_chase(StgRec *r) {
     }
 }
 
-void func_8010E3D0(StgRec *arg0);
-/* f37C counts down; at 0 func_8010E3D0, otherwise Stg_actor_try_start_chase. */
+void Stg_actor_start_walk(StgRec *arg0);
+/* f37C counts down; at 0 Stg_actor_start_walk, otherwise Stg_actor_try_start_chase. */
 void Stg_actor_idle_wait(StgRec *r) {
     u16 timer;
 
     timer = r->f37C - 1;
     r->f37C = timer;
     if (!(timer & 0xFFFF)) {
-        func_8010E3D0(r);
+        Stg_actor_start_walk(r);
         return;
     }
     Stg_actor_try_start_chase(r);
@@ -2082,7 +2082,7 @@ void Stg_actor_walk_step(StgRec *r) {
     Stg_actor_try_start_chase(r);
 }
 
-/* goal = the halfword at +0x384. When f56 == goal: func_8010E3D0, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then Stg_actor_try_start_chase. */
+/* goal = the halfword at +0x384. When f56 == goal: Stg_actor_start_walk, return. Otherwise f56 moves by 0x10 toward goal (up when goal >= f56), masked 0xFFF, then Stg_actor_try_start_chase. */
 void Stg_actor_turn_to_heading(StgRec *r) {
     /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
@@ -2091,7 +2091,7 @@ void Stg_actor_turn_to_heading(StgRec *r) {
     cur = r->f56;
     goal = *(s16 *)((u8 *)r + 0x384); /* PS1-layout */
     if (cur == goal) {
-        func_8010E3D0(r);
+        Stg_actor_start_walk(r);
         return;
     }
     if (goal >= cur) {
@@ -2226,7 +2226,7 @@ void Stg_actor_dash_recover_wait(StgRec *r) {
     }
 }
 
-/* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 func_8010E3D0, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
+/* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 Stg_actor_start_walk, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
 void func_8010E168(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 timer; /* u16 kept: u32 or s32 each give 8 differing lines, 160 -> 156 B */
@@ -2237,7 +2237,7 @@ void func_8010E168(StgRec *r) {
     timer = r->f382 - 1;
     r->f382 = timer;
     if (timer == 0) {
-        func_8010E3D0(r);
+        Stg_actor_start_walk(r);
         return;
     }
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x80)) & 0xFFF;
@@ -2325,7 +2325,7 @@ void Stg_actor_enter_idle(StgRec *r) {
 }
 
 /* fAC = 1, f44 = 0x18, f46 = 0, f4E = 0, f37E = 0x40, f09 = 1, state = 0. */
-void func_8010E3D0(StgRec *r) {
+void Stg_actor_start_walk(StgRec *r) {
     r->fAC = 1;
     r->f44 = 0x18;
     r->f46 = 0;
