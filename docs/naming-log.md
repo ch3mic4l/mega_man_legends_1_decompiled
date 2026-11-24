@@ -11813,3 +11813,37 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
   functests and the d16sweep6 spark-pair test renamed), and `Stg_request_entry_in_current_stage`
   (st0b 801186E8, st0c 80101350; 2 x 72 B; parameter `entry`). Proposed only: `Stg_spawn_queue_run_slot` (st04 8010207C, st09
   80100D14; 2 x 224 B): five st04 files declare `func_8010207C` twice (extentlint at BASE).
+
+## m7-extfam2 r1
+
+The second pass of m7-extfam1 r1 (the family name on the unnamed copies `tools/families.py --extent` finds), at BASE 0e9419e84f.
+Pool: 1,252 families; 44 have a named and an unnamed member (637 unnamed copies); 11 of them have named copies that disagree
+(two or more names: excluded, 546 copies). The other 33 have one name and 91 unnamed copies. Per-copy drops as in m7-extfam1 r1:
+main/logo copy or name 34, several unnamed copies in one unit 30, the unit already has the name 11, unit-prefixed name 4,
+UNKNOWN piece 2. That leaves 10 copies (6,916 B). **No copy is renamed:**
+- st0a `func_8010B0A8` (`Stg_shooter_fire`), `func_8010AF04` (`Stg_shooter_watch`), st09 `func_80112E7C`, st13 `func_80102280`
+  (`Stg_throwable_fly`): already named by lane6 m7-stgapply30 r1, which reached master (4b68e4574e) after this pass's BASE.
+- st13 `func_80106A9C`, st14 `func_80102F6C` (`Stg_spawn_burst_square_and_finish`, named copy st0e): the mask hides a real
+  difference. st0e calls `Stg_fx_spawn_radial_burst` 16 times; these copies call the overlay-local stale tail `func_8010D9F8`
+  in its place (`include/pc_hooks.h`), so they spawn no burst and the name would misdescribe them.
+- st13 `func_8010BB8C` (`Stg_interactive_object_state`): devicelint D5 at BASE (frame slot `pad`, no same-file sibling).
+- st0c `func_80102568` (`Stg_hopper_bounce_drop`): devicelint D16 cast-wide-store at BASE (`+0xA`).
+- st1a `func_80107D68` (`Stg_actor_charge_at_player`): formlint 1 PLAIN MATCH at BASE (the `rec->pos.y` reread).
+- st0c `func_80102134` (`Stg_hopper_wait_hit`): formlint 2 NEEDED without a comment at BASE (local `state`).
+
+## m7-extfam3 r1
+
+The same-unit copies of the one-name `tools/families.py --extent` families, named by the suffix rule (`docs/naming.md`, "Rules";
+orchestrator 2026-11-24 04:27), one `[sym]` commit per family, `make check` byte-identical each; pool, skips and checks in the task report.
+- `Stg_actor_shadow_take_hit` (600 B): st05 8010D1A8 -> `Stg_actor_shadow_take_hit_b` (named copies: st05, st06, st0a, st0c, st10, st11).
+- `Stg_talk_npc_wait_select` (304 B): st03 8010E3A8 -> `Stg_talk_npc_wait_select_b`; st05 801171D0 -> `Stg_talk_npc_wait_select_b`; st06 8010D8A4 -> `Stg_talk_npc_wait_select_b`; st06 80112A60 -> `Stg_talk_npc_wait_select_c`; st0f 80103CD8 -> `Stg_talk_npc_wait_select`; st0f 80104490 -> `Stg_talk_npc_wait_select_b`; st1b 80107114 -> `Stg_talk_npc_wait_select_b` (named copies: st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b).
+- `Stg_chase_player_timed` (268 B): st1d 8010965C -> `Stg_chase_player_timed_b` (named copies: st09, st0e, st14, st1d).
+- `Stg_anim_advance` (180 B): st00 8011974C -> `Stg_anim_advance_b` (named copies: st00, st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e).
+- `Stg_anim_start` (156 B): st00 801193D4 -> `Stg_anim_start_b` (named copies: st00, st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e).
+- `Stg_step_scheduled_animation` (112 B): st15 80101148 -> `Stg_step_scheduled_animation`; st15 8010191C -> `Stg_step_scheduled_animation_b`; st1b 80108CCC -> `Stg_step_scheduled_animation`; st1b 80109B14 -> `Stg_step_scheduled_animation_b`; st1e 80102698 -> `Stg_step_scheduled_animation`; st1e 80102D70 -> `Stg_step_scheduled_animation_b` (named copies: st18).
+- `Stg_hopper_wait_hit` (108 B): st05 8010C664 -> `Stg_hopper_wait_hit_b` (named copies: st05, st06, st0a, st10, st11).
+- `Stg_anim_update` (104 B): st00 80119518 -> `Stg_anim_update_b` (named copies: st00, st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e).
+- `Stg_start_animation_17` (76 B): st1b 8010631C -> `Stg_start_animation_17`; st1b 80106B94 -> `Stg_start_animation_17_b` (named copies: st02, st18).
+- `Stg_start_animation_19` (76 B): st1b 801063B4 -> `Stg_start_animation_19`; st1b 80106D08 -> `Stg_start_animation_19_b` (named copies: st02, st18).
+- `Stg_start_animation_7` (76 B): st02 80103894 -> `Stg_start_animation_7`; st02 80103B50 -> `Stg_start_animation_7_b` (named copies: st07, st15, st18, st1e).
+- `Stg_idle_anim_wait` (28 B): st1b 80109104 -> `Stg_idle_anim_wait_b` (named copies: st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).

@@ -18,6 +18,13 @@ repo, and records the source of every name. No name goes into the symbol files w
   `Offset_rotate_y` puts its `up` argument unchanged into `vy`). A name or comment that says rise, fall, up, down, ascend,
   descend or sink cites the sign it rests on (a positive Y step moves down); when unsure, use a direction-neutral word (`vertical`).
   (m7-stgsingle13 review, 2026-11-21: four st17 orbit names and two spark comments had the direction swapped.)
+- **Same-unit family copies: the suffix rule** (orchestrator 2026-11-24 04:27, m7-extfam2 r1 question 1; after st0b
+  `St0b_start_mode_1_anim_1_script_row_0_a`/`_b`). A unit links its functions into one namespace, so two copies of one family (the
+  same masked asm, `tools/families.py --extent`) in one unit cannot share the family name. A reviewed name never changes. Within one
+  unit, the lowest-address copy that lacks a name takes the plain family name if the unit does not have it yet; every further copy
+  in that unit takes `_b`, `_c`, ... in address order. When the unit already has the plain name, the new copies start at `_b`
+  (a suffix the unit already uses is skipped). The copy's comment says which copy it is and what differs from the others, if anything
+  (its own tables, a callee in another pool).
 
 ## The naming pass: every finished function (user decision 2026-10-12)
 A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
@@ -9095,3 +9102,22 @@ Families with no proposal row before this pass (`tools/families.py --extent`, ev
 | `st0b 0x80115270`, `st0e 0x8010DC00` | `Stg_fx_spawn_arc_burst` (were `func_80115270`, `func_8010DC00`) | func | proposed and named by m7-stgapply38 r1 (ruling 23; both copies, one commit; 520 B). Behaviour: `count` effect records (`func_80031618`, kind 1, f2 0x11) around `pos`, the angle from `start` stepping (end - start) / count plus rand() & 0x3F, speeds from a 0x10- or 0x14-byte row by `kind`: the partial-ring sibling of `Stg_fx_spawn_radial_burst` (the full ring with a random start). No caller in either overlay (no jal, no table word). |
 | `st04 0x8010207C`, `st09 0x80100D14` | `Stg_spawn_queue_run_slot` (proposed; stays `func_`) | func | proposed by m7-stgapply38 r1 (224 B, 2 copies; not applied: five st04 files declare `func_8010207C` twice, 5 extentlint findings at BASE that the rename would bring into the range). Behaviour: one slot of the spawn queue that `Stg_spawn_list_by_index` fills (st04 mask `D_8010AFBC`, records `D_80111D98`): when the slot's bit is set and the record's class (`func_8002FE74`) is 0x20 or 0x60, sets f08 = 2 and calls its handler from the scratchpad +0x58 table, then clears the bit; st04 `func_80101F58` does the same for every queued slot. The st04 area cues call it for slots 1 to 3. |
 | `st0b 0x801186E8`, `st0c 0x80101350` | `Stg_request_entry_in_current_stage` (were `func_801186E8`, `func_80101350`) | func | proposed and named by m7-stgapply38 r1 (ruling 23; both copies, one commit; 72 B; the parameter is now `entry`). Behaviour: the stage request record (`include/stgreq_ids.h`): `D_800C356E` = the current stage, `D_800C356F` = the argument, `D_800C356C` = -1, `D_800C356D` = 0, `D_800C3570`/`D_800C3571` = 0xFF; called by the `Stg_cue_request_entry_*` cue entries. |
+### m7-extfam3 r1: same-unit family copies by the suffix rule
+
+The copies of a one-name `tools/families.py --extent` family that share a unit with another copy (the suffix rule under "Rules"):
+the lowest-address unnamed copy takes the plain name when the unit lacks it, every further copy `_b`, `_c`, ... in address order.
+
+| Symbol | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8010D1A8` | `Stg_actor_shadow_take_hit_b` (was `func_8010D1A8`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (600 B) as the named copies st05, st06, st0a, st0c, st10, st11 |
+| `st03 0x8010E3A8`, `st05 0x801171D0`, `st06 0x8010D8A4`, `st06 0x80112A60`, `st0f 0x80103CD8`, `st0f 0x80104490`, `st1b 0x80107114` | `Stg_talk_npc_wait_select_b` (was `func_8010E3A8`), `Stg_talk_npc_wait_select_b` (was `func_801171D0`), `Stg_talk_npc_wait_select_b` (was `func_8010D8A4`), `Stg_talk_npc_wait_select_c` (was `func_80112A60`), `Stg_talk_npc_wait_select` (was `func_80103CD8`), `Stg_talk_npc_wait_select_b` (was `func_80104490`), `Stg_talk_npc_wait_select_b` (was `func_80107114`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (304 B) as the named copies st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b |
+| `st1d 0x8010965C` | `Stg_chase_player_timed_b` (was `func_8010965C`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (268 B) as the named copies st09, st0e, st14, st1d |
+| `st00 0x8011974C` | `Stg_anim_advance_b` (was `func_8011974C`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (180 B) as the named copies st00, st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e |
+| `st00 0x801193D4` | `Stg_anim_start_b` (was `func_801193D4`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (156 B) as the named copies st00, st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e |
+| `st15 0x80101148`, `st15 0x8010191C`, `st1b 0x80108CCC`, `st1b 0x80109B14`, `st1e 0x80102698`, `st1e 0x80102D70` | `Stg_step_scheduled_animation` (was `func_80101148`), `Stg_step_scheduled_animation_b` (was `func_8010191C`), `Stg_step_scheduled_animation` (was `func_80108CCC`), `Stg_step_scheduled_animation_b` (was `func_80109B14`), `Stg_step_scheduled_animation` (was `func_80102698`), `Stg_step_scheduled_animation_b` (was `func_80102D70`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (112 B) as the named copies st18 |
+| `st05 0x8010C664` | `Stg_hopper_wait_hit_b` (was `func_8010C664`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (108 B) as the named copies st05, st06, st0a, st10, st11 |
+| `st00 0x80119518` | `Stg_anim_update_b` (was `func_80119518`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (104 B) as the named copies st00, st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e |
+| `st1b 0x8010631C`, `st1b 0x80106B94` | `Stg_start_animation_17` (was `func_8010631C`), `Stg_start_animation_17_b` (was `func_80106B94`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st02, st18 |
+| `st1b 0x801063B4`, `st1b 0x80106D08` | `Stg_start_animation_19` (was `func_801063B4`), `Stg_start_animation_19_b` (was `func_80106D08`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st02, st18 |
+| `st02 0x80103894`, `st02 0x80103B50` | `Stg_start_animation_7` (was `func_80103894`), `Stg_start_animation_7_b` (was `func_80103B50`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (76 B) as the named copies st07, st15, st18, st1e |
+| `st1b 0x80109104` | `Stg_idle_anim_wait_b` (was `func_80109104`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (28 B) as the named copies st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c |

@@ -1292,7 +1292,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* The first-state handler of the D_8011C7FC pool (the st00 func_801193D4 pattern): point the slot at its script from D_8011C6EC,
+/* The first-state handler of the D_8011C7FC pool (the st00 Stg_anim_start_b pattern): point the slot at its script from D_8011C6EC,
  * set up the first frame, step it once with Stg_anim_advance, and func_800319F4 on a nonzero result; then state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec;

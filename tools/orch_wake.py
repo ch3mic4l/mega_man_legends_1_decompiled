@@ -21,6 +21,12 @@ Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
                  `Tested:`/`STATUS:` lines; a review comes with its verdict, its findings' titles and why it was not handled here.
   JOB FINISHED   a taskless job (a lane-tip farm test) ended and did not PASS, or passed for a tip no list knows; a NO VERDICT tip test
                  that tools/orch_automerge.py tests again (a retest due and an automerge running, or already relaunched) is logged, no wake
+  PRE-REVIEW CONFIG ERROR  a code task's pre-review check could not start (Servbot's `prereview` row in state `config`: OSError at
+                 launch or exit 126/127, kept with its exit status and output file; m7-extfam3, review m7-extfam2 P2 #1). The task stays
+                 `done`, its review stays held and no retry is spent, so no task leaves the live set and FINISHED cannot say it: the
+                 row is read for every live review whose code task has left the live set, and each row update is said once
+                 (`config_said` in the state: task -> the row's `updated`), with the task, the exit status, the output file and the
+                 held review
   STALLED        a running task's pane sat idle/done/blocked for 15 polls (not counting a pane waiting on its own background shell)
   TIMEOUT        --max seconds (default $MAX, else 10800) passed since this run started: time for the stuck-worker check
 
@@ -191,6 +197,8 @@ class Watcher:
         self.events_seen = st.get("events_seen", self._event_count())
         # MERGE OPEN once per MERGE_HEAD sha (m7-retrolint3): the sha said, when, and whether its one reminder (after an hour) went out
         self.merge_said = dict(st.get("merge_said", {}))
+        # PRE-REVIEW CONFIG ERROR once per prereview row update (m7-extfam3): code task -> the `updated` of the row said
+        self.config_said = dict(st.get("config_said", {}))
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
             if cur is not None:
@@ -211,7 +219,8 @@ class Watcher:
         if not self.dry:
             write_atomic(self.state_path, json.dumps({"tasks": sorted(self.tasks), "jobs": sorted(self.jobs), "last_poll": self.now(),
                                                       "events_seen": self.events_seen, "gates_since": self.gates_since,
-                                                      "gates_reported": self.gates_reported, "merge_said": self.merge_said}))
+                                                      "gates_reported": self.gates_reported, "merge_said": self.merge_said,
+                                                      "config_said": self.config_said}))
 
     def _event_count(self):
         try:
@@ -338,6 +347,30 @@ class Watcher:
         return wake("CHANGES REQUESTED: a fix round is its own task with its own review (never folded into a follow-up's brief)")
 
     # ---- one poll
+    def config_errors(self, live):
+        """-> the lines for the pre-review config errors not said yet (m7-extfam3, review m7-extfam2 P2 #1). Servbot keeps such an error
+        durably in its `prereview` row (`servbot show TASK --json`: `pre_review` with state `config`, `exit`, `out_path`, `updated`); the
+        code task stays done and its review held, so the only sign is that row. Each live review whose code task is no longer live has its
+        code task's row read; a row is said once per `updated` (a new error after a config fix is said again)."""
+        if live is None:
+            return []
+        lines, seen = [], set()
+        for r in sorted(live.values(), key=lambda x: x["id"]):
+            code = r.get("of")
+            if r.get("role") != "review" or not code or code in live:
+                continue
+            seen.add(code)
+            d = self.sh.servbot_json("show", code)
+            pr = (d or {}).get("pre_review")
+            if d is None or not pr or pr.get("state") != "config" or self.config_said.get(code) == pr.get("updated"):
+                continue
+            self.config_said[code] = pr.get("updated")
+            lines.append(f"  {code}: its pre-review check could not start (exit {pr.get('exit')}); output {pr.get('out_path') or '(none)'}")
+            lines.append(f"    the task stays done, its review {r['id']} stays held and no retry is spent: fix the queue's pre_review "
+                         "(the check runs again once the queue's config file changes)")
+        self.config_said = {k: v for k, v in self.config_said.items() if k in seen}
+        return lines
+
     def poll(self):
         """-> the text to wake with, or None."""
         hm = time.strftime("%H:%M", time.localtime(self.now()))
@@ -387,6 +420,9 @@ class Watcher:
             woke = [line for j in gone for line in self.job_finished(j)]
             if woke:
                 out += [f"JOB FINISHED {hm}"] + woke
+        cfg = self.config_errors(live)
+        if cfg:
+            out += [f"PRE-REVIEW CONFIG ERROR {hm}"] + cfg
         if out:
             return self._wake(out)
         for r in (live or {}).values():

@@ -596,6 +596,30 @@ def test_m1_only_exact_skipped_entries_stand_for_a_row(ntree):
     assert any("prints the UNRELEASED row" in x for x in found), found
 
 
+def test_m1_a_skipped_row_with_its_address_is_no_deferred_rename(ntree):
+    """m7-extfam3 (lane1 stgapply35: 11 false M1 findings): a row skipped for a stated reason (a live claim, a lint, a body
+    difference) names its file and function address, and the range leaves that file alone on purpose: namepreflight's entry for it
+    is no finding. A deferral of the file without an address (a really deferred rename) still is, and the digits of the file's own
+    name are no address."""
+    (ntree / "src/main/game_80010100.c").write_text("void g(void) {}\n")
+    git(ntree, "add", "-A")
+    git(ntree, "commit", "-qm", "game_80010100.c, before the range")
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    msgs = lambda extra: [x for r, _, x in rp.lint(report(ntree, head, checks=f"- make check: OK\n\nReview range: `{base}..{head}`.\n"
+                                                         f"{extra}"), None, ntree) if r == "M1"]  # noqa: E731
+    flagged = "`src/main/game_80010100.c` names a file the review range does not change"
+    for defer, want in (("## Skipped rows by reason\n\n- **Live claim: lane3 m7-cd1 r1.** `src/main/game_80010100.c`: func_80010200 "
+                         "(`Game_step`) stays a proposal.\n\n", False),
+                        ("## Skipped rows by reason\n\n- Inherited lint: main `game_80010100.c` 0x80010204 (formlint 1 PLAIN MATCHES).\n\n", False),
+                        ("## Deferrals\n\n- `src/main/game_80010100.c`: the rename waits for lane3\n\n", True)):
+        real = real_preflight(ntree, base, head, deferrals=defer)
+        assert any(x.startswith("- `src/main/game_80010100.c`: ") for x in real.splitlines()), real
+        found = msgs(defer + real)
+        assert any(flagged in x for x in found) == want, (defer, found)
+        assert all(flagged in x for x in found), found                      # nothing else: the real run pasted
+
+
 def test_m1_one_result_line_equal_to_the_real_one(ntree):
     """m7-orchtool1fix3 (review P2 #2): `Real result for reference: <the real UNRELEASED line>` followed by
     `namepreflight: OK (999 ...)` passed, the structure check reading one line and the comparison another."""
