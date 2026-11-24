@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic vectors, residuals and limits; the expected steps are worked out by hand from the asm. */
-/* Test of main `func_80031CA4` (src/main/game_80031618.c, MATCHING; the pitch step, proposed `Bearing_step_pitch`), written for
+/* Test of main `Bearing_step_pitch` (src/main/game_80031618.c, MATCHING; the pitch step, proposed `Bearing_step_pitch`), written for
  * m7-mainname15fix r1, where its two compares were rewritten on u32 (`(u32)(s32)lim << 1`, `(u32)(s32)step << 1`, extentlint).
  * The asm: d = (Math_pitch_between_positions(a, b) - base) & 0xFFF (the elevation, game_8002D004.c, called for real here: the test fixes a and b,
  * reads the elevation E once and picks base = E - d for each residual d); step = lim; d < 0x800 and d < (lim << 1) as an unsigned
@@ -10,7 +10,7 @@
 #include "functest.h"
 #include "psyq/libgte.h"
 
-s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 Math_pitch_between_positions(void *from, void *to);
 
 static s32 expect(u32 d, s16 lim) {
@@ -25,7 +25,7 @@ static s32 expect(u32 d, s16 lim) {
     return (s16)-step;
 }
 
-void functest_func_80031CA4(void) {
+void functest_Bearing_step_pitch(void) {
     static const s16 lims[] = {0, 1, 0x20, 0x40, 0x3FF, 0x400, 0x401, 0x7FF, 0x800, 0x7FFF, -1, -0x40, -0x8000};
     static const u32 fixed[] = {0, 1, 0x3F, 0x40, 0x41, 0x7F, 0x80, 0x81, 0x7FE, 0x7FF, 0x800, 0x801, 0x802, 0xBFF, 0xC00,
                                 0xF7F, 0xF80, 0xF81, 0xFBF, 0xFC0, 0xFC1, 0xFFE, 0xFFF};
@@ -49,7 +49,7 @@ void functest_func_80031CA4(void) {
             s16 base = (s16)(e - (s32)d);
             s32 want = expect(d, lim), got;
             FT_CHECK((u32)((e - base) & 0xFFF) == d);
-            got = func_80031CA4(&a, &b, base, lim);
+            got = Bearing_step_pitch(&a, &b, base, lim);
             FT_CHECK(got == want);
             if (d < 0x800 && d < (u32)((long long)lim * 2)) taken_d++;
             else if (d >= 0x800 && 0x1000 - d < (u32)((long long)lim * 2)) taken_rev++;

@@ -7,7 +7,7 @@
  *   - 0: O+0xA = 1; the halfword S+8 = 0; the halfword S+0 (lhu) | 4 stored (both BEFORE the call); Chase_reset(S + 0x24); the halfword S+6 = 0x5A (after it); then, for each of the words
  *     D_801380A0, D_801380A4, D_801380A8 (each read just before its use), bit 0 of the byte at +0xF of the record it points at is set. Falls into 1.
  *   - 1: r = func_80031BEC(O + 0x14, [S+0x54] + 0x14, the halfword O+0x56, 0x800): r >= 0 (signed): the halfword S+0x3A = 5 and the word S+0x3C = S + 0x42, else 3 and S + 0x40; O+0xA = 2. Falls into 2.
- *   - 2: y = func_80031BEC(O + 8 * [S+0x3A] + 0x180, [S+0x54] + 0x3E8, O+0x56, 0x20); O+0x56 = (O+0x56 + y) & 0xFFF (lhu, read after the call); p = func_80031CA4(O + 8 * [S+0x3A] + 0x180
+ *   - 2: y = func_80031BEC(O + 8 * [S+0x3A] + 0x180, [S+0x54] + 0x3E8, O+0x56, 0x20); O+0x56 = (O+0x56 + y) & 0xFFF (lhu, read after the call); p = Bearing_step_pitch(O + 8 * [S+0x3A] + 0x180
  *     (the halfword read again), [S+0x54] + 0x3E8, the halfword at [S+0x3C], 0x10) (all read after the first call); the halfword at [S+0x3C] (the pointer read again) = (that + p) & 0xFFF. Then when the halfword
  *     S+0x38 is 0, |(s16)y| < 0x20 and |(s16)p| < 0x10: O+0xA = 3 and the halfword S+4 = D_801313D4[the byte O+3].
  *   - 3: the pitch turn and angle update as in 2 (no yaw); then, when the word D_80138024 equals the byte O+3, S+0x38 is 0 and the word O+0x80 is not above 0xC7FFFF (unsigned): q = func_80031518(); the word

@@ -2119,7 +2119,7 @@ void St19_step_aim_release_child(u8 *raw) {
         /* The real callee takes s16 here, even though the original caller passes a word. */
         turn = func_80031BEC(joint, (SVECTOR *)&pl->pos, turn, 0x20);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
-        turn = func_80031CA4(joint, (SVECTOR *)&pl->pos, work->pitch[side / 2], 0x20);
+        turn = Bearing_step_pitch(joint, (SVECTOR *)&pl->pos, work->pitch[side / 2], 0x20);
         if (work->pitch[side / 2] == 0 || work->pitch[side / 2] > 0xC00)
             work->pitch[side / 2] = ((u16)work->pitch[side / 2] + (u32)turn) & 0xFFF;
         child = PS1_P(StgRec, work->child);

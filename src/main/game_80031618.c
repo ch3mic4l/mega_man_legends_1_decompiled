@@ -282,7 +282,7 @@ s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) 
 /* Return a signed pitch step toward the elevation of the second point.
  * As in func_80031BEC, a residual below twice the step can replace it.
  * A half-turn residual takes the reverse test and keeps the positive sign. */
-s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
     u32 d = (Math_pitch_between_positions(a, b) - base) & 0xFFF;
 
