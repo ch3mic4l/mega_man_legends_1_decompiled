@@ -4389,8 +4389,9 @@ extern s32 D_8011BC2C[5];
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then func_80052528(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
-/* Address name retained: camera sequence handler; owning actor identity unproven. */
-void func_8011285C(StgRec *rec, s16 *unused) {
+/* A stage exit taken when the player binds to this record (named m7-stgapply43 r1; the owning actor is still unidentified): the
+ * entry it copies is the stage request (D_800C356E stage, D_800C356F entry), not a camera setup as earlier comments said. */
+void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 event_id = D_8011BBCC[rec->f0D];
     s32 sequence_id = D_8011BBE0[rec->f0D];
@@ -4455,18 +4456,18 @@ void func_8011285C(StgRec *rec, s16 *unused) {
             func_8001DA8C(sequence_id);
         }
         if (*(s8 *)&rec->f0E == 1) {
-            u32 camera_address = D_8011BC18[rec->f0D];
-            if (camera_address != 0x7FFFFFFF) {
-                u8 *camera_entry = PS1_P(u8, camera_address); /* a 10-byte entry (PS1-layout): s16 x, y, z, f06, then r, g, b */
-                D_800C356C = camera_entry[8]; /* PS1-layout */
-                D_800C356E = camera_entry[9]; /* PS1-layout */
-                D_800C356F = camera_entry[0xA]; /* PS1-layout */
-                D_800C3560 = *(u16 *)camera_entry; /* PS1-layout */
-                D_800C3562 = *(u16 *)(camera_entry + 2); /* PS1-layout */
-                D_800C3564 = *(u16 *)(camera_entry + 4); /* PS1-layout */
-                /* Carry Q1 (user 2026-11-11): camera_entry may alias the camera globals. The asm
-                 * loads camera_entry+6 before D_800C356D/D_800C3571; a later load cannot move above them. */
-                D_800C356A = *(u16 *)(camera_entry + 6); /* PS1-layout */
+            u32 exit_address = D_8011BC18[rec->f0D];
+            if (exit_address != 0x7FFFFFFF) {
+                u8 *exit_entry = PS1_P(u8, exit_address); /* the stage exit entry (PS1-layout): s16 x, y, z and a fourth halfword at 0..6, then bytes mode, stage, entry at 8, 9, 0xA */
+                D_800C356C = exit_entry[8]; /* PS1-layout */
+                D_800C356E = exit_entry[9]; /* PS1-layout */
+                D_800C356F = exit_entry[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)exit_entry; /* PS1-layout */
+                D_800C3562 = *(u16 *)(exit_entry + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(exit_entry + 4); /* PS1-layout */
+                /* Carry Q1 (user 2026-11-11): exit_entry may alias the stage request globals. The asm
+                 * loads exit_entry+6 before D_800C356D/D_800C3571; a later load cannot move above them. */
+                D_800C356A = *(u16 *)(exit_entry + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
                 if (rec->f0D == 4) {

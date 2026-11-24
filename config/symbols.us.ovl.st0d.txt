@@ -177,3 +177,4 @@ Stg_variant_dispatch = 0x80103D74; // type:func
 Stg_actor_queue_near_pair = 0x8010494C; // type:func
 Stg_slot_emitter_init = 0x8010B04C; // type:func
 Stg_draw_slot_single = 0x8010BB48; // type:func
+Stg_step_stage_exit_when_bound = 0x80104C9C; // type:func

@@ -199,16 +199,16 @@ extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
 extern s32 D_8010DC74[];
 
-/* Runs the f09 camera-handover sequence when the player's f184 selects this record.
- * Reads the f0D sound/scene-flag tables, calls the sound and flag helpers, and updates fBD/f0E.
- * When f0E is 1, loads the selected camera entry into D_800C3560..71 and calls
- * func_80052528 and func_800318D8; the sequence advances or resets f09. */
-void func_80104C9C(StgRec *rec, s32 *unused) {
+/* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
+ * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (func_80017C30(0xA), the proposed Fade_start_task, when it is set), clears the bit,
+ * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
+ * D_800C356F entry) before func_80052528 and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
+void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
     u32 set_flag_id = D_8010DC28[rec->f0D];
     u32 test_flag_id = D_8010DC74[rec->f0D];
-    u8 *camera_entry; /* the camera setup entry (PS1-layout: s16 words at 0, 2, 4, 6, bytes at 8, 9, 0xA) */
+    u8 *exit_entry; /* the stage exit entry (PS1-layout: s16 x, y, z and a fourth halfword at 0, 2, 4, 6; bytes mode, stage, entry at 8, 9, 0xA) */
 
     switch (rec->f09) {
     case 0:
@@ -267,17 +267,17 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
         /* NEEDED (formlint): removing this signed-byte cast changes 1 instruction line. */
         if ((s8)rec->f0E == 1) {
             if (D_8010DC60[rec->f0D] != 0x7FFFFFFF) {
-                camera_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
+                exit_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
-                D_800C356C = camera_entry[8]; /* PS1-layout */
-                D_800C356E = camera_entry[9]; /* PS1-layout */
-                D_800C356F = camera_entry[0xA]; /* PS1-layout */
-                D_800C3560 = *(u16 *)(camera_entry + 0); /* PS1-layout */
-                D_800C3562 = *(u16 *)(camera_entry + 2); /* PS1-layout */
-                D_800C3564 = *(u16 *)(camera_entry + 4); /* PS1-layout */
-                /* Carry Q1: camera_entry may alias the camera globals. The asm loads camera_entry+6 before
+                D_800C356C = exit_entry[8]; /* PS1-layout */
+                D_800C356E = exit_entry[9]; /* PS1-layout */
+                D_800C356F = exit_entry[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)(exit_entry + 0); /* PS1-layout */
+                D_800C3562 = *(u16 *)(exit_entry + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(exit_entry + 4); /* PS1-layout */
+                /* Carry Q1: exit_entry may alias the stage request globals. The asm loads exit_entry+6 before
                  * D_800C356D/D_800C3571; a later load cannot move above those stores. */
-                D_800C356A = *(u16 *)(camera_entry + 6); /* PS1-layout */
+                D_800C356A = *(u16 *)(exit_entry + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
                 if (rec->f0D == 4) {
