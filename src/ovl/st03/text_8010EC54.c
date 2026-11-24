@@ -1067,8 +1067,10 @@ void St03_step_timed_actor_fall(StgRec *rec) {
 
 extern u32 D_80117254[];
 
-/* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801104C0(ObjHdr *h) {
+/* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec.
+ * Saves pos2, fix2 and rot2, sets fBE = rand(), runs the mode handler D_80117254[f08], rebuilds the
+ * matrix at +0x8C from the rotation at +0x54 scaled by 0x200 (half size) and queues the model (func_80051B68). */
+void Stg_half_scale_obj_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     VECTOR scale;
     MATRIX *mat;

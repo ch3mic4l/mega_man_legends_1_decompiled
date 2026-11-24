@@ -253,3 +253,4 @@ St03_slow_walk_actor_frame_update = 0x8010C7E8; // type:func
 St03_fixed_point_walk_actor_frame_update = 0x8010DAE8; // type:func
 Stg_advance_flags_23A_23B_by_timer_and_spawn = 0x80101B70; // type:func
 Stg_roamer_frame_update = 0x80105178; // type:func
+Stg_half_scale_obj_frame_update = 0x801104C0; // type:func

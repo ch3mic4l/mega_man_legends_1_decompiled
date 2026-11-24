@@ -221,7 +221,7 @@ void func_80106BCC(StgRec *arg0);
 void St04_step_countdown_flag(StgRec *arg0);
 void func_80106E84(StgRec *arg0);
 extern u32 D_8010CAAC[];
-void func_80107CB8(ObjHdr *obj);
+void Stg_half_scale_obj_frame_update(ObjHdr *obj);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */

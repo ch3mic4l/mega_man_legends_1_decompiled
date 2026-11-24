@@ -3202,7 +3202,7 @@ void Stg_fill_position_effect_19(StgRec *r, StgFx *fx_rec) {
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler D_8012B6D4[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), func_80051B68(r, 1, -1, 0x01000008). */
-void func_8011E030(ObjHdr *obj) {
+void Stg_half_scale_obj_frame_update(ObjHdr *obj) {
     StgRec *stg = (StgRec *)obj;
     VECTOR scale;
     MATRIX *mtx;
