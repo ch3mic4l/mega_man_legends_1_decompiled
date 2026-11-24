@@ -1234,7 +1234,6 @@ Moji_set_call_index = 0x8005C218; // type:func
 Player_disable_hits_if_alive = 0x80042208; // type:func
 Actor_init_effect_80 = 0x800424D4; // type:func
 Moji_call_index = 0x80098830;
-Backdrop_load_layers = 0x80022FD4; // type:func
 Stage_pickup_drop_first = 0x80047148; // type:func
 Table_lookup_entry_alt = 0x8002F9EC; // type:func
 Table_lookup_entry_support = 0x8002FA10; // type:func

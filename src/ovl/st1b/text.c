@@ -261,7 +261,7 @@ extern u32 D_8010D108[];
 extern s8 D_800B55FE[];
 extern s8 D_800B55FF[];
 
-/* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step): the list Backdrop_load_layers gets from the overlay's table, the entry's row of the
+/* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step): the list func_80022FD4 gets from the overlay's table, the entry's row of the
  * rectangle table (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then the spawn list
  * (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row and the controller's next step (Stg_entry_finish_tracking_and_flags). Entry-specific: outside scene
  * D_800C1B62 == 0xB entries 0 and 2 set the player's f44E to 1, entry 1 also sets D_800C1B89 = 0x1B, D_800C1B8A = 1, D_800C1B8B = 0 first (the case falls into the next ones), any other
@@ -272,7 +272,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     PL_WORK *pl;
 
-    Backdrop_load_layers(PS1_P(u32, D_8010C8C4[D_800C1B61[0]]));
+    func_80022FD4(PS1_P(u32, D_8010C8C4[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
