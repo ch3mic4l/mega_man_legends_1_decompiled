@@ -2922,7 +2922,7 @@ FTG_D(FTG_ST13_1C4C, st13__func_80101C4C, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST13_1C94, st13__Stg_actor_start_charge, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST05_200DC, st05__func_801200DC, (u8 *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST05_200DC, st05__St05_init_halfword_table_pair, (u8 *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST05_20268, st05__func_80120268, (StgRec *a), (a), a, 0, 0)
 

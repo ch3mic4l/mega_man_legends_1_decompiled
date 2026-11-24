@@ -400,7 +400,7 @@ typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110970(StgRec *arg0);
+void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
@@ -1655,7 +1655,7 @@ PS1_LAYOUT(St05HitSub, 0x24);
 void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
 s32 func_8011953C(s16, s16, u32);
-void func_80119718(u8 *, u16 *);
+void St05_step_turn_angle_ramp(u8 *, u16 *);
 void func_80119A90(u8 *, u16 *);
 void func_80119BE0(u8 *, u16 *);
 typedef void St05PhaseFn(u8 *, u16 *);
@@ -1673,7 +1673,7 @@ void func_80119188(u8 *rec, u8 *sub) {
     }
     func_8011948C(rec, s);
     if (!(*s & 0x200)) {
-        func_80119718(rec, s);
+        St05_step_turn_angle_ramp(rec, s);
         func_80119A90(rec, s);
         func_80119BE0(rec, s);
     }
@@ -1878,49 +1878,49 @@ s32 func_8011953C(s16 x, s16 z, u32 d) {
 
 void Stg_spawn_effect_pair_below(StgRec *, u16 *);
 
-/* A stage object's turn (PS1-layout: s the flag halfword of the sub-block, +8 a halfword counter; bit 0x80 = turning, 0x100 = turned, 0x800 = effect started; rec +0xAC the
+/* A stage object's turn (PS1-layout: sub the flag halfword of the sub-block, +8 a halfword counter; bit 0x80 = turning, 0x100 = turned, 0x800 = effect started; rec +0xAC the
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-void func_80119718(u8 *rec, u16 *s) {
+void St05_step_turn_angle_ramp(u8 *rec, u16 *sub) {
     if (rec[0xAC] == 1) {
-        s[0] &= 0xFF7F;
+        sub[0] &= 0xFF7F;
     }
-    if (s[0] & 0x80) {
-        if (s[0] & 0x100) {
-            if (!(s[4] & 3)) {
-                Stg_spawn_effect_pair_below((StgRec *)rec, s);
+    if (sub[0] & 0x80) {
+        if (sub[0] & 0x100) {
+            if (!(sub[4] & 3)) {
+                Stg_spawn_effect_pair_below((StgRec *)rec, sub);
             }
-            s[4] = s[4] + 1;
+            sub[4] = sub[4] + 1;
         } else {
             if (((StgRec *)rec)->f54 >= 0x200) {
                 ((StgRec *)rec)->f54 = 0x200;
-                s[0] |= 0x100;
+                sub[0] |= 0x100;
             } else {
                 ((StgRec *)rec)->f54 += 0x20;
             }
         }
     } else {
-        s[4] = 0;
-        s[0] &= 0xFEFF;
+        sub[4] = 0;
+        sub[0] &= 0xFEFF;
         if (((StgRec *)rec)->f54 > 0) {
             ((StgRec *)rec)->f54 -= 0x20;
         }
     }
     if ((u32)((StgRec *)rec)->f80 <= 0x8FFFF) {
-        if (!(s[0] & 0x800)) {
-            s[0] |= 0x800;
+        if (!(sub[0] & 0x800)) {
+            sub[0] |= 0x800;
             func_8001A050(0x150, &((StgRec *)rec)->pos);
         }
     }
     if ((u32)((StgRec *)rec)->f80 > 0x240000) {
-        s[0] &= 0xF7FF;
+        sub[0] &= 0xF7FF;
     }
 }
 
 /* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
- * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_80119718. */
+ * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by St05_step_turn_angle_ramp. */
 void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
     s32 forward[4];
     StgPosArr angles;
