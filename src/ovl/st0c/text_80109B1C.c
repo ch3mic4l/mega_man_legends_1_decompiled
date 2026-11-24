@@ -978,10 +978,12 @@ void func_8010B6D8(ObjHdr *hdr) {
     MulMatrix((MATRIX *)mat, (MATRIX *)rm);
 }
 
-/* Calls the handler D_8010D848[f08](hdr), then the word at 0x48 = 0. */
-void func_8010B7EC(ObjHdr *hdr) {
-    PS1_FN(StgFn, D_8010D848[((StgRec *)hdr)->f08])((StgRec *)hdr);
-    *(u32 *)((u8 *)hdr + 0x48) = 0; /* PS1-layout */
+/* Calls the handler D_8010D848[f08](rec), then the word at 0x48 = 0. */
+void func_8010B7EC(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+
+    PS1_FN(StgFn, D_8010D848[rec->f08])(rec);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
 }
 
 /* A row of the table at D_8010D8C0 (8 bytes, ended by a negative stage byte; PS1-layout). */
