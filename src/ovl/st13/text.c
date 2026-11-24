@@ -279,7 +279,7 @@ s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
 
 /* When the byte at +4 is 0 and flag 0x239 is set, calls St13_step_flag_23A_23B_phase_and_spawn_records(). In every case then sets flag 0x1FF
  * (func_8001DA8C) and returns 0. */
-s32 func_80100920(TitleCtl *h) {
+s32 Stg_flag_1FF_set_with_flag_239_step(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
         St13_step_flag_23A_23B_phase_and_spawn_records();
     }
@@ -383,7 +383,7 @@ void func_80100B70(ObjHdr *hdr) {
  * (byte +8 of the record that entry f02 of the word table D_8009884C points to) * 0x10 (halfword). fB2 = 0, f74 =
  * 0, words at +0x4F0, +0x4F4, +0x500, +0x504 and +0x510 = 0, fB0 = f6E = t; func_800322A8(rec, 3, 0); f08 = 1, f09
  * = 0, state = 0, f0B = 0. */
-void func_80100BAC(StgRec *rec) {
+void Stg_actor_chaser_init(StgRec *rec) {
     s32 v;
 
     *(u16 *)((u8 *)rec + 0x158) = 0x200; /* PS1-layout */

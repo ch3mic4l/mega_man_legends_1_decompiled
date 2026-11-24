@@ -128,3 +128,4 @@ Stg_take_top_classE0_slot_and_free = 0x8010ED68; // type:func
 Stg_actor_variant_wait_player_near = 0x801031F0; // type:func
 Stg_actor_reaction_turn_hold_tint = 0x80104B34; // type:func
 St0e_finish_cutscene_and_advance_chapter = 0x80100870; // type:func
+St0e_test_pos_in_zone_box = 0x8010ECB0; // type:func

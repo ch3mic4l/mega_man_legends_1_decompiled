@@ -639,7 +639,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - logo: Logo_scene_movie, Logo_scene_wait
 - main: Sce_flag_test, func_8003234C, func_800323FC, func_80032538, func_80044BA0, func_80045170
 - shl: func_800D8840, func_800D8A88
-- st00: func_80101364, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750
+- st00: Title_step_cue_00_timed_actor_modes, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750
 - st02: func_80101B2C, func_80105E60
 - st03: func_8010B444, func_8010CD68, func_80112348, func_80112FF4, func_80113188, func_801134F4
 - st04: func_801083E4, func_801085EC, func_80108D18, func_80108EAC, func_8010901C, func_80109BE8

@@ -175,7 +175,7 @@ extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user r
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
-/* Sets an actor slot up (PS1-layout; the twin of func_8010648C with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
+/* Sets an actor slot up (PS1-layout; the twin of St00_matrix_actor_setup with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
  * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, func_80036478 on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
@@ -1083,7 +1083,7 @@ void func_80104808(StgRec *rec) {
 
 extern u32 D_8011BF2C[];
 
-/* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
+/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;

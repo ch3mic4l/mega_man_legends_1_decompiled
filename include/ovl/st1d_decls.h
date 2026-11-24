@@ -6,6 +6,7 @@
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgacttail.h"
 #include "stgqueue.h"
 #include "stgmove.h"
 #include "actoranim.h"
@@ -88,22 +89,6 @@ typedef void StgFnU8(u8 *);
 typedef struct {
     u8 b[8];
 } Bytes8U; /* unaligned-capable 8-byte copy unit */
-/* The group at 0x348 of the record through its flags at +0x6C (PS1-layout, 0x70 bytes from the record offset 0x348). */
-typedef struct {
-    u16 f00;
-    s16 f02;
-    s16 f04;
-    u8 pad06[0x2];
-    u32 f08;
-    u8 pad0C[0x54];
-    s32 f60;
-    s16 f64;
-    u16 f66;
-    u8 pad68[0x4];
-    u8 f6C;
-    u8 pad6D[0x3];
-} StgActTail;
-PS1_LAYOUT(StgActTail, 0x70);
 /* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
  * 16.16 position at +0x1C). */
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */

@@ -50,7 +50,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -87,7 +87,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -96,10 +96,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -119,8 +119,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -211,7 +211,7 @@ void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
-void func_80106840(TitleCtl *h);
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
@@ -258,7 +258,7 @@ void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
-s32 func_80107CC8(TitleCtl *c);
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
@@ -498,7 +498,7 @@ void func_800322A8(u8 *, s32, s32);
 /* Step 0 of the D_80131344 table (func_801103D8 runs it with the counter record at +0x348): marks the record live, scale 0x200
  * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
  * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
-void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
+void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 start_y;
     s32 ground;
 
@@ -627,7 +627,7 @@ void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
 
 extern u32 D_80131358[];
 
-/* Per-frame step of a stage object that has a mode handler table (D_80131358, indexed by the byte at +0x08; func_80110970 is the first entry): remembers the
+/* Per-frame step of a stage object that has a mode handler table (D_80131358, indexed by the byte at +0x08; St05_init_mode_actor_anim_9 is the first entry): remembers the
  * animation number (+0xAC into +0xAD), copies the position (+0x14), the fixed-point position (+0x1C) and the heading (+0x54) to their previous-frame
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
  * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
@@ -654,7 +654,7 @@ void func_80110850(ObjHdr *h) {
 }
 
 /* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
-void func_80110970(StgRec *obj) {
+void St05_init_mode_actor_anim_9(StgRec *obj) {
     obj->f02 = 0;
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);

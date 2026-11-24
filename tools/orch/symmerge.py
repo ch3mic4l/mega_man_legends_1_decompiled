@@ -10,11 +10,15 @@ already in OURS, each inserted after the nearest preceding THEIRS line that is i
 result's entries up to the next THEIRS line that is in the result (two lanes naming neighbouring functions); without a
 preceding one it is appended at the end (m7-orchharden1). The comment and blank lines come from the side that changed
 them, text or place: a comment's place is where it stands among the entries all three files share (from THEIRS, with
-OURS's entry changes applied the same way, when only THEIRS changed them). Exit 0 and write OUT; exit 1 (nothing
-written), for the orchestrator to resolve by hand, when a side repeats an entry line; when both sides changed or moved
-the comment/blank lines differently; when both sides removed one BASE entry and either side added any entry (it may be
-two different replacements; m7-orchharden1: no exemption, also not the same rename on both sides); or when the result
-names one symbol on two lines or gives one address two names, whichever side brought the lines (both from one side too).
+OURS's entry changes applied the same way, when only THEIRS changed them). When both sides changed or moved them
+differently, the result takes their union (m7-harden8 r1, t299/t300): OURS's comment and blank lines, less the comment lines
+THEIRS removed, plus THEIRS's new comment lines after their nearest preceding THEIRS line in the result (THEIRS's blank-line
+changes and a comment both sides kept but moved differently stay as OURS has them). An entry line BASE repeats (t299: st02's
+`Stg_particle_emitter_run` twice) is one entry: the result keeps one copy. Exit 0 and write OUT; exit 1 (nothing written),
+for the orchestrator to resolve by hand, when OURS or THEIRS repeats an entry line more often than BASE does (m7-harden8fix r1); when both sides removed
+one BASE entry and either side added any entry (it may be two different replacements; m7-orchharden1: no exemption, also
+not the same rename on both sides); or when the result names one symbol on two lines or gives one address two names,
+whichever side brought the lines (both from one side too).
 """
 import re
 import sys
@@ -93,10 +97,38 @@ def apply(primary, other, base):
     return result
 
 
+def comment_union(result, base, theirs):
+    """RESULT (OURS's skeleton with the entries merged) with THEIRS's comment changes added: the comment lines THEIRS removed
+    from BASE removed, THEIRS's new comment lines inserted after their nearest preceding THEIRS line found once in the result
+    (else before the next one, else at the end). Blank lines are OURS's (m7-harden8 r1)."""
+    def comments(lines):
+        return Counter(x for x in lines if x.strip() and not entry(x))
+    cb, ct = comments(base), comments(theirs)
+    result = list(result)
+    for line, n in cb.items():
+        for _ in range(max(0, n - ct[line])):
+            if line in result:
+                result.remove(line)
+    for i, line in enumerate(theirs):
+        if not line.strip() or entry(line) or line in result or ct[line] <= cb[line]:
+            continue
+
+        def anchor(x):
+            return x.strip() and result.count(x) == 1
+        k = next((result.index(theirs[j]) + 1 for j in range(i - 1, -1, -1) if anchor(theirs[j])), None)
+        if k is None:
+            k = next((result.index(x) for x in theirs[i + 1:] if anchor(x)), len(result))
+        result.insert(k, line)
+    return result
+
+
 def merge(base, ours, theirs):
     """Return (result lines, None) or (None, reason)."""
-    for name, lines in (("BASE", base), ("OURS", ours), ("THEIRS", theirs)):
-        dup = [line for line, n in Counter(lines).items() if n > 1 and entry(line)]
+    cbase = Counter(base)
+    inherited = {line for line, n in cbase.items() if n > 1 and entry(line)}   # BASE's own repeats (t299)
+    for name, lines in (("OURS", ours), ("THEIRS", theirs)):
+        # m7-harden8fix r1 (harden8 review P3 #8): BASE's repeat count is inherited, an added copy is not
+        dup = [line for line, n in Counter(lines).items() if n > max(1, cbase[line]) and entry(line)]
         if dup:
             return None, f"entry repeated in {name}: {dup[0]!r}"
     bset = entries(base)
@@ -112,12 +144,14 @@ def merge(base, ours, theirs):
                       f"replacements")
     common = bset & entries(ours) & entries(theirs)
     s_base, s_ours, s_theirs = layout(base, common), layout(ours, common), layout(theirs, common)
-    if s_ours != s_base and s_theirs not in (s_base, s_ours):
-        return None, "comment or blank lines changed or moved differently on both sides"
     if s_ours == s_base and s_theirs != s_base:
         result = apply(theirs, ours, base)  # only THEIRS changed the comments: its lines are the skeleton
     else:
         result = apply(ours, theirs, base)
+        if s_ours != s_base and s_theirs not in (s_base, s_ours):
+            result = comment_union(result, base, theirs)  # both changed them differently: the union (m7-harden8 r1, t300)
+    seen = set()  # one copy of an entry line BASE repeats
+    result = [x for x in result if not (x in inherited and (x in seen or seen.add(x)))]
     for kind, key, lines in clashes(result):  # every clash refused, also one a single side brought (m7-symunion1fix)
         return None, f"{kind} {key} on two lines after the merge: {lines!r}"
     return result, None

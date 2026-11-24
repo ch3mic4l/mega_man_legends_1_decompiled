@@ -201,7 +201,7 @@ s32 func_8001A050(s32 arg0, StgPos *arg1);
 
 /* Handler step on f10. At 0: subtracts 0x40 from the halfword at +0x18 of the record at f24 and sets mask 0x02 of the first
    byte of the D_80137DA0 record. Every call: when that f24 record's fA6 == 1, func_8001A050(0x111, &pos). */
-void func_80100D90(TitleCtl *hdr) {
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *hdr) {
     StgRec *obj;
     StgRec *linked_obj;
     u8 *stage_record;
@@ -860,7 +860,7 @@ STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
 /* Handler step; only at f10 == 0: func_801028D0(3), the record at f2C gets f09 = 0 and halfword at +0x0A = 0,
    D_80137DBC = 0. */
-void func_80101FC0(TitleCtl *hdr) {
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
     StgRec *record = (StgRec *)hdr;
     StgRec *obj = PS1_P(StgRec, record->f2C);
     StgHalfA *half = PS1_P(StgHalfA, record->f2C);
@@ -900,7 +900,7 @@ void func_80102008(TitleCtl *hdr) {
 
 /* Handler step; only at f10 == 0: func_801028D0(3), f08 = 2 in the records at f34, f38 and f3C, halfword at +0x0A = 1 in
    the record at f2C, D_80137DBC = 0. */
-void func_801020B4(TitleCtl *hdr) {
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     StgRec *ctl = (StgRec *)hdr;
     StgRec *record_34;
     StgRec *record_38;
@@ -924,7 +924,7 @@ void func_801020B4(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: the record at f2C gets f09 = 0 and halfword at +0x0A = 2. */
-void func_80102130(TitleCtl *hdr) {
+void Title_cue_actor_mode_0_state_2(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *record = (StgRec *)h;
     StgRec *obj = PS1_P(StgRec, record->f2C);
@@ -948,7 +948,7 @@ void func_80102150(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: halfword at +0x0A of the record at f2C = 4. */
-void func_8010216C(TitleCtl *hdr) {
+void Title_cue_actor_state_4(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj = (StgRec *)h;
     StgHalfA *half = PS1_P(StgHalfA, obj->f2C);
@@ -1264,7 +1264,7 @@ void Stg_step_scene_actor_cues(TitleCtl *controller) {
 
 /* Handler step on f10. At 0: the record at f2C gets f0D = 1 and f0E += 1. At 0x122: func_8003187C on that record and the
    record at f30 gets f0F = 1. */
-void func_80102854(TitleCtl *hdr) {
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *ctl = (StgRec *)h;
     StgRec *record_2C;
@@ -1288,7 +1288,7 @@ extern s8 D_800B5318;
 extern s8 D_800B5319;
 
 /* Handler step: D_800B5318 and D_800B5319 = 0. */
-void func_801028B8(TitleCtl *h) {
+void Title_cue_clear_player_f168_f169(TitleCtl *h) {
     D_800B5318 = 0;
     D_800B5319 = 0;
 }

@@ -2788,7 +2788,7 @@ void St0e_select_prompt_zone(StgRec *trigger) {
     trigger->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 0x10) >> 0x19;
     trigger->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 0x10) >> 0x19;
     for (; slot < 6; slot++) {
-        if (func_8010ECB0(trigger, (slot * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (slot * 4) + D_80110C90) != 0) {
             trigger->f0C = slot;
             break;
         }
@@ -2828,7 +2828,7 @@ void St0e_step_zone_dialogue(StgRec *trigger) {
         }
         trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
         trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
             trigger->state++;
             break;
         }
@@ -2867,7 +2867,7 @@ void St0e_step_zone_notice(StgRec *trigger) {
         }
         trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
         trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
             trigger->state++;
             break;
         }
@@ -2893,7 +2893,7 @@ void St0e_step_zone_notice(StgRec *trigger) {
 
 /* Returns 1 when (u16)((s8)pos.x - (s8)box[0]) < box[2] and (u16)((s8)pos.z - (s8)box[1]) < box[3], else 0 (box =
  * the 4-byte entry ent). */
-s32 func_8010ECB0(void *obj, void *ent) {
+s32 St0e_test_pos_in_zone_box(void *obj, void *ent) {
     /* PS1-layout: ent is a 4-byte entry of the box table D_80110C90 (x, z, width, height) */
     StgRec *r = (StgRec *)obj;
     u8 *box = (u8 *)ent;

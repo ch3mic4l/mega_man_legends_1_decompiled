@@ -160,7 +160,7 @@ void func_80102898(StgHdlRec *h) {
 }
 
 /* Sets D_800C0F96[0] to 0, or to D_800B52D4 once h->f10 (+0x10) is 0x131 or more; then calls func_8001EC0C(). */
-void func_801028B8(StgHdlRec *h) {
+void St06_step_camera_feed_input_from_131(StgHdlRec *h) {
     D_800C0F96[0] = 0;
     if (((StgRec *)h)->f10 >= 0x131) {
         D_800C0F96[0] = D_800B52D4;

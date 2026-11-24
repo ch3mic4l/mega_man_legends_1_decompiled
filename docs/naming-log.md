@@ -11127,6 +11127,15 @@ a CONFLICT, or whose callers carry a devicelint, formlint or fakematch finding w
   `func_800355F0`, `func_8005D298`, `func_8003D6DC`, `func_800665FC`, `func_80042044` (as before); `func_80037C14` kept (the proposed
   "hit points" disagrees with the tile reading of `func_80037BB4`'s row); `func_80039CA0` kept (its first two inputs unresolved).
 
+## m7-stgnamesw1 r1
+- The Opus naming swarm's 158 st00-st0f proposals (`opusswarm1`, 2026-11-23) checked against the code at BASE `8559dd2d7b` and
+  recorded as `(proposed)` rows in `docs/naming.md`, section "m7-stgnamesw1 r1": 130 kept (15 with a corrected name), 3 dropped for
+  an older row, 4 already applied at BASE, 21 confirmations of existing rows; 6 older `docs/naming.md` rows replaced in place
+  (st05 `0x8010BAD0`, `0x801075B4`, `0x801076E8`, `0x8010781C`; st06 `0x8010EA84`; st08 `0x80108EF0`). Families named once across
+  all copies: `Stg_kind_actor_back_off_advance` (st00, st09), `Stg_clear_entry_word` (10 copies, st07-st1e),
+  `Stg_walker_enter_step` (6 copies, st03-st1b). The older naming-log proposals they supersede (st07 `Stg_clear_entry_counter`,
+  `Stg_step_grounded_actor_anim_0` / `_13`, `Stg_step_transform_angles`, `Stg_dispatch_effect_state`; st00 `Stg_slot_approach_state`;
+  st02's m7-solsw87 `Stg_` rows) stay here as history; the `docs/naming.md` rows name them.
 ## m7-stgapply20fix r1
 
 Fix round of review m7-stgapply20-r1 (lane4, 2026-11-23).
@@ -11158,6 +11167,52 @@ Stage families of 4+ copies, under ruling 23 (live claims only); a second master
 - **Skipped (live claims):** `Stg_throwable_fly` (st09, st13: renamed, then reverted in 7b8cc29de1, because both copies are FAKEMATCH and their registry rows in `src/pc/functest/main.c` are under m7-stgapply18 / m7-stgapply20 / m7-d16sweep5); item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 text_801010C4.c under m7-stgapply12 / m7-stgapply17, st09 text.c under m7-d16sweep5); row 8040; the 96 B st03/st1b flag-set (m7-stgapply19, m7-mainname15fix); `Stg_interactive_object_state` (m7-d16sweep5); `Stg_roaming_npc_step` (m7-stgapply19, m7-stgapply12).
 - **Skipped (need a name per copy):** st1d func_8010965C (st1d already has `Stg_chase_player_timed`); the two-per-overlay copies of `Stg_step_scheduled_animation` (st15, st1b, st1e), `Stg_start_animation_17` / `_19` (st1b) and the 88 B st1b/st1e group.
 - **Review notes on m7-stgapply16 r1:** addendum in `.team/m7-stgapply16-r1-report.md`; the st00 functest headers now describe the D16 store (0497013997, 007af749ac).
+
+## m7-stgapply26 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Each family was checked with the full-extent masked hash (`dupes.mask_function` over every
+function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0; 108 B; the m7-stgpair10 r1 proposal, reapplied from a
+  formlint-clean BASE after m7-stgapply22fix r1's revert); the local `kind` (f09, the phase) is `phase`.
+- `Stg_texture_spawn_set` (st02 80106108, st17 8011475C, st1e 80103760; 248 B; the m7-stgpair7 r1 proposal, which
+  superseded the st1e log proposal `Stg_spawn_node_animators`; the older rows now say applied / superseded).
+- The tile-script object (st03 `text_80111524.c`, st13 `text_80111B50.c` / `text_8011417C.c`, st1b `text_8010A528.c`; four
+  3-copy families, the m7-stgpair10 r1 proposals): `Stg_tile_script_init` (801137E4, 80114088, 8010B8E8; 176 B),
+  `Stg_tile_event_post_request` (80113C50, 801144F4, 8010BD54; 168 B), `Stg_tile_event_choices_done` (80113CF8, 8011459C,
+  8010BDFC; 132 B), `Stg_tile_script_wait_flag_60D` (80113894, 80114138, 8010B998; 68 B). Their comments were already there.
+- Five 2- and 3-copy families from the m7-stgpair10 r1 pool, every copy read and the calls compared position by position (the
+  st03/st13 and st04/st0f pairs differ only in their overlay-local callees, which have the same role in each copy):
+  `Stg_actor_chaser_init` (st13 80100BAC, st1a 80116780; 244 B), `Stg_talk_npc_step_via_request` (st04 8010506C, st0f
+  80103F60; 384 B), `Stg_actor_run_state_queue_shadow` (st08 8010859C, st1c 8010345C; 108 B),
+  `Stg_flag_1FF_set_with_flag_239_step` (st03 801018B0, st13 80100920; 72 B), `Stg_hold_marker_cycle_sprite_u` (st0c 8010BE64,
+  st10 8010E248, st11 80109034; 28 B). Their comments were already there. Left as proposals: `Stg_actor_start_spark_attack`
+  (st13 80101C4C, st1a 80117820; the rename reaches `src/pc/functest/wraps.c` and `tools/pc/configure_pc.py`, claimed by the
+  running m7-stgapply25 r1) and `Stg_cue_linked_actor_phase_4` (st0e 80100AC0, st14 80100C9C; `config/symbols.us.ovl.st0e.txt`,
+  same claim).
+- New names, the free 68 B area-step families of the retry7d recheck (st03 `text.c`, st04 `text.c`; each copy spawns one
+  list once through `Stg_spawn_list_by_index` and sets f04 = 0xFF; names in the m7-stgapply4fix r1 area-step scheme, rows in
+  `docs/naming.md` "m7-stgapply26 r1"):
+  list 0x19: st03 80101278 `St03_spawn_actor_list_19_4FC4_2`, st04 80100DAC `St04_spawn_actor_list_19_ADFC_2`, st04 80100C0C `St04_spawn_actor_list_19_ADE4_2`
+  list 0x24: st03 801015F4 `St03_spawn_actor_list_24_5078_2`, st03 801016C0 `St03_spawn_actor_list_24_509C_2`, st04 80101738 `St04_spawn_actor_list_24_AE8C_1`
+  list 0x23: st03 8010167C `St03_spawn_actor_list_23_509C_1`, st03 801015B0 `St03_spawn_actor_list_23_5078_1`, st04 80101588 `St04_spawn_actor_list_23_AE74_1`
+  list 0x16: st03 80100ECC `St03_spawn_actor_list_16_4F58_0`, st04 801014A4 `St04_spawn_actor_list_16_AE5C_4`, st04 8010130C `St04_spawn_actor_list_16_AE44_4`
+  list 0x17: st03 801011F0 `St03_spawn_actor_list_17_4FC4_0`, st04 80101240 `St04_spawn_actor_list_17_AE44_1`, st04 801013D8 `St04_spawn_actor_list_17_AE5C_1`
+  list 0x13: st03 801012C4 `St03_spawn_actor_list_13_4FE8_1`, st04 80100E34 `St04_spawn_actor_list_13_ADFC_4`, st04 80100C94 `St04_spawn_actor_list_13_ADE4_4`
+  list 0x31: st04 801011B8 `St04_spawn_actor_list_31_AE2C_5`, st04 80101018 `St04_spawn_actor_list_31_AE14_5`
+  list 0x32: st04 801014E8 `St04_spawn_actor_list_32_AE5C_5`, st04 80101350 `St04_spawn_actor_list_32_AE44_5`
+  list 0x0A: st04 80100EBC `St04_spawn_actor_list_0A_AE14_0`, st04 8010105C `St04_spawn_actor_list_0A_AE2C_0`
+  list 0x11: st04 80101130 `St04_spawn_actor_list_11_AE2C_3`, st04 80100F90 `St04_spawn_actor_list_11_AE14_3`
+  list 0x30: st04 80100CD8 `St04_spawn_actor_list_30_ADE4_5`, st04 80100E78 `St04_spawn_actor_list_30_ADFC_5`
+- Batch 4 (rows in `docs/naming.md` "m7-stgapply26 r1"): st03 `St03_player_dialog_frame_update` (8010AEEC),
+  `St03_forest_dialog_partner_frame_update` (8010B370), `St03_forest_dialog_lead_frame_update` (8010CC94); st17
+  `St17_step_entry_actor` (8010F724), `St17_step_kind_1_effect_rows` / `_2_` (80105EC8, 80105F90; the m7-stgsingle19 r1
+  proposal); st04 `St04_spawn_actor_list_0F_37_AE14_1` / `_AE2C_1` (80100F00, 801010A0); st19 `St19_start_anim_9_once_a` / `_b`
+  (80105408, 8010767C). The st08 pair `St08_area_release_5_6_wait_flag_225_3088_0` / `_30A0_0` (801010B0, 8010116C) was
+  applied and reverted in the next commit (branchclash CONFLICT in st08 `text.c` with decomp m7-mainname17 r1); it stays a proposal.
+- Fix round m7-stgapply26fix r1 (review m7-stgapply26-r1): the 30 applied proposals / 36 new names split (66 in all);
+  st0c `func_8010BAE8` (caller of `Stg_hold_marker_cycle_sprite_u`) got its NEEDED comment for the `fx->f3` reread
+  (4 differing lines, 236 -> 232 B); st0f `Stg_talk_npc_step_via_request` took the PLAIN form (`(u16)` cast dropped,
+  MATCH); the st03 dialogue frame-update comments now name the saved blocks as position, fixed-point position and rotation.
 ## m7-mainname16 r1
 
 Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
@@ -11246,3 +11301,46 @@ Fix round of review m7-mainname17-r1 (decomp, 2026-11-23). No rename and no new 
   row names them by address.
 - **P2 #3:** st08 `func_80102A24` gets the functest `st08_func_80102A24` (case 1 and the states with no arm; it observes the
   `PL_WORK.f0A` increment between `func_80042314` and `func_80039820`; a mutant without the increment fails 72 of 362 checks).
+## m7-stgapply15 r1
+
+Stage families of 2 or 3 copies, under ruling 23 (live claims only). Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. The family guard (`tools/dupes.py` plus a full-extent `mask_function` hash over every ELF symbol above 16 B) confirmed exactly two members for each family.
+- **New families named (item 1):** `MainGate_init_kind_09_actor` / `_0B_actor` (st1a), `St17_set_stage17_entry_request_saved_pose_a` / `_b`, `St0b_step_phase_and_animate_a` / `_b`, `Flutter_init_actor_model_a` / `_b` (st1b), `St15_init_actor_model_a` / `_b`, and `St05_step_route_walk_and_retreat_0` / `_2` (FAKEMATCH, identifiers only).
+- **Pool proposals applied:** `Stg_slot_emitter_spread_step` (m7-stgpair7 r1) and `Stg_hover_bob_frame_update` (m7-stgpair8 r1), st0b and st0d.
+- **Kept as proposals:**
+  - `Stg_slot_emitter_spiral_step`: devicelint D7 early-address in its st0d copy at BASE.
+  - `Stg_step_model_row_sequence_pair`: formlint, 2 NEEDED without a comment at BASE.
+  - `Stg_step_model_row_script_pair_3F`: formlint, 8 PLAIN MATCHES in st1a at BASE.
+  - The st05 `text_801060D4` spawn pairs: inherited extentlint.
+  - The texture handler set (item 3): st02 is under live m7-stgapply12.
+- **Item 2:** `Stg_actor_hop_wall_stop` waits, because lane4's `wraps.c` edit (m7-stgapply14) is not on master.
+- **Item 4:** no D16 row could be applied. Every candidate site is in a file of m7-d16sweep4's claim, or has D15 in a caller.
+
+## m7-stgapply21 r1
+
+Stage families of 4+ copies, under ruling 23 (live claims only); a second master merge (cdb4ac94dd) after swfix m7-d16sweep4 landed. Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. Copies found by a full-extent `dupes.mask_function` hash over every ELF function above 16 B and confirmed by the same calls in order.
+- **Completions:** `Stg_actor_setup` (st14, st1d; the comments now say the actor starts 0x20 lower, negative Y is up), `Stg_near_mode2_walk` (st04; family at 18), `Stg_particle_emitter_spawn_warmed` (st17; row 6987's proposal, family at 7).
+- **New family:** `Stg_script_cursor1_select` / `Stg_script_cursor2_select` (st13, st19).
+- **Skipped (live claims):** `Stg_throwable_fly` (st09, st13: renamed, then reverted in 7b8cc29de1, because both copies are FAKEMATCH and their registry rows in `src/pc/functest/main.c` are under m7-stgapply18 / m7-stgapply20 / m7-d16sweep5); item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 text_801010C4.c under m7-stgapply12 / m7-stgapply17, st09 text.c under m7-d16sweep5); row 8040; the 96 B st03/st1b flag-set (m7-stgapply19, m7-mainname15fix); `Stg_interactive_object_state` (m7-d16sweep5); `Stg_roaming_npc_step` (m7-stgapply19, m7-stgapply12).
+- **Skipped (need a name per copy):** st1d func_8010965C (st1d already has `Stg_chase_player_timed`); the two-per-overlay copies of `Stg_step_scheduled_animation` (st15, st1b, st1e), `Stg_start_animation_17` / `_19` (st1b) and the 88 B st1b/st1e group.
+- **Review notes on m7-stgapply16 r1:** addendum in `.team/m7-stgapply16-r1-report.md`; the st00 functest headers now describe the D16 store (0497013997, 007af749ac).
+
+## m7-stmatch1 r1
+
+- **Reapplied:** st14 `0x8010D374` `St14_step_interpolated_leap_and_turn` (was `func_8010D374`), the m7-stgsingle3 r1 proposal that m7-stgapply23fix r1 returned to a proposal. Its form fix (`29154acfcd`, the inherited `s16 v` widened) is in this task's base, and the function's range was lint-clean before the rename: `tools/formlint.py --unit st14/text_8010CB98 func_8010D374` exit 0 (three NEEDED sites with comments, one `PLAIN MATCHES (expression)` cast that is only shown and not counted), `tools/devicelint.py --tree src/ovl/st14` no finding in the function. Rows: `docs/naming.md` (st14 0x8010D374, the applied row and the two superseded ones).
+
+## m7-stgapply25fix r1
+
+Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; the claim row lists every path.
+- **Finding 2 (st07):** `St07_step_grounded_actor_anim_13` (0x80102D84) and `St07_step_grounded_actor_anim_0` (0x80102EA8) become
+  `St07_step_actor_anim_13` and `St07_step_actor_anim_0`. The first call sets pos.y = (u16)pos.y + `func_80048E6C`(a) and fix.y = that
+  sum << 16, so the incoming Y is kept; nothing found shows the spawner passes a floor-relative Y of 0, so the name stays neutral. The
+  fixture moves to `src/pc/functest/st07_St07_step_actor_anim_13.c`. The older proposal rows above (`Stg_step_grounded_actor_anim_13` /
+  `_0`, m7-stgnamesw1 r1's list) are history and keep their text.
+- **Finding 3 (the live-claim skips, re-screened 2026-11-23 against `servbot ls --all --json` and every open lane's claims):**
+  m7-stgapply22 r1 and m7-d16sweep5 r1 are done and in master (c6c136c6a3). Of the 49 rows: 9 st05 renames applied (`St05_advance_scene_cue_after_message_frame_B6`,
+  `St05_reset_title_scenario_set_flag_1FF`, seven `Title_` handlers in `text.c`). Still proposals: the 31 st02 rows (29 edit
+  `text_80103D8C.c`, which lane3's m7-stgapply26 r1 claims while its fix round m7-stgapply26fix r1 runs; `func_8010176C` edits only
+  `text.c` but its symbols file `config/symbols.us.ovl.st02.txt` is in the same live row; `func_80103A20` has a formlint PLAIN MATCHES at
+  BASE), the 6 st03 rows (`text_8010CD68.c`, `text_8010EC54.c`, `text_8010BB0C.c` and `text_80111524.c` are in that live row), st05
+  `func_80107054` and `func_801068A4` (extentlint scalar-extern findings at BASE) and st05 `func_80102188` (extentlint finding at
+  `text.c:970`).

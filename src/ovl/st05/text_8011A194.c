@@ -57,7 +57,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -94,7 +94,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -103,10 +103,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -126,8 +126,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -218,7 +218,7 @@ void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
-void func_80106840(TitleCtl *h);
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
@@ -265,7 +265,7 @@ void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
-s32 func_80107CC8(TitleCtl *c);
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
@@ -404,10 +404,10 @@ typedef struct {
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
-void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110970(StgRec *arg0);
+void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
@@ -443,7 +443,7 @@ void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
-void func_80117130(StgRec *arg0);
+void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 func_80117300(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
@@ -1542,7 +1542,7 @@ s32 func_8011D0E8(StgRec *, s32, s32);
  * state 0xFF, else 9 (state 1 also plays sound 0xCF at the position). In state 0, once fA7 is -1, it moves on, clears the counter and sets the flag 0x40. In state 0xFF it sets the flag 1 when fA7
  * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls St05_step_ground_wave(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
  * Last it calls func_8011D0E8(rec, 2, 6), or 2 when the flag 0x400 is clear. */
-void func_8011BF0C(StgRec *obj) {
+void St05_step_ground_wave_states(StgRec *obj) {
     u16 *sub_words;
     s32 step_size;
     s32 state_value;
@@ -2028,7 +2028,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
-/* Called by func_8011BF0C on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
+/* Called by St05_step_ground_wave_states on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
  * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
  * (then func_80037738(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
 #ifdef NON_MATCHING
@@ -3522,7 +3522,7 @@ void func_80120434(StgRec *);
  * +0x14, calls func_801200DC(sub, 0) and func_80120348(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
  * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
  * func_80120434(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8011F988(StgRec *obj, void *sub_record) {
+void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
 
     if (obj->f09 == 0) {
@@ -6664,7 +6664,7 @@ void func_80125C84(StgRec *obj) {}
 
 /* Calls func_80051B68(rec, 1, -1, 0), calls rsin and rcos on f56 and drops the results, then registers a copy of the position with y lowered
  * by 0x50 through func_800341BC (0x80, 0, 0x8000, f01, the word +0xBC, 0x08880000, 0, 0x80) and clears the word fBC. */
-void func_80125C8C(StgRec *obj) {
+void St05_step_actor_append_near_object(StgRec *obj) {
     StgPos p;
     /* NEEDED (formlint): local `h`: s16 -> s32: 15 differing lines, size 208 -> 200 B. */
     s16 h;
@@ -6685,7 +6685,7 @@ void func_80125C8C(StgRec *obj) {
 }
 
 /* Sets f09 to 1. */
-void func_80125D5C(StgRec *obj) {
+void St05_set_mode_waypoint_approach(StgRec *obj) {
     obj->f09 = 1;
 }
 
@@ -6813,7 +6813,7 @@ void St05_step_hit_spin_slowdown(StgRec *actor) {
 /* When the word fBC has the value 0x08000000 in the bits of the mask 0x08FFFFFF, it clears f44 and f4C of the record at the address fB8 and
  * sets its f08 to 4, sets f44 to 0x300, clears f4C, f4E and f50, adds 1 to f0B and plays sound 0x18A at the position. Ends with
  * func_801267B0(rec, 1). */
-void func_801260D0(StgRec *rec) {
+void St05_wait_hit_and_set_spin_speed(StgRec *rec) {
     StgRec *target;
 
     if (rec->fBC == 0 && (rec->fBE & 0x08FF) == 0x0800) {
@@ -6885,7 +6885,7 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
 void func_80039820(void);
 
 /* When the byte at the address fB8 is 0 it sets D_800A395C to 1, calls func_80039820 and adds 1 to f0B. */
-void func_80126440(StgRec *obj) {
+void St05_wait_burst_effect_free(StgRec *obj) {
     if (*PS1_P(s8, obj->fB8) == 0) {
         D_800A395C = 1;
         func_80039820();
@@ -7625,7 +7625,7 @@ void func_80127914(StgRec *obj) {
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* One-line wrapper: func_80051B68(rec, 7, 0, 0). */
-void func_801279A8(StgRec *obj) {
+void St05_step_queue_hit_kind_7(StgRec *obj) {
     func_80051B68((u8 *)obj, 7, 0, 0);
 }
 
