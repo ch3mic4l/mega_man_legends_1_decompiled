@@ -441,3 +441,6 @@ St06_cue_spawn_and_set_entries_1_to_4 = 0x80103C34; // type:func
 St06_init_flyer_then_update = 0x80117160; // type:func
 St06_step_talk_npc_14 = 0x8010ECE8; // type:func
 St06_step_scene_path_actor = 0x80110E20; // type:func
+St06_wait_anim_then_start_path_return = 0x80114CFC; // type:func
+St06_queue_joint_4_near_entry = 0x80114F48; // type:func
+St06_place_city_hall_linked_slots = 0x801196E8; // type:func
