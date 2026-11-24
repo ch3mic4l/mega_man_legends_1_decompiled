@@ -11344,3 +11344,28 @@ Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; th
   BASE), the 6 st03 rows (`text_8010CD68.c`, `text_8010EC54.c`, `text_8010BB0C.c` and `text_80111524.c` are in that live row), st05
   `func_80107054` and `func_801068A4` (extentlint scalar-extern findings at BASE) and st05 `func_80102188` (extentlint finding at
   `text.c:970`).
+
+## m7-mainname18 r1
+
+Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows left to swfix).
+BASE `bac562dfb4` (the Step 0 master merge). Before each rename commit the renamed tree was linted as a temporary commit (devicelint,
+extentlint, xdeclcheck, fakematch, formlint), then `make check`, the commit and `tools/branchclash.py`. fakematch prints 40 findings
+for any range from BASE, the docs-only claim commit included (FAKEMATCH history walks of st0a, st13, st19, st1a, st1d, main
+`game.c` and others, none in a file this range changes); a rename was taken as clean when its run printed exactly those 40.
+- **Named (14 functions, 296 B):** `game_8002D004.c`: `Table_copy_row16_first_word`, `Table_copy_row16_last_words`,
+  `Table_set_row16_first_word`, `Table_set_row16_last_words` (the 16-byte-row twins of `Table_copy_row8`); `game_8003BE40.c`: the ten
+  empty entries of `Actor_action_first_handlers` as `Actor_action_first_nop_<slot>` (slots 5, 9, 10, 12, 15..20). Rows in `docs/naming.md`.
+- **Left a proposal, formlint in callers:** `Bearing_between_svec` (`func_80031198`, the `SVECTOR` twin of `Bearing_between_vec`):
+  the rename reaches 113 functions; the `Stg_route_walk_to_point` copies (st03, st05, st08, st12, st19; 5 PLAIN MATCHES each, 3 NEEDED
+  without a comment in three) and the `Stg_actor_take_hit` copies (st1a, st1d; 5 PLAIN MATCHES, 1 NEEDED) would need their forms
+  applied, and st05 `text_8011A194.c` is in swfix's live m7-d16sweep6 r1 claim. Also extentlint: st00 `text_80102C9C.c` declares it
+  twice and has an untagged `s + 0x44` byte view at its second call.
+- **Applied, linted and dropped before commit:** `Contact_clear_carry_links` (`func_80052528`; `make check`, devicelint and formlint
+  clean): fakematch adds four findings in the FAKEMATCH callers st00 `func_80114170` and st09 `func_80118DC0` (a callee rename in a
+  FAKEMATCH body with no proved `[sym]` rename), and extentlint reports st0e `func_801021D4`'s empty-paren declaration (the 2026-11-01
+  fewer-arguments form). Not committed; it stays a proposal.
+- **Kept `func_`:** the unreferenced empty functions (`func_8005D974`, `func_8005D96C`, `func_8004E488`, `func_800394A4`,
+  `func_8003949C`, `func_8003BE38`, `func_800358E8`, `func_8002D318`, `func_8002AB68`, `func_8002A158`, `func_800272C8`): no caller and
+  no table entry, so no role to name; the empty table entries of the unnamed tables `D_8008D7B4` / `D_8008D7C4` (`func_8005C858`,
+  `func_8005C860`, `func_8005C9B4`), `D_8008A9F4` (`func_80048BE4`), `D_80087670` (`func_8001B63C`) and `D_80087680` (`func_8001B4C4`)
+  wait for names of their tables.
