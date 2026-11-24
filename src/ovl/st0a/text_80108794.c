@@ -3612,12 +3612,11 @@ void func_8010F0D4(void *record_bytes) {
 extern u32 D_801162B0[];
 void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 
-/* The per-frame step of an st0a stage object (queued-object table entry). It saves the position, fixed-point position and angle
- * into their previous-frame copies, copies fAC to fAD, calls the state handler the table D_801162B0 gives for f03 (the record, the
- * scene record, the sub-record at 0x480), runs Stg_step_model_row_script_pair_2A_40 on the sub-record, then calls func_800322A8 (animation change to fAC)
- * if fAC changed, else func_80032488 (the animation tick). h: the object. The state handlers' common job is not known, so the
- * name stays. */
-void func_8010F0F4(ObjHdr *h) {
+/* The per-frame step of the st0a timed scene actor (queued-object table entry). It saves pos, fix and rot into their previous-frame
+ * copies, copies fAC to fAD, runs the state D_801162B0[f03] (0 Stg_step_timed_scene_actor, 1 Stg_step_scene_actor_reply) with the
+ * scene record and the timer sub-record at 0x480, runs Stg_step_model_row_script_pair_2A_40 on that sub-record, then func_800322A8
+ * (animation change to fAC) if fAC changed, else func_80032488 (the animation tick). h: the object. */
+void St0a_update_timed_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
 
