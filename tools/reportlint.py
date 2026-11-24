@@ -4,6 +4,13 @@
   .venv/bin/python tools/reportlint.py REPORT [--brief BRIEF] [--tree DIR]
   .venv/bin/python tools/reportlint.py --brief BRIEF
   .venv/bin/python tools/reportlint.py --review-packet BRIEF REPORT [--tree DIR] [--review-rev REV]
+  .venv/bin/python tools/reportlint.py REPORT --brief BRIEF --pre-review [--tree DIR]
+
+--pre-review (m7-prereview1, Servbot's `pre_review` check before a review is dispatched): the same lint, but a finding counts only when the
+report does not account for it. A report accounts for a finding by naming its rule tag (e.g. `[D1]`) on its own reportlint result line
+(`- reportlint: 1 finding ([D1] ...: why it is wrong)`, a line that starts with `reportlint:` after an optional list mark), as the coder
+rules ask ("settle each line it prints, or say in the report why it is wrong"). It prints only the findings not accounted for and one
+summary line `reportlint: pre-review: N not accounted for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
 finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
@@ -1050,6 +1057,31 @@ def review_packet(brief, report, report_path, tree, tip, review_rev):
     return tested, []
 
 
+ACK_LINE_RE = re.compile(r"^\s*(?:[-*]\s+)?`?(?:\.venv/bin/python\s+)?(?:tools/)?reportlint(?:\.py)?`?[^:\n]{0,40}:(.*)$")
+TAG_RE = re.compile(r"\[([A-Z][0-9]+)\]")
+
+
+def accounted_tags(report):
+    """The rule tags the report names on its own reportlint result line(s) (`- reportlint: 1 finding ([D1] ...)`): findings it accounts for."""
+    tags = set()
+    for line in report.splitlines():
+        m = ACK_LINE_RE.match(line)
+        if m:
+            tags.update(TAG_RE.findall(m.group(1)))
+    return tags
+
+
+def print_pre_review(path, found, report):
+    """--pre-review: print only the findings the report does not account for, then one summary line; 1 when any is left."""
+    tags = accounted_tags(report)
+    left = [f for f in found if f[0] not in tags]
+    for rule, line, message in left:
+        print(f"reportlint: [{rule}] {path}:{line}: {message}")
+    print(f"reportlint: pre-review: {len(left)} not accounted for ({len(found) - len(left)} accounted)"
+          + ("; fix each, or name its rule tag (e.g. [D1]) on the report's `- reportlint:` result line with why it is wrong" if left else ""))
+    return 1 if left else 0
+
+
 def print_findings(path, found):
     for rule, line, message in found:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
@@ -1064,11 +1096,15 @@ def main(argv=None):
     ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
     ap.add_argument("--review-packet", nargs=2, metavar=("BRIEF", "REPORT"))
     ap.add_argument("--review-rev", help="require this exact dispatch revision in --review-packet mode")
+    ap.add_argument("--pre-review", action="store_true",
+                    help="with REPORT: only findings the report does not account for (their rule tag named on its own reportlint result line) count; "
+                         "short output, exit 0/1 (Servbot's pre_review check)")
     a = ap.parse_args(argv)
     if (a.review_packet and (a.report or a.brief)
             or a.review_rev and not a.review_packet
-            or not (a.report or a.brief or a.review_packet)):
-        ap.error("use REPORT [--brief BRIEF], --brief BRIEF, or --review-packet BRIEF REPORT")
+            or not (a.report or a.brief or a.review_packet)
+            or a.pre_review and (a.review_packet or not a.report)):
+        ap.error("use REPORT [--brief BRIEF] [--pre-review], --brief BRIEF, or --review-packet BRIEF REPORT")
     if a.review_packet:
         a.brief, a.report = a.review_packet
     print(f"reportlint: {ADVISORY}")
@@ -1094,7 +1130,10 @@ def main(argv=None):
         if found:
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
-    return print_findings(a.report, lint_text(inputs["report"], inputs.get("brief"), tree, revision))
+    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision)
+    if a.pre_review:
+        return print_pre_review(a.report, found, inputs["report"])
+    return print_findings(a.report, found)
 
 
 if __name__ == "__main__":

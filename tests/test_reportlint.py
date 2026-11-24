@@ -1179,3 +1179,36 @@ def test_harden8fix_e4_a_labelled_count_needs_its_own_run(ntree, where):
     assert [r for r, _ in found] == ["E4"] and "left for 2" in found[0][1], found
     assert e_rules(ntree, tip, good(base, tip, fm=fm.format(c="2 findings"))) == []
     assert e_rules(ntree, tip, good(base, tip, fm=fm.format(c="2 findings at BASE"))) == []
+
+
+def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, capsys):
+    """--pre-review (m7-prereview1): Servbot's check before a review. A finding whose rule tag the report names on its own reportlint result
+    line is accounted for (the coder said why it is wrong); any other finding fails the check, with short output."""
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    brief = str(tree / "brief.md")
+    p = report(tree, head)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (0 accounted)"
+    undone = "- street 3 not cleared"
+    p = report(tree, head, summary=undone)
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert out[1].startswith("reportlint: [D1] ") and out[-1].startswith("reportlint: pre-review: 1 not accounted for (0 accounted); fix each")
+    assert len(out) == 3   # the advisory line, the finding, the summary
+    base = "- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- branchclash.py: no conflict\n" \
+           "- pytest trio: 12 passed\n- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"
+    p = report(tree, head, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # a result line that names no tag accounts for nothing
+    capsys.readouterr()
+    p = report(tree, head, summary=undone, checks=base + "- reportlint: 1 finding ([D1] wrong: street 3 is named as not done, best result and lever given)\n")
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (1 accounted)"
+    p = report(tree, head, summary=undone, checks=base + "- notes: [D1] is mentioned here only\n")
+    assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # the tag must be on the reportlint line itself
+    assert rp.main([str(p), "--brief", brief]) == 1                    # the plain mode is unchanged
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as e:
+        rp.main(["--brief", brief, "--pre-review"])
+    assert e.value.code == 2
+    assert rp.accounted_tags("- `.venv/bin/python tools/reportlint.py R --brief B`: 2 findings ([T1] x, [C1] y)\nreportlint: [S1] r:3: z\n") == {"T1", "C1", "S1"}
