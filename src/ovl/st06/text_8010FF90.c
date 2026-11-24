@@ -617,7 +617,7 @@ void St06_step_actor_timed_visibility(StgRec *r) {
 }
 
 /* ORs 1 into f32C. */
-void func_80111250(StgRec *r) {
+void St06_set_f32C_flag_1(StgRec *r) {
     r->f32C |= 1;
 }
 
@@ -629,7 +629,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * f44 = 0x200, f56 &= 0xFFF, func_8002FEA4(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
  * St06_spawn_kind_6_at_point_0(record) when the word at group +0x38 is below 0x400, state is 0 and *D_800C4C48 is 0. When mask 0x100 of the group's
  * f04 is set ORs 1 into it. */
-void func_80111264(StgRec *r) {
+void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
     StgGrp328 *grp;
     s32 rotated_offset[4];
     s16 vals[3];

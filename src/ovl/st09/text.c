@@ -74,7 +74,7 @@ void St09_entry_setup_set_flag_16(void);
 
 /* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step, St09_entry_setup_set_flag_16): the entry's row of the
  * rectangle table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50,
- * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0) and Map_overlay_select_stage_row with the entry's word.
+ * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment) and Map_overlay_select_stage_row with the entry's word.
  * Entry-specific: entries 0 and 1 set a byte (D_8011D4B2, D_8011D542) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
  * D_8011D67B to 1 when scene flag 6 is set and flag 0x2C is not (Sce_flag_test), else 0; the player's f44E becomes 1. This copy does not
  * call func_80022FD4 first, unlike most of the family. */
@@ -127,7 +127,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011DAAC[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_8011D488[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    func_800371A0(&D_8011DC38[D_8011DC90[rec] * 8], &D_8011DAD0[rec * 40]);
+    Scene_apply_environment(&D_8011DC38[D_8011DC90[rec] * 8], &D_8011DAD0[rec * 40]);
     Map_overlay_select_stage_row(D_8011BBB4[D_800C1B61[0]]);
     St09_entry_setup_set_flag_16();
 }
@@ -150,12 +150,12 @@ void Stg_area_row_handler_run(void) {
 
 void St09_load_entry_actor_slots(s8 arg0);
 
-/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: func_8001DDE4(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, func_8001DDE4(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
+/* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: Scene_start_transition(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, Scene_start_transition(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
 void St09_step_flag_transition(StgRec *r) {
     s32 s;
 
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     s = r->f04;
@@ -173,16 +173,16 @@ void St09_step_flag_transition(StgRec *r) {
             r->f04 = 0xFF;
         }
     } else if (Sce_flag_test(0x60CU) != 0) {
-        func_8001DDE4(0x17);
+        Scene_start_transition(0x17);
         SCENE_STATE_BYTE = 0;
         r->f04 = 0xFF;
     }
 }
 
-/* If Sce_flag_test(0x7B0) is set, calls func_8001DDE4(0). */
+/* If Sce_flag_test(0x7B0) is set, calls Scene_start_transition(0). */
 void func_8010071C(StgRec *r) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 

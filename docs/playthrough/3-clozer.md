@@ -333,7 +333,7 @@ with no C setter. The entrance is area 8 door 0 (-1280,-768,-1280), on area 8's 
 two-key chain saved at 112830 with only the position forged (stage 19 entry 8, (-1280,-769,-1344), yaw 2048).
 
 **The boss (0x53) and the right chest (0x536) by inputs.** The three type-0x11 bodies live in the big-actor pool `D_800C3580`
-(4 records of 0x5A4, in-use word `D_80098B20`, `func_80031498`); `func_80114F98` sets 0x53 when all three lives are 0. The
+(4 records of 0x5A4, in-use word `D_80098B20`, `Pool_take_class40_actor`); `func_80114F98` sets 0x53 when all three lives are 0. The
 Jev foe picker (`jev_foe_pick_in`, `--jev-foe-sel`) now scans that pool too. From the card: area 8 door 0 to area 7's floor
 (5384); a KITE leg firing the Shining Laser on the nearest body: 0x53 at 6960, HP 80 → 40; area 7 door 1 to the raised walk
 (7472); the right chest at (3741,738): 0x536 by 8200 (`seg_clozer_boss`).

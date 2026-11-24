@@ -14,7 +14,7 @@ s32 Stage_enter_selected_area(void);
 void func_8001DA8C(u32 n);
 
 /* Starts scene arg0 (the record at D_800C4C48; only its low byte is stored, so the callers pass it unnarrowed, as the original does). */
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 
 /* Scene flag n (a bit of the table at Sce_flag); nonzero when set. */
 s32 Sce_flag_test(u32 n);

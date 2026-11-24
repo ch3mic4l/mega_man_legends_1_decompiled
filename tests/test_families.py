@@ -50,8 +50,8 @@ def test_scan_source_states():
 
 
 def test_symbol_sequence_and_shape():
-    asm = ASM.format(name="func_80100010", size=0x20, addr=0x80100010, d="D_80120364", c="func_80031498")
-    assert families.symbol_sequence(asm) == ["D_80120364", "D_80120364", "func_80031498", "D_80120364"]
+    asm = ASM.format(name="func_80100010", size=0x20, addr=0x80100010, d="D_80120364", c="Pool_take_class40_actor")
+    assert families.symbol_sequence(asm) == ["D_80120364", "D_80120364", "Pool_take_class40_actor", "D_80120364"]
     assert families.shape(["a", "a", "f", "a"]) == (0, 0, 1, 0)
     assert families.shape(["x", "y", "f", "x"]) != families.shape(["a", "a", "f", "a"])
     assert families.asm_size(asm, "func_80100010") == 0x20
@@ -106,10 +106,10 @@ def _setup(tmp_path):
     for unit, d in (("st01", "D_80120364"), ("st02", "D_80115ADC")):
         p = tmp_path / f"asm/us/ovl/{unit}/nonmatchings/text"
         p.mkdir(parents=True)
-        (p / "func_80100010.s").write_text(ASM.format(name="func_80100010", size=0x20, addr=0x80100010, d=d, c="func_80031498"))
+        (p / "func_80100010.s").write_text(ASM.format(name="func_80100010", size=0x20, addr=0x80100010, d=d, c="Pool_take_class40_actor"))
     e = tmp_path / "expected/split/st03/asm"
     e.mkdir(parents=True)
-    (e / "text.s").write_text("glabel func_80100010\n" + ASM.format(name="x", size=0, addr=0x80100010, d="D_80120364", c="func_80031498").split("glabel x\n")[1].replace("endlabel x", "endlabel func_80100010"))
+    (e / "text.s").write_text("glabel func_80100010\n" + ASM.format(name="x", size=0, addr=0x80100010, d="D_80120364", c="Pool_take_class40_actor").split("glabel x\n")[1].replace("endlabel x", "endlabel func_80100010"))
 
 
 def test_build_families_classifies_apply_and_renames(tmp_path):

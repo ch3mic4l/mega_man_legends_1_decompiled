@@ -24,7 +24,7 @@ extern s8 D_800C1B61[];
 extern u32 D_801036BC[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 void Stg_begin_transition_31(StgRec *arg0);
 void func_80100320(StgRec *arg0);
 void Stg_begin_transition_32(StgRec *arg0);
@@ -371,9 +371,10 @@ void func_80032538(void *rec);
 void func_800334C4(u8 *arg0);
 extern u32 D_80103BB8[];
 
-/* Calls the function at D_80103BB8[f08] with rec, then func_80030150(rec + 0x1C, rec + 0x14),
- * func_80032538(rec) and func_800334C4(rec). */
-void func_80101790(ObjHdr *h) {
+/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[49]`): runs its state handler D_80103BB8[f08], rounds the
+ * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (func_800334C4).
+ * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_b (relocation-masked match). */
+void Stg_animated_actor_frame_update_a(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, D_80103BB8[r->f08])((u8 *)r);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
@@ -735,9 +736,10 @@ void func_8010223C(u8 *rec) {
 
 extern u32 D_80103C64[];
 
-/* Calls the function at D_80103C64[f08] with rec, then func_80030150(rec + 0x1C, rec + 0x14),
- * func_80032538(rec) and func_800334C4(rec). */
-void func_8010225C(ObjHdr *h) {
+/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[50]`): runs its state handler D_80103C64[f08], rounds the
+ * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (func_800334C4).
+ * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_a (relocation-masked match). */
+void Stg_animated_actor_frame_update_b(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, D_80103C64[r->f08])((u8 *)r);
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);

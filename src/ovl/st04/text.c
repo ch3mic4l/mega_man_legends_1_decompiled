@@ -59,7 +59,7 @@ void func_8010044C(void);
 /* Draw set-up of the title entry D_800C1B61 selects (st04's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010A8C8, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, the player's byte f44E cleared; entry 0 also
  * sets D_8010AABB (1 when flag 6 is set and flag 0x2C is clear, else 0) and D_8010AAA2 (3 below scene D_800C1B62 = 7, else 0x1B). Then the spawn list (func_8002EA50), the block and
- * record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_8010044C. */
+ * record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_8010044C. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -99,7 +99,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010AC4C[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_8010AA84[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    func_800371A0(&D_8010AD54[D_8010AD9C[rec] * 8], &D_8010AC64[rec * 40]);
+    Scene_apply_environment(&D_8010AD54[D_8010AD9C[rec] * 8], &D_8010AC64[rec * 40]);
     Map_overlay_select_stage_row(0);
     func_8010044C();
 }
@@ -148,7 +148,7 @@ void Stg_area_handler_run(void) {
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 s32 func_80042238(u8 *);
 void func_8010207C(s8);
 extern u8 D_8010C9DC[0x50];
@@ -156,7 +156,7 @@ extern u8 D_8010C9DC[0x50];
 /* Switch on f04. Case 0: calls func_8001DA8C(0xD) and func_8001DCD0(0x16), and func_8001DA8C for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling func_8010207C(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
- * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else func_8001EB98 on D_8010C9DC, +0x14,
+ * func_8010207C(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on D_8010C9DC, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
  * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
@@ -204,12 +204,12 @@ void func_80100594(StgRec *obj) {
             if (Sce_flag_test(0x20) != 0) {
                 obj->f04 = 0xFF;
             } else {
-                a = func_8001EB98(D_8010C9DC);
-                b = func_8001EB98(D_8010C9DC + 0x14);
+                a = Scene_spawn_preserving_slot(D_8010C9DC);
+                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x14);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                b = func_8001EB98(D_8010C9DC + 0x28);
+                b = Scene_spawn_preserving_slot(D_8010C9DC + 0x28);
                 *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
-                func_8001EB98(D_8010C9DC + 0x3C);
+                Scene_spawn_preserving_slot(D_8010C9DC + 0x3C);
                 obj->f04 = 0xA;
             }
         } else {
@@ -2714,10 +2714,10 @@ void func_80104F7C(ObjHdr *h) {
     }
 }
 
-void func_801051EC(StgRec *arg0);
+void St04_init_talk_npc(StgRec *arg0);
 s32 Stg_talk_npc_wait_select(StgRec *arg0);
 s32 func_801053BC(void);
-/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). Case 0 calls func_801051EC and advances f08; case 1
+/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). Case 0 calls St04_init_talk_npc and advances f08; case 1
  * advances f08 when Stg_talk_npc_wait_select(obj) is nonzero; case 2 turns f56 toward the player by (s16)func_80031BEC(&pos,
  * player pos, f56, f64) and, once that turn is 0 and func_8003A13C() == 0, calls func_80063BC8(&pos, 3, 0,
  * func_801053BC()) and func_800322A8(obj, 8, 0), sets f09 = 0 and advances f08; case 3 waits for D_800987B0[0] ==
@@ -2728,7 +2728,7 @@ void Stg_talk_npc_step_via_request(StgRec *obj) {
 
     switch (obj->f08) {
     case 0:
-        func_801051EC(obj);
+        St04_init_talk_npc(obj);
         obj->f08++;
         break;
     case 1:
@@ -2770,11 +2770,11 @@ void Stg_talk_npc_step_via_request(StgRec *obj) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_8010C98C[];
 
-/* Initializer: sets f64 = 0x80 and mask 0x02 of f00, calls func_8002F9C4(obj, &f03), sets f158 = 0x02000200, the
- * word at +0x15C = 0x200 and f15E = 0x4210, clears f78, stores func_80048E6C(obj) into the halfword at +0x16 and
- * into f20 << 16, clears f6E, fB0 and fB2, sets f10 to the address of D_8010C98C, calls func_800322A8(obj, 0, 0)
- * and sets f09 = 0. */
-void func_801051EC(StgRec *obj) {
+/* Case 0 of Stg_talk_npc_step_via_request: sets up the talking NPC: turn step f64 = 0x80, mask 0x02 of f00, the model
+ * (func_8002F9C4 with &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point
+ * f20), f10 = D_8010C98C, then animation 0 and f09 = 0. Same family as St04_init_north_gate_actor, which sets f10 =
+ * D_8010C9D0 (relocation-masked match). */
+void St04_init_talk_npc(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;
@@ -2880,10 +2880,11 @@ void func_80105474(ObjHdr *hdr) {
 void func_801055F0(StgRec *);
 extern u8 D_8010C9C0[];
 
-/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4 (with &f03 when f03 != 0), the scale words and colour 0x4210,
- * sub flags 2, the +0x354 position at pos moved from the fixed-point position (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80,
- * f10 = D_8010C9C0, mode 1, the work fields cleared; then animation 0 and the step func_801055F0. Same asm as st10 func_80104D84. */
-void func_801054B0(StgRec *obj) {
+/* Set-up of the watcher kind (slot 0 of its kind table D_8010C9AC): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
+ * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (func_8002FFC4); f10 = D_8010C9C0, mode 1, the
+ * work fields cleared; then animation 0 and the first frame (func_801055F0, slot 1). Same family as st10's Stg_watcher_init
+ * (relocation-masked match). */
+void Stg_watcher_init(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgPos32 fix;
 
@@ -3066,7 +3067,7 @@ extern s8 Game_stage[];
 
 /* Always returns 1. When D_800B5334 equals record_address, sets that record's f09 = 1, zeroes its halfword over state and
  * f0B, clears mask 0x0002 of its halfword at +0x348 and sets D_800B5334 = 0; then if Game_stage[0] == STAGE_APPLE_MARKET calls
- * func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, otherwise calls func_8001DDE4(0x1D) and sets SCENE_STATE_BYTE =
+ * Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, otherwise calls Scene_start_transition(0x1D) and sets SCENE_STATE_BYTE =
  * 0. */
 s32 func_80105A8C(s32 record_address) {
     StgRec *obj;
@@ -3079,10 +3080,10 @@ s32 func_80105A8C(s32 record_address) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         D_800B5334 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            func_8001DDE4(9);
+            Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            func_8001DDE4(0x1D);
+            Scene_start_transition(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }
@@ -3109,9 +3110,9 @@ void func_80105B18(ObjHdr *h) {
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-void func_80106048(StgRec *arg0);
+void St04_init_north_gate_actor(StgRec *arg0);
 
-/* First sets f08 = 0x1A when Sce_flag_test(0x618) is nonzero, then switches on f08. Case 0 runs func_80106048 and
+/* First sets f08 = 0x1A when Sce_flag_test(0x618) is nonzero, then switches on f08. Case 0 runs St04_init_north_gate_actor and
  * advances f08; case 1 on Sce_flag_test(0x610) starts a Camera_move_start_scene_hold toward fixed coordinates and
  * sets f08 = 10, or on Sce_flag_test(0x60F) stores a target at +0xC4 and sets f08 = 0x14. Cases 10 and 12 turn f56
  * toward a point (fixed, or the one at +0xC4) and once the turn is 0 and func_8003A13C() == 0 advance (10 also
@@ -3134,7 +3135,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
     }
     switch (actor->f08) {
     case 0:
-        func_80106048(actor);
+        St04_init_north_gate_actor(actor);
         actor->f08++;
         break;
     case 1:
@@ -3258,8 +3259,10 @@ void Stg_step_north_gate_actor(StgRec *actor) {
 }
 
 extern u8 D_8010C9D0[];
-/* Initializer identical to func_801051EC except that f10 is set to the address of D_8010C9D0. */
-void func_80106048(StgRec *obj) {
+/* Case 0 of Stg_step_north_gate_actor: the set-up of St04_init_talk_npc (turn step, model, scale and colour, standing on the
+ * floor through func_80048E6C, animation 0, f09 = 0) with f10 = D_8010C9D0. Same family as St04_init_talk_npc
+ * (relocation-masked match). */
+void St04_init_north_gate_actor(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;
