@@ -621,8 +621,8 @@ FTG_D(FTG_ST03_A788, st03__func_8010A788, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010A788, __real_st03__func_8010A788), "record update signature");
 FTG_D(FTG_ST03_C7E8, st03__St03_slow_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__St03_slow_walk_actor_frame_update, __real_st03__St03_slow_walk_actor_frame_update), "stage object step signature");
-FTG_D(FTG_ST03_D268, st03__func_8010D268, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010D268, __real_st03__func_8010D268), "record update signature");
+FTG_D(FTG_ST03_D268, st03__St03_fast_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_fast_walk_actor_frame_update, __real_st03__St03_fast_walk_actor_frame_update), "record update signature");
 FTG_D(FTG_ST03_DAE8, st03__St03_fixed_point_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__St03_fixed_point_walk_actor_frame_update, __real_st03__St03_fixed_point_walk_actor_frame_update), "record update signature");
 FTG_D(FTG_SHL05_94C0, shl_05__Shl05_update_distance_value, (StgRec *p), (p), p, 0, 0)

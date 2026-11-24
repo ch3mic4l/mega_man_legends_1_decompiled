@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the set-up
  * step of three scene handlers, each run once from that step:
- * - st06 func_8010246C, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_801231F4, +0xA4 = &D_80123240; the clear;
+ * - st06 St06_setup_city_hall_intro, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_801231F4, +0xA4 = &D_80123240; the clear;
  *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); func_8001EC0C(),
  *   func_8001F070().
  * - st06 func_8010374C, f05 0: func_8001E6C0(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &D_80123A30, +0xA4 =
@@ -23,7 +23,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_8010246C(StgRec *);
+void st06__St06_setup_city_hall_intro(StgRec *);
 void st06__func_8010374C(StgRec *);
 void st0e__func_801005A0(StgRec *);
 extern u32 D_800BC7F0[];
@@ -101,7 +101,7 @@ static void w_image(const u8 *before, unsigned *lo, unsigned *spill) {
     FT_CHECK(memcmp(ps1ram + W_REC, alt, W_WIN) != 0); (*spill)++;
 }
 
-void functest_st06_func_8010246C(void) {
+void functest_st06_St06_setup_city_hall_intro(void) {
     static const int kinds[] = {FTG_E6C0, FTG_42238, FTG_EC0C, FTG_F070};
     WSave sv;
     u8 before[W_WIN], plb[W_PLWIN];
@@ -112,7 +112,7 @@ void functest_st06_func_8010246C(void) {
         w_wr32(0xA4, PS1_A(D_80123240));
         w_want[0xA] = 0; /* PS1-layout: state */
         w_at = 1; /* func_80042238 */
-        st06__func_8010246C((StgRec *)(ps1ram + W_REC));
+        st06__St06_setup_city_hall_intro((StgRec *)(ps1ram + W_REC));
         FT_CHECK(w_n == 4 && w_seen == 1);
         for (i = 0; i < 4 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);
         FT_CHECK(w_arg[0][0] == 0 && w_arg[0][1] == 0 && w_arg[0][2] == 0);
