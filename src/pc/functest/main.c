@@ -24,7 +24,7 @@ void functest_st1b_Flutter_init_actor_model_a(void);
 void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
 void functest_st05_Stg_award_a_turn(void);
-void functest_st13_func_80102280(void);
+void functest_st13_Stg_throwable_fly(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_Stg_spawn_player_orbit_shot(void);
@@ -108,8 +108,8 @@ static const struct {
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
+    {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
     {"st08_func_80102A24", functest_st08_func_80102A24},
-    {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_Stg_spawn_player_orbit_shot", functest_st05_Stg_spawn_player_orbit_shot},
@@ -489,9 +489,9 @@ static const struct {
     {"st00_Stg_interactive_object_state", functest_st00_Stg_interactive_object_state},
     {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
     {"st00_Stg_take_hit_stagger_or_defeat", functest_st00_Stg_take_hit_stagger_or_defeat},
+    {"st00_Stg_actor_wait_or_wake", functest_st00_Stg_actor_wait_or_wake},
+    {"st00_Stg_actor_wander_walk", functest_st00_Stg_actor_wander_walk},
     {"st00_Stg_actor_charge_at_player", functest_st00_Stg_actor_charge_at_player},
-    {"st00_func_80102884", functest_st00_func_80102884},
-    {"st00_func_80102AE0", functest_st00_func_80102AE0},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
@@ -574,7 +574,7 @@ static const struct {
     {"st1a_Stg_actor_init", functest_st1a_Stg_actor_init},
     {"st14_Stg_actor_init", functest_st14_Stg_actor_init},
     {"st0a_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
-    {"st0a_func_8010B0A8", functest_st0a_func_8010B0A8},
+    {"st0a_Stg_shooter_fire", functest_st0a_Stg_shooter_fire},
     {"st0a_Stg_turning_actor_fire_burst", functest_st0a_Stg_turning_actor_fire_burst},
     {"st0a_Stg_ring_rows_emit_expand", functest_st0a_Stg_ring_rows_emit_expand},
     {"st0a_Stg_ring_rows_emit_fade", functest_st0a_Stg_ring_rows_emit_fade},
@@ -627,7 +627,7 @@ static const struct {
     {"st13_func_80107340", functest_st13_func_80107340},
     {"st14_func_80103810", functest_st14_func_80103810},
     {"st05_Stg_throwable_fly", functest_st05_Stg_throwable_fly},
-    {"st09_func_80112E7C", functest_st09_func_80112E7C},
+    {"st09_Stg_throwable_fly", functest_st09_Stg_throwable_fly},
     {"st0a_Stg_throwable_fly", functest_st0a_Stg_throwable_fly},
     {"st0b_Stg_throwable_fly", functest_st0b_Stg_throwable_fly},
     {"st14_Stg_throwable_fly", functest_st14_Stg_throwable_fly},
@@ -1035,8 +1035,8 @@ static const struct {
     {"st09_func_801024C0", functest_st09_func_801024C0},
     {"st09_Stg_timed_step_back", functest_st09_Stg_timed_step_back},
     {"st09_Stg_obj_links_step_spin", functest_st09_Stg_obj_links_step_spin},
-    {"st09_func_80103A68", functest_st09_func_80103A68},
-    {"st09_func_80103CC4", functest_st09_func_80103CC4},
+    {"st09_Stg_actor_wait_or_wake", functest_st09_Stg_actor_wait_or_wake},
+    {"st09_Stg_actor_wander_walk", functest_st09_Stg_actor_wander_walk},
     {"st0c_func_80107530", functest_st0c_func_80107530},
     {"st10_func_80107254", functest_st10_func_80107254},
     {"st11_func_80105E6C", functest_st11_func_80105E6C},
@@ -1124,6 +1124,8 @@ static const struct {
     {"d16sweep6_spark_pair", functest_d16sweep6_spark_pair},
     {"st06_func_8010246C", functest_st06_func_8010246C},
     {"st06_func_8010374C", functest_st06_func_8010374C},
+    {"st02_func_80104AB8", functest_st02_func_80104AB8},
+    {"st06_func_80119514", functest_st06_func_80119514},
     {"st0e_func_801005A0", functest_st0e_func_801005A0},
     {"d16grab_restore", functest_d16grab_restore}, /* after every d16grab.h user: runs them all and checks the player bytes put back */
 };
