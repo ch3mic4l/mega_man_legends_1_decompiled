@@ -259,3 +259,4 @@ Stg_obj_regrow_start_on_flags = 0x80108978; // type:func
 Stg_ground_obj_mode6_walk = 0x801102D4; // type:func
 Stg_tile_script_event_run = 0x8011417C; // type:func
 Stg_actor_ground_follow = 0x8010EF4C; // type:func
+Stg_obj_squash_x_hide = 0x801088B4; // type:func

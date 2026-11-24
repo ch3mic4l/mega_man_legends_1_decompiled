@@ -1927,7 +1927,7 @@ void func_80104808(StgRec *rec) {
 }
 
 /* Sets the matrix at +0x18 to diagonal 0x1000 (words 0x18, 0x20, 0x28; words 0x1C, 0x24 = 0), halfword +0x18 = f0B << 8, then RotMatrixY(f0C << 10, matrix). f0B--; when it reaches 0: f08++, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and the STAGE_IDX entry indexed by the word at +0x44 gets node = the word at +0x30. */
-void func_8010487C(StgRec *door) {
+void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

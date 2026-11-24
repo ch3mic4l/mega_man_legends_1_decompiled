@@ -707,7 +707,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_tile_trigger_wait)
 #endif
 
 /* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
-void func_80118878(StgRec *door) {
+void Stg_tile_trigger_open(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1099,7 +1099,7 @@ void func_80119390(StgRec *r) {
 }
 
 /* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
-void func_80119404(StgRec *door) {
+void Stg_obj_squash_x_hide_E5CC(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -1389,7 +1389,7 @@ void func_80119D6C(StgRec *r) {
 }
 
 /* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
-void func_80119DE0(StgRec *door) {
+void Stg_obj_squash_x_hide_E914(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

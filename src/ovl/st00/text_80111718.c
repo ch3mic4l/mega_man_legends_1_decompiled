@@ -939,7 +939,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_tile_trigger_wait)
 /* State 2 of the stage object that Stg_tile_trigger_wait opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
  * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
  * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (func_8001DCD0) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
-void func_801126DC(StgRec *door) {
+void Stg_tile_trigger_open(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -960,7 +960,7 @@ void func_801126DC(StgRec *door) {
     }
 }
 
-/* The door's state 3 (after func_801126DC): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
+/* The door's state 3 (after Stg_tile_trigger_open): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
  * kept in word +0x44 (that arm also clears event 0x7B1 with func_8001DCD0). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
  * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (func_8001DA8C), sound 0x106 at the door's point
  * (+0x38). (Named from the asm; what the next state does with the phase is for that state.) */

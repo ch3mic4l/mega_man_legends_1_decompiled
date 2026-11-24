@@ -358,3 +358,4 @@ Stg_start_sprite_alt_sequence_a = 0x8010E5F8; // type:func
 Stg_start_sequence_b = 0x8010C644; // type:func
 Stg_start_sprite_sequence_b = 0x8010D934; // type:func
 Stg_start_sprite_alt_sequence_b = 0x8010E66C; // type:func
+Stg_tile_trigger_open = 0x801126DC; // type:func

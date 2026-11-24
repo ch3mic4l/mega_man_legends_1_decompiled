@@ -216,3 +216,4 @@ Stg_hoverer_chase_player = 0x801115E0; // type:func
 Stg_actor_knockback_step = 0x8010AF40; // type:func
 Stg_watch_init = 0x801011D4; // type:func
 Stg_actor_ground_follow = 0x8010B650; // type:func
+Stg_obj_squash_x_hide = 0x8010487C; // type:func

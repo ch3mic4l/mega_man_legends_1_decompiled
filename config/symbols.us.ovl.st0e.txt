@@ -145,3 +145,4 @@ Stg_obj_regrow_start_on_flags = 0x8010D250; // type:func
 St0e_init_prompt_zone_trigger = 0x8010E7F8; // type:func
 St0e_start_child_turn_countdown = 0x8010571C; // type:func
 Stg_actor_ground_follow = 0x80104D34; // type:func
+Stg_obj_squash_x_hide = 0x8010D18C; // type:func
