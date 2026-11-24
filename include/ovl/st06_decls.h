@@ -509,7 +509,7 @@ void St06_start_scene_actor_mode_1(StgHdlRec *h);
 void St06_step_scene_actor_modes_2_to_4(StgHdlRec *handler);
 void func_80103BDC(StgHdlRec *arg0);
 void St06_step_scene_actor_modes_6_and_7(StgHdlRec *h);
-void func_80103C34(StgHdlRec *h);
+void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h);
 void St06_step_scene_actor_mode_cues(StgHdlRec *handler);
 void func_80103DC0(StgHdlRec *arg0);
 void St06_start_scene_actor_mode_C(StgHdlRec *h);
