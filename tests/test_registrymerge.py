@@ -88,6 +88,18 @@ def test_an_unclear_list_end_after_d16grab_restore_is_refused(lines, why):
         rm.keep_last(lines)
 
 
+def test_main_c_forward_declarations_and_rows_of_one_name_are_two_entries():
+    """m7-harden8fix2 r1: main.c declares `void functest_X(void);` above its table and lists `{"X", functest_X},` in it: the two
+    lines are two entries (kinds), never "X on two different lines"; both sides' new declarations and rows are kept."""
+    base = [decl("a1"), "", *table("a1")]
+    ours = [decl("a1"), decl("o1"), "", *table("a1", "o1")]
+    theirs = [decl("a1"), decl("t1"), "", *table("a1", "t1")]
+    assert rm.merge(base, ours, theirs) == [decl("a1"), decl("t1"), decl("o1"), "", *table("a1", "t1", "o1")]
+    # control: the same NAME on two different rows of one kind is still refused
+    with pytest.raises(rm.Refused, match="o1 on two different lines"):
+        rm.merge(base, ours, [decl("a1"), "", *TOP, row("a1"), row("o1", "THEIRS"), LAST, *END])
+
+
 def test_a_rename_on_one_side_reaches_the_other_sides_entries():
     """`st1b_func_80106A54` -> `st1b_Flutter_init_actor_model_b` on OURS (symbols); THEIRS added the old name's entry: it is
     renamed (string and identifier) and kept once; a NAME that only begins with the old one is left alone."""

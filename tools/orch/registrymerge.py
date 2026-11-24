@@ -21,7 +21,7 @@ sides conflict on adjacent added lines (t299-t303, 2026-11-23: four hand merges)
 Refused (exit 1, the reason on stdout, nothing written; mergetip.sh leaves the conflict open for the orchestrator): several
 merge bases; the two sides rename one function to different names, or two functions to one name; a side repeats an entry; both
 sides changed the non-entry lines differently; an entry removed on one side and edited on the other (entries are matched by
-NAME, m7-harden8fix r1); an entry line changed on both sides differently (compared with BASE's line before either is
+NAME and kind, m7-harden8fix r1 and m7-harden8fix2 r1); an entry line changed on both sides differently (compared with BASE's line before either is
 taken, m7-harden8fix2 r1), or any NAME on two different
 lines of the result; a THEIRS entry with no line of its side in the result to place it by; a list end after
 d16grab_restore that cannot be told (a block comment never closed, or sharing a line with code). An entry either side removed stays
@@ -55,6 +55,13 @@ def name(line):
     if m and m.group(1) == m.group(2):
         return m.group(1)
     return None
+
+
+def key(line):
+    """(kind, NAME) of an entry line, or None: main.c holds forward declarations (`h`) as well as its table rows (`c`), so one
+    NAME has two entries there, one of each kind (m7-harden8fix2 r1)."""
+    n = name(line)
+    return None if n is None else ("h" if H_ENTRY.match(line) else "c", n)
 
 
 def flat_map(tabs):
@@ -97,30 +104,30 @@ def union(primary, other, base):
     NAME (m7-harden8fix r1, harden8 review P2 #2): a deletion on one side against an edit of the same entry on the other is
     refused; an entry only OTHER edited takes OTHER's line; an entry both sides edited must have the same line on both
     (m7-harden8fix2 r1, harden8fix review P2 #1), else it is refused."""
-    bmap = {name(x): x for x in base if name(x) is not None}
-    pmap = {name(x): x for x in primary if name(x) is not None}
-    omap = {name(x): x for x in other if name(x) is not None}
+    bmap = {key(x): x for x in base if key(x) is not None}
+    pmap = {key(x): x for x in primary if key(x) is not None}
+    omap = {key(x): x for x in other if key(x) is not None}
     result = []
     for line in primary:
-        n = name(line)
+        n = key(line)
         if n is None or n not in bmap:
             result.append(line)
         elif n not in omap:  # OTHER removed it
             if line != bmap[n]:
-                raise Refused(f"{n} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
+                raise Refused(f"{n[1]} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
         elif line == bmap[n] and omap[n] != line:  # only OTHER edited it
             result.append(omap[n])
         elif line != bmap[n] and omap[n] not in (bmap[n], line):  # both edited it, differently (harden8fix review P2 #1)
-            raise Refused(f"{n} edited differently on both sides: {bmap[n]!r} -> {line!r} and {omap[n]!r}")
+            raise Refused(f"{n[1]} edited differently on both sides: {bmap[n]!r} -> {line!r} and {omap[n]!r}")
         else:
             result.append(line)
     for i, line in enumerate(other):
-        n = name(line)
+        n = key(line)
         if n is None or line in result:
             continue
         if n in bmap:
             if n not in pmap and line != bmap[n]:  # PRIMARY removed it, OTHER edited it
-                raise Refused(f"{n} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
+                raise Refused(f"{n[1]} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
             continue  # unchanged on OTHER, removed on PRIMARY, or edited on both sides (refused above unless identical)
 
         def anchor(x):
@@ -139,7 +146,7 @@ OPEN = re.compile(r"^\s*/\*(?!.*\*/)")  # a line that only opens a block comment
 
 
 def keep_last(result):
-    """Entries after the d16grab_restore entry in its list are moved before it: the list runs on across blank and comment-only
+    """Entries after a d16grab_restore entry (each list's: a declaration and a table row are two lists) in its list are moved before it: the list runs on across blank and comment-only
     lines (m7-harden8fix r1, harden8 review P2 #1), multi-line `/* ... */` comments included, whose lines are never entries
     (m7-harden8fix2 r1, harden8fix review P2 #2), to its first other line (`};`, `#endif`, ...) or the end of the file. A list
     end that cannot be told (code after a comment's `*/` or before an unclosed `/*`, a comment never closed) is refused."""
@@ -170,7 +177,6 @@ def keep_last(result):
         moved = [result[k] for k in range(i + 1, j) if k not in note]
         if moved:
             result[i:j] = moved + [line] + [result[k] for k in range(i + 1, j) if k in note]
-        break
     return result
 
 
@@ -190,9 +196,9 @@ def merge(base, ours, theirs, m_ours=None, m_theirs=None):
     result = union(theirs, ours, base) if so == sb and st != sb else union(ours, theirs, base)
     seen = {}
     for x in result:
-        n = name(x)
+        n = key(x)
         if n is not None and seen.setdefault(n, x) != x:
-            raise Refused(f"{n} on two different lines after the merge: {seen[n]!r} and {x!r}")
+            raise Refused(f"{n[1]} on two different lines after the merge: {seen[n]!r} and {x!r}")
     return keep_last(result)
 
 
