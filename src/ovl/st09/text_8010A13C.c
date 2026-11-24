@@ -619,7 +619,7 @@ void Stg_actor_variant_init(u8 *obj) {
     Stg_actor_variant_step((u8 *)actor);
 }
 
-void func_8010D4FC(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *arg0);
 extern u32 D_8011E00C[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
@@ -801,7 +801,7 @@ void Stg_actor_variant_step(u8 *h) {
     }
     st = actor->f09; /* Matching form: u8 copy and range test, as above */
     if (!(st >= 5 && st < 7) && st != 7) {
-        func_8010D4FC(actor);
+        Stg_actor_ground_follow(actor);
     }
     if (actor->f03 == 2) {
         if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
@@ -1788,7 +1788,7 @@ void Stg_actor_reaction_turn_back(u8 *h) {
 }
 
 /* func_80032488; fC4 = func_8004B414; y = func_80048E6C. When y minus pos2.y is >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); otherwise pos.y = y and f20 = y << 16. */
-void func_8010D4FC(StgRec *r) {
+void Stg_actor_ground_follow(StgRec *r) {
     s32 y;
 
     func_80032488(r);

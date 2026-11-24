@@ -270,7 +270,7 @@ void Subcity_step_actor_turn(StgRec *actor) {
 }
 
 /* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). If y - pos2.y >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0). Otherwise pos.y = y and f20 = y << 16. */
-void func_8010F890(StgRec *rec) {
+void Stg_actor_ground_follow_alt(StgRec *rec) {
     s32 y;
 
     func_80032488(rec);

@@ -203,3 +203,5 @@ Stg_actor_reaction_turn_quarter_alt = 0x8010E068; // type:func
 Stg_actor_defeat_release = 0x8010A844; // type:func
 Stg_actor_defeat_release_alt = 0x8010F454; // type:func
 Stg_watch_init = 0x801108AC; // type:func
+Stg_actor_ground_follow = 0x8010AC80; // type:func
+Stg_actor_ground_follow_alt = 0x8010F890; // type:func
