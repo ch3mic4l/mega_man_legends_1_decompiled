@@ -154,3 +154,4 @@ Stg_colour_pulse_step = 0x8010AF34; // type:func
 Stg_launch_from_second_point = 0x80107530; // type:func
 Stg_hold_marker_init = 0x8010B838; // type:func
 Stg_hold_marker_cycle_sprite_u = 0x8010BE64; // type:func
+Stg_hold_marker_wait_interact = 0x8010BAE8; // type:func

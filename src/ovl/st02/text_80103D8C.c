@@ -129,7 +129,7 @@ void St02_scene_step_actor_by_mode_and_pose(StgRec *arg0);
 void func_80102914(StgRec *arg0);
 void func_80102970(StgRec *h);
 extern u32 D_80107520[];
-void func_80102990(ObjHdr *h);
+void Stg_animated_actor_frame_update(ObjHdr *h);
 void func_80102DDC(StgRec *arg0);
 void func_80102E1C(StgRec *arg0);
 void St02_scene_wait_animation_frame_07(StgRec *arg0);

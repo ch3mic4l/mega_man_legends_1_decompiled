@@ -219,7 +219,7 @@ void func_80104E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
 void func_80105474(ObjHdr *h);
 void func_80105794(StgRec *arg0);
-void func_80106568(StgRec *arg0);
+void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
@@ -251,7 +251,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     }
     switch (actor->f08) {
     case 0:
-        func_80106568(actor);
+        St04_init_north_gate_camera_actor(actor);
         actor->f08 = actor->f08 + 1;
         break;
     case 1:
@@ -361,9 +361,10 @@ void Stg_step_north_gate_camera(StgRec *actor) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
-/* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
- * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_80106568(StgRec *obj) {
+/* Case 0 of Stg_step_north_gate_camera: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (func_8002F9C4 with
+ * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * and f09 = 0. Same family as st03 St03_init_forest_dialog_partner and St04_init_north_gate_tutorial_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
+void St04_init_north_gate_camera_actor(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;
@@ -1075,7 +1076,7 @@ void func_801078A0(ObjHdr *h) {
     }
 }
 
-void func_80107C24(StgRec *arg0);
+void St04_init_north_gate_tutorial_actor(StgRec *arg0);
 
 /* Run the north gate tutorial actor's two lines. When the gate cue
  * arrives, turn toward the exit, walk out and release the actor. */
@@ -1089,7 +1090,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
     }
     switch (obj->f08) {
     case 0:
-        func_80107C24(obj);
+        St04_init_north_gate_tutorial_actor(obj);
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
@@ -1175,9 +1176,10 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
     }
 }
 
-/* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
- * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_80107C24(StgRec *obj) {
+/* Case 0 of Stg_step_north_gate_tutorial_actor: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (func_8002F9C4 with
+ * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * and f09 = 0. Same family as st03 St03_init_forest_dialog_partner and St04_init_north_gate_camera_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
+void St04_init_north_gate_tutorial_actor(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;

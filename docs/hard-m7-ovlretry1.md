@@ -343,146 +343,149 @@ Method: at the fix round's BASE (`af1f5f9bdc`), StgRec's `f0E` in `STG_REC_HEAD_
 kind type built on that head) was renamed for one `tools/pc/pc_check.py` run (all overlay C, MATCHING and FUNCTIONAL, PC syntax
 check), and every "has no member named `f0E`" error was collected: **1,191 lines in 126 files, every one on type `StgRec`** (m7-stmatch1 r1
 counted 1,190 at its own base; the tree has moved since). The header was then restored (no commit). Each `->f0E` / `.f0E`
-on those lines (1,276 accesses) was classified by a script: **signed** when the byte is read through `(s8)` or `*(s8 *)&` (the
+on those lines was classified by a script (corrected in m7-stmatch3 r1, review m7-stmatch2-r1 item 5: the classification now looks
+through grouping parentheses, casts and comma operands, and splits macro arguments into reads and stores). The 1,271 accesses (the
+earlier 1,276 also counted 5 mentions inside comments, now dropped): **signed** when the byte is read through `(s8)` or `*(s8 *)&` (the
 access sign-extends, `lb`), else **unsigned** (the `u8` field zero-extends, `lbu`); **read**, **compare** (`==`, `!=`, `<`, ...),
-**store** (plain `=`, width-neutral) or **rmw** (`|=`, `&=`, `+=`, `++`, `--`). No asm was used; the extension is the one the C
-access spells (for MATCHING bodies the build proves it equals the original's).
+**store** (plain `=`, width-neutral), **rmw** (`|=`, `&=`, `+=`, `++`, `--`), or an argument of a named pair/quad macro, split into
+**macro read** (`*_GET_*`) and **macro store** (`*_SET_*`). No asm was used; the extension is the one the C access spells (for
+MATCHING bodies the build proves it equals the original's).
 
-Totals: read unsigned 289, read signed 198, compare unsigned 0, compare signed 169, store 519, rmw unsigned 81, rmw signed 20.
-Every StgRec compare of `f0E` goes through an `s8` view (the -1 / 0x1E / 0x20 tests), while 289 arithmetic and index reads take it
-zero-extended (`* 0x10`, `* 8`, `<< 8 |`, `[f0E * 2]`, the 82 functions above): the two families of the main table.
-The direct sites one by one (file:line:column, read/compare/store/rmw, signed or unsigned view; 1,271 accesses at the same BASE)
-are listed in the appendix at the end of this doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1).
+Totals: read unsigned 234, read signed 200, compare unsigned 0, compare signed 166, store 519, rmw unsigned 81, rmw signed 21,
+macro read 2, macro store 48 (1,271). Every StgRec compare of `f0E` goes through an `s8` view (the -1 / 0x1E / 0x20 tests), while
+234 arithmetic and index reads take it zero-extended (`* 0x10`, `* 8`, `<< 8 |`, `[f0E * 2]`, the 82 functions above): the two
+families of the main table. The direct sites one by one (file:line:column and class) are listed in the appendix at the end of this
+doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corrected in m7-stmatch3 r1).
 
-| File | read-u | read-s | cmp-u | cmp-s | store | rmw-u | rmw-s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `src/ovl/shl_05/text.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
-| `src/ovl/shl_09/text.c` | 1 | 1 | 0 | 1 | 3 | 0 | 0 |
-| `src/ovl/shl_0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st00/text_801010C4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
-| `src/ovl/st00/text_80102C9C.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st00/text_80106B10.c` | 21 | 1 | 0 | 2 | 3 | 4 | 8 |
-| `src/ovl/st00/text_8010A9C8.c` | 5 | 0 | 0 | 0 | 6 | 8 | 0 |
-| `src/ovl/st00/text_80111718.c` | 3 | 15 | 0 | 0 | 2 | 0 | 0 |
-| `src/ovl/st02/text_80103D8C.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text.c` | 0 | 0 | 0 | 0 | 6 | 0 | 0 |
-| `src/ovl/st03/text_801048E0.c` | 4 | 5 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_8010B444.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st03/text_8010BB0C.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_8010E198.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st03/text_8010EC54.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_80111524.c` | 1 | 0 | 0 | 1 | 5 | 0 | 0 |
-| `src/ovl/st04/text.c` | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st04/text_801061D8.c` | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
-| `src/ovl/st04/text_801094D8.c` | 2 | 2 | 0 | 4 | 0 | 0 | 0 |
-| `src/ovl/st05/text.c` | 7 | 0 | 0 | 0 | 5 | 0 | 0 |
-| `src/ovl/st05/text_801060D4.c` | 1 | 5 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st05/text_8010C8A0.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st05/text_80110D38.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st05/text_80111F80.c` | 5 | 0 | 0 | 0 | 1 | 9 | 0 |
-| `src/ovl/st05/text_80113E6C.c` | 2 | 0 | 0 | 0 | 1 | 4 | 0 |
-| `src/ovl/st05/text_80116F7C.c` | 3 | 2 | 0 | 8 | 19 | 2 | 0 |
-| `src/ovl/st05/text_8011A194.c` | 6 | 13 | 0 | 10 | 23 | 6 | 0 |
-| `src/ovl/st05/text_8012AB24.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st05/text_8012B314.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
-| `src/ovl/st05/text_8012BD2C.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text.c` | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_8010246C.c` | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_80103438.c` | 1 | 0 | 0 | 0 | 35 | 0 | 0 |
-| `src/ovl/st06/text_80105D20.c` | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| `src/ovl/st06/text_80106618.c` | 1 | 0 | 0 | 1 | 9 | 1 | 0 |
-| `src/ovl/st06/text_80107B94.c` | 4 | 4 | 0 | 0 | 1 | 0 | 1 |
-| `src/ovl/st06/text_8010D2E8.c` | 1 | 6 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st06/text_8010E4C4.c` | 0 | 1 | 0 | 0 | 21 | 0 | 0 |
-| `src/ovl/st06/text_8010FF90.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_8011146C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_8011335C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st06/text_801142A8.c` | 1 | 2 | 0 | 3 | 3 | 1 | 0 |
-| `src/ovl/st06/text_80117290.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 |
-| `src/ovl/st07/text.c` | 2 | 0 | 0 | 1 | 0 | 1 | 0 |
-| `src/ovl/st08/text_80102498.c` | 4 | 4 | 0 | 2 | 11 | 2 | 0 |
-| `src/ovl/st08/text_801077AC.c` | 0 | 1 | 0 | 1 | 3 | 0 | 0 |
-| `src/ovl/st08/text_8010B248.c` | 4 | 5 | 0 | 10 | 17 | 3 | 0 |
-| `src/ovl/st09/text.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
-| `src/ovl/st09/text_80103E80.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st09/text_801059D4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st09/text_8010A13C.c` | 2 | 1 | 0 | 3 | 8 | 0 | 0 |
-| `src/ovl/st09/text_80111650.c` | 23 | 2 | 0 | 6 | 9 | 8 | 9 |
-| `src/ovl/st09/text_80115014.c` | 2 | 2 | 0 | 0 | 1 | 4 | 0 |
-| `src/ovl/st0a/text_80103168.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st0a/text_80108794.c` | 1 | 1 | 0 | 1 | 1 | 0 | 0 |
-| `src/ovl/st0a/text_8010F1F0.c` | 1 | 5 | 0 | 2 | 13 | 1 | 1 |
-| `src/ovl/st0b/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st0b/text_80101270.c` | 6 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st0b/text_8010A110.c` | 3 | 10 | 0 | 1 | 10 | 1 | 0 |
-| `src/ovl/st0b/text_80116A88.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 |
-| `src/ovl/st0c/text.c` | 7 | 0 | 0 | 1 | 5 | 0 | 0 |
-| `src/ovl/st0c/text_80105868.c` | 2 | 3 | 0 | 1 | 3 | 0 | 0 |
-| `src/ovl/st0d/text.c` | 2 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st0d/text_80104C9C.c` | 8 | 7 | 0 | 6 | 3 | 0 | 0 |
-| `src/ovl/st0e/text_8010148C.c` | 2 | 1 | 0 | 3 | 6 | 0 | 0 |
-| `src/ovl/st0e/text_80109094.c` | 1 | 8 | 0 | 0 | 14 | 0 | 0 |
-| `src/ovl/st0f/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st10/text.c` | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st10/text_8010558C.c` | 2 | 2 | 0 | 1 | 1 | 0 | 0 |
-| `src/ovl/st10/text_80108C68.c` | 0 | 2 | 0 | 0 | 3 | 0 | 0 |
-| `src/ovl/st10/text_8010C1E8.c` | 5 | 2 | 0 | 9 | 7 | 5 | 0 |
-| `src/ovl/st11/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st11/text_801041A4.c` | 1 | 3 | 0 | 1 | 3 | 0 | 0 |
-| `src/ovl/st12/text_801018E8.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st12/text_801046B8.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st12/text_801070D0.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st13/text.c` | 1 | 0 | 0 | 6 | 9 | 4 | 0 |
-| `src/ovl/st13/text_80104F90.c` | 7 | 10 | 0 | 3 | 19 | 0 | 0 |
-| `src/ovl/st13/text_80111B50.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st13/text_8011417C.c` | 1 | 0 | 0 | 1 | 4 | 0 | 0 |
-| `src/ovl/st14/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st14/text_80100D00.c` | 1 | 0 | 0 | 0 | 2 | 1 | 0 |
-| `src/ovl/st14/text_801011D4.c` | 2 | 8 | 0 | 0 | 18 | 0 | 0 |
-| `src/ovl/st14/text_80106850.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st14/text_80108290.c` | 2 | 1 | 0 | 3 | 5 | 0 | 0 |
-| `src/ovl/st14/text_8010CB98.c` | 1 | 2 | 0 | 8 | 9 | 2 | 1 |
-| `src/ovl/st15/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st16/text_80100F68.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st17/text_80102D3C.c` | 1 | 1 | 0 | 0 | 3 | 0 | 0 |
-| `src/ovl/st17/text_801039E0.c` | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
-| `src/ovl/st17/text_80105A0C.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
-| `src/ovl/st17/text_8010C36C.c` | 1 | 2 | 0 | 1 | 7 | 0 | 0 |
-| `src/ovl/st17/text_8011552C.c` | 3 | 0 | 0 | 0 | 7 | 0 | 0 |
-| `src/ovl/st17/text_80119474.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st18/text.c` | 5 | 0 | 0 | 0 | 2 | 0 | 0 |
-| `src/ovl/st19/text.c` | 4 | 0 | 0 | 1 | 2 | 0 | 0 |
-| `src/ovl/st19/text_80107898.c` | 0 | 2 | 0 | 0 | 4 | 0 | 0 |
-| `src/ovl/st19/text_8010B7F4.c` | 4 | 12 | 0 | 10 | 11 | 0 | 0 |
-| `src/ovl/st19/text_8010F628.c` | 4 | 0 | 0 | 0 | 3 | 0 | 0 |
-| `src/ovl/st19/text_801106C4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st19/text_80112D00.c` | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
-| `src/ovl/st1a/text.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_80105278.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
-| `src/ovl/st1a/text_80107D68.c` | 6 | 0 | 0 | 0 | 2 | 0 | 0 |
-| `src/ovl/st1a/text_8010C530.c` | 3 | 1 | 0 | 8 | 12 | 0 | 0 |
-| `src/ovl/st1a/text_80117BCC.c` | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
-| `src/ovl/st1a/text_8011C870.c` | 4 | 4 | 0 | 5 | 15 | 0 | 0 |
-| `src/ovl/st1a/text_80123C00.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1a/text_80124060.c` | 5 | 1 | 0 | 11 | 6 | 3 | 0 |
-| `src/ovl/st1a/text_80127AE4.c` | 4 | 2 | 0 | 2 | 9 | 0 | 0 |
-| `src/ovl/st1b/text.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
-| `src/ovl/st1b/text_801022D4.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1b/text_801054DC.c` | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
-| `src/ovl/st1b/text_80106810.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st1b/text_80106F04.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
-| `src/ovl/st1b/text_8010A528.c` | 2 | 2 | 0 | 1 | 6 | 0 | 0 |
-| `src/ovl/st1c/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st1d/text.c` | 3 | 1 | 0 | 11 | 8 | 3 | 0 |
-| `src/ovl/st1d/text_801033E4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 |
-| `src/ovl/st1d/text_80105FB0.c` | 0 | 0 | 0 | 1 | 5 | 0 | 0 |
-| `src/ovl/st1d/text_8010A570.c` | 10 | 1 | 0 | 3 | 19 | 1 | 0 |
-| `src/ovl/st1d/text_8010F180.c` | 1 | 4 | 0 | 6 | 14 | 0 | 0 |
-| `src/ovl/st1d/text_801108AC.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 |
-| `src/ovl/st1d/text_80113238.c` | 2 | 1 | 0 | 2 | 0 | 0 | 0 |
-| `src/ovl/st1e/text.c` | 2 | 0 | 0 | 1 | 1 | 0 | 0 |
-| `src/ovl/st1e/text_80102AFC.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| **all** | 289 | 198 | 0 | 169 | 519 | 81 | 20 |
+| File | read-u | read-s | cmp-u | cmp-s | store | rmw-u | rmw-s | macro-r | macro-st |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `src/ovl/shl_05/text.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
+| `src/ovl/shl_09/text.c` | 1 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/shl_0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st00/text_801010C4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st00/text_80102C9C.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st00/text_80106B10.c` | 20 | 1 | 0 | 2 | 3 | 4 | 8 | 0 | 0 |
+| `src/ovl/st00/text_8010A9C8.c` | 5 | 0 | 0 | 0 | 6 | 8 | 0 | 0 | 0 |
+| `src/ovl/st00/text_80111718.c` | 2 | 13 | 0 | 1 | 2 | 0 | 1 | 0 | 1 |
+| `src/ovl/st02/text_80103D8C.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text.c` | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_801048E0.c` | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_8010B444.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_8010BB0C.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_8010E198.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_8010EC54.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/text_80111524.c` | 1 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
+| `src/ovl/st04/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st04/text_801061D8.c` | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st04/text_801094D8.c` | 2 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st05/text.c` | 2 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 |
+| `src/ovl/st05/text_801060D4.c` | 0 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| `src/ovl/st05/text_8010C8A0.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st05/text_80110D38.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st05/text_80111F80.c` | 3 | 0 | 0 | 0 | 1 | 9 | 0 | 1 | 1 |
+| `src/ovl/st05/text_80113E6C.c` | 2 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 |
+| `src/ovl/st05/text_80116F7C.c` | 3 | 2 | 0 | 8 | 19 | 2 | 0 | 0 | 0 |
+| `src/ovl/st05/text_8011A194.c` | 6 | 13 | 0 | 10 | 23 | 6 | 0 | 0 | 0 |
+| `src/ovl/st05/text_8012AB24.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st05/text_8012B314.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st05/text_8012BD2C.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| `src/ovl/st06/text_8010246C.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| `src/ovl/st06/text_80103438.c` | 0 | 0 | 0 | 0 | 35 | 0 | 0 | 0 | 1 |
+| `src/ovl/st06/text_80105D20.c` | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_80106618.c` | 0 | 0 | 0 | 1 | 9 | 1 | 0 | 0 | 1 |
+| `src/ovl/st06/text_80107B94.c` | 4 | 4 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
+| `src/ovl/st06/text_8010D2E8.c` | 0 | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| `src/ovl/st06/text_8010E4C4.c` | 0 | 1 | 0 | 0 | 21 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_8010FF90.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st06/text_8011146C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_8011335C.c` | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st06/text_801142A8.c` | 0 | 2 | 0 | 3 | 3 | 1 | 0 | 0 | 1 |
+| `src/ovl/st06/text_80117290.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
+| `src/ovl/st07/text.c` | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 2 |
+| `src/ovl/st08/text_80102498.c` | 4 | 4 | 0 | 2 | 11 | 2 | 0 | 0 | 0 |
+| `src/ovl/st08/text_801077AC.c` | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st08/text_8010B248.c` | 4 | 5 | 0 | 10 | 17 | 3 | 0 | 0 | 0 |
+| `src/ovl/st09/text.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st09/text_80103E80.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st09/text_801059D4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st09/text_8010A13C.c` | 2 | 1 | 0 | 3 | 8 | 0 | 0 | 0 | 0 |
+| `src/ovl/st09/text_80111650.c` | 21 | 2 | 0 | 6 | 9 | 8 | 9 | 0 | 0 |
+| `src/ovl/st09/text_80115014.c` | 2 | 2 | 0 | 0 | 1 | 4 | 0 | 0 | 0 |
+| `src/ovl/st0a/text_80103168.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0a/text_80108794.c` | 0 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
+| `src/ovl/st0a/text_8010F1F0.c` | 0 | 5 | 0 | 2 | 13 | 1 | 1 | 0 | 0 |
+| `src/ovl/st0b/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st0b/text_80101270.c` | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
+| `src/ovl/st0b/text_8010A110.c` | 3 | 10 | 0 | 1 | 10 | 1 | 0 | 0 | 0 |
+| `src/ovl/st0b/text_80116A88.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0c/text.c` | 5 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 2 |
+| `src/ovl/st0c/text_80105868.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
+| `src/ovl/st0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
+| `src/ovl/st0d/text_80104C9C.c` | 8 | 7 | 0 | 6 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0e/text_8010148C.c` | 2 | 1 | 0 | 3 | 6 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0e/text_80109094.c` | 1 | 8 | 0 | 0 | 14 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0f/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st10/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st10/text_8010558C.c` | 0 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 2 |
+| `src/ovl/st10/text_80108C68.c` | 0 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st10/text_8010C1E8.c` | 5 | 2 | 0 | 9 | 7 | 5 | 0 | 0 | 0 |
+| `src/ovl/st11/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st11/text_801041A4.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 1 |
+| `src/ovl/st12/text_801018E8.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st12/text_801046B8.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st12/text_801070D0.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st13/text.c` | 1 | 0 | 0 | 6 | 9 | 4 | 0 | 0 | 0 |
+| `src/ovl/st13/text_80104F90.c` | 7 | 10 | 0 | 3 | 19 | 0 | 0 | 0 | 0 |
+| `src/ovl/st13/text_80111B50.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st13/text_8011417C.c` | 1 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st14/text_80100D00.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 1 |
+| `src/ovl/st14/text_801011D4.c` | 2 | 8 | 0 | 0 | 18 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/text_80106850.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/text_80108290.c` | 2 | 1 | 0 | 3 | 5 | 0 | 0 | 0 | 0 |
+| `src/ovl/st14/text_8010CB98.c` | 0 | 2 | 0 | 8 | 9 | 2 | 1 | 0 | 0 |
+| `src/ovl/st15/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st16/text_80100F68.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `src/ovl/st17/text_80102D3C.c` | 1 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st17/text_801039E0.c` | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st17/text_80105A0C.c` | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 1 |
+| `src/ovl/st17/text_8010C36C.c` | 1 | 2 | 0 | 1 | 7 | 0 | 0 | 0 | 0 |
+| `src/ovl/st17/text_8011552C.c` | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 3 |
+| `src/ovl/st17/text_80119474.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st18/text.c` | 4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 |
+| `src/ovl/st19/text.c` | 4 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/text_80107898.c` | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/text_8010B7F4.c` | 4 | 12 | 0 | 10 | 11 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/text_8010F628.c` | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 1 |
+| `src/ovl/st19/text_801106C4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st19/text_80112D00.c` | 1 | 0 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
+| `src/ovl/st1a/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| `src/ovl/st1a/text_80105278.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_80107D68.c` | 6 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_8010C530.c` | 3 | 1 | 0 | 8 | 12 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_80117BCC.c` | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_8011C870.c` | 4 | 4 | 0 | 5 | 15 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_80123C00.c` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_80124060.c` | 5 | 1 | 0 | 11 | 6 | 3 | 0 | 0 | 0 |
+| `src/ovl/st1a/text_80127AE4.c` | 4 | 3 | 0 | 1 | 9 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/text.c` | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/text_801022D4.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/text_801054DC.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/text_80106810.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/text_80106F04.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1b/text_8010A528.c` | 2 | 2 | 0 | 1 | 6 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1c/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/text.c` | 3 | 1 | 0 | 11 | 8 | 3 | 0 | 0 | 0 |
+| `src/ovl/st1d/text_801033E4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/text_80105FB0.c` | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/text_8010A570.c` | 10 | 1 | 0 | 3 | 19 | 1 | 0 | 0 | 0 |
+| `src/ovl/st1d/text_8010F180.c` | 1 | 5 | 0 | 5 | 14 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/text_801108AC.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1d/text_80113238.c` | 2 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1e/text.c` | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st1e/text_80102AFC.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| **all** | 234 | 200 | 0 | 166 | 519 | 81 | 21 | 2 | 48 |
 
 Raw-offset candidates: 76 lines in `src/ovl/**` match `+ 0xE)`, `[0xE]` or `+ 14)`. Each base was traced to its declaration and
 assignment:
@@ -552,18 +555,56 @@ the raw `(StgSubTail *)((u8 *)actor + 0x348)` view (the asm of the five copies i
 
 Every other census row that names a type or field is an overlapping view (R3) or listed in m7-stmatch1's "Rows looked at and left".
 
+## m7-stmatch3 r1 (2026-11-23)
+
+### A typed Scene_work for the overlays: the record type landed, the declaration and st17 did not
+
+- **The record type (`d1a188b691`, struct work, `make check` green, no PS1 byte changed).** `SceneRec` (`include/scene.h`) now covers the whole
+  scene record, 0xA8 bytes: main's bss has it from `D_800C4C48` to the next object `D_800C4CF0`, and main's set-up `func_8001DDE4` writes
+  f00 (1), f01 (the mode), f04, f08..f0B, f0C, f10, f14 / f18 (`Scene_script_total_frames` / `Scene_script_first_selector_frames`), f1C,
+  fA4 (`Scene_script_record_address`) and the 16 slot words f24..f60 (`D_800C4C6C`). Other fields come from the overlays' uses: f64
+  (`D_800C4CAC`, st00) and fA0 (st17's linked record). The rest is padding. st17 `text_8010C36C.c`'s `St17SceneLink` (SceneRec plus fA0)
+  is folded into it (`St17_init_stage_actor_and_link`, MATCHING, `make check` green). No field holds a pointer, so C8 needs no native
+  definition. The 37 functests of the six units that use `SceneRec` pass with `--only`.
+- **The declaration: not made (stop rule).** Under the overlays' existing name, `extern SceneRec D_800C4C48;` cannot go into
+  `src/ovl/st17/text_8010702C.c`. Three FAKEMATCH bodies in that unit use the `u8 D_800C4C48[]` form: `St17_group_09_step_scene_scripts`
+  and `St17_group_09_step_timed_text` (`(SceneRec *)D_800C4C48`), and `func_80108A28` (passes `D_800C4C48` as a `u8 *`). A FAKEMATCH
+  body may not be edited after promotion (only PC macro swaps and rename-only proofs). A block-scope redeclaration with another type
+  would be per function (the brief's stop condition) and is a constraint violation in C. A second name for the record,
+  `extern SceneRec Scene_work;`, has no symbol: main's bss label is `D_800C4C48`. Renaming it in `config/symbols.us.main.txt` renames the
+  label for every unit (about 70 files). An overlay symbol-file entry is not emitted by splat when no asm refers to the address. So an
+  alias needs link tooling: one alias script on each overlay's link (configure.py), and gen_syms.py taking the alias as data at that address.
+- **Measured (not committed):** `t->f00 += 1; switch (Scene_work.f10)` with `extern SceneRec Scene_work;` gives the same instructions as
+  the original (`tools/diff.py --nonmatching --by-name`: 2 differing lines, both the relocation name `%hi`/`%lo(Scene_work+0x10)` against
+  `D_800C4C58`). With an alias symbol at 0x800C4C48 the function would be byte-identical MATCHING.
+- st17 `St17_group_06_step_clips_and_cued_scripts` (692 B) stays FUNCTIONAL, with its functest kept and passing (497,102 checks).
+- **Item 2:** no other overlay FUNCTIONAL row is blocked only by an untyped real global record. The candidates the scan and the hard
+  logs name are: st1a `Stg_place_owner_orbit_sprite` (60 lines, codegen), st17 `St17_draw_sphere_quads` (62 lines, codegen), st00
+  `St00_place_at_actor_point` (R3 MATRIX view at StgRec +0x18), st1a `Stg_transition_step` (overlap / PS1_P of a zero f24), st03
+  `func_80103CC4` (37 lines, codegen), and st08 `func_801018CC` (1,720 B, big stop). st0b `St0b_init_scene_variant_actor` and st17
+  `St17_group_06_step_scene_scripts` are FAKEMATCH already. Game_work, Moji_work and Player_work have no typed overlay declaration:
+  `GameWork` and `PL_WORK` are view types over `D_800C1B10` / `D_800B51B0`, and `MojiSlot Moji_work[]` is declared only in the PC's
+  `jev_link.c`.
+
 ### Appendix: every direct StgRec `f0E` access, by file:line:column (m7-stmatch2 r1, review m7-stmatch1fix-r1 item 2)
 
 Method: the tree of the cited BASE `af1f5f9bdc` (git archive of `src/`, `include/`, `config/` into a scratch dir), `f0E` renamed in
 `STG_REC_HEAD_PREFIX` (`include/ovl/stgrec.h`:168, and its offset assert), then `tools/pc/pc_check.py --root` (1,191 error lines in
 126 files, as above), then each failing unit compiled again with the same flags and every `error: 'StgRec' has no member named 'f0E'`
-kept with its **column**, so two uses on one line are two entries. **1,271 accesses, every one on type `StgRec`** (the totals above,
+kept with its **column**, so two uses on one line are two entries. **1,271 accesses, every one on type `StgRec`** (m7-stmatch2's first totals,
 1,276, also counted 5 mentions of `->f0E` inside comments, at st00 `text_80106B10.c`:1648, st09 `text_80111650.c`:212 and :1393,
-st0a `text_8010F1F0.c`:1989, st14 `text_8010CB98.c`:2414). The access was classified from the source text around that column:
+st0a `text_8010F1F0.c`:1989, st14 `text_8010CB98.c`:2414; dropped since m7-stmatch3 r1). The access was classified from the source text around that column:
 `-s` when the base expression is read through `(s8)` or `*(s8 *)&` (sign-extended, `lb`), else `-u` (the `u8` field, `lbu`);
 `r` read, `c` compare (`==` `!=` `<` `>` `<=` `>=` on either side), `st` plain `=` store (width-neutral), `m` read-modify-write
-(`|=` `&=` `+=` ... `++` `--`), and `A:<MACRO>` an argument of a named pair/quad macro (the access is the macro's, unsigned).
-Totals: A:PS1_GET_BYTE_QUAD_WORD 1, A:PS1_SET_BYTE_QUAD 2, A:PS1_SET_BYTE_QUAD_WORD 1, A:STG_GET_BYTE_PAIR_HALF 1, A:STG_SET_BYTE_PAIR 4, A:STG_SET_BYTE_QUAD 41, c-s 165, m-s 20, m-u 81, r-s 202, r-u 234, st 519.
+(`|=` `&=` `+=` ... `++` `--`), `A-r:<MACRO>` / `A-st:<MACRO>` an argument of a named pair/quad read or store macro (the access is the
+macro's, unsigned). Since m7-stmatch3 r1 (review m7-stmatch2-r1 item 5) the class is read after stepping out through grouping
+parentheses, casts and comma operands (a non-last comma operand is a read whose value is dropped; the last takes the group's
+context), so `(*(s8 *)&rec->f0E) == 6` (st00 `text_80111718.c`:1650:27) is `c-s` and `(*(s8 *)&rec->f0E)++` (:1649:23) is `m-s`;
+those two are the only changed classes besides the macro split. st09 `text_80111650.c`:1446 has four accesses: :24 `c-s`, :40 `st`,
+:57 `r-s` (the `*(s8 *)&r->f0E - 1` read inside the comma's first operand) and :77 `c-s` (the final `== 0`); :57 stays `r-s`.
+Totals: A-r:PS1_GET_BYTE_QUAD_WORD 1, A-r:STG_GET_BYTE_PAIR_HALF 1, A-st:PS1_SET_BYTE_QUAD 2, A-st:PS1_SET_BYTE_QUAD_WORD 1,
+A-st:STG_SET_BYTE_PAIR 4, A-st:STG_SET_BYTE_QUAD 41, c-s 166, m-s 21, m-u 81, r-s 200, r-u 234, st 519 (1,271; the per-file table
+above has the same figures).
 No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index reads of the main table.
 
 - `src/ovl/shl_05/text.c`: 94:11 st, 133:11 m-u, 466:10 st
@@ -573,7 +614,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st00/text_80102C9C.c`: 732:18 st
 - `src/ovl/st00/text_80106B10.c`: 351:64 r-s, 355:50 r-u, 359:33 c-s, 367:46 r-u, 600:58 c-s, 807:37 st, 822:41 st, 824:41 st, 1648:27 r-u, 1649:41 r-u, 1652:27 r-u, 1653:41 r-u, 1673:39 r-u, 1673:77 r-u, 1893:58 r-u, 1896:58 r-u, 1906:107 r-u, 1906:172 r-u, 1910:56 m-s, 1911:56 m-s, 1919:107 r-u, 1919:172 r-u, 1923:56 m-s, 1924:56 m-s, 1929:52 m-u, 1930:52 m-u, 1982:58 r-u, 1985:58 r-u, 1995:107 r-u, 1995:172 r-u, 1999:56 m-s, 2000:56 m-s, 2008:107 r-u, 2008:172 r-u, 2012:56 m-s, 2013:56 m-s, 2018:52 m-u, 2019:52 m-u
 - `src/ovl/st00/text_8010A9C8.c`: 1272:10 st, 1300:10 st, 1332:14 st, 1901:14 st, 2551:10 st, 2587:10 m-u, 2960:16 r-u, 3023:14 r-u, 3024:14 m-u, 3127:18 r-u, 3165:14 m-u, 3213:14 m-u, 3312:14 m-u, 3359:22 m-u, 3374:18 m-u, 3380:18 m-u, 3384:20 r-u, 3441:18 st, 3441:30 r-u
-- `src/ovl/st00/text_80111718.c`: 1389:15 r-u, 1412:48 A:STG_SET_BYTE_QUAD, 1623:10 st, 1636:50 r-s, 1637:50 r-s, 1638:42 r-s, 1639:42 r-s, 1640:42 r-s, 1641:42 r-s, 1643:50 r-s, 1644:50 r-s, 1645:42 r-s, 1646:42 r-s, 1647:42 r-s, 1648:42 r-s, 1649:23 r-s, 1650:27 r-s, 3242:43 r-s, 4146:17 r-u, 4147:10 st
+- `src/ovl/st00/text_80111718.c`: 1389:15 r-u, 1412:48 A-st:STG_SET_BYTE_QUAD, 1623:10 st, 1636:50 r-s, 1637:50 r-s, 1638:42 r-s, 1639:42 r-s, 1640:42 r-s, 1641:42 r-s, 1643:50 r-s, 1644:50 r-s, 1645:42 r-s, 1646:42 r-s, 1647:42 r-s, 1648:42 r-s, 1649:23 m-s, 1650:27 c-s, 3242:43 r-s, 4146:17 r-u, 4147:10 st
 - `src/ovl/st02/text_80103D8C.c`: 414:51 r-s
 - `src/ovl/st03/text.c`: 2001:20 st, 2040:38 st, 2066:42 st, 2086:34 st, 2232:34 st, 2257:38 st
 - `src/ovl/st03/text_801048E0.c`: 1668:118 r-s, 1686:49 r-s, 1688:58 r-s, 1689:79 r-s, 1690:72 r-s, 2001:31 r-u, 2064:34 r-u, 2282:18 r-u, 2496:22 r-u
@@ -582,34 +623,34 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st03/text_8010E198.c`: 568:31 r-s, 586:10 st
 - `src/ovl/st03/text_8010EC54.c`: 803:43 r-s
 - `src/ovl/st03/text_80111524.c`: 1422:10 st, 1464:18 st, 1481:14 st, 1505:14 st, 1505:25 r-u, 1506:22 c-s, 1515:18 st
-- `src/ovl/st04/text.c`: 936:56 A:STG_SET_BYTE_QUAD, 1232:31 r-u, 1294:34 r-u, 1512:18 r-u, 1716:22 r-u
+- `src/ovl/st04/text.c`: 936:56 A-st:STG_SET_BYTE_QUAD, 1232:31 r-u, 1294:34 r-u, 1512:18 r-u, 1716:22 r-u
 - `src/ovl/st04/text_801061D8.c`: 1997:64 r-s, 2000:55 r-u, 2005:37 c-s, 2006:46 r-u
 - `src/ovl/st04/text_801094D8.c`: 283:39 c-s, 284:65 r-s, 432:30 c-s, 562:69 r-s, 565:55 r-u, 570:37 c-s, 571:46 r-u, 616:26 c-s
-- `src/ovl/st05/text.c`: 192:34 st, 379:48 A:STG_SET_BYTE_QUAD, 515:21 st, 530:18 st, 644:48 A:STG_SET_BYTE_QUAD, 693:57 A:STG_SET_BYTE_QUAD, 772:56 A:STG_SET_BYTE_QUAD, 1183:16 st, 1183:29 r-u, 1279:20 st, 1279:37 r-u, 1367:56 A:STG_SET_BYTE_QUAD
-- `src/ovl/st05/text_801060D4.c`: 421:44 st, 458:48 A:STG_SET_BYTE_QUAD, 2466:130 r-s, 2485:52 r-s, 2488:61 r-s, 2490:82 r-s, 2492:71 r-s
+- `src/ovl/st05/text.c`: 192:34 st, 379:48 A-st:STG_SET_BYTE_QUAD, 515:21 st, 530:18 st, 644:48 A-st:STG_SET_BYTE_QUAD, 693:57 A-st:STG_SET_BYTE_QUAD, 772:56 A-st:STG_SET_BYTE_QUAD, 1183:16 st, 1183:29 r-u, 1279:20 st, 1279:37 r-u, 1367:56 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st05/text_801060D4.c`: 421:44 st, 458:48 A-st:STG_SET_BYTE_QUAD, 2466:130 r-s, 2485:52 r-s, 2488:61 r-s, 2490:82 r-s, 2492:71 r-s
 - `src/ovl/st05/text_8010C8A0.c`: 828:31 r-u, 889:34 r-u, 1107:18 r-u, 1297:22 r-u
-- `src/ovl/st05/text_80110D38.c`: 1008:58 A:STG_SET_BYTE_QUAD
-- `src/ovl/st05/text_80111F80.c`: 444:23 r-u, 455:23 r-u, 544:61 r-u, 809:18 m-u, 841:18 m-u, 843:18 m-u, 876:14 m-u, 901:18 m-u, 922:14 m-u, 931:54 st, 949:18 m-u, 956:18 m-u, 958:18 m-u, 1187:80 A:PS1_GET_BYTE_QUAD_WORD, 1186:120 A:PS1_SET_BYTE_QUAD_WORD
+- `src/ovl/st05/text_80110D38.c`: 1008:58 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st05/text_80111F80.c`: 444:23 r-u, 455:23 r-u, 544:61 r-u, 809:18 m-u, 841:18 m-u, 843:18 m-u, 876:14 m-u, 901:18 m-u, 922:14 m-u, 931:54 st, 949:18 m-u, 956:18 m-u, 958:18 m-u, 1187:80 A-r:PS1_GET_BYTE_QUAD_WORD, 1186:120 A-st:PS1_SET_BYTE_QUAD_WORD
 - `src/ovl/st05/text_80113E6C.c`: 462:29 r-u, 462:53 r-u, 465:44 m-u, 467:48 m-u, 474:44 m-u, 476:48 m-u, 1399:12 st
 - `src/ovl/st05/text_80116F7C.c`: 842:10 st, 856:21 r-u, 859:10 st, 867:22 st, 874:22 st, 881:18 st, 888:18 st, 895:18 st, 898:18 st, 927:12 st, 927:25 r-u, 933:20 c-s, 937:20 c-s, 939:16 st, 944:20 c-s, 948:27 c-s, 1007:18 st, 1127:14 st, 1142:25 r-u, 1143:14 st, 1149:30 c-s, 1152:22 st, 1155:30 c-s, 1158:37 c-s, 1169:22 st, 1177:22 st, 1185:22 st, 1208:14 st, 1304:14 st, 1335:30 r-s, 1337:22 m-u, 1347:18 m-u, 1349:76 r-s, 1364:18 c-s
 - `src/ovl/st05/text_8011A194.c`: 850:39 r-s, 863:39 r-s, 2622:10 st, 2653:23 r-u, 2655:10 st, 2693:14 st, 2697:14 st, 2725:17 m-u, 2758:14 st, 3216:27 r-u, 3943:18 st, 3945:18 st, 3949:14 st, 3960:32 r-s, 4026:32 r-s, 4618:10 st, 4654:10 m-u, 6303:34 r-s, 6607:29 r-s, 6617:30 st, 6627:18 m-u, 7667:14 st, 7689:36 r-s, 7691:18 st, 7701:18 st, 7706:37 r-s, 7708:18 st, 7957:18 st, 7968:18 st, 7973:26 c-s, 7975:18 st, 7978:18 st, 7978:37 r-s, 7982:26 c-s, 7983:18 st, 7983:37 r-s, 8075:18 st, 8081:22 c-s, 8083:18 st, 8086:18 m-u, 8091:22 c-s, 8092:18 m-u, 8162:16 st, 8171:18 st, 8177:22 c-s, 8178:18 m-u, 8461:64 r-s, 8464:55 r-u, 8469:37 c-s, 8470:46 r-u, 8535:39 c-s, 8536:65 r-s, 8695:30 c-s, 8815:64 r-s, 8818:55 r-u, 8823:37 c-s, 8824:46 r-u, 8868:30 c-s
 - `src/ovl/st05/text_8012AB24.c`: 875:76 r-s, 877:76 r-s, 879:76 r-s, 910:70 r-s
 - `src/ovl/st05/text_8012B314.c`: 925:14 st, 1046:10 st, 1182:18 st
 - `src/ovl/st05/text_8012BD2C.c`: 887:46 r-s, 896:32 r-s
-- `src/ovl/st06/text.c`: 123:58 A:STG_SET_BYTE_QUAD, 128:58 A:STG_SET_BYTE_QUAD, 539:73 A:STG_SET_BYTE_QUAD
-- `src/ovl/st06/text_8010246C.c`: 261:50 A:STG_SET_BYTE_QUAD, 316:54 A:STG_SET_BYTE_QUAD, 518:42 A:STG_SET_BYTE_QUAD
-- `src/ovl/st06/text_80103438.c`: 502:32 st, 517:44 st, 540:44 st, 553:46 st, 573:46 st, 634:32 st, 682:16 st, 703:44 st, 719:50 st, 732:50 st, 768:44 st, 771:44 st, 781:44 st, 796:44 st, 802:44 st, 816:44 st, 831:44 st, 846:44 st, 893:32 st, 908:44 st, 931:44 st, 970:46 st, 990:46 st, 1049:32 st, 1097:16 st, 1118:44 st, 1135:32 st, 1184:44 st, 1187:44 st, 1197:44 st, 1212:44 st, 1218:44 st, 1232:44 st, 1247:44 st, 1262:44 st, 1294:42 A:STG_SET_BYTE_QUAD
+- `src/ovl/st06/text.c`: 123:58 A-st:STG_SET_BYTE_QUAD, 128:58 A-st:STG_SET_BYTE_QUAD, 539:73 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st06/text_8010246C.c`: 261:50 A-st:STG_SET_BYTE_QUAD, 316:54 A-st:STG_SET_BYTE_QUAD, 518:42 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st06/text_80103438.c`: 502:32 st, 517:44 st, 540:44 st, 553:46 st, 573:46 st, 634:32 st, 682:16 st, 703:44 st, 719:50 st, 732:50 st, 768:44 st, 771:44 st, 781:44 st, 796:44 st, 802:44 st, 816:44 st, 831:44 st, 846:44 st, 893:32 st, 908:44 st, 931:44 st, 970:46 st, 990:46 st, 1049:32 st, 1097:16 st, 1118:44 st, 1135:32 st, 1184:44 st, 1187:44 st, 1197:44 st, 1212:44 st, 1218:44 st, 1232:44 st, 1247:44 st, 1262:44 st, 1294:42 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st06/text_80105D20.c`: 236:38 st, 285:34 st
-- `src/ovl/st06/text_80106618.c`: 37:17 st, 41:17 m-u, 43:25 c-s, 285:25 st, 314:29 st, 338:25 st, 374:25 st, 446:25 st, 461:25 st, 595:75 st, 621:77 st, 679:42 A:STG_SET_BYTE_QUAD
+- `src/ovl/st06/text_80106618.c`: 37:17 st, 41:17 m-u, 43:25 c-s, 285:25 st, 314:29 st, 338:25 st, 374:25 st, 446:25 st, 461:25 st, 595:75 st, 621:77 st, 679:42 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st06/text_80107B94.c`: 180:21 st, 186:31 m-s, 977:29 r-u, 1035:28 r-u, 1240:16 r-u, 1438:18 r-u, 2246:43 r-s, 2282:35 r-s, 2294:35 r-s, 2336:39 r-s
-- `src/ovl/st06/text_8010D2E8.c`: 164:58 A:STG_SET_BYTE_QUAD, 342:35 r-s, 377:35 r-s, 389:35 r-s, 430:39 r-s, 539:35 r-s, 580:39 r-s, 624:16 st
+- `src/ovl/st06/text_8010D2E8.c`: 164:58 A-st:STG_SET_BYTE_QUAD, 342:35 r-s, 377:35 r-s, 389:35 r-s, 430:39 r-s, 539:35 r-s, 580:39 r-s, 624:16 st
 - `src/ovl/st06/text_8010E4C4.c`: 52:24 st, 58:28 st, 63:28 st, 70:24 st, 102:20 st, 118:20 st, 133:20 st, 148:20 st, 163:20 st, 178:20 st, 193:20 st, 202:24 st, 208:24 st, 215:24 st, 226:24 st, 231:24 st, 236:24 st, 250:28 st, 255:28 st, 262:24 st, 272:20 st, 282:43 r-s
-- `src/ovl/st06/text_8010FF90.c`: 555:50 A:STG_SET_BYTE_QUAD
+- `src/ovl/st06/text_8010FF90.c`: 555:50 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st06/text_8011146C.c`: 870:39 r-s, 906:35 r-s, 917:35 r-s, 958:39 r-s
 - `src/ovl/st06/text_8011335C.c`: 187:35 r-s, 221:35 r-s, 232:35 r-s, 273:35 r-s
-- `src/ovl/st06/text_801142A8.c`: 119:12 st, 211:16 st, 211:33 c-s, 214:20 c-s, 441:24 m-u, 442:32 c-s, 443:28 st, 478:54 A:STG_SET_BYTE_QUAD, 751:35 r-s, 763:35 r-s
+- `src/ovl/st06/text_801142A8.c`: 119:12 st, 211:16 st, 211:33 c-s, 214:20 c-s, 441:24 m-u, 442:32 c-s, 443:28 st, 478:54 A-st:STG_SET_BYTE_QUAD, 751:35 r-s, 763:35 r-s
 - `src/ovl/st06/text_80117290.c`: 1284:15 st, 2821:8 st, 2860:8 m-u
-- `src/ovl/st07/text.c`: 1353:16 c-s, 2505:30 A:STG_SET_BYTE_PAIR, 2546:17 m-u, 2570:34 A:STG_SET_BYTE_PAIR
+- `src/ovl/st07/text.c`: 1353:16 c-s, 2505:30 A-st:STG_SET_BYTE_PAIR, 2546:17 m-u, 2570:34 A-st:STG_SET_BYTE_PAIR
 - `src/ovl/st08/text_80102498.c`: 165:25 st, 180:25 st, 190:25 st, 217:25 st, 225:25 st, 234:25 st, 241:25 st, 252:25 st, 276:25 st, 522:29 r-u, 585:28 r-u, 800:16 r-u, 1004:18 r-u, 1875:24 st, 1880:20 m-u, 1881:60 r-s, 1882:71 r-s, 1885:28 c-s, 1894:24 st, 1899:20 m-u, 1900:60 r-s, 1901:71 r-s, 1904:28 c-s
 - `src/ovl/st08/text_801077AC.c`: 349:16 st, 747:17 c-s, 752:8 st, 837:36 r-s, 854:10 st
 - `src/ovl/st08/text_8010B248.c`: 874:16 st, 934:21 c-s, 938:21 st, 948:17 st, 953:17 st, 971:17 st, 981:17 st, 991:17 st, 1436:16 st, 1447:16 st, 1452:24 c-s, 1454:16 st, 1457:16 st, 1457:33 r-s, 1461:24 c-s, 1462:16 st, 1462:33 r-s, 1558:16 st, 1563:20 c-s, 1565:16 st, 1568:16 m-u, 1572:20 c-s, 1573:16 m-u, 1643:16 st, 1652:16 st, 1657:20 c-s, 1658:16 m-u, 1926:60 r-s, 1929:53 r-u, 1933:35 c-s, 1934:44 r-u, 2000:28 r-s, 2142:28 c-s, 2256:65 r-s, 2259:53 r-u, 2263:35 c-s, 2264:44 r-u, 2309:24 c-s, 2884:20 st
@@ -620,25 +661,25 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st09/text_80111650.c`: 212:27 r-u, 213:41 r-u, 216:27 r-u, 217:41 r-u, 237:39 r-u, 237:77 r-u, 482:28 r-u, 486:28 r-u, 499:39 r-u, 499:77 r-u, 503:46 m-s, 504:46 m-s, 516:39 r-u, 516:77 r-u, 520:46 m-s, 521:46 m-s, 529:38 m-u, 530:38 m-u, 584:28 r-u, 588:28 r-u, 601:39 r-u, 601:77 r-u, 605:46 m-s, 606:46 m-s, 618:39 r-u, 618:77 r-u, 622:46 m-s, 623:46 m-s, 631:38 m-u, 632:38 m-u, 851:8 st, 887:8 m-u, 1313:12 st, 1326:12 st, 1342:12 st, 1393:26 c-s, 1393:54 m-s, 1393:72 c-s, 1403:22 st, 1446:24 c-s, 1446:40 st, 1446:57 r-s, 1446:77 c-s, 1456:20 st, 1499:24 c-s, 1499:40 st, 1499:57 r-s, 1499:77 c-s, 1509:20 st, 1549:14 r-u, 1612:14 r-u, 1613:14 m-u, 1725:18 r-u, 1763:14 m-u, 1812:12 m-u
 - `src/ovl/st09/text_80115014.c`: 173:12 m-u, 220:20 m-u, 235:16 m-u, 241:16 m-u, 245:18 r-u, 302:16 st, 302:26 r-u, 399:43 r-s, 505:32 r-s
 - `src/ovl/st0a/text_80103168.c`: 1199:29 r-u, 1262:28 r-u, 1480:16 r-u, 1695:18 r-u
-- `src/ovl/st0a/text_80108794.c`: 1001:47 r-s, 1014:31 c-s, 1273:42 A:STG_SET_BYTE_QUAD, 3431:15 st
+- `src/ovl/st0a/text_80108794.c`: 1001:47 r-s, 1014:31 c-s, 1273:42 A-st:STG_SET_BYTE_QUAD, 3431:15 st
 - `src/ovl/st0a/text_8010F1F0.c`: 689:16 st, 691:16 st, 695:12 st, 706:30 r-s, 780:148 r-s, 861:8 st, 1454:8 st, 1490:8 m-u, 1909:12 st, 1922:12 st, 1938:12 st, 1989:26 c-s, 1989:54 m-s, 1989:72 c-s, 1999:22 st, 2043:26 r-s, 2044:52 st, 2054:20 st, 2097:26 r-s, 2098:52 st, 2108:20 st, 2407:43 r-s
-- `src/ovl/st0b/text.c`: 261:52 A:STG_SET_BYTE_QUAD
-- `src/ovl/st0b/text_80101270.c`: 137:46 A:STG_SET_BYTE_QUAD, 741:46 A:STG_SET_BYTE_QUAD, 2013:16 st, 3483:31 r-u, 3546:34 r-u, 3764:18 r-u, 3979:22 r-u
+- `src/ovl/st0b/text.c`: 261:52 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st0b/text_80101270.c`: 137:46 A-st:STG_SET_BYTE_QUAD, 741:46 A-st:STG_SET_BYTE_QUAD, 2013:16 st, 3483:31 r-u, 3546:34 r-u, 3764:18 r-u, 3979:22 r-u
 - `src/ovl/st0b/text_8010A110.c`: 715:10 st, 725:32 r-s, 954:14 r-u, 956:21 r-u, 960:18 r-u, 1880:43 r-s, 2467:54 r-s, 2475:50 r-s, 2935:18 st, 2937:18 st, 2941:14 st, 2952:32 r-s, 3022:63 r-s, 3107:10 st, 3463:10 st, 3499:10 m-u, 4360:10 st, 4425:22 st, 4438:18 st, 4458:26 c-s, 4483:14 st, 4788:43 r-s, 4917:60 r-s, 4920:56 r-s, 4925:56 r-s
 - `src/ovl/st0b/text_80116A88.c`: 854:40 st, 1485:14 st, 1489:14 st, 1489:31 r-u, 1491:23 c-s
-- `src/ovl/st0c/text.c`: 91:73 A:STG_SET_BYTE_QUAD, 107:25 st, 123:36 st, 148:36 st, 219:77 A:STG_SET_BYTE_QUAD, 617:14 st, 622:14 st, 622:25 r-u, 624:23 c-s, 1575:31 r-u, 1632:34 r-u, 1837:18 r-u, 2037:22 r-u
-- `src/ovl/st0c/text_80105868.c`: 780:47 r-s, 793:31 c-s, 1052:48 A:STG_SET_BYTE_QUAD, 1450:52 A:PS1_SET_BYTE_QUAD, 1787:18 st, 1789:18 st, 1793:14 st, 1804:32 r-s, 1865:116 r-s
-- `src/ovl/st0d/text.c`: 495:52 A:STG_SET_BYTE_QUAD, 910:52 A:STG_SET_BYTE_QUAD, 2625:10 st
+- `src/ovl/st0c/text.c`: 91:73 A-st:STG_SET_BYTE_QUAD, 107:25 st, 123:36 st, 148:36 st, 219:77 A-st:STG_SET_BYTE_QUAD, 617:14 st, 622:14 st, 622:25 r-u, 624:23 c-s, 1575:31 r-u, 1632:34 r-u, 1837:18 r-u, 2037:22 r-u
+- `src/ovl/st0c/text_80105868.c`: 780:47 r-s, 793:31 c-s, 1052:48 A-st:STG_SET_BYTE_QUAD, 1450:52 A-st:PS1_SET_BYTE_QUAD, 1787:18 st, 1789:18 st, 1793:14 st, 1804:32 r-s, 1865:116 r-s
+- `src/ovl/st0d/text.c`: 495:52 A-st:STG_SET_BYTE_QUAD, 910:52 A-st:STG_SET_BYTE_QUAD, 2625:10 st
 - `src/ovl/st0d/text_80104C9C.c`: 236:26 st, 246:26 st, 268:22 c-s, 292:18 st, 372:41 r-s, 375:42 r-s, 565:31 r-u, 627:34 r-u, 842:18 r-u, 1055:22 r-u, 1994:26 r-s, 2692:23 r-s, 3127:64 r-s, 3130:55 r-u, 3134:37 c-s, 3135:46 r-u, 3207:30 c-s, 3208:73 r-s, 3367:30 c-s, 3484:69 r-s, 3487:55 r-u, 3491:37 c-s, 3492:46 r-u, 3538:26 c-s
 - `src/ovl/st0e/text_8010148C.c`: 116:64 r-s, 120:58 r-u, 125:33 c-s, 133:46 r-u, 350:58 c-s, 1042:18 st, 1059:19 c-s, 1104:14 st, 1107:14 st, 1802:16 st, 1807:16 st, 3630:10 st
 - `src/ovl/st0e/text_80109094.c`: 528:18 st, 569:22 st, 584:22 st, 682:40 r-s, 683:26 st, 709:38 st, 715:34 st, 723:30 st, 727:38 st, 753:52 r-s, 761:17 r-u, 805:32 r-s, 806:111 r-s, 817:48 r-s, 818:51 r-s, 835:52 r-s, 836:55 r-s, 905:14 st, 1079:10 st, 1332:16 st, 1953:28 st, 1972:27 st, 2575:10 st
 - `src/ovl/st0f/text.c`: 753:29 r-u, 817:28 r-u, 1038:16 r-u, 1242:18 r-u
-- `src/ovl/st10/text.c`: 374:56 A:STG_SET_BYTE_QUAD, 1311:31 r-u, 1374:34 r-u, 1595:18 r-u, 1808:22 r-u
-- `src/ovl/st10/text_8010558C.c`: 937:47 r-s, 950:31 c-s, 1209:48 A:STG_SET_BYTE_QUAD, 1605:52 A:PS1_SET_BYTE_QUAD, 1961:37 r-s, 1981:10 st
+- `src/ovl/st10/text.c`: 374:56 A-st:STG_SET_BYTE_QUAD, 1311:31 r-u, 1374:34 r-u, 1595:18 r-u, 1808:22 r-u
+- `src/ovl/st10/text_8010558C.c`: 937:47 r-s, 950:31 c-s, 1209:48 A-st:STG_SET_BYTE_QUAD, 1605:52 A-st:PS1_SET_BYTE_QUAD, 1961:37 r-s, 1981:10 st
 - `src/ovl/st10/text_80108C68.c`: 1005:18 st, 1007:18 st, 1011:14 st, 1022:32 r-s, 1082:142 r-s
 - `src/ovl/st10/text_8010C1E8.c`: 233:18 st, 244:18 st, 249:22 c-s, 251:18 st, 254:18 m-u, 258:22 c-s, 259:18 m-u, 376:18 st, 381:22 c-s, 383:18 st, 386:18 m-u, 390:22 c-s, 391:18 m-u, 461:16 st, 470:18 st, 475:22 c-s, 476:18 m-u, 778:64 r-s, 781:55 r-u, 785:37 c-s, 786:46 r-u, 847:26 r-u, 998:30 c-s, 1112:69 r-s, 1115:55 r-u, 1119:37 c-s, 1120:46 r-u, 1165:26 c-s
 - `src/ovl/st11/text.c`: 928:31 r-u, 992:34 r-u, 1221:18 r-u, 1438:22 r-u
-- `src/ovl/st11/text_801041A4.c`: 906:47 r-s, 919:31 c-s, 1176:48 A:STG_SET_BYTE_QUAD, 1763:18 st, 1765:18 st, 1769:14 st, 1780:32 r-s, 1846:116 r-s
+- `src/ovl/st11/text_801041A4.c`: 906:47 r-s, 919:31 c-s, 1176:48 A-st:STG_SET_BYTE_QUAD, 1763:18 st, 1765:18 st, 1769:14 st, 1780:32 r-s, 1846:116 r-s
 - `src/ovl/st12/text_801018E8.c`: 330:31 r-u, 393:34 r-u, 612:18 r-u, 826:22 r-u
 - `src/ovl/st12/text_801046B8.c`: 756:36 r-s, 773:10 st
 - `src/ovl/st12/text_801070D0.c`: 554:41 r-s, 557:42 r-s
@@ -646,28 +687,28 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st13/text_80104F90.c`: 544:18 st, 585:22 st, 600:22 st, 708:40 r-s, 709:26 st, 735:38 st, 741:34 st, 749:30 st, 753:38 st, 781:52 r-s, 789:17 r-u, 838:32 r-s, 839:111 r-s, 850:48 r-s, 851:51 r-s, 868:52 r-s, 869:55 r-s, 954:14 st, 1146:10 st, 1410:16 st, 1933:28 st, 1952:27 st, 2434:31 r-u, 2496:34 r-u, 2711:18 r-u, 2913:22 r-u, 3846:64 r-s, 3850:55 r-u, 3855:33 c-s, 3863:46 r-u, 4091:58 c-s, 4671:18 st, 4692:17 c-s, 4738:14 st, 4741:14 st, 5483:16 st, 5488:16 st, 6477:31 r-s, 6495:10 st
 - `src/ovl/st13/text_80111B50.c`: 1532:10 st
 - `src/ovl/st13/text_8011417C.c`: 267:18 st, 284:14 st, 310:14 st, 310:25 r-u, 311:22 c-s, 320:18 st
-- `src/ovl/st14/text.c`: 274:56 A:STG_SET_BYTE_QUAD
-- `src/ovl/st14/text_80100D00.c`: 77:77 A:STG_SET_BYTE_QUAD, 174:16 st, 178:16 m-u, 201:14 st
+- `src/ovl/st14/text.c`: 274:56 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st14/text_80100D00.c`: 77:77 A-st:STG_SET_BYTE_QUAD, 174:16 st, 178:16 m-u, 201:14 st
 - `src/ovl/st14/text_801011D4.c`: 589:18 st, 630:22 st, 645:22 st, 748:40 r-s, 749:26 st, 775:38 st, 781:34 st, 789:30 st, 793:38 st, 820:52 r-s, 828:17 r-u, 876:32 r-s, 877:111 r-s, 888:48 r-s, 889:51 r-s, 906:52 r-s, 907:55 r-s, 991:14 st, 1178:10 st, 1437:16 st, 1779:28 st, 1798:27 st, 2472:10 st, 2718:29 r-u, 2882:22 st, 2884:22 st, 2890:22 st, 2892:22 st
 - `src/ovl/st14/text_80106850.c`: 603:18 st
 - `src/ovl/st14/text_80108290.c`: 156:64 r-s, 160:55 r-u, 166:33 c-s, 174:46 r-u, 399:58 c-s, 971:18 st, 993:17 c-s, 1039:14 st, 1042:14 st, 1773:16 st, 1778:16 st
 - `src/ovl/st14/text_8010CB98.c`: 1111:14 m-u, 1118:16 c-s, 1139:16 c-s, 1852:10 st, 1888:10 m-u, 2334:14 st, 2347:14 st, 2363:14 st, 2414:26 c-s, 2414:54 m-s, 2414:72 c-s, 2424:22 st, 2476:26 c-s, 2476:44 st, 2476:63 r-s, 2476:85 c-s, 2486:22 st, 2537:26 c-s, 2537:44 st, 2537:63 r-s, 2537:85 c-s, 2547:22 st
-- `src/ovl/st15/text.c`: 1073:30 A:STG_SET_BYTE_PAIR
-- `src/ovl/st16/text_80100F68.c`: 131:80 A:STG_GET_BYTE_PAIR_HALF
+- `src/ovl/st15/text.c`: 1073:30 A-st:STG_SET_BYTE_PAIR
+- `src/ovl/st16/text_80100F68.c`: 131:80 A-r:STG_GET_BYTE_PAIR_HALF
 - `src/ovl/st17/text_80102D3C.c`: 67:16 st, 73:44 r-s, 74:29 r-u, 75:16 st, 78:24 st
 - `src/ovl/st17/text_801039E0.c`: 362:26 c-s, 1119:43 r-s
-- `src/ovl/st17/text_80105A0C.c`: 65:48 A:STG_SET_BYTE_QUAD, 73:14 st, 79:14 st, 84:14 st, 92:14 st
+- `src/ovl/st17/text_80105A0C.c`: 65:48 A-st:STG_SET_BYTE_QUAD, 73:14 st, 79:14 st, 84:14 st, 92:14 st
 - `src/ovl/st17/text_8010C36C.c`: 1759:16 st, 1800:12 st, 2453:18 st, 2455:18 st, 2459:14 st, 2470:32 r-s, 2534:97 r-s, 2621:10 st, 3368:41 c-s, 3994:18 r-u, 3995:10 st
-- `src/ovl/st17/text_8011552C.c`: 154:21 st, 521:21 st, 593:16 st, 643:20 st, 772:50 st, 789:50 st, 806:46 st, 949:52 A:STG_SET_BYTE_QUAD, 1593:58 A:STG_SET_BYTE_QUAD, 2172:58 A:STG_SET_BYTE_QUAD
-- `src/ovl/st17/text_80119474.c`: 734:52 A:STG_SET_BYTE_QUAD
-- `src/ovl/st18/text.c`: 492:26 A:STG_SET_BYTE_PAIR, 760:31 r-u, 761:18 st, 766:27 r-u, 767:18 st, 772:44 r-u, 1095:45 r-u
+- `src/ovl/st17/text_8011552C.c`: 154:21 st, 521:21 st, 593:16 st, 643:20 st, 772:50 st, 789:50 st, 806:46 st, 949:52 A-st:STG_SET_BYTE_QUAD, 1593:58 A-st:STG_SET_BYTE_QUAD, 2172:58 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st17/text_80119474.c`: 734:52 A-st:STG_SET_BYTE_QUAD
+- `src/ovl/st18/text.c`: 492:26 A-st:STG_SET_BYTE_PAIR, 760:31 r-u, 761:18 st, 766:27 r-u, 767:18 st, 772:44 r-u, 1095:45 r-u
 - `src/ovl/st19/text.c`: 528:29 r-u, 591:28 r-u, 806:16 r-u, 1019:18 r-u, 1821:20 c-s, 1831:8 st, 2770:16 st
 - `src/ovl/st19/text_80107898.c`: 1192:16 st, 1194:16 st, 1198:12 st, 1209:30 r-s, 1276:32 r-s, 1364:8 st
 - `src/ovl/st19/text_8010B7F4.c`: 1083:16 st, 1094:16 st, 1100:24 c-s, 1102:16 st, 1105:16 st, 1105:33 r-s, 1109:24 c-s, 1110:16 st, 1110:33 r-s, 1219:16 st, 1224:24 c-s, 1226:16 st, 1229:16 st, 1229:33 r-s, 1233:24 c-s, 1234:16 st, 1234:33 r-s, 1318:16 st, 1323:24 c-s, 1324:16 st, 1324:33 r-s, 1604:60 r-s, 1607:53 r-u, 1611:35 c-s, 1612:44 r-u, 1676:39 c-s, 1677:65 r-s, 1823:28 c-s, 1938:65 r-s, 1941:53 r-u, 1945:35 c-s, 1946:44 r-u, 1992:24 c-s, 2063:43 r-s, 2186:43 r-s, 2189:39 r-s, 2194:39 r-s
-- `src/ovl/st19/text_8010F628.c`: 529:12 st, 529:21 r-u, 542:14 st, 542:26 r-u, 569:31 r-u, 630:10 st, 816:46 A:STG_SET_BYTE_QUAD
+- `src/ovl/st19/text_8010F628.c`: 529:12 st, 529:21 r-u, 542:14 st, 542:26 r-u, 569:31 r-u, 630:10 st, 816:46 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st19/text_801106C4.c`: 1222:18 st
 - `src/ovl/st19/text_80112D00.c`: 571:12 m-u, 833:14 st, 833:25 r-u, 836:19 c-s
-- `src/ovl/st1a/text.c`: 329:52 A:STG_SET_BYTE_QUAD
+- `src/ovl/st1a/text.c`: 329:52 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st1a/text_80105278.c`: 1269:29 r-u, 1434:22 st, 1436:22 st, 1442:22 st, 1444:22 st
 - `src/ovl/st1a/text_80107D68.c`: 536:18 st, 881:34 r-u, 938:43 r-u, 1146:18 r-u, 1355:28 r-u, 2178:18 r-u, 2185:12 st, 2185:26 r-u
 - `src/ovl/st1a/text_8010C530.c`: 35:16 st, 169:20 st, 172:24 c-s, 180:20 st, 180:34 r-u, 320:64 r-s, 324:50 r-u, 328:33 c-s, 336:46 r-u, 551:58 c-s, 2382:26 st, 2384:30 c-s, 2393:30 st, 2404:30 c-s, 2409:30 st, 2412:37 c-s, 2425:30 st, 2444:30 c-s, 2450:30 st, 2454:37 c-s, 2491:30 st, 2520:14 st, 2550:14 st, 2579:14 st

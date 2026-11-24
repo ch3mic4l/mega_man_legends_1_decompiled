@@ -11397,3 +11397,18 @@ Fix round of review m7-mainname17-r1 (decomp, 2026-11-23). No rename and no new 
   row names them by address.
 - **P2 #3:** st08 `func_80102A24` gets the functest `st08_func_80102A24` (case 1 and the states with no arm; it observes the
   `PL_WORK.f0A` increment between `func_80042314` and `func_80039820`; a mutant without the increment fails 72 of 362 checks).
+
+## m7-stgapply28 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Each family was checked with the full-extent masked hash (`dupes.mask_function` over every
+function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- Two m7-stgpair6 r1 proposals: `Stg_watcher_init` (st04 801054B0, st10 80104D84) and `Stg_hold_marker_wait_interact`
+  (st0c 8010BAE8, st10 8010DECC, st11 80108CB8); new comments.
+- New names (rows in `docs/naming.md`, section m7-stgapply28 r1): `St19_early_script_actor_frame_update` /
+  `St19_group_actor_frame_update` (st19 80113048 / 80114CC0, FAKEMATCH bodies unchanged); `St04_init_talk_npc` /
+  `St04_init_north_gate_actor` (st04 801051EC / 80106048); `St03_init_forest_dialog_partner`, `St04_init_north_gate_camera_actor`,
+  `St04_init_north_gate_tutorial_actor` (st03 8010B63C, st04 80106568, 80107C24; named per caller); `Flutter_init_actor_model_anim_0_a`
+  / `_b` (st1b 80105108 / 8010603C); `Stg_animated_actor_frame_update`, `_a`, `_b` (st02 80102990, st16 80101790, 8010225C), which
+  replaces the m7-solsw87 r1 note `Stg_scene_update_animated_actor` (nothing in the body ties it to a scene).
+- Skipped: `Stg_watcher_clear_player_selection` (st04 80105A8C, st10 80105360; the m7-stgpair6 proposal) because the live
+  mainname17 r1 edits those bodies; families whose range is not lint-clean at BASE or whose files a live task claims (the report).
