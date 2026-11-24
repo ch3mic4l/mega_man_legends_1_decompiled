@@ -29,7 +29,7 @@ void Shl08_register_collision(StgRec *rec);
 extern u8 D_800D90CC[0x1C];
 
 /* Initialises f78 = the address of D_800D90CC; fC4 and the word at +0xC8 = 0; f00 |= 6; f06 |= 0x20.
- * Builds a rotation matrix at +0x8C with RotMatrixYXZ from angles (func_80039B80() plus a random
+ * Builds a rotation matrix at +0x8C with RotMatrixYXZ from angles (Camera_get_shot_pitch() plus a random
  * -8..6, then (f64 & 0xFFF) plus a random -8..6, and 0), sets f44, f46, f48 = ApplyMatrix of (0,
  * 0, -0x1000) through it, then ScaleMatrix(matrix, 0x200 each). Clears f4C, f4E, f50, f7C. pos.x,
  * pos.y, pos.z = the halfwords at +0x1E, +0x22, +0x26 (the upper halves of the 16.16 coordinates),
@@ -52,7 +52,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    pitch = func_80039B80();
+    pitch = Camera_get_shot_pitch();
     transform_input.vx = pitch + ((rand() & 7) - 4) * 2;
     matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     transform_input.vy = ((u16)rec->f64 & 0xFFF) + ((rand() & 7) - 4) * 2;

@@ -1907,21 +1907,21 @@ void func_8010D118(StgRec *rec, s32 *group_words) {
 void St0b_apply_pending_damage(StgRec *, StgRec *);
 void St0b_step_turn_lean_sway(StgRec *, u8 *);
 void St0b_step_vertical_toward_limit(StgRec *, u8 *);
-void func_8010D558(StgRec *, StgRec *);
+void St0b_ramp_f54_and_spawn_effect_pairs(StgRec *, StgRec *);
 typedef void StgFnSub(StgRec *, u8 *); /* the handlers of D_8011B448 take the sub-record at +0x308 as bytes */
 extern u32 D_8011B448[];
 
 /* A state handler of the table D_8011B43C (StgFn2): h is the record's sub-record at +0x308, whose halfword of flag bits at +0x14 steers it.
  * It runs the helpers for the flags, advances the mode byte fAC (0 -> 1 -> 2 -> 3), calls the handler of the sub-state f09 and, when flag bit 1 is set,
  * moves f09 on (0 -> 1 or 2, 1 -> 0 or 2, 2 -> 0 with f08 = 2) and clears that bit. */
-void func_8010D288(StgRec *rec, s32 *h) {
+void St0b_step_flagged_substates(StgRec *rec, s32 *h) {
     u32 flags;
 
     if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
         St0b_apply_pending_damage(rec, (StgRec *)h);
     }
     if (!(*(u16 *)((u8 *)h + 0x14) & 0x80)) { /* PS1-layout */
-        func_8010D558(rec, (StgRec *)h);
+        St0b_ramp_f54_and_spawn_effect_pairs(rec, (StgRec *)h);
         St0b_step_turn_lean_sway(rec, (u8 *)h);
         St0b_step_vertical_toward_limit(rec, (u8 *)h);
     }
@@ -2025,7 +2025,7 @@ void Stg_spawn_effect_pair_below(StgRec *, StgRec *);
  * 0x40, else f54 += 0x20. Mask 0x20 clear: counter = 0, clears mask 0x40, f54 -= 0x20 while f54
  * > 0. Then, when (u32)f80 <= 0x8FFFF and mask 0x200 is clear, sets mask 0x200 and calls
  * func_8001A050(0x150, &pos); when (u32)f80 > 0x240000, clears mask 0x200. */
-void func_8010D558(StgRec *rec, StgRec *other) {
+void St0b_ramp_f54_and_spawn_effect_pairs(StgRec *rec, StgRec *other) {
 
     if ((u8)rec->fAC == 1) {
         *(u16 *)&((StgMove *)other)->pos.x = *(u16 *)&((StgMove *)other)->pos.x & 0xFFDF;
@@ -2062,7 +2062,7 @@ void func_8010D558(StgRec *rec, StgRec *other) {
 
 /* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
- * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_8010D558. */
+ * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by St0b_ramp_f54_and_spawn_effect_pairs. */
 void Stg_spawn_effect_pair_below(StgRec *rec, StgRec *unused) {
     s32 forward[4];
     StgPosArr angles;
@@ -2960,7 +2960,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 }
 
 void func_8002CA10(void *, s32, s32, s32);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 /* Timer step: f0B is decremented (as a u8). With f0F mask 0x01 clear, the halfword at +0x9A =
  * (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6; bytes +0x96 and +0x97 = entries idx * 2 of
  * D_8011B61C and D_8011B61D (D_8011B628 and D_8011B629 when f0F mask 0x08 is set); f8C =
@@ -2970,7 +2970,7 @@ void func_80037738(s32 a, s32 b);
  * func_800318D8(rec). Then when the word at +0xBC has mask 0x02000000: that word = 0, f08++,
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
  * 0x08000000, 0, 0x80); word +0xBC = 0; v = func_80049C24(rec); f08++ when v is nonzero; when
- * f0F mask 0x04 is clear, func_80037738(v, 0x28).
+ * f0F mask 0x04 is clear, Stage_idx_damage_hit_mask(v, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 hit;
@@ -3025,7 +3025,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 += 1;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(hit, 0x28);
+        Stage_idx_damage_hit_mask(hit, 0x28);
     }
 }
 
@@ -3166,7 +3166,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
 
     hit = func_80049C24((u8 *)obj);
     if (hit != 0) {
-        func_80037738(hit, D_8011B64C[obj->f0D]);
+        Stage_idx_damage_hit_mask(hit, D_8011B64C[obj->f0D]);
     }
     if (hit != 0 || (obj->f9C & 0x02000000)) {
         obj->f0B = 0x18;

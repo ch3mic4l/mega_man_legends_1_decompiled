@@ -836,14 +836,14 @@ void Stg_spawn_score_scene_objects(void) {
     func_80101478(0, -1, -0xE0, 0x800);
 }
 
-void func_8005C224(s32 value);
+void Moji_set_price(s32 value);
 extern s32 D_800C1C30;
 extern u8 D_800C4C52[];
 extern s32 D_80113208[];
 extern s32 D_80113220;
 extern u8 D_80113224;
 
-/* Sets the number the next score-scene message prints (func_8005C224 -> D_80098AF4), like st05's St05_set_message_value_by_count:
+/* Sets the number the next score-scene message prints (Moji_set_price -> D_80098AF4), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
  * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7. */
 void St08_set_message_value_by_count(void) {
@@ -854,10 +854,10 @@ void St08_set_message_value_by_count(void) {
         s32 excess_sq;
         excess = D_800C4C52[0] - D_80113224;
         excess_sq = excess * excess;
-        func_8005C224(D_80113220 + excess_sq * 2);
+        Moji_set_price(D_80113220 + excess_sq * 2);
     } else {
         value = D_80113208[D_800C1C30 * 2];
-        func_8005C224(value);
+        Moji_set_price(value);
     }
 }
 
@@ -873,8 +873,8 @@ extern u8 D_80098788, D_80118510;
 extern s8 D_800C1B93, D_800B55FB;
 extern s16 D_800AD146;
 extern s32 D_800C4C58;
-void func_8005C230(s32);
-void func_8005C23C(s32);
+void Moji_set_timer_value(s32);
+void Moji_set_number_value(s32);
 typedef struct {
     u8 pad0[0x10];
     u32 f10, f14, f18;
@@ -998,7 +998,7 @@ void Stg_update_score_scene(void *record) {
         }
         break;
     }
-    func_8005C230(D_800C4C54[0]); func_8005C23C(D_800C4C52[0]);
+    Moji_set_timer_value(D_800C4C54[0]); Moji_set_number_value(D_800C4C52[0]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", Stg_update_score_scene);

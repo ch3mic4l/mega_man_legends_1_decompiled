@@ -95,7 +95,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     shot->fC4 = 0;
     PS1_SET_HALF_BYTE_BYTE(shot->fC8, shot->fCA, shot->fCB, 0, 0, 0);
     shot->f06 |= 0x20;
-    rotation.vx = func_80039B80();
+    rotation.vx = Camera_get_shot_pitch();
     rotation.vy = shot->f64 & 0xFFF;
     rotation.vz = 0;
     RotMatrixYXZ(&rotation, &matrix);

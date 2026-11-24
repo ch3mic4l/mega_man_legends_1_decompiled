@@ -440,3 +440,6 @@ Stg_talker_wait_request_done_513C = 0x8010C2B4; // type:func
 Stg_talker_wait_request_done_51A4 = 0x8010DF30; // type:func
 Stg_talker_wait_request_done_53DC = 0x801130F4; // type:func
 Stg_talker_wait_request_done_5424 = 0x80113BDC; // type:func
+St06_setup_scene_with_cd_loads = 0x8010374C; // type:func
+St06_finish_cd_scene = 0x80103998; // type:func
+St06_cue_spawn_and_set_entries_1_to_4 = 0x80103C34; // type:func

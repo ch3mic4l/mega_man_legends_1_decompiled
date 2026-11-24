@@ -274,17 +274,17 @@ void func_80110768(StgRec *arg0);
 extern u32 D_8011734C[];
 void func_80110BEC(ObjHdr *h);
 void func_80111050(u8 *rec);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80117380[];
 s32 func_800302E4(u8 *, u8 *);
 
 /* Switch on the byte at +0xEC (sub[0x20] of the sub-record at +0xCC); the other sub bytes are +0xED (sub[0x21]), +0xEE (sub[0x22], flag masks) and +0xEF (sub[0x23]).
  * Case 2: state 0, once D_80098A58 has no 0x08000000: func_80053A08(0, 0x17), f44 = 0, state++. State 1, when mask 0x01 of the +0xEE byte is clear and mask 0x08000000 of D_80098A58 is clear:
- * state = 2, func_8001D648(0x140006). State 2: func_80053A08(0, 0x16), state++. State 3, once mask 0x08000000 of D_80098A58 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0,
+ * state = 2, Cd_enqueue_7_id(0x140006). State 2: func_80053A08(0, 0x16), state++. State 3, once mask 0x08000000 of D_80098A58 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0,
  * Stg_route_aim_point(rec), state = 0.
  * Cases 5, 7 and 10 test masks 0x02, 0x04 and 0x08 of the +0xEE byte: clear -> state++; set -> func_8001A050(0x17D, pos) once (the +0xEF byte becomes 1) and f44 = 0.
- * When state is then non-zero: f09 = 0, func_8001A050(0x17C, pos) if f44 is 0, the +0xEF byte = 0, Stg_route_aim_point(rec), state = 0; case 10 also calls func_8001D648(0x140009).
+ * When state is then non-zero: f09 = 0, func_8001A050(0x17C, pos) if f44 is 0, the +0xEF byte = 0, Stg_route_aim_point(rec), state = 0; case 10 also calls Cd_enqueue_7_id(0x140009).
  * Case 12: state 0: func_8001A050(0x17D, pos) once, then once mask 0x08000000 of D_80098A58 is clear state++, func_80053A08(0, 0x18), the words at +0xDC and +0xE0 = func_800302E4 of two
  * entries of D_80117380 (index byte +0xEC, 8 bytes each, the second 0x10 further), f44 = 0. State 1: once that mask is clear f09 = 4, func_8001A050(0x17B, pos), state++.
  * In other states the +0xED byte counts down; at 0: f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0.
@@ -307,7 +307,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                func_8001D648(0x140006);
+                Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -380,7 +380,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            func_8001D648(0x140009);
+            Cd_enqueue_7_id(0x140009);
         }
         break;
     case 12:
@@ -471,8 +471,8 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-void func_80037738(s32 a, s32 b);
-/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), func_80037738(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
+/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), Stage_idx_damage_hit_mask(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
 void func_80111A50(StgMove *mv) {
     s32 ret;
 
@@ -481,7 +481,7 @@ void func_80111A50(StgMove *mv) {
     ret = func_80049C24((u8 *)mv);
     if (ret != 0) {
         func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(ret, 0x8000);
+        Stage_idx_damage_hit_mask(ret, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &mv->pos);
@@ -691,7 +691,7 @@ void func_80112190(StgRec *rec);
 /* Sets up a stage object as it is spawned (the twin of Stg_route_actor_init): the position (+0x14) is copied to +0xAC, the angles, speeds and offsets are cleared, f00 gets
  * mask 0x06, the matrix at +0x8C is built from the angles with a scale of 0x200, and the tables D_80117424 (+0x78) and D_80117430 (+0x10) are set, with step 1,
  * the colour 0x808080, before the object runs func_80112190 once. */
-void func_80112098(StgRec *obj) {
+void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     s32 scale[3];
 
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */

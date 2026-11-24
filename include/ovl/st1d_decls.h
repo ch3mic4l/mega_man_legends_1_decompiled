@@ -273,7 +273,7 @@ void Actor_reset_13_joint_scales(u8 *);
 void Actor_joint_pose_build(u8 *rec, MATRIX *m);
 void func_80036478(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void func_80042314(u8 *arg0);
 void func_80047148(void *, void *);
 s32 func_80048E6C(u8 *);

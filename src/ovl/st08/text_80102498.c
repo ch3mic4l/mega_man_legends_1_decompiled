@@ -2731,9 +2731,9 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     return 0;
 }
 
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 /* Adds 4 to f46 and 0x20 to f54 (s16 sums), limits f54 to 0x400, then calls func_80032538(rec)
- * and func_800334C4(rec). */
+ * and Actor_pose_build_yxz(rec). */
 void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = r->f46 + 4;
@@ -2745,7 +2745,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
         r->f54 = 0x400;
     }
     func_80032538(r);
-    func_800334C4((u8 *)r);
+    Actor_pose_build_yxz((u8 *)r);
 }
 
 extern u32 D_80113AE0[];

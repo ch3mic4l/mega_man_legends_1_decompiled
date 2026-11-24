@@ -498,7 +498,7 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
         }
     } else {
         if (Sce_flag_test(0x30) != 0) {
-            func_8003786C(0x19D);
+            Stage_idx_clear_hp(0x19D);
             func_8001E4C4(D_8010CB98, D_8010CBC0);
             ctl->f04 = 0xFF;
         }
@@ -512,56 +512,56 @@ void St0c_step_flag_28_transition(StgRec *rec) {
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
 void func_801010DC(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB48);
-        func_8003786C(0x19D);
+        Stage_idx_clear_hp(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
 void func_80101130(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB48);
-        func_8003786C(0x19D);
+        Stage_idx_clear_hp(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB50), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
 void func_80101184(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB50);
-        func_8003786C(0x19D);
+        Stage_idx_clear_hp(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB58), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
 void func_801011D8(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB58);
-        func_8003786C(0x19D);
+        Stage_idx_clear_hp(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB60), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
 void func_8010122C(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB60);
-        func_8003786C(0x19D);
+        Stage_idx_clear_hp(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB68), Stage_idx_clear_hp(0x19D), f04 = 0xFF. */
 void func_80101280(StgRec *rec) {
     if (rec->f04 == 0) {
         Scene_spawn_list(D_8010CB68);
-        func_8003786C(0x19D);
+        Stage_idx_clear_hp(0x19D);
         rec->f04 = 0xFF;
     }
 }

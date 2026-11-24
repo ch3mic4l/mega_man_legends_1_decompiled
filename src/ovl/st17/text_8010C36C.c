@@ -23,7 +23,7 @@
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
-void func_800334C4(u8 *arg0);
+void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void func_8010534C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -133,7 +133,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
     case 3:
         record->f58 = 0x28;
         func_80032538(record);
-        func_800334C4((u8 *)record);
+        Actor_pose_build_yxz((u8 *)record);
         record->f08 = record->f08 + 1;
         break;
     case 4:
@@ -154,7 +154,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
             record->f08 = record->f08 + 1;
         }
         func_80032538(record);
-        func_800334C4((u8 *)record);
+        Actor_pose_build_yxz((u8 *)record);
         break;
     case 5:
         /* NEEDED (formlint plain variants): reread record->f48 x2 cached in a new local of the
@@ -173,7 +173,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         ((StgMove *)record)->fix.y = (s32)((u32)(s32)record->pos.y << 0x10);
         ((StgMove *)record)->fix.z = (s32)((u32)(s32)record->pos.z << 0x10);
         func_80032538(record);
-        func_800334C4((u8 *)record);
+        Actor_pose_build_yxz((u8 *)record);
         break;
     }
     src = D_8011BDC8;
@@ -1918,7 +1918,7 @@ void St17_tick_anim_until_scene_step_1(StgRec *obj, s32 *unused_1) {
 
 /* When D_800C4C51 is 1 or 3, it increments f54 and f0C if f0C < 0x78 (s8), then adds 8 to pos.y and
  * sets f20 = pos.y << 16. Otherwise, when D_800C4C51 is 4, it sets f0C = 0 and does f08++. Either
- * way it then calls func_80032538 and func_800334C4 on the record. */
+ * way it then calls func_80032538 and Actor_pose_build_yxz on the record. */
 void St17_step_descend_until_scene_step_4(StgRec *obj, s32 *unused_1) {
     s16 pos_y;
 
@@ -1935,14 +1935,14 @@ void St17_step_descend_until_scene_step_4(StgRec *obj, s32 *unused_1) {
         obj->f08 = obj->f08 + 1;
     }
     func_80032538(obj);
-    func_800334C4((u8 *) obj);
+    Actor_pose_build_yxz((u8 *) obj);
 }
 
-/* Calls func_80032538 and func_800334C4 on the record. */
+/* Calls func_80032538 and Actor_pose_build_yxz on the record. */
 void func_8010F5D0(StgRec *h, s32 *unused_1) {
     u8 *record_bytes = (u8 *)h;
     func_80032538(record_bytes);
-    func_800334C4(record_bytes);
+    Actor_pose_build_yxz(record_bytes);
 }
 
 extern StgPos32 D_801003B0;
@@ -1988,7 +1988,7 @@ void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes) {
 extern u32 D_8011BF78[];
 
 /* Object handler of the entry actor (slot 3 of D_8011A81C): runs its phase D_8011BF78[f09] (St17_init_actor_at_entry_position,
- * St17_step_entry_actor_*), saves pos, fix and rot into pos2, fix2 and rot2, then calls func_80032538 and func_800334C4.
+ * St17_step_entry_actor_*), saves pos, fix and rot into pos2, fix2 and rot2, then calls func_80032538 and Actor_pose_build_yxz.
  * Same family (184 B) as St17_step_flyby_actor, which runs the flyby phase table D_8011AEF0. */
 void St17_step_entry_actor(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1997,7 +1997,7 @@ void St17_step_entry_actor(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     func_80032538(obj);
-    func_800334C4((u8 *)obj);
+    Actor_pose_build_yxz((u8 *)obj);
 }
 
 typedef struct {
@@ -2470,14 +2470,14 @@ void Stg_sprite_drop_init(StgRec *obj) {
 
 void func_8002CA10(void *, s32, s32, s32);
 void func_80030150(s32 *fix, s16 *pos);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
 extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
  * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
- * func_80049C24, then func_80037738 when f0F lacks mask 0x04.
+ * func_80049C24, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
  * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
 void Stg_sprite_drop_step(StgRec *r) {
     s32 idx;
@@ -2531,7 +2531,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f08 += 1;
     }
     if (!(r->f0F & 4)) {
-        func_80037738(hit, 0x28);
+        Stage_idx_damage_hit_mask(hit, 0x28);
     }
 }
 
@@ -2666,7 +2666,7 @@ typedef struct {
 } StgTrail;
 PS1_LAYOUT(StgTrail, 0x104);
 
-/* Calls func_80049C24 on the record; a nonzero hit also calls func_80037738(hit, D_8011C11C[f0D]).
+/* Calls func_80049C24 on the record; a nonzero hit also calls Stage_idx_damage_hit_mask(hit, D_8011C11C[f0D]).
  * When hit is nonzero or the mask 0x02000000 of f9C is set: f0B = 0x18, fCC = 0, f08++,
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
@@ -2687,7 +2687,7 @@ void Stg_homing_orb_fly(StgRec *r) {
 
     hit = func_80049C24((u8 *)r);
     if (hit != 0) {
-        func_80037738(hit, D_8011C11C[r->f0D]);
+        Stage_idx_damage_hit_mask(hit, D_8011C11C[r->f0D]);
     }
     if (hit != 0 || (r->f9C & 0x02000000)) {
         r->f0B = 0x18;
@@ -3399,7 +3399,7 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
-/* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from func_80039B80; vy from f64) plus random
+/* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from Camera_get_shot_pitch; vy from f64) plus random
  * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
@@ -3421,7 +3421,7 @@ void Stg_shot_init(StgRec *r) {
         rot.vx = r->f66;
     } else {
         Nearobj_mask_clear(r->f0D);
-        rot.vx = func_80039B80();
+        rot.vx = Camera_get_shot_pitch();
     }
     rot.vy = r->f64 & 0xFFF;
     rot.vz = 0;
