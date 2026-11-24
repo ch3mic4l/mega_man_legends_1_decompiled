@@ -20,7 +20,8 @@ sides conflict on adjacent added lines (t299-t303, 2026-11-23: four hand merges)
 Refused (exit 1, the reason on stdout, nothing written; mergetip.sh leaves the conflict open for the orchestrator): several
 merge bases; the two sides rename one function to different names, or two functions to one name; a side repeats an entry; both
 sides changed the non-entry lines differently; an entry removed on one side and edited on the other (entries are matched by
-NAME, m7-harden8fix r1); an entry line changed on both sides differently, or any NAME on two different
+NAME, m7-harden8fix r1); an entry line changed on both sides differently (compared with BASE's line before either is
+taken, m7-harden8fix2 r1), or any NAME on two different
 lines of the result; a THEIRS entry with no line of its side in the result to place it by. An entry either side removed stays
 removed. Exit 2: usage or a git failure.
 """
@@ -92,7 +93,8 @@ def skeleton(lines):
 def union(primary, other, base):
     """PRIMARY less OTHER's removed entries, plus OTHER's added entries placed by OTHER's neighbours. Entries are matched by
     NAME (m7-harden8fix r1, harden8 review P2 #2): a deletion on one side against an edit of the same entry on the other is
-    refused; an entry only OTHER edited takes OTHER's line."""
+    refused; an entry only OTHER edited takes OTHER's line; an entry both sides edited must have the same line on both
+    (m7-harden8fix2 r1, harden8fix review P2 #1), else it is refused."""
     bmap = {name(x): x for x in base if name(x) is not None}
     pmap = {name(x): x for x in primary if name(x) is not None}
     omap = {name(x): x for x in other if name(x) is not None}
@@ -106,6 +108,8 @@ def union(primary, other, base):
                 raise Refused(f"{n} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
         elif line == bmap[n] and omap[n] != line:  # only OTHER edited it
             result.append(omap[n])
+        elif line != bmap[n] and omap[n] not in (bmap[n], line):  # both edited it, differently (harden8fix review P2 #1)
+            raise Refused(f"{n} edited differently on both sides: {bmap[n]!r} -> {line!r} and {omap[n]!r}")
         else:
             result.append(line)
     for i, line in enumerate(other):
@@ -115,7 +119,7 @@ def union(primary, other, base):
         if n in bmap:
             if n not in pmap and line != bmap[n]:  # PRIMARY removed it, OTHER edited it
                 raise Refused(f"{n} removed on one side and edited on the other: {bmap[n]!r} -> {line!r}")
-            continue  # unchanged on OTHER, removed on PRIMARY, or edited on both sides (the NAME check below)
+            continue  # unchanged on OTHER, removed on PRIMARY, or edited on both sides (refused above unless identical)
 
         def anchor(x):
             return x.strip() and result.count(x) == 1

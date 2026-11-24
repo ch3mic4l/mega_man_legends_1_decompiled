@@ -105,6 +105,25 @@ def test_an_edit_on_one_side_only_is_kept(swap):
     assert rm.merge(base, ours, theirs) == edited
 
 
+@pytest.mark.parametrize("swap", [False, True])
+def test_two_different_edits_of_the_same_entry_are_refused(swap):
+    """m7-harden8fix2 r1 (harden8fix review P2 #1): BASE has `alpha`; each side gives its row a different trailing comment:
+    refused (either order), never one side's edit kept silently. Control: the same edit on both sides is kept once."""
+    base = table("a1", "alpha", "b1")
+    e1 = [*TOP, row("a1"), row("alpha", "kept for st05"), row("b1"), LAST, *END]
+    e2 = [*TOP, row("a1"), row("alpha", "kept for st08"), row("b1"), LAST, *END]
+    ours, theirs = (e2, e1) if swap else (e1, e2)
+    with pytest.raises(rm.Refused, match="alpha edited differently on both sides"):
+        rm.merge(base, ours, theirs)
+    assert rm.merge(base, e1, list(e1)) == e1
+
+
+def test_different_additions_on_both_sides_are_kept():
+    """Control for P2 #1: each side adds its own entry (no BASE entry edited): both kept, d16grab_restore last."""
+    base = table("a1", "b1")
+    assert rm.merge(base, table("a1", "b1", "o1"), table("a1", "b1", "t1")) == table("a1", "b1", "t1", "o1")
+
+
 @pytest.mark.parametrize("ours, theirs, maps, why", [
     (table("a1", "o1", "o1"), table("a1", "t1"), ({}, {}), "entry repeated in OURS"),
     (TOP + ["// ours"] + [row("a1"), LAST] + END, TOP + ["// theirs"] + [row("a1"), LAST] + END, ({}, {}),
