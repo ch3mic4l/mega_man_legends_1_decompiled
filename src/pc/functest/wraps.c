@@ -573,7 +573,7 @@ s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
 s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
     return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8004AC8C(a, b);
 }
-FTG_DR(FTG_ST0E_ECB0, st0e__func_8010ECB0, (void *a, void *b), (a, b), a, b, 0)
+FTG_DR(FTG_ST0E_ECB0, st0e__St0e_test_pos_in_zone_box, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__St06_setup_intro_scene_cues, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_201C, st06__func_8011201C, (StgRec *p), (p), p, 0, 0)
@@ -2116,7 +2116,7 @@ FTG_D(FTG_ST08_1858, st08__St08_set_message_value_by_count, (void), (), 0, 0, 0)
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
 FTG_R(FTG_DIST303CC, Math_horizontal_distance_squared, (StgPos *a, StgPos *b), (a,b), a,b,0)
-FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST0B_6C90, st0b__St0b_spawn_burst_near_player, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST0B_6F6C, st0b__Stg_spawn_lake_actor_forward_burst, (StgRec *a), (a), a,0,0)
 
 /* st05 hit/spin controller: exact production callee signatures. */

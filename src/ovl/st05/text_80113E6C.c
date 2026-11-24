@@ -50,7 +50,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -87,7 +87,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -96,10 +96,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -119,8 +119,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -211,7 +211,7 @@ void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
-void func_80106840(TitleCtl *h);
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
@@ -258,7 +258,7 @@ void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
-s32 func_80107CC8(TitleCtl *c);
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
@@ -396,10 +396,10 @@ typedef struct {
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
-void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110970(StgRec *arg0);
+void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
@@ -1367,7 +1367,7 @@ u8 *func_80031618(void);
 
 /* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = func_80031618(), and when it is
  * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then func_80031824(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, func_80047148(rec, &pos). */
-void func_80115CA4(StgRec *r) {
+void St05_step_timed_actor_fx_and_drop(StgRec *r) {
     StgFx *fx;
     s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
 

@@ -50,7 +50,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -87,7 +87,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -96,10 +96,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -119,8 +119,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -211,7 +211,7 @@ void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
-void func_80106840(TitleCtl *h);
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
@@ -258,7 +258,7 @@ void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
-s32 func_80107CC8(TitleCtl *c);
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
@@ -392,7 +392,7 @@ extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
 /* Per-frame handler of a stage object: it moves the object and responds to its collisions (turning it
  * around, playing a sound, sometimes spawning a hit effect); between moves it spawns groups of child effect
  * records at its stored points, then re-aims and starts over. Past a limit it frees itself. */
-void func_8010CA98(StgRec *obj) {
+void St05_step_two_bounce_leap(StgRec *obj) {
     StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s32 i;

@@ -502,7 +502,7 @@ void Stg_route_aim_point(StgRec *arg0);
 void Stg_route_walk_to_point(StgRec *arg0);
 void func_8010AA54(StgMove *arg0);
 void Stg_route_actor_check_links(StgRec *);
-s32 func_8010BDFC(void);
+s32 Stg_tile_event_choices_done(void);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in

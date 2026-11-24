@@ -201,7 +201,7 @@ extern s8 D_800C1B88;
  * non-zero first byte and byte 2 == 5 and stores the slot's address in f24 (+0x24) (the address past the 16th slot if none
  * matches). Then D_800C1B88 = 1, D_800C1B89[0] = 6, D_800C1B8A[0] = 0, ORs 0x20 into D_800B526D and clears 0x40, calls
  * func_8001DA8C with 0x318, 0x319 and 0x31A, sets D_8012BA00 = 0, clears f05, f06 and f07 and steps f04. */
-void func_80106AAC(StgRec *r) {
+void St06_setup_city_hall_scene(StgRec *r) {
     s32 i;
     u8 *slot;
 
