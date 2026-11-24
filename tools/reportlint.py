@@ -749,7 +749,12 @@ def naming_evidence(text, lines, brief, tree, rng):
         sha_re = re.compile(r"(?<![\w])[0-9a-f]{7,40}\b")
         # an attachment adds lane refs only when it holds an evidence output (the attached run); a cited review or brief that
         # quotes a probe list is no run's refs (the m7-harden7fix r1 report, m7-harden8 r1's sweep)
-        passages = lane_ref_passages(lines) + [p for body in att.values() if evidence_blocks(body)
+        # m7-harden8fix r1 (harden8 review P2 #7): and only when that output covers the review range: an older attachment's
+        # refs (another range's run) never complete the reviewed run's list, whether or not it is labelled an earlier run
+        def covers_range(body):
+            return any(rng is None or (same_rev(tree, b, rng[0]) and same_rev(tree, t, rng[1]))
+                       for b, t, _blk in evidence_blocks(body))
+        passages = lane_ref_passages(lines) + [p for body in att.values() if covers_range(body)
                                                for p in lane_ref_passages(report_lines(body))]
         # m7-harden8 r1 (harden7fix review P2 #3): the lane refs are those of the run over the reviewed range. A passage that says
         # it is an earlier run's is set aside, and when a passage says it is the reviewed run's (`this run`, `current run`, or it
@@ -845,7 +850,9 @@ def naming_evidence(text, lines, brief, tree, rng):
         # output stands for one stated count), not only the first
         pool, bad = list(kept_l), []
         for c, lab in sorted(zip(stated, labels), key=lambda z: z[1] is None):
-            same = [q for q in pool if q[1] == lab] if lab and any(q[1] == lab for q in pool) else pool
+            # m7-harden8fix r1 (harden8 review P3 #9): a labelled count needs an output of its own label (no fallback to
+            # every output); a count with no run label may match any output
+            same = [q for q in pool if q[1] == lab] if lab else pool
             hit = next((q for q in same if q[0] == c), None)
             if hit is not None:
                 pool.remove(hit)

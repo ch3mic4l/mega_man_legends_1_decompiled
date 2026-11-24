@@ -1145,3 +1145,37 @@ def test_harden8_e2_a_cited_review_is_no_lane_ref_source(ntree):
     (ntree / ".team/m7-y-r1-npf.txt").write_text("lane refs: lane3 1111111, farmhits\n\n" + evid(base, tip))
     found = e_rules(ntree, tip, good(base, tip, refs="", evidence="Full output: `.team/m7-y-r1-npf.txt`.\n"), brief=OPEN_BRIEF)
     assert [r for r, _ in found] == ["E2"] and "farmhits without a sha" in found[0][1], found
+
+
+# --- m7-harden8fix r1 (harden8 review P2 #7, P3 #9) --------------------------------------------------------------------------
+
+
+def test_harden8fix_e2_an_older_attachment_adds_no_lane_refs(ntree):
+    """P2 #7: the report names only lane3; an attachment whose evidence output covers another range (an older run, not labelled
+    an earlier one) supplies farmhits: still an E2. Control: an attachment over the review range supplies them."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    refs = "- lane refs: lane3 1111111\n"
+    (ntree / ".team/m7-z-r1-npf-old.txt").write_text("lane refs: lane3 2222222, farmhits 4444444\n\n" + evid(base, base))
+    found = e_rules(ntree, tip, good(base, tip, refs=refs + "- The older run: `.team/m7-z-r1-npf-old.txt`.\n"), brief=OPEN_BRIEF)
+    assert [r for r, _ in found] == ["E2"] and "farmhits" in found[0][1], found
+    (ntree / ".team/m7-z-r1-npf.txt").write_text("lane refs: lane3 1111111, farmhits 3333333\n\n" + evid(base, tip))
+    assert e_rules(ntree, tip, good(base, tip, refs="", evidence="Full output: `.team/m7-z-r1-npf.txt`.\n"),
+                   brief=OPEN_BRIEF) == []
+
+
+@pytest.mark.parametrize("where", ["attached", "fenced"])
+def test_harden8fix_e4_a_labelled_count_needs_its_own_run(ntree, where):
+    """P3 #9: `2 findings at tip` with only a BASE-labelled output of 2 fails (no fallback to every output); a count with no
+    run label still matches any output, and the tip's own output passes."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    if where == "attached":
+        (ntree / ".team/fm-base.txt").write_text("fakematch --check: 2 finding(s)\n")
+        fm = "- fakematch: {c} (`.team/fm-base.txt`)\n"
+    else:
+        fm = "- fakematch: {c}\n\nBASE (2):\n```\nfakematch --check: 2 finding(s)\n```\n"
+    found = e_rules(ntree, tip, good(base, tip, fm=fm.format(c="2 findings at tip")))
+    assert [r for r, _ in found] == ["E4"] and "left for 2" in found[0][1], found
+    assert e_rules(ntree, tip, good(base, tip, fm=fm.format(c="2 findings"))) == []
+    assert e_rules(ntree, tip, good(base, tip, fm=fm.format(c="2 findings at BASE"))) == []
