@@ -814,14 +814,14 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     }
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
-/* Gets a GPU packet from func_8002D464() and fills it: word [2] = (u16)pos[0] | pos[1] << 16,
+/* Gets a GPU packet from Effect_take_sprite_primitive() and fills it: word [2] = (u16)pos[0] | pos[1] << 16,
  * word [4] = pos[2], and words [1], [3], [5], [6], [7], [8] and [9] with constants. */
 void St17_queue_textured_quad_at_point(s16 *pos) {
     u32 *packet;
 
-    packet = func_8002D464();
+    packet = Effect_take_sprite_primitive();
     packet[1] = 0x2C808080;
     packet[2] = (u32)(u16)pos[0] | ((u32)pos[1] << 0x10);
     packet[4] = (s32)pos[2];
@@ -1148,7 +1148,7 @@ void Stg_particle_emitter_run(ObjHdr *h) {
  * p[0xE] = a, p[0xF] = b, halfwords +0x1C, +0x1E and +0x20 = pos[0], pos[1] and pos[2], halfword
  * +0x26 = n, the mask 0x20 of p[6] set when flag is nonzero, else cleared, word +0x28 = w, then
  * Stg_particle_emitter_step(p) is called n times. Returns p (NULL when no record was available). */
-u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
 
@@ -1221,8 +1221,8 @@ void St17_draw_interpolated_sparks(ObjHdr *header) {
             coordinates[3] = (u32)(key->dep0 + key->depd * actor->f28) >> 4;
             fade = (u32)(key->fade0 + key->faded * actor->f28) >> 4;
             if (fade < 0x80) {
-                packet = func_8002D464();
-                /* PS1-layout: prim is the GPU packet returned by func_8002D464; the stores below write its words at
+                packet = Effect_take_sprite_primitive();
+                /* PS1-layout: prim is the GPU packet returned by Effect_take_sprite_primitive; the stores below write its words at
                    +0x04, +0x08, +0x0C, +0x10, +0x14, +0x18, +0x1C, +0x20 and +0x24 */
                 packet[1] = 0x2E808080 - fade * 0x10101;
                 packet[2] = (u16)coordinates[0] | ((u32)coordinates[1] << 0x10);

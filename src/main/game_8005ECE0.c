@@ -88,7 +88,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
         Moji_work_stop_all();
-        func_80063F28(-1);
+        Screen_fx_stop(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
         break;
@@ -234,7 +234,7 @@ s32 Start_step_choice_menu(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
         Moji_work_stop_all();
-        func_80063F28(-1);
+        Screen_fx_stop(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
         break;
@@ -695,7 +695,7 @@ void Start_buster_bars_draw(void);
 extern u32 D_800A38F0[];
 void Start_buster_bars_sum(u32 *state_word);
 
-/* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
+/* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, Screen_fx_stop(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (Start_buster_bars_draw) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
  * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
  * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down Start_buster_bars_begin_blend runs; then it draws and runs Start_choice_cycle. Sub-step 3 waits for the CD queue and
@@ -706,7 +706,7 @@ s32 Start_buster_screen_step(u32 *state_word) {
     switch ((s8)state[1]) {
     case 0:
         Moji_work_stop_all();
-        func_80063F28(-1);
+        Screen_fx_stop(-1);
         Cd_enqueue_6(0xCD);
         state[1]++;
         break;
@@ -853,7 +853,7 @@ s32 Start_down_menu_step(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
         Moji_work_stop_all();
-        func_80063F28(-1);
+        Screen_fx_stop(-1);
         Cd_enqueue_6(0xCD);
         ST(5) = 0;
         ST(1)++;
@@ -913,7 +913,7 @@ s32 Start_down_menu_step(u32 *state_word) {
             case 2:
                 func_8001A008(0x83, 1, 0);
                 Moji_work_stop_all();
-                func_80063F28(-1);
+                Screen_fx_stop(-1);
                 Cd_enqueue_6(0x16);
                 ST(1) += 4;
                 break;
@@ -939,13 +939,13 @@ s32 Start_down_menu_step(u32 *state_word) {
             if ((s8)pl->f172 == list_pos) {
                 Screen_fx_start(0, 0x2001C);
             } else {
-                func_80063F28(0);
+                Screen_fx_stop(0);
             }
             Start_load_bar_targets(state_word, list_pos);
         } else {
             ST(5) = 0;
             Screen_fx_start(1, 0x20016);
-            func_80063F28(0);
+            Screen_fx_stop(0);
             Start_load_bar_targets(state_word, -1);
         }
         if (D_80098B30 & 0x40000) {
@@ -1007,7 +1007,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
         Moji_work_stop_all();
-        func_80063F28(-1);
+        Screen_fx_stop(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
         break;
@@ -1122,7 +1122,7 @@ s32 Start_cancel_check(void) {
     if (D_800C0C2A[0] & 0x1008) {
         func_8001A008(0x83, 1, 0);
         Moji_work_stop_all();
-        func_80063F28(-1);
+        Screen_fx_stop(-1);
         Cd_enqueue_6(0x16);
         return 1;
     }
@@ -1137,7 +1137,7 @@ void Start_choice_cycle(u32 *state_word) {
     if (pad & 0xC00) {
         func_8001A008(0x82, 1, 0);
         Moji_work_stop_all();
-        func_80063F28(-1);
+        Screen_fx_stop(-1);
         if (pad & 0x400) {
             ST(0)--;
             if ((s8)ST(0) < 2) {

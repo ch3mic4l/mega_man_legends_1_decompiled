@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. Synthetic scenes (random cell grids, cell records, box lists and parts the generator draws) and the arithmetic of the function's own asm; nothing is read from the disc. */
 /* Equivalence test of the FUNCTIONAL `func_80048EA4` (src/main/game_800485E4.c), the height probe. The expectation is an independent model written from the original asm
  * (func_80048EA4.s of the matching build's split), structured differently from the C: it walks the same scene with the same real callees (Map_cells_around_point the cell list,
- * func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, the box tests through D_8008AA24, Map_part_slope_height) and compares the result and the whole RAM + scratchpad image.
+ * Map_set_probe_vector, func_8002FE74, Map_tile_by_index, Map_cell_index, the box tests through D_8008AA24, Map_part_slope_height) and compares the result and the whole RAM + scratchpad image.
  * What the asm does, as the model has it: the 8 bytes at `pos` are loaded (both words) and stored to scratchpad 0xC0; the cells listed at 0x118 are visited from the last to the
  * first, and the walk repeats until a pass leaves `best` (start 0x7FFF) as it was. A negative tile of the point's own cell gives the height ~((tile & 0x1F00) >> 1) - s16[0x12E]; a
  * positive tile names a cell record (position, flags, chain) whose box list is the chain's word at +4 (flags & 0xFFF nonzero) or +8; a box whose first part's type is >= 0x100 is
@@ -30,7 +30,7 @@
 #include <string.h>
 
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-s32 func_8004E304(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
@@ -63,7 +63,7 @@ static s32 box_8004F150(s16 *box, s32 type) {
 
 /* the box tests the table names, as PS1 code addresses (the types the generator draws use the entries 0, 1, 5, 6, 7) */
 static const Ps1FnEntry r4_e[] = {
-    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
+    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top},
     {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
@@ -71,12 +71,12 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))box_8004EF90},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))box_8004F150},
 };
-static const char *const r4_n[] = {"func_8004E304", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "Map_clip_octagon"};
+static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "Map_clip_octagon"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(func_8004E304);
-    s->table[1] = PS1_FN_ADDR(func_8004E304);
+    s->table[0] = PS1_FN_ADDR(Map_clip_box);
+    s->table[1] = PS1_FN_ADDR(Map_clip_box);
     s->table[2] = PS1_FN_ADDR(Map_clip_wall_right_top);
     s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_FN_ADDR(Map_clip_wall_right_bottom);
@@ -161,7 +161,7 @@ static s32 model(const u8 *argp, Vec3i *vec, s32 arg2, u32 arg3, Stat *st) {
     }
     memcpy(g_scratch + 0xC4, &w4, 4);
     n = Map_cells_around_point((SVECTOR *)(g_scratch + 0xC0), 0);
-    func_8004B3C0(vec);
+    Map_set_probe_vector(vec);
     mask = func_8002FE74(arg3) == 0 ? 0 : 0x8000;
     if (flaw == F_NOFLIP)
         mask = 0;

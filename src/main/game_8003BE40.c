@@ -1860,7 +1860,7 @@ void Actor_fall_start(u8 *rec) {
  * lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record
  * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
  * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
- * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (func_8003129C - 0xC00) with an acceleration +0x10E that grows by 4 up
+ * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (Math_pitch_between_positions - 0xC00) with an acceleration +0x10E that grows by 4 up
  * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then Camera_set_aim_pitch(pitch, 0x15E). Without
  * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and Actor_aim_turn_step(rec, 4, 0x48, 1) when no lock-on bit, else (Actor_weapon_blocks_turn_movement == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
@@ -1907,7 +1907,7 @@ void Actor_action_aim_target(u8 *rec) {
         } else if (Actor_test_held_weapon_request(rec) == 0) {
             Actor_turn_heading(rec, aim, 0);
         }
-        aim = func_8003129C(rec + 0x14, PS1_P(u8, tgt) + 0x14) - 0xC00;
+        aim = Math_pitch_between_positions(rec + 0x14, PS1_P(u8, tgt) + 0x14) - 0xC00; /* PS1-layout: both positions at +0x14 */
         cur = *(s16 *)(rec + 0x108);
         if (aim == cur) {
             *(s16 *)(rec + 0x10E) = 0;

@@ -238,3 +238,4 @@ St0a_step_woods_actor_timed_pause = 0x801034B4; // type:func
 St0a_spawn_kind_5_fx_at_actor = 0x801118B4; // type:func
 St0a_cue_place_actor_heading_900 = 0x80100E80; // type:func
 St0a_register_woods_homing_object_near = 0x80111864; // type:func
+St0a_step_woods_partner_mode = 0x8010387C; // type:func

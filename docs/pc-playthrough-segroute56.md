@@ -91,7 +91,7 @@ No stationary safe spot was established. The retained win uses lateral
 movement and periodic jumps; the samples do not prove either input is
 necessary in every possible winning route.
 
-The inherited buster power selector is7. `func_800375D4(player,1)`
+The inherited buster power selector is7. `Weapon_get_slot_hit_value(player,1)`
 reads halfword0 of the selected eight-byte slot entry; the rebuilt main ELF
 has slot1 table at0x80089B6C and entry7 begins `(90,18,48,0)`.
 `Projectile_queue_homing_contact` passes that90 as the hit word. The byte64 read from

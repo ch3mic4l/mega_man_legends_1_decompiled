@@ -928,7 +928,7 @@ extern u8 D_80117F1C[];
 extern u32 D_80118034[];
 extern u32 D_8011803C[];
 
-/* Per-frame step of a homing projectile (the 0x2C-byte table row is picked by f03): a hit test (func_80037694) with the row's argument; a hit other than 0x7FFF, or one
+/* Per-frame step of a homing projectile (the 0x2C-byte table row is picked by f03): a hit test (Contact_probe_and_damage) with the row's argument; a hit other than 0x7FFF, or one
  * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (D_8011803C) and func_800318D8. Otherwise it shifts the four-entry position trail at
  * +0xD4, counts f0B down and, while that lasts, steers: the vector to the target (the position whose address is at fB8; shifted down by 2 when a component is large) is
  * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by Math_steer_direction with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
@@ -949,7 +949,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     u32 hy;
     u32 hz;
 
-    hit = func_80037694((u8 *)proj, D_80117F1A[proj->f03 * 0x2C]);
+    hit = Contact_probe_and_damage((u8 *)proj, D_80117F1A[proj->f03 * 0x2C]);
     if (hit != 0) {
         if (hit != 0x7FFF) {
             goto done;
@@ -1104,7 +1104,7 @@ void Stg_fx_spawn_kind5_at_pos(void *self) {
     }
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 typedef struct { u8 u, v; } St19TexUV;
 PS1_LAYOUT(St19TexUV, 2);
 extern St19TexUV D_80118044[];
@@ -1123,7 +1123,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     for (count = 0; count < 4; count++) {
         u = D_80118044[count].u;
         v = D_80118044[count].v;
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
         packet[4] = obj->quad[count].xy1;
@@ -1524,7 +1524,7 @@ StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *r) {
     return out;
 }
 
-/* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
+/* Stg_row_prims_emit: fills six packets taken from Effect_take_sprite_primitive (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
 void Stg_row_prims_emit(u8 *obj) {
@@ -1535,7 +1535,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)Effect_take_sprite_primitive();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
@@ -1579,7 +1579,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     for (i = 0; i < 24; i++) {
         t = r->fCC;
         if (D_801180A4[i].start < t && t < D_801180A4[i].start + 16) {
-            packet = func_8002D464();
+            packet = Effect_take_sprite_primitive();
             /* PS1 word arithmetic: unsigned (modular) delta, products and differences, converted to the signed word afterward. */
             delta = (u32)r->fCC - (u16)D_801180A4[i].start;
             t = (s16)delta;
@@ -1630,7 +1630,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
     u8 i;
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_801180A4[i].start + 16)) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             u32 elapsed = r->fCC;
             s32 base = D_801180A4[i].start;
             s32 red, green, blue;

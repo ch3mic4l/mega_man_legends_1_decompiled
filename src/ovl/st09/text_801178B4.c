@@ -1570,15 +1570,15 @@ void Stg_spawn_pass(void) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_spawn_pass);
 #endif
 
-u8 *func_800317AC(s32 arg0);
+u8 *Pool_take_classE0_object_at(s32 arg0);
 void func_800319F4(u8 *arg0);
-/* Looks for the first non-null func_800317AC(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
+/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
 
     do {
-        p = func_800317AC(i);
+        p = Pool_take_classE0_object_at(i);
         if (p != NULL) {
             p[0] = 1;
             p[2] = 0;

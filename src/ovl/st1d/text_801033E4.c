@@ -1172,9 +1172,9 @@ void Stg_actor_frame_update(ObjHdr *h) {
 }
 
 /* Init of the group actor: clears its motion words, sets the group at +0x328 (f03 mask 0x20 and f0C mask 0x10 pick its values) and the life
- * (f6E, fB0, fB2) from the descriptor table D_80098844. With f03 mask 0x40 it starts raised by 0x20 with f09 = 8, animation 0xC; else on the
- * ground (func_80048E6C) with f09 = 0, animation 0. */
-void func_80105724(StgRec *rec) {
+ * (f6E, fB0, fB2) from the descriptor table D_80098844. With f03 mask 0x40 it starts 0x20 lower (pos.y += 0x20, negative Y is up) with f09 = 8,
+ * animation 0xC; else on the ground (func_80048E6C) with f09 = 0, animation 0. Slot 0 of the outer handler table. */
+void Stg_actor_setup(StgRec *rec) {
     StgGrp328 *group;
     s32 life;
     s32 height;

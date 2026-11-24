@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st03__func_8010E300(StgRec *);
+void st03__Stg_actor_init_on_floor(StgRec *);
 #define R 0x180000u
 #define WIN 0x620u
 #define MAXEV 24
@@ -52,7 +52,7 @@ static void model(void) {
     sh(R+0x6E,0); sh(R+0xB0,0); sh(R+0xB2,0); sw(R+0x10,PS1_KSEG0_BASE+0x11716C);
     event(FTG_22A8,R,3,0); ram[R+10]=0;
 }
-void functest_st03_func_8010E300(void) {
+void functest_st03_Stg_actor_init_on_floor(void) {
     static const s32 heights[]={0,1,-1,32767,-32768,0x12348001,0x7654FFFF};
     unsigned i,j,m;
     u8 saved[WIN];
@@ -66,7 +66,7 @@ void functest_st03_func_8010E300(void) {
         memcpy(expected,initial,sizeof expected); memcpy(ps1ram,initial,sizeof initial);
         memset(logs,0,sizeof logs); mode=m; height=heights[j];
         ram=expected; which=0; count=0; model(); model_count=count;
-        ram=ps1ram; which=1; count=0; st03__func_8010E300((StgRec *)(ps1ram+R));
+        ram=ps1ram; which=1; count=0; st03__Stg_actor_init_on_floor((StgRec *)(ps1ram+R));
         FT_CHECK(count==3 && count==model_count);
         FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         FT_CHECK(memcmp(expected,ps1ram,sizeof expected)==0);

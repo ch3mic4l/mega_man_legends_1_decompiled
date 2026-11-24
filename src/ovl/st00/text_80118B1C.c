@@ -880,7 +880,7 @@ typedef struct {
 PS1_LAYOUT(StgImgList, 0x10);
 
 extern StgImgList D_8011CE88[4];
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
@@ -921,7 +921,7 @@ void St00_palette_anim_step(StgRec *rec) {
         }
     }
     for (n = 0; n < 4; n++) {
-        func_8002DC84(list, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
+        Stage_node_pair_read(list, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
             Table_copy_row8(ent.b, (u32)list[2], i);
             ent.b[0]++;
@@ -1145,16 +1145,16 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-u8 *func_800317AC(s32 arg0);
+u8 *Pool_take_classE0_object_at(s32 arg0);
 
-/* Looks for a free slot from 0x1F down to 0 with func_800317AC (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then func_800319F4 on the argument. */
+/* Looks for a free slot from 0x1F down to 0 with Pool_take_classE0_object_at (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then func_800319F4 on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *h) {
     u8 *rec = (u8 *)h;
     s32 i = 0x1F;
     u8 *p;
 
     do {
-        p = func_800317AC(i);
+        p = Pool_take_classE0_object_at(i);
         if (p != NULL) {
             p[0] = 1;
             p[2] = 0;

@@ -627,8 +627,9 @@ void St03_spawn_area_list_21(TitleCtl *ctl) {
     }
 }
 
-/* When f04 is 0: Stg_spawn_list_by_index(0x22), then f04 = 0xFF. */
-void func_8010156C(TitleCtl *h) {
+/* Area 0 of the Cardon Forest area table D_80115078 (D_801150E4[9]): on its first step (f04 = 0) spawns list 0x22
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). Same family as St03_spawn_area_list_22_b. */
+void St03_spawn_area_list_22_a(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x22);
@@ -654,8 +655,9 @@ void func_801015F4(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: Stg_spawn_list_by_index(0x22), then f04 = 0xFF. */
-void func_80101638(TitleCtl *h) {
+/* Area 0 of the Cardon Forest area table D_8011509C (D_801150E4[10]): on its first step (f04 = 0) spawns list 0x22
+ * through Stg_spawn_list_by_index, then marks the step 0xFF (done). Same family as St03_spawn_area_list_22_a. */
+void St03_spawn_area_list_22_b(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x22);

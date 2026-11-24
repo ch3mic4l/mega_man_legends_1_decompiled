@@ -7,7 +7,7 @@
 
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
  * `__real_` and `__wrap_` entry points with it. func_80047228 is C now (game_80043F34.c); its type is the one of its caller (st00). */
-s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
+s32 Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void func_80047228(void *rec, void *pos, s32 arg);
 void func_80022FD4(u32 *tab);
@@ -17,7 +17,7 @@ void func_8002EA50(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);
-s32 func_80037694(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
+s32 Contact_probe_and_damage(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
 s32 func_80048E6C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
 u8 *func_80031518(void);
@@ -48,7 +48,7 @@ static inline s32 Player_row_offset(s8 slot) {
     return slot * 8;
 }
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (Projectile_queue_homing_contact ORs it with 0x08000000): an int return for the same reason. */
-s32 func_800375D4(u8 *arg0, s32 arg1);
+s32 Weapon_get_slot_hit_value(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
  * Actor_move_local moves the record by the three turn halfwords, Weapon_select_normal_attack_animation gives the animation byte +0x104, Actor_try_sideways_leap and Weapon_dispatch_normal are record handlers
  * (the latter dispatches Weapon_normal_handlers by the byte +0x171). */
@@ -81,7 +81,7 @@ s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
 s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
-s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
+s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
 void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */

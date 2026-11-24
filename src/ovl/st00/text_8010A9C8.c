@@ -81,7 +81,7 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
-s32 func_80049448(u8 *);
+s32 Map_probe_record_ceiling(u8 *);
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
@@ -680,7 +680,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *obj) {
         obj->f4E = -0x100;
         LIFT_SUB(obj)->timer = 10;
         LIFT_SUB(obj)->f08 = 0;
-        LIFT_SUB(obj)->ground = func_80049448((u8 *)obj);
+        LIFT_SUB(obj)->ground = Map_probe_record_ceiling((u8 *)obj);
     case 1:
         count = (u16)sub->timer - 1;
         sub->timer = count;
@@ -1123,7 +1123,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                     case 10:
                         if (rec->pos.y == func_80048E6C((u8 *)rec)) {
                             rec->f09 = 6;
-                        } else if (rec->pos.y == func_80049448((u8 *)rec)) {
+                        } else if (rec->pos.y == Map_probe_record_ceiling((u8 *)rec)) {
                             rec->f09 = 7;
                         } else {
                             fx = (StgFx *)func_80031618();

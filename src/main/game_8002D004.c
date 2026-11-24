@@ -171,7 +171,7 @@ extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) *
 
 /* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for Effect_draw_queued_sprites and returns
  * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued_sprites. */
-u32 *func_8002D464(void) {
+u32 *Effect_take_sprite_primitive(void) {
     s32 count = D_800988FC;
     u32 *cursor;
     u32 prim;
@@ -443,7 +443,7 @@ typedef struct {
  * index pair * 2 + 1 past that offset). Stores: the head word, the pair's second word >> 24, the
  * pair's first word masked to an address with the KSEG0 base, and the second word likewise masked
  * with the KSEG0 base. */
-s32 *func_8002DC84(s32 *out, s32 node, s32 sub, s32 pair) {
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair) {
     Word4 sp;
     u32 *rec = PS1_P(u32, *PS1_P(u32, (u32)node + (u32)sub * 4 + 0x18)); /* PS1-layout: the sublist word of the node */
     u32 w;
@@ -1710,7 +1710,7 @@ s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag);
 
 /* Rotate the target's offset into the stage object's local axes using its heading.
  * Store the rotated offset and return its component signs and relative magnitude tests.
- * Each halfword in scales controls one magnitude test, as in func_80030628. */
+ * Each halfword in scales controls one magnitude test, as in Actor_probe_player_direction. */
 s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
     MATRIX rotation;
     SVECTOR delta;
@@ -1778,9 +1778,9 @@ s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
 
 /* Probes from the actor toward the player using the actor's yaw
  * halfword at +0x56. The caller supplies the axis scales and receives
- * the rotated offset and the probe flags from func_80030628. */
+ * the rotated offset and the probe flags from Actor_probe_player_direction. */
 s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECTOR *offset) {
-    return func_80030628(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
+    return Actor_probe_player_direction(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
 }
 
 /* Writes the player offset in the actor's view at 0x800 - yaw.
@@ -1788,7 +1788,7 @@ s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECT
  * the magnitude of each axis, scaled by 9 minus its scale halfword,
  * against forward Z, absolute Z and absolute X, respectively.
  * The K&R definition narrows the word yaw argument in the callee. */
-s32 func_80030628(actor, player, scales, offset, yaw)
+s32 Actor_probe_player_direction(actor, player, scales, offset, yaw)
 u8 *actor;
 u8 *player;
 SVECTOR *scales;
@@ -1974,7 +1974,7 @@ void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_ou
 }
 
 s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity);
-s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
+s16 Math_compute_launch_pitch(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
 
 /* Use gravity 0x100 for the launch pitch between two records. */
 s16 Math_compute_target_launch_pitch_default(u8 *source, u8 *target, s16 speed, s16 cap) {
@@ -1984,16 +1984,16 @@ s16 Math_compute_target_launch_pitch_default(u8 *source, u8 *target, s16 speed, 
 /* Solve the launch pitch using the source position and the target's
  * aim position. The signed halfword triples start at +0x14 and +0xC4. */
 s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity) {
-    return func_80030D30((s16 *)(source + 0x14) /* PS1-layout */, (s16 *)(target + 0xC4) /* PS1-layout */, speed, cap, gravity);
+    return Math_compute_launch_pitch((s16 *)(source + 0x14) /* PS1-layout */, (s16 *)(target + 0xC4) /* PS1-layout */, speed, cap, gravity);
 }
 
-/* Equivalence test: src/pc/functest/func_80030D30.c (kept). */
+/* Equivalence test: src/pc/functest/Math_compute_launch_pitch.c (kept). */
 /* Computes launch pitch for Math_compute_target_launch_pitch and stage aiming.
  * Uses the capped horizontal separation and an 8.8 vertical delta in the angle
  * calculation. Zero speed returns 0. With zero horizontal separation the pitch
  * is a quarter turn, with its sign selected by the vertical comparison. */
 /* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling Actor_action_aim_target in another file, game_8003BE40.c (refused 2026-11-07) */
-s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
+s16 Math_compute_launch_pitch(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
     s32 frame_gap[2]; /* never used (the marker above names the device) */
     s32 distance, result;
@@ -2094,7 +2094,7 @@ s32 Math_bearing_between_positions(void *origin, void *target) {
 }
 
 /* The elevation from `a` to `b`: (0x1000 - ratan2(horizontal distance, dy)) & 0xFFF, the distance SquareRoot0(dx * dx + dz * dz). */
-s32 func_8003129C(void *a, void *b) {
+s32 Math_pitch_between_positions(void *a, void *b) {
     SVECTOR *from = a;
     SVECTOR *to = b;
     s32 dist = SquareRoot0((to->vx - from->vx) * (to->vx - from->vx) + (to->vz - from->vz) * (to->vz - from->vz));

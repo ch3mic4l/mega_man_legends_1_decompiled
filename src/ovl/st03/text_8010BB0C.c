@@ -65,10 +65,10 @@ void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
 void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
-void func_8010156C(TitleCtl *h);
+void St03_spawn_area_list_22_a(TitleCtl *h);
 void func_801015B0(TitleCtl *h);
 void func_801015F4(TitleCtl *h);
-void func_80101638(TitleCtl *h);
+void St03_spawn_area_list_22_b(TitleCtl *h);
 void func_8010167C(TitleCtl *h);
 void func_801016C0(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
@@ -557,13 +557,13 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
     }
 }
 
-s32 func_80048DAC(StgPos *);
-/* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
+s32 Map_test_point_outside(StgPos *);
+/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
  * *hit = func_8004B414(rec) and 0 is returned.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *hit. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
     func_8002FEA4((u8 *) rec, (s32) rec->f44, (s32) rec->f46, 0);
-    if (func_80048DAC(&rec->pos) != 0) {
+    if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *) rec);
         return 1;
     }

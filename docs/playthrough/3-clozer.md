@@ -506,7 +506,7 @@ is now reached **by inputs from the boss card**, with no console or air card in 
 
 **The false wall (the exact condition; `seg_clozer_boss_join_card` / `seg_clozer_gen_boss_join_card` stay).**
 - st13 has one breakable collision cell: area 6 tile 278, x 512..1024, z -1536..-1024, chain 0x80195050. Its cell flags (+6) hold
-  hit points 1; `Stage_idx_hed_init` sets them at load. Buster shots test cells through `func_80037694` (shl_05). At 0 HP
+  hit points 1; `Stage_idx_hed_init` sets them at load. Buster shots test cells through `Contact_probe_and_damage` (shl_05). At 0 HP
   `Stage_idx_damage` swaps the cell to the chain's +8 list, which lacks the -577..-543 slab: a 512 × 512 hole in the lower yard's
   roof, the upper yard's floor.
 - From below the hole does not lead up. On the area-6 survey card (gdb clearing the panel, a diagnostic only), a held spring jump
@@ -664,7 +664,7 @@ south of it (-577..-63, between walls that hang down to -63) are flush with the 
 whose top is -577 with no roof over it is the rim of the hole left by tile 278.
 
 **The exact condition: a damaging special weapon, locked on.** The panel breaks only through `Stage_idx_damage` with damage of
-1 or more (`func_80037694(rec, damage)` or `func_80037738`). In every caller, the ones that pass damage are the special-weapon
+1 or more (`Contact_probe_and_damage(rec, damage)` or `func_80037738`). In every caller, the ones that pass damage are the special-weapon
 overlays shl_03 (0x20), shl_04 (0x80), shl_06 (0x20), shl_08 (0x20) and shl_0a (0x40). Overlay shl_0k serves slot k, as slot 13 is
 shl_0d and the Splash Mine (slot 11) is shl_0b. These cannot break it:
 - the buster (`func_80043A8C` and `func_800434F0`: damage 0);

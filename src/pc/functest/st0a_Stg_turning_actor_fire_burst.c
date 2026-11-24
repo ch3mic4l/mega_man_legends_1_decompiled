@@ -75,10 +75,10 @@ void functest_st0a_Stg_turning_actor_fire_burst(void) {
         }
         has_shot=a; has_fx=e; hit=h; allocs=effects=sounds=moves=probes=anims=0;
         ft_hook_func_80031518=allocate; ft_hook_func_8001A050=sound; ft_hook_func_8002FFC4=move;
-        ft_hook_func_80030628=probe; ft_gen_hook=generic; ft_hook_debris=debris;
+        ft_hook_Actor_probe_player_direction=probe; ft_gen_hook=generic; ft_hook_debris=debris;
         f[n]((StgRec *)(ps1ram+REC));
         ft_hook_func_80031518=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_8002FFC4=NULL;
-        ft_hook_func_80030628=NULL; ft_gen_hook=NULL; ft_hook_debris=NULL;
+        ft_hook_Actor_probe_player_direction=NULL; ft_gen_hook=NULL; ft_hook_debris=NULL;
         FT_CHECK(allocs==(mode==0) && sounds==(mode==0 && a) && moves==2*(int)(mode==0 && a));
         FT_CHECK(effects==(mode==0 && a) && probes==(mode==1 || mode==2 || mode>=4));
         FT_CHECK(anims==(mode==0 || ((mode==1 || mode==2) && !h) || (mode>=4 && (!h || mode==6))));

@@ -20,7 +20,7 @@
 #include "ovl/stganim.h"
 #include "ovl/st1a_decls.h"
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
 /* Switch on f09 (pl is the player record D_800B51B0). Case 0: when Sce_flag_test(0x57) == 0:
  * f09++; otherwise f09 = 0xFF. Case 1: when the word D_800C1C84[0] has mask 0x20: clear it, f09++.
@@ -248,9 +248,10 @@ void MainGate_set_effect_variant_matrix(void *record) {
     }
 }
 
-/* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; f0E = 0x20; f08 = 1; f09 = 0; state = 0; f0B
- * = 0. */
-void func_8012800C(StgRec *record) {
+/* The common part of the kind-0x37 inits 0, 1, 4 and 5 (D_80133678; 2 and 3 set up inline): f00 |= 6, registers
+ * the record in the stage bank (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and
+ * f0B cleared. Same family as MainGate_init_kind_36_common. */
+void MainGate_init_kind_37_common(StgRec *record) {
     record->f00 |= 6;
     func_8002F9C4((u8 *)record, NULL);
     record->f40 = 0x808080;
@@ -1065,7 +1066,7 @@ void St1a_draw_packet_row(void *record) {
         point.half[1] = rec->f1E;
         point.half[2] = 512;
         point.half[3] = 0;
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         /* Texture/color fields, then the captured point and panel coordinates. */
         packet[1] = 0x2E202020;
         packet[3] = 0x3D480040;
@@ -1682,7 +1683,7 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
             g = D_80138F49[palette_index * 4];
             r2 = r + D_80138F4A[palette_index * 4];
             g2 = g + D_80138F4B[palette_index * 4];
-            packet = func_8002D464();
+            packet = Effect_take_sprite_primitive();
             gs = (u32)g << 8;
             rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
             r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */

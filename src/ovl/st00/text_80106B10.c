@@ -2296,7 +2296,7 @@ void func_8010A68C(ObjHdr *hdr) {
 }
 
 extern u8 D_8011C1B4[];
-s32 func_80049448(u8 *);
+s32 Map_probe_record_ceiling(u8 *);
 
 /* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout; the same view as st13's text_80110A10.c, whose
  * func_801119CC is this function's twin). */
@@ -2353,7 +2353,7 @@ void Stg_actor4e0_init(StgRec *obj) {
     obj->fB0 = life;
     obj->fB2 = life;
     if ((obj->f03 & 0x7F) == 0) {
-        height = func_80049448((u8 *)obj);
+        height = Map_probe_record_ceiling((u8 *)obj);
         grp->f3E = height;
         obj->pos.y = height;
         obj->f20 = (u32)(s32)height << 16;
