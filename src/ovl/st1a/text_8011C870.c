@@ -2716,9 +2716,9 @@ void MainGate_queue_scaled_motion_near_object(StgRec *record) {
     record->fC4 = 0;
 }
 
-/* Spawns an effect with func_80031618; when non-NULL it sets kind to 5, f2 to 0x80, f3 to 2 and
- * f38 to the record's pos. */
-void func_80122064(StgRec *record) {
+/* Takes a free effect record (func_80031618) and, when there is one, makes it a kind-5 effect (f2 = 0x80, f3 = 2) at the
+ * record's position (f38). Like Stg_fx_spawn_kind5_at_pos, which sets f3 = 0x42. No call or table entry in st1a refers to it. */
+void St1a_fx_spawn_kind5_f3_2_at_pos(StgRec *record) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -3071,9 +3071,9 @@ void MainGate_queue_homing_trail_near_object(StgRec *record) {
     record->fC4 = 0;
 }
 
-/* Spawns an effect with func_80031618; when non-NULL it sets kind to 5, f2 to 0x80, f3 to 2 and
- * f38 to the record's pos. */
-void func_80122C5C(StgRec *record) {
+/* The second copy of St1a_fx_spawn_kind5_f3_2_at_pos (suffix rule), the same code: a kind-5 effect (f2 = 0x80, f3 = 2) at the
+ * record's position. No call or table entry in st1a refers to it either. */
+void St1a_fx_spawn_kind5_f3_2_at_pos_b(StgRec *record) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
