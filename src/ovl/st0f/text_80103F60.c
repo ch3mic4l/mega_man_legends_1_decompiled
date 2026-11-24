@@ -163,10 +163,10 @@ extern u32 D_8010612C[];
 void func_80103E70(ObjHdr *h);
 void St0f_init_talk_npc(StgRec *r);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-s32 func_80104490(StgRec *);
+s32 Stg_talk_npc_wait_select_b(StgRec *);
 s32 Stg_select_city_hall_dialogue(void);
 
-/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: St0f_init_talk_npc(r), f08 += 1. Case 1: when func_80104490(r) is non-zero, f08 += 1.
+/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: St0f_init_talk_npc(r), f08 += 1. Case 1: when Stg_talk_npc_wait_select_b(r) is non-zero, f08 += 1.
  * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void Stg_talk_npc_step_via_request(StgRec *r) {
@@ -179,7 +179,7 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
         r->f08 += 1;
         break;
     case 1:
-        if (func_80104490(r) != 0) {
+        if (Stg_talk_npc_wait_select_b(r) != 0) {
             r->f08 += 1;
         }
         break;
@@ -224,7 +224,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
         r->f08 += 1;
         break;
     case 1:
-        if (func_80104490(r) != 0) {
+        if (Stg_talk_npc_wait_select_b(r) != 0) {
             r->f08 += 1;
         }
         break;
@@ -347,8 +347,9 @@ extern s32 D_801061B0[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The second copy in st0f (the suffix rule, docs/naming.md), with its own camera target D_801061B0. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
-s32 func_80104490(StgRec *r) {
+s32 Stg_talk_npc_wait_select_b(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;

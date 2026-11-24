@@ -411,3 +411,5 @@ St06_setup_scene_spawn_two_actors = 0x801067CC; // type:func
 St06_spawn_list_into_slots = 0x8010214C; // type:func
 St06_init_actor_pose_and_anim_f0E = 0x8010DAE0; // type:func
 Stg_waypoint_actor_run = 0x8011E030; // type:func
+Stg_talk_npc_wait_select_b = 0x8010D8A4; // type:func
+Stg_talk_npc_wait_select_c = 0x80112A60; // type:func

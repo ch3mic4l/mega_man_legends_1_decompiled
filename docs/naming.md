@@ -9020,3 +9020,4 @@ the lowest-address unnamed copy takes the plain name when the unit lacks it, eve
 | Symbol | Name | Kind | Source |
 |---|---|---|---|
 | `st05 0x8010D1A8` | `Stg_actor_shadow_take_hit_b` (was `func_8010D1A8`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (600 B) as the named copies st05, st06, st0a, st0c, st10, st11 |
+| `st03 0x8010E3A8`, `st05 0x801171D0`, `st06 0x8010D8A4`, `st06 0x80112A60`, `st0f 0x80103CD8`, `st0f 0x80104490`, `st1b 0x80107114` | `Stg_talk_npc_wait_select_b`, `Stg_talk_npc_wait_select_c`, `Stg_talk_npc_wait_select` (was `func_8010E3A8`, `func_801171D0`, `func_8010D8A4`, `func_80112A60`, `func_80103CD8`, `func_80104490`, `func_80107114`) | func (family) | m7-extfam3 r1 (suffix rule): same masked body (304 B) as the named copies st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b |

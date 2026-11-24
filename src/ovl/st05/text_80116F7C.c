@@ -435,13 +435,13 @@ void func_80116B70(StgRec *arg0);
 void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
-s32 func_801171D0(StgRec *);
+s32 Stg_talk_npc_wait_select_b(StgRec *);
 extern u8 D_800987B5;
 
 void St05_init_talk_npc_on_ground(StgRec *rec);
 s32 func_80117300(void);
 
-/* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
+/* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when Stg_talk_npc_wait_select_b(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
  * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
  * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
@@ -459,7 +459,7 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_801171D0(obj) != 0) {
+        if (Stg_talk_npc_wait_select_b(obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -528,11 +528,12 @@ void St05_init_talk_npc_on_ground(StgRec *rec) {
 extern s32 D_80137F68[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st06, st08, st0a, st0c, st10, st11, st12, st1b and st05's own Stg_talk_npc_wait_select. The second copy in st05 (the suffix rule, docs/naming.md), with its own camera target D_80137F68. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* Starts the scene hold only for the actor identified by D_800B5334. Uses the player and
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
-s32 func_801171D0(StgRec *obj) {
+s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *actor_pos;
     SVECTOR *player_pos;

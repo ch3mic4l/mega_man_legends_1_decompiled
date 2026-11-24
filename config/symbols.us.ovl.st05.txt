@@ -421,3 +421,4 @@ St05_step_talk_npc_turn_and_talk = 0x80116F7C; // type:func
 St05_play_anim_C_on_ground_once = 0x8010B8B0; // type:func
 St05_init_turned_model_object = 0x8012B0B4; // type:func
 Stg_actor_shadow_take_hit_b = 0x8010D1A8; // type:func
+Stg_talk_npc_wait_select_b = 0x801171D0; // type:func

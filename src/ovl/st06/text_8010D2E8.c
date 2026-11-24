@@ -167,9 +167,9 @@ store:
     }
 }
 
-s32 func_8010D8A4(StgRec *);
+s32 Stg_talk_npc_wait_select_b(StgRec *);
 
-/* Same mode switch as Stg_talk_npc_step (f08 at +0x08): 0: St06_init_grounded_actor_facing_F38 and next mode. 1: next mode once func_8010D8A4 is
+/* Same mode switch as Stg_talk_npc_step (f08 at +0x08): 0: St06_init_grounded_actor_facing_F38 and next mode. 1: next mode once Stg_talk_npc_wait_select_b is
  * non-zero. 2: turns f56 (+0x56) towards Player_work's pos with func_80031BEC(..., f56, f64) and, when the turn is 0 and
  * func_8003A13C() is 0, plays func_80053A08(0, 0x48), func_800322A8(record, 8, 0), clears f09 and goes to the next mode. 3:
  * once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when func_8003A13C() is 0
@@ -185,7 +185,7 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
         r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_8010D8A4(r) != 0) {
+        if (Stg_talk_npc_wait_select_b(r) != 0) {
             r->f08 = r->f08 + 1;
         }
         break;
@@ -246,11 +246,12 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
     r->f09 = 0;
 }
 
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st08, st0a, st0c, st10, st11, st12, st1b and st06's own Stg_talk_npc_wait_select. The second copy in st06 (the suffix rule, docs/naming.md), with its own camera target D_8012BA20. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
  * f180[0]. Returns 1, else 0. */
-s32 func_8010D8A4(StgRec *r) {
+s32 Stg_talk_npc_wait_select_b(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;

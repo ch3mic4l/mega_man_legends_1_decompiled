@@ -695,10 +695,10 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     }
 }
 
-s32 func_80112A60(StgRec *);
+s32 Stg_talk_npc_wait_select_c(StgRec *);
 
 /* Per-frame handler, a switch on f08; ends with func_80051B68(record, 1, -1, 0). 0: St06_init_dialog_npc_on_floor(record), f08 += 1. 1: when
- * func_80112A60(record) is non-zero: f08 += 1. 2: turns f56 towards Player_work pos (func_80031BEC, & 0xFFF); once the result is 0
+ * Stg_talk_npc_wait_select_c(record) is non-zero: f08 += 1. 2: turns f56 towards Player_work pos (func_80031BEC, & 0xFFF); once the result is 0
  * and func_8003A13C() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
  * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00
  * |= 2, f08 = 1. */
@@ -712,7 +712,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
         r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_80112A60(r) != 0) {
+        if (Stg_talk_npc_wait_select_c(r) != 0) {
             r->f08 = r->f08 + 1;
         }
         break;
@@ -773,11 +773,12 @@ void St06_init_dialog_npc_on_floor(StgRec *r) {
     r->f09 = 0;
 }
 
+/* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st08, st0a, st0c, st10, st11, st12, st1b and st06's own Stg_talk_npc_wait_select. The third copy in st06 (the suffix rule, docs/naming.md), with its own camera target D_8012BA60. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
  * f180[0]. Returns 1, else 0. */
-s32 func_80112A60(StgRec *r) {
+s32 Stg_talk_npc_wait_select_c(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
