@@ -119,3 +119,17 @@ def test_git_diff_range_and_an_empty_output(tree):
     code, out = run(["run", "--task", "m7-x-r1", "--tree", str(tree), "--", "git", "diff", "--check", base, "HEAD"])
     assert code == 0 and out[0].startswith(f"- git diff --check: no output at tip (exit 0; `git diff --check {base} HEAD`; range "
                                            f"{base[:10]}..{head[:10]} at {head[:10]};"), out
+
+
+def test_a_live_namepreflight_line_gives_no_rename_count():
+    """`LIVE 1 claim row(s) ...` counts claim rows, not renames: no count, so no stated rename count is compared with it."""
+    o = cs.parse_output("x.txt", "namepreflight: LIVE 1 claim row(s) over renamed files (24 file(s); 1 LIVE, 824 historical)\n")
+    assert (o["kind"], o["count"]) == ("namepreflight --evidence", None)
+
+
+def test_mergetests_line_is_its_result():
+    """`make mergetests-range` (and tools/orch/mergetests.py, the same check) gives its `mergetests: N test files passed` line."""
+    body = "===== 860 passed in 116.85s (0:01:56) =====\nmergetests: 16 test files passed\n"
+    o = cs.parse_output("x.txt", "# checksummary: record v1\n# check: make mergetests-range\n# exit: 0\n# ---\n" + body)
+    assert (o["kind"], o["line"], o["count"], o["exit"]) == ("make mergetests-range", "mergetests: 16 test files passed", 16, 0)
+    assert cs.kind_of_command(".venv/bin/python tools/orch/mergetests.py --base X") == "make mergetests-range"

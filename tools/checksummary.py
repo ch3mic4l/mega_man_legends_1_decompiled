@@ -48,14 +48,16 @@ SUMMARY_PATTERNS = [
     ("extentlint", re.compile(r"^extentlint --(?:range|tree): (\d+) hit\(s\)"), 1),
     ("xdeclcheck", re.compile(r"^xdeclcheck --\w+: .*?(\d+) mismatch\(es\)"), 1),
     ("tablecheck", re.compile(r"^tablecheck: (?:(?:\d+) unit\(s\), \d+ C functions in tables or records, (\d+) mismatch\(es\)|.*: clean$)"), 1),
-    ("namepreflight --evidence", re.compile(r"^namepreflight: (?:OK evidence \((\d+) rename\(s\)|LIVE (\d+) claim row\(s\))"), 1),
-    ("namepreflight", re.compile(r"^namepreflight: (?:OK \((\d+) rename\(s\)|UNRELEASED (\d+) claim row\(s\))"), 1),
+    # the count is the renames; a LIVE or UNRELEASED line counts claim rows instead, so it gives no count (its line is quoted whole)
+    ("namepreflight --evidence", re.compile(r"^namepreflight: (?:OK evidence \((\d+) rename\(s\)|LIVE \d+ claim row\(s\))"), 1),
+    ("namepreflight", re.compile(r"^namepreflight: (?:OK \((\d+) rename\(s\)|UNRELEASED \d+ claim row\(s\))"), 1),
     ("reportlint", re.compile(r"^reportlint: (?:pre-review: (\d+) not accounted for|(\d+) findings?$)"), 1),
     ("claimslint", re.compile(r"^claimslint: .*?(\d+) row\(s\)"), 1),
     ("branchclash", re.compile(r"^branchclash: (?:OK \((\d+) file\(s\)|CONFLICT)"), 1),
     ("make check", re.compile(r"^make check: all (\d+) files byte-identical"), 1),
     ("make pc-check", re.compile(r"^pc-check: (?:(\d+) files compile clean|lint only|FAIL)"), 1),
     ("farm", re.compile(r"pc-functest FARM(?: QUICK)?: (?:PASS|FAIL) \((\d+) checks"), 1),
+    ("make mergetests-range", re.compile(r"^mergetests: (\d+) test files passed"), 1),
     ("pytest", re.compile(r"^=*\s*(?:\d+ failed, )?(\d+) passed\b"), 1),
 ]
 KNOWN_LINTS = ("formlint", "devicelint", "extentlint", "xdeclcheck", "tablecheck", "claimslint", "branchclash", "fakematch")
@@ -103,6 +105,8 @@ def kind_of_command(cmd):
         return "make pc-check"
     if stem in ("functest_farm",):
         return "farm"
+    if stem == "mergetests":
+        return "make mergetests-range"           # the target runs tools/orch/mergetests.py: one check
     return stem
 
 
