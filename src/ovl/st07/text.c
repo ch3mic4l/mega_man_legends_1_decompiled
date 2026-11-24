@@ -2556,8 +2556,8 @@ void Stg_step_swaying_transform(StgRec *r) {
 /* Adds 0x18 to the halfword at +0xC and 0x14 to the halfword at +0xE. */
 /* Proposed Stg_step_transform_angles. Adds 0x18 and 0x14 to the angle halfwords at offsets 0x0C and 0x0E. */
 void func_80104520(StgRec *r) {
-    STG_SET_BYTE_PAIR_HALF(r->f0C, r->f0D, STG_GET_BYTE_PAIR_HALF(r->f0C, r->f0D) + 0x18);
-    STG_SET_BYTE_PAIR_HALF(r->f0E, r->f0F, STG_GET_BYTE_PAIR_HALF(r->f0E, r->f0F) + 0x14);
+    *(u16 *)&r->f0C += 0x18; /* PS1-layout */
+    *(u16 *)&r->f0E += 0x14; /* PS1-layout */
 }
 
 extern u32 D_80106C08[];
