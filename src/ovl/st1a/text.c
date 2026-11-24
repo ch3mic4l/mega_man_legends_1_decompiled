@@ -448,7 +448,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
 }
 
 /* Waits for the CD to become idle, then queues request 0x20000017
- * at frame 0x96. Advances the scene when func_8001D878 is ready. */
+ * at frame 0x96. Advances the scene when Cd_is_reading is ready. */
 void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
     switch (scene->f06) {
     case 0:
@@ -463,7 +463,7 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
         }
         return;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             scene->f05 = 1;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
@@ -881,7 +881,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
         }
         return;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             scene->f05 = 3;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
@@ -1370,7 +1370,7 @@ void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             D_801396FC &= ~0x80;
             scene->f06 = 0;
             scene->f05 = scene->f05 + 1;

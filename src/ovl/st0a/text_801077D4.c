@@ -65,7 +65,7 @@ extern u8 D_80114EE0[];
 void func_801007D8(StgRec *arg0);
 extern u32 D_80114F50[];
 void func_80100824(StgRec *arg0);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);

@@ -139,7 +139,7 @@ void func_801192BC(StgRec *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 void func_80017C30(u32);
 void func_8002EE90(s32 a, s32 b);
 void func_8001F158(void);
@@ -201,7 +201,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         }
         break;
     case 6:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             controller->f06 = 0;
             func_80017C30(7);
             func_8001F158();
@@ -769,7 +769,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
     switch (obj->f05) {
     case 0:
         func_8001EC0C();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801227D4);
             ((StgHdlRec *)obj)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */

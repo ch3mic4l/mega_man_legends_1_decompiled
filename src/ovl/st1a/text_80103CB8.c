@@ -89,7 +89,7 @@ void Stg_transition_step(StgRec *record) {
         }
         return;
     case 6:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_80017C30(7);
             func_8001F158();
             record->f06 = 0;
@@ -562,7 +562,7 @@ void MainGate_step_title_input(StgRec *record) {
     switch (ctl->sub) {
     case 0:
         func_8001EC0C();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80130010);
             D_80139710 &= ~0x80;

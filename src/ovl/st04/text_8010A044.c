@@ -250,7 +250,7 @@ extern u8 D_80111CE0[];
 void St04_read_request_selection(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void func_8001D854(u8 value);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80053AA4(s32 slot);
@@ -264,7 +264,7 @@ extern u8 D_80111D0C[];
  * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
  * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from D_80111D0C[f0C]
  * and the CD chunk D_80111CF0[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
- * func_8001D878 is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
+ * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
 void func_8010A044(StgRec *obj) {
@@ -303,12 +303,12 @@ void func_8010A044(StgRec *obj) {
         }
         break;
     case 4:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             obj->f09++;
         }
         break;
     case 5:
-        if (D_800C0C26 == 0 && (D_80098A58 & 0x08000000) && func_8001D878() != 0) {
+        if (D_800C0C26 == 0 && (D_80098A58 & 0x08000000) && Cd_is_reading() != 0) {
             break;
         }
         pl->f448 = 0x31;

@@ -931,7 +931,7 @@ void func_80030150(s32 *, s16 *);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 
 /* The title controller's state handler (D_80115370): state f06 counts up through the switch (cases 0 to 11, most fall into the next); the callback record at
  * cb (byte 0 = 0xFF: none, byte 1 = its answer, the word at 4 its per-frame code) runs after it in states 2 and up, and in states 3 to 10 a finished CD read
@@ -1080,7 +1080,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Moji_work_stop_all();
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         func_8001A008(0x108, 0, 0);
         controller->f06 = 0xB;
         controller->f0C = 1;
@@ -1205,7 +1205,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         Moji_work_stop_all();
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         func_8001A008(0x108, 0, 0);
         if (controller->f06 < 4) {
             controller->f06 = 6;
@@ -1441,7 +1441,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Moji_work_stop_all();
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         func_8001A008(0x108, 0, 0);
         if (controller->f06 < 2) {
             controller->f06 = 0xC;
@@ -1715,7 +1715,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Moji_work_stop_all();
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         func_8001A008(0x108, 0, 0);
         if (controller->f06 < 2) {
             controller->f06 = 0x11;
@@ -1869,7 +1869,7 @@ void Stg_step_officer_scene(StgRec *record) {
             Moji_work_stop_all();
             Player_clear_request();
             Cd_enqueue_2(0, 1, 0);
-            func_8001B314();
+            Sound_key_off_voices_15_to_23();
             func_8001A008(0x108, 0, 0);
             controller->f06 = 7;
             controller->f0C = 0;

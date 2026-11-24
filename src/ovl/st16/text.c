@@ -278,7 +278,7 @@ void func_80100668(StgStepHdl *h) {
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
 void func_8001B33C(void);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -290,7 +290,7 @@ extern u8 D_800C4C48[]; /* main's scene record */
 extern s16 D_8010E050;
 
 /* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
- * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for func_8001D878, counts two frames, then
+ * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
  * each frame runs func_80100668 and the main updates; in state 0xA with D_80098A72 clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
 void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
@@ -326,7 +326,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         h->f04 += 1;
         return;
     case 2:
-        if (func_8001D878() == 0) {
+        if (Cd_is_reading() == 0) {
             return;
         }
         h->f0C = 2;

@@ -304,8 +304,8 @@ void func_80110380(StgRec *h);
 extern u32 D_80118510[];
 void func_801103A0(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
-void func_8001B314(void);
-s32 func_8001D878(void);
+void Sound_key_off_voices_15_to_23(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
@@ -988,7 +988,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         }
         break;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001EAE8(D_80118544);
             func_8001EAE8(D_80118544 + 0x14);
             D_800B55F2 = 0xC00;

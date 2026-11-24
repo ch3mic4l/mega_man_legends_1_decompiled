@@ -514,7 +514,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
     func_8001F070();
 }
 
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001F1DC(void);
 void St0d_set_boat_shop_entry_request(s32, s32);
@@ -534,7 +534,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
     switch (step) {
     case 0:
         func_8001EC0C();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8010C90C);
             ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010CEEC);
@@ -851,12 +851,12 @@ void St0d_load_boat_shop_stage_request(s8 arg0);
 /* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
  * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
  * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
- * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
+ * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for Cd_is_reading, picks the next record lists by f0B
  * and hands over to the next f04 step (f05..f07 cleared). */
 /* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
  * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
  * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
- * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
+ * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for Cd_is_reading, picks the next record lists by f0B
  * and hands over to the next f04 step (f05..f07 cleared). The caller is not known, so no name. */
 void func_80101644(StgRec *rec) {
     PL_WORK *pl;
@@ -948,7 +948,7 @@ void func_80101644(StgRec *rec) {
         pl->fBD |= 0x20;
         func_8001EC0C();
         func_8001F070();
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             func_8001F1DC();
             if (rec->f0B == 0) {
                 D_800BC7F0 = PS1_A(D_8010D05C);

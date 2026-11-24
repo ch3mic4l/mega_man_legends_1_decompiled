@@ -473,7 +473,7 @@ void func_80100AF4(StgHdlRec *h) {
     }
 }
 
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
@@ -501,7 +501,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         scene->state++;
         return;
     case 1:
-        if (func_8001D878() == 0) {
+        if (Cd_is_reading() == 0) {
             return;
         }
         scene->f0C = 1;

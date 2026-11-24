@@ -11902,3 +11902,11 @@ Skipped in m7-extfam4 r1 (reasons; figures in the task report):
 - Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
   `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
 - Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).
+## m7-mainname24 r1
+A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix.
+- **BASE:** `cf7b72cb6b` (the Step 0 master merge).
+- **Method:** as in m7-mainname23 r1. A `devicelint --tree src/main src/ovl src/logo` census (155 findings) is mapped onto the callers of the 92 main `func_` definitions in plain C. Each candidate whose callers carry no finding was applied in a scratch worktree on a temporary `[sym]` commit, then branch-checked (`tools/branchclash.py`), section-checked against the live claim rows, and linted (devicelint, extentlint, xdeclcheck, fakematch against the BASE baseline of 45 lines). Formlint ran after `make expected`, and `make check` was green before every commit.
+- **Fix first, its own byte-identical commit (`da18005890`):** st0c `func_801019A8` (the stage-start step handler) copies the player's savedFix upper halves into the camera words in the st0b copy `func_80118D40`'s temp-free form (`savedFix.x >> 16`). That removes its D15 carry-temp and cast reads, the finding m7-mainname23 r1 asked about, which held back the renames of its callees.
+- **Named:**
+  - `func_8001B314` -> `Sound_key_off_voices_15_to_23` (40 B, `game_80017618.c`): `SpuSetKey(0, 0xFF8000)`.
+  - `func_8001D878` -> `Cd_is_reading` (16 B, `game_80017618.c`): bit 0x20 (Read) of the cached drive status byte `D_80098AB8[0]`.

@@ -1283,7 +1283,7 @@ void func_801139A8(StgHdlRec *rec) {
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void func_80017C30(u32);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -1333,7 +1333,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         Cd_enqueue_4_id(0x20010020);
         break;
     case 2:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             gate->wait = 5;
             gate->step++;
         }

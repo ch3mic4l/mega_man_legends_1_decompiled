@@ -651,7 +651,7 @@ void Cd_enqueue_6(s32);
 s32 Cd_is_busy(void);
 void func_80017C30(u32);
 void func_8001D854(u8);
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 u8 *func_80031618(void);
 extern u8 D_80098788;
 extern u8 D_80098840;
@@ -685,7 +685,7 @@ void Ending_step_script_close(StgRec *rec) {
         }
         break;
     case 3:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
@@ -770,7 +770,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
- * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
+ * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for Cd_is_reading and arms a 30-frame
  * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
  * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
  * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
@@ -786,7 +786,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         }
         return;
     case 1:
-        if (func_8001D878() != 0) {
+        if (Cd_is_reading() != 0) {
             ctl->f0C = 0x1E;
             ctl->state++;
         }

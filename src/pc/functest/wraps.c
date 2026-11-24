@@ -709,15 +709,15 @@ FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
 FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, Player_clear_request, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
-FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
+FTG_V(FTG_B314, Sound_key_off_voices_15_to_23, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
 /* The message-window test runs this query for real with its generic hook set. */
 FtCdReady *ft_hook_cd_ready;
-s32 __real_func_8001D878(void);
-s32 __wrap_func_8001D878(void) {
-    return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_func_8001D878();
+s32 __real_Cd_is_reading(void);
+s32 __wrap_Cd_is_reading(void) {
+    return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_Cd_is_reading();
 }
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)

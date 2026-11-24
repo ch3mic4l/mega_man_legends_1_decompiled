@@ -4889,7 +4889,7 @@ extern u8 D_8008AE7C[];   /* glyph advance, per opcode */
 extern u16 D_80097F30[];  /* clut per colour */
 extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
 extern s32 D_80098824[];
-s32 func_8001D878(void);
+s32 Cd_is_reading(void);
 
 /* link a primitive into layer `layer` of the current DispBuf's ordering table, the buffer's address read once per link into a pointer
  * of the link's own block (cc1 then reads the primitive's tag before the address, as the original does; a plain block, as
@@ -4928,7 +4928,7 @@ void Moji_run_windows(void) {
                 r->pad.h.hB8 = 0;
                 r->pad.h.hBA = 0;
             }
-            if (!(r->flags & 0x8000000) && (r->pad.h.hB8 & 0x1000) && (r->flags & 0x40000) && func_8001D878()) {
+            if (!(r->flags & 0x8000000) && (r->pad.h.hB8 & 0x1000) && (r->flags & 0x40000) && Cd_is_reading()) {
                 r->flags &= ~0x40000;
                 Cd_enqueue_2(0, 1, 0);
             }
@@ -5260,7 +5260,7 @@ s32 Moji_cmd_8E_sound_request(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once func_8001D878
+/* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once Cd_is_reading
  * reports the drive reading (status bit 0x20: the load has started, not finished), set the delay counter to 5, D_80098A58 |= 0x100000, flags |= 0x40000 and &= ~0x01000000, and step the parse position by 5. Every call
  * sets flag 0x10000000; returns 0. */
 void Cd_enqueue_4_id(u32 id);
@@ -5268,7 +5268,7 @@ s32 Moji_cmd_8F_cd_load(MojiSlot *slot) {
     if ((slot->flags & 0x1000000) == 0) {
         slot->flags |= 0x1000000;
         Cd_enqueue_4_id(Moji_read_u32(PS1_P(u8, slot->w6C + 1)));
-    } else if (func_8001D878()) {
+    } else if (Cd_is_reading()) {
         slot->cnt = 5;
         D_80098A58 |= 0x100000;
         slot->flags = (slot->flags | 0x40000) & 0xFEFFFFFF;

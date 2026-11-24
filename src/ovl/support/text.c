@@ -48,7 +48,7 @@ extern s8 D_801DC138[];
 extern s32 D_801DC214, D_801DC218, D_801DC21C, D_801DC224, D_801DC228, D_801DC22C;
 extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
 void Support_set_player_start(s32 entry);
-void func_8001B314(void);
+void Sound_key_off_voices_15_to_23(void);
 
 /* Matching: the step byte is reached through a pointer into the state block (`step`, &Support_state_block[1], held in a1), counted up with (*step)++, and the switch lists
  * case 0 with the default ahead of case 1. Each alone is not enough (measured in place: `*step += 1`, 11 differing lines; step = &Support_step, 8 lines; the
@@ -56,7 +56,7 @@ void func_8001B314(void);
  * index byte Support_state_block selects it (assumed: entry 0 of the table Support_screen_handlers). The step byte Support_step is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
  * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
- * (Support_set_player_start, given the signed byte of the table D_801DC138 at the stage byte) and calls func_8001B314. In step 1 it waits for the music request word
+ * (Support_set_player_start, given the signed byte of the table D_801DC138 at the stage byte) and calls Sound_key_off_voices_15_to_23. In step 1 it waits for the music request word
  * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
 /* Screen handler 0 (Support_screen_handlers[0]): sets the view words, the two model records' command words and the player's
  * start values (Support_set_player_start), then waits for the music request D_80098788 to clear, moves to handler 1 and plays sound 0x2B. */
@@ -80,7 +80,7 @@ void Support_open_step(void) {
         D_801EE800 = 0x52003;
         D_801EE804 = 0x30000;
         Support_set_player_start(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         break;
     case 1:
         if (D_80098788 == 0) {
@@ -1954,7 +1954,7 @@ void Support_roll_car_leave(void) {
     case 1:
         Sound_wait_for_fade_and_key_off();
         func_8001B33C();
-        func_8001B314();
+        Sound_key_off_voices_15_to_23();
         D_80098958 |= 0x800;
         D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */
         D_800C356F = *(u8 *)D_800C1B61;
