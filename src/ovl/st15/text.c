@@ -31,10 +31,10 @@ void St15_init_actor_model_a(StgRec *arg0);
 void func_80101AB8(StgRec *);
 
 void St15_init_object_vertex_schedules_10_13(StgRec *r);
-void func_8010191C(StgRec *);
+void Stg_step_scheduled_animation_b(StgRec *);
 
 void Stg_init_vertex_schedules(StgRec *);
-void func_80101148(StgRec *);
+void Stg_step_scheduled_animation(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 
@@ -683,8 +683,9 @@ void Stg_start_animation_3(StgRec *rec) {
 void St15_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 D_80102CE8[];
 
+/* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st15 copies (the suffix rule, docs/naming.md). */
 /* Calls D_80102CE8[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
-void func_80101148(StgRec *rec) {
+void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, D_80102CE8[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -698,7 +699,7 @@ void func_801011B8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Stg_init_vertex_schedules((StgRec *)h);
     }
-    func_80101148((StgRec *)h);
+    Stg_step_scheduled_animation((StgRec *)h);
 }
 
 extern s16 D_80108510;
@@ -915,8 +916,9 @@ void St15_chain_actor_clips_0A_0B(StgRec *actor) {
 void St15_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 D_80102E88[];
 
+/* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st15 (the suffix rule, docs/naming.md). */
 /* Calls D_80102E88[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
-void func_8010191C(StgRec *rec) {
+void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, D_80102E88[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
@@ -930,7 +932,7 @@ void func_8010198C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         St15_init_object_vertex_schedules_10_13((StgRec *)h);
     }
-    func_8010191C((StgRec *)h);
+    Stg_step_scheduled_animation_b((StgRec *)h);
 }
 
 /* State-0 init, run by the object-loop handler func_80101B20 (D_80102480[0]) while f08 is 0: the model
