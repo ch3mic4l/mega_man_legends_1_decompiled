@@ -1163,7 +1163,7 @@ s32 __wrap_Nearobj_append_pair(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e
 _Static_assert(FT_SAME_TYPE(__wrap_Nearobj_append_pair, Nearobj_append_pair), "near pair wrapper type");
 
 FtEffect41BC *ft_hook_func_800341BC;
-FtSt06SubStep *ft_hook_st06_func_80116AD4;
+FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
 FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
 void __real_st0e__func_80106288(StgRec *rec);
 void st0e__func_80106288(StgRec *rec) {
@@ -1176,10 +1176,10 @@ void st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode) {
     if (ft_hook_st19_func_801139E4) ft_hook_st19_func_801139E4(rec, sub, mode);
     else __real_st19__func_801139E4(rec, sub, mode);
 }
-void __real_st06__func_80116AD4(void *rec, void *sub);
-void st06__func_80116AD4(void *rec, void *sub) {
-    if (ft_hook_st06_func_80116AD4) ft_hook_st06_func_80116AD4(rec, sub);
-    else __real_st06__func_80116AD4(rec, sub);
+void __real_st06__Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *sub);
+void st06__Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *sub) {
+    if (ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40) ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40(rec, sub);
+    else __real_st06__Stg_step_model_row_halfword_script_pair_2A_40(rec, sub);
 }
 s32 __real_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
@@ -2431,7 +2431,7 @@ FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
 
 FTG_D(FTG_ST17_7AEC, st17__func_80107AEC, (void *a, void *b), (a, b), a, b, 0)
 
-FTG_D(FTG_ST17_A3A8, st17__func_8010A3A8, (void *a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST17_A3A8, st17__Stg_step_model_row_halfword_script_pair_2A_40, (void *a, void *b), (a, b), a, b, 0)
 
 /* st17 init fixtures opt in; all other tests retain the real helper bodies. */
 FtGenHook *ft_hook_st17_init;
@@ -2490,9 +2490,9 @@ FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 
-FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_3C10, st0b__Stg_step_model_row_halfword_script_pair_2A_40_a, (void *a, void *b), (a,b), a,b,0)
 
-FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_444C, st0b__Stg_step_model_row_halfword_script_pair_2A_40_b, (void *a, void *b), (a,b), a,b,0)
 /* st0b's func_8010CD90 and St0b_set_actor_or_parts_tint (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST0B_CD90, st0b__func_8010CD90, (StgRec * a), (a), a, 0, 0)
 void func_8010CD90(StgRec *);
@@ -2609,8 +2609,8 @@ void __wrap_Game_advance_pending_chapter(void) { if (ft_hook_st06_St06_cutscene_
 FtGenHook *ft_hook_solsw105;
 void __real_st19__func_80113A2C(void *, void *);
 void st19__func_80113A2C(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80113A2C(a,b); }
-void __real_st19__func_80115008(void *a, void *b);
-void st19__func_80115008(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80115008(a,b); }
+void __real_st19__Stg_step_model_row_halfword_script_pair_2A_40(void *a, void *b);
+void st19__Stg_step_model_row_halfword_script_pair_2A_40(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__Stg_step_model_row_halfword_script_pair_2A_40(a,b); }
 s32 __real_SquareRoot0(s32 a);
 s32 __real_ratan2(s32 a, s32 b);
 void __real_st13__Stg_interactive_object_setup(StgRec *a);

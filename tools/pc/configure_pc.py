@@ -438,7 +438,7 @@ FUNCTEST_FX_WRAPS = ["Pool_take_child_effect_slot", "Weapon_dispatch_normal", "W
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_Stg_route_check_entry.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_Stg_update_paired_actor.c: paired actor helpers; st05_Stg_hit_spin_step.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["St02_request_stage_2_entry", "Stg_particle_emitter_spawn_warmed", "Stg_scene_init_script", "func_80101C80", "Stg_draw_color_overlay"]), ("st06", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "St06_setup_intro_scene_cues", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["St02_request_stage_2_entry", "Stg_particle_emitter_spawn_warmed", "Stg_scene_init_script", "func_80101C80", "Stg_draw_color_overlay"]), ("st06", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "St06_setup_intro_scene_cues", "func_801033F8", "Stg_step_model_row_halfword_script_pair_2A_40",
                                     "St06_select_scene_script_by_flag_629",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -501,7 +501,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Flutter_begin_target_actor_talk", "Stg_near_actor_step"]),
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
-                        ("st19", ["func_801139E4", "Stg_route_point_event", "func_8010BD20", "Stg_select_halfword_script_pair", "Stg_select_script_pair", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
+                        ("st19", ["func_801139E4", "Stg_route_point_event", "func_8010BD20", "Stg_select_halfword_script_pair", "Stg_select_script_pair", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "Stg_step_model_row_halfword_script_pair_2A_40",
                                     "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "Stg_step_model_row_script_pair_rows_10_12", "func_80116060", "func_80116038", "func_80115888", "Stg_step_model_row_script_pair_2A_40",
                                   "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
                         # st1a_Stg_intro_effect_step.c: intro bursts; st1a_Stg_homing_trail_step.c: homing tail;
@@ -558,8 +558,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_801033C8",
                                     "func_80102DD8",
                                     "func_80103410",
-                                    "func_80103C10",
-                                    "func_8010444C",
+                                    "Stg_step_model_row_halfword_script_pair_2A_40_a",
+                                    "Stg_step_model_row_halfword_script_pair_2A_40_b",
                                     "func_8010CD90",
                                     "St0b_set_actor_or_parts_tint",
                                     "Stg_update_multi_part_actor",
@@ -597,7 +597,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801098B4", "func_801098D4", "St17_group_0B_step_text_cursors",
                                   "func_80106E94", "func_80106EBC", "func_80106EE4",
                                   "St17_set_point_brightness", "Stg_row_table_alloc",
-                                  "func_80107AEC", "func_8010A3A8", "St17_alloc_kind_effect", "St17_spawn_flyby_fx_set_18",
+                                  "func_80107AEC", "Stg_step_model_row_halfword_script_pair_2A_40", "St17_alloc_kind_effect", "St17_spawn_flyby_fx_set_18",
                                   "func_80107AA4",
                                   "func_8010919C",
                                   "func_801091C4",

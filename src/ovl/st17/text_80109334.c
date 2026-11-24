@@ -400,11 +400,11 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
     }
 }
 
-void func_8010A3A8(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
 
 /* Dispatch the object f09 handler, advance animation when f0D is zero,
- * then step the paired halfword scripts through func_8010A3A8. The object kind is unknown. */
+ * then step the paired halfword scripts through Stg_step_model_row_halfword_script_pair_2A_40. The object kind is unknown. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80109CA4(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
@@ -415,7 +415,7 @@ void func_80109CA4(ObjHdr *h) {
     if (obj->f0D == 0) {
         func_80032488(obj);
     }
-    func_8010A3A8(obj, tab);
+    Stg_step_model_row_halfword_script_pair_2A_40(obj, tab);
 }
 
 typedef struct {
@@ -633,7 +633,7 @@ void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_i
 /* Advance two halfword-script cursors, using 0x3FFF to stop and 0x7FFF to wrap.
  * Send changed values through func_8002D404 and func_8002D320 with owner f88.
  * The script contents are not identified. */
-void func_8010A3A8(void *obj_bytes, void *cursor) {
+void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor) {
     StgTabRec *t = (StgTabRec *)cursor;
     u16 val;
 

@@ -757,11 +757,11 @@ void func_80114BDC(ObjHdr *h) {
 }
 
 extern u32 D_80119D68[];
-void func_80115008(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 /* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
  * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
  * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else func_80033A28 and
- * func_8003346C) and its script cursors at +0x4E0 (func_80115008). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
+ * func_8003346C) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_2A_40). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_group_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -779,7 +779,7 @@ void St19_group_actor_frame_update(ObjHdr *h) {
         func_80033A28((u8 *)obj);
         func_8003346C((u8 *)obj);
     }
-    func_80115008(obj, blk);
+    Stg_step_model_row_halfword_script_pair_2A_40(obj, blk);
 }
 
 void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
@@ -868,7 +868,7 @@ void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
  * f00 = the u16 at [f04]; when (s16)f00 differs from f02 calls func_8002D320(rec->f88, 0x110010,
  * func_8002D404(value, 0x2A, 0x40, 6)); f02 = f00. The same for the string at f10 with f0A, f06,
  * f08, using 0x130012. */
-void func_80115008(void *rec, void *tab) {
+void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     StgTabRec *t = (StgTabRec *)tab;
     u16 val;
 

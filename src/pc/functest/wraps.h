@@ -604,7 +604,7 @@ typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
 extern FtEffect41BC *ft_hook_func_800341BC;
 /* st06's final sub-record step; NULL forwards to the real overlay helper. */
 typedef void FtSt06SubStep(void *rec, void *sub);
-extern FtSt06SubStep *ft_hook_st06_func_80116AD4;
+extern FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
 typedef void FtSt19SubStep(void *rec, void *sub, s32 mode);
 extern FtSt19SubStep *ft_hook_st19_func_801139E4;
 typedef void FtSt0eAngleTarget(StgRec *rec);
