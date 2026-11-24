@@ -332,14 +332,14 @@ void func_80114CFC(StgRec *r) {
 
     m = (StgMove *)r;
     if (r->fA7 < 0) {
-        r->state = (u8)(r->state - 1);
+        r->state = r->state - 1; /* r->state read again below: a local changes 7 lines, 200 -> 196 B (formlint) */
         if (r->state == 0) {
             func_8001A050(0x140, &r->pos);
             *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos; /* PS1-layout */
-            r->f08 = (u8)(r->f08 + 1);
+            r->f08 = r->f08 + 1;
             func_80032304((u8 *)r, 2, 0);
             func_800334C4((u8 *)r);
-            r->f0B = (u8)(r->f0B * 2);
+            r->f0B = r->f0B * 2;
             return;
         }
     }
