@@ -3442,10 +3442,10 @@ s32 Stg_spawn_woods_boss(void) {
     }
 }
 
-s32 func_80042208(void);
+s32 Player_disable_hits_if_alive(void);
 
 /* Damage intake (the group at 0x440 is read as blk): dmg is the low 24 bits of the word at 0x454. When dmg is not 0 and mask 0x20000000 of that word is clear: with mask
- * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and dmg is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless func_80042208() is not 0, in which case
+ * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and dmg is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless Player_disable_hits_if_alive() is not 0, in which case
  * f440 &= 0xFFF3, f6E = 0, f09 = 8, the halfword at 0x0A = 0 and dmg = byte 9 of the entry D_8009884C[f02]. Then, with mask 8 of f440 set, dmg is added to the halfword at
  * 0x44A and, when the mask 0x20000000 is set or the sum (as a signed halfword) reaches byte 9 of that entry, it is reset to 0 and sound 0xA2 plays; without the mask 8, sound 0xA0. The 15
  * halfwords at 0x186 + 8 * k are set to 0x7FFF and the halfword at 0x538 = f6E. Without the mask 0x18000000, sound 0xA3. Returns 1. */
@@ -3455,7 +3455,6 @@ s32 func_8010EBE8(StgRec *r) {
     u32 dmg = flags & ((1u << 24) - 1);
     s32 i;
     u32 brightp; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
-    s32 bright; /* the loop's constant in a local: the plain 0x7FFF in the loop body schedules differently */
 
     if (dmg != 0) {
         if (!(flags & 0x20000000)) {
@@ -3463,8 +3462,8 @@ s32 func_8010EBE8(StgRec *r) {
                 r->f440 = (r->f440 | 0x100) & 0xBBFF;
                 r->fB2 = r->f6E;
                 r->f6E = r->f6E - dmg;
-                if ((s16)r->f6E <= 0) {
-                    if (func_80042208() != 0) {
+                if (r->f6E <= 0) {
+                    if (Player_disable_hits_if_alive() != 0) {
                         r->f440 = r->f440 & 0xFFF3;
                         r->f6E = 0;
                         /* NEEDED (formlint): f02 read here and in the blk +0xA test below; cached, 20 differing lines, size 424 -> 428 B. */
@@ -3485,9 +3484,14 @@ s32 func_8010EBE8(StgRec *r) {
                 } else {
                     func_8001A050(0xA0, &r->pos);
                 }
-                bright = 0x7FFF;
-                for (i = 0xE, brightp = PS1_A(r) + 0x70; i >= 0; i--, brightp -= 8) {
-                    *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
+                {
+                    /* the value every slot halfword gets: a named constant local set once at its declaration (user 2026-11-01; the asm
+                     * holds 0x7FFF in its own register ahead of the loop) */
+                    s32 bright = 0x7FFF;
+
+                    for (i = 0xE, brightp = PS1_A(r) + 0x70; i >= 0; i--, brightp -= 8) {
+                        *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
+                    }
                 }
                 *(u16 *)(blk + 0xF8) = r->f6E; /* PS1-layout */
             } else {
@@ -3611,12 +3615,11 @@ void func_8010F0D4(void *record_bytes) {
 extern u32 D_801162B0[];
 void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 
-/* The per-frame step of an st0a stage object (queued-object table entry). It saves the position, fixed-point position and angle
- * into their previous-frame copies, copies fAC to fAD, calls the state handler the table D_801162B0 gives for f03 (the record, the
- * scene record, the sub-record at 0x480), runs Stg_step_model_row_script_pair_2A_40 on the sub-record, then calls func_800322A8 (animation change to fAC)
- * if fAC changed, else func_80032488 (the animation tick). h: the object. The state handlers' common job is not known, so the
- * name stays. */
-void func_8010F0F4(ObjHdr *h) {
+/* The per-frame step of the st0a timed scene actor (queued-object table entry). It saves pos, fix and rot into their previous-frame
+ * copies, copies fAC to fAD, runs the state D_801162B0[f03] (0 Stg_step_timed_scene_actor, 1 Stg_step_scene_actor_reply) with the
+ * scene record and the timer sub-record at 0x480, runs Stg_step_model_row_script_pair_2A_40 on that sub-record, then func_800322A8
+ * (animation change to fAC) if fAC changed, else func_80032488 (the animation tick). h: the object. */
+void St0a_update_timed_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
 

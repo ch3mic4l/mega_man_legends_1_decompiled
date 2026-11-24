@@ -360,7 +360,7 @@ void St06_step_flyer_release_pieces(StgRec *rec) {
         break;
     case 2:
         if (rec->fA7 < 0) {
-            func_801189B4(rec);
+            St06_spawn_flyer_pieces(rec);
             rec->fAC = 3;
             rec->state++;
             return;
@@ -722,9 +722,9 @@ typedef struct {
  * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index D_801258D4[n].
  * Its rotation is X from the owner's f54 plus D_801258C8[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
  * last three (both masked with 0xFFF), Z 0; it is turned into a matrix with RotMatrixYXZ and scaled by 0x200 in each axis. Argument:
- * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position); what the objects
- * look like was not seen. */
-s32 func_801189B4(StgRec *owner) {
+ * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position). Its only caller is
+ * St06_step_flyer_release_pieces (state 2, after the animation cue): the pieces the flyer releases; what they look like was not seen. */
+s32 St06_spawn_flyer_pieces(StgRec *owner) {
     Stg440 *fxrot = (Stg440 *)((u8 *)owner + 0x440); /* PS1-layout */
     StgRec *piece;
     s32 n;
@@ -757,7 +757,7 @@ s32 func_801189B4(StgRec *owner) {
     return 0;
 }
 
-/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and func_80042208() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
+/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
@@ -778,7 +778,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
             r->fB2 = r->f6E;
             r->f6E = r->f6E - step;
             if (r->f6E <= 0) {
-                if (r->f09 != 2 && func_80042208() != 0) {
+                if (r->f09 != 2 && Player_disable_hits_if_alive() != 0) {
                     r->f440 = r->f440 & 0xFFF3;
                     r->fB2 = 0;
                     r->f6E = 0;
@@ -1106,8 +1106,8 @@ extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
 
 /* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of func_80119514, over a second table (no f00..f04, no f0C |= 0x10). */
-/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_func_801196E8 (in src/pc/functest/st06_func_80119514.c) */
-void func_801196E8(StgRec *r) {
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_St06_place_city_hall_linked_slots (in src/pc/functest/st06_func_80119514.c) */
+void St06_place_city_hall_linked_slots(StgRec *r) {
     s32 i;
     StgSpawn7 *e;
     StgRec *o;
@@ -1923,28 +1923,28 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     St06_update_raid_progress_effects(progress);
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
-            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
+            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
                 if (Sce_flag_test(0x629) == 0) {
                     func_8001DA8C(0x629);
                 }
-            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
+            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && Player_disable_hits_if_alive() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
                 scene->f09 = scene->f09 + 1;

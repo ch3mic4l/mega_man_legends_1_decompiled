@@ -28,7 +28,7 @@ This supplies both the accepted class and 32 damage, exceeding 30.
 The boss's ordinary damage reader is different:
 `src/ovl/st0a/text_80108794.c:func_8010EBE8` accepts `0x18000000` but
 rejects `0x20000000`. Nonzero ordinary damage reduces life. A lethal hit
-requires `func_80042208()`; otherwise life is held at 1. State 8 starts the
+requires `Player_disable_hits_if_alive()`; otherwise life is held at 1. State 8 starts the
 death sequence. `func_8010E254` state 3 sets `0x604` after its animation
 completion condition. A class-20 carrier interrupt is therefore not by
 itself proof of ordinary boss damage or defeat.
@@ -136,7 +136,7 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st05/text_8011A194.c` | `func_80125880` | `0x08880000` |
 | `src/ovl/st05/text_8011A194.c` | `func_80125C8C` | `0x08880000` |
 | `src/ovl/st05/text_8011A194.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st06/text_801142A8.c` | `func_80114F48` | `0x64000010` |
+| `src/ovl/st06/text_801142A8.c` | `St06_queue_joint_4_near_entry` | `0x64000010` |
 | `src/ovl/st06/text_80117290.c` | `func_8011D18C` | `0x08000000` |
 | `src/ovl/st08/text_80102498.c` | `func_80105B9C` | `0x0C800000` |
 | `src/ovl/st08/text_8010B248.c` | `func_8010BD3C` | `0x0C800000` |

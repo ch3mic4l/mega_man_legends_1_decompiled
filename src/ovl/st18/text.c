@@ -1133,7 +1133,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
 void func_80101CE8(ObjHdr *h) {
     StgStepRec *rec = (StgStepRec *)h;
     s32 words[4];
-    u8 slot[8]; /* unused here; shared frame slot of the sibling handlers st1e func_80103B84, st17 func_80114B80, st02 func_8010652C (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
+    u8 slot[8]; /* unused here; shared frame slot of the sibling handlers st1e Stg_texture_sequence_pair7, st17 Stg_texture_sequence_pair7, st02 Stg_texture_sequence_pair7 (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
 
     rec->tick++;
     if ((s8)rec->tick == 4) {
