@@ -175,7 +175,7 @@ extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
 
 /* Spawns every record of spawn list `which` of D_80123194 with func_8001EAE8, copies each slot's actor address from D_800C4C6C
  * to D_8012BE88, clears bit 0x20 of the actor's byte +6 and flags the slot in the mask D_801228A4 (bit 31 - slot). */
-void St06_spawn_list_into_slots(s32 which) {
+void func_8010214C(s32 which) {
     SpawnList8 *list = &D_80123194[(s8)which]; /* the caller passes a byte-sized list number */
     s16 i = 0; /* halfword counter: the original sign-extends it each turn (s32 changes 37 lines and shrinks the function from 236 to 220 bytes) */
     s32 slot;
@@ -194,7 +194,7 @@ void St06_spawn_list_into_slots(s32 which) {
     }
 }
 
-/* For every actor this file's spawn lists placed (St06_spawn_list_into_slots), calls func_80102288 for slot 0, 1, 2, ... while the
+/* For every actor this file's spawn lists placed (func_8010214C), calls func_80102288 for slot 0, 1, 2, ... while the
  * spawned-slot mask D_801228A4 is non-zero (re-read after every call). Each call sets that actor's state f08 to 2, runs its
  * class handler once and clears its mask bit. Stg_city_hall_step_three_actor_scene calls it at its end. */
 void St06_set_spawned_actors_state_2(void) {
