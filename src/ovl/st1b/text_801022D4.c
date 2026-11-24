@@ -47,7 +47,7 @@ extern u8 D_800C3571;
  * D_80098A72 is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of pl->f00 and calls func_80042314(player).
  * Scene_step_transition passes D_800C4C48 through mode 0x49. The countdown
- * is the word D_800C4C54 cleared by func_8001DDE4 at scene start. */
+ * is the word D_800C4C54 cleared by Scene_start_transition at scene start. */
 void Flutter_step_ending_departure(StgRec *obj) {
     switch (obj->f04) {
     case 0:

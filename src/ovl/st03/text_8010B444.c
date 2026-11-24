@@ -357,7 +357,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * drawing and interaction work each frame. */
 void St03_trigger_north_forest_scene(StgRec *actor) {
     if (D_800B51C8[0] < -0x5153) {
-        func_8001DDE4(0x1F);
+        Scene_start_transition(0x1F);
         actor->f08 = actor->f08 + 1;
     }
     func_80032488(actor);

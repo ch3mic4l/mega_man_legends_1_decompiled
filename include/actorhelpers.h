@@ -14,7 +14,7 @@ void func_80022FD4(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 func_8003AC9C(s32 slot, s32 key);
 void func_8002EA50(u8 *list, s32 place);
-void func_800371A0(u8 *src, u8 *p);
+void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);
 s32 Contact_probe_and_damage(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */

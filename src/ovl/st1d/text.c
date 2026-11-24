@@ -36,12 +36,12 @@ extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st1d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100460 follow. */
+ * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_80100460 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -69,7 +69,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80114798[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80114960[D_801149E0[entry] * 8], &D_80114870[entry * 40]);
+    Scene_apply_environment((u8 *)&D_80114960[D_801149E0[entry] * 8], &D_80114870[entry * 40]);
     Map_overlay_select_stage_row(0);
     func_80100460();
 }
@@ -91,7 +91,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x66U) == 0) {
-            func_8001E460(0, 1, 0);
+            Scene_update_paired_slot_flags(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -99,7 +99,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x616U) != 0) {
-            func_8001E460(0, 0, 0);
+            Scene_update_paired_slot_flags(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -111,7 +111,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x67U) == 0) {
-            func_8001E460(0, 1, 0);
+            Scene_update_paired_slot_flags(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -119,7 +119,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x617U) != 0) {
-            func_8001E460(0, 0, 0);
+            Scene_update_paired_slot_flags(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;
@@ -131,7 +131,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
     switch (h->f04) {
     case 0:
         if (Sce_flag_test(0x68U) == 0) {
-            func_8001E460(0, 1, 0);
+            Scene_update_paired_slot_flags(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
             h->f04 = 0xFF;
@@ -139,7 +139,7 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
         break;
     case 1:
         if (Sce_flag_test(0x618U) != 0) {
-            func_8001E460(0, 0, 0);
+            Scene_update_paired_slot_flags(0, 0, 0);
             h->f04 = 0xFF;
         }
         break;

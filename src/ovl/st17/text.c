@@ -59,12 +59,12 @@ extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step func_80100704 follow. */
+ * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step func_80100704 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_8011AD1C[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_8011ADF4[D_8011AE74[entry] * 8], &D_8011AD54[entry * 40]);
+    Scene_apply_environment((u8 *)&D_8011ADF4[D_8011AE74[entry] * 8], &D_8011AD54[entry * 40]);
     Map_overlay_select_stage_row(0);
     func_80100704();
 }
@@ -120,7 +120,7 @@ void func_80100768(StgRec *unused_0) {}
 void func_80100770(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 
 /* Starts scene modes 0x34 through 0x37 for the air battle.
  * The later modes wait for the preceding battle phase to set its
@@ -128,24 +128,24 @@ void func_8001DDE4(s32 arg0);
 void St17_step_air_battle_transitions(StgRec *controller) {
     switch (controller->f04) {
     case 0:
-        func_8001DDE4(0x34);
+        Scene_start_transition(0x34);
         controller->f04++;
         break;
     case 1:
         if (Sce_flag_test(0x605) != 0) {
-            func_8001DDE4(0x35);
+            Scene_start_transition(0x35);
             controller->f04++;
         }
         break;
     case 2:
         if (Sce_flag_test(0x606) != 0) {
-            func_8001DDE4(0x36);
+            Scene_start_transition(0x36);
             controller->f04++;
         }
         break;
     case 3:
         if (Sce_flag_test(0x607) != 0) {
-            func_8001DDE4(0x37);
+            Scene_start_transition(0x37);
             controller->f04++;
         }
         break;

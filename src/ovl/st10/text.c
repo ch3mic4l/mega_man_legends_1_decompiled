@@ -34,7 +34,7 @@ extern u8 D_80110054[];
 
 extern u8 D_80110084[];
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
 
 void func_80031988(u8 *arg0);
@@ -81,7 +81,7 @@ void Stg_reset_tracking_and_set_yass_entry_flags(void);
 
 /* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list func_80022FD4 gets from D_8010F394, the
  * entry's row of the rectangle table to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and D_8010F754's word to 0x50, then
- * the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
+ * the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
  * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
  * and func_8003AC9C gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
@@ -129,7 +129,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010F754[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_8010F58C[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    func_800371A0(&D_8010F85C[D_8010F8F4[rec] * 8], &D_8010F76C[rec * 40]);
+    Scene_apply_environment(&D_8010F85C[D_8010F8F4[rec] * 8], &D_8010F76C[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_reset_tracking_and_set_yass_entry_flags();
 }
@@ -175,9 +175,9 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     u8 *actor_bytes;
 
     if (controller->f04 == 0) {
-        func_8001DF10(D_8011004C);
+        Scene_spawn_list(D_8011004C);
         if (Sce_flag_test(0x48U) == 0) {
-            func_8001DDE4(0x63);
+            Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
             actor_bytes = func_8001EAE8(D_801101B4);
@@ -190,29 +190,29 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
 /* Empty handler; the argument is unused. */
 void func_80100838(TitleCtl *h) {}
 
-/* While f04 == 0: func_8001DF10(D_8011005C), f04 += 1. */
+/* While f04 == 0: Scene_spawn_list(D_8011005C), f04 += 1. */
 void St10_spawn_list_005C_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        func_8001DF10(D_8011005C);
+        Scene_spawn_list(D_8011005C);
         obj->f04++;
     }
 }
 
-/* While f04 == 0: func_8001DF10(D_80110084), f04 += 1. */
+/* While f04 == 0: Scene_spawn_list(D_80110084), f04 += 1. */
 void St10_spawn_list_0084_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        func_8001DF10(D_80110084);
+        Scene_spawn_list(D_80110084);
         obj->f04++;
     }
 }
 
-/* While f04 == 0: func_8001DF10(D_80110054), f04 += 1. */
+/* While f04 == 0: Scene_spawn_list(D_80110054), f04 += 1. */
 void St10_spawn_list_0054_once(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
-        func_8001DF10(D_80110054);
+        Scene_spawn_list(D_80110054);
         obj->f04++;
     }
 }
@@ -220,36 +220,35 @@ void St10_spawn_list_0054_once(TitleCtl *h) {
 /* Empty handler; the argument is unused. */
 void func_8010093C(TitleCtl *h) {}
 
-void func_8001DF10(void *);
 extern u8 D_80110064[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110064 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110064 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100944(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        func_8001DF10(D_80110064);
+        Scene_spawn_list(D_80110064);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_8011008C[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011008C with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011008C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100990(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        func_8001DF10(D_8011008C);
+        Scene_spawn_list(D_8011008C);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_8011006C[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011006C with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011006C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_801009DC(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        func_8001DF10(D_8011006C);
+        Scene_spawn_list(D_8011006C);
         obj->f04 = 0xFF;
     }
 }
@@ -264,34 +263,34 @@ void func_80100A28(TitleCtl *h) {
 
 extern u8 D_80110074[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110074 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80110074 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100A44(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        func_8001DF10(D_80110074);
+        Scene_spawn_list(D_80110074);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_8011007C[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011007C with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8011007C with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100A90(TitleCtl *hdr) {
     StgRec *obj = (StgRec *)hdr;
     if (obj->f04 == 0) {
-        func_8001DF10(D_8011007C);
+        Scene_spawn_list(D_8011007C);
         obj->f04 = 0xFF;
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_801149C0[];
 
 /* When the low byte of D_800989FC is 0, scene flag 0x21B is set and flag 0x229 is clear:
- * func_8001EB98(D_801149C0). Always sets scene flag 0x1FF, returns 0. */
+ * Scene_spawn_preserving_slot(D_801149C0). Always sets scene flag 0x1FF, returns 0. */
 s32 St10_flag_1FF_set_with_flag_21B_spawn(TitleCtl *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
-        func_8001EB98(D_801149C0);
+        Scene_spawn_preserving_slot(D_801149C0);
     }
     func_8001DA8C(0x1FFU);
     return 0;
@@ -303,9 +302,9 @@ extern u8 D_801100FC[];
  * Always sets the entry-dispatched flag 0x1FF and returns zero. */
 s32 Stg_spawn_yass_flag_1E_records(TitleCtl *unused) {
     if (Sce_flag_test(0x1EU) != 0) {
-        func_8001EB98(D_801100FC);
-        func_8001EB98(D_801100FC + 0x14);
-        func_8001EB98(D_801100FC + 0x28);
+        Scene_spawn_preserving_slot(D_801100FC);
+        Scene_spawn_preserving_slot(D_801100FC + 0x14);
+        Scene_spawn_preserving_slot(D_801100FC + 0x28);
     }
     func_8001DA8C(0x1FFU);
     return 0;
@@ -2795,7 +2794,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
 
 /* Always returns 1. When the player's f184 holds record's address: f09 = 1, clears the halfword over
  * state and f0B, clears mask 0x0002 of the halfword at +0x348, f184 = 0; then for
- * Game_stage == STAGE_APPLE_MARKET calls func_8001DDE4(9) and sets SCENE_STATE_BYTE = 1, else func_8001DDE4(0x1D)
+ * Game_stage == STAGE_APPLE_MARKET calls Scene_start_transition(9) and sets SCENE_STATE_BYTE = 1, else Scene_start_transition(0x1D)
  * and SCENE_STATE_BYTE = 0. */
 s32 func_80105360(StgRec *record) {
     StgRec *obj;
@@ -2808,10 +2807,10 @@ s32 func_80105360(StgRec *record) {
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
-            func_8001DDE4(9);
+            Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;
         } else {
-            func_8001DDE4(0x1D);
+            Scene_start_transition(0x1D);
             SCENE_STATE_BYTE = 0;
         }
     }

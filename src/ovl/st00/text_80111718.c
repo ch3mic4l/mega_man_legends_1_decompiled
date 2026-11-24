@@ -109,7 +109,7 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
@@ -568,7 +568,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
 
@@ -681,7 +681,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x40: {
-                    u8 *o = func_80031498();
+                    u8 *o = Pool_take_class40_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;

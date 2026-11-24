@@ -193,7 +193,7 @@ s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 s32 func_8001DE84(void);
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
 void func_8001F070(void);

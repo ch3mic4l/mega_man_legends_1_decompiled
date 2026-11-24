@@ -119,7 +119,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
 void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
@@ -215,7 +215,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_8011AB3C[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
+    Scene_apply_environment((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
     Map_overlay_select_stage_row(D_8011A0FC[D_800C1B61[0]]);
 }
 #else
@@ -223,12 +223,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
 #endif
 
 /* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
- * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */
+ * Sce_flag_test reports nonzero, calls Scene_start_transition(value) and stops; calls nothing when none is set. */
 void St00_start_transition_from_event(void) {
     Ent4 *p = D_8011ADF8;
     while (p->flag != 0xFFFF) {
         if (Sce_flag_test(p->flag) != 0) {
-            func_8001DDE4(p->val);
+            Scene_start_transition(p->val);
             return;
         }
         p++;

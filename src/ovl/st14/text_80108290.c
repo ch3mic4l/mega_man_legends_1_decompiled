@@ -570,13 +570,11 @@ void Stg_actor_variant_step(u8 *);
 void Actor_reset_13_joint_scales(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the exact form loads descriptor byte 0xB (type_flags) ahead of the independent f1DC/f1D8/f1DD/sound_latch/fCA stores and stores it after them, a read moved above independent stores (refused 2026-11-04; not named in the former D7 marker, m7-stmatch1); it also holds the hit member address across func_800322A8 for the damage store (D7, 2026-10-26). */
+/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (D7, 2026-10-26). The descriptor byte 0xB store is written ahead of the f1DC..fCA stores (Carry Q1, user 2026-11-11: the asm loads it first, and that load through the descriptor table cannot move above the may-alias byte stores through actor). */
 void Stg_actor_variant_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     StgVariantHit *hit;
     s32 type_life;
-    u32 type_flags;
 
     Actor_reset_13_joint_scales((u8 *)actor);
     actor->f54 = 0;
@@ -592,13 +590,12 @@ void Stg_actor_variant_init(u8 *obj) {
     STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
     actor->f386 = 0;
     actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    ((StgVariantRec *)actor)->descriptor_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* Carry Q1 (user 2026-11-11): stored ahead of the f1DC..fCA stores, as the asm loads it first */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
     ((StgVariantRec *)actor)->sound_latch = 0;
     actor->fCA = 0;
-    ((StgVariantRec *)actor)->descriptor_flags = type_flags;
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
     hit = &((StgVariantRec *)actor)->hit;
@@ -627,9 +624,6 @@ void Stg_actor_variant_init(u8 *obj) {
     hit->damage = 0;
     Stg_actor_variant_step((u8 *)actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_variant_init);
-#endif
 
 extern u32 D_80115B44[];
 void func_8010B650(StgRec *arg0);

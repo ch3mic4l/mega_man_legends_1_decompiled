@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_entry_setup` (MATCHING since m7-farmhits7) of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__Stg_entry_setup; m7-card-t9i).
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's `Stg_entry_setup` (was `func_801008F4`), whose test is st05_Stg_entry_setup_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
- *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), Map_overlay_select_stage_row (mode) and the asm
+ *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), Scene_apply_environment (block and record), Map_overlay_select_stage_row (mode) and the asm
  *   Stg_setup_area_locks (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
  *   the strong st03__Stg_setup_area_locks: the generic hook, FTG_ST03_7B4).
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores depend on (scratchpad
@@ -186,14 +186,14 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *                         halfwords) of the record it points to;
  *   func_8002EA50(l, p)   place, every 20-byte record of the list up to and including the one whose flag byte is -1 (a list without one: the first LSTMAX records), the word D_800C1B88,
  *                         Game_stage's halfword, D_8009888C and the seven in-use words of the six pools its helpers allocate from;
- *   func_800371A0(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
+ *   Scene_apply_environment(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
  *   Map_overlay_select_stage_row(0)      nothing but its argument: a zero argument stores Map_overlay_flags and returns before the table;
  *   st03 Stg_setup_area_locks()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
- *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> func_8001E460 read and write for
+ *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> Scene_update_paired_slot_flags read and write for
  *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
  *                         superset: the second table's byte 0xFF skips an entry, which this does not look at), and, when D_801152E0 is 1, the four words at D_8011CA70
  *                         (St03_set_forest_landing_effects_state_2 writes one byte through each; nothing else of those records is read).
- * No callee reads the scratchpad before writing it (func_80022FD4 stores 0x54 and reads it back; func_800371A0 stores 0x78), so no scratchpad byte is an input.
+ * No callee reads the scratchpad before writing it (func_80022FD4 stores 0x54 and reads it back; Scene_apply_environment stores 0x78), so no scratchpad byte is an input.
  * The expected side (model()) logs through the same function, so a difference of any of these between the C run and the model at a call is a rejected call log. */
 static u32 capture(u8 *d, u32 kind, u32 a, u32 b) {
     u32 n = 0, i, r;
@@ -347,7 +347,7 @@ static void install(void) {
     ft_hook_Sce_flag_test = h_q;
     ft_hook_func_80022FD4 = h_22;
     ft_hook_func_8002EA50 = h_ea;
-    ft_hook_func_800371A0 = h_71;
+    ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_gen_hook = h_gen;
 }
@@ -356,7 +356,7 @@ static void uninstall(void) {
     ft_hook_Sce_flag_test = NULL;
     ft_hook_func_80022FD4 = NULL;
     ft_hook_func_8002EA50 = NULL;
-    ft_hook_func_800371A0 = NULL;
+    ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     ft_gen_hook = NULL;
 }
@@ -813,7 +813,7 @@ static void run_controls(const Case *k, const Log *base, const u8 *base_ram, con
     for (act = 0; act < 8 && init_ram[O_7E4 + act] != 0; act++) {
     }
     n0 = ntgt;
-    for (i = 0; i < 8 && init_ram[O_7E4 + i] != 0; i++) { /* func_8001E4C4 -> func_8001E460: flags a + 0x7C0 and a + 0x7E0 of each active entry (the exact bit of the flag) */
+    for (i = 0; i < 8 && init_ram[O_7E4 + i] != 0; i++) { /* func_8001E4C4 -> Scene_update_paired_slot_flags: flags a + 0x7C0 and a + 0x7E0 of each active entry (the exact bit of the flag) */
         u32 fa = init_ram[O_7E4 + i] + 0x7C0u, fb = init_ram[O_7E4 + i] + 0x7E0u;
 
         add_tgt(K_7B, 0, O_SCEF + (fa >> 3), (u8)(0x80u >> (fa & 7u)));

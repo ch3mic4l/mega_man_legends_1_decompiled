@@ -741,7 +741,7 @@ PS1_LAYOUT(Blk28, 0x28);
  * Copies eight 32-byte texture blocks and installs three copies of the fog
  * record for the tile and model drawers. Also sets the GTE far colour and
  * near distance and copies the scene's flag byte to scratchpad +0x78. */
-void func_800371A0(u8 *tile_texture_rows, u8 *fog_record) {
+void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
     /* PS1-layout: the record's raw byte offsets */
     func_800176DC(tile_texture_rows, D_800BADB0, 8);
     *(Blk28 *)D_800BC7F8 = *(Blk28 *)fog_record;
