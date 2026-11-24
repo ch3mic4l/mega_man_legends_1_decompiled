@@ -927,6 +927,22 @@ def test_an_unshifted_main_in_another_tree_has_no_shift_edge():
 
 
 @needs_splat
+def test_the_resident_main_links_its_alias_script():
+    """m7-funcretry1: main (the EXE the overlays link against) links the second link names as its own `ALIAS = TARGET;` script,
+    so its C may use them; a link without the files gets no script, and the logo is no resident."""
+    comp = configure.unit_compiler(COMPILERS, "main")
+    text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT, None, None,
+                                                 ["config/link_aliases.us.txt"])).replace("$\n", "")
+    assert f"build {ALT}/main.aliases.ld: alias_script config/link_aliases.us.txt | tools/ovl_symbols.py" in text
+    assert f"-T {ALT}/main.aliases.ld" in text
+    assert "aliases.ld" not in _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT))
+    assert configure.is_resident(ALL_UNITS, "main") and not configure.is_resident(ALL_UNITS, "logo")
+    assert "config/link_aliases.us.txt" in configure.regeneration_inputs(ALL_UNITS, ["main"], "us")
+    assert "config/link_aliases.us.txt" not in configure.regeneration_inputs(ALL_UNITS, ["logo"], "us")
+    assert "aliases --aliases $in -o $out" in _graph(configure.write_shared_rules)
+
+
+@needs_splat
 def test_a_shifted_main_links_the_shifted_script_and_the_trimmed_bss_object():
     comp = configure.unit_compiler(COMPILERS, "main")
     text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT, f"--pads {PADS_ARG}"))
