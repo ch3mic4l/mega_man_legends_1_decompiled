@@ -454,3 +454,4 @@ Stg_move_forward_and_animate_b = 0x8010DD0C; // type:func
 Stg_move_forward_and_animate_c = 0x80112ED0; // type:func
 Stg_move_forward_and_animate_d = 0x801139B8; // type:func
 Stg_move_forward_and_animate_e = 0x80115A58; // type:func
+Stg_install_kind_handlers = 0x801004B4; // type:func

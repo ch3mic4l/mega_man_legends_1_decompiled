@@ -40,7 +40,7 @@ extern u8 D_80109584[];
 extern u8 D_80109644[];
 extern u8 D_80109684[];
 extern u8 D_801096C4[];
-void func_801000B4(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
 void St11_spawn_list_9B94_once(StgRec *arg0);

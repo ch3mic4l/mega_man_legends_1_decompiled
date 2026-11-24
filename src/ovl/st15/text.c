@@ -45,7 +45,7 @@ extern u8 D_80102638[];
 extern u8 D_8010263C[];
 extern u8 D_80102650[];
 /* Stores the addresses of D_80102480, D_80102604, D_80102634, D_80102638, D_8010263C, D_80102650 at scratchpad +0x58, +0x5C, +0x60, +0x64, +0x68, +0x6C. */
-void func_80100034(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80102480);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80102604);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80102634);

@@ -40,9 +40,9 @@ extern u32 D_801066D4[], D_801066E4[];
 extern u8 D_801054D4[], D_80105584[], D_801055B4[], D_801055B8[], D_801055F0[], D_80105604[];
 
 /* Scratchpad words +0x58, +0x5C, +0x60, +0x64, +0x68, +0x6C = the addresses D_801054D4, D_80105584, D_801055B4, D_801055B8, D_801055F0, D_80105604. */
-/* Proposed Stg_set_dispatch_tables. Installs six stage dispatch table addresses at scratchpad +0x58
+/* (Proposed as Stg_set_dispatch_tables; reconciled into the family name.) Installs six stage dispatch table addresses at scratchpad +0x58
  * through +0x6C. */
-void func_80100048(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801054D4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80105584);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_801055B4);

@@ -49,7 +49,7 @@ extern u8 D_80116264[];
 extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
-void func_801002E8(void);
+void Stg_install_kind_handlers(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);

@@ -40,7 +40,7 @@ extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
 /* Stores the addresses of D_8010A570, D_8010A6F0, D_8010A6F4, D_8010A7A8, D_8010A7AC and D_8010A808 in the six
  * scratchpad words at offsets 0x58 to 0x6C (in that order). */
-void func_80100200(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010A570);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010A6F0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010A6F4);

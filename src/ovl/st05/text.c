@@ -59,7 +59,7 @@ extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[],
 
 /* Stores the addresses of six tables (D_8012D9C4, D_8012DB04, D_8012DB2C, D_8012DBEC, D_8012DC1C, D_8012DC30)
    into scratchpad words 0x58..0x6C. */
-void func_8010088C(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8012D9C4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8012DB04);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8012DB2C);

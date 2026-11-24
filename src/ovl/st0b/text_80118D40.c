@@ -43,7 +43,7 @@ extern u8 D_801191DC[];
 extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
-void func_8010037C(void);
+void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);

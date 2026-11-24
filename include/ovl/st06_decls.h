@@ -452,7 +452,7 @@ void Hud_life_gauge_blink_clear(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Player_clear_request(void);
 void func_80063BC8(s32, s32, s32, s32);
-void func_801004B4(void);
+void Stg_install_kind_handlers(void);
 void Stg_area_handler_run(void);
 void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h);
 void St06_start_scene_12_once_by_flag_630(TitleCtl *h);

@@ -12,7 +12,7 @@
 
 /* Stores the addresses of D_80121BD8, D_80121D14, D_80121D4C, D_80121E0C, D_80121E40 and
  * D_80121E64 into the six scratchpad words at offsets 0x58 through 0x6C. */
-void func_801004B4(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80121BD8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80121D14);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80121D4C);

@@ -60,7 +60,7 @@ extern u8 D_80116304[];
 extern u8 D_8011638C[];
 /* Stores the PS1 addresses of D_8011607C, D_8011621C, D_80116264, D_801162B4, D_80116304 and D_8011638C into the
  * scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
-void func_801002E8(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011607C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011621C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80116264);

@@ -63,7 +63,7 @@ void func_8010045C(TitleCtl *);
 void func_80100A70(StgRec *, s32, s32, u32);
 
 /* Stores the addresses of D_80100C88, D_80100CC8, D_80100CCC, D_80100CD0, D_80100CD4 and D_80100D58, in that order, into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
-void func_80100030(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80100C88);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80100CC8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80100CCC);

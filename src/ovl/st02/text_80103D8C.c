@@ -29,7 +29,7 @@ extern u8 D_80106864[];
 extern u8 D_80106868[];
 extern u8 D_8010688C[];
 extern u8 D_801068A8[];
-void func_80100048(void);
+void Stg_install_kind_handlers(void);
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 void func_80100204(void);

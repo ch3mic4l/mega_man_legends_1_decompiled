@@ -237,3 +237,4 @@ Stg_actor_ground_follow = 0x8010D4FC; // type:func
 Stg_tile_trigger_open = 0x80118878; // type:func
 Stg_obj_squash_x_hide_E5CC = 0x80119404; // type:func
 Stg_obj_squash_x_hide_E914 = 0x80119DE0; // type:func
+Stg_install_kind_handlers = 0x80100330; // type:func
