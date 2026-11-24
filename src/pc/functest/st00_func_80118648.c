@@ -44,7 +44,7 @@ static long long s_pool(int kind, long long a, long long b, long long c) {
 }
 
 void functest_st00_func_80118648(void) {
-    static const u32 words[] = {0, 1, 0xFFFF, 0x10000, 0x7FFF8000u, 0x80000000u, 0xFFFFFFFFu, 0x12345678, 0xABCD0001u};
+    static const u32 words[] = {0, 1, 0xFFFF, 0x10000, 0x7FFF8000u, 1u << 31 /* the sign bit alone */, 0xFFFFFFFFu, 0x12345678, 0xABCD0001u};
     static const s16 halves[] = {0, 1, -1, 0x7FFF, -0x8000, 0x1234};
     static const s16 posv[] = {0, 3, -2, 0x7FFE, -0x8000, 0x7FFF};
     static const u8 subs[] = {0, 7, 0xFF};
