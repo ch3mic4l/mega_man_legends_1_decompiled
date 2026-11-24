@@ -2104,86 +2104,98 @@ def run_manifest(a, base, tip, own, r):
     ev = Evidence(a.repo, a.master, tasks, None, base, tip, current=a.task, lane=own, rule="23", servbot_error=err,
                   tips=tips, tips_error=terr)
     by_id = {t.get("id"): t for t in tasks if isinstance(t, dict)}
-    seen, crow = set(), 0
-    print("| file | claim row | lane / task | ruling 23 | task range (source) | manifest callers it changes | result |")
-    print("|---|---|---|---|---|---|---|")
-    for e in entries:
-        wanted = {}  # path -> {(unit, addr or name)} of the manifest's functions there (callers and the definition)
+    def manifest_wanted(e):
+        """{path: {(unit, addr or name)}} of rename E's functions (its callers at TIP and its definition)."""
+        want = {}
         for cf in e["callers"]:
             p, fn = cf.split(":", 1)
-            wanted.setdefault(p, set()).add(func_key(a.repo, tip, p, fn, cache))
+            want.setdefault(p, set()).add(func_key(a.repo, tip, p, fn, cache))
         if e.get("def_tip"):
-            wanted.setdefault(e["def_tip"], set()).add((e["unit"], e["addr"]))
-        for path, want in sorted(wanted.items()):
+            want.setdefault(e["def_tip"], set()).add((e["unit"], e["addr"]))
+        return want
+
+    # m7-retrotool1 review P2 #1: a claimed file's callers are the union over every rename before a row is judged (one
+    # row per (file, claim row) or (file, --competing task, row), in first-seen order), so a competing task that changes
+    # only the second rename's caller still counts
+    groups = {}
+    for e in entries:
+        for path, want in sorted(manifest_wanted(e).items()):
             for c in e["commits"][:1]:
                 for n, lane, scope, state, raw, pats in r.claims_at(f"{c}^"):
-                    if own in lane_names(lane) or not covers(pats, path) or (path, raw) in seen:
+                    if own in lane_names(lane) or not covers(pats, path):
                         continue
-                    seen.add((path, raw))
-                    bare, att = bare_task(scope)
-                    verdict, _cites = ev.verdict23(False, lane, scope, state)
-                    rid = f"mml-m7-{bare}-r{att or 1}" if bare else None
-                    rec = by_id.get(rid) if rid else None
-                    if rec is None and rid in overrides:
-                        rec = {"id": rid}
-                    if rec is None:
-                        print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {bare or '?'} | {verdict} | no Servbot record "
-                              f"`{rid}` | - | not judged |")
-                        continue
-                    b, t, src = task_range(a.repo, rec, tips, overrides)
-                    if not b:
-                        print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {rid} | {verdict} | none ({src}) | - | not judged |")
-                        continue
-                    hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & want)
-                    crow += 1
-                    res = "competing" if hit else "changes no manifest caller"
-                    if hit and verdict == "LIVE":
-                        findings.append(("C1", f"`{path}`: {CLAIMS}:{n} ({lane}, {rid}) is LIVE and its range "
-                                               f"{b[:10]}..{t[:10]} ({cell(src, 60)}) changes {', '.join(hit)}"))
-                        res = "competing, LIVE (counted)"
-                    elif hit:
-                        res = f"competing, {verdict} (not counted)"
-                    print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {rid} | {verdict} | {b[:10]}..{t[:10]} "
-                          f"({cell(src, 60)}) | {', '.join(hit) or 'none'} | {res} |")
+                    g = groups.setdefault((path, raw), {"n": n, "c": c, "lane": lane, "scope": scope, "state": state,
+                                                        "want": set()})
+                    g["want"] |= want
+    seen, crow = set(groups), 0
+    print("| file | claim row | lane / task | ruling 23 | task range (source) | manifest callers it changes | result |")
+    print("|---|---|---|---|---|---|---|")
+    for (path, raw), g in groups.items():
+        n, c, lane, scope, state, want = g["n"], g["c"], g["lane"], g["scope"], g["state"], g["want"]
+        bare, att = bare_task(scope)
+        verdict, _cites = ev.verdict23(False, lane, scope, state)
+        rid = f"mml-m7-{bare}-r{att or 1}" if bare else None
+        rec = by_id.get(rid) if rid else None
+        if rec is None and rid in overrides:
+            rec = {"id": rid}
+        if rec is None:
+            print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {bare or '?'} | {verdict} | no Servbot record "
+                  f"`{rid}` | - | not judged |")
+            continue
+        b, t, src = task_range(a.repo, rec, tips, overrides)
+        if not b:
+            print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {rid} | {verdict} | none ({src}) | - | not judged |")
+            continue
+        hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & want)
+        crow += 1
+        res = "competing" if hit else "changes no manifest caller"
+        if hit and verdict == "LIVE":
+            findings.append(("C1", f"`{path}`: {CLAIMS}:{n} ({lane}, {rid}) is LIVE and its range "
+                                   f"{b[:10]}..{t[:10]} ({cell(src, 60)}) changes {', '.join(hit)}"))
+            res = "competing, LIVE (counted)"
+        elif hit:
+            res = f"competing, {verdict} (not counted)"
+        print(f"| `{path}` | {CLAIMS}:{n} at {c[:10]}^ | {lane} / {rid} | {verdict} | {b[:10]}..{t[:10]} "
+              f"({cell(src, 60)}) | {', '.join(hit) or 'none'} | {res} |")
     # --competing ID: a task whose row covers files it does not name ("their callers' identifiers"), judged on every
-    # manifest file from its own range whether or not a row names the file (or is still there at the rename's parent)
+    # manifest file from its own range whether or not a row names the file (or is still there at the rename's parent);
+    # the callers again the union over every rename per (task, file, row at the rename's parent)
     for rid in [x for v in (a.competing or []) for x in v.split(",") if x]:
         rec = by_id.get(rid) or ({"id": rid} if rid in overrides else None)
         bare = re.sub(r"^mml-m7-|-r\d+$", "", rid)
+        cgroups = {}
         for e in entries:
-            want = {}
-            for cf in e["callers"]:
-                p, fn = cf.split(":", 1)
-                want.setdefault(p, set()).add(func_key(a.repo, tip, p, fn, cache))
-            if e.get("def_tip"):
-                want.setdefault(e["def_tip"], set()).add((e["unit"], e["addr"]))
             c = e["commits"][0]
             row = next(((n, lane, scope, state) for n, lane, scope, state, raw, pats in r.claims_at(f"{c}^")
                         if bare_task(scope)[0] == bare and own not in lane_names(lane)), None)
-            verdict = ev.verdict23(False, row[1], row[2], row[3])[0] if row else "no row at the rename's parent"
-            where = f"{CLAIMS}:{row[0]} at {c[:10]}^" if row else "--competing"
-            for path, w in sorted(want.items()):
+            for path, w in sorted(manifest_wanted(e).items()):
                 if (rid, path) in seen:
                     continue
-                seen.add((rid, path))
-                if rec is None:
-                    print(f"| `{path}` | {where} | {rid} | {verdict} | no Servbot record `{rid}` | - | not judged |")
-                    continue
-                b, t, src = task_range(a.repo, rec, tips, overrides)
-                if not b:
-                    print(f"| `{path}` | {where} | {rid} | {verdict} | none ({src}) | - | not judged |")
-                    continue
-                hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & w)
-                crow += 1
-                res = "changes no manifest caller"
-                if hit and verdict == "LIVE":
-                    findings.append(("C1", f"`{path}`: {rid} (--competing) is LIVE and its range {b[:10]}..{t[:10]} "
-                                           f"({cell(src, 60)}) changes {', '.join(hit)}"))
-                    res = "competing, LIVE (counted)"
-                elif hit:
-                    res = f"competing, {verdict} (not counted)"
-                print(f"| `{path}` | {where} | {rid} | {verdict} | {b[:10]}..{t[:10]} ({cell(src, 60)}) | "
-                      f"{', '.join(hit) or 'none'} | {res} |")
+                g = cgroups.setdefault((path, row[1:] if row else None), {"row": row, "c": c, "want": set()})
+                g["want"] |= w
+        for (path, _rk), g in cgroups.items():
+            row, c, w = g["row"], g["c"], g["want"]
+            seen.add((rid, path))
+            verdict = ev.verdict23(False, row[1], row[2], row[3])[0] if row else "no row at the rename's parent"
+            where = f"{CLAIMS}:{row[0]} at {c[:10]}^" if row else "--competing"
+            if rec is None:
+                print(f"| `{path}` | {where} | {rid} | {verdict} | no Servbot record `{rid}` | - | not judged |")
+                continue
+            b, t, src = task_range(a.repo, rec, tips, overrides)
+            if not b:
+                print(f"| `{path}` | {where} | {rid} | {verdict} | none ({src}) | - | not judged |")
+                continue
+            hit = sorted(f"{u} {x}" for u, x in changed_functions(a.repo, b, t, path, cache) & w)
+            crow += 1
+            res = "changes no manifest caller"
+            if hit and verdict == "LIVE":
+                findings.append(("C1", f"`{path}`: {rid} (--competing) is LIVE and its range {b[:10]}..{t[:10]} "
+                                       f"({cell(src, 60)}) changes {', '.join(hit)}"))
+                res = "competing, LIVE (counted)"
+            elif hit:
+                res = f"competing, {verdict} (not counted)"
+            print(f"| `{path}` | {where} | {rid} | {verdict} | {b[:10]}..{t[:10]} ({cell(src, 60)}) | "
+                  f"{', '.join(hit) or 'none'} | {res} |")
     if not crow and not seen:
         print("| - | no other lane's row covers a manifest file | - | - | - | - | - |")
 

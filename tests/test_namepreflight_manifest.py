@@ -409,6 +409,47 @@ def two_setup(tmp_path, scope, edit):
     return repo, base, task
 
 
+def test_finding1_second_renames_caller_competes(tmp_path, monkeypatch, capsys):
+    """Review P2 #1 failing control: the other task changes only g, B's caller; A (first) has only f there. The row's
+    callers are the union over both renames, so it is C1 (before the fix: A printed 'changes no manifest caller' and B's
+    pass skipped the row as seen)."""
+    repo, base, task = two_setup(tmp_path, f"m7-other r1: `{CALLER}`", ("    func_800317A0();", "    func_800317A0(); /* x */"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |"))
+    assert "st05 g" in row and row.endswith("| competing, LIVE (counted) |"), row
+    assert sum(1 for l in out.splitlines() if l.startswith(f"| `{CALLER}` |")) == 1
+    assert any(l.startswith("namepreflight: [C1]") and "st05 g" in l for l in out.splitlines()) and code == 1, out
+
+
+def test_finding1_two_renames_other_function_does_not_compete(tmp_path, monkeypatch, capsys):
+    """Review P2 #1 passing control: the other task changes k, no caller of either rename."""
+    repo, base, task = two_setup(tmp_path, f"m7-other r1: `{CALLER}`", ("    return;", "    return; /* x */"))
+    code, out = manifest(repo, base, monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    row = next(l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |"))
+    assert row.endswith("| none | changes no manifest caller |"), row
+    assert "[C1]" not in out and code == 0, out
+
+
+def test_finding1_competing_option_aggregates_too(tmp_path, monkeypatch, capsys):
+    """Review P2 #1 (line 2147): `--competing` with a row that names no path; g changed: C1; k changed: none."""
+    scope = "m7-other r1: main naming pass and their callers' identifiers"
+    repo, base, task = two_setup(tmp_path, scope, ("    func_800317A0();", "    func_800317A0(); /* x */"))
+    code, out = manifest(repo, base, "--competing", "mml-m7-other-r1", monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    rows = [l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |")]
+    assert len(rows) == 1 and "st05 g" in rows[0] and rows[0].endswith("| competing, LIVE (counted) |"), rows
+    assert any(l.startswith("namepreflight: [C1]") and "(--competing)" in l and "st05 g" in l for l in out.splitlines())
+    assert code == 1
+
+
+def test_finding1_competing_option_other_function_passes(tmp_path, monkeypatch, capsys):
+    scope = "m7-other r1: main naming pass and their callers' identifiers"
+    repo, base, task = two_setup(tmp_path, scope, ("    return;", "    return; /* x */"))
+    code, out = manifest(repo, base, "--competing", "mml-m7-other-r1", monkeypatch=monkeypatch, tasks=[task], capsys=capsys)
+    rows = [l for l in out.splitlines() if l.startswith(f"| `{CALLER}` |")]
+    assert len(rows) == 1 and rows[0].endswith("| none | changes no manifest caller |"), rows
+    assert "[C1]" not in out and code == 0, out
+
+
 FUNCTIONAL_CALLER = ("void f(void) {\n    return;\n}\n\n#ifdef NON_MATCHING\nvoid h(void) {\n    func_80031734();\n}\n#else\n"
                      "INCLUDE_ASM(\"asm/us/ovl/st05/nonmatchings/text_80110D38\", h);\n#endif\n\nvoid k(void) {\n    return;\n}\n")
 
