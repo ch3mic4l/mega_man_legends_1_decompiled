@@ -21,7 +21,7 @@ fails with `timeout: the N s cap was used up before FILES started`; m7-orchharde
 
 usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run]
 exit 0: no selection, or every selected test passed; 1: a test failed (the ids `tests/x.py::name` one per line in FILE and on the last
-stdout line), or the run hit its hard timeout (the cap); 2: usage or git error.
+stdout line), or the run hit its hard timeout (the cap); 2: usage or git error, or no memory cap could be set (SETUP FAILED).
 MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --same-group --grace 30 --timeout T+40 pytest
 .venv/bin/python -m pytest; the extra 40 s are a backstop only).
 
@@ -30,7 +30,8 @@ MERGETESTS_WORKERS overrides; 0 runs serially as before, with no `-n`, no memory
 workers, the call runs under a memory cap (MERGETESTS_MEMMAX, default 16G; 0 or `none` turns it off; the desktop ran out of
 memory on 2026-11-23): in a systemd user scope (`systemd-run --user --scope -p MemoryMax=M -p MemorySwapMax=0`, no sudo; the
 command keeps its pid and process group, so the supervision below is unchanged), else `prlimit --as=M` (each process at most M),
-else none; the summary line names it and the scope's peak memory (mergetests_hook reads the cgroup's memory.peak). The plan
+each probed first; when neither works the run stops before pytest with `mergetests: SETUP FAILED: ...` (exit 2; fail closed,
+m7-parpytest1fix), and only an explicit 0 or `none` runs uncapped; the summary line names it and the scope's peak memory (mergetests_hook reads the cgroup's memory.peak). The plan
 budgets the call's wall time: a file's stored (serial) seconds divided by PAR_SPEEDUP (5 at 8 workers, measured on the
 2026-11-24 merge set; WORKERS * PAR_SPEEDUP / 8 for other counts, at least 1). Under xdist several tests run at once: the
 INCONCLUSIVE line names every test that had started and not finished (the hook's events, else xdist's -v start lines without
@@ -182,17 +183,31 @@ def mem_bytes(text):
 
 def mem_prefix(limit):
     """(command prefix, extra env, description) that caps a call at LIMIT bytes: a systemd user scope (MemoryMax, no swap; the
-    command is exec'd, so it keeps its pid and process group), else prlimit --as (per process), else nothing."""
+    command is exec'd, so it keeps its pid and process group), else prlimit --as (per process). Each is probed first by capping
+    `true` with it. LIMIT 0 (an explicit MERGETESTS_MEMMAX of 0 or none) gives no prefix; when LIMIT asks for a cap and neither
+    mechanism works the prefix is None and the description says why (fail closed: main stops before pytest, m7-parpytest1 review
+    P2 #2)."""
     if limit <= 0:
-        return [], {}, "no memory cap"
+        return [], {}, "no memory cap (MERGETESTS_MEMMAX=0)"
+    why = []
     scope = ["systemd-run", "--user", "--scope", "--quiet", "-p", f"MemoryMax={limit}", "-p", "MemorySwapMax=0", "--"]
-    with contextlib.suppress(OSError, subprocess.SubprocessError):
-        if subprocess.run([*scope, "true"], stdin=subprocess.DEVNULL, capture_output=True, timeout=30).returncode == 0:
+    plim = ["prlimit", f"--as={limit}", "--"]
+    for name, cmd in (("systemd-run --user --scope", scope), ("prlimit --as", plim)):
+        if not shutil.which(cmd[0]):
+            why.append(f"{name}: {cmd[0]} not found")
+            continue
+        try:
+            rc = subprocess.run([*cmd, "true"], stdin=subprocess.DEVNULL, capture_output=True, timeout=30).returncode
+        except (OSError, subprocess.SubprocessError) as e:
+            why.append(f"{name}: {type(e).__name__}")
+            continue
+        if rc != 0:
+            why.append(f"{name}: probe exit {rc}")
+            continue
+        if cmd is scope:
             return scope, {"MERGETESTS_MEMCAP": str(limit)}, f"memory cap {limit / 2**20:g} MiB (systemd user scope, MemoryMax)"
-    if shutil.which("prlimit"):
-        return (["prlimit", f"--as={limit}", "--"], {},
-                f"memory cap {limit / 2**20:g} MiB per process (prlimit --as; no systemd user scope)")
-    return [], {}, "no memory cap (neither systemd-run --user --scope nor prlimit works)"
+        return plim, {}, f"memory cap {limit / 2**20:g} MiB per process (prlimit --as; no systemd user scope)"
+    return None, {}, "; ".join(why)
 
 
 def group_census(pgid, proc="/proc"):
@@ -496,6 +511,12 @@ def main(argv=None):
     if a.dry_run:
         return 0
     prefix, xenv, memnote = mem_prefix(memmax) if workers else ([], {}, "")
+    if prefix is None:              # a cap was asked for (MERGETESTS_MEMMAX nonzero) and none works: no uncapped run (fail closed)
+        print(f"mergetests: SETUP FAILED: no memory cap of {memmax / 2**20:g} MiB could be set ({memnote}); pytest not started "
+              "(MERGETESTS_MEMMAX=0 or none runs uncapped on purpose)")
+        if a.failed:
+            Path(a.failed).write_text("setup: no memory cap could be set\n")
+        return 2
     xargs = ["-n", str(workers), "--dist", "loadgroup"] if workers else []
     print(f"mergetests: {f'{workers} xdist workers (-n {workers} --dist loadgroup), {memnote}' if workers else 'serial (no -n)'}",
           flush=True)

@@ -875,6 +875,65 @@ def test_workers_and_memmax_overrides(monkeypatch, tmp_path, capsys):
     assert [mt.mem_bytes(x) for x in ("16G", "8192m", "1024", "0", "none", "1.5G")] == [16 * 2**30, 8 * 2**30, 1024, 0, 0, None]
 
 
+def fake_cap_tools(monkeypatch, present, probe):
+    """mem_prefix's world: PRESENT the tools shutil.which finds; PROBE {tool: exit code, or an exception to raise} for `tool ... true`."""
+    monkeypatch.setattr(mt.shutil, "which", lambda name: f"/usr/bin/{name}" if name in present else None)
+    tried = []
+
+    def run(cmd, **kw):
+        tried.append(cmd[0])
+        assert cmd[-1] == "true" and kw.get("timeout") == 30, cmd
+        r = probe[cmd[0]]
+        if isinstance(r, BaseException):
+            raise r
+        return subprocess.CompletedProcess(cmd, r, b"", b"")
+    monkeypatch.setattr(mt.subprocess, "run", run)
+    return tried
+
+
+@pytest.mark.parametrize("present, probe, why", [
+    ((), {}, "systemd-run --user --scope: systemd-run not found; prlimit --as: prlimit not found"),
+    (("systemd-run",), {"systemd-run": 1}, "systemd-run --user --scope: probe exit 1; prlimit --as: prlimit not found"),
+    (("prlimit",), {"prlimit": 1}, "systemd-run --user --scope: systemd-run not found; prlimit --as: probe exit 1"),
+    (("systemd-run", "prlimit"), {"systemd-run": OSError("no bus"), "prlimit": subprocess.TimeoutExpired("prlimit", 30)},
+     "systemd-run --user --scope: OSError; prlimit --as: TimeoutExpired"),
+    (("systemd-run", "prlimit"), {"systemd-run": 1, "prlimit": 126}, "systemd-run --user --scope: probe exit 1; prlimit --as: probe exit 126"),
+])
+def test_review_p2_2_no_working_cap_mechanism_gives_no_prefix(monkeypatch, present, probe, why):
+    """m7-parpytest1 review P2 #2: a nonzero cap that neither systemd-run nor prlimit can set gives prefix None (main stops)."""
+    tried = fake_cap_tools(monkeypatch, present, probe)
+    assert mt.mem_prefix(2**30) == (None, {}, why)
+    assert tried == [t for t in ("systemd-run", "prlimit") if t in present]
+
+
+def test_review_p2_2_each_working_mechanism_and_the_explicit_zero(monkeypatch):
+    fake_cap_tools(monkeypatch, ("systemd-run", "prlimit"), {"systemd-run": 0, "prlimit": 0})
+    prefix, xenv, note = mt.mem_prefix(2**30)
+    assert prefix[:3] == ["systemd-run", "--user", "--scope"] and prefix[-1] == "--" and xenv == {"MERGETESTS_MEMCAP": str(2**30)}
+    assert "systemd user scope" in note
+    fake_cap_tools(monkeypatch, ("systemd-run", "prlimit"), {"systemd-run": 1, "prlimit": 0})     # the fallback
+    assert mt.mem_prefix(2**30) == (["prlimit", f"--as={2**30}", "--"], {}, "memory cap 1024 MiB per process (prlimit --as; no systemd user scope)")
+    tried = fake_cap_tools(monkeypatch, (), {})
+    assert mt.mem_prefix(0) == ([], {}, "no memory cap (MERGETESTS_MEMMAX=0)") and tried == []     # explicit 0: no probe at all
+
+
+def test_review_p2_2_main_stops_before_pytest_when_no_cap_can_be_set(monkeypatch, tmp_path, capsys):
+    calls = calls_of(monkeypatch, tmp_path, {"MERGETESTS_WORKERS": "8", "MERGETESTS_MEMMAX": "16G"})
+    fake_cap_tools(monkeypatch, (), {})
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 2
+    assert calls == []                                              # pytest never started
+    out = capsys.readouterr().out
+    assert ("mergetests: SETUP FAILED: no memory cap of 16384 MiB could be set (systemd-run --user --scope: systemd-run not found; "
+            "prlimit --as: prlimit not found); pytest not started") in out, out
+    assert (tmp_path / "f").read_text() == "setup: no memory cap could be set\n"
+    for off in ("0", "none"):                                       # only an explicit 0 or none runs uncapped
+        monkeypatch.setenv("MERGETESTS_MEMMAX", off)
+        assert mt.main(["--base", "B", "--cap", "60"]) == 0
+        cmd, xenv = calls.pop()
+        assert cmd[0] == sys.executable and not xenv and "-n" in cmd
+        assert "8 xdist workers (-n 8 --dist loadgroup), no memory cap (MERGETESTS_MEMMAX=0)" in capsys.readouterr().out
+
+
 def test_the_plan_budgets_wall_time_with_workers():
     sel = {"tests/test_a.py": "changed", "tests/test_b.py": "names x", "tests/test_c.py": "names y"}
     times = {"tests/test_a.py": 400.0, "tests/test_b.py": 300.0, "tests/test_c.py": 500.0}
