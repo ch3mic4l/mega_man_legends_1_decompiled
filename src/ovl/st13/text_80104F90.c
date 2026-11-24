@@ -5039,10 +5039,11 @@ void func_8010E048(StgRec *obj) {
     PS1_FN(StgFn, D_801184E4[obj->state])(obj);
 }
 
-/* Adds step = func_80031BEC(pos, player pos, f56, f382) to f56 (& 0xFFF); when the low halfword of
+/* State 0 of the foe's close-range mode (slot 0 of D_801184E4).
+ * Adds step = func_80031BEC(pos, player pos, f56, f382) to f56 (& 0xFFF); when the low halfword of
  * step is 0: fAC = 3, mask 0x02 set in fCA, func_800322A8(r, fAC, 0), state = 1, and the halfword
  * at +0xC8 = byte 0xB of the record D_80098844[f02] points to. */
-void func_8010E084(StgRec *rec) {
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;

@@ -1383,8 +1383,9 @@ void func_80103E30(StgRec *obj) {
     PS1_FN(StgFn, D_8011035C[obj->state])(obj);
 }
 
-/* step = func_80031BEC(&pos, &player pos, f56, f382); f56 = (f56 + step) & 0xFFF. When the s16 step is 0: fAC = 3, fCA |= 2, func_800322A8(rec, 3, 0), state = 1, the s16 at 0xC8 = byte 0xB of the record D_80098844[f02] points to. */
-void func_80103E6C(StgRec *rec) {
+/* State 0 of the foe's close-range mode (slot 0 of D_8011035C).
+ * step = func_80031BEC(&pos, &player pos, f56, f382); f56 = (f56 + step) & 0xFFF. When the s16 step is 0: fAC = 3, fCA |= 2, func_800322A8(rec, 3, 0), state = 1, the s16 at 0xC8 = byte 0xB of the record D_80098844[f02] points to. */
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;

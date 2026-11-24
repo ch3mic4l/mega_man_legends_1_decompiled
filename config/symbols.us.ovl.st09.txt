@@ -219,3 +219,4 @@ Stg_actor_wander_walk = 0x80103CC4; // type:func
 Stg_throwable_fly = 0x80112E7C; // type:func
 Stg_obj_links_hop_back = 0x80102050; // type:func
 Stg_obj_links_hop_forward = 0x80102288; // type:func
+Stg_actor_close_face_player = 0x8010C634; // type:func

@@ -2218,10 +2218,11 @@ void func_8010E98C(StgRec *obj) {
 }
 
 extern u32 D_80098844;
-/* Turns f56 toward the player pos with func_80031BEC (limit f382), masked 0xFFF. When the low
+/* State 0 of the second foe's close-range mode (slot 0 of D_80114EA8).
+ * Turns f56 toward the player pos with func_80031BEC (limit f382), masked 0xFFF. When the low
  * halfword of the step is 0, sets fAC = 3, mask 0x02 of fCA, calls func_800322A8(rec, fAC, 0),
  * state = 1 and the halfword at +0xC8 = byte [0xB] of the D_80098844[f02] record. */
-void func_8010E9C8(StgRec *rec) {
+void Stg_actor_close_face_player_alt(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
