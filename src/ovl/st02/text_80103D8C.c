@@ -1581,13 +1581,14 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
 
 extern u8 D_80107E75[];
 
-/* Animates tile 6 with nine timed frames from D_80107E4C/D_80107E75; writes the
- * selected UV columns through func_8002DE04. Proposed name: Stg_texture_animate_tile6 (copies outside pool). */
-void func_8010644C(StgRec *rec) {
+/* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
+ * Animates tile 6 with nine timed frames from D_80107E4C/D_80107E75; writes the
+ * selected UV columns through func_8002DE04. */
+void Stg_texture_sequence_pair6(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
     u8 tick; /* Widening to s32/u32 changes one listing line, with unchanged size. */ /* NEEDED: local tick; u8 -> u32: 1 differing line (formlint). NEEDED: local tick; u8 -> s32: 1 differing line (formlint). */
-    u8 u_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */ /* NEEDED: local u_base; u8 -> u32: 6 differing lines, size 224 -> 220 B (formlint). NEEDED: local u_base; u8 -> s32: 6 differing lines, size 224 -> 220 B (formlint). */
+    u8 u_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:Stg_texture_sequence_pair6) */ /* NEEDED: local u_base; u8 -> u32: 6 differing lines, size 224 -> 220 B (formlint). NEEDED: local u_base; u8 -> s32: 6 differing lines, size 224 -> 220 B (formlint). */
 
     Stage_node_pair_read(tile_info, rec->f1C, 0, 6);
     Table_copy_row8(uv, tile_info[2], 0);

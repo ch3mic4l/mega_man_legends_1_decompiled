@@ -674,15 +674,15 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
 }
 
 extern u8 D_80105C09[];
-/* Proposed Stg_step_node_pair6_sequence: D_80105C34 slot 3 uses D_80105C09
+/* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 3 uses D_80105C09
  * durations and D_80105BE0 cells for a nine-frame update of four even bytes in row 0,
- * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_80103AA4(StgRec *r) {
+ * node sublist 0, pair 6, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair6(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
     u8 count; /* Widening to s32/u32 changes one listing line, with unchanged size. */
-    u8 cell_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+    u8 cell_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:Stg_texture_sequence_pair6) */
 
     Stage_node_pair_read(hdr, r->f1C, 0, 6);
     Table_copy_row8(uv, hdr[2], 0);

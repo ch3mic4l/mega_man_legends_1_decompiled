@@ -84,3 +84,4 @@ Stg_step_scheduled_animation_b = 0x80102D70; // type:func
 Stg_texture_sequence_pair7 = 0x80103B84; // type:func
 Stg_texture_sequence_pair4 = 0x801038E4; // type:func
 Stg_texture_sequence_pair5 = 0x801039C4; // type:func
+Stg_texture_sequence_pair6 = 0x80103AA4; // type:func
