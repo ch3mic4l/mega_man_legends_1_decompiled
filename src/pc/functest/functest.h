@@ -484,7 +484,7 @@ void functest_st02_Stg_scene_step_start(void);
 void functest_st00_St00_place_at_actor_point(void);
 void functest_st02_Stg_glow_draw(void);
 void functest_st02_func_80103F08(void);
-void functest_st02_func_80101FD8(void);
+void functest_st02_St02_init_scaled_object_anim_0(void);
 void functest_st02_Stg_init_sequence_actor_cd(void);
 void functest_st00_St00_palette_anim_step(void);
 void functest_st00_Stg_jump_toward_player_step(void);

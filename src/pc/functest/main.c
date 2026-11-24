@@ -390,7 +390,7 @@ static const struct {
     {"st00_St00_place_at_actor_point", functest_st00_St00_place_at_actor_point},
     {"st02_Stg_glow_draw", functest_st02_Stg_glow_draw},
     {"st02_func_80103F08", functest_st02_func_80103F08},
-    {"st02_func_80101FD8", functest_st02_func_80101FD8},
+    {"st02_St02_init_scaled_object_anim_0", functest_st02_St02_init_scaled_object_anim_0},
     {"st02_Stg_init_sequence_actor_cd", functest_st02_Stg_init_sequence_actor_cd},
     {"st00_St00_palette_anim_step", functest_st00_St00_palette_anim_step},
     {"st00_Stg_jump_toward_player_step", functest_st00_Stg_jump_toward_player_step},
