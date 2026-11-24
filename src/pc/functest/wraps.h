@@ -93,7 +93,7 @@ typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
-extern FtProbeRec *ft_hook_func_80049C24; /* st1a_Stg_enemy_shot_fly_aimed.c */
+extern FtProbeRec *ft_hook_Contact_probe_actor; /* st1a_Stg_enemy_shot_fly_aimed.c */
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
@@ -261,9 +261,9 @@ enum {
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
     /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
-    /* st09_func_8010E248.c (a stage object's setup step): its two callees func_8010E33C and func_8010E360, C in its own overlay (FTG_D) */
+    /* st09_func_8010E248.c (a stage object's setup step): its two callees Stg_actor_hop_wall_stop and func_8010E360, C in its own overlay (FTG_D) */
     FTG_ST09_E33C, FTG_ST09_E360,
-    /* st1a_func_8010E470.c (the same setup step in st1a): its callees func_8010E564 and func_8010E588 (FTG_D) */
+    /* st1a_func_8010E470.c (the same setup step in st1a): its callees Stg_actor_hop_wall_stop and func_8010E588 (FTG_D) */
     FTG_ST1A_E564, FTG_ST1A_E588,
     /* Player_change_life, the second pick-up routine (the first is FTG_43294), used by the Stage_effect_pickup_test fixture */
     FTG_43340,
@@ -307,7 +307,7 @@ enum {
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
-    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
+    /* st1a_Stg_actor_chaser_frame_update.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st0e_func_80104F10.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
@@ -335,7 +335,7 @@ enum {
     FTG_47148,
     /* st0a_St0a_step_homing_object_fall.c (a projectile step): main's func_80051BAC (--wrap) */
     FTG_51BAC,
-    /* st13_func_80100CA0.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
+    /* st13_Stg_actor_chaser_frame_update.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
     FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
     /* st1d_Stg_interactive_object_talk.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
@@ -570,10 +570,10 @@ enum { FTA_D320 = 1, FTA_D404 };
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
 
-/* func_80030418 (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
+/* Actor_probe_target_direction (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
  * NULL (every other test) calls the production function. */
 typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
-extern FtPlProbe *ft_hook_func_80030418;
+extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);

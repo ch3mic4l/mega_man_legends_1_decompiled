@@ -1271,7 +1271,7 @@ void func_80107DB0(StgRec *h) {
 extern u32 D_8010CAB8[];
 
 /* f00 |= 2 when Sce_flag_test(4); calls D_8010CAB8[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, that mask cleared. */
-void func_80107EB0(StgRec *obj) {
+void Stg_run_route_phase(StgRec *obj) {
     if (Sce_flag_test(4) != 0) {
         obj->f00 = obj->f00 | 2;
     }

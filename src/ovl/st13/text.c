@@ -50,7 +50,7 @@ void func_80031A4C(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 
 extern u8 D_8011607C[];
 extern u8 D_8011621C[];
@@ -420,19 +420,19 @@ void Stg_actor_chaser_init(StgRec *rec) {
 }
 
 void Stg_take_hit_knock_back(StgRec *arg0);
-void func_8010103C(StgRec *r);
+void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
 void Stg_actor_queue_hit_test(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
-/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
- * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
- * unless f08 == 2 it also calls func_8010103C and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
- * The same function as st1a func_80116874 (identical asm, F789). */
-/* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
+/* The chaser's frame update: f08 slot 1 of D_80117500 (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
+ * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
+ * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * The same function as st1a Stg_actor_chaser_frame_update (identical asm, F789). */
+/* Functest: src/pc/functest/st13_Stg_actor_chaser_frame_update.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
 /* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across Stg_take_hit_knock_back for the call and the f10 stores (D7 R1, refused 2026-11-09) */
-void func_80100CA0(StgRec *rec) {
+void Stg_actor_chaser_frame_update(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
@@ -450,7 +450,7 @@ void func_80100CA0(StgRec *rec) {
     }
     PS1_FN(StgFn, D_80117518[rec->f09])(rec);
     if (rec->f08 != 2) {
-        func_8010103C(rec);
+        Stg_actor_chaser_check_wall_and_ground(rec);
         Stg_actor_queue_hit_test(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
@@ -547,12 +547,13 @@ void Stg_actor_queue_hit_test(StgRec *rec) {
     }
 }
 
-/* Clears the flag word at +0x4F4 and ORs 1 into it when func_8004B414 returns any of the 0xF00 bits. When byte +0x74 is 0 it reads
+/* The chaser's wall and ground check, called each frame by Stg_actor_chaser_frame_update (the same work as
+ * Stg_leaper_check_wall_and_ground). Clears the flag word at +0x4F4 and ORs 1 into it when func_8004B414 returns any of the 0xF00 bits. When byte +0x74 is 0 it reads
  * func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
  * 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the word at +0x38. In that +0x74 == 0 case it
  * finally ORs 2 into the flag word. */
-/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word f4F4 through PS1_OR_WORD_VIA, which the original makes through the record tail base at 0x4E0 (+0x14); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_8010103C. */
-void func_8010103C(StgRec *r) {
+/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word f4F4 through PS1_OR_WORD_VIA, which the original makes through the record tail base at 0x4E0 (+0x14); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_Stg_actor_chaser_check_wall_and_ground. */
+void Stg_actor_chaser_check_wall_and_ground(StgRec *r) {
     StgMove *m;
     u8 *tail;
     s32 ground_y;
@@ -829,14 +830,14 @@ void func_801017DC(StgRec *rec) {
 }
 
 void Stg_actor_charge_until_anim_end(StgRec *);
-void func_801018E4(StgRec *);
+void Stg_actor_turn_until_anim_end(StgRec *);
 
-/* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise func_801018E4(rec). */
+/* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise Stg_actor_turn_until_anim_end(rec). */
 void func_8010181C(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_charge_until_anim_end(rec);
     } else {
-        func_801018E4(rec);
+        Stg_actor_turn_until_anim_end(rec);
     }
 }
 
@@ -861,7 +862,7 @@ void Stg_actor_charge_until_anim_end(StgRec *rec) {
 
 /* When fA7 is nonzero: Stg_actor_enter_phase1_clip_0F(r) and return. Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
  * func_80032488(r). */
-void func_801018E4(StgRec *r) {
+void Stg_actor_turn_until_anim_end(StgRec *r) {
     if (r->fA7 != 0) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;
@@ -910,8 +911,9 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
-void func_80101A84(StgRec *rec) {
+/* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 func_80101ADC).
+ * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
+void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
         *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
@@ -1003,9 +1005,9 @@ void Stg_actor_start_charge(StgRec *r) {
     r->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80101D1C(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 extern u32 D_80117540[];
@@ -1559,7 +1561,7 @@ void func_80102E04(ObjHdr *hdr) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 
 /* Sets f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22; copies the halfwords at +0x1E, +0x22,
  * +0x26 into pos and the halfwords at +0x90/+0x92/+0x94; fix2 = fix, pos2 = pos; the bytes at +0x96/+0x97 =
@@ -1569,7 +1571,7 @@ s32 func_80049C24(u8 *);
  * 36), f4C/f4E/f50 = 0. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f46/f48/f4C/f4E/f50/f54/f58 = 0, f56 = (u16)f64.
  * Case 2: f08 = 3, f0B = 0x3C, f44 = (s32)((u32)(u8)f0C << 24) >> 20 (the signed low byte of f0C times 16), the others
  * zeroed as in case 1, f56 = (u16)f64. After
- * the switch: func_800318D8(rec) when func_80049C24(rec) is nonzero; always f9C = 0 and func_8001A050(0x1AF,
+ * the switch: func_800318D8(rec) when Contact_probe_actor(rec) is nonzero; always f9C = 0 and func_8001A050(0x1AF,
  * &pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80117590. */
 void Stg_enemy_shot_init(StgRec *rec) {
@@ -1652,7 +1654,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f56 = rec->f64;
         break;
     }
-    if (func_80049C24((u8 *)rec) != 0) {
+    if (Contact_probe_actor((u8 *)rec) != 0) {
         func_800318D8((u8 *)rec);
     }
     rec->f9C = 0;
@@ -1665,7 +1667,7 @@ extern u8 D_801175A5[7]; /* PS1-layout: the same 8-byte table as D_801175A4, fro
 /* Per-frame step of a moving stage record (rec) that leaves a trail: saves its previous position, then counts f0B down;
  * at 0 func_800318D8 ends it. Otherwise it cycles state through 0/2/4/6 (animation bytes from D_801175A4), moves by
  * f44/f46/f48 plus f4C/f50 (func_80030150) and every third frame spawns an StgFx (kind 1) at the last trail position.
- * func_80049C24 nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C.
+ * Contact_probe_actor nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C.
  * Slot 1 of the enemy shot's state table (by f08) D_80117590. */
 void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *fx;
@@ -1712,7 +1714,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -1727,7 +1729,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
  * 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx
  * (kind 1, f2 0xF, f3 4, f0C = 0, f1C/f1E/f20 from the halfwords at +0x90/+0x92/+0x94) and, only when it is
  * non-NULL, sets f0E = 2; then copies pos.x/y/z into +0x90/+0x92/+0x94. Whichever branch ran: when
- * func_80049C24(rec) is nonzero or f9C has mask 0x02000000, f08 = 4 with +0x96 = 0 and +0x97 = 0x40; else when
+ * Contact_probe_actor(rec) is nonzero or f9C has mask 0x02000000, f08 = 4 with +0x96 = 0 and +0x97 = 0x40; else when
  * mask 0x01 of f00 is set, calls func_800341BC(&pos, (+0x98 halfword) + 0x10, 0, 0xA000, f01, rec+0x9C, f0D |
  * 0x08000000, 0, 0x80). Always f9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) D_80117590. */
@@ -1769,7 +1771,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -1784,7 +1786,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
  * D_801175A4/D_801175A5[state], the +0x9A halfword = (+0x9A + 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when
  * (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx (kind 1, f2 0xF, f3 4, f0C = 0, f1C/f1E/f20 from
  * the halfwords at +0x90/+0x92/+0x94) and, only when it is non-NULL, sets f0E = 2; then copies pos.x/y/z into
- * +0x90/+0x92/+0x94. Whichever branch ran: when func_80049C24(rec) is nonzero or f9C has mask 0x02000000, f08 = 4
+ * +0x90/+0x92/+0x94. Whichever branch ran: when Contact_probe_actor(rec) is nonzero or f9C has mask 0x02000000, f08 = 4
  * with +0x96 = 0 and +0x97 = 0x40; else when mask 0x01 of f00 is set, calls func_800341BC(&pos, (+0x98 halfword) +
  * 0x10, 0, 0xA000, f01, rec+0x9C, f0D | 0x08000000, 0, 0x80). Always f9C = 0.
  * Slot 3 of the enemy shot's state table (by f08) D_80117590. */
@@ -1826,7 +1828,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -1856,7 +1858,7 @@ void func_80103A4C(StgRec *);
  * func_80036478(rec+0xD8, 9, -0x60). Sets f78 = PS1_A(&D_801175B8), f74 = 0, clears the byte at +0xCC, fE8, the
  * words at +0xEC, fF8 and +0xFC and the halfword at +0x108; f08 = 1, f09 = 0, state = 0, f0B = 0; then calls
  * func_80103A4C(rec). */
-void func_801037F4(StgRec *rec) {
+void Stg_leaper_init(StgRec *rec) {
     rec->f54 = 0;
     rec->f58 = 0;
     rec->f48 = 0;
@@ -1886,15 +1888,15 @@ void func_801037F4(StgRec *rec) {
 void Stg_start_hit_knockback(StgRec *);
 extern u32 D_801175C4[];
 extern u16 D_801175E0[];
-void func_80103C20(StgRec *);
-void func_80103D2C(StgRec *);
+void Stg_leaper_check_wall_and_ground(StgRec *);
+void Stg_leaper_queue_hit_test(StgRec *);
 
 /* Sets pos2 = pos, fix2 = fix, rot2 = rot, fB4 = 0x808080 and pad75[0] = f74; calls Stg_start_hit_knockback(rec) and sets
  * fE8 = func_8003648C(rec+0xD8, rec); calls D_801175C4[f09](rec). When f08 != 2: copies pos to +0xAC, adds a
  * D_801175E0 entry (index from the post-incremented low byte of fCC, masked 0x1F) to fAE, builds a
- * RotMatrixYXZ(&rot, rec+0x8C) and ScaleMatrix(0x200, 0x200, 0x200), calls func_80103C20(rec), func_80103D2C(rec)
+ * RotMatrixYXZ(&rot, rec+0x8C) and ScaleMatrix(0x200, 0x200, 0x200), calls Stg_leaper_check_wall_and_ground(rec), Stg_leaper_queue_hit_test(rec)
  * unless f09 is 6, and func_8002C8CC(rec, 0x28, 0x200, 0) when mask 0x02 of f00 is set. */
-void func_801038A0(StgRec *rec) {
+void Stg_leaper_frame_update(StgRec *rec) {
     VECTOR scale;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1914,9 +1916,9 @@ void func_801038A0(StgRec *rec) {
         scale.vy = 0x200;
         scale.vz = 0x200;
         ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, &scale);
-        func_80103C20(rec);
+        Stg_leaper_check_wall_and_ground(rec);
         if (rec->f09 != 6) {
-            func_80103D2C(rec);
+            Stg_leaper_queue_hit_test(rec);
         }
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
@@ -1928,7 +1930,7 @@ extern u16 D_80117620[];
 
 /* When (rand() & 0xF) < 0xE: sets the byte at +0xCD to rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0 and the
  * +0xCE halfword to D_80117620[rand() & 7]; otherwise f09 = 2 and the +0xD0 halfword = D_80117620[rand() & 7].
- * Always sets state = 0 and calls func_801038A0(rec). */
+ * Always sets state = 0 and calls Stg_leaper_frame_update(rec). */
 void func_80103A4C(StgRec *rec) {
     u32 pick_ce;
     u32 pick_d0;
@@ -1947,7 +1949,7 @@ void func_80103A4C(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0xD0) /* PS1-layout */ = pick_d0;
     }
     *(u8 *)((u8 *)rec + 0xA) /* PS1-layout */ = 0;
-    func_801038A0(rec);
+    Stg_leaper_frame_update(rec);
 }
 
 /* When the word at +0xE8 is nonzero: f54 = 0x40, f44 = 0xC8, the +0x10A halfword = 0x20, the +0xD2 halfword =
@@ -1999,8 +2001,8 @@ void Stg_start_hit_knockback(StgRec *rec) {
  * bits. When byte +0x74 is 0 it reads func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and
  * fix are restored from pos2 and fix2 and 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the
  * word at +0x38. In that +0x74 == 0 case it ORs 2 into the flag word. It then restores the halfword at +0x54. */
-/* FAKEMATCH(ps1-split, D7, edited body): the high half of f2C through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word fEC through PS1_OR_WORD_VIA, which the original makes through the block base at 0xCC (+0x20); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_80103C20. */
-void func_80103C20(StgRec *rec) {
+/* FAKEMATCH(ps1-split, D7, edited body): the high half of f2C through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word fEC through PS1_OR_WORD_VIA, which the original makes through the block base at 0xCC (+0x20); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_Stg_leaper_check_wall_and_ground. */
+void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     StgMove *m;
     u16 saved_f54; /* NEEDED: u16; a u32 or s32 local changes one line */
     u8 *blk;
@@ -2034,27 +2036,27 @@ void func_80103C20(StgRec *rec) {
 
 /* Sets fF8 = 0, copies the 8 bytes of pos to +0xF0 and subtracts 0x28 from the halfword at +0xF2, then calls
  * func_800341BC(rec+0xF0, 0x28, 0, 0x8000, f01, rec+0xF8, (u16 at +0x108) | 0x04080000, 0x800000, 0). */
-void func_80103D2C(StgRec *rec) {
+void Stg_leaper_queue_hit_test(StgRec *rec) {
     rec->fF8 = 0;
     *(StgPos *)((u8 *)rec + 0xF0) = ((StgMove *)rec)->pos; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0xF2) -= 0x28; /* PS1-layout */
     func_800341BC((u8 *)rec + 0xF0 /* PS1-layout */, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x108 /* PS1-layout */) | 0x04080000, 0x800000, 0);
 }
 
-void func_80103DF4(StgRec *arg0);
-void func_80103E30(StgRec *);
+void Stg_leaper_tilt_forward(StgRec *arg0);
+void Stg_leaper_walk_step(StgRec *);
 
-/* Calls func_80103DF4(rec) when state is 0, else func_80103E30(rec). */
+/* Calls Stg_leaper_tilt_forward(rec) when state is 0, else Stg_leaper_walk_step(rec). */
 void func_80103DB4(StgRec *rec) {
     if (rec->state == 0) {
-        func_80103DF4(rec);
+        Stg_leaper_tilt_forward(rec);
     } else {
-        func_80103E30(rec);
+        Stg_leaper_walk_step(rec);
     }
 }
 
 /* When f54 is 0xC0 increments state; otherwise adds 0x20 to f54. */
-void func_80103DF4(StgRec *rec) {
+void Stg_leaper_tilt_forward(StgRec *rec) {
     s16 ang54;
 
     ang54 = rec->f54;
@@ -2065,17 +2067,17 @@ void func_80103DF4(StgRec *rec) {
     rec->f54 = ang54 + 0x20;
 }
 
-s32 func_80103EFC(StgRec *arg0);
+s32 Stg_leaper_check_blocked(StgRec *arg0);
 void func_80103F4C(StgRec *arg0);
 void func_80103FAC(StgRec *arg0);
 
-/* When func_80103EFC(rec) is 0, decrements the +0xCE halfword; when it reaches 0 calls func_80103A4C(rec) and
+/* When Stg_leaper_check_blocked(rec) is 0, decrements the +0xCE halfword; when it reaches 0 calls func_80103A4C(rec) and
  * returns. Otherwise, when (rand() & 0xF) >= 0xA, adds 0x40 to f56 if the s8 at +0xCD is nonzero (else subtracts
  * 0x40) and masks f56 with 0xFFF. Then func_8002FEA4 and func_80103AFC(rec). */
-void func_80103E30(StgRec *rec) {
+void Stg_leaper_walk_step(StgRec *rec) {
     u16 cnt;
 
-    if (func_80103EFC(rec) == 0) {
+    if (Stg_leaper_check_blocked(rec) == 0) {
         cnt = *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */;
         cnt--;
         *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */ = cnt;
@@ -2098,7 +2100,7 @@ void func_80103E30(StgRec *rec) {
 
 /* Returns 1 after func_80103F4C(rec) when mask 0x1 of fEC is set; else returns -1 after func_80103FAC(rec) when
  * mask 0x4 is set; else 0. */
-s32 func_80103EFC(StgRec *rec) {
+s32 Stg_leaper_check_blocked(StgRec *rec) {
     u32 flags = rec->fEC;
 
     if (flags & 1) {
@@ -2203,21 +2205,21 @@ void func_80104104(StgRec *rec) {
     }
 }
 
-void func_801041CC(StgRec *);
-void func_80104240(StgRec *arg0);
+void Stg_leaper_turn_to_player(StgRec *);
+void Stg_leaper_approach_step(StgRec *arg0);
 
-/* Calls func_801041CC(rec) when state is 0, else func_80104240(rec). */
+/* Calls Stg_leaper_turn_to_player(rec) when state is 0, else Stg_leaper_approach_step(rec). */
 void func_8010418C(StgRec *rec) {
     if (rec->state == 0) {
-        func_801041CC(rec);
+        Stg_leaper_turn_to_player(rec);
     } else {
-        func_80104240(rec);
+        Stg_leaper_approach_step(rec);
     }
 }
 
 /* r = func_80031BEC(&pos, D_800B51C4, f56, 0x80). When (r << 16) is nonzero, f56 = (f56 + r) & 0xFFF; otherwise
  * state += 1. */
-void func_801041CC(StgRec *rec) {
+void Stg_leaper_turn_to_player(StgRec *rec) {
     s32 turn;
 
     turn = func_80031BEC((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
@@ -2228,17 +2230,17 @@ void func_801041CC(StgRec *rec) {
     rec->state += 1;
 }
 
-/* Does nothing unless func_80103EFC(rec) is 0. Then f54 = (u16)f54 + the +0x10A halfword; at f54 == 0x40 sets
+/* Does nothing unless Stg_leaper_check_blocked(rec) is 0. Then f54 = (u16)f54 + the +0x10A halfword; at f54 == 0x40 sets
  * +0x10A = 0x20, at f54 == 0x180 sets +0x10A = -0x20. When the +0xD2 halfword is nonzero: decrements it, calls
  * func_8002FEA4, and tests func_80031DCC(rec+0x1C, f56, 0x400, &pl->fix, D_800B5206[0], 0x800): a nonzero result
  * calls func_80103FAC(rec) only when (u32)f80 <= 0x9C40; a zero result with (u32)f80 > 0x3D08F falls to the same
  * code as a zero +0xD2 halfword, which sets the +0xD0 halfword = 0x1E, f09 = 3, state = 0. */
-void func_80104240(StgRec *rec) {
+void Stg_leaper_approach_step(StgRec *rec) {
     s16 ang;
     u32 cnt;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
-    if (func_80103EFC(rec) == 0) {
+    if (Stg_leaper_check_blocked(rec) == 0) {
         ang = rec->f54 + *(u16 *)((u8 *)rec + 0x10A); /* PS1-layout */
         rec->f54 = ang;
         if (ang == 0x40) {
@@ -2269,14 +2271,14 @@ block_10:
 }
 
 void func_801043A8(StgRec *);
-void func_80104470(StgRec *);
+void Stg_leaper_leap_rebound_fall(StgRec *);
 
-/* Calls func_801043A8(rec) when state is 0, else func_80104470(rec). */
+/* Calls func_801043A8(rec) when state is 0, else Stg_leaper_leap_rebound_fall(rec). */
 void func_80104368(StgRec *rec) {
     if (rec->state == 0) {
         func_801043A8(rec);
     } else {
-        func_80104470(rec);
+        Stg_leaper_leap_rebound_fall(rec);
     }
 }
 
@@ -2308,7 +2310,7 @@ void func_801043A8(StgRec *rec) {
 
 /* Sets f44 = 0 when mask 0x1 of the word at +0xEC is set. When (s8)f74 is 0: +0xD0 = 0x1E, f09 = 3, state = 0;
  * otherwise calls func_8002FEA4 and adds (u16)f4E to f46. */
-void func_80104470(StgRec *rec) {
+void Stg_leaper_leap_rebound_fall(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0xEC) & 1) { /* PS1-layout */
         rec->f44 = 0;
     }
@@ -2326,7 +2328,7 @@ void func_80104470(StgRec *rec) {
  * is set or (s8)f74 is 0: allocates an StgFx and, only when it is non-NULL, fills it (kind 5, f2 0x80, f3 0, f38 =
  * pos); then, whether or not fx was allocated, calls func_80047148(rec, &pos) and sets f08 = 2, f09 = 0, state =
  * 0. Otherwise calls func_8002FEA4 and adds (u16)f4E to f46. */
-void func_801044F8(StgRec *r) {
+void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     u16 cnt;
     s32 done;
     StgFx *fx;

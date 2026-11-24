@@ -81,7 +81,7 @@ void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
 void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
@@ -2890,7 +2890,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, D_8011B634[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-s32 func_80049C24(u8 *rec);
+s32 Contact_probe_actor(u8 *rec);
 /* Two tables of 2-byte rows (PS1-layout: D_8011B61D and D_8011B629 are the second column of D_8011B61C and D_8011B628) */
 extern u8 D_8011B61C[11];
 extern u8 D_8011B61D[11];
@@ -2905,6 +2905,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 
     rec->f00 |= 0x22;
     *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    /* NEEDED (formlint plain variants): f0F is read at each test, as the original: caching it changes 27 lines, 452 -> 432 B. */
     if (!(rec->f0F & 1)) {
         *(u8 *)((u8 *)rec + 0x96) = 0x40; /* PS1-layout */
         *(u8 *)((u8 *)rec + 0x97) = 0x80; /* PS1-layout */
@@ -2950,7 +2951,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     /* the call result is reused as the new state (a separate local puts the 2 in another register: 3 lines differ) */
-    next = func_80049C24((u8 *)rec);
+    next = Contact_probe_actor((u8 *)rec);
     if (next != 0) {
         next = 2;
     } else {
@@ -2969,7 +2970,7 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
  * func_80030150(fix, pos); halfwords at +0x90, +0x92, +0x94 = pos x, y, z. Otherwise f00 = 0 and
  * func_800318D8(rec). Then when the word at +0xBC has mask 0x02000000: that word = 0, f08++,
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
- * 0x08000000, 0, 0x80); word +0xBC = 0; v = func_80049C24(rec); f08++ when v is nonzero; when
+ * 0x08000000, 0, 0x80); word +0xBC = 0; v = Contact_probe_actor(rec); f08++ when v is nonzero; when
  * f0F mask 0x04 is clear, Stage_idx_damage_hit_mask(v, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
 void Stg_sprite_drop_step(StgRec *rec) {
@@ -3020,7 +3021,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01,
                   (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
-    hit = func_80049C24((u8 *)rec);
+    hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
         rec->f08 += 1;
     }
@@ -3153,7 +3154,7 @@ extern u32 D_8011B640[];
 extern u32 D_8011B64C[];
 void Stg_row_prims_emit(u8 *obj);
 
-/* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
+/* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (Contact_probe_actor) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point Stg_unit_dir_to_player gives (Math_steer_direction turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
@@ -3164,7 +3165,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
     s32 hit;
     u8 life; /* a byte: the original truncates the counter before the zero test (an s32 gives 1084 B) */
 
-    hit = func_80049C24((u8 *)obj);
+    hit = Contact_probe_actor((u8 *)obj);
     if (hit != 0) {
         Stage_idx_damage_hit_mask(hit, D_8011B64C[obj->f0D]);
     }
@@ -3878,7 +3879,7 @@ extern VECTOR D_8011B778[1];
  * 0x808080; f78 = 0; f8C, f90, f94, f98, f9C, fA0 = 0x1000, 0, 0x1000, 0, 0x1000, 0, and the
  * word at +0xA4 (fA4..fA7) and fA8 = 0; f08++; ScaleMatrix(matrix at +0x8C, D_8011B778); pos
  * copied to +0xAC. */
-void func_8011171C(StgRec *rec) {
+void Stg_follow_slot0_init(StgRec *rec) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
 
     ((StgMove *)rec)->pos = src->pos;
@@ -3903,7 +3904,7 @@ void func_8011171C(StgRec *rec) {
 }
 
 /* Copies pos and fix from the record at D_800C4C6C[0], sets rot.z = 0, and copies pos to +0xAC. */
-void func_8011180C(StgRec *rec) {
+void Stg_follow_slot0_step(StgRec *rec) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
     ((StgMove *)rec)->pos = src->pos;
     ((StgMove *)rec)->fix = src->fix;
@@ -4491,11 +4492,11 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_8011BBB0[];
-/* The same function as st0d's func_80104F40 (identical asm: tools/families.py). */
+/* The same function as st0d's Stg_bob_frame_update_no_hit (identical asm: tools/families.py). */
 /* Saves the transform, dispatches D_8011BBB0[f08] with the supplied data,
  * then builds and scales the rotation matrix at +0x8C and copies position
  * to +0xAC. The actor identity and handler data are unknown. */
-void func_80112B00(StgRec *rec, s32 *handler_data) {
+void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *handler_data) {
     StgMove *motion = (StgMove *)rec;
     VECTOR scale;
     MATRIX *rotation;
@@ -4514,7 +4515,7 @@ void func_80112B00(StgRec *rec, s32 *handler_data) {
 /* With state_data's halfwords h[0] (counter) and h[1] (base y): when f0C == 0, pos.y = h[1] +
  * ((D_800BBCF8[h[0] & 0x3F] * 5) >> 12) and h[0]++; otherwise pos.y = h[1]. Then fix.x, fix.y,
  * fix.z = pos.x, pos.y, pos.z << 16. */
-void func_80112C18(StgRec *rec, s32 *state_data) {
+void Stg_bob_hover_or_hold(StgRec *rec, s32 *state_data) {
     /* typed like its table (StgFn2); the record's first two halfwords are used */
     if (((StgRec *)rec)->f0C == 0) {
         ((StgMove *)rec)->pos.y = ((u16 *)state_data)[1] + ((D_800BBCF8[((u16 *)state_data)[0] & 0x3F] * 5) >> 12);
@@ -5671,7 +5672,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
 }
 
 /* When f03 == 0: f00 |= 2. Always: stores 0x10 to the halfword at f30, f08++. */
-void func_80114F1C(u8 *h) {
+void Stg_effect_init_lifetime(u8 *h) {
     if (((StgRec *)h)->f03 == 0) {
         ((StgRec *)h)->f00 |= 2;
     }
@@ -5772,8 +5773,8 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA D_8011BD6C[];
 extern StgSparkRowB D_8011BE0C[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
- * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of Stg_fx_spawn_arc_burst with the first angle drawn (rand() & 0xFFF) and
+ * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see Stg_fx_spawn_arc_burst below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
  * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
 #ifdef NON_MATCHING
 void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
@@ -5823,10 +5824,11 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_fx_spawn_radial_burst);
 #endif
 
-/* A ring of `count` sparks around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
- * spawner as st0e's func_8010DC00. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_8011BD6C, any other kind the 0x14-byte table D_8011BE0C.
+/* An arc of `count` sparks (the partial-ring sibling of Stg_fx_spawn_radial_burst; nothing in st0b or st0e calls it, no jal and no
+ * table word) around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
+ * spawner as st0e's Stg_fx_spawn_arc_burst. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_8011BD6C, any other kind the 0x14-byte table D_8011BE0C.
  * Both rows begin with the head speed, three halfwords and a word, so one row pointer serves both arms (the target keeps only idx * 0x14 hoisted). count 0 divides by zero (the asm traps). */
-void func_80115270(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
+void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
     s32 angle = start;
     s32 step = (end - start) / count;
     s32 i;
@@ -5869,7 +5871,7 @@ extern u32 D_8011BE48[];
 
 /* Looks up func_80036294(f0C). Calls D_8011BE48[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and the
  * signed byte at +0xC of that record is 0. */
-void func_80115478(ObjHdr *h) {
+void Stg_slot_emitter_run_variant(ObjHdr *h) {
     u8 *near = func_80036294(((StgRec *)h)->f0C);
 
     if (Game_stage[0] != STAGE_BOAT_SHOP || *(s8 *)(near + 0xC) /* PS1-layout */ != 0) {
@@ -6127,7 +6129,7 @@ void func_8011602C(StgRec *, s32, s8);
  * rot.y & 0xFFF, and y -= 0x10. For four byte-pair slots from +0x28: a slot with mask 0x01 of
  * its first byte set calls func_8011602C(rec, a, step), step++ and wraps to 0 at 9; an unset
  * slot i gets that mask set when i < (signed f0F >> 1). */
-void func_80115E9C(StgRec *rec) {
+void Stg_slot_emitter_single_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;

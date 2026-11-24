@@ -225,7 +225,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_8010CAB8[];
-void func_80107EB0(StgRec *arg0);
+void Stg_run_route_phase(StgRec *arg0);
 void func_80107F60(StgRec *arg0);
 extern u32 D_8010CBB8[];
 void func_801089B8(ObjHdr *arg0);
@@ -255,7 +255,7 @@ extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 void St04_spawn_scene_child_actor(StgRec *arg0);
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
 void St04_wait_child_in_scene_bounds(StgRec *arg0);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
@@ -304,7 +304,7 @@ void func_8010A32C(StgRec *obj) {
         if (func_8003A13C() == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
-            func_8001E3F0(0x1A);
+            Scene_add_fade_step(0x1A);
             obj->f09 = obj->f09 + 1;
         }
         break;

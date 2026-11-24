@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
@@ -52,7 +52,6 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
-void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -1277,7 +1276,7 @@ void func_801187DC(StgRec *rec) {
 }
 
 extern u16 D_801318B8[];
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 
 void func_80033A28(u8 *);
 
@@ -1307,7 +1306,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         rec->f0F++;
         pl->fBD |= 0x20;
         func_8001D854(0x10);
-        func_8001E3F0(3);
+        Scene_add_fade_step(3);
         D_800AD146 = 0x64;
         break;
     case 1:

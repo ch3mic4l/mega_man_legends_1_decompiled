@@ -30,6 +30,7 @@
 #include "memmap.h"
 #include "runtime.h"
 #include "hud.h"
+#include "scene.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -701,6 +702,17 @@ void functest_Hud_step(void) {
 
     memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
+
+    /* m7-funcretry1: main's C reads the scene byte as Scene_work.f00 (main links the second link name too, config/link_aliases.us.txt),
+     * while this test and main's older bodies use D_800C4C48 at ps1ram + SCENE: both names are one slot, and a byte written through one
+     * reads back through the other (the cases below then vary the byte under the C's typed read). gcc takes ps1ram and Scene_work for two
+     * objects in this one unit, so the four accesses are volatile: kept in this order and made. */
+    FT_CHECK((u8 *)&Scene_work == ps1ram + SCENE);
+    ((volatile u8 *)ps1ram)[SCENE] = 0xA5;
+    FT_CHECK(*(volatile u8 *)&Scene_work.f00 == 0xA5);
+    *(volatile u8 *)&Scene_work.f00 = 0x3C;
+    FT_CHECK(((volatile u8 *)ps1ram)[SCENE] == 0x3C);
+    memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
 
     /* the rows: the model and the C each equal the hand-written expectation, and each other on the whole image */
     for (i = 0; i < NROWS; i++) {

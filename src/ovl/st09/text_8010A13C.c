@@ -36,7 +36,7 @@ void func_8001F070(void);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
@@ -405,8 +405,8 @@ s32 func_8010A9D0(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* Copies the position at +0x180 to +0xC4, and the player's pos to fC4. Calls func_80030418 (record, the player, {2, 9, 4}, out); returns 0 when the result has mask 0x10, else 1. */
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position at +0x180 to +0xC4, and the player's pos to fC4. Calls Actor_probe_target_direction (record, the player, {2, 9, 4}, out); returns 0 when the result has mask 0x10, else 1. */
 s32 func_8010AA1C(StgRec *r) {
     s32 out[4];
     s16 spec[3];
@@ -416,7 +416,7 @@ s32 func_8010AA1C(StgRec *r) {
     spec[0] = 2;
     spec[1] = 9;
     spec[2] = 4;
-    if (func_80030418((u8 *)r, D_800B51B0, spec, out) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)r, D_800B51B0, spec, out) & 0x10) {
         return 0;
     }
     return 1;
@@ -2262,15 +2262,15 @@ void func_8010E208(StgRec *r) {
     }
 }
 
-void func_8010E33C(StgRec *arg0);
+void Stg_actor_hop_wall_stop(StgRec *arg0);
 
-/* After func_8010E33C, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
+/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
  * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 /* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E248(StgRec *r) {
     s32 y;
 
-    func_8010E33C(r);
+    Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
         if (r->f09 == 6) {
             r->f44 = 0x40;
@@ -2288,9 +2288,9 @@ void func_8010E248(StgRec *r) {
     func_8010E360(r);
 }
 
-/* func_8010E33C; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
+/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
 void Stg_actor_hit_hop_land(StgRec *r) {
-    func_8010E33C(r);
+    Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
         if (r->f09 == 6) {
             r->fAC = 4;
@@ -2305,7 +2305,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
 }
 
 /* When the word at +0x35C has mask 1: f44 = 0, f48 = 0. */
-void func_8010E33C(StgRec *r) {
+void Stg_actor_hop_wall_stop(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 1) {
         r->f44 = 0;
         r->f48 = 0;
@@ -3259,7 +3259,7 @@ extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
- * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+ * take it lets the first go: Pool_defer_class40_free, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st00. */
 void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -3278,7 +3278,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
         PS1_P(StgRec, grp->link34)->f0E = 0x40;
         PS1_P(StgRec, grp->link34)->f0F = 1;
     } else {
-        func_8003187C((u8 *)obj);
+        Pool_defer_class40_free((u8 *)obj);
     }
     child = func_80031518();
     grp->link38 = PS1_A(child);
@@ -3295,7 +3295,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
             PS1_P(StgRec, grp->link38)->f0E = 0;
         }
     } else {
-        func_8003187C((u8 *)obj);
+        Pool_defer_class40_free((u8 *)obj);
         func_800318D8(PS1_P(u8, grp->link34));
     }
     obj->f54 = 0;
@@ -3468,10 +3468,10 @@ void Stg_two_child_actor_step(StgRec *r) {
 }
 
 
-/* Entry 2 of the two-child actor's mode table: returns the actor (func_8003187C) and its two linked child records
+/* Entry 2 of the two-child actor's mode table: returns the actor (Pool_defer_class40_free) and its two linked child records
  * (func_800318D8) to their pools. Also in st00. */
 void Stg_two_child_actor_release(StgRec *r) {
-    func_8003187C((u8 *)r);
+    Pool_defer_class40_free((u8 *)r);
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
 }

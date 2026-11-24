@@ -463,7 +463,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 #define STG_REC_36C \
     STG_REC_36C_PREFIX \
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
-    u32 f4F4;       /* 0x4F4, a flag word (st13 func_8010103C clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
+    u32 f4F4;       /* 0x4F4, a flag word (st13 Stg_actor_chaser_check_wall_and_ground clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
     u8 pad4F8[0x8]; \
     s16 f500;       /* 0x500, a halfword counter (st0a Stg_step_woods_turning_actor: cleared, compared with 0x40, incremented) */ \
     u8 pad502[0x66]; \
@@ -715,7 +715,7 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dis
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
-/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e func_8010B810) runs the states
+/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
  * D_8011068C (st13 D_801177A8, st14 D_80115568). State 0, Stg_obj_init_child, creates a child object and stores its address at
  * 0x48 as one word; state 1 (st0e func_8010B9D0) reads that word back and sets the child's f08. */
 typedef struct StgChildLinkRec {
@@ -749,14 +749,14 @@ STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
 #endif
 
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
- * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
+ * walking kin. The reader of those +0xC4 positions is Actor_probe_target_direction (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
  * player's); the walker (st0a Stg_turning_actor_check_attack) calls it right after the f180[0] copy. The probe Actor_probe_player_direction these kinds also call
  * reads the positions at +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument, not at +0xC4. */
 typedef struct StgProbeRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F */
     STG_REC_010
-    SVECTOR probe;  /* 0xC4, the position func_80030418 reads (a copy of one of f180[0..2]) */
+    SVECTOR probe;  /* 0xC4, the position Actor_probe_target_direction reads (a copy of one of f180[0..2]) */
     STG_REC_0CC
     STG_REC_180_GENERIC
     STG_REC_2C8

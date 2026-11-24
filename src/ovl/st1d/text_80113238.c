@@ -327,9 +327,9 @@ s32 func_80113ACC(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the 8 bytes at +0x180 of rec to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
- * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(rec, D_800B51B0, test_params, result_words) and
+ * its fC4; with the three halfwords {2, 9, 4} calls Actor_probe_target_direction(rec, D_800B51B0, test_params, result_words) and
  * returns 0 when its result has mask 0x10, else 1. */
 s32 func_80113B18(StgRec *rec) {
     s32 result_words[4];
@@ -340,7 +340,7 @@ s32 func_80113B18(StgRec *rec) {
     test_params[0] = 2;
     test_params[1] = 9;
     test_params[2] = 4;
-    if (func_80030418((u8 *)rec, D_800B51B0, test_params, result_words) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, test_params, result_words) & 0x10) {
         return 0;
     }
     return 1;

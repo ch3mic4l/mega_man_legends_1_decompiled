@@ -262,3 +262,4 @@ Stg_waypoint_actor_run = 0x801104C0; // type:func
 Stg_talk_npc_wait_select_b = 0x8010E3A8; // type:func
 St03_eighth_scale_actor_init_then_step = 0x80112098; // type:func
 Stg_tile_script_event_run = 0x801138D8; // type:func
+Stg_run_route_phase = 0x801106B8; // type:func
