@@ -1455,7 +1455,7 @@ void func_801185D4(ObjHdr *arg0) {
 
 extern s8 Game_stage[];
 /* Resets the six bytes at D_800C356C: D_800C356C = -1, D_800C356D = 0, D_800C356E = the current
- * stage, D_800C356F = mode, D_800C3570 = D_800C3571 = 0xFF. func_801188B4 calls it with mode 2
+ * stage, D_800C356F = mode, D_800C3570 = D_800C3571 = 0xFF. Stg_cue_request_entry_place_player calls it with mode 2
  * on stage 0xB and 0 elsewhere. */
 void func_801186E8(s32 mode) {
     D_800C356E = *Game_stage;
@@ -1533,7 +1533,7 @@ void func_80118854(u8 *record_bytes) {
 
 /* When f10 is 0, calls func_801186E8(2) if *Game_stage is 0xB and func_801186E8(0) otherwise, and sets the player's savedFix and savedRot.y = 0x800:
  * stage 0xB: x = z = 0xFE000000, y = 0xFEFF0000; other stages: x = 0x0C000000, z = 0x14000000, y = 0xFFFF0000. When f10 is 0xA, sets the player's f0C = 1 and f0D = 0. */
-void func_801188B4(StgHdlRec *h) {
+void Stg_cue_request_entry_place_player(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1561,7 +1561,7 @@ void func_801186E8(s32 arg0);
 /* By f10. 0: func_801186E8(6) if *Game_stage is 0xB, else func_801186E8(1), then mask 2 ORed into f00 of the record at f24.
  * 5: func_80031618() allocates an effect; when it returns one, sets kind = 1, f2 = 5, f0C = 5, f0E = 2, f1C = 0x85, f1E = -0x16E, f0D = 0, f20 = -0xC8.
  * 0x72: f09 = 1 on the record at f24. 0xAC: f09 = 0 on it. */
-void func_80118978(StgHdlRec *h) {
+void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
     s32 stage_arg;
     StgFx *fx;
     StgRec *obj;
@@ -1599,7 +1599,7 @@ void func_80118978(StgHdlRec *h) {
 
 /* By f10. 0: func_801186E8(2) if *Game_stage is 0xB, else func_801186E8(0); f00 of the record at f24 &= 0xFD; the player's f0C = 3, f0D = 0.
  * 1: the player's f00 &= 0xFE. 0x14: the player's f00 |= 1. */
-void func_80118A74(StgHdlRec *h) {
+void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -1620,11 +1620,11 @@ void func_80118A74(StgHdlRec *h) {
     }
 }
 
-/* The same function as st0c's func_801017A0 (identical asm: tools/families.py). */
+/* The same function as st0c's Stg_cue_request_entry_two_links (identical asm: tools/families.py). */
 /* At age zero, sets mask 0x02 in two linked records, calls the stage-selected
  * event helper and clears the saved player fixed position. Later ages advance
  * the linked states and player f0C/f0D; the event identity is unknown. */
-void func_80118B38(StgHdlRec *h) {
+void Stg_cue_request_entry_two_links(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 

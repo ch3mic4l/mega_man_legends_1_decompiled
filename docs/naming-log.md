@@ -11630,3 +11630,7 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_bob_frame_update_no_hit` (st0b 80112B00, st0d 80104F40; 2 x 280 B): the m7-stgpair9 r1 proposal.
 - `Stg_bob_hover_or_hold` (st0b 80112C18, st0d 80105058; 2 x 144 B): the m7-stgpair10 r1 proposal.
 - `Stg_slot_emitter_run_variant` (st0b 80115478, st0d 8010AF94; 2 x 124 B): the m7-stgpair7 r1 proposal.
+- `Stg_cue_request_entry_and_spawn_fx` (st0b 80118978, st0c 801015E0; 2 x 252 B): the m7-stgpair9 r1 proposal.
+- `Stg_cue_request_entry_two_links` (st0b 80118B38, st0c 801017A0; 2 x 252 B): the m7-stgpair9 r1 proposal.
+- `Stg_cue_request_entry_place_player` (st0b 801188B4, st0c 8010151C; 2 x 196 B): the m7-stgpair10 r1 proposal.
+- `Stg_cue_request_entry_clear_link` (st0b 80118A74, st0c 801016DC; 2 x 196 B): the m7-stgpair10 r1 proposal.
