@@ -465,7 +465,7 @@ extern s16 D_800C1CAA;
 extern s32 D_801105E0[3];
 extern u8 D_801105EC[];
 extern u8 D_801105F8[];
-void func_8010A228(StgRec *arg0);
+void Stg_entry_object_step(StgRec *arg0);
 
 /* Builds the matrix at +0x18 (diagonal 0x1000, the rest of f1C..f34 cleared), f00 |= 6, sets the halfword at +0x32
  * to f0F as s8 times 16 and calls RotMatrixYXZ on the SVECTOR at +0x30. func_8002F9C4(rec, NULL) in stage 0xE,
@@ -473,7 +473,7 @@ void func_8010A228(StgRec *arg0);
  * D_801105EC and, depending on f05, *D_800C1CA4 and whether f38 matches the player's pos, either resets f09/state,
  * sets f38.y and f0E = 8, or moves the player to f38 and starts func_8001A050(0x176). Other stages pick f10 from
  * f0F, then adjust f38.y and f05 from D_800C1CAA, D_800C1CA6 or D_800C1CA8. Always ends with f08 = 1, f40 =
- * 0x2C808080, f0D = 0x78, func_8010A228(rec). */
+ * 0x2C808080, f0D = 0x78, Stg_entry_object_step(rec). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)rec + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st0e_Stg_init_entry_object (src/pc/functest/st0e_Stg_init_entry_object.c, model entryinit.h) is registered. */
 void Stg_init_entry_object(StgRec *rec) {
@@ -616,14 +616,14 @@ void Stg_init_entry_object(StgRec *rec) {
     rec->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
     rec->f40 = 0x2C808080;
     rec->f0D = 0x78;
-    func_8010A228(rec);
+    Stg_entry_object_step(rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_entry_object);
 #endif
 
 /* Calls D_80110630[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
-void func_8010A228(StgRec *rec) {
+void Stg_entry_object_step(StgRec *rec) {
     PS1_FN(StgFn, D_80110630[rec->f09])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
@@ -892,7 +892,7 @@ void Stg_set_camera_by_stage(StgRec *rec) {
 }
 
 /* When D_800C356C == 2 and D_80098A72 == 0: D_800C356C += 1 and func_80042314(D_800B51B0). */
-void func_8010ABC4(StgRec *rec) {
+void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
@@ -901,7 +901,7 @@ void func_8010ABC4(StgRec *rec) {
 
 /* When mask 0x08000000 of D_80098A58 is clear: f0E = 4, f09 = 2, func_8001A050(0x176, &f38), func_80053A08(0,
  * 0x1B). */
-void func_8010AC1C(StgRec *rec) {
+void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
         rec->f0E = 4;
         rec->f09 = 2;
@@ -1048,7 +1048,7 @@ void func_8010B1A0(StgFx *unused) {}
 
 /* Calls D_8011065C[f08](rec) as a StgFn, then RotMatrixYXZ(SVECTOR at +0x30, MATRIX at +0x18) and ScaleMatrix with
  * a vector of three 0x1000. */
-void func_8010B1A8(StgFx *h) {
+void Stg_player_contact_frame_update(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     s32 scale[3];
     u8 *m;
@@ -1176,7 +1176,7 @@ void Stg_hit_switch_frame_update(StgFx *fx) {
 
 /* Init: matrix words at +0x18 (diagonal 0x1000; f1C, f24, f2C, f30, f34 cleared), f00 |= 6, func_8002F9C4(rec,
  * &f03), f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080 and finally f2C = 0x1000. */
-void func_8010B554(u8 *obj) {
+void Stg_hit_switch_init(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     r->f1C = 0;

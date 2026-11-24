@@ -486,7 +486,7 @@ extern s16 D_800C1CAA;
 extern s32 D_801176FC[3];
 extern u8 D_80117708[];
 extern u8 D_80117714[];
-void func_80105E98(StgRec *arg0);
+void Stg_entry_object_step(StgRec *arg0);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
 #ifdef NON_MATCHING
@@ -631,7 +631,7 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
     obj->f40 = 0x2C808080;
     obj->f0D = 0x78;
-    func_80105E98(obj);
+    Stg_entry_object_step(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_init_entry_object);
@@ -641,7 +641,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011774C[];
 
 /* Calls D_8011774C[byte at +9](record), then func_80051B68(record, 5, -1, 0). */
-void func_80105E98(StgRec *rec) {
+void Stg_entry_object_step(StgRec *rec) {
     PS1_FN(StgFn, D_8011774C[*(u8 *)((u8 *)rec + 0x9) /* PS1-layout */])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
@@ -940,7 +940,7 @@ void Stg_set_camera_by_stage(StgRec *rec) {
 
 extern s16 D_80098A72;
 /* When D_800C356C == 2 and D_80098A72 == 0: D_800C356C += 1 and func_80042314(D_800B51B0). */
-void func_80106834(StgRec *rec) {
+void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
@@ -949,7 +949,7 @@ void func_80106834(StgRec *rec) {
 
 /* When mask 0x08000000 of D_80098A58 is clear: f0E = 4, f09 = 2, func_8001A050(0x176, &f38),
  * func_80053A08(0, 0x1B). */
-void func_8010688C(StgRec *rec) {
+void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
         rec->f0E = 4;
         rec->f09 = 2;
@@ -1113,7 +1113,7 @@ extern u32 D_80117778[];
 
 /* Calls D_80117778[f08](record), then RotMatrixYXZ from the vector at +0x30 into the matrix at
  * +0x18 and ScaleMatrix on it with (0x1000, 0x1000, 0x1000). */
-void func_80106E18(StgFx *h) {
+void Stg_player_contact_frame_update(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     VECTOR scale;
 
@@ -1246,7 +1246,7 @@ void Stg_hit_switch_frame_update(StgFx *h) {
 /* Sets the words at +0x18, f20, f28 to 0x1000 and f1C, f24, f30, f34 to 0, ORs mask 0x06
  * into f00, calls func_8002F9C4(r, &f03), sets f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080 and
  * f2C = 0x1000 (f2C is first cleared, then set last). */
-void func_801071C4(StgRec *r) {
+void Stg_hit_switch_init(StgRec *r) {
     *(u32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
     r->f1C = 0;
     r->f20 = 0x1000;

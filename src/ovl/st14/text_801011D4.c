@@ -528,7 +528,7 @@ extern s16 D_800C1CAA;
 extern s32 D_801154BC[3];
 extern u8 D_801154C8[];
 extern u8 D_801154D4[];
-void func_80102368(StgRec *arg0);
+void Stg_entry_object_step(StgRec *arg0);
 
 /* Setup of a stage entry object (the same body as st0e Stg_init_entry_object and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
  * heading f0F (RotMatrixYXZ) and registers the object (func_8002F9C4). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
@@ -677,7 +677,7 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
     obj->f40 = 0x2C808080;
     obj->f0D = 0x78;
-    func_80102368(obj);
+    Stg_entry_object_step(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_init_entry_object);
@@ -687,7 +687,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011550C[];
 
 /* Calls D_8011550C[f09](rec), then func_80051B68(rec, 5, -1, 0). */
-void func_80102368(StgRec *rec) {
+void Stg_entry_object_step(StgRec *rec) {
     PS1_FN(StgFn, D_8011550C[rec->f09])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
@@ -979,7 +979,7 @@ void Stg_set_camera_by_stage(StgRec *rec) {
 
 extern s16 D_80098A72[];
 /* If D_800C356C == 2 and D_80098A72[0] == 0: D_800C356C++, func_80042314(D_800B51B0). */
-void func_80102D04(StgRec *rec) {
+void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && D_80098A72[0] == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
@@ -987,7 +987,7 @@ void func_80102D04(StgRec *rec) {
 }
 
 /* If D_80098A58 & 0x08000000 is clear: f0E = 4, f09 = 2, func_8001A050(0x176, &f38), func_80053A08(0, 0x1B). */
-void func_80102D5C(StgRec *rec) {
+void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
         rec->f0E = 4;
         rec->f09 = 2;
@@ -1146,7 +1146,7 @@ extern u32 D_80115538[];
 
 /* Per-frame step of an effect record (StgFx): runs the state handler D_80115538[f08], then builds the matrix at +0x18 from the
  * rotation at +0x30 and scales it by 0x1000 (unit scale). */
-void func_801032E8(StgFx *fx) {
+void Stg_player_contact_frame_update(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;
 
@@ -1281,7 +1281,7 @@ void Stg_hit_switch_frame_update(StgFx *h) {
 }
 
 /* Init: the matrix at +0x18 diagonal words 0x1000 (f18, f20, f28), f1C, f24, f30, f34 = 0, f2C = 0x1000; f00 |= 6; func_8002F9C4(rec, &f03); f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080. */
-void func_80103694(u8 *record_bytes) {
+void Stg_hit_switch_init(u8 *record_bytes) {
     StgRec *r = (StgRec *)record_bytes;
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     r->f1C = 0;
