@@ -531,8 +531,9 @@ void Stg_start_animation_18(StgRec *obj) {
     }
 }
 
+/* The Stg_start_animation_19 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
 /* If state == 0: func_800322A8(rec, 0x19, 0), state++. */
-void func_801063B4(StgRec *obj) {
+void Stg_start_animation_19(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x19, 0);
         obj->state++;
