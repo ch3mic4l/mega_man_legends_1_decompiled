@@ -1048,7 +1048,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
 
 /* Turns f56 by 0x40 per call, then masks it with 0xFFF: when f0E is 0, f56 decreases until it equals (f380 - 0x400) & 0xFFF; otherwise it increases until it equals (f380 + 0x400) & 0xFFF.
  * On reaching that value: state = 2 and f385 = 5. */
-void func_80103500(StgRec *rec) {
+void Stg_actor_reaction_turn_quarter(StgRec *rec) {
     s16 next;
 
     if ((s8) rec->f0E == 0) {
@@ -1740,7 +1740,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
 }
 
 /* When func_80031618() returns a record, it gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0], and func_80047148(rec, &f180[0]) is called (inside that test). Then, always, f08 = 2 and f00 &= 0xFD. */
-void func_801048F8(StgRec *rec) {
+void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();
@@ -1814,9 +1814,9 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-/* func_80103500(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
+/* Stg_actor_reaction_turn_quarter(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
-    func_80103500(rec);
+    Stg_actor_reaction_turn_quarter(rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     ((u8 *)rec)[0x387] = 1;
     ((u8 *)rec)[0x64] = 0x10;

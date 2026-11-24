@@ -123,7 +123,7 @@ extern u32 D_80125438[];
 
 /* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
  * D_80125438[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
-void func_80113678(ObjHdr *h) {
+void Stg_talker_frame_update_1B78(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
@@ -193,7 +193,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
  * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, func_80031198(Player_work pos, pos) + 0x800,
  * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = func_80031198(pos, Player_work pos), f08 = 2. Else when f0D is 0:
  * func_80032488(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
-void func_801138A0(StgRec *r) {
+void Stg_talker_wait_select_5418(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;
@@ -305,12 +305,12 @@ void func_80113BDC(StgRec *r) {
 
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
-void func_80113C40(StgRec *r) {
-    s16 delta;
+void Stg_talker_turn_back_release_5424(StgRec *r) {
+    s32 delta;
     PL_WORK *pl;
 
     delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);

@@ -1916,9 +1916,9 @@ typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 D_8012F458[];
 
-/* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
+/* Scene 0x0E of main's scene table D_80089024 (the title screen's per-frame step): the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
-void func_80103A58(TitleCtl *c) {
+void St05_run_scene_0E_with_slots(TitleCtl *c) {
     ObjSlot *s;
 
     PS1_FN(TitleFn, D_8012F458[c->state])(c);
@@ -2849,9 +2849,9 @@ void func_80104FFC(StgHdlRec *h) {
     }
 }
 
-/* Per-frame function: calls the handler D_8012F458[c->state] with c, then calls the function of every slot of the 8 slots at
+/* Scene 0x0C of main's scene table D_80089024, the same code as St05_run_scene_0E_with_slots. Per-frame function: calls the handler D_8012F458[c->state] with c, then calls the function of every slot of the 8 slots at
    D_80137E18 whose flags mask 0x01 is set, then func_8001DCD0 on 0x619, 0x61A, 0x61B and 0x61C. */
-void func_80105220(TitleCtl *c) {
+void St05_run_scene_0C_with_slots(TitleCtl *c) {
     ObjSlot *s;
 
     PS1_FN(TitleFn, D_8012F458[c->state])(c);

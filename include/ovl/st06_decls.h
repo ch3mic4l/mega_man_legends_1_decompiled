@@ -720,7 +720,7 @@ void St06_place_actor_and_step_anim_C_cues(StgRec *h);
 void St06_start_anim_0D_once(StgRec *arg0);
 void St06_start_anim_F_once(StgRec *arg0);
 void func_80116A8C(void *arg0, StgTabRec *arg1, s32 arg2);
-void func_80116AD4(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 void St06_update_scene_flight_actor(ObjHdr *h);
 void func_80117784(u8 *arg0);
 void St06_hold_flyer_anim_0(StgRec *arg0);

@@ -717,15 +717,15 @@ void functest_st17_func_8010787C(void);
 
 void functest_st17_func_80109CA4(void);
 
-void functest_st06_func_8010DD70(void);
+void functest_st06_Stg_talker_init_keep_f09_51A4(void);
 
-void functest_st06_func_8010E234(void);
+void functest_st06_Stg_talker_init_keep_f09_51CC(void);
 
-void functest_st06_func_8010C0F4(void);
+void functest_st06_Stg_talker_init_keep_f09_513C(void);
 
 void functest_st06_func_80112C9C(void);
 
-void functest_st06_func_80112F34(void);
+void functest_st06_Stg_talker_init_keep_f09_53DC(void);
 
 void functest_st06_Stg_step_actor_motion_snapshot(void);
 
@@ -926,7 +926,7 @@ void functest_st06_St06_start_anim_1_select_table_0(void);
 void functest_st06_St06_init_forward_motion_launch(void);
 void functest_st06_St06_init_table_cue_actor(void);
 void functest_st06_St06_init_tab_actor_and_slide_x(void);
-void functest_st06_func_8011594C(void);
+void functest_st06_Stg_actor_init_with_anim_f0E(void);
 void functest_st06_Stg_leash_obj_init(void);
 
 void functest_st19_St19_init_group_actor_script_cursors(void);
@@ -1007,7 +1007,7 @@ void functest_st09_Stg_step_launched_object_blink_out(void);
 
 void functest_st03_Stg_actor_init_on_floor(void);
 void functest_st03_Stg_leash_obj_init(void);
-void functest_st05_func_8011A87C(void);
+void functest_st05_Stg_actor_init_with_anim_f0E(void);
 void functest_st05_St05_init_kind9_scene_actor(void);
 void functest_st1c_Stg_near_actor_init(void);
 void functest_st05_St05_step_scene_actor_intro(void);
@@ -1041,7 +1041,7 @@ void functest_st0c_Stg_near_actor_init(void);
 
 void functest_st1b_Flutter_init_actor_model_b(void);
 void functest_st03_Stg_walker_appear_at_player(void);
-void functest_st03_func_801138D8(void);
+void functest_st03_Stg_tile_script_event_run(void);
 void functest_st04_func_8010A044(void);
 void functest_st04_func_8010A32C(void);
 void functest_st05_func_8012AB24(void);
@@ -1052,9 +1052,9 @@ void functest_st10_Stg_hold_marker_hold_player(void);
 void functest_st11_Stg_hold_marker_hold_player(void);
 void functest_st12_Stg_walker_appear_at_player(void);
 void functest_st13_Stg_walker_appear_at_player(void);
-void functest_st13_func_8011417C(void);
+void functest_st13_Stg_tile_script_event_run(void);
 void functest_st1b_Stg_walker_appear_at_player(void);
-void functest_st1b_func_8010B9DC(void);
+void functest_st1b_Stg_tile_script_event_run(void);
 void functest_st09_func_80117248(void);
 void functest_st13_func_8010BB8C(void);
 void functest_st0e_func_8010148C(void);
@@ -1123,7 +1123,7 @@ void functest_Stack_switch_scratchpad(void);
 void functest_Stack_switch_high(void);
 
 void functest_Cd_enqueue_4_id(void);
-void functest_st05_func_80117380(void);
+void functest_st05_St05_init_offset_actor_b(void);
 void functest_Start_reset_player_if_changed(void);
 
 void functest_Camera_build_eye(void);
@@ -1161,7 +1161,7 @@ void functest_st0a_func_801011B4(void);
 void functest_st0b_func_80118C34(void);
 void functest_st14_func_8010E594(void);
 void functest_d16sweep6_spark_pair(void);
-void functest_st06_func_8010246C(void);
+void functest_st06_St06_setup_city_hall_intro(void);
 void functest_st06_func_8010374C(void);
 void functest_st02_func_80104AB8(void);
 void functest_st06_func_80119514(void);

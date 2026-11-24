@@ -700,7 +700,7 @@ extern u32 D_8012556C[];
 
 /* Sets f15E = 0x4210; when f00 has the mask 0x02 set it calls func_8002C8CC(r, 0x30, 0x200, 0); calls the handler D_8012556C[f08](record);
  * then calls func_80051B68(r, 3, -1, 0) when f09 is nonzero and func_80051B68(r, 1, -1, 0) otherwise. */
-void func_801158B8(ObjHdr *h) {
+void Stg_actor_step_shadow_and_hit(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
@@ -714,10 +714,10 @@ void func_801158B8(ObjHdr *h) {
     }
 }
 
-/* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
+/* The same function as st05's Stg_actor_init_with_anim_f0E (identical asm: tools/families.py). */
 /* Set-up: sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, clears the motion fields and copies pos and rotation into
  * the StgMove pos2/rot2/fix2 copies; calls func_800322A8(r, f0E, 0) and steps f08. */
-void func_8011594C(StgRec *r) {
+void Stg_actor_init_with_anim_f0E(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
@@ -923,7 +923,7 @@ void Stg_leash_obj_pick_wander(StgRec *r) {
     r->f66 = (rand() & 0xF) - 8;
 }
 
-/* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls func_80116AD4(rec, &f4E0). */
+/* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
 /* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
 void func_80115F34(ObjHdr *hdr) {
     u8 *tab_rec = ((StgRec *)hdr)->f4E0;
@@ -932,7 +932,7 @@ void func_80115F34(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f0D == 0) {
         func_80032488((StgRec *)hdr);
     }
-    func_80116AD4((StgRec *)hdr, tab_rec);
+    Stg_step_model_row_halfword_script_pair_2A_40((StgRec *)hdr, tab_rec);
 }
 
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
@@ -1271,7 +1271,7 @@ void func_80116A8C(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
 }
 
 /* Steps the two sequences of the StgTabRec arg1 (arg0 is the StgRec owning it). Each sequence is a u16 list reached through f0C (cursor f04, current value f00, last value f02) and f10 (cursor f0A, value f06, last value f08). Per list: unless the next entry is 0x3FFF, advance the cursor, wrapping it to 0 when the next entry is 0x7FFF; load the entry at the cursor; when it differs from the last value, func_8002D320(arg0->f88, 0x110010 (0x130012 for the f10 list), func_8002D404(value, 0x2A, 0x40, 6)); then save the value as the last one. */
-void func_80116AD4(void *owner_rec, void *tab_ptr) {
+void Stg_step_model_row_halfword_script_pair_2A_40(void *owner_rec, void *tab_ptr) {
     StgTabRec *t = (StgTabRec *)tab_ptr;
     u32 val;
 

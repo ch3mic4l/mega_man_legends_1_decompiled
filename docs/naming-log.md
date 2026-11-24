@@ -11538,3 +11538,57 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
 - `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
 - `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).
+## m7-stgapply31 r1
+Stage families of 2 or 3 copies applied as renames under ruling 23 (live claims only), every copy of a family in one `[sym]`
+commit, `make check` byte-identical. Families come from the full-extent masked hash (`dupes.mask_function` over every function
+symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exactly its listed members.
+- First, the m7-stgapply28 r1 review's two P3 comment fixes: the st19 frame updates snapshot pos/fix/rot after the state handler
+  (not last frame's values), and `Stg_hold_marker_wait_interact` steps its sprite only for f3 nonzero and not 3, before it queues
+  the marker (all three copies and their naming rows).
+- Two proposals applied: `Stg_watcher_frame_update` (m7-stgpair6 r1; st04 801055F0, st10 80104EC4) and
+  `Stg_select_halfword_script_pair` (m7-stgpair10 r1; st17 8010A364, st19 80114FC4); new comments.
+- New names (rows in `docs/naming.md`, section m7-stgapply31 r1): `Stg_actor4e0_frame_update` (st00 8010A68C, st13 80111814; it
+  runs the `Stg_actor4e0_*` state table); `St03_slow_walk_actor_frame_update` / `St03_fixed_point_walk_actor_frame_update` (st03
+  8010C7E8 / 8010DAE8, named per kind table; m7-macretry1 r1 had kept them for want of the walk names their handlers now carry);
+  `St1a_start_script_track_0_a` / `_b` and `St1a_start_script_track_1_a` / `_b` (st1a 80111F40 / 80117910, 80111F60 / 80117930).
+- Kept as proposals: `Stg_gunner_run` (st1a 8010FFD8, st1d 8010B8D0; an inherited formlint PLAIN MATCHES in st1d at BASE) and
+  `Stg_watcher_clear_player_selection` (the live mainname17 r1 edits both bodies). Families whose files a live task claims are
+  listed in the report.
+
+## m7-stgapply36 r1
+
+2- and 3-copy stage families as renames (ruling 23, live claims only), every copy of a family in one commit; BASE c04f08ea25.
+- `Stg_tile_script_event_run` (st03 801138D8, st13 8011417C, st1b 8010B9DC; 3 x 344 B): the m7-stgpair5 r1 proposal, deferred by
+  m7-stgpair5fix r1 for the D16 store at PL_WORK +0xC, which is `STG_SET_BYTE_QUAD` since m7-d16sweep4; functests renamed.
+- `St06_cue_walk_actor_then_place_actor_and_player_a` / `_b` (st06 80104084 / 80104E70; 2 x 376 B, byte-identical): new; cue 0
+  of scene 1 in `D_801242C4` and of scene 0xB in `D_80124374`.
+- `Stg_actor_step_shadow_and_hit` (st05 8011A7E8, st06 801158B8; 2 x 148 B) and its f08 slot 0 `Stg_actor_init_with_anim_f0E`
+  (st05 8011A87C, st06 8011594C; 2 x 268 B, functests renamed): the m7-stgpair8 r1 and m7-stgpair9 r1 proposals.
+- Kept as proposals (applied in f9825e2737, reverted in the next commit): `Stg_scene_slot_start`, `Stg_scene_slot_stop` and
+  `Stg_scene_slots_reset` (st05 8010602C / 80106074 / 80106098, st06 80102388 / 801023D0 / 801023F4): twelve st05 files declare
+  `func_8010602C` and `func_80106074` twice (24 extentlint findings at BASE), which the rename would bring into the range.
+- `Stg_bob_init_spawn_fx_pair` (st0b 80111A9C, st0d 80103EDC; 2 x 280 B) and `Stg_hover_bob_init` (st0b 801127A0, st0d 80104BE0;
+  2 x 188 B): the m7-stgpair9 r1 and m7-stgpair10 r1 proposals.
+- `Stg_actor_faces_player` (st05 80119D90, st0b 8010DB7C; 2 x 172 B) and `Stg_bind_window_node_to_tile` (st05 80107DB4, st08
+  80101424; 2 x 84 B, with its functest wraps and the `tools/pc/configure_pc.py` list): the m7-stgpair10 r1 and m7-stgpair8 r1
+  proposals.
+- `Stg_scene_cue_arm_skip_after_fade` (st05 801067A0, st06 8010772C; 2 x 48 B): the m7-stgpair10 r1 proposal, which m7-stgapply33
+  r1 kept as one because its st06 reader was not traced. Traced: phase 3 of `St06_step_scene_selection_script` runs word 1 of the
+  fA4 table (`D_801247F4`, stored by st06 `func_80107908`) and ends the scene on a skip press only when state == 1, as in st05.
+- `Stg_cue_linked_actor_phase_4` (st0e 80100AC0, st14 80100C9C; 2 x 40 B): the m7-stgpair10 r1 proposal. Its entry-0 sibling
+  `Stg_cue_linked_actor_phases_1_to_3` stays a proposal: st14 80100B88 has a formlint NEEDED without a comment at BASE.
+- The area steps of lists 0x0B and 0x0C (st04 8010098C, 801009D0, 80100B40; st05 80107198, 80107258, 80107320; 68 B each, two
+  3-copy families): new names in the area-step style (`St04_spawn_actor_list_0B_ADB4_3`, ...; list, table low half, slot, read
+  from the overlay ELFs), with the slot added to each comment.
+- The area steps of lists 0x0E and 0x10 (st04 80100BC8, 80100D68, 80100C50, 80100DF0; st05 80107570, 80107660; two 3-copy
+  families, 68 B each): new names in the same style, slots in the comments.
+- The area steps of list 0x14 (st04 80100FD4, 80101174; st05 801078C8; one 3-copy family, 68 B each): new names in the same style.
+- `St05_init_offset_actor_b` (st05 80117380; the twin of the named `St05_init_offset_actor`) and the frame updates both inits end
+  with, `St05_offset_actor_frame_update` / `_b` (st05 8010BD0C / 80117490): new names; functest, wraps and configure list renamed.
+- `St05_run_scene_0C_with_slots` / `St05_run_scene_0E_with_slots` (st05 80105220 / 80103A58, byte-identical, words 0x0C and 0x0E
+  of main's scene table `D_80089024`) and `St05_dispatch_f0C_handler_a` / `_b` (st05 8012563C / 80125FF8): new names.
+- `Stg_turn_z_unless_mode_0` (st0b 80118594, st0c 8010B698; 2 x 64 B): the m7-stgpair8 r1 proposal; the st0c line of
+  `include/ovl/st0c_decls.h` by hand.
+- Proposed, not applied (inherited formlint at BASE): `St06_cue_spawn_and_face_actor_800_a` / `_b` (st06 8010400C / 80104DF8),
+  `St06_start_scene_place_player_and_spawn_4_a` / `_b` (st06 801043FC / 801052F0) and `St06_step_message_38_actor_cue_a` / `_b`
+  (st06 801046DC / 801055D0).
