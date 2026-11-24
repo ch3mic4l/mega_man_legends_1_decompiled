@@ -500,7 +500,7 @@ void Stg_route_actor_step(StgRec *arg0);
 void func_8010A054(StgRec *arg0);
 void Stg_route_aim_point(StgRec *arg0);
 void Stg_route_walk_to_point(StgRec *arg0);
-void Stg_route_actor_hit_on_contact(StgMove *arg0);
+void func_8010AA54(StgMove *arg0);
 void Stg_route_actor_check_links(StgRec *);
 s32 Stg_tile_event_choices_done(void);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn

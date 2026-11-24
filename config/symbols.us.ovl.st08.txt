@@ -255,4 +255,3 @@ Stg_idle_wait_start = 0x80102FA8; // type:func
 Stg_roaming_npc_step = 0x80106910; // type:func
 Stg_state_dispatch_frame_update_a = 0x80107470; // type:func
 Stg_state_dispatch_frame_update_b = 0x801076BC; // type:func
-Stg_route_actor_hit_on_contact = 0x8010B774; // type:func

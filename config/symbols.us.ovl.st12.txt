@@ -135,4 +135,3 @@ Stg_walker_wake_when_near = 0x80105CF0; // type:func
 Stg_colour_pulse_emit_step = 0x801010A0; // type:func
 Stg_colour_pulse_step = 0x801011C4; // type:func
 Stg_roaming_npc_step = 0x801046B8; // type:func
-Stg_route_actor_hit_on_contact = 0x801075FC; // type:func
