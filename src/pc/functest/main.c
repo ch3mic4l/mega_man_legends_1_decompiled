@@ -1028,6 +1028,7 @@ static const struct {
     {"st14_func_80108290", functest_st14_func_80108290},
     {"st05_func_801068A4", functest_st05_func_801068A4},
     {"st16_func_801024B8", functest_st16_func_801024B8},
+    {"st16_func_80101804", functest_st16_func_80101804},
     {"st10_Stg_hopper_bounce_drop", functest_st10_Stg_hopper_bounce_drop},
     {"st10_Stg_actor_shadow_take_hit", functest_st10_Stg_actor_shadow_take_hit},
     {"st0c_func_8010189C", functest_st0c_func_8010189C},
