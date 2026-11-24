@@ -11874,12 +11874,11 @@ Skipped in m7-extfam4 r1 (reasons; figures in the task report):
 
 ## m7-stgapply52 r1
 
-Single-copy st10-st1f naming under ruling 23 (live claims only, section level), lane swfix. Five renames, 1,592 B:
+Single-copy st10-st1f naming under ruling 23 (live claims only, section level), lane swfix. Four renames, 1,324 B:
 
 | unit | old | new | source |
 |---|---|---|---|
 | st16 | `func_80101804` | `Stg_step_flight_actor_spawn_and_countdown` | m7-stgsingle3 r1 proposal; m7-stgapply45 r1's D16 blocker has cleared |
-| st1d | `func_80101DFC` | `St1d_path_start_link_wait` | new (item 3) |
 | st14 | `func_8010EFF8` | `St14_boss_update_contact_flags` | new (item 3) |
 | st19 | `func_80110630` | `St19_run_scene_script` | new (item 3) |
 | st19 | `func_80113460` | `St19_step_actor_clip_06_script_cues` | new (item 3) |
@@ -11889,6 +11888,8 @@ Left as they were (each single copy by the full-extent hash; reasons as of this 
   (extentlint: scalar extern used by address; 0x80113548 also a formlint PLAIN MATCH), st17 0x80107AEC (formlint PLAIN
   MATCH, the `(s16)` cast at `text_8010702C.c:469`), st18 0x80101CE8 (D5: the frame slot cites no same-file sibling).
 - Conflicting proposals: st17 0x80103E6C, st17 0x80104498, st19 0x80107DD4, st1a 0x80122A24.
+- Renamed and reverted: st1d 0x80101DFC `St1d_path_start_link_wait` (proposed): fakematch's range check refuses it at
+  BASE (the FAKEMATCH(D7) body promoted in b537cec18e differs from the FUNCTIONAL body, no `edited body` marker).
 - Not honest: st16 0x801003D8 `Stg_cue_clear_two_flight_links` (it clears mask 0x02 at f28 twice; there is no second link).
 - Cross-unit consumer: st18 0x80101D94 is called by name from main (`Scene_make_takeoff_pool_slot` in
   `src/main/game_envelope.c`, the PC hook in `include/pc_hooks.h` / `src/pc/runtime/hooks.c`); proposed
