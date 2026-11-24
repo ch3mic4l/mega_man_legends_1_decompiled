@@ -1042,12 +1042,12 @@ void func_80112968(StgRec *door) {
 }
 
 void Stg_scaling_object_init(StgRec *);
-void func_80112B28(StgRec *);
+void St00_scaling_object_step(StgRec *);
 
-/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run func_80112B28. */
+/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run St00_scaling_object_step. */
 void func_80112994(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80112B28((StgRec *)h);
+        St00_scaling_object_step((StgRec *)h);
     } else {
         Stg_scaling_object_init((StgRec *)h);
     }
@@ -1109,7 +1109,7 @@ void func_80112AF4(StgRec *obj) {
 extern u32 D_8011C94C[];
 
 /* The per-pass step of the scaling object: runs the sub-state D_8011C94C[f09], then the x and z scale halfwords of the matrix (+0x18 and +0x28) are f0D percent of 0x1000. */
-void func_80112B28(StgRec *obj) {
+void St00_scaling_object_step(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18 and 0x28 of the record */
     s32 *record_words = (s32 *)obj;
     s32 scale;
