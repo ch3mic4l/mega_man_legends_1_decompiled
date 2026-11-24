@@ -555,7 +555,7 @@ INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", D_80100294);
 
 extern SVECTOR D_80100294;
 void St03_init_dialog_actor_on_floor(StgRec *);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
 /* Runs an actor's player-bound dialogue sequence: messages, turns and animation changes.
@@ -604,7 +604,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -634,7 +634,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             actor->f08 = actor->f08 + 1;
         }
         break;
@@ -646,7 +646,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             actor->f08 = actor->f08 + 1;
         }
         break;

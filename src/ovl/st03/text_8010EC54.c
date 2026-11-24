@@ -266,7 +266,7 @@ void func_8010F6B8(StgRec *rec, u32 bits);
 void func_8010F7EC(StgRec *rec, u32 bits);
 void func_8010F878(StgRec *rec, s32 go);
 s32 Stg_walker_check_player_behind(StgRec *r);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 func_80030254(u8 *, StgRec *);
 s32 func_800302E4(u8 *, u8 *);
 
@@ -287,7 +287,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        func_8001E3F0(2);
+        Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;

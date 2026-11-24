@@ -171,7 +171,7 @@ void MainGate_step_area_02_intro(StgRec *area) {
     switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
-            func_8001DF10(&D_8012E944);
+            Scene_spawn_list(&D_8012E944);
             area->f04 = 1;
         } else {
             area->f04 = 0xFF;
@@ -466,7 +466,7 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
             scene->f05 = 1;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -884,7 +884,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
             scene->f05 = 3;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1373,7 +1373,7 @@ void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
             D_801396FC &= ~0x80;
             scene->f06 = 0;
             scene->f05 = scene->f05 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

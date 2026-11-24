@@ -187,7 +187,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001A008(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 func_8001DE84(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -1275,7 +1275,7 @@ void func_801187DC(StgRec *rec) {
 }
 
 extern u16 D_801318B8[];
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 
 void Actor_anim_unpack_pose(u8 *);
 
@@ -1305,7 +1305,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         rec->f0F++;
         pl->fBD |= 0x20;
         func_8001D854(0x10);
-        func_8001E3F0(3);
+        Scene_add_fade_step(3);
         D_800AD146 = 0x64;
         break;
     case 1:

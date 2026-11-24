@@ -21,9 +21,9 @@
  * and func_8003A13C() == 0: func_80053A08(0, 0x2A / 0x2D / 0x2F / 0x32), then the settle below (12 and 15 clear mask
  * 0x02 of the player's f00 as well). 4/6/10/19/21/23/25: func_80053A08(0, 0x2B / 0x2C / 0x2E / 0x33 / 0x34 / 0x35 / 0x36),
  * then settle: func_800322A8(rec, 8, 0), f09 = 0, advance. 17: func_80053A08(0, 0x59), advance. 3/5/9/16/18/20/22/24:
- * advance once mask 0x08000000 of D_80098A58 is clear. 7/13/26: once it is clear, func_8001F158(), sets mask 0x02 of
+ * advance once mask 0x08000000 of D_80098A58 is clear. 7/13/26: once it is clear, Scene_advance_script_record(), sets mask 0x02 of
  * the player's f00, advance. 11: once it is clear, with t = the scene word +0x1C: t >= 0x103 advances, calls
- * func_8001F158 and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
+ * Scene_advance_script_record and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
  * 27: f02 = 0x14, f04 = 2, f03 = 0x80 and zeroes the words at +0x8 and +0xC. */
 /* Advance the City Hall conversation with the scripted scene markers.
  * Turn the actor toward the player and wait for each message to clear.
@@ -80,7 +80,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
     case 13:
     case 26:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             player->f00 |= 2;
             next_step = actor->f08 + 1;
             goto store;
@@ -102,7 +102,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
             s32 scene_tick = *(s32 *)(scene + 0x1C); /* PS1-layout: word at +0x1C of the scene record */
             if (scene_tick >= 0x103) {
                 actor->f08++;
-                func_8001F158();
+                Scene_advance_script_record();
                 player->f00 |= 2;
             } else if (scene_tick < 0x100) {
                 *(s32 *)(scene + 0x1C) = 0x100; /* PS1-layout */

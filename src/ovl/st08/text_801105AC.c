@@ -39,7 +39,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E460(s32, s32, s32);
+void Scene_update_paired_slot_flags(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -63,7 +63,7 @@ extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
 extern u8 D_80112F70[];
@@ -74,9 +74,9 @@ void func_80100E48(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 s32 func_80101280(StgRec *arg0);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
@@ -103,7 +103,7 @@ void func_8001F070(void);
 void func_80017C30(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void func_80102320(StgRec *arg0);
-void func_8001F158();
+void Scene_advance_script_record();
 extern s16 D_80098A72;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -412,7 +412,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                 func_8001A008(0x22, 1, 0);
                 D_80118598 = 0xFF;
             } else {
-                func_8001E3F0(7);
+                Scene_add_fade_step(7);
                 if (Sce_flag_test(0x315) == 0) {
                     if (*round_ptr == 3) {
                         func_8005C218(0x5C);

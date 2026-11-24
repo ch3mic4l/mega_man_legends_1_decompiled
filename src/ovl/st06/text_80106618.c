@@ -172,7 +172,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         Camera_reset_behind_player();
         D_800989FD = 1;
         scene->pad0[0] = 0;
-        func_8001E3F0(0x16);
+        Scene_add_fade_step(0x16);
         Game_advance_pending_chapter();
         break;
     }
@@ -542,7 +542,7 @@ void func_801074F0(StgRec *obj) {
 }
 
 /* At f10 (+0x10) == 0: func_8001DCD0(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
- * func_80017C30(9), clears the state byte (+0x0A) and calls func_8001F158(). */
+ * func_80017C30(9), clears the state byte (+0x0A) and calls Scene_advance_script_record(). */
 void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8001DCD0(((StgRec *)h)->f06 + 0x243);
@@ -551,14 +551,14 @@ void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80017C30(9);
         ((StgRec *)h)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* When D_80098A72 is 0: func_8001EAE8(D_80124634 + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
  * the tables at D_801245FC/D_80124600/D_80124604, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
  * the entry in D_80124608. Then f07 = 1, func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801247D8[f06], func_80017C30(1) and
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 /* Load the scene entry selected by the controller.
  * Use its spawn coordinates, heading and camera before advancing the script. */
 void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
@@ -575,20 +575,20 @@ void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = D_801247D8[((StgRec *)controller)->f06];
         func_80017C30(1U);
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
-/* When D_80098A72 is 0 sets the state byte (+0x0A) = 1 and calls func_8001F158(). */
+/* When D_80098A72 is 0 sets the state byte (+0x0A) = 1 and calls Scene_advance_script_record(). */
 void func_8010772C(StgHdlRec *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* At f10 (+0x10) == 1: func_80053A08(0, 0x4A) and f0E = 8, f0D = 1 on the record whose pointer is word f06 of the table at
- * +0x24. At f10 == 0x3D calls func_8001F158(). */
+ * +0x24. At f10 == 0x3D calls Scene_advance_script_record(). */
 void St06_cue_actor_text_at_start(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x4A);
@@ -596,21 +596,21 @@ void St06_cue_actor_text_at_start(StgHdlRec *h) {
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0D = 1; /* PS1-layout */
     }
     if (((StgRec *)h)->f10 == 0x3D) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
-/* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+/* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (stg->f10 >= 0xB6)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* At f10 (+0x10) == 1: if (s8)St06_find_set_flag_243_to_245() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
  * pointer is word f06 of the table at +0x24; otherwise func_80017C30(9), state byte (+0x0A) = 0 and f04 = 4. At any other
- * f10, once mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and func_8001F158(). */
+ * f10, once mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and Scene_advance_script_record(). */
 void St06_step_message_4B_cue(StgHdlRec *h) {
     u8 *rec;
 
@@ -630,7 +630,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80017C30(9);
         ((StgRec *)h)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 

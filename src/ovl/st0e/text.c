@@ -85,7 +85,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001E460(s32 a, s32 b, s32 c);
+void Scene_update_paired_slot_flags(s32 a, s32 b, s32 c);
 extern s16 D_800C1CA4[];
 
 /* Clears the Cardon entry counter, then enables entry 3 until scene flag 0x43 is set.
@@ -102,7 +102,7 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 1:
         if (Sce_flag_test(0x43) == 0) {
-            func_8001E460(3, 1, 0);
+            Scene_update_paired_slot_flags(3, 1, 0);
             controller->f04 = 2;
         } else {
             controller->f04 = 3;
@@ -110,7 +110,7 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 2:
         if (Sce_flag_test(0x43) != 0) {
-            func_8001E460(3, 0, 0);
+            Scene_update_paired_slot_flags(3, 0, 0);
             controller->f04 = 3;
         }
         break;
@@ -283,7 +283,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * When D_80098A72 is 0, a state machine on f05:
  * case 0: func_8003187C(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
+ * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
  * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
@@ -307,7 +307,7 @@ advance_state:
         case 2:
             func_8002EE90(0x56, 0xA);
             func_8001DA8C(0x528U);
-            func_8001E3F0(0xD);
+            Scene_add_fade_step(0xD);
             Game_advance_pending_chapter();
             func_8001D854(0x20);
             rec->f00 = 0;

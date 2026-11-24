@@ -40,7 +40,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
@@ -214,7 +214,7 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
 extern u32 D_80118570[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
-void func_8001E3F0(s32);
+void Scene_add_fade_step(s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 void func_80111474(StgRec *arg0, u32 arg1);
@@ -241,7 +241,7 @@ void Stg_walker_step(StgRec *obj) {
     s16 n;
 
     if (sub->fC & 0x20000000) {
-        func_8001E3F0(2);
+        Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
         return;

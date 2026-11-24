@@ -242,7 +242,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
 /* No-op handler; leaves the supplied record unchanged. */
 void func_80104CFC(StgHdlRec *scene) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
 extern u32 D_80098A58;
@@ -294,7 +294,7 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             player->f0D++;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

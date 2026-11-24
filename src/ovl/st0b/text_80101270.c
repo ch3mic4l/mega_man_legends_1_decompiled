@@ -34,7 +34,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -58,7 +58,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -456,7 +456,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
     case 3:
         if (r->f10 == 0x1F4) {
             r->f05 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
             for (i = 0; i < 4; i++) {
                 func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
             }
@@ -813,7 +813,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
             if (scene->state & 1) {
                 func_8003697C();
             }
-            func_8001F158();
+            Scene_advance_script_record();
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
@@ -844,9 +844,9 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
     }
 }
 
-/* Calls func_8001F158. */
+/* Calls Scene_advance_script_record. */
 void func_801026E4(StgHdlRec *handler) {
-    func_8001F158();
+    Scene_advance_script_record();
 }
 
 
@@ -900,7 +900,7 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
         break;
     case 3:
         if (D_80098A72 == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

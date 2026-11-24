@@ -69,7 +69,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
     case 2:
         actor->f0C = actor->f0C - 1;
         if (actor->f0C == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
             actor->f0C = 3;
             actor->f44 = 0;
             actor->f09 = actor->f09 + 1;

@@ -338,10 +338,10 @@ void Stg_run_area_scene_handler(void) {
     }
 }
 
-/* If f04 == 0: func_8001DF10(D_8010D938), f04++. */
+/* If f04 == 0: Scene_spawn_list(D_8010D938), f04++. */
 void St1b_spawn_list_D938_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D938);
+        Scene_spawn_list(D_8010D938);
         obj->f04++;
     }
 }
@@ -358,7 +358,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
             func_8001DDE4(0x48);
             return;
         }
-        func_8001DF10(D_8010D940);
+        Scene_spawn_list(D_8010D940);
         if (Sce_flag_test(0x70U) == 0) {
             func_8001DA8C(0x70U);
             func_80017C30(2);
@@ -379,7 +379,7 @@ void Flutter_step_area_1_story(StgRec *entry) {
  * releases the actors tracked in scene slots 0 through 2. */
 void Flutter_setup_story_area_2(StgRec *entry) {
     if (entry->f04 == 0) {
-        func_8001DF10(D_8010D948);
+        Scene_spawn_list(D_8010D948);
         if (Sce_flag_test(0x6F) == 0) {
             Scene_release_spawned_actor(0);
             Scene_release_spawned_actor(1);
@@ -416,26 +416,26 @@ void func_80100D68(StgRec *unused) {}
 /* Empty handler; the argument is unused. */
 void func_80100D70(StgRec *unused) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100D78(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8C0);
+        Scene_spawn_list(D_8010D8C0);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100DC4(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8E0);
+        Scene_spawn_list(D_8010D8E0);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D900 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D900 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100E10(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D900);
+        Scene_spawn_list(D_8010D900);
         obj->f04 = 0xFF;
     }
 }
@@ -451,16 +451,16 @@ void Flutter_setup_area_6_scene(StgRec *entry) {
             func_8001DDE4(0x56);
             func_8001DA8C(0x33);
         } else {
-            func_8001DF10(D_8010D920);
+            Scene_spawn_list(D_8010D920);
         }
         entry->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100EE8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D928);
+        Scene_spawn_list(D_8010D928);
         obj->f04 = 0xFF;
     }
 }
@@ -468,50 +468,50 @@ void func_80100EE8(StgRec *obj) {
 /* Empty handler; the argument is unused. */
 void func_80100F34(StgRec *unused) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100F3C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8C8);
+        Scene_spawn_list(D_8010D8C8);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100F88(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8E8);
+        Scene_spawn_list(D_8010D8E8);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D908 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D908 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100FD4(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D908);
+        Scene_spawn_list(D_8010D908);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80101020(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8D0);
+        Scene_spawn_list(D_8010D8D0);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_8010106C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8F0);
+        Scene_spawn_list(D_8010D8F0);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D910 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D910 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_801010B8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D910);
+        Scene_spawn_list(D_8010D910);
         obj->f04 = 0xFF;
     }
 }
@@ -523,34 +523,34 @@ void func_80101104(StgRec *obj) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80101120(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D928);
+        Scene_spawn_list(D_8010D928);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_8010116C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8D8);
+        Scene_spawn_list(D_8010D8D8);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_801011B8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D8F8);
+        Scene_spawn_list(D_8010D8F8);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D918 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D918 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80101204(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010D918);
+        Scene_spawn_list(D_8010D918);
         obj->f04 = 0xFF;
     }
 }
@@ -566,7 +566,7 @@ s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
             func_8001DA8C(0x7E8U);
         } else if (Sce_flag_test(0x22DU) == 0) {
             if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
-                func_8001EB98(D_8010D974);
+                Scene_spawn_preserving_slot(D_8010D974);
             }
         } else if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
             func_8001DDE4(0x54);
@@ -613,12 +613,12 @@ s32 Flutter_check_entry_7_story(StgRec *entry) {
             func_8010157C();
         }
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
-            func_8001EB98(D_8010DA8C);
+            Scene_spawn_preserving_slot(D_8010DA8C);
             func_8001DA8C(0x249U);
             entry->f04 = 0xFFU;
         } else if ((Sce_flag_test(0x238U) != 0) && (Sce_flag_test(0x239U) == 0)) {
             func_8001DA8C(0x239U);
-            func_8001EB98(D_8010D988);
+            Scene_spawn_preserving_slot(D_8010D988);
         }
         break;
     case 0xFF:
@@ -648,7 +648,7 @@ s32 Stg_flag_1FF_set(StgRec *obj) {
     return 0;
 }
 
-/* sel = Sce_flag_test(0x23B) * 2 | Sce_flag_test(0x23A). With t = D_800C1B72 (u16): sel 0: if *t >= 0xB: func_8001DA8C(0x23A), func_8001DCD0(0x23B), *t = 0. sel 1: if *t >= 0x15: func_8001DCD0(0x23A), func_8001DA8C(0x23B), *t = 0. sel 2: if *t >= 0x1F: func_8001DA8C(0x23A), func_8001DA8C(0x23B), *t = 0. Then if D_800C1B61[0] == 8: cnt = D_8010DB0C + sel, base = 0xA; else cnt = D_8010DB08 + sel, base = 2. For i = 0 while i < *cnt: func_8001EB98(D_8010D974 + (base + i) * 0x14). */
+/* sel = Sce_flag_test(0x23B) * 2 | Sce_flag_test(0x23A). With t = D_800C1B72 (u16): sel 0: if *t >= 0xB: func_8001DA8C(0x23A), func_8001DCD0(0x23B), *t = 0. sel 1: if *t >= 0x15: func_8001DCD0(0x23A), func_8001DA8C(0x23B), *t = 0. sel 2: if *t >= 0x1F: func_8001DA8C(0x23A), func_8001DA8C(0x23B), *t = 0. Then if D_800C1B61[0] == 8: cnt = D_8010DB0C + sel, base = 0xA; else cnt = D_8010DB08 + sel, base = 2. For i = 0 while i < *cnt: Scene_spawn_preserving_slot(D_8010D974 + (base + i) * 0x14). */
 void func_8010157C(void) {
     s32 hi;
     s32 sel;
@@ -698,7 +698,7 @@ void func_8010157C(void) {
     i = 0;
     if (*cnt != 0) {
         do {
-            func_8001EB98(D_8010D974 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            Scene_spawn_preserving_slot(D_8010D974 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }

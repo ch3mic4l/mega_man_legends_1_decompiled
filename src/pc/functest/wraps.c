@@ -563,11 +563,11 @@ void __wrap_func_8001D854(u8 a) {
     else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
     else __real_func_8001D854(a);
 }
-void __real_func_8001E3F0(s32 a);
-void __wrap_func_8001E3F0(s32 a) {
+void __real_Scene_add_fade_step(s32 a);
+void __wrap_Scene_add_fade_step(s32 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
     else if ((ft_st08_wrap || ft_st05_fade_wrap || ft_st06_event_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
-    else __real_func_8001E3F0(a);
+    else __real_Scene_add_fade_step(a);
 }
 s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
 s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
@@ -720,7 +720,7 @@ s32 __wrap_func_8001D878(void) {
     return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_func_8001D878();
 }
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
-FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
+FTG_V(FTG_F158, Scene_advance_script_record, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
 FTG_D(FTG_5C18, st05__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)

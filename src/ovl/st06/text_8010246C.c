@@ -410,7 +410,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
     case 2:
         if (func_8001D878() != 0) {
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

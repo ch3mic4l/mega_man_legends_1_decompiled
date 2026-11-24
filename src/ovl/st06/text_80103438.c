@@ -73,7 +73,7 @@ void St06_step_intro(StgRec *rec) {
             D_800A395C = 1;
             func_80039820();
             rec->f04++;
-            if (!Sce_flag_test(0x629)) func_8001E3F0(0x12);
+            if (!Sce_flag_test(0x629)) Scene_add_fade_step(0x12);
         }
         break;
     case 6:
@@ -465,7 +465,7 @@ void St06_set_stage_6_entry_request(s8 value) {
 void func_80103F34(StgHdlRec *h) {}
 
 /* Timed script on f10 (+0x10): at 1 calls func_80053A08(0, 1) and sets D_800B55F8 = 0x35; whenever mask 0x08000000 of
- * D_80098A58 is clear calls func_8001F158(). */
+ * D_80098A58 is clear calls Scene_advance_script_record(). */
 void St06_cue_message_01_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f10 == 1) {
@@ -473,12 +473,12 @@ void St06_cue_message_01_then_advance_script(StgHdlRec *h) {
         D_800B55F8 = 0x35;
     }
     if (!(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 0x1F calls func_80053A08(0, 5); at 0x29 sets D_800B55F8 = 0x2D; from 0x34 on calls
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void St06_cue_message_05_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         func_80053A08(0, 5);
@@ -487,12 +487,12 @@ void St06_cue_message_05_then_advance_script(StgHdlRec *h) {
         D_800B55F8 = 0x2D;
     }
     if (((StgRec *)h)->f10 >= 0x34) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
- * f56 (+0x56) = 0x800, and calls func_8001F158(). */
+ * f56 (+0x56) = 0x800, and calls Scene_advance_script_record(). */
 void func_8010400C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
@@ -502,14 +502,14 @@ void func_8010400C(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->f56 = 0x800;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
  * f44 = 0. From 0x5B on, once mask 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
- * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls func_8001F158(). */
+ * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls Scene_advance_script_record(). */
 void func_80104084(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
@@ -540,7 +540,7 @@ void func_80104084(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -572,7 +572,7 @@ void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f56 = 0x800;
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -597,7 +597,7 @@ void Stg_advance_player_entry1(StgHdlRec *hdr) {
         D_800C3570 = 0xFF;
         ((StgRec *)hdr)->f0B = 1;
         ((StgRec *)hdr)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -651,7 +651,7 @@ void func_801045AC(StgHdlRec *h) {}
 
 /* Cue 2 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_linked_actors_state_2_cue_b (identical asm). */
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
- * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
+ * Scene_advance_script_record() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
 void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
     StgRec *rec28;
     u8 *byte_ptr;
@@ -664,7 +664,7 @@ void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x3D) {
-        func_8001F158();
+        Scene_advance_script_record();
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
         byte_ptr = PS1_P(u8, ((StgRec *)h)->f24);
         *byte_ptr &= mask;
@@ -673,7 +673,7 @@ void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
 
 /* Cue 3 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_37_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
- * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_37_actor_cue_a(StgHdlRec *h) {
     StgRec *rec28;
 
@@ -685,13 +685,13 @@ void St06_step_message_37_actor_cue_a(StgHdlRec *h) {
         func_80053A08(0, 0x37);
     }
     if ((((StgRec *)h)->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 1 ORs 2 into byte 0 of the record at f24 (+0x24); at 0x10 sets f0E = 8 and f0D = 1
  * on that record and calls func_80053A08(0, 0x38); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void func_801046DC(StgHdlRec *h) {
     StgRec *obj;
 
@@ -705,7 +705,7 @@ void func_801046DC(StgHdlRec *h) {
         func_80053A08(0, 0x38);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -721,7 +721,7 @@ void St06_step_message_39_actor_cue(StgHdlRec *handler) {
         func_80053A08(0, 0x39U);
     }
     if ((((StgRec *)handler)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -734,7 +734,7 @@ void St06_step_message_3A_actor_cue(StgHdlRec *handler) {
         func_80053A08(0, 0x3AU);
     }
     if ((((StgRec *)handler)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -747,7 +747,7 @@ void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
         func_80053A08(0, 0x3BU);
     }
     if ((((StgRec *)handler)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -756,7 +756,7 @@ void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
  * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
  * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
- * D_80098A58 is clear, calls func_8001F158(). */
+ * D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_3C_turn_cue_a(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -783,14 +783,14 @@ void St06_step_message_3C_turn_cue_a(StgHdlRec *h) {
         pl->f448 = 0x30;
     }
     if ((((StgRec *)h)->f10 >= 0x4A) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Cue 9 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3D_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
  * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once mask 0x08000000 of D_80098A58 is clear,
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void St06_step_message_3D_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
@@ -804,13 +804,13 @@ void St06_step_message_3D_actor_cue_a(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0;
     }
     if ((((StgRec *)h)->f10 >= 0x57) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Cue 10 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3E_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
- * 0x3E); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x3E); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_3E_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -818,14 +818,14 @@ void St06_step_message_3E_actor_cue_a(StgHdlRec *h) {
         func_80053A08(0, 0x3E);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Cue 11 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_3F_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x3F); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, clears mask 0x02 in Player_work f00 and calls
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void St06_step_message_3F_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
@@ -834,13 +834,13 @@ void St06_step_message_3F_actor_cue_a(StgHdlRec *h) {
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Cue 12 of scene 2 in D_801242C4 and of scene 0xC in D_80124374; the same function as St06_step_message_40_actor_cue_b (identical asm). */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
- * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -848,7 +848,7 @@ void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
         func_80053A08(0, 0x40);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -856,7 +856,7 @@ void St06_step_message_40_actor_cue_a(StgHdlRec *h) {
 void func_80104D20(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 1 sets D_800B55F8 = 0x82 and calls func_80053A08(0, 2); whenever mask 0x08000000 of D_80098A58 is
- * clear calls func_8001F158(). */
+ * clear calls Scene_advance_script_record(). */
 void St06_cue_message_02_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f10 == 1) {
@@ -864,12 +864,12 @@ void St06_cue_message_02_then_advance_script(StgHdlRec *h) {
         func_80053A08(0, 2);
     }
     if (!(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 0x1F calls func_80053A08(0, 7); at 0x29 sets D_800B55F8 = 0x2D; from 0x34 on calls
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void St06_cue_message_07_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         func_80053A08(0, 7);
@@ -878,12 +878,12 @@ void St06_cue_message_07_then_advance_script(StgHdlRec *h) {
         D_800B55F8 = 0x2D;
     }
     if (((StgRec *)h)->f10 >= 0x34) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
- * f56 (+0x56) = 0x800, and calls func_8001F158(). */
+ * f56 (+0x56) = 0x800, and calls Scene_advance_script_record(). */
 void func_80104DF8(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
@@ -893,14 +893,14 @@ void func_80104DF8(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f0E = 0;
         PS1_P(StgRec, r->f24)->f0D = 1;
         PS1_P(StgRec, r->f24)->f56 = 0x800;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
  * f44 = 0. From 0x5B on, once mask 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
- * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls func_8001F158(). */
+ * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls Scene_advance_script_record(). */
 void func_80104E70(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
@@ -931,12 +931,12 @@ void func_80104E70(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 0x1F sets fE = 8 and fD = 1 on the record at f24 (+0x24) and calls func_80053A08(0, 8);
- * from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_cue_message_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         PS1_P(StgInitA, ((StgRec *)h)->f24)->fE = 8;
@@ -944,7 +944,7 @@ void St06_step_cue_message_then_advance_script(StgHdlRec *h) {
         func_80053A08(0, 8U);
     }
     if ((((StgRec *)h)->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -957,7 +957,7 @@ void St06_step_message_09_cue(StgHdlRec *handler) {
         func_80053A08(0, 9U);
     }
     if ((scene->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -989,7 +989,7 @@ void St06_step_message_0A_actor_placement(StgHdlRec *ctl) {
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f56 = 0x800;
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 1;
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -1012,7 +1012,7 @@ void Stg_advance_player_entry4(StgHdlRec *hdr) {
         D_800C3570 = 0xFF;
         ((StgRec *)hdr)->f0B = 1;
         ((StgRec *)hdr)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -1066,7 +1066,7 @@ void func_801054A0(void) {}
 
 /* The same function as St06_step_linked_actors_state_2_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
- * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
+ * Scene_advance_script_record() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
 void St06_step_linked_actors_state_2_cue_b(StgHdlRec *h) {
     StgRec *rec28;
     u8 *byte_ptr;
@@ -1079,7 +1079,7 @@ void St06_step_linked_actors_state_2_cue_b(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x3D) {
-        func_8001F158();
+        Scene_advance_script_record();
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
         byte_ptr = PS1_P(u8, ((StgRec *)h)->f24);
         *byte_ptr &= mask;
@@ -1088,7 +1088,7 @@ void St06_step_linked_actors_state_2_cue_b(StgHdlRec *h) {
 
 /* The same function as St06_step_message_37_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
- * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_37_actor_cue_b(StgHdlRec *h) {
     StgRec *rec28;
 
@@ -1100,13 +1100,13 @@ void St06_step_message_37_actor_cue_b(StgHdlRec *h) {
         func_80053A08(0, 0x37);
     }
     if ((((StgRec *)h)->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 1 ORs 2 into byte 0 of the record at f24 (+0x24); at 0x10 sets f0E = 8 and f0D = 1 on
  * that record and calls func_80053A08(0, 0x38); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void func_801055D0(StgHdlRec *h) {
     StgRec *obj;
 
@@ -1120,13 +1120,13 @@ void func_801055D0(StgHdlRec *h) {
         func_80053A08(0, 0x38);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 1 ORs 2 into Player_work f00; at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C
  * (+0x2C) and calls func_80053A08(0, 0x41); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void St06_step_message_41_cue(StgRec *r) {
     if (r->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
@@ -1137,12 +1137,12 @@ void St06_step_message_41_cue(StgRec *r) {
         func_80053A08(0, 0x41U);
     }
     if ((r->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
- * 0x42); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x42); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_cue_actor_text_wait_window(StgRec *r) {
     if (r->f10 == 0x10) {
         PS1_P(StgInitA, r->f28)->fE = 8; /* formlint: reread `r->f28` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
@@ -1150,12 +1150,12 @@ void St06_cue_actor_text_wait_window(StgRec *r) {
         func_80053A08(0, 0x42U);
     }
     if ((r->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
- * 0x43); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x43); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_cue_message_43_then_advance_script(StgRec *r) {
     if (r->f10 == 0x10) {
         PS1_P(StgInitA, r->f2C)->fE = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
@@ -1163,7 +1163,7 @@ void St06_cue_message_43_then_advance_script(StgRec *r) {
         func_80053A08(0, 0x43U);
     }
     if ((r->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -1172,7 +1172,7 @@ void St06_cue_message_43_then_advance_script(StgRec *r) {
  * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
  * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
- * D_80098A58 is clear, calls func_8001F158(). */
+ * D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_3C_turn_cue_b(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1199,14 +1199,14 @@ void St06_step_message_3C_turn_cue_b(StgHdlRec *h) {
         pl->f448 = 0x30;
     }
     if ((((StgRec *)h)->f10 >= 0x4A) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* The same function as St06_step_message_3D_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
  * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once mask 0x08000000 of D_80098A58 is clear,
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void St06_step_message_3D_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
@@ -1220,13 +1220,13 @@ void St06_step_message_3D_actor_cue_b(StgHdlRec *h) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f44 = 0;
     }
     if ((((StgRec *)h)->f10 >= 0x57) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* The same function as St06_step_message_3E_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
- * 0x3E); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x3E); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_3E_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -1234,14 +1234,14 @@ void St06_step_message_3E_actor_cue_b(StgHdlRec *h) {
         func_80053A08(0, 0x3E);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* The same function as St06_step_message_3F_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x3F); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, clears mask 0x02 in Player_work f00 and calls
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 void St06_step_message_3F_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
@@ -1250,13 +1250,13 @@ void St06_step_message_3F_actor_cue_b(StgHdlRec *h) {
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* The same function as St06_step_message_40_actor_cue_a (identical asm); no table or call in st06 refers to this copy. */
 /* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
- * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+ * 0x40); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_40_actor_cue_b(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -1264,13 +1264,13 @@ void St06_step_message_40_actor_cue_b(StgHdlRec *h) {
         func_80053A08(0, 0x40);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
-/* Calls func_8001F158(). */
+/* Calls Scene_advance_script_record(). */
 void func_80105C14(void) {
-    func_8001F158();
+    Scene_advance_script_record();
 }
 
 /* Empty: the body does nothing. */

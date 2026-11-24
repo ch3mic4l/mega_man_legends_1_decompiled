@@ -39,7 +39,7 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
 void func_800319F4(u8 *arg0);
 
@@ -171,7 +171,7 @@ void St0b_step_lake_flag_1D_transition(StgRec *area) {
     }
 }
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 extern u8 D_80119898[];
 
@@ -189,10 +189,10 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
             return;
         }
         if (Sce_flag_test(0x27) != 0) {
-            func_8001DF10(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
+            Scene_spawn_list(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
             rec->f04 = 0xFF;
         } else {
-            func_8001DF10(D_80119890);
+            Scene_spawn_list(D_80119890);
             if (Sce_flag_test(0x29) != 0) {
                 rec->f04 = 0xFF;
             } else {
@@ -207,10 +207,10 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_80119890) and f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_80119890) and f04 = 0xFF. */
 void func_801007BC(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_80119890);
+        Scene_spawn_list(D_80119890);
         rec->f04 = 0xFF;
     }
 }
