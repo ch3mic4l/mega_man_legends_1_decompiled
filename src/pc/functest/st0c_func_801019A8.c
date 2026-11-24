@@ -36,11 +36,11 @@ typedef struct { s32 x, y, z; u16 roty; } CcCase;
 
 /* Negative, fractional, sign-boundary and zero-upper values; each makes the >> 15 and lower-half models differ. */
 static const CcCase cc_cases[] = {
-    {(s32)0xFFFF8001, (s32)0x80007FFF, 0x12345678, 0x8000},
+    {(s32)0xFFFF8001, -0x7FFF8001, 0x12345678, 0x8000},
     {(s32)0xFFFE0000, 0x0000FFFF, 0x7FFFFFFF, 0xFFFF},
-    {(s32)0xC0004000, (s32)0xFFFFFFFF, (s32)0x8000FFFF, 0x1234},
+    {(s32)0xC0004000, (s32)0xFFFFFFFF, -0x7FFF0001, 0x1234},
     {0x00018000, (s32)0xF3A2C5D1, 0x00007FFF, 0x0001},
-    {(s32)0x80000000, 0x01234567, (s32)0xFEDCBA98, 0x7FFF},
+    {-0x7FFFFFFF - 1, 0x01234567, (s32)0xFEDCBA98, 0x7FFF},
 };
 static const s8 cc_modes[] = {-1, 0, 1, 2, 0x7F, -2, -128};
 
