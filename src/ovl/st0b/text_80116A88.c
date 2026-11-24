@@ -315,7 +315,7 @@ void func_8010E5F0(StgRec *arg0);
 void St0b_step_lake_sway_phase_1(StgRec *actor);
 void St0b_step_lake_sway_phase_2(StgRec *actor);
 void St0b_step_lake_sway_phase_3(StgRec *actor);
-void func_8010E854(StgRec *arg0);
+void Stg_start_animation_0(StgRec *arg0);
 extern u32 D_8011B610[];
 void func_8010E8A0(ObjHdr *arg0);
 void func_8010F0FC(StgRec *arg0);

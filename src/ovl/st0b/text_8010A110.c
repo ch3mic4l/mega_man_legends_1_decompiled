@@ -2576,7 +2576,7 @@ void St0b_step_lake_sway_phase_3(StgRec *actor) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0), state++. */
-void func_8010E854(StgRec *rec) {
+void Stg_start_animation_0(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;

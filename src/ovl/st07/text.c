@@ -1538,9 +1538,7 @@ void func_801026F8(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80102760(StgRec *r) {
+void Stg_start_animation_0_a(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -1709,9 +1707,7 @@ void func_80102C18(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80102C80(StgRec *r) {
+void Stg_start_animation_0_b(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -1822,9 +1818,7 @@ void func_80102FCC(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103034(StgRec *r) {
+void Stg_start_animation_0_c(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -1983,9 +1977,7 @@ void func_80103460(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_8010351C(StgRec *r) {
+void Stg_start_animation_0_d(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
@@ -2341,9 +2333,7 @@ void func_80103EDC(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
-/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
- * calls do nothing. */
-void func_80103F90(StgRec *r) {
+void Stg_start_animation_0_e(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;

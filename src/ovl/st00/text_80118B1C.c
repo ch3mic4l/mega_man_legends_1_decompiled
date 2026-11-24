@@ -339,9 +339,9 @@ extern u32 D_8011C4C4[];
 void func_8010D768(StgRec *obj);
 void St00_step_published_scene_actor_mode(StgRec *rec);
 void St00_step_scene_actor_and_publish_position(ObjHdr *h);
-void func_8010ED88(StgRec *rec);
+void Stg_start_animation_0_a(StgRec *rec);
 void Stg_start_animation_13(StgRec *rec);
-void func_8010F260(StgRec *rec);
+void Stg_start_animation_0_b(StgRec *rec);
 extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag

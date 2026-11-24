@@ -312,3 +312,4 @@ Stg_turn_z_unless_mode_0 = 0x80118594; // type:func
 Stg_install_kind_handlers = 0x8010037C; // type:func
 StgFx_dispatch_source_or_child = 0x801137DC; // type:func
 Stg_start_animation_1 = 0x8010B470; // type:func
+Stg_start_animation_0 = 0x8010E854; // type:func

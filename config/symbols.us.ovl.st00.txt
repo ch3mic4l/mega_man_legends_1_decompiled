@@ -364,3 +364,5 @@ StgFx_dispatch_source_or_child_a = 0x80116E68; // type:func
 StgFx_dispatch_source_or_child_b = 0x801172FC; // type:func
 StgFx_dispatch_source_or_child_c = 0x80117558; // type:func
 StgFx_dispatch_source_or_child_d = 0x80117904; // type:func
+Stg_start_animation_0_a = 0x8010ED88; // type:func
+Stg_start_animation_0_b = 0x8010F260; // type:func

@@ -2330,7 +2330,7 @@ void St00_init_fixed_pose_scene_actor(StgRec *actor) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
-void func_8010ED88(StgRec *rec) {
+void Stg_start_animation_0_a(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;
@@ -2473,7 +2473,7 @@ void St00_play_anim_16(StgRec *obj) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
-void func_8010F260(StgRec *rec) {
+void Stg_start_animation_0_b(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;

@@ -953,7 +953,7 @@ void Stg_start_animation_10(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 0, 0), state++. */
-void func_80101A6C(StgRec *r) {
+void Stg_start_animation_0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
         r->state++;
