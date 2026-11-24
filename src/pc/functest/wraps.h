@@ -198,7 +198,7 @@ enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
 /* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
-/* st13_func_80102280: private typed call boundaries. */
+/* st13_Stg_throwable_fly: private typed call boundaries. */
 extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
 enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };

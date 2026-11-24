@@ -70,7 +70,7 @@ typedef struct {
     s32 f48;
     s32 f4C;
     u8 pad50[0xC];
-    s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d func_80104180 and its mirror store it) */
+    s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d Stg_obj_links_hop_back and its mirror store it) */
 } StgGrp328;
 PS1_LAYOUT(StgGrp328, 0x60);
 
