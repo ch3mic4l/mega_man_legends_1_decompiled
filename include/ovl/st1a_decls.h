@@ -603,7 +603,7 @@ s32 Camera_move_end_scene_restore(void);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);
 s32 func_8003AC9C(s32 slot, s32 key);
-s32 func_80042208(void);
+s32 Player_disable_hits_if_alive(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80047148(void *, void *);

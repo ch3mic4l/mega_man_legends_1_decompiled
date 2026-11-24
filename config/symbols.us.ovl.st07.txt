@@ -85,3 +85,6 @@ Stg_start_animation_6_scheduled_alt = 0x801042D4; // type:func
 Stg_start_animation_3_scheduled = 0x8010364C; // type:func
 Stg_start_animation_3_scheduled_alt_slot3 = 0x80104074; // type:func
 Stg_start_animation_3_scheduled_alt_slot8 = 0x801041F0; // type:func
+Title_step_linked_actor_and_effect_cues = 0x801012A0; // type:func
+St07_init_scheduled_actor = 0x80103460; // type:func
+St07_init_scheduled_actor_alt = 0x80103EDC; // type:func

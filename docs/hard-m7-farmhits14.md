@@ -10,7 +10,7 @@ Each row: the best plain-C form (no scheduling device), its `tools/diff.py` figu
 | `func_80105F1C` | st08/text_80102498 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80122A24` | st1a/text_8011C870 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80100BA4` | st0d/text | farm permuter best 470 after a 15 min run | register/schedule differences not reached by plain C |
-| `func_80103B84` | st1e/text_80102AFC | 120 plain; farm permuter 55 (114,662 iterations, 8 cores, 900 s) | the permuter's best needs a scheduling device |
+| `Stg_texture_sequence_pair7` (was `func_80103B84`) | st1e/text_80102AFC | 120 plain; farm permuter 55 (114,662 iterations, 8 cores, 900 s) | the permuter's best needs a scheduling device |
 | `func_801114D0` | st0a/text_8010F1F0 | 60 (one `lbu` position differs); farm permuter no gain in 600 s (76,548 iterations) | a single load position the plain forms do not move |
 | `func_8010FCD4` | st19/text_8010F628 | 3663 at 408 B (target 436 B); parked-constant variant 3793 at 424 B | the target keeps `s7` = 0 and `fp` = 0x1F5F across the loop; plain C needs parked constants, a device |
 | `func_8011AA10` / `func_8012A5E0` / `func_8010FB38` | st06/text_80117290 (family of three) | 190 at 404 B (target 408 B) | the permuter reaches 0 only with `char res`, for which the asm shows no width evidence, so a device; for lane3 to rule on (family) |

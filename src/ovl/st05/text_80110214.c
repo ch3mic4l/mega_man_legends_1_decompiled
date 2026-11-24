@@ -99,7 +99,7 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
 void Title_cue_actor_state_4(TitleCtl *h);
-void func_80102188(TitleCtl *h);
+void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
@@ -287,7 +287,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
-void func_8010CE38(StgRec *arg0);
+void St05_steer_with_ground_limit(StgRec *arg0);
 extern u32 D_801310E8[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);
@@ -438,7 +438,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", Stg_run_turn_countdown
  * (also reached from 0) returns after setting fAC to 8 and incrementing state when D_80098A58 &
  * 0x200000 is set. Case 2 sets state to 1 and fAC to 0 when the signed byte fA7 (+0xA7) is
  * negative. */
-void func_80110344(StgRec *r) {
+void Stg_anim_8_on_window_flag_a(StgRec *r) {
     u8 st;
 
     st = r->state;

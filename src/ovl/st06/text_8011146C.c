@@ -473,7 +473,7 @@ void func_801121C8(StgRec *r) {
 
 /* Switch on state. 0: state = 1, fAC = 0, then as 1. 1: when D_80098A58 has mask 0x200000: fAC = 8, state = 2. 2: when fA7 is
  * negative: state = 1, fAC = 0. */
-void func_801121E8(StgRec *r) {
+void Stg_anim_8_on_window_flag(StgRec *r) {
     u8 st;
 
     st = r->state;
@@ -980,7 +980,7 @@ void func_8011304C(StgRec *r) {
 }
 
 /* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else func_80032488(record). */
-void func_801130F4(StgRec *r) {
+void Stg_talker_wait_request_done_53DC(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
         func_800322A8((u8 *)r, 1, 0);
@@ -1013,8 +1013,9 @@ void Stg_talker_turn_back_release_53DC(StgRec *r) {
 extern u32 D_80125404[];
 
 /* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
- * D_80125404, then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the radius 0x50 (and 0x200). */
-void func_8011320C(ObjHdr *h) {
+ * D_80125404 (St06_talk_npc_13_init_mode, St06_step_talk_npc_message_13), then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2,
+ * calls func_8002C8CC with the radius 0x50 (and 0x200). Class handler (D_80121B48 last entry), the npc-13 twin of St06_step_talk_npc_14. */
+void St06_step_talk_npc_13(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     u8 anim; /* a u8 local: the field fAC itself is loaded signed */
 

@@ -959,7 +959,7 @@ void Title_cue_actor_state_4(TitleCtl *hdr) {
 
 /* Handler step; only at f10 == 0: clears mask 0x02 of the first byte of the record at f2C, the record at f24 gets f09 = 1
    and halfword at +0x0A = 0, then func_801028D0(1). */
-void func_80102188(TitleCtl *hdr) {
+void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *hdr) {
     StgRec *record = (StgRec *)hdr;
     StgRec *obj = PS1_P(StgRec, record->f24);
     StgHalfA *half = PS1_P(StgHalfA, record->f24);
@@ -3319,6 +3319,7 @@ void func_80105F2C(s8 slot) {
         switch (kind) {
         case 0x20: {
             obj->f08 = 2;
+            /* codegen: obj->f02 is read in each arm; one local read before the switch gives 17 differing lines, 256 -> 260 B */
             PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[obj->f02]))[obj->f04])((ObjHdr *)obj);
             break;
         }

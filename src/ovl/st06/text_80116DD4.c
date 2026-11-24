@@ -126,11 +126,11 @@ extern u8 D_801258AC[];
 void func_80036478(u8 *arg0, u8 arg1, u32 arg2);
 void Stg_update_flyer(u8 *);
 
-/* Mode 0 of D_80125884 (St06_step_flyer_modes's table): sets up an st06 object. Clears its motion words and the work fields at +0x440..+0x4CC,
+/* Mode 0 of D_80125884 (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,
  * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&D_801258B8), f6E/fB0/fB2 from byte +8 of its D_8009884C descriptor,
- * f78 = D_801258AC and the modes f08 = 1, f09 = 6; calls func_8002F9C4, func_80036478 and func_800322A8, then the per-frame Stg_update_flyer.
- * The object kind is not known, so func_ stays. */
-void func_80117160(u8 *rec) {
+ * f78 = D_801258AC and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls func_8002F9C4, func_80036478 and func_800322A8, then runs
+ * mode 1, Stg_update_flyer, once. */
+void St06_init_flyer_then_update(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
     s32 desc_value;
 

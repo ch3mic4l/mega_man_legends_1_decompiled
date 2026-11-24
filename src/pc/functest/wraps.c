@@ -617,8 +617,8 @@ _Static_assert(FT_SAME_TYPE(shl_03__Shl03_register_collision, __real_shl_03__Shl
 
 FTG_D(FTG_ST03_B2CC, st03__St03_init_dialog_actor_on_floor, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__St03_init_dialog_actor_on_floor, __real_st03__St03_init_dialog_actor_on_floor), "scene setup signature");
-FTG_D(FTG_ST03_A788, st03__func_8010A788, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010A788, __real_st03__func_8010A788), "record update signature");
+FTG_D(FTG_ST03_A788, st03__St03_forest_script_actor_run, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_forest_script_actor_run, __real_st03__St03_forest_script_actor_run), "record update signature");
 FTG_D(FTG_ST03_C7E8, st03__St03_slow_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__St03_slow_walk_actor_frame_update, __real_st03__St03_slow_walk_actor_frame_update), "stage object step signature");
 FTG_D(FTG_ST03_D268, st03__St03_fast_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
@@ -957,7 +957,7 @@ s32 __wrap_rsin(s32 a) {
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, Chase_step_toward_player_with_yaw, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
-/* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
+/* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. Moji_set_call_index is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
 FTG_V(FTG_63F28, Screen_fx_stop, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
@@ -970,7 +970,7 @@ u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
     return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_Start_pair_digits_draw(prim, xy, value, flags);
 }
 FTG_R(FTG_37604, Weapon_get_slot_max_charge, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
-FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
+FTG_V(FTG_5C218, Moji_set_call_index, (s32 value), (value), value, 0, 0)
 FTG_D(FTG_602A4, Start_buster_bars_blend, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
 FTG_D(FTG_60EC0, Start_choice_cycle, (u32 * state_word), (state_word), state_word, 0, 0)
 FTG_D(FTG_61840, Start_load_bar_targets, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
@@ -1407,8 +1407,8 @@ _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_4_id, Cd_enqueue_4_id), "__real_Cd
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Player_change_life, Player_change_life), "__real_Player_change_life vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Player_change_life, Player_change_life), "__wrap_Player_change_life vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C218, func_8005C218), "__real_func_8005C218 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005C218, func_8005C218), "__wrap_func_8005C218 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_set_call_index, Moji_set_call_index), "__real_Moji_set_call_index vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Moji_set_call_index, Moji_set_call_index), "__wrap_Moji_set_call_index vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Screen_fx_stop, Screen_fx_stop), "__real_Screen_fx_stop vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_stop, Screen_fx_stop), "__wrap_Screen_fx_stop vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_7_file, Cd_enqueue_7_file), "__real_Cd_enqueue_7_file vs its declaration");
@@ -1931,7 +1931,7 @@ FTG_D(FTG_ST17_0704, st17__func_80100704, (void), (), 0, 0, 0)
 FTG_D(FTG_ST18_01D8, st18__func_801001D8, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1D_0460, st1d__func_80100460, (void), (), 0, 0, 0)
 FTG_D(FTG_ST1E_028C, st1e__func_8010028C, (void), (), 0, 0, 0)
-/* st07_func_801026F8.c (with func_80102CCC for func_80102C18), st07_func_80103EDC.c, st07_func_80103460.c: the tail handlers of the st07 init steps */
+/* st07_func_801026F8.c (with func_80102CCC for func_80102C18), st07_St07_init_scheduled_actor_alt.c (covers both scheduled-actor initializers): the tail handlers of the st07 init steps */
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_3080, st07__func_80103080, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_2CCC, st07__func_80102CCC, (StgRec * a), (a), a, 0, 0)
@@ -2581,7 +2581,7 @@ u8 *Pool_take_classE0_object(void) { if (ft_hook_Pool_take_classE0_object) retur
 FTG_D(FTG_ST14_80F4, st14__Stg_interactive_object_setup, (StgRec *a), (a), a, 0, 0)
 
 FTG_DR(FTG_ST14_8B70, st14__func_80108B70, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_ST14_8B24, st14__func_80108B24, (StgRec *a), (a), a, 0, 0) /* st14_func_80108290.c (m7-d16sweep5) */
+FTG_DR(FTG_ST14_8B24, st14__func_80108B24, (StgRec *a), (a), a, 0, 0) /* st14_Stg_interactive_object_state.c (m7-d16sweep5) */
 
 FtGenHook *ft_hook_st14_B840;
 
@@ -2722,7 +2722,7 @@ void st0e__Stg_interactive_object_setup(StgRec *a) { if (ft_stage_sixmode_wrap &
 s32 __real_st0e__func_80101D6C(StgRec *a);
 s32 st0e__func_80101D6C(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D6C, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D6C(a); }
 s32 __real_st0e__func_80101D20(StgRec *a);
-s32 st0e__func_80101D20(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D20, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D20(a); } /* st0e_func_8010148C.c (m7-d16sweep5) */
+s32 st0e__func_80101D20(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D20, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D20(a); } /* st0e_Stg_interactive_object_state.c (m7-d16sweep5) */
 
 int ft_st1a_damage_step_wrap;
 

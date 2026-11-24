@@ -67,3 +67,81 @@ split into the registry rows `st06_func_80119514` and `st06_func_801196E8`: fake
 `o->pos`. Measured: `tools/diff.py` MATCH for both, `make check` byte-identical; the functest gained partial-store controls for the
 byte and halfword +0xC and the halfword +0x328 (299 + 157 checks), and four hand mutants (byte-only and halfword-only +0xC, halfword-only
 +0x328 in each function) each fail it. The C-wide-computed count above drops by 2 (9 -> 7 by hand).
+
+## m7-d16sweep8 r1 (the D16 sweep from 34)
+
+`devicelint --classify --summary` at the pass's BASE (`6f6bd99bf5`): 34 sites in 20 functions, 16 files (the lanes' stgapply rounds
+took the st00 `text_801010C4.c`, st02 and st06 `text_80117290.c` sites). The classifier names a macro only for the two hopper clears and
+the carried st14 pair (above), so the pass looked again at its "by hand" rows.
+
+**Converted in r1, reverted by m7-d16sweep8fix r1 (below): the 8 E sites, compound halfword stores over two byte fields.** `--classify` says "by hand: a compound store reads the word
+(no allowed form)", a reason written before question 31 of 2026-11-10 ruled the read macro `PS1_GET_BYTE_PAIR_HALF` (stage name
+`STG_GET_BYTE_PAIR_HALF`). Read and store are both ruled, so the plain form is `STG_SET_BYTE_PAIR_HALF(lo, hi,
+STG_GET_BYTE_PAIR_HALF(lo, hi) + K)`, the form st08 `Stg_step_looping_scene_actor` already has (remh0b review fix `5e12e569c5`, citing
+"the computed pair macro covers such stores"). Every function stays MATCHING (`tools/diff.py` MATCH, `make check` byte-identical):
+- st07 `func_80104520`: f0C/f0D += 0x18 and f0E/f0F += 0x14.
+- st0b `func_80118580` and st0c `func_8010B684`: f0C/f0D += 0x11.
+- st16 `func_80101804`: the countdown f0C/f0D -= 1 in states 3, 4, 5 and 6. The zero tests after it stay signed halfword cast reads
+  (`*(s16 *)((u8 *)r + 0xC) == 0`): the asm sign-extends the stored value (`sll`), and the u16 read macro gives `andi v0,v0,0xffff`
+  instead (4 differing lines, score 800; `(s16)STG_GET_BYTE_PAIR_HALF(...)` gives the same `andi`). Reads stay as they are (11-10).
+
+New functests: `src/pc/functest/d16pairadd.h` (shared by `st07_func_80104520`, `st0b_func_80118580`, `st0c_func_8010B684`) and
+`st16_func_80101804` (states 3-5 with a non-zero result, state 6 both ways, `func_8002FEA4` through its recording hook). Each compares
+the whole record window with a model and has no-carry/no-borrow, high-byte-only and spill controls. A hand byte-only mutant of each
+function fails its test.
+
+**Left (26 sites), each with no plain ruled form:**
+- st10 `text.c` `Stg_hopper_bounce_drop`, st0c `text.c` `func_80102568` (A1 each): the hopper clears, no observation point (above).
+- st14 `text_8010CB98.c` `func_8010E594` (A1, A2, C-wide-computed): carried (above).
+- B (3): st00 `text_80111718.c` `func_801161D4`, st11 `text.c` `func_801005F4`, st14 `text_80108290.c` `func_8010BC50`.
+- C-wide compound `-= 1` over f0C..f0F (2): st04 `text.c` `func_80101C1C`, st10 `text.c` `func_80100C10`. No plain word-read macro
+  over four bytes exists. `PS1_GET_BYTE_QUAD_WORD` is a ps1-split macro, so it would make these MATCHING functions FAKEMATCH.
+- C-wide-computed over f0C..f0F (6 more): st04 `func_80101C1C`, st10 `func_80100C10` (`(rand() & 0x1F) + 0x10`), st06 `text.c`
+  `func_801010E4` and `func_801011D8` (a source record's word), st0e `text_80109094.c` `func_8010BFB4` (a table entry), st00
+  `text_80111718.c` `func_801132EC`. The computed rulings cover a pair and three fields, not four bytes. Only the ps1-split
+  `PS1_SET_BYTE_QUAD_WORD` remains (sceneuse1 r5's st06 form), and it is a tier change (FAKEMATCH).
+- C-prim (8): main `game_800485E4.c` `func_8005D298` (2) and `Map_backdrop_draw` (5), st01 `text.c` `func_80100A70` (1): computed
+  primitive words.
+- main `game_8006259C.c` `Island_map_reset` (2 C-wide): array members in the span (a typing pass).
+
+After the pass: 26 sites in 16 functions, 12 files (E 0).
+
+## m7-d16sweep8fix r1 (the 8 E sites back by hand)
+
+The m7-d16sweep8 review (finding 1) held that a site `--classify` marks "by hand" stays, as the task brief said, so this round put the
+eight E stores back to their BASE bodies in new commits (no history rewrite) and dropped their functests (`d16pairadd.h`,
+`st07_func_80104520`, `st0b_func_80118580`, `st0c_func_8010B684`, `st16_func_80101804`) and registry lines. The form question
+(the computed-pair store `STG_SET_BYTE_PAIR_HALF` composed with the Q31 read macro `STG_GET_BYTE_PAIR_HALF`) is open with the user;
+until it is ruled, these sites stay by hand, cast compound stores tagged `/* PS1-layout */`:
+
+| file | line | function | store | `--classify` |
+|---|---|---|---|---|
+| st07 `src/ovl/st07/text.c` | 2559 | `func_80104520` | `*(u16 *)&r->f0C += 0x18` over f0C, f0D | E, by hand: a compound store reads the word (no allowed form) |
+| st07 `src/ovl/st07/text.c` | 2560 | `func_80104520` | `*(u16 *)&r->f0E += 0x14` over f0E, f0F | E, same |
+| st0b `src/ovl/st0b/text_80116A88.c` | 1394 | `func_80118580` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
+| st0c `src/ovl/st0c/text_80109B1C.c` | 922 | `func_8010B684` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
+| st16 `src/ovl/st16/text_80100F68.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
+
+The r1 measurement stands as evidence for the ruling: with the composed form all four functions were `tools/diff.py` MATCH and
+`make check` byte-identical (r1 commit `e0b0d2e741`), and st16's zero tests must stay signed halfword reads (r1 note above).
+
+After the fix round (`devicelint --classify --summary`): 34 sites in 20 functions, 16 files (A1 3, A2 1, A-neg 0, B 3, C-wide 4,
+C-wide-computed 7, C-prim 8, E 8), the pass's BASE count.
+
+## m7-d16sweep9 r1 (swfix, 2026-11-24)
+
+At BASE (`710eaf16d8`) `devicelint --classify --summary` counts 34 sites (20 functions, 16 files). The 8 class-E sites (st07
+`func_80104520`, st0b `func_80118580`, st0c `func_8010B684`, st16 `func_80101804`) are the BASE bodies restored by m7-d16sweep8fix;
+they stay by hand until the user rules on the form (question open since 2026-11-24 07:55; orchestrator 08:34).
+
+- main `src/main/game_8006259C.c` `Island_map_reset` (2 C-wide): the classifier refused both ("fields of 1+3 bytes", "a field is an
+  array") because `IslandMap` declared the lanes the word stores prove as `u8 spare1[3]` and `u8 spare6[2]`. Under the stored-pad-lane
+  ruling (user 2026-11-19) they are now named byte fields (`spare1`..`spare3`, `spare6`, `spare7`; struct commit, `make check`
+  byte-identical). The first word (step, spare1..spare3) goes through `PS1_SET_BYTE_QUAD` (`tools/diff.py` MATCH). The second word
+  (mode, cursor, spare6, spare7) stays by hand: the `mode = 0 / 1` store after it rewrites `mode` with only a plain read of
+  `D_800C1B62` between, so no fixture can tell the macro from a store of the other three bytes (the m7-d16sweep5 review's hopper rule,
+  above). The classifier now names `PS1_SET_BYTE_QUAD` for it; the lever is the same as the hoppers'.
+- The other 24 non-E sites are unchanged from m7-d16sweep8 (its report's table): the two hopper clears (no observation point), st14
+  `func_8010E594` (carried, orchestrator 2026-11-23 21:37), the 3 class-B sites (no plain covering layout, no macro), and the
+  C-wide / C-wide-computed / C-prim sites the classifier marks "by hand" (no allowed form; the four-byte computed stores need a ruling
+  or the ps1-split FAKEMATCH demotion, m7-d16sweep8's question).
