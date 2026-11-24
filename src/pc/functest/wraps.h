@@ -79,7 +79,7 @@ extern FtMode *ft_hook_Map_overlay_select_stage_row;
 extern FtRow *ft_hook_func_8001E4C4;
 extern FtNone *ft_hook_st05__func_80107DB4;
 
-/* the callees of st00's func_80102FC0 (st00_func_80102FC0.c): recording doubles, NULL outside that test */
+/* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */

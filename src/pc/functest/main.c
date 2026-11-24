@@ -485,7 +485,7 @@ static const struct {
     {"func_80031518", functest_func_80031518},
     {"st00_Stg_watch_spawn_list", functest_st00_Stg_watch_spawn_list},
     {"st00_func_80102600", functest_st00_func_80102600},
-    {"st00_func_80102FC0", functest_st00_func_80102FC0},
+    {"st00_Stg_actor_back_off_and_fire", functest_st00_Stg_actor_back_off_and_fire},
     {"st00_Stg_interactive_object_state", functest_st00_Stg_interactive_object_state},
     {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
     {"st00_Stg_take_hit_stagger_or_defeat", functest_st00_Stg_take_hit_stagger_or_defeat},

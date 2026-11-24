@@ -531,7 +531,7 @@ void functest_card_pack(void);
 void functest_func_80031518(void);
 void functest_st00_Stg_watch_spawn_list(void);
 void functest_st00_func_80102600(void);
-void functest_st00_func_80102FC0(void);
+void functest_st00_Stg_actor_back_off_and_fire(void);
 void functest_st00_Stg_interactive_object_state(void);
 void functest_st00_Stg_bounce_update(void);
 void functest_st00_Stg_take_hit_stagger_or_defeat(void);
