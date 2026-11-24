@@ -356,7 +356,7 @@ s32 Stg_npc_move_or_free(StgRec *r, u32 *out_ptr) {
     return 0;
 }
 
-/* Adds 0x20 to f54 (+0x54), capped at 0x400, and 4 to f46 (+0x46), then func_80032538(record) and func_800334C4(record). */
+/* Adds 0x20 to f54 (+0x54), capped at 0x400, and 4 to f46 (+0x46), then func_80032538(record) and Actor_pose_build_yxz(record). */
 void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = r->f46 + 4;
@@ -368,7 +368,7 @@ void Stg_step_tilt_and_vertical_speed(StgRec *r) {
         r->f54 = 0x400;
     }
     func_80032538(r);
-    func_800334C4((u8 *)r);
+    Actor_pose_build_yxz((u8 *)r);
 }
 
 /* Per-frame entry of the rise-away NPC: copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its

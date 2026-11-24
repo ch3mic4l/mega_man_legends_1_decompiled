@@ -261,7 +261,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
 
 void Sce_flag_select_in_group(u32 which);
 void func_8001E3F0(s32 which);
-void func_8005C224(s32 value);
+void Moji_set_price(s32 value);
 extern s16 D_80098A72;
 extern s8 D_800C1B88;
 void func_8001DCD0(u32 id);
@@ -283,7 +283,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         }
         break;
     case 2:
-        func_8005C224(0x7D0);
+        Moji_set_price(0x7D0);
         func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x21);
         func_800322A8((u8 *)actor, 8, 0);
         actor->f09 = 0;

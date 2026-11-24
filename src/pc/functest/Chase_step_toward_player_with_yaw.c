@@ -9,16 +9,16 @@
  *     func_80049C54(sp20, sp20, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
  *     below 0xC8 per axis, x then y then z; a miss returns 0 with B+7 and the moved position kept); then, with the scratchpad byte 0x75 == 2, func_8001A008(0x9C, 0, 0);
  *     B+7 := 2, B+0xE := ROW[kind][1], return Player_get_camouflage_timer() < 1;
- *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else func_8005D4C0() (Hud_life_gauge_blink := 1), Actor_probe_player_direction(O, P, nines, sp30,
+ *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else Hud_life_gauge_blink_once() (Hud_life_gauge_blink := 1), Actor_probe_player_direction(O, P, nines, sp30,
  *     (s16) arg2); bit 4 of its result set: B+0xE -= 1, zero clears B+7 and returns 0, else returns 1; bit 4 clear: B+0xE := ROW[kind][1], return 1;
  *   - any other B+7 (0, 3..255): Actor_probe_player_direction(O, P, zeros, sp30, (s16) arg2) with bit 4 set returns 0; else B+7 := 1, B+0 := O+0x14, B+2 := O+0x16 + ((signed byte B+0xF) << 4),
  *     B+4 := O+0x18, B+8/A/C := the player's position - B+0/2/4, B+0xE := ROW[kind][0], return 0.
- * The callees func_8001A008 (the queue record at D_80098938), Player_get_camouflage_timer and func_8005D4C0 run for real (production C); VectorNormalS is the real HLE. Actor_probe_player_direction and
+ * The callees func_8001A008 (the queue record at D_80098938), Player_get_camouflage_timer and Hud_life_gauge_blink_once run for real (production C); VectorNormalS is the real HLE. Actor_probe_player_direction and
  * Math_steer_direction (asm) and func_80049C54 (tested in its own file) are replaced through the hooks of wraps.h by recording doubles: **test doubles, not the production callees**.
  * The answers are the case's script (the probe's two answers, Actor_probe_player_direction's result); Math_steer_direction's output is the case's fixed vector or a formula of its inputs
  * (c0 + d0, c1 - d1, c2 ^ d2), so the steering argument and the direction are observed. What each double records at its entry: the pointers (as offsets into ps1ram, 0xFFFFFFFF for a
  * stack object), BOTH vectors of func_80049C54 (the contents of the first and of the second, and whether they are the same object: the function passes one vector twice), and
- * the memory the record shows (the flag byte Hud_life_gauge_blink that func_8005D4C0 stores 1 into before Actor_probe_player_direction is called, the state, timer and height bytes, the position and the
+ * the memory the record shows (the flag byte Hud_life_gauge_blink that Hud_life_gauge_blink_once stores 1 into before Actor_probe_player_direction is called, the state, timer and height bytes, the position and the
  * velocity); all compared with the model's and the literal rows'. A double may also store into the record when it returns (the case's script: the position halfwords, the state,
  * the timer or the height byte), at the same point of the model; the expected images and the literal rows include those stores.
  * The places of the record and of the actor record are parameters of the case (BLK, BLK_B, and the two that overlap the helpers' storage: BLK_FLAG, where the timer byte is the
@@ -26,7 +26,7 @@
  * Two independent expectations: (1) the literal rows (hand-derived: the changes to the pre-image, the answer and the calls; no model; 65 rows); (2) `model()`, the asm's sequence
  * on a shadow image of the windows, in the asm's access order (each load and store of the record at the point the asm makes it, around the helper calls too). The model is checked
  * against every row; the C against both. ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff, with its stray-byte controls). FLAW_MAX flawed models (one
- * change each; 46 and 47: a wrong first vector of a probe; 48: func_8005D4C0's store after the call; 49 and 50: the timer read before the callees) must each be rejected by the
+ * change each; 46 and 47: a wrong first vector of a probe; 48: Hud_life_gauge_blink_once's store after the call; 49 and 50: the timer read before the callees) must each be rejected by the
  * literal rows and by the seeded sweep.
  * Fixture bounds: B, O and the player work are disjoint (B may lie over the flag byte and the answer halfword); the vector to the player is never zero when state 1 passes its gates (the library's VectorNormalS never returns for it;
  * the PC stops), and a component beyond +-0x687E never reaches it (the gates), so its sum of squares stays below 2^31. */
@@ -57,7 +57,7 @@
 #define QSLOTS 24u
 #define BLK_B 0x000CC000u               /* a second plain place for the record */
 #define OBJ_B 0x000CE000u               /* and for the actor record */
-#define BLK_FLAG (FL84 - 0xEu)          /* the record's timer byte (+0xE) is the flag byte func_8005D4C0 stores 1 into */
+#define BLK_FLAG (FL84 - 0xEu)          /* the record's timer byte (+0xE) is the flag byte Hud_life_gauge_blink_once stores 1 into */
 #define BLK_V96 (V96 - 0xEu)            /* the record's timer and height bytes (+0xE, +0xF) are the halfword Player_get_camouflage_timer reads */
 #define FLAW_MAX 50
 
@@ -76,7 +76,7 @@ typedef struct {
     u16 swv[4];
 } Case;
 
-/* the memory the record shows when a callee double is entered (the flag byte func_8005D4C0 stores into included) */
+/* the memory the record shows when a callee double is entered (the flag byte Hud_life_gauge_blink_once stores into included) */
 typedef struct {
     u8 fl84, st, tim, f0f;
     s16 pos[3], vel[3];
@@ -1111,7 +1111,7 @@ static void build_rows(void) {
     r->a30 = 0;
     r->c30 = -0x8000;
     /* the aligned overlap of the review: the record's timer byte (+0xE) is the flag byte Hud_life_gauge_blink. State 2, the answer Player_camouflage_timer not above 0, the probe result with bit 4 set.
-     * func_8005D4C0 stores 1 into the flag, that is, into the timer, BEFORE Actor_probe_player_direction is called (the double sees timer 1 and flag 1); the timer is read after the call and
+     * Hud_life_gauge_blink_once stores 1 into the flag, that is, into the timer, BEFORE Actor_probe_player_direction is called (the double sees timer 1 and flag 1); the timer is read after the call and
      * counted down: 1 - 1 = 0 clears the state and the answer is 0, whatever the timer was before (5 here). A function that read the timer before the helper would count 5 down
      * to 4 and return 1. */
     r = newrow("overlap: the timer is the flag, set to 1 by the helper before the call", &BASE0);
@@ -1274,7 +1274,7 @@ static void literal_rows(void) {
         wl.n30 = w->n30;
         wl.n49 = w->n49;
         wl.n33 = w->n33;
-        /* what the record shows when a double is entered: the pre-image (nothing is stored before the first callee, but func_8005D4C0's 1 into the flag byte in state 2, and the
+        /* what the record shows when a double is entered: the pre-image (nothing is stored before the first callee, but Hud_life_gauge_blink_once's 1 into the flag byte in state 2, and the
          * step the probes get), by rule from the row's own numbers */
         snap_img(&base, &pre, w->c.blk);
         if (w->n30) {

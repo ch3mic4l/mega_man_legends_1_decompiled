@@ -181,7 +181,7 @@ extern u32 D_8012F458[];
 void func_8001DCD0(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
-void func_80103A58(TitleCtl *c);
+void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
@@ -199,7 +199,7 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
-void func_80105220(TitleCtl *c);
+void St05_run_scene_0C_with_slots(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
@@ -224,7 +224,7 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_80107DB4(void);
+void Stg_bind_window_node_to_tile(void);
 extern u32 D_80130970[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
@@ -244,21 +244,21 @@ s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
-void func_80107198(TitleCtl *arg0);
-void func_80107258(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
 void func_8010729C(TitleCtl *arg0);
-void func_80107320(TitleCtl *arg0);
+void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
-void func_80107570(TitleCtl *arg0);
+void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
-void func_80107660(TitleCtl *arg0);
+void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
-void func_801078C8(TitleCtl *arg0);
+void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
@@ -280,7 +280,7 @@ void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
@@ -443,7 +443,7 @@ s32 func_80117300(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
-void func_80117490(StgRec *arg0);
+void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
 void func_801175E8(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
@@ -680,7 +680,7 @@ void func_801253EC(StgRec *arg0);
 extern u32 D_801322B8[];
 void func_80125600(StgRec *arg0);
 extern u32 D_801322C4[];
-void func_8012563C(ObjHdr *h);
+void St05_dispatch_f0C_handler_a(ObjHdr *h);
 extern u32 D_801323AC[];
 typedef void StgFnA(StgRec *, u32);
 extern u16 D_8013231C[];
@@ -697,7 +697,7 @@ void func_80125E58(StgRec *arg0);
 extern u32 D_801323CC[];
 void Stg_dispatch_f0B_handler(StgRec *arg0);
 extern u32 D_801323E4[];
-void func_80125FF8(StgRec *arg0);
+void St05_dispatch_f0C_handler_b(StgRec *arg0);
 void func_80126034(StgRec *arg0);
 void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
@@ -1056,9 +1056,9 @@ PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
 #endif
 
-void func_8005C224(s32 value);
+void Moji_set_price(s32 value);
 
-/* Sets the number a message prints (func_8005C224 -> D_80098AF4) for entry f0F: D_801379E4[f0F].f18[count] with count =
+/* Sets the number a message prints (Moji_set_price -> D_80098AF4) for entry f0F: D_801379E4[f0F].f18[count] with count =
  * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
@@ -1076,9 +1076,9 @@ void St05_set_message_value_by_count(StgRec *rec) {
     u32 distance;
     if (count == 3) {
         distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
-        func_8005C224(D_801379E4[index].f18[3] + distance * distance);
+        Moji_set_price(D_801379E4[index].f18[3] + distance * distance);
     } else {
-        func_8005C224(D_801379E4[index].f18[count]);
+        Moji_set_price(D_801379E4[index].f18[count]);
     }
 }
 #else

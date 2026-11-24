@@ -199,7 +199,7 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
@@ -251,7 +251,7 @@ void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
 void func_8010AEBC(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80118198[];
 
@@ -270,11 +270,11 @@ PS1_LAYOUT(StgSubCC24, 0x24);
 
 /* Switch on byte fEC; sub is the sub-record at 0xCC (its f20..f23 are the bytes at 0xEC..0xEF), W = D_80098A58 & 0x08000000.
  * 2 (by state): 0: if !W, func_80053A08(0, 0x17), f44 = 0, state++. 1: if byte 0xEE has mask 1 clear and !W,
- * state = 2, func_8001D648(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if !W, f09 = 0,
+ * state = 2, Cd_enqueue_7_id(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if !W, f09 = 0,
  * func_8001A050(0x17C, &pos), f44 = 0, Stg_route_aim_point(rec), state = 0.
  * 5, 7, 10 (tested masks 2, 4, 8 of byte 0xEE): if the mask is clear, state++; else, if byte 0xEF == 0,
  * func_8001A050(0x17D, &pos) and byte 0xEF = 1; f44 = 0 either way. Then if state != 0: f09 = 0, func_8001A050(0x17C,
- * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also func_8001D648(0x140009)).
+ * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also Cd_enqueue_7_id(0x140009)).
  * 12 (by state): 0: if byte 0xEF == 0, func_8001A050(0x17D, &pos) and byte 0xEF = 1; if !W: state++,
  * func_80053A08(0, 0x18), words 0xDC and 0xE0 = func_800302E4(D_80118198 + i, D_80118198 + 0x10 + i) with
  * i = byte 0xEC * 8, f44 = 0. 1: if !W, f09 = 4, func_8001A050(0x17B, &pos), state++. Any other state: if byte 0xED != 0 it
@@ -301,7 +301,7 @@ void Stg_route_point_event(StgRec *r) {
         } else if (st == 1) {
             if (!(sub->f22 & 1) && !(D_80098A58 & 0x08000000)) {
                 r->state = st + 1;
-                func_8001D648(0x140006);
+                Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -374,7 +374,7 @@ void Stg_route_point_event(StgRec *r) {
             sub->f23 = 0;
             Stg_route_aim_point(r);
             r->state = 0;
-            func_8001D648(0x140009);
+            Cd_enqueue_7_id(0x140009);
         }
         break;
     case 12:
@@ -468,8 +468,8 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-void func_80037738(s32 a, s32 b);
-/* hit = func_80049C24(rec). If hit != 0: func_80037BB4(rec), func_80037738(hit, 0x8000),
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
+/* hit = func_80049C24(rec). If hit != 0: func_80037BB4(rec), Stage_idx_damage_hit_mask(hit, 0x8000),
  * func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
 void func_8010BD20(StgMove *rec) {
     s32 hit;
@@ -479,7 +479,7 @@ void func_8010BD20(StgMove *rec) {
     hit = func_80049C24((u8 *)rec);
     if (hit != 0) {
         func_80037BB4(PS1_A(rec)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(hit, 0x8000);
+        Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &rec->pos);

@@ -2130,7 +2130,7 @@ void func_8010D18C(StgRec *door) {
  * +0x44 != Map_cell_tile(D_800B51C4) runs the trigger and then func_8001DCD0(0x7B1). Trigger: f0B = 0x10, matrix
  * at +0x18 reset to diagonal 0x1000 with the halfword at 0x18 = 0, f08++, RotMatrixY(f0C << 10), f00 |= 2,
  * func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). */
-void func_8010D250(StgRec *r) {
+void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
             /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
@@ -2178,7 +2178,7 @@ void func_8010D250(StgRec *r) {
 /* f0B--; when it reaches 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Always then rebuilds the
  * matrix at +0x18 as diagonal 0x1000 with the halfword at 0x18 = (0x10 - f0B) << 8 and RotMatrixY(f0C << 10,
  * matrix at +0x18). */
-void func_8010D37C(StgRec *rec) {
+void Stg_obj_regrow_x(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     if (rec->f0B == 0) {
         rec->f08++;

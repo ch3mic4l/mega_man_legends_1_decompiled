@@ -185,7 +185,7 @@ extern u32 D_8012F458[];
 void func_8001DCD0(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
-void func_80103A58(TitleCtl *c);
+void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
@@ -203,7 +203,7 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
-void func_80105220(TitleCtl *c);
+void St05_run_scene_0C_with_slots(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
@@ -228,7 +228,7 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_80107DB4(void);
+void Stg_bind_window_node_to_tile(void);
 extern u32 D_80130970[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
@@ -248,21 +248,21 @@ s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
-void func_80107198(TitleCtl *arg0);
-void func_80107258(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
 void func_8010729C(TitleCtl *arg0);
-void func_80107320(TitleCtl *arg0);
+void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
-void func_80107570(TitleCtl *arg0);
+void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
-void func_80107660(TitleCtl *arg0);
+void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
-void func_801078C8(TitleCtl *arg0);
+void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
@@ -284,7 +284,7 @@ void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
@@ -448,7 +448,7 @@ s32 func_80117300(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
-void func_80117490(StgRec *arg0);
+void St05_offset_actor_frame_update_b(StgRec *arg0);
 void func_801175C8(StgRec *arg0);
 void func_801175E8(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
@@ -792,7 +792,7 @@ extern u32 D_80131974[];
 
 /* Sets the halfword f15E to 0x4210; with the flag 0x02 of f00 set it calls func_8002C8CC(rec, 0x30, 0x200, 0). Runs the handler D_80131974[f08] on the record, then calls
  * func_80051B68(rec, 3, -1, 0) when the byte f09 is not 0, else func_80051B68(rec, 1, -1, 0). */
-void func_8011A7E8(ObjHdr *h) {
+void Stg_actor_step_shadow_and_hit(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
@@ -809,7 +809,7 @@ void func_8011A7E8(ObjHdr *h) {
 /* Initializes the record. Sets the flag 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158, f15C and f15E, clears the fields f54, f58, f78, f10, f44, f46, f48, f4C, f4E, f50 and
  * f09, copies the position into the fixed words f1C/f20/f24 (<< 16) and into the second position pos2, f54/f56/f58 into rot2 and the three fixed words into fix2. Then it calls
  * func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-void func_8011A87C(StgRec *obj) {
+void Stg_actor_init_with_anim_f0E(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
@@ -1032,10 +1032,10 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_init_landing_acto
 #endif
 
 extern u32 D_80131998[];
-void func_8005D4C0(void);
+void Hud_life_gauge_blink_once(void);
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
- * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
+ * at most 0x1800 it calls Hud_life_gauge_blink_once (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
  * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
  * its address name. */
@@ -1044,7 +1044,7 @@ void func_8011AFA0(StgRec *obj) {
     u8 *row;
 
     if (*(u32 *)((u8 *)obj + 0x520) /* PS1-layout */ <= 0x1800) {
-        func_8005D4C0();
+        Hud_life_gauge_blink_once();
     }
     if (obj->f440 & 2) {
         Stg_actor_apply_hit_damage(obj);
@@ -2026,11 +2026,11 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 
 /* Called by St05_step_ground_wave_states on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
  * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
- * (then func_80037738(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
+ * (then Stage_idx_damage_hit_mask(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
  * 440 B, so the closer-only task rule retains this early flag pointer and reused
@@ -2066,7 +2066,7 @@ void St05_step_ground_wave(StgRec *rec) {
     hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit_mask != 0) {
         if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
-            func_80037738(hit_mask, 0x190);
+            Stage_idx_damage_hit_mask(hit_mask, 0x190);
             *flags &= 0xFFBF;
         } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
             *flags &= 0xFFBF;
@@ -3972,7 +3972,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
  * on them and pos, and pos is copied to +0x90..+0x94; otherwise f00 is cleared and func_800318D8 is called. When the mask 0x02000000
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
  * +0xBC is cleared, and when func_80049C24 returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
- * func_80037738(result, 0x28).
+ * Stage_idx_damage_hit_mask(result, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
@@ -4030,7 +4030,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(r, 0x28);
+        Stage_idx_damage_hit_mask(r, 0x28);
     }
 }
 
@@ -5598,16 +5598,16 @@ snap:
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_turn_advance);
 #endif
 
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 extern u8 D_801321E8[];
 
 /* Runs on the byte +0xEC (the table index) of the record; the byte +0xEE holds contact masks. Case 2 by state: 0 plays func_80053A08(0, 0x17)
- * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls func_8001D648(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
+ * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls Cd_enqueue_7_id(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
  * plays sound 0x17C, clears f44, calls Stg_route_aim_point and sets state 0 (states 0, 1 and 3 only with the mask 0x08000000
  * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
  * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls Stg_route_aim_point, sets state 0
- * (case 10 then calls func_8001D648(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
+ * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
  * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
@@ -5630,7 +5630,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
-                func_8001D648(0x140006);
+                Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
@@ -5703,7 +5703,7 @@ void Stg_route_point_event(StgRec *obj) {
             sub[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
-            func_8001D648(0x140009);
+            Cd_enqueue_7_id(0x140009);
         }
         break;
     case 12:
@@ -5795,7 +5795,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_8001DA8C(u32 n);
-/* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, func_80037738 with the hit and 0x8000,
+/* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
 void func_80123F4C(StgMove *obj) {
     s32 hit;
@@ -5805,7 +5805,7 @@ void func_80123F4C(StgMove *obj) {
     hit = func_80049C24((u8 *)obj);
     if (hit != 0) {
         func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(hit, 0x8000);
+        Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &obj->pos);
@@ -6459,8 +6459,8 @@ void func_80125600(StgRec *obj) {
 
 extern u32 D_801322C4[];
 
-/* ObjCallR handler (objhdr.h): no result. */
-void func_8012563C(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h; word 0x1F of D_8012DB2C), no result: runs the handler that the table D_801322C4 holds at f0C. */
+void St05_dispatch_f0C_handler_a(ObjHdr *h) {
     PS1_FN(StgFn, D_801322C4[((StgRec *)h)->f0C])((StgRec *)h);
 }
 
@@ -6547,7 +6547,7 @@ extern u32 D_801323C0[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
 void Stg_dispatch_f0B_handler(StgRec *);
-void func_80125FF8(StgRec *);
+void St05_dispatch_f0C_handler_b(StgRec *);
 typedef void St05HitStep(StgRec *);
 /* The actor's coordinate block at +0x88: a flag word, its matrix and the saved position. */
 typedef struct St05Coord {
@@ -6578,7 +6578,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
-        func_80125FF8(obj);
+        St05_dispatch_f0C_handler_b(obj);
     } else {
         hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
         if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
@@ -6780,7 +6780,7 @@ void Stg_dispatch_f0B_handler(StgRec *obj) {
 extern u32 D_801323E4[];
 
 /* Runs the handler that the table D_801323E4 holds at f0C. */
-void func_80125FF8(StgRec *obj) {
+void St05_dispatch_f0C_handler_b(StgRec *obj) {
     PS1_FN(StgFn, D_801323E4[obj->f0C])(obj);
 }
 
@@ -7133,7 +7133,7 @@ void Stg_shot_init(StgRec *shot) {
         rotation.vx = shot->f66;
     } else {
         Nearobj_mask_clear(shot->f0D);
-        rotation.vx = func_80039B80();
+        rotation.vx = Camera_get_shot_pitch();
     }
     rotation.vy = shot->f64 & 0xFFF;
     rotation.vz = 0;

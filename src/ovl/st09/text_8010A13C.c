@@ -30,7 +30,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010BCC8(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -950,7 +950,7 @@ void Stg_actor_patrol_walk(StgRec *r) {
 }
 
 /* Turns f56 by 0x40 per call toward f380 - 0x400 (f0E == 0, down) or f380 + 0x400 (f0E nonzero, up), masked 0xFFF; on arriving, state = 2 and f385 = 5. f56 is masked 0xFFF. */
-void func_8010BCC8(StgRec *h) {
+void Stg_actor_reaction_turn_quarter(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
     s16 next; /* s16 kept: s32 gives 17 differing lines, 136 -> 116 B */
@@ -1640,20 +1640,22 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 }
 
-/* The same function as st0e's func_801048F8 (identical asm: tools/families.py). */
-void func_8010D0C0(StgRec *r) {
-    StgFx *fx;
+/* Defeat mode (slot 7 of the mode table): spawns a kind-0x80 effect (flag 5, f3 = 0x40) at the
+ * point f180[0] and calls func_80047148 there; then f08 = 2 (the pool release) and f00 bit 1 is
+ * cleared. */
+void Stg_actor_defeat_release(StgRec *rec) {
+    StgFx *effect;
 
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        ((ObjHdr *)fx)->flag = 5;
-        ((ObjHdr *)fx)->kind = 0x80;
-        fx->f3 = 0x40;
-        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->f180[0];
-        func_80047148(r, &r->f180[0]);
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        ((ObjHdr *)effect)->flag = 5;
+        ((ObjHdr *)effect)->kind = 0x80;
+        effect->f3 = 0x40;
+        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
+        func_80047148(rec, &rec->f180[0]);
     }
-    r->f08 = 2;
-    r->f00 &= 0xFD;
+    rec->f08 = 2;
+    rec->f00 &= 0xFD;
 }
 
 extern u32 D_8011E088[];
@@ -1718,9 +1720,9 @@ void Stg_actor_reaction_begin(u8 *obj) {
     tint[2] = 0x10; /* PS1-layout */
 }
 
-/* func_8010BCC8(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
+/* Stg_actor_reaction_turn_quarter(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void Stg_actor_reaction_turn_hold_tint(u8 *rec) {
-    func_8010BCC8((StgRec *)rec);
+    Stg_actor_reaction_turn_quarter((StgRec *)rec);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     rec[0x387] = 1;
     rec[0x64] = 0x10;

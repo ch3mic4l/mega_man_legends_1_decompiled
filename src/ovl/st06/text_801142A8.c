@@ -237,7 +237,7 @@ extern u8 D_800B5558[];
 
 /* Initialisation: sets bits 1 and 2 (mask 0x6) of f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at +0x15C = 0x42100200 and zeroes
  * f78, f10 and f58. It adds func_80031BEC(pos, D_800B5558, f56, 0x200) to f56 and func_80031CA4(pos, D_800B5558, 0xC00, 0x400) to f54 (both masked
- * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls func_80032304(rec, 0, 0) and func_800334C4(rec).
+ * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls func_80032304(rec, 0, 0) and Actor_pose_build_yxz(rec).
  * Finally the vector (0, 0, -0x1000) goes through ApplyMatrix with the matrix at f160 and VectorNormalS stores the result at +0x44. */
 /* FAKEMATCH(frame-pad): the unused pad[4] covers the 0x10 bytes between the SVECTOR and the VECTOR, with no same-file sibling (refused 2026-11-01 / 11-07); functest st06_func_80114988 */
 void Stg_init_contact_approach(StgRec *rec) {
@@ -268,7 +268,7 @@ void Stg_init_contact_approach(StgRec *rec) {
     rec->f0B = 0;
     rec->f08 = rec->f08 + 1;
     func_80032304((u8 *)rec, 0, 0);
-    func_800334C4((u8 *)rec);
+    Actor_pose_build_yxz((u8 *)rec);
     dir.vx = 0;
     dir.vy = 0;
     dir.vz = -0x1000;
@@ -303,14 +303,14 @@ void Stg_step_contact_approach(StgRec *rec) {
     rec->pos.y = (u16) rec->f2C8.pos.y + ((s32) (rec->f46 * distance) >> 0xC);
     rec->pos.z = (u16) rec->f2C8.pos.z + ((s32) (rec->f48 * distance) >> 0xC);
     func_80032538(rec);
-    func_800334C4((u8 *)rec);
+    Actor_pose_build_yxz((u8 *)rec);
     if (St06_test_hit_or_collision(rec) != 0) {
         Sound_key_off_voice(0x12);
         func_8001A050(0x140, &rec->pos);
         ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
         rec->f08 += 2;
         func_80032304((u8 *)rec, 2, 0);
-        func_800334C4((u8 *)rec);
+        Actor_pose_build_yxz((u8 *)rec);
         rec->f0B *= 2;
         return;
     }
@@ -318,7 +318,7 @@ void Stg_step_contact_approach(StgRec *rec) {
         Sound_key_off_voice(0x12);
         rec->f08 += 1;
         func_80032304((u8 *)rec, 1, 0);
-        func_800334C4((u8 *)rec);
+        Actor_pose_build_yxz((u8 *)rec);
         rec->state = 0xF;
     }
     func_80114F48(rec);
@@ -326,25 +326,25 @@ void Stg_step_contact_approach(StgRec *rec) {
 }
 
 /* When fA7 is negative it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1, func_80032304(r, 2, 0),
- * func_800334C4(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls func_80032538(r), func_800334C4(r), func_80114F48(r). */
+ * Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls func_80032538(r), Actor_pose_build_yxz(r), func_80114F48(r). */
 void func_80114CFC(StgRec *r) {
     StgMove *m;
 
     m = (StgMove *)r;
     if (r->fA7 < 0) {
-        r->state = (u8)(r->state - 1);
+        r->state = r->state - 1; /* r->state read again below: a local changes 7 lines, 200 -> 196 B (formlint) */
         if (r->state == 0) {
             func_8001A050(0x140, &r->pos);
             *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos; /* PS1-layout */
-            r->f08 = (u8)(r->f08 + 1);
+            r->f08 = r->f08 + 1;
             func_80032304((u8 *)r, 2, 0);
-            func_800334C4((u8 *)r);
-            r->f0B = (u8)(r->f0B * 2);
+            Actor_pose_build_yxz((u8 *)r);
+            r->f0B = r->f0B * 2;
             return;
         }
     }
     func_80032538(r);
-    func_800334C4((u8 *)r);
+    Actor_pose_build_yxz((u8 *)r);
     func_80114F48(r);
 }
 
@@ -370,7 +370,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
     }
     saved->f14 = rec->f0B;
     func_80032538(rec);
-    func_800334C4((u8 *)rec);
+    Actor_pose_build_yxz((u8 *)rec);
 }
 
 /* f0C = 1, func_80031824(record), Sound_key_off_voice(0x12). */
@@ -700,7 +700,7 @@ extern u32 D_8012556C[];
 
 /* Sets f15E = 0x4210; when f00 has the mask 0x02 set it calls func_8002C8CC(r, 0x30, 0x200, 0); calls the handler D_8012556C[f08](record);
  * then calls func_80051B68(r, 3, -1, 0) when f09 is nonzero and func_80051B68(r, 1, -1, 0) otherwise. */
-void func_801158B8(ObjHdr *h) {
+void Stg_actor_step_shadow_and_hit(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
@@ -714,10 +714,10 @@ void func_801158B8(ObjHdr *h) {
     }
 }
 
-/* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
+/* The same function as st05's Stg_actor_init_with_anim_f0E (identical asm: tools/families.py). */
 /* Set-up: sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, clears the motion fields and copies pos and rotation into
  * the StgMove pos2/rot2/fix2 copies; calls func_800322A8(r, f0E, 0) and steps f08. */
-void func_8011594C(StgRec *r) {
+void Stg_actor_init_with_anim_f0E(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
@@ -923,7 +923,7 @@ void Stg_leash_obj_pick_wander(StgRec *r) {
     r->f66 = (rand() & 0xF) - 8;
 }
 
-/* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls func_80116AD4(rec, &f4E0). */
+/* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
 /* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
 void func_80115F34(ObjHdr *hdr) {
     u8 *tab_rec = ((StgRec *)hdr)->f4E0;
@@ -932,7 +932,7 @@ void func_80115F34(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f0D == 0) {
         func_80032488((StgRec *)hdr);
     }
-    func_80116AD4((StgRec *)hdr, tab_rec);
+    Stg_step_model_row_halfword_script_pair_2A_40((StgRec *)hdr, tab_rec);
 }
 
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
@@ -1271,7 +1271,7 @@ void func_80116A8C(void *spare, StgTabRec *tab_rec, s32 tab_idx) {
 }
 
 /* Steps the two sequences of the StgTabRec arg1 (arg0 is the StgRec owning it). Each sequence is a u16 list reached through f0C (cursor f04, current value f00, last value f02) and f10 (cursor f0A, value f06, last value f08). Per list: unless the next entry is 0x3FFF, advance the cursor, wrapping it to 0 when the next entry is 0x7FFF; load the entry at the cursor; when it differs from the last value, func_8002D320(arg0->f88, 0x110010 (0x130012 for the f10 list), func_8002D404(value, 0x2A, 0x40, 6)); then save the value as the last one. */
-void func_80116AD4(void *owner_rec, void *tab_ptr) {
+void Stg_step_model_row_halfword_script_pair_2A_40(void *owner_rec, void *tab_ptr) {
     StgTabRec *t = (StgTabRec *)tab_ptr;
     u32 val;
 

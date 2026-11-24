@@ -96,7 +96,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
 void St02_init_scaled_object_anim_0(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
-void func_800334C4(u8 *record); /* include/poseangles.h */
+void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h */
 void St02_update_actor_pos_and_pose(StgRec *arg0);
 void St02_init_drift_actor_angles(StgRec *r);
 void func_801021D0(StgRec *arg0);

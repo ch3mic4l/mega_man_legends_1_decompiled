@@ -575,7 +575,7 @@ void Projectile_init_homing(u8 *projectile) {
     *(s32 *)(projectile + 0xC4) = 0;
     *(s32 *)(projectile + 0xC8) = 0;
     *(u32 *)(projectile + 0x78) = PS1_A(Projectile_homing_contact_bounds);
-    launch_vector.vx = func_80039B80();
+    launch_vector.vx = Camera_get_shot_pitch();
     launch_vector.vy = *(u16 *)(projectile + 0x64) & 0xFFF; /* PS1-layout: launch yaw. */
     launch_vector.vz = 0;
     RotMatrixYXZ(&launch_vector, &launch_rotation);

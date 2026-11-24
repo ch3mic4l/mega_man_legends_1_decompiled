@@ -54,12 +54,12 @@ void functest_st06_Stg_step_saved_path_return(void) {
     static const s16 speeds[] = {-32768, -4096, -1, 0, 1, 4096, 32767};
     u8 saved[sizeof(StgRec)];
     FtGenHook *oldgen = ft_gen_hook;
-    FtPoseAngles *oldpose = ft_hook_func_800334C4;
+    FtPoseAngles *oldpose = ft_hook_Actor_pose_build_yxz;
     unsigned s, count, speed, i;
     active = ps1ram + 0x180000;
     memcpy(saved, active, sizeof saved);
     ft_gen_hook = animate;
-    ft_hook_func_800334C4 = pose;
+    ft_hook_Actor_pose_build_yxz = pose;
     for (s = 0; s < sizeof signs / sizeof signs[0]; s++)
         for (count = 0; count < (signs[s] < 0 ? 62u : 256u); count++)
             for (speed = 0; speed < sizeof speeds / sizeof speeds[0]; speed++) {
@@ -79,6 +79,6 @@ void functest_st06_Stg_step_saved_path_return(void) {
                 FT_CHECK(phase == 2 && memcmp(active, expected, sizeof expected) == 0);
             }
     ft_gen_hook = oldgen;
-    ft_hook_func_800334C4 = oldpose;
+    ft_hook_Actor_pose_build_yxz = oldpose;
     memcpy(active, saved, sizeof saved);
 }

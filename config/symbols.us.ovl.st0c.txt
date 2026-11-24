@@ -162,3 +162,4 @@ Stg_hopper_chase_player = 0x801028DC; // type:func
 Stg_talk_npc_setup = 0x80105794; // type:func
 Stg_actor_slot_run = 0x801056C8; // type:func
 Stg_hold_marker_hold_player = 0x8010BBD4; // type:func
+Stg_turn_z_unless_mode_0 = 0x8010B698; // type:func

@@ -193,7 +193,7 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
-void func_800334C4(u8 *);
+void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void func_80105E10(u8 *arg0);
@@ -343,7 +343,7 @@ void St19_spawn_kind_41_actor(void);
 s32 Cd_is_busy(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
-void func_8003786C(u16);
+void Stage_idx_clear_hp(u16);
 
 void func_8002EE90(s32 a, s32 b);
 
@@ -405,12 +405,12 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         scene->f05++;
         break;
     case 5:
-        func_8003786C(0x1B);
-        func_8003786C(0x1C);
-        func_8003786C(0x1D);
-        func_8003786C(0x25);
-        func_8003786C(0x26);
-        func_8003786C(0x27);
+        Stage_idx_clear_hp(0x1B);
+        Stage_idx_clear_hp(0x1C);
+        Stage_idx_clear_hp(0x1D);
+        Stage_idx_clear_hp(0x25);
+        Stage_idx_clear_hp(0x26);
+        Stage_idx_clear_hp(0x27);
         St19_spawn_kind_41_actor();
         func_8001A008(0x26, 0, 0);
         func_80017C30(2U);
@@ -996,12 +996,12 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
             D_800B55EC = -0xA00;
             D_800B55D8 = -0x0BB80000;
             D_800B55E0 = -0x0A000000;
-            func_8003786C(0x1B);
-            func_8003786C(0x1C);
-            func_8003786C(0x1D);
-            func_8003786C(0x25);
-            func_8003786C(0x26);
-            func_8003786C(0x27);
+            Stage_idx_clear_hp(0x1B);
+            Stage_idx_clear_hp(0x1C);
+            Stage_idx_clear_hp(0x1D);
+            Stage_idx_clear_hp(0x25);
+            Stage_idx_clear_hp(0x26);
+            Stage_idx_clear_hp(0x27);
             St19_spawn_kind_1F_pair(0);
             func_80017C30(6U);
             scene->f05++;

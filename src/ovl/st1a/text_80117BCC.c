@@ -943,7 +943,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
 }
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
- * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls St1a_foe_apply_hit_damage when bit 2 of the block's f00 is set and
+ * to 0x4210, stores rand() in f02 of the block at +0x440, calls Hud_life_gauge_blink_once, calls St1a_foe_apply_hit_damage when bit 2 of the block's f00 is set and
  * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
  * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
@@ -965,7 +965,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     ((StgMove *)foe)->rot2 = ((StgMove *)foe)->rot;
     Foe_set_tint(foe, 0x4210);
     combat->f02 = rand();
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     foe->f0E &= 0xF8;
     foe->f0F &= 0x11;
     if (combat->f00 & 4) {

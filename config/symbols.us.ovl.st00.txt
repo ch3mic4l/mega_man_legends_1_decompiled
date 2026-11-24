@@ -351,3 +351,4 @@ Stg_watch_init = 0x80111718; // type:func
 Stg_anim_advance_b = 0x8011974C; // type:func
 Stg_anim_start_b = 0x801193D4; // type:func
 Stg_anim_update_b = 0x80119518; // type:func
+Stg_tile_trigger_start_close = 0x801127A0; // type:func

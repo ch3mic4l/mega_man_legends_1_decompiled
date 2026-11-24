@@ -30,7 +30,7 @@ typedef struct { s32 a, b, c, d; } Shl03P16; /* four words copied as one unit */
 PS1_LAYOUT(Shl03P16, 16);
 
 /* The shell's spawn: sets the flags (bit 1 of +0, bit 5 of +6), clears the near-object mask of the byte +0xD, the words +0xC4/+0xC8
- * and the handler word +0x78 (D_800D8E18), builds the rotation (func_80039B80 for x, the heading +0x64 & 0xFFF for y) and applies it to
+ * and the handler word +0x78 (D_800D8E18), builds the rotation (Camera_get_shot_pitch for x, the heading +0x64 & 0xFFF for y) and applies it to
  * (0, 0, -0x1000) for the direction, which it stores at +0xA4 and halved as the velocity +0x4C..+0x50 (the acceleration +0x44..+0x48 is 0).
  * The primitive words +0x88/+0x8C, the position +0x14 and +0x90 from the high halfwords of the fixed-point words, the saved words
  * +0x34..+0x40 and position +0x2C, the bytes 0x96/0x97, the halfword +0x98 from Shl03_collision_extents by D_800B56BC, the counters and the w halfwords
@@ -55,7 +55,7 @@ void Shl03_initialize_shot(u8 *record) {
     shot->fC4 = 0;
     *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
     shot->f78 = PS1_A(D_800D8E18);
-    rotation.vx = func_80039B80();
+    rotation.vx = Camera_get_shot_pitch();
     rotation.vy = shot->f64 & 0xFFF;
     rotation.vz = 0;
     RotMatrixYXZ(&rotation, &matrix);

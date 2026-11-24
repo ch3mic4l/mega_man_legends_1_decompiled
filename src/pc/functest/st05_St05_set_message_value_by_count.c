@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
 /* Equivalence test of the MATCHING `St05_set_message_value_by_count` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__St05_set_message_value_by_count): the asm (204 bytes), step by step:
  *   - i = (s8)the byte at 0xF of the record; n = the word at 0x800C1BA0 + i * 0x30; row = 0x801379F8 + i * 0x34.
- *   - n == 3: q = (row.w0 - (the record's word at 0x48 & ~3)) / 15, unsigned (multu 0x88888889, srl 3); func_8005C224(row.w10 + q * q).
- *   - otherwise: func_8005C224(the word at row + 4 + n * 4). Nothing is stored; n is 0..3 (the game's count stops at 3).
+ *   - n == 3: q = (row.w0 - (the record's word at 0x48 & ~3)) / 15, unsigned (multu 0x88888889, srl 3); Moji_set_price(row.w10 + q * q).
+ *   - otherwise: Moji_set_price(the word at row + 4 + n * 4). Nothing is stored; n is 0..3 (the game's count stops at 3).
  *
- * Expectations. (1) `lits`: rows written by hand (n, row words, the record's word, the entry index). (2) `model()`: the asm on ps1ram; func_8005C224 (a recording double, FTG_5C224) must be called once
+ * Expectations. (1) `lits`: rows written by hand (n, row words, the record's word, the entry index). (2) `model()`: the asm on ps1ram; Moji_set_price (a recording double, FTG_5C224) must be called once
  * with the model's value, and ps1ram and the scratchpad must stay as they were. Model-only controls (each must differ from the asm model on at least three cases): the index unsigned, q not squared,
  * the word not masked with ~3, the divisor 16, a signed division, w10 left out, the word at row + 8 + n * 4, the count table stride 0x34, the word read from 0x44, n == 2 for n == 3, w0 and w10 swapped. */
 #include "functest.h"

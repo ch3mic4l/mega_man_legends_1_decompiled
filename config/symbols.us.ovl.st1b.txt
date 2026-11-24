@@ -219,3 +219,4 @@ Stg_start_animation_17_b = 0x80106B94; // type:func
 Stg_start_animation_19 = 0x801063B4; // type:func
 Stg_start_animation_19_b = 0x80106D08; // type:func
 Stg_idle_anim_wait_b = 0x80109104; // type:func
+Stg_tile_script_event_run = 0x8010B9DC; // type:func

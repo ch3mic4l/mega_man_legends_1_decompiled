@@ -964,7 +964,7 @@ void func_801126DC(StgRec *door) {
  * kept in word +0x44 (that arm also clears event 0x7B1 with func_8001DCD0). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
  * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (func_8001DA8C), sound 0x106 at the door's point
  * (+0x38). (Named from the asm; what the next state does with the phase is for that state.) */
-void func_801127A0(StgRec *door) {
+void Stg_tile_trigger_start_close(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
@@ -2072,7 +2072,7 @@ void func_801145D4(StgRec *h) {
 }
 
 s32 St00_test_record_in_entry_box(StgRec *, u8 *);
-void func_8001D648(u32);
+void Cd_enqueue_7_id(u32);
 
 /* Request stream cue 0 in the entry bounds while flag 0x610 is clear. */
 void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
@@ -2085,7 +2085,7 @@ void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    func_8001D648(0);
+                    Cd_enqueue_7_id(0);
                 }
             }
         }
@@ -2112,7 +2112,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(5);
+                Cd_enqueue_7_id(5);
                 func_8001DA8C(0x610);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2136,7 +2136,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(6);
+                Cd_enqueue_7_id(6);
                 func_8001DA8C(0x612);
             }
             break;
@@ -2208,7 +2208,7 @@ void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
                     entry[8] = 1; /* PS1-layout */
-                    func_8001D648(0xA);
+                    Cd_enqueue_7_id(0xA);
                 }
             }
         }
@@ -2286,7 +2286,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(0xE);
+                Cd_enqueue_7_id(0xE);
                 func_8001DA8C(0x616);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2313,7 +2313,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(7);
+                Cd_enqueue_7_id(7);
                 func_8001DA8C(0x617);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
@@ -2349,7 +2349,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
             break;
         case 1:
             if (!(D_80098A58 & 0x08000000)) {
-                func_8001D648(0x15);
+                Cd_enqueue_7_id(0x15);
                 func_8001DA8C(0x618);
                 D_800B526D &= 0xBF;
                 func_8002EE90(0x27E, 2);
