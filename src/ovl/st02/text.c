@@ -360,7 +360,7 @@ void func_80100828(StgHdlRec *scene) {}
 /* When f10 == 0: the record at f24 gets f24 = 0xF7000000, f20 = 0xFE8D0000, f24 = 0xFFA80000, f09 = 0 and state = 0. */
 /* Scene frame zero resets the f24-linked actor mode/state and f20. Its f24
  * receives two consecutive writes (0xF7000000, then 0xFFA80000); the latter remains. */
-void func_80100830(StgHdlRec *scene) {
+void St02_cue_place_link24_actor_mode_0(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
     StgRec *linked_actor;
 
@@ -419,7 +419,7 @@ void func_801008D8(StgHdlRec *scene) {
 }
 
 /* The record at f28 gets f09 = 3, state = 0 when f10 == 0x1E, and f09 = 4, state = 0 when f10 == 0xB4. */
-void func_80100914(StgHdlRec *scene) {
+void St02_cue_link28_actor_modes_3_and_4(StgHdlRec *scene) {
     StgRec *linked_actor;
 
     linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
@@ -434,7 +434,7 @@ void func_80100914(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: the record at f24 gets f09 = 4 and state = 0. */
-void func_80100950(StgRec *rec) {
+void St02_cue_link24_actor_mode_4(StgRec *rec) {
     StgRec *linked_actor;
 
     linked_actor = PS1_P(StgRec, rec->f24);
@@ -478,7 +478,7 @@ void func_801009D4(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: the record at f28 gets f09 = 5 and state = 0; D_800BBAB0 = 0x50. */
-void func_801009F4(StgHdlRec *scene) {
+void St02_cue_link28_actor_mode_5(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     StgRec *linked_actor;
 
@@ -1423,8 +1423,7 @@ void St02_scene_step_turning_actor(StgRec *rec) {
 }
 
 /* f48 = 0x04000000, f4C = 0xFF000000, f44 = 0, f0C = 1, state++. */
-/* Proposed: Stg_scene_init_actor_spin. */
-void func_80102394(StgRec *rec) {
+void St02_init_spin_actor_angles(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0x400);
     STG_SET_HALF_PAIR(rec->f4C, rec->f4E, 0, 0xff00);
     STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
