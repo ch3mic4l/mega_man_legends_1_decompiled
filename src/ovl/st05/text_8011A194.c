@@ -728,8 +728,8 @@ void func_8011A194(u8 *rec, u16 *s) {
                 n->f02 = 0;
                 n->f04 = 1;
                 n->f03 = 1;
-                *(u32 *)((u8 *)n + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
-                *(u32 *)((u8 *)n + 0xC) = 0; /* PS1-layout */
+                STG_SET_BYTE_QUAD(n->f08, n->f09, n->state, n->f0B, 0, 0, 0, 0);
+                STG_SET_BYTE_QUAD(n->f0C, n->f0D, n->f0E, n->f0F, 0, 0, 0, 0);
                 n->pos = SW->pos;
                 n->f20 -= 0xC8; /* the original adjusts the word and overwrites it below */
                 n->f1C = (u32)(s32)n->pos.x << 16;
@@ -6920,7 +6920,7 @@ void func_80126508(StgRec *obj) {
     if (func_80042238((u8 *)pl) != 0) {
         pl->kind = 3;
         pl->f09 = 0;
-        *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
         obj->f0C = obj->f0C + 1;
     }
 }

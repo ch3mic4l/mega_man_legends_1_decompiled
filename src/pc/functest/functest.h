@@ -1149,3 +1149,6 @@ void functest_func_80031CA4(void);
 void functest_d16grab_restore(void);
 void functest_st00_func_80117D80(void);
 void functest_st00_func_80118648(void);
+void functest_st08_Stg_walker_appear_at_player(void);
+void functest_st05_func_80126508(void);
+void functest_st05_func_8011A194(void);
