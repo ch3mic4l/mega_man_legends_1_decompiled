@@ -1994,8 +1994,8 @@ def formlint_runs(repo, root, jobs_in, nproc, work=None):
             continue
         for key, job in jl:
             lines, bad = formlint.render(job, False)
-            if job.error:
-                out[key] = f"error: {cell(job.note or '; '.join(lines), 140)}"
+            if job.error:  # formlint's note already starts `error: `
+                out[key] = f"error: {cell(re.sub(r'^error: ', '', job.note or '; '.join(lines)), 140)}"
             elif job.note:
                 out[key] = "skipped: " + cell(job.note, 100)
             elif bad:
