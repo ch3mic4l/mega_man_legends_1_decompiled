@@ -87,9 +87,11 @@ range's own commits (address, old -> new, commits, defining file at BASE and TIP
 lines), then claim timing per file it touches (`--timing all`: every edited file): [T1] an edit before this lane's open row
 covers the file, [T2] an edit after the row lapsed, [T3] a moved file's destination not covered, [T4] a section-level row
 without the renamed address (a release row naming it later is said so); then BASE eligibility, devicelint and FAKEMATCH marker problems measured on the BASE text (and
-`--formlint`: formlint on the BASE body set into the TIP file) apart from the TIP result: [B1] a BASE finding makes the
-function ineligible even if a later commit cleaned it; then competing claims, each other lane's row on a manifest file judged
-from its task's own range (its report's review range, else its tip from its Step 0 merge; `--task-range ID=A..B` replays;
+`--formlint`: formlint on BASE's whole file in BASE's compilation context, its tree, headers and compiler settings, the
+object's symbols renamed to this checkout's names) apart from the TIP result: [B1] a BASE finding makes the function
+ineligible even if a later commit cleaned it; [B2] a BASE formlint that did not measure (an error or a skip) leaves it
+unresolved, never yes; then competing claims, each other lane's row on a manifest file judged, on the callers of every
+rename in that file together (FUNCTIONAL bodies included), from its task's own range (its report's review range, else its tip from its Step 0 merge; `--task-range ID=A..B` replays;
 `--competing ID` judges a task whose row names no path, such as "their callers' identifiers"):
 [C1] a LIVE row whose range changes a manifest caller. `- namepreflight ack [TAG] `subject`: why` lines in `--report`
 dispose of one finding each. Tests: tests/test_namepreflight_manifest.py; full text in docs/commands.md.
