@@ -131,8 +131,9 @@ void func_80106B48(StgRec *obj) {
     }
 }
 
+/* The Stg_start_animation_17 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st18. The second copy in st1b (the suffix rule, docs/naming.md). */
 /* If state == 0: func_800322A8(rec, 0x17, 0), state++. */
-void func_80106B94(StgRec *obj) {
+void Stg_start_animation_17_b(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x17, 0);
         obj->state++;

@@ -11568,3 +11568,4 @@ orchestrator 2026-11-24 04:27), one `[sym]` commit per family, `make check` byte
 - `Stg_step_scheduled_animation` (112 B): st15 80101148 -> `Stg_step_scheduled_animation`; st15 8010191C -> `Stg_step_scheduled_animation_b`; st1b 80108CCC -> `Stg_step_scheduled_animation`; st1b 80109B14 -> `Stg_step_scheduled_animation_b`; st1e 80102698 -> `Stg_step_scheduled_animation`; st1e 80102D70 -> `Stg_step_scheduled_animation_b` (named copies: st18).
 - `Stg_hopper_wait_hit` (108 B): st05 8010C664 -> `Stg_hopper_wait_hit_b` (named copies: st05, st06, st0a, st10, st11).
 - `Stg_anim_update` (104 B): st00 80119518 -> `Stg_anim_update_b` (named copies: st00, st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e).
+- `Stg_start_animation_17` (76 B): st1b 8010631C -> `Stg_start_animation_17`; st1b 80106B94 -> `Stg_start_animation_17_b` (named copies: st02, st18).

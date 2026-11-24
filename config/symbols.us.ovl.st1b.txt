@@ -214,3 +214,5 @@ Stg_advance_flags_23A_23B_by_timer_and_spawn = 0x8010157C; // type:func
 Stg_talk_npc_wait_select_b = 0x80107114; // type:func
 Stg_step_scheduled_animation = 0x80108CCC; // type:func
 Stg_step_scheduled_animation_b = 0x80109B14; // type:func
+Stg_start_animation_17 = 0x8010631C; // type:func
+Stg_start_animation_17_b = 0x80106B94; // type:func
