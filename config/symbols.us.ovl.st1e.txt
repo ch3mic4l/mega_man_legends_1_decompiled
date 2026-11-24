@@ -76,3 +76,5 @@ Stg_texture_update = 0x80103D3C; // type:func
 Stg_scene_actor_slide_neg_z = 0x80101BF4; // type:func
 Stg_track_actor_frame_update = 0x80102DE0; // type:func
 Stg_texture_spawn_set = 0x80103760; // type:func
+Stg_init_vertex_schedules_a = 0x8010227C; // type:func
+Stg_init_vertex_schedules_b = 0x80102A88; // type:func
