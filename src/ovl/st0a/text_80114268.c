@@ -79,7 +79,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -119,7 +119,6 @@ void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
-void func_8003187C(u8 *rec);
 void func_80031A4C(u8 *rec);
 extern u8 D_80115508[];
 typedef struct {

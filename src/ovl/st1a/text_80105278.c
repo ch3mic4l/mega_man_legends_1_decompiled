@@ -830,7 +830,7 @@ void MainGate_cue_1E_release_linked_actors(StgRec *scene) {
 
     switch (scene->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, scene->f28));
+        Pool_defer_class40_free(PS1_P(u8, scene->f28));
         func_80031824(PS1_P(u8, scene->f2C));
         scene->f28 = 0;
         scene->f2C = 0;

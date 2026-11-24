@@ -1153,7 +1153,7 @@ extern u8 D_80118064[12];
 extern u8 D_80118065[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80118058 (flag 8 clear) / D_80118064 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) D_80118070. */
 void Stg_sprite_drop_init(StgRec *r) {
@@ -1207,7 +1207,7 @@ void Stg_sprite_drop_init(StgRec *r) {
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     func_800341BC((u8 *)&r->pos, *(u16 *)((u8 *)r + 0x98) /* PS1-layout */, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
                   *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
-    if (func_80049C24((u8 *)r) != 0) {
+    if (Contact_probe_actor((u8 *)r) != 0) {
         r->f08 = 2;
     } else {
         r->f08 = r->f08 + 1;
@@ -1216,13 +1216,13 @@ void Stg_sprite_drop_init(StgRec *r) {
 
 void func_8002CA10(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
 /* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from D_80118058/D_80118064 and
  * func_8002CA10), moves until it times out or lands (func_800318D8), enters the near-object table
- * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state.
+ * (func_800341BC) and probes for hits (Contact_probe_actor); a hit advances its state.
  * Slot 1 of the sprite drop's state table (by f08) D_80118070. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 res;
@@ -1275,7 +1275,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC, /* PS1-layout */
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
-    res = func_80049C24((u8 *)rec);
+    res = Contact_probe_actor((u8 *)rec);
     if (res != 0) {
         rec->f08++;
     }
@@ -1408,7 +1408,7 @@ void Stg_homing_orb_grow(StgRec *r) {
 extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
-/* A homing piece that probes for hits (func_80049C24, Stage_idx_damage_hit_mask; sound 0xF2 on a hit). It is either a
+/* A homing piece that probes for hits (Contact_probe_actor, Stage_idx_damage_hit_mask; sound 0xF2 on a hit). It is either a
  * stationary seed of its trail or a timed homing flight that steers (Stg_unit_dir_to_player, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
@@ -1418,7 +1418,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
     StgPos pt;
     s32 ret;
 
-    ret = func_80049C24((u8 *)rec);
+    ret = Contact_probe_actor((u8 *)rec);
     if (ret != 0) {
         Stage_idx_damage_hit_mask(ret, D_80118088[rec->f0D]);
     }

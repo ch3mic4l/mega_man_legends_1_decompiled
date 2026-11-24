@@ -278,10 +278,11 @@ def current_linked_elf(root, unit):
 
 
 def alias_originals(root, link, original):
-    """{alias: address} of the overlays' second link names (config/link_aliases.us.txt, tools/ovl_symbols.py "Second link names") for
-    an overlay link (`link` is not main or logo: they link without them): each alias at its target's original address, from `original`
-    or the address its auto name spells. An alias whose target has neither is left out (compared by name)."""
-    if link in ("main", "logo"):
+    """{alias: address} of the second link names (config/link_aliases.us.txt, tools/ovl_symbols.py "Second link names") for an
+    overlay's or main's link (main links them too since m7-funcretry1; the logo links without them): each alias at its target's
+    original address, from `original` or the address its auto name spells. An alias whose target has neither is left out (compared
+    by name)."""
+    if link == "logo":
         return {}
     path = Path(root) / "config" / "link_aliases.us.txt"
     if not path.is_file():

@@ -1195,8 +1195,8 @@ void Flutter_cue_03_switch_scene_49_actor_group(StgRec *scene) {
 
     if (scene->f10 == 0) {
         func_80017C30(2);
-        func_8003187C(PS1_P(u8, scene->f28));
-        func_8003187C(PS1_P(u8, scene->f2C));
+        Pool_defer_class40_free(PS1_P(u8, scene->f28));
+        Pool_defer_class40_free(PS1_P(u8, scene->f2C));
         func_80031824(PS1_P(u8, scene->f34));
         func_80031824(PS1_P(u8, ((TitleCtl *)scene)->f38));
         actor_3 = PS1_P(StgRec, scene->f30);

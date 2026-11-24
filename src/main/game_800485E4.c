@@ -818,7 +818,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
 
 /* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
-s32 func_80049C24(u8 *rec) {
+s32 Contact_probe_actor(u8 *rec) {
     return func_80049C54(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
 }
 
@@ -8867,14 +8867,14 @@ void Hud_step(void) {
         D_800BBD78[0].rec[0].count1 -= 1;
     }
     D_80098B18 = 0;
-    if (D_80098008 != D_800C4C48[0]) {
+    if (D_80098008 != Scene_work.f00) {
         if (D_80098008 != 0) {
             D_8009800C = 3;
         } else {
             D_8009800C = 0;
         }
     }
-    D_80098008 = D_800C4C48[0];
+    D_80098008 = Scene_work.f00;
     switch (D_8009800C) {
     case 0:
     default:
