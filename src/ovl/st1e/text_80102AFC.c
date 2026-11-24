@@ -646,11 +646,11 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
 
 extern u8 D_80105BFD[][2];
 
-/* Proposed Stg_step_node_pair5_sequence: D_80105C34 slot 2 uses D_80105BFD
+/* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 2 uses D_80105BFD
  * durations and D_80105BE0 cells for a five-frame update of four even bytes in row 0,
- * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_801039C4(StgRec *rec) {
+ * node sublist 0, pair 5, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
     s32 hdr[4];
     s32 cell_base;

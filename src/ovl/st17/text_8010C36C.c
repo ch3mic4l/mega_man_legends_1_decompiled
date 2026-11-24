@@ -4442,11 +4442,12 @@ void Stg_texture_sequence_pair4(StgRec *obj) {
 
 extern u8 D_8011C5D5[];
 
-/* Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 5, the compare against
+/* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
+ * Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 5, the compare against
  * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 0x2E, t
  * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the
  * address packet_info[2], 0 and uvs. */
-void func_801149C0(StgRec *obj) {
+void Stg_texture_sequence_pair5(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
     u32 timer;

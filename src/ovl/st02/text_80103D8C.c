@@ -1551,9 +1551,10 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
 
 extern u8 D_80107E69[];
 
-/* Animates tile 5 with five timed frames from D_80107E4C/D_80107E69; writes the
- * selected UV columns through func_8002DE04. Proposed name: Stg_texture_animate_tile5 (copies outside pool). */
-void func_8010636C(StgRec *rec) {
+/* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
+ * Animates tile 5 with five timed frames from D_80107E4C/D_80107E69; writes the
+ * selected UV columns through func_8002DE04. */
+void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
     u32 tick;
