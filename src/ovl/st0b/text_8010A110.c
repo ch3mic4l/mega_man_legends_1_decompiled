@@ -46,7 +46,7 @@ extern u8 D_801191DC[];
 extern u8 D_80119260[];
 extern u8 D_801192C8[];
 extern u8 D_801192FC[];
-void func_8010037C(void);
+void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 void St0b_reset_spawn_tracking_and_entry_word(void);
@@ -169,7 +169,7 @@ void St0b_step_animation_4_script_cues(StgRec *arg0);
 void St0b_step_animation_5_script_cues(StgRec *arg0);
 void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
 void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
-void func_8002F9EC(u8 *rec, u8 *key);
+void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_80104364(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
@@ -623,9 +623,10 @@ void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
 
 extern u8 D_8011B3D8[];
 
-/* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
- * The packet primitive and effect identity are not identified, so the function
- * and coordinate table keep their address names. */
+/* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at
+ * spark_ref, fading color by its step; the coordinate words come from D_8011B3D8 indexed by
+ * the spark's life (the aged sprite writer). The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
@@ -647,9 +648,9 @@ void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     packet[8] = 8;
 }
 
-/* Builds the table-driven spark packet only while phase is below 2, with an
- * alternate word-5 marker. The packet primitive and effect identity are not
- * identified, so the function and coordinate table keep their address names. */
+/* The aged sprite writer's early form: builds the life-indexed packet only while phase is
+ * below 2, with an alternate word-5 marker. The packet primitive and effect identity are
+ * not identified, so the coordinate table keeps its address name. */
 void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 table_value;
@@ -863,7 +864,7 @@ void St0b_init_actor_anim_1_mode_1(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. */
-void func_8010B470(StgRec *rec) {
+void Stg_start_animation_1(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state++;
@@ -2577,7 +2578,7 @@ void St0b_step_lake_sway_phase_3(StgRec *actor) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0), state++. */
-void func_8010E854(StgRec *rec) {
+void Stg_start_animation_0(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;
@@ -3456,7 +3457,7 @@ s32 Stg_throwable_hit_bounce(StgRec *);
  * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
 
     rec->f0B = 0;
@@ -3589,7 +3590,7 @@ spawn_fx_and_free:
  * record (if non-NULL: Stg_throwable_set_break_fx(rec, it)), f00 = 0, func_800318D8(rec).
  * Slot 2 of the throwable's handler row D_8011B758: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     s32 tx;
     s32 ty;
@@ -3716,7 +3717,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2.
  * Slot 4 of the throwable's handler row D_8011B758: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_bob_accelerate_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
     rec->f88 = 0x3D48000E;
@@ -3943,7 +3944,7 @@ void func_80111884(StgRec *rec) {
 extern u32 D_8011BB84[];
 
 /* ObjCallR handler (objhdr.h): no result. */
-void func_80111934(ObjHdr *h) {
+void Stg_variant_dispatch(ObjHdr *h) {
     /* PS1-layout: the second argument is the record's bytes from +0xCC on */
     PS1_FN(StgFn2, D_8011BB84[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
 }
@@ -3955,7 +3956,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 /* Loads scale from D_80100284; pos2, fix2, rot2 = pos, fix, rot; calls D_8011BB98[f08](rec,
  * sub); RotMatrixYXZ(rot at +0x54 -> matrix at +0x8C); ScaleMatrix(matrix, scale); pos copied to
  * +0xAC; func_80051B68(rec, 1, -1, 0). */
-void func_80111970(StgRec *rec, s32 *sub) {
+void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     StgPos32 scale;
 
     scale = *(StgPos32 *)D_80100284;
@@ -3969,7 +3970,7 @@ void func_80111970(StgRec *rec, s32 *sub) {
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
-/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
+/* f00 |= 6; Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080, f10 = 0; state_data's halfword 0 = 0, halfword 1 = pos.y; f44, f46, f48 = 0. Then two
  * func_80031618() records, each when non-NULL: kind = 1, f2 = 0x15, f3 = 0 (first) or 1
  * (second), f0C = f01, f06 |= 0x20 (the first also f0D = 0). f08++. */
@@ -3979,7 +3980,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *state_data) {
 
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, 0);
+        Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
@@ -4016,7 +4017,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *state_data) {
  * 0x190; with the word at +0x10 of D_800C4C48 w: f56 += 8 when (u32)(w - 0x14) < 0x64, else
  * f09++ when w == 0x78. f09 3: f44 += 0x10 while f44 < 0x300. Always ends with
  * func_8002FEA4(rec, f44, 0, 0) and func_80030150(fix, pos). */
-void func_80111BB4(StgRec *r, s32 *h) {
+void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
     u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
     u32 base_y;
 
@@ -4054,14 +4055,14 @@ void func_80111BB4(StgRec *r, s32 *h) {
 }
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8011250C(StgRec *, s32 *);
+void Stg_actor_queue_near_pair(StgRec *, s32 *);
 extern u32 D_8011BBA0[];
 
 /* Loads scale from D_80100284; pos2, fix2, rot2 = pos, fix, rot; calls D_8011BBA0[f08](rec, rec +
  * 0xCC); RotMatrixYXZ(rot at +0x54 -> matrix at +0x8C); ScaleMatrix(matrix, scale); pos copied to
- * +0xAC; func_80051B68(rec, 1, -1, 0); func_8011250C(rec, rec + 0xCC); the word at +0xBC = 0,
+ * +0xAC; func_80051B68(rec, 1, -1, 0); Stg_actor_queue_near_pair(rec, rec + 0xCC); the word at +0xBC = 0,
  * fC4 = 0. sub_arg is unused. */
-void func_80111D44(StgRec *rec, s32 *sub_arg) {
+void Stg_aim_frame_update(StgRec *rec, s32 *sub_arg) {
     StgPos32 scale;
 
     scale = *(StgPos32 *)D_80100284;
@@ -4073,7 +4074,7 @@ void func_80111D44(StgRec *rec, s32 *sub_arg) {
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), (VECTOR *)&scale); /* PS1-layout: matrix at +0x8C */
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
     func_80051B68((u8 *)rec, 1, -1, 0);
-    func_8011250C(rec, (s32 *)((u8 *)rec + 0xCC)); /* PS1-layout: sub-record at +0xCC */
+    Stg_actor_queue_near_pair(rec, (s32 *)((u8 *)rec + 0xCC)); /* PS1-layout: sub-record at +0xCC */
     *(u32 *)&rec->fBC = 0; /* PS1-layout */
     rec->fC4 = 0;
 }
@@ -4302,7 +4303,7 @@ void Stg_aim_load_path_step(StgRec *rec, StgAimRec *state_data) {
 /* Only when f00 mask 0x01 is set: copies pos to sub+0x38 and to sub+0x30, lowers the y of
  * sub+0x38 by 0x280, then func_800341BC(sub+0x30, 0x100, 0, 0, f01, rec+0xBC, 0x02000000, 0, 0)
  * and func_800341BC(sub+0x38, 0x60, 0, 0, f01, rec+0xC4, 0x02000000, 0, 0). */
-void func_8011250C(StgRec *rec, s32 *sub_words) {
+void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words) {
     u8 *sub = (u8 *)sub_words;
 
     if (rec->f00 & 1) {
@@ -4346,13 +4347,13 @@ void Stg_hover_bob_frame_update(StgRec *rec, s32 *bob) {
 
 extern u8 D_8011BBC0[];
 
-/* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
+/* f00 |= 6; Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080; f10 = the address of D_8011BBC0; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
  * f44, f46, f48 = 0; f09 = 0; f08++. */
 void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, 0);
+        Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
@@ -4392,8 +4393,9 @@ extern s32 D_8011BC2C[5];
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then func_80052528(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
-/* Address name retained: camera sequence handler; owning actor identity unproven. */
-void func_8011285C(StgRec *rec, s16 *unused) {
+/* A stage exit taken when the player binds to this record (named m7-stgapply43 r1; the owning actor is still unidentified): the
+ * entry it copies is the stage request (D_800C356E stage, D_800C356F entry), not a camera setup as earlier comments said. */
+void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 event_id = D_8011BBCC[rec->f0D];
     s32 sequence_id = D_8011BBE0[rec->f0D];
@@ -4458,18 +4460,18 @@ void func_8011285C(StgRec *rec, s16 *unused) {
             func_8001DA8C(sequence_id);
         }
         if (*(s8 *)&rec->f0E == 1) {
-            u32 camera_address = D_8011BC18[rec->f0D];
-            if (camera_address != 0x7FFFFFFF) {
-                u8 *camera_entry = PS1_P(u8, camera_address); /* a 10-byte entry (PS1-layout): s16 x, y, z, f06, then r, g, b */
-                D_800C356C = camera_entry[8]; /* PS1-layout */
-                D_800C356E = camera_entry[9]; /* PS1-layout */
-                D_800C356F = camera_entry[0xA]; /* PS1-layout */
-                D_800C3560 = *(u16 *)camera_entry; /* PS1-layout */
-                D_800C3562 = *(u16 *)(camera_entry + 2); /* PS1-layout */
-                D_800C3564 = *(u16 *)(camera_entry + 4); /* PS1-layout */
-                /* Carry Q1 (user 2026-11-11): camera_entry may alias the camera globals. The asm
-                 * loads camera_entry+6 before D_800C356D/D_800C3571; a later load cannot move above them. */
-                D_800C356A = *(u16 *)(camera_entry + 6); /* PS1-layout */
+            u32 exit_address = D_8011BC18[rec->f0D];
+            if (exit_address != 0x7FFFFFFF) {
+                u8 *exit_entry = PS1_P(u8, exit_address); /* the stage exit entry (PS1-layout): s16 x, y, z and a fourth halfword at 0..6, then bytes mode, stage, entry at 8, 9, 0xA */
+                D_800C356C = exit_entry[8]; /* PS1-layout */
+                D_800C356E = exit_entry[9]; /* PS1-layout */
+                D_800C356F = exit_entry[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)exit_entry; /* PS1-layout */
+                D_800C3562 = *(u16 *)(exit_entry + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(exit_entry + 4); /* PS1-layout */
+                /* Carry Q1 (user 2026-11-11): exit_entry may alias the stage request globals. The asm
+                 * loads exit_entry+6 before D_800C356D/D_800C3571; a later load cannot move above them. */
+                D_800C356A = *(u16 *)(exit_entry + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
                 if (rec->f0D == 4) {
@@ -4850,7 +4852,7 @@ extern u32 D_8011BC6C[];
 extern u32 D_8011BC74[];
 
 /* Calls D_8011BC74[f03](rec) when f0D == 0, else D_8011BC6C[f08](rec). */
-void func_801137DC(ObjHdr *h) {
+void StgFx_dispatch_source_or_child(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
@@ -5890,7 +5892,7 @@ void func_801154F4(StgRec *obj) {
 }
 
 /* f08 = 1; f09, state, f0B and f0F = 0; zeroes the 32 bytes from +0x28 (sixteen byte pairs). */
-void func_80115530(StgRec *rec) {
+void Stg_slot_emitter_init(StgRec *rec) {
     u32 i;
     u8 *p;
 
@@ -6124,13 +6126,13 @@ void func_80115E60(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE6C[obj->f08])(obj);
 }
 
-void func_8011602C(StgRec *, s32, s8);
+void Stg_draw_slot_single(StgRec *, s32, s8);
 
 /* Looks up t = func_80036294(f0C); with the halfword at t+0x44 equal to 0: f08++ and return.
  * Otherwise f0F (signed) += 1 while < 0x40; copies the x/y/z halfwords of t's pos to
  * +0x1C/+0x1E/+0x20, then x += (rsin(a) * 0x140) >> 12, z += (rcos(a) * 0x140) >> 12 with a =
  * rot.y & 0xFFF, and y -= 0x10. For four byte-pair slots from +0x28: a slot with mask 0x01 of
- * its first byte set calls func_8011602C(rec, a, step), step++ and wraps to 0 at 9; an unset
+ * its first byte set calls Stg_draw_slot_single(rec, a, step), step++ and wraps to 0 at 9; an unset
  * slot i gets that mask set when i < (signed f0F >> 1). */
 void Stg_slot_emitter_single_step(StgRec *rec) {
     StgMove *t;
@@ -6158,7 +6160,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            func_8011602C(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 9) {
                 base[i].step = 0;
@@ -6173,9 +6175,9 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
 /* Builds a position: x = f1C + ((rsin((s16)arg1) * 0x1E * arg2) >> 12), z = f20 +
  * ((rcos((s16)arg1) * 0x1E * arg2) >> 12), y = f1E + arg2 * 4. Takes a packet from
  * Effect_take_sprite_primitive() and fills words 1, 3, 5, 7, 9 with constants, words 2 and 4 with the position,
- * word 6 = 0x40 - arg2 * 4 and word 8 = 0. Functest st0b_func_8011602C (st0d func_8010BB48's twin). */
+ * word 6 = 0x40 - arg2 * 4 and word 8 = 0. Functest st0b_Stg_draw_slot_single (st0d Stg_draw_slot_single's twin). */
 /* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
-void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
+void Stg_draw_slot_single(StgRec *rec, s32 angle, s8 dist) {
     StgFx *fx = (StgFx *)rec;
     StgPos p;
     s32 sx;

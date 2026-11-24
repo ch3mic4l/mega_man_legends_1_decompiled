@@ -196,7 +196,7 @@ void St17_group_12_dispatch_f03_variant(ObjHdr *h) {
     PS1_FN(StgFn2, D_8011BE00[obj->f03])(obj, (s32 *)((u8 *)obj + 0x3C0) /* PS1-layout */);
 }
 
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 
 /* Initializes the actor and saves its prior transform.
  * Applies negative Z velocity above a variant-dependent Z threshold and eases it toward zero below that threshold. */
@@ -209,7 +209,7 @@ void St17_step_actor_z_velocity_limit(StgRec *actor, s32 *unused_subrecord) {
     actor->fAD = *(u8 *)&actor->fAC;
     if (actor->f08 == 0) {
         actor->f00 |= 0x42;
-        func_8002F9EC((u8 *)actor, (u8 *)0);
+        Table_lookup_entry_alt((u8 *)actor, (u8 *)0);
         actor->f158 = 0x0C000C00;
         STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes the code */
         actor->f15E = 0x4210;
@@ -351,7 +351,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
     s32 life;
 
     actor->f00 |= 0x42;
-    func_8002F9EC((u8 *)actor, (u8 *)0);
+    Table_lookup_entry_alt((u8 *)actor, (u8 *)0);
     actor->f158 = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0);
     model_entry = PS1_P(St17PointLifeModel, PS1_P(u32, D_8009884C)[actor->f02]);
@@ -1841,7 +1841,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
 }
 
 /* Saves pos, fix, rot into pos2, fix2, rot2. When f08 is 0 it ORs f00 with 2, calls
- * func_8002F9EC(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
+ * Table_lookup_entry_alt(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
  * f78 = 0, calls func_800322A8(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
  * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls func_80032488(rec). */
 void St17_init_and_step_model_negative_z(ObjHdr *h) {
@@ -1853,7 +1853,7 @@ void St17_init_and_step_model_negative_z(ObjHdr *h) {
     m->rot2 = m->rot;
     if (obj->f08 == 0) {
         obj->f00 |= 2;
-        func_8002F9EC((u8 *)obj, (u8 *)0);
+        Table_lookup_entry_alt((u8 *)obj, (u8 *)0);
         obj->f158 = 0x0C000C00;
         STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0);
         obj->f15E = 0x4210;
@@ -1892,7 +1892,7 @@ void St17_step_state_and_transform_points(ObjHdr *h) {
  * calls func_800322A8 and advances f08. */
 void St17_init_scene_descender(StgRec *obj, s32 *block) {
     obj->f00 |= 2;
-    func_8002F9EC((u8 *)obj, (u8 *)0);
+    Table_lookup_entry_alt((u8 *)obj, (u8 *)0);
     obj->f158 = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0);
     obj->f15E = 0x4210;
@@ -2035,7 +2035,7 @@ void St17_init_actor_at_entry_position(StgRec *actor) {
     actor->pos.y = positions.p[position_index].y;
     actor->pos.z = positions.p[position_index].z;
     actor->f09 = position_index + 1;
-    func_8002F9EC((u8 *)actor, &actor->f03);
+    Table_lookup_entry_alt((u8 *)actor, &actor->f03);
     actor->f158 = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes ten lines */
     actor->f15E = 0x4210;

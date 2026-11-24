@@ -701,7 +701,7 @@ void Support_build_weapon_list(void) {
         rec->w20 = 0x200;
         rec->w24 = 0;
         rec->w28 = scale;
-        func_8002FA10(rec, &rec->b3);
+        Table_lookup_entry_support(rec, &rec->b3);
         rec->w8.step += 1;
     }
     selection = D_801DC0A4[D_800B5322[0]];

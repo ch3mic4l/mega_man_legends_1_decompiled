@@ -30,7 +30,7 @@ extern u8 D_8011CDD8[];
 extern u8 D_8011CE28[];
 extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
-void func_80100330(void);
+void Stg_install_kind_handlers(void);
 extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];
@@ -842,7 +842,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *r) {
-    /* unused frame slot shared with the sibling functions Stg_enemy_hit_step, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
 
     r->f0B = 0;

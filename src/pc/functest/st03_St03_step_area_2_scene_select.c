@@ -4,7 +4,7 @@
  * first slot of the actor table D_800C4C6C across a scene change and 5 frees the record the slot names).
  *
  * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, func_8001DA8C and func_8001DCD0 (the generic hook ft_gen_hook), func_80031824 (its own
- * hook) and the asm routine func_80103CC4 of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
+ * hook) and the asm routine Stg_run_queued_obj_slot of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
  * functions; the hooks are NULL outside this test), and so are the overlay's C functions Stg_spawn_list_by_index (queues and spawns the entry's objects) and func_80103BA0 (runs the queued
  * objects' handlers): both are in the same translation unit as St03_step_area_2_scene_select, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
  * st03__Stg_spawn_list_by_index / st03__func_80103BA0 (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
@@ -90,8 +90,8 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "none", "Stg_spawn_list_by_index(0xB) for flag 0x1A", "Stg_spawn_list_by_index(7) for flag 4", "Stg_spawn_list_by_index(7) for the default", "flag 4 not asked", "state 3 after flag 0x17",
-    "scene change before the state store", "scene-state byte before the scene change", "scene change 9", "queue run missing", "queue run after Stg_spawn_list_by_index", "func_80103CC4 missing",
-    "func_80103CC4 when flag 0x45 is set", "object flag kept", "slot not stored back", "free always", "free never", "func_8001DA8C(0x47)", "scene change 0x62 in state 5",
+    "scene change before the state store", "scene-state byte before the scene change", "scene change 9", "queue run missing", "queue run after Stg_spawn_list_by_index", "Stg_run_queued_obj_slot missing",
+    "Stg_run_queued_obj_slot when flag 0x45 is set", "object flag kept", "slot not stored back", "free always", "free never", "func_8001DA8C(0x47)", "scene change 0x62 in state 5",
     "flag tested as 16 bits", "state 2 stored with flag 0x604", "flag 0x22 not asked", "func_8001DCD0(0x605)", "stray RAM store", "stray scratchpad store"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
@@ -175,11 +175,11 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* the overlay's func_80103CC4 (s8, as st03 defines it): the closure's weak copy is replaced by this one (a call outside the test aborts like the stub) */
-void st03__func_80103CC4(s8 arg0);
-void st03__func_80103CC4(s8 arg0) {
+/* the overlay's Stg_run_queued_obj_slot (s8, as st03 defines it): the closure's weak copy is replaced by this one (a call outside the test aborts like the stub) */
+void st03__Stg_run_queued_obj_slot(s8 arg0);
+void st03__Stg_run_queued_obj_slot(s8 arg0) {
     if (!active) {
-        fprintf(stderr, "st03__func_80103CC4 called outside its test\n");
+        fprintf(stderr, "st03__Stg_run_queued_obj_slot called outside its test\n");
         abort();
     }
     call(K_CC4, (u32)arg0, 0);

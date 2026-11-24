@@ -206,7 +206,7 @@ FUNCTEST_DOUBLES = [
                     # the four callees of Stage_choice_setup (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_Stage_choice_setup); Stage_choice_get and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, Stage_apply_record_level and Stage_apply_city_hall_level (C, MATCHING) moved to game_8003B8B0.c
                     ("src/main/game_80037534.c", "Stage_choice_get", "real"), ("src/main/game_80037534.c", "Stage_choice_set", "real"), ("src/main/game_8003B8B0.c", "Stage_apply_record_level", "real"), ("src/main/game_8003B8B0.c", "Stage_apply_city_hall_level", "real"),
                     # the four callees of Actor_action_jump_land that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
-                    ("src/main/game_8003BE40.c", "Actor_action_flags_reset", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
+                    ("src/main/game_8003BE40.c", "Actor_action_flags_reset", "real"), ("src/main/game_8003BE40.c", "Actor_action_set_flag0", "real"),
                     ("src/main/game_8003BE40.c", "Actor_anim_request", "real"), ("src/main/game_8003BE40.c", "Actor_stick_step", "real"),
                     # Actor_aim_pitch_from_input (m7-userpath30, C now): one of Actor_action_aim_target's callees in its own unit (wraps.c, FTE_41EF4)
                     ("src/main/game_8003BE40.c", "Actor_aim_pitch_from_input", "real"),
@@ -272,8 +272,8 @@ FUNCTEST_DOUBLES = [
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "Shadow_draw_queue", "Effect_draw_queued_sprites", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "Contact_run_queue", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "Stage_idx_drain_break_cells", "Map_step_stage_marker", "Scene_draw_step", "Backdrop_draw_layers", "Actor_draw_all", "Title_step_scene_objects", "Camera_aim_at_target", "Model_draw_jointed_pools", "Map_tile_in_stage_rect", "Math_aim_at_target_with_lead", "StgFx_spray", "Map_ground_height", "func_80049C54", "Actor_probe_player_direction", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
-                        "Scene_apply_environment", "Map_overlay_select_stage_row", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
+FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "Shadow_draw_queue", "Effect_draw_queued_sprites", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "Contact_run_queue", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "Stage_idx_drain_break_cells", "Map_step_stage_marker", "Scene_draw_step", "Backdrop_draw_layers", "Actor_draw_all", "Title_step_scene_objects", "Camera_aim_at_target", "Model_draw_jointed_pools", "Map_tile_in_stage_rect", "Math_aim_at_target_with_lead", "StgFx_spray", "Map_ground_height", "func_80049C54", "Actor_probe_player_direction", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+                        "Scene_apply_environment", "Map_overlay_select_stage_row", "Scene_apply_area_lock_rows", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
                         # Moji_cmd_97_choice_select's test: Buster_sort_parts_by_stat4 (C since m7-userpath58) and Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_Buster_sort_parts_by_stat4 ..)
@@ -390,13 +390,13 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "func_80033A28",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
                       # st0a Stg_launch_from_third_point's test (src/pc/functest/st0a_Stg_launch_from_third_point.c): the effect hand-over
-                      "func_80047148",
+                      "Stage_pickup_drop_first",
                       # st0a St0a_step_homing_object_fall's test (src/pc/functest/st0a_St0a_step_homing_object_fall.c): the list insert it ends in
                       "func_80051BAC",
                       # st0b_Stg_waypoint_component_step.c: distance; st05_Stg_update_paired_actor.c: cone; st0b_Stg_update_multi_part_actor.c: bearing/sound;
                       # st08_Stg_update_score_scene.c: rank, message and scene calls; st05_Stg_hit_spin_step.c: sound.
                       "Math_horizontal_distance_squared", "func_80031EF0", "Hud_life_gauge_blink_once", "Moji_set_timer_value", "Moji_set_number_value", "Sound_seq_slot_is_playing",
-                      "func_8002F9EC", "Contact_carry_actor_pose",
+                      "Table_lookup_entry_alt", "Contact_carry_actor_pose",
                       "MulMatrix0",
                       "SquareRoot0",
                       "ratan2",
@@ -447,14 +447,14 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "Stg_throwable_hit_bounce",
                                     "Stg_throwable_set_break_fx",
                                   "Stg_near_actor_step",
-                                  "Stg_actor_shadow_step", "St06_step_state_object_and_draw", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "Stg_spawn_list_by_index", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "Stg_bind_window_node_to_tile", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "St05_spawn_kind3_fx_at_four_points", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "St05_dispatch_f0C_handler_b", "func_801267B0", "St05_paired_actor_take_hit", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
+                                  "Stg_actor_shadow_step", "St06_step_state_object_and_draw", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "Stg_spawn_list_by_index", "func_80105D08", "Stg_run_queued_obj_slot_b", "func_8010602C", "func_80106074", "func_80106098", "Stg_bind_window_node_to_tile", "Stg_actor_shadow_take_hit", "func_8010FF58", "func_80116B70", "St05_spawn_kind3_fx_at_four_points", "St05_step_actor_response_transition", "Stg_route_point_event", "func_80123F4C", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "St05_dispatch_f0C_handler_b", "func_801267B0", "St05_paired_actor_take_hit", "func_80116528", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
                                   "func_80120348",
                                   "Stg_near_actor_step",
                                   "St05_set_trial_player_start_pose",
-                                  "St05_spawn_kind_1F_rows", "St05_offset_actor_frame_update_b", "St05_offset_actor_frame_update", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "St05_set_message_value_by_count", "St05_test_gate_crossed", "St05_insert_trial_time", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["St03_init_dialog_actor_on_floor", "St03_forest_script_actor_run", "St03_slow_walk_actor_frame_update", "St03_fast_walk_actor_frame_update", "St03_fixed_point_walk_actor_frame_update", "Stg_setup_area_locks", "Stg_spawn_list_by_index", "func_80103BA0", "func_80103CC4", "Stg_route_point_event", "func_80111A50", "Stg_hoverer_chase_step_zero",
+                                  "St05_spawn_kind_1F_rows", "St05_offset_actor_frame_update_b", "St05_offset_actor_frame_update", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "St05_set_message_value_by_count", "St05_test_gate_crossed", "St05_insert_trial_time", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["St03_init_dialog_actor_on_floor", "St03_forest_script_actor_run", "St03_slow_walk_actor_frame_update", "St03_fast_walk_actor_frame_update", "St03_fixed_point_walk_actor_frame_update", "Stg_setup_area_locks", "Stg_spawn_list_by_index", "func_80103BA0", "Stg_run_queued_obj_slot", "Stg_route_point_event", "func_80111A50", "Stg_hoverer_chase_step_zero",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_turn_offset_by_heading", "Stg_interactive_object_setup", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010A9D0", "Stg_turn_offset_by_heading", "Stg_actor_hop_wall_stop", "func_8010E360",
@@ -473,7 +473,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st13_Stg_actor_chaser_frame_update.c: actor handlers.
                         ("st13", ["Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "Stg_actor_chaser_check_wall_and_ground", "Stg_actor_queue_hit_test", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "func_80103A4C", "Stg_interactive_object_setup", "func_8010C46C", "func_8010C420", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "func_80107640",
                                   "func_80101B28",
-                                  "func_80101BF8",
+                                  "Stg_actor_enter_phase2_clip_01",
                                   "func_80101C4C",
                                   "Stg_actor_start_charge",
                                   "Stg_near_actor_step"]),
@@ -523,7 +523,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_801144C8",
                                     "func_80117820",
                                     "Stg_actor_start_charge",
-                                    "func_801177CC",
+                                    "Stg_actor_enter_phase2_clip_01",
                                     "func_801176FC",
                                     "func_80114B70",
                                     "MainGate_init_timed_actor",

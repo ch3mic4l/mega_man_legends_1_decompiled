@@ -88,7 +88,7 @@ static void asm_model(void) {
 void functest_support_Support_build_weapon_list(void) {
     unsigned i;
     ft_hook_Sce_flag_test = flag_hook;
-    ft_hook_func_8002FA10 = lookup_hook;
+    ft_hook_Table_lookup_entry_support = lookup_hook;
     for (seed = 0; seed < 48; ++seed) {
         u32 rng = seed + 1;
         for (i = 0; i < PS1_RAM_SIZE; ++i) {
@@ -106,5 +106,5 @@ void functest_support_Support_build_weapon_list(void) {
         FT_CHECK(memcmp(g_scratch, scratch, sizeof(scratch)) == 0);
     }
     ft_hook_Sce_flag_test = NULL;
-    ft_hook_func_8002FA10 = NULL;
+    ft_hook_Table_lookup_entry_support = NULL;
 }

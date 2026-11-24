@@ -51,7 +51,7 @@ extern u8 D_80109684[];
 extern u8 D_801096C4[];
 /* Stores the PS1 addresses of D_8010945C, D_80109568, D_80109584, D_80109644, D_80109684 and
  * D_801096C4 into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
-void func_801000B4(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010945C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80109568);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80109584);
@@ -104,11 +104,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)&D_80109BB4, (u8 *)&D_80109BBC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_80109BB4, (u8 *)&D_80109BBC[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 

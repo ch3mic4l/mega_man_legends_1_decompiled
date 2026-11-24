@@ -31,7 +31,7 @@ extern u8 D_8011CDD8[];
 extern u8 D_8011CE28[];
 extern u8 D_8011CE68[];
 extern u8 D_8011CEF0[];
-void func_80100330(void);
+void Stg_install_kind_handlers(void);
 extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
 extern s8 D_800C1B62[];

@@ -90,11 +90,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
  * clears D_800989FC. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)&D_801058F8, (u8 *)&D_80105900[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_801058F8, (u8 *)&D_80105900[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -2032,7 +2032,7 @@ extern u32 D_801060F4[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls the handler D_801060F4[f08](rec),
  * calls func_8002C8CC(rec, 0x30, 0x200, 0) when the mask 0x02 of f00 is set, then calls
  * func_80032488(rec) if state is nonzero, else increments state. */
-void func_80103984(ObjHdr *h) {
+void Stg_state_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)(StgRec *)h)->pos2 = ((StgMove *)(StgRec *)h)->pos;
     ((StgMove *)(StgRec *)h)->fix2 = ((StgMove *)(StgRec *)h)->fix;
     ((StgMove *)(StgRec *)h)->rot2 = ((StgMove *)(StgRec *)h)->rot;
@@ -2190,7 +2190,7 @@ extern u32 D_8010612C[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls the handler D_8010612C[f03](rec),
  * calls func_8002C8CC(rec, 0x30, 0x200, 0) when the mask 0x02 of f00 is set, then calls
  * func_80032488(rec) if f09 is nonzero, else increments f09. */
-void func_80103E70(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)(StgRec *)h)->pos2 = ((StgMove *)(StgRec *)h)->pos;
     ((StgMove *)(StgRec *)h)->fix2 = ((StgMove *)(StgRec *)h)->fix;
     ((StgMove *)(StgRec *)h)->rot2 = ((StgMove *)(StgRec *)h)->rot;

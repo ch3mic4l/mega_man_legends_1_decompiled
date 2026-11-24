@@ -40,7 +40,7 @@ extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
 /* Stores the addresses of D_8010A570, D_8010A6F0, D_8010A6F4, D_8010A7A8, D_8010A7AC and D_8010A808 in the six
  * scratchpad words at offsets 0x58 to 0x6C (in that order). */
-void func_80100200(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010A570);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010A6F0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010A6F4);
@@ -105,24 +105,24 @@ void Stg_entry_setup(void) {
 }
 
 s32 Sce_flag_test(u32 arg0);
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
 extern s32 D_800989FC;
 
-/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (func_8001E4C4); in
+/* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: applies the scene's lock row of D_8010AF4C (Scene_apply_area_lock_rows); in
  * scene 0 flag 2 (else flag 0x46) applies the override row 13 (else 12). Clears D_800989FC. */
 void func_8010044C(void) {
     StgEnt8 *entry;
 
-    func_8001E4C4((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
             entry = &D_8010AF4C[13];
-            func_8001E4C4((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
         } else if (Sce_flag_test(0x46) != 0) {
             entry = &D_8010AF4C[12];
-            func_8001E4C4((u8 *)&D_8010AF44, (u8 *)entry);
+            Scene_apply_area_lock_rows((u8 *)&D_8010AF44, (u8 *)entry);
         }
     }
     D_800989FC = 0;
@@ -2699,7 +2699,7 @@ extern u32 D_8010C984[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010C984[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
-void func_80104F7C(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -3093,7 +3093,7 @@ extern u32 D_8010C9CC[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010C9CC[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
-void func_80105B18(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -3286,7 +3286,7 @@ extern u32 D_8010CA2C[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls D_8010CA2C[f03](h), calls func_8002C8CC(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
-void func_801060E8(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_c(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

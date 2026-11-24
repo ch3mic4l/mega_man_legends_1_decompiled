@@ -18,10 +18,10 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
+/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
- * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010C698(StgRec *actor, s32 param) {
+ * is not read. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
+void Stg_roaming_npc_step(StgRec *actor, s32 param) {
     u32 probe;
     s32 turn;
     s32 ground_y;
@@ -423,7 +423,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 /* Copies pos, fix, rot and f28 (+0x28, into fix2.w) to the pos2/fix2/rot2 fields, calls the handler D_80125184[f03] (f03 at
  * +0x03) with the record and f28, and when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0). A non-zero f09
  * (+0x09) calls func_80032488(record); otherwise f09 becomes 1. */
-void func_8010D1F8(ObjHdr *h) {
+void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     s32 fix_w;
     u8 f09_val; /* u8: u32 or s32 differ in 1 line */
 
