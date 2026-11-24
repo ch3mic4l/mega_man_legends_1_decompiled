@@ -194,7 +194,7 @@ void St06_spawn_list_into_slots(s32 which) {
     }
 }
 
-/* For every actor this file's spawn lists placed (St06_spawn_list_into_slots), calls Stg_run_queued_obj_slot for slot 0, 1, 2, ... while the
+/* For every actor this file's spawn lists placed (St06_spawn_list_into_slots), calls func_80102288 for slot 0, 1, 2, ... while the
  * spawned-slot mask D_801228A4 is non-zero (re-read after every call). Each call sets that actor's state f08 to 2, runs its
  * class handler once and clears its mask bit. Stg_city_hall_step_three_actor_scene calls it at its end. */
 void St06_set_spawned_actors_state_2(void) {
@@ -203,7 +203,7 @@ void St06_set_spawned_actors_state_2(void) {
     i = 0;
     if (D_801228A4 != 0) {
         do {
-            Stg_run_queued_obj_slot(i);
+            func_80102288(i);
             i += 1;
         } while (D_801228A4 != 0);
     }
@@ -211,10 +211,10 @@ void St06_set_spawned_actors_state_2(void) {
 
 extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
 
-/* Runs slot `which` of this file's actors (state 2) if its bit is set in the mask D_801228A4 (bit 31 - slot): a class-0x20 actor (func_8002FE74 of its byte +1)
+/* Despawns slot `which` of this file's actors if its bit is set in the mask D_801228A4 (bit 31 - slot): a class-0x20 actor (func_8002FE74 of its byte +1)
  * gets state 2 and its handler from main's table at scratchpad +0x58 (row byte +2, entry byte +4), a class-0x60 one state 2 and the handler at
  * scratchpad +0x60 (entry byte +2); then the slot's mask bit is cleared. */
-void Stg_run_queued_obj_slot(s8 which) {
+void func_80102288(s8 which) {
     StgRec *rec;
     s32 cls;
     s32 kind;

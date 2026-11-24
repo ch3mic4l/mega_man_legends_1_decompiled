@@ -54,9 +54,9 @@ void St05_actor_shadow_step(StgRec *obj);
 s32 Stg_actor_shadow_take_hit(StgRec *obj);
 void func_80105D08(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
-void Stg_run_queued_obj_slot_b(s8 slot);
+void func_80105F2C(s8 slot);
 /* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of text_801060D4.c and by text.c. */
-void Stg_run_queued_obj_slot_a(s8 slot);
+void func_80105E2C(s8 slot);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table D_8012D8C4, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
 void Stg_roamer_frame(ObjHdr *h);

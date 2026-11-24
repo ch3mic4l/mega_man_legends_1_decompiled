@@ -281,7 +281,7 @@ extern u32 D_800C4C6C[];
 
 /* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls Stg_spawn_list_by_index
  * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to
- * 3 instead; the flag 0xC branch also calls Stg_run_queued_obj_slot(0) and func_8001EAE8 when flag 0x22 is set and flag 0x45 is clear), then sets the
+ * 3 instead; the flag 0xC branch also calls func_80103CC4(0) and func_8001EAE8 when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call func_8001DA8C(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
  * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, Stg_spawn_list_by_index(0xA), state
  * 0xFF). State 4 keeps D_800C4C6C[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
@@ -292,7 +292,7 @@ extern u32 D_800C4C6C[];
  * actor used for its flag and free call reduce the strict diff from 68 to 37 lines.
  * The C is 728 B against 724 B: register allocation, the actor-slot base reload and
  * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c. */
-void Stg_run_queued_obj_slot(s8);
+void func_80103CC4(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
 
@@ -319,7 +319,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         } else if (Sce_flag_test(0xC) != 0) {
             Stg_spawn_list_by_index(9);
             if (Sce_flag_test(0x22) != 0 && Sce_flag_test(0x45) == 0) {
-                Stg_run_queued_obj_slot(0);
+                func_80103CC4(0);
                 spawned = func_8001EAE8(D_80116754);
                 spawned[6] &= 0xDF; /* PS1-layout */
             }
@@ -1395,9 +1395,9 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->savedFix.z = 0x04540000;
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->rot.y = 0x6CC;
-        Stg_run_queued_obj_slot(3);
-        Stg_run_queued_obj_slot(4);
-        Stg_run_queued_obj_slot(1);
+        func_80103CC4(3);
+        func_80103CC4(4);
+        func_80103CC4(1);
         controller->f0C = 0xB4;
         func_8001A008(0x10F, 0, 0);
         *(s16 *)(PS1_P(u8, D_8011CB44[0]) + 0x56) = 0x800; /* PS1-layout */
@@ -1417,7 +1417,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         func_80042314((u8 *)player);
         D_800A395C = 1;
         func_80039820();
-        Stg_run_queued_obj_slot(5);
+        func_80103CC4(5);
         controller->f00 = 0;
         func_8001DA8C(0);
         break;
@@ -1434,10 +1434,10 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         PS1_FN(StgHdlFn, PS1_P(u32, controller->cb)[1])((StgHdlRec *)controller);
     }
     if (controller->f06 < 0xB && func_8001DE84() != 0) {
-        Stg_run_queued_obj_slot(3);
-        Stg_run_queued_obj_slot(4);
-        Stg_run_queued_obj_slot(1);
-        Stg_run_queued_obj_slot(5);
+        func_80103CC4(3);
+        func_80103CC4(4);
+        func_80103CC4(1);
+        func_80103CC4(5);
         Moji_work_stop_all();
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
@@ -1974,7 +1974,7 @@ void func_80103BA0(void) {
 /* Runs the handler of the one object record D_8011CB30[n] if its bit (31 - n) is set in D_8011536C, the way func_80103BA0 does for every set bit,
  * and clears the bit. */
 /* Required for matching: the narrow s8 parameter (changing n to s32 changes 13 listing lines and shrinks the function from 256 to 248 bytes). */
-void Stg_run_queued_obj_slot(s8 n) {
+void func_80103CC4(s8 n) {
     if (D_8011536C & ((1u << 31) >> n)) {
         u8 *p = PS1_P(u8, D_8011CB30[n]);
 

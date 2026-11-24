@@ -101,7 +101,7 @@ def site_vars(body):
 
 # --- The per-kind breakdown (--kinds, m7-rectype1fix) -------------------------------------------------------------------------
 # A stage object's kind is its byte f02. The overlay's dispatchers index two scratchpad tables with it: SCRATCHPAD(0x60)[f02] is
-# one handler per kind, SCRATCHPAD(0x58)[f02][f04] a state table per kind (st05 text.c Stg_run_queued_obj_slot_b). The unit's set-up stores
+# one handler per kind, SCRATCHPAD(0x58)[f02][f04] a state table per kind (st05 text.c func_80105F2C). The unit's set-up stores
 # both table addresses (read from the ELF by tablecheck's Facts). A site's selected kind comes, in this order, from:
 #   store   `VAR->f02 = K` in the body (a slot the function creates);   guard  `VAR->f02 == K` / `!= K` in the body;
 #   table   the site's base is the first parameter and the function sits in kind K's entry of a dispatch table;

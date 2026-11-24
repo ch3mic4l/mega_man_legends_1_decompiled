@@ -435,7 +435,6 @@ Stg_talker_turn_back_release_51A4 = 0x8010DF94; // type:func
 Stg_talker_turn_back_release_53DC = 0x80113158; // type:func
 Stg_talker_turn_back_release_5424 = 0x80113C40; // type:func
 Stg_waypoint_actor_run = 0x8011E030; // type:func
-Stg_run_queued_obj_slot = 0x80102288; // type:func
 Stg_anim_8_on_window_flag = 0x801121E8; // type:func
 Stg_talker_wait_request_done_513C = 0x8010C2B4; // type:func
 Stg_talker_wait_request_done_51A4 = 0x8010DF30; // type:func
