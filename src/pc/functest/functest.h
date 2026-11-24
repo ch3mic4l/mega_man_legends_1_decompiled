@@ -1108,7 +1108,7 @@ void functest_st1b_Stg_near_actor_init(void);
 
 void functest_st06_St06_talk_npc_13_setup(void);
 void functest_st06_func_80113DE4(void);
-void functest_st06_func_8010D7E8(void);
+void functest_st06_St06_init_grounded_actor_facing_F38(void);
 void functest_st06_func_8010DAE0(void);
 void functest_st05_St05_init_offset_actor(void);
 void functest_st05_St05_step_message_37(void);

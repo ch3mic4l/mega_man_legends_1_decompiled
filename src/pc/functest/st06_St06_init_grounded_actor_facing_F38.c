@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images and scripted callee returns, derived by hand from the asm; no game data. */
-/* Equivalence test of st06's func_8010D7E8 (text_8010D2E8.c) and its near-twin St06_init_dialog_npc_on_floor (text_8011146C.c), both FUNCTIONAL: the record
+/* Equivalence test of st06's St06_init_grounded_actor_facing_F38 (text_8010D2E8.c) and its near-twin St06_init_dialog_npc_on_floor (text_8011146C.c), both FUNCTIONAL: the record
  * set-up. Modelled from the asm, in its order: sh K at +0x56 (-0xC8 / 0x12C), sh 0 at +0x54/+0x58, sh 0x80 at +0x64, sh 0 at +0x48/+0x46/+0x44,
  * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sw 0 at +0x78 (delay slot);
  * jal func_80048E6C(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sh 0 at +0x6E/+0xB0/+0xB2, sw &D_x at +0x10 (delay slot);
@@ -9,7 +9,7 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
-void st06__func_8010D7E8(StgRec *);
+void st06__St06_init_grounded_actor_facing_F38(StgRec *);
 void st06__St06_init_dialog_npc_on_floor(StgRec *);
 #define REC 0x1a0000u
 
@@ -72,7 +72,7 @@ static void run_case(void (*fn)(StgRec *), u32 f56, u32 data) {
     memcpy(r, saved, sizeof saved);
 }
 
-void functest_st06_func_8010D7E8(void) {
-    run_case(st06__func_8010D7E8, 0xff38u, PS1_A(ps1ram + 0x12518Cu)); /* f56 = -0xC8, &D_8012518C (overlay data lives in ps1ram) */
+void functest_st06_St06_init_grounded_actor_facing_F38(void) {
+    run_case(st06__St06_init_grounded_actor_facing_F38, 0xff38u, PS1_A(ps1ram + 0x12518Cu)); /* f56 = -0xC8, &D_8012518C (overlay data lives in ps1ram) */
     run_case(st06__St06_init_dialog_npc_on_floor, 0x12Cu, PS1_A(ps1ram + 0x1253C4u));  /* f56 = 0x12C, &D_801253C4 */
 }
