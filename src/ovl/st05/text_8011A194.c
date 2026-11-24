@@ -2125,7 +2125,8 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_spawn_player_orbit
 
 /* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.
  * Reads x/z halfwords at obj + 0x198/0x19C, then every 0x18 bytes, and sets each effect's y to -0x14.
- * Called by the landing, dash, targeted-jump and spinning-attack states of this file (on odd counter frames).
+ * Called on odd counter frames by the landing, dash and spinning-attack states of this file, and once on landing (no parity
+ * test) by Stg_landing_sequence_step and Stg_step_targeted_jump.
  * The name says what it does: what kind 3 looks like on screen is not known. */
 void St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
     s16 i; /* NEEDED (formlint): s32 gives 39 differing lines, 184 -> 172 B; the asm sign-extends the counter by 16. */
