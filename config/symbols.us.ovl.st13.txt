@@ -245,3 +245,4 @@ Stg_tile_event_choices_done = 0x8011459C; // type:func
 Stg_tile_script_wait_flag_60D = 0x80114138; // type:func
 Stg_actor_chaser_init = 0x80100BAC; // type:func
 Stg_flag_1FF_set_with_flag_239_step = 0x80100920; // type:func
+Stg_actor4e0_frame_update = 0x80111814; // type:func
