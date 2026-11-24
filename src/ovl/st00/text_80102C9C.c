@@ -196,6 +196,7 @@ void func_80102864(StgRec *h);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void Stg_actor_turn_to_player(StgRec *rec);
+/* The Stg_actor_charge_at_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st09, st14, st1d. */
 /* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of func_80102FC0 with the state handler row D_8011BEA8): the group word +0x33C bit 25 clears
  * +8 of the group. Phase 0 sets +0xAC = 2, +0x64 = 0, the counter (group +4) to 5 and group +8 to the byte +0xA of the descriptor (D_80098844 by the byte +2, then the halfword +6
  * of the group) and falls into phase 1: the counter counts down; at or above 0 the handler ends, below it the state is 2 and the counter 5 and phase 2 counts it down (above 0: ends),
@@ -205,7 +206,7 @@ void Stg_actor_turn_to_player(StgRec *rec);
  * group +0x48 (before the height call), the height (func_80048E6C) goes to +0x16 and +0x20 (<< 16); a height more than 0x20 from +0x2E sets byte +9 = 8, the halfword +0xA = 0, flag 0x40
  * of +3, restores the motion block from its second copy and the counter -1; group +0x48 bits 0xF00 set the counter -1. Phase 5 frees the record's slot when flag 0x20 of +3 is set (func_80031824),
  * counts the counter down and, below 0, sets group +0x34 = 0x1E and group flag 1. */
-void func_80102C9C(StgRec *rec) {
+void Stg_actor_charge_at_player(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     s32 turn;
     s32 h;

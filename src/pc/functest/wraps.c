@@ -373,7 +373,7 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
     return 0;
 }
 
-/* the callees of st00's func_80102C9C: same rule */
+/* the callees of st00's Stg_actor_charge_at_player: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
 FtFree *ft_hook_func_800319F4;

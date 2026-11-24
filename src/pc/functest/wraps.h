@@ -103,7 +103,7 @@ extern FtPlSort *ft_hook_Buster_sort_parts_by_stat1;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
-/* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
+/* the callees of st00's Stg_actor_charge_at_player (st00_Stg_actor_charge_at_player.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;

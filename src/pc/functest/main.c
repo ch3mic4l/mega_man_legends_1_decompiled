@@ -489,7 +489,7 @@ static const struct {
     {"st00_Stg_interactive_object_state", functest_st00_Stg_interactive_object_state},
     {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
     {"st00_Stg_take_hit_stagger_or_defeat", functest_st00_Stg_take_hit_stagger_or_defeat},
-    {"st00_func_80102C9C", functest_st00_func_80102C9C},
+    {"st00_Stg_actor_charge_at_player", functest_st00_Stg_actor_charge_at_player},
     {"st00_func_80102884", functest_st00_func_80102884},
     {"st00_func_80102AE0", functest_st00_func_80102AE0},
     {"func_8005382C", functest_func_8005382C},

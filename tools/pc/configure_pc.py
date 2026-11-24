@@ -290,7 +290,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80049C24",
                         # cone probe of st19 St19_step_aim_release_child
                         "func_80031DCC",
-                        # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
+                        # the turn and the pool free of st00's Stg_actor_charge_at_player (src/pc/functest/st00_Stg_actor_charge_at_player.c)
                         "func_80031BEC", "func_80031824", "func_800319F4",
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",

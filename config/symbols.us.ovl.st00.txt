@@ -339,3 +339,4 @@ St00_matrix_actor_wait_until_near = 0x801066D8; // type:func
 St00_step_y_by_scratchpad_parity = 0x80113054; // type:func
 St00_cue_set_actor_byte_128 = 0x80101D88; // type:func
 St00_init_actor_slot_flags = 0x8010F0B4; // type:func
+Stg_actor_charge_at_player = 0x80102C9C; // type:func
