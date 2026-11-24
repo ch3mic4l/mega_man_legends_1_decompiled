@@ -675,7 +675,7 @@ void func_80113748(StgRec *arg0);
 void St06_init_moving_talk_npc(StgRec *arg0);
 void func_80113B34(StgRec *arg0);
 void func_801140DC(StgRec *arg0);
-void func_801140FC(ObjHdr *obj);
+void Stg_state_dispatch_frame_update_b(ObjHdr *obj);
 void func_80114430(StgRec *arg0, s32 arg1);
 void func_80114450(ObjHdr *arg0);
 void Stg_dispatch_and_queue_contact(StgFx *h);

@@ -2032,7 +2032,7 @@ extern u32 D_801060F4[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls the handler D_801060F4[f08](rec),
  * calls func_8002C8CC(rec, 0x30, 0x200, 0) when the mask 0x02 of f00 is set, then calls
  * func_80032488(rec) if state is nonzero, else increments state. */
-void func_80103984(ObjHdr *h) {
+void Stg_state_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)(StgRec *)h)->pos2 = ((StgMove *)(StgRec *)h)->pos;
     ((StgMove *)(StgRec *)h)->fix2 = ((StgMove *)(StgRec *)h)->fix;
     ((StgMove *)(StgRec *)h)->rot2 = ((StgMove *)(StgRec *)h)->rot;

@@ -122,7 +122,7 @@ void func_801140DC(StgRec *rec) {
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler D_80125464[f08](record, fix.w).
  * When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
  * else state = 1. */
-void func_801140FC(ObjHdr *obj) {
+void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fix_w;
     u8 st; /* NEEDED: the original increments the byte state in the branch delay slot; either word type changes 1 line. */

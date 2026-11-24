@@ -198,7 +198,7 @@ void func_80106DBC(ObjHdr *h) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7B0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
-void func_80106E14(ObjHdr *h) {
+void Stg_state_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;

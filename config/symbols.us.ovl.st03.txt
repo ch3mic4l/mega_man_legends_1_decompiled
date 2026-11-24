@@ -269,3 +269,4 @@ St03_eighth_scale_actor_init_then_step = 0x80112098; // type:func
 Stg_tile_script_event_run = 0x801138D8; // type:func
 Stg_roaming_npc_step = 0x8010BB0C; // type:func
 Stg_run_queued_obj_slot = 0x80103CC4; // type:func
+Stg_state_dispatch_frame_update = 0x8010E0A8; // type:func

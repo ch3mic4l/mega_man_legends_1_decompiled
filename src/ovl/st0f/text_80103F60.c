@@ -153,7 +153,7 @@ extern u8 D_80105E40[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 extern u32 D_801060F4[];
-void func_80103984(ObjHdr *h);
+void Stg_state_dispatch_frame_update(ObjHdr *h);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 s32 func_80048E6C(u8 *rec);

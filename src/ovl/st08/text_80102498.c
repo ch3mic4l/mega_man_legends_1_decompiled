@@ -2803,7 +2803,7 @@ extern u32 D_80113AF4[];
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls D_80113AF4[f08](rec) and, when mask 0x02
  * of f00 is set, func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls
  * func_80032488(rec); else state++. */
-void func_80107470(ObjHdr *h) {
+void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -2878,7 +2878,7 @@ void func_80032488(void *);
  * to +0x5C. Calls D_80113AF8[f08](rec, f28), then when mask 0x02 of f00 is set
  * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
  * state++. */
-void func_801076BC(ObjHdr *obj) {
+void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     u32 param;
     u8 state; /* NEEDED: widening to u32 or s32 changes 1 line. */
 
