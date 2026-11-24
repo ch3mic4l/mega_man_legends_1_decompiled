@@ -21,7 +21,7 @@ extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];
 extern u8 D_80109B94[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80109B8C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -247,7 +247,7 @@ void func_80108DA4(StgRec *evt) {
 }
 
 /* f22 = (the halfword at scratchpad 0x2 << 3) & 0x60. */
-void func_80109034(StgFx *fx) {
+void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     t = t << 3;
     fx->f22 = t & 0x60;

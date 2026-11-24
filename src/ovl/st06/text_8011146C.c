@@ -192,7 +192,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", Stg_path_mover_step);
 /* When f0B is 0: f0B = 1, fAC = 9, and when func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = f180[0].
  * Otherwise: f46 += 0x18, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y - 0x140: f46 = f44 = 0,
  * f08 = 2, f09 = 0, state and f0B = 0, func_800398F8(0x10, 0x400, 0x2000, record + 0x14). */
-void func_8011193C(StgRec *stg) {
+void St06_step_path_mover_fall(StgRec *stg) {
     StgFx *new_fx;
     s16 f46_new; /* s16: s32 differs in 6 lines, 244 -> 236 B */
 
@@ -412,7 +412,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     rec->f08 = 1;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_8011201C(rec);
+    St06_step_state_object_and_draw(rec);
 }
 
 void func_8003346C(u8 *);
@@ -424,7 +424,7 @@ extern u32 D_80125374[];
  * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (func_80032304) or steps it (func_80032538),
  * copies f352 to scratchpad+0x132, calls func_8003346C, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
  * 0x30 (bit 1). */
-void func_8011201C(StgRec *obj) {
+void St06_step_state_object_and_draw(StgRec *obj) {
     StgTail348 *tail;
 
     obj->fAD = obj->fAC;
@@ -618,7 +618,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     }
     switch (actor->f08) {
     case 0:
-        func_801129A4(actor);
+        St06_init_dialog_npc_on_floor(actor);
         actor->f08 = actor->f08 + 1;
         break;
     case 1:
@@ -697,7 +697,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
 
 s32 func_80112A60(StgRec *);
 
-/* Per-frame handler, a switch on f08; ends with func_80051B68(record, 1, -1, 0). 0: func_801129A4(record), f08 += 1. 1: when
+/* Per-frame handler, a switch on f08; ends with func_80051B68(record, 1, -1, 0). 0: St06_init_dialog_npc_on_floor(record), f08 += 1. 1: when
  * func_80112A60(record) is non-zero: f08 += 1. 2: turns f56 towards Player_work pos (func_80031BEC, & 0xFFF); once the result is 0
  * and func_8003A13C() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
  * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00
@@ -708,7 +708,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
 
     switch (r->f08) {
     case 0:
-        func_801129A4(r);
+        St06_init_dialog_npc_on_floor(r);
         r->f08 = r->f08 + 1;
         break;
     case 1:
@@ -746,7 +746,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
 /* Initialises the record: f56 = 0x12C, f64 = 0x80, f54, f58, f44, f46, f48, f6E, fB0, fB2, f78 = 0, ORs 2 into f00,
  * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &D_801253C4, pos.y =
  * func_80048E6C(record) and f20 = pos.y << 16, func_800322A8(record, 0, 0), f09 = 0. */
-void func_801129A4(StgRec *r) {
+void St06_init_dialog_npc_on_floor(StgRec *r) {
     s32 t;
 
     r->f56 = 0x12C;

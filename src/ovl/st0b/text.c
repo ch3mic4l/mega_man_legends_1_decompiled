@@ -73,12 +73,12 @@ extern s8 D_800C1B88;
 extern s8 D_800C356D;
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0b's copy of the family in the st0f..st1e overlays): the entry's rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and
  * its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is set to 1, and if D_800C1B88 is set D_800C1B89
- * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
+ * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -110,7 +110,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80119554[entry]), D_800C356D);
     rec = D_800C1B61[0];
-    func_800371A0((u8 *)&D_8011974C[D_80119774[rec] * 8], &D_8011960C[rec * 40]);
+    Scene_apply_environment((u8 *)&D_8011974C[D_80119774[rec] * 8], &D_8011960C[rec * 40]);
     Map_overlay_select_stage_row(0);
     St0b_reset_spawn_tracking_and_entry_word();
 }
@@ -149,13 +149,13 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
         return;
     case 1:
         if (Sce_flag_test(0x1B) != 0) {
-            func_8001DDE4(0x21);
+            Scene_start_transition(0x21);
             scene->f04 = 0xFF;
         }
         return;
     case 2:
         if (Sce_flag_test(0x1F) != 0) {
-            func_8001DDE4(0x26);
+            Scene_start_transition(0x26);
             scene->f04 = 0xFF;
         }
         return;
@@ -163,15 +163,15 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
 }
 
 /* Lake Jyun transition table D_80119794[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
- * waits for scene flag 0x1D, then starts transition 0x23 (func_8001DDE4) and marks the step 0xFF (done). */
+ * waits for scene flag 0x1D, then starts transition 0x23 (Scene_start_transition) and marks the step 0xFF (done). */
 void St0b_step_lake_flag_1D_transition(StgRec *area) {
     if (area->f05 == 0 && Sce_flag_test(0x1D) != 0) {
-        func_8001DDE4(0x23);
+        Scene_start_transition(0x23);
         area->f05 = 0xFF;
     }
 }
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 extern u8 D_80119898[];
 
@@ -189,10 +189,10 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
             return;
         }
         if (Sce_flag_test(0x27) != 0) {
-            func_8001DF10(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
+            Scene_spawn_list(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
             rec->f04 = 0xFF;
         } else {
-            func_8001DF10(D_80119890);
+            Scene_spawn_list(D_80119890);
             if (Sce_flag_test(0x29) != 0) {
                 rec->f04 = 0xFF;
             } else {
@@ -201,16 +201,16 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
         }
     } else {
         if (Sce_flag_test(0x29) != 0) {
-            func_8001DDE4(0x27);
+            Scene_start_transition(0x27);
             rec->f04 = 0xFF;
         }
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_80119890) and f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_80119890) and f04 = 0xFF. */
 void func_801007BC(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_80119890);
+        Scene_spawn_list(D_80119890);
         rec->f04 = 0xFF;
     }
 }
@@ -472,7 +472,7 @@ void St0b_cue_spawn_five_entries(StgHdlRec *h) {
 
 /* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
  * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
-void func_80100E8C(StgHdlRec *h) {
+void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
     u8 *p;
     u8 *q;
 
@@ -503,7 +503,7 @@ void func_80100E8C(StgHdlRec *h) {
 }
 
 /* When f10 is 0xA: f0D of the record at f28 = 0. */
-void func_80100F84(StgHdlRec *h) {
+void St0b_cue_clear_f0D_at_0A(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0xA) {
         PS1_P(StgRec, rec->f28)->f0D = 0;

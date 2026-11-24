@@ -43,18 +43,18 @@ extern u32 D_80115124[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
-void func_80100ECC(TitleCtl *h);
+void St03_spawn_actor_list_16_4F58_0(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
-void func_801011F0(TitleCtl *h);
+void St03_spawn_actor_list_17_4FC4_0(TitleCtl *h);
 void Stg_area_spawn_list_18_once(TitleCtl *h);
-void func_80101278(TitleCtl *h);
+void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
-void func_801012C4(TitleCtl *h);
+void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
 void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
@@ -65,11 +65,11 @@ void St03_spawn_area_list_1F(TitleCtl *h);
 void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
 void St03_spawn_area_list_22_a(TitleCtl *h);
-void func_801015B0(TitleCtl *h);
-void func_801015F4(TitleCtl *h);
+void St03_spawn_actor_list_23_5078_1(TitleCtl *h);
+void St03_spawn_actor_list_24_5078_2(TitleCtl *h);
 void St03_spawn_area_list_22_b(TitleCtl *h);
-void func_8010167C(TitleCtl *h);
-void func_801016C0(TitleCtl *h);
+void St03_spawn_actor_list_23_509C_1(TitleCtl *h);
+void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void St03_set_forest_landing_effects_state_2(void);
@@ -532,9 +532,12 @@ void Stg_step_roll_dialog(StgRec *actor) {
 }
 
 void Stg_player_dialog_step(StgRec *);
-/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls Stg_player_dialog_step(rec), and with f00
- * mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
-void func_8010AEEC(ObjHdr *obj) {
+/* Per-frame update of the object whose step is Stg_player_dialog_step: saves the previous position, fixed-point
+ * position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the
+ * shadow (func_8002C8CC) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame
+ * on (f09 counts the first). Same family (212 B) as St03_forest_dialog_partner_frame_update and
+ * St03_forest_dialog_lead_frame_update. */
+void St03_player_dialog_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
@@ -706,10 +709,12 @@ void St03_init_dialog_actor_on_floor(StgRec *rec) {
 }
 
 void Stg_step_forest_dialog_partner(u8 *);
-/* Per-frame update like func_8010AEEC, but it calls Stg_step_forest_dialog_partner(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
- * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
- * afterwards it calls func_80032488(rec). */
-void func_8010B370(ObjHdr *obj) {
+/* Per-frame update of the object whose step is Stg_step_forest_dialog_partner: saves the previous position, fixed-
+ * point position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues
+ * the shadow (func_8002C8CC) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second
+ * frame on (f09 counts the first). Same family (212 B) as St03_player_dialog_frame_update and
+ * St03_forest_dialog_lead_frame_update. */
+void St03_forest_dialog_partner_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */

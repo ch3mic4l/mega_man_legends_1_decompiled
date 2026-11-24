@@ -78,16 +78,18 @@ void func_80109B14(StgRec *obj) {
 
 void Flutter_init_scene_animation_tracks(StgRec *arg0);
 
-/* If f08 == 0: Flutter_init_scene_animation_tracks(rec). Then func_80109B14(rec); if f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
-void func_80109B84(ObjHdr *h) {
-    u32 kind;
+/* Frame update of the track actor, variant 0 of its f03 table (D_8010C600[0]): the first frame (f08 0) runs the init
+ * Flutter_init_scene_animation_tracks, then every frame the step func_80109B14 (f09 phase, fix to pos, the tracks); in any
+ * phase but 0 and 5 it queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1e Stg_track_actor_frame_update. */
+void Stg_track_actor_frame_update(ObjHdr *h) {
+    u32 phase;
 
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_scene_animation_tracks((StgRec *)h);
     }
     func_80109B14((StgRec *)h);
-    kind = ((StgRec *)h)->f09;
-    if ((kind != 0) && (kind != 5)) {
+    phase = ((StgRec *)h)->f09;
+    if ((phase != 0) && (phase != 5)) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
     }
 }

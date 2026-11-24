@@ -45,18 +45,18 @@ extern u32 D_80115124[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
-void func_80100ECC(TitleCtl *h);
+void St03_spawn_actor_list_16_4F58_0(TitleCtl *h);
 void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *func_80031418(void);
 void func_80101064(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
 void func_80101158(TitleCtl *arg0);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
-void func_801011F0(TitleCtl *h);
+void St03_spawn_actor_list_17_4FC4_0(TitleCtl *h);
 void Stg_area_spawn_list_18_once(TitleCtl *h);
-void func_80101278(TitleCtl *h);
+void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h);
 void func_801012BC(TitleCtl *arg0);
-void func_801012C4(TitleCtl *h);
+void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
 void St03_spawn_actor_list_1B_500C_1(TitleCtl *h);
@@ -67,11 +67,11 @@ void St03_spawn_area_list_1F(TitleCtl *h);
 void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
 void St03_spawn_area_list_22_a(TitleCtl *h);
-void func_801015B0(TitleCtl *h);
-void func_801015F4(TitleCtl *h);
+void St03_spawn_actor_list_23_5078_1(TitleCtl *h);
+void St03_spawn_actor_list_24_5078_2(TitleCtl *h);
 void St03_spawn_area_list_22_b(TitleCtl *h);
-void func_8010167C(TitleCtl *h);
-void func_801016C0(TitleCtl *h);
+void St03_spawn_actor_list_23_509C_1(TitleCtl *h);
+void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void St03_set_forest_landing_effects_state_2(void);
@@ -218,7 +218,7 @@ void func_8001F158(void);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
-void func_8010B63C(StgRec *rec);
+void St03_init_forest_dialog_partner(StgRec *rec);
 
 /* Run the second forest actor's side of the dialogue. Face the
  * lead actor and the player at their cues, reply, then reset the
@@ -231,7 +231,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
 
     switch (obj->f08) {
     case 0:
-        func_8010B63C(obj);
+        St03_init_forest_dialog_partner(obj);
         obj->f08 += 1;
         obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->f56, 0x800);
         break;
@@ -293,9 +293,10 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
- * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_8010B63C(StgRec *rec) {
+/* Case 0 of Stg_step_forest_dialog_partner: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (func_8002F9C4 with
+ * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * and f09 = 0. Same family as st04 St04_init_north_gate_camera_actor and St04_init_north_gate_tutorial_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
+void St03_init_forest_dialog_partner(StgRec *rec) {
     s32 py;
 
     rec->f64 = 0x80;
@@ -356,7 +357,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * drawing and interaction work each frame. */
 void St03_trigger_north_forest_scene(StgRec *actor) {
     if (D_800B51C8[0] < -0x5153) {
-        func_8001DDE4(0x1F);
+        Scene_start_transition(0x1F);
         actor->f08 = actor->f08 + 1;
     }
     func_80032488(actor);

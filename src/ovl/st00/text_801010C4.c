@@ -104,7 +104,7 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
@@ -240,7 +240,7 @@ void func_801010C4(TitleCtl *ctl) {
 /* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
  * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
  * and state 0. */
-void func_80101364(TitleCtl *c) {
+void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
     /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, Stg_step_jittered_sprite (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
@@ -709,7 +709,7 @@ void func_80101D80(TitleCtl *c) {
 }
 
 /* Title controller: at its counter 0x23 the byte at offset 0x128 of the record f28 is set to 0xC. */
-void func_80101D88(TitleCtl *c) {
+void St00_cue_set_actor_byte_128(TitleCtl *c) {
     StgRec *rec = (StgRec *)c;
 
     if (rec->f10 == 0x23) {

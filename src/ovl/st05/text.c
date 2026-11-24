@@ -128,7 +128,7 @@ void Stg_entry_setup(void) {
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E1F4[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
-    func_800371A0((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
+    Scene_apply_environment((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
     func_80106B28();
 }
@@ -201,7 +201,7 @@ s32 func_8001A050(s32 arg0, StgPos *arg1);
 
 /* Handler step on f10. At 0: subtracts 0x40 from the halfword at +0x18 of the record at f24 and sets mask 0x02 of the first
    byte of the D_80137DA0 record. Every call: when that f24 record's fA6 == 1, func_8001A050(0x111, &pos). */
-void func_80100D90(TitleCtl *hdr) {
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *hdr) {
     StgRec *obj;
     StgRec *linked_obj;
     u8 *stage_record;
@@ -494,7 +494,7 @@ void func_80101420(StgRec *rec) {
 void func_801016E8(TitleCtl *ctl) {}
 
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 
 /* Spawn the kind-9 Tron talk point and the kind-0x2A Paprika actor.
  * Each slot is optional and begins at its own position on the same street. */
@@ -502,7 +502,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
     StgRec *talk_point;
     StgRec *paprika;
 
-    talk_point = (StgRec *)func_80031498();
+    talk_point = (StgRec *)Pool_take_class40_actor();
     if (talk_point != NULL) {
         talk_point->f00 = 1;
         talk_point->f02 = 9;
@@ -714,7 +714,7 @@ extern u8 D_8012EDE0[];
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
  * sound 10 and func_8001D854(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
- * f09 stepped. Step 2 spawns an object (func_80031498; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
+ * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls func_8001A008(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
 void func_80101C24(StgRec *record) {
@@ -766,7 +766,7 @@ void func_80101C24(StgRec *record) {
         record->f06++;
         break;
     case 2:
-        obj = (StgRec *)func_80031498();
+        obj = (StgRec *)Pool_take_class40_actor();
         if (obj != NULL) {
             obj->f00 = 1;
             STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
@@ -860,7 +860,7 @@ STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
 /* Handler step; only at f10 == 0: func_801028D0(3), the record at f2C gets f09 = 0 and halfword at +0x0A = 0,
    D_80137DBC = 0. */
-void func_80101FC0(TitleCtl *hdr) {
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
     StgRec *record = (StgRec *)hdr;
     StgRec *obj = PS1_P(StgRec, record->f2C);
     StgHalfA *half = PS1_P(StgHalfA, record->f2C);
@@ -900,7 +900,7 @@ void func_80102008(TitleCtl *hdr) {
 
 /* Handler step; only at f10 == 0: func_801028D0(3), f08 = 2 in the records at f34, f38 and f3C, halfword at +0x0A = 1 in
    the record at f2C, D_80137DBC = 0. */
-void func_801020B4(TitleCtl *hdr) {
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     StgRec *ctl = (StgRec *)hdr;
     StgRec *record_34;
     StgRec *record_38;
@@ -924,7 +924,7 @@ void func_801020B4(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: the record at f2C gets f09 = 0 and halfword at +0x0A = 2. */
-void func_80102130(TitleCtl *hdr) {
+void Title_cue_actor_mode_0_state_2(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *record = (StgRec *)h;
     StgRec *obj = PS1_P(StgRec, record->f2C);
@@ -948,7 +948,7 @@ void func_80102150(TitleCtl *hdr) {
 }
 
 /* Handler step; only at f10 == 0: halfword at +0x0A of the record at f2C = 4. */
-void func_8010216C(TitleCtl *hdr) {
+void Title_cue_actor_state_4(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj = (StgRec *)h;
     StgHalfA *half = PS1_P(StgHalfA, obj->f2C);
@@ -1264,7 +1264,7 @@ void Stg_step_scene_actor_cues(TitleCtl *controller) {
 
 /* Handler step on f10. At 0: the record at f2C gets f0D = 1 and f0E += 1. At 0x122: func_8003187C on that record and the
    record at f30 gets f0F = 1. */
-void func_80102854(TitleCtl *hdr) {
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *ctl = (StgRec *)h;
     StgRec *record_2C;
@@ -1288,7 +1288,7 @@ extern s8 D_800B5318;
 extern s8 D_800B5319;
 
 /* Handler step: D_800B5318 and D_800B5319 = 0. */
-void func_801028B8(TitleCtl *h) {
+void Title_cue_clear_player_f168_f169(TitleCtl *h) {
     D_800B5318 = 0;
     D_800B5319 = 0;
 }

@@ -90,7 +90,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
+    Scene_apply_environment((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     Map_overlay_select_stage_row(0);
     func_801004E4();
 }
@@ -124,9 +124,9 @@ void func_80100530(void) {
 /* Empty: the body does nothing. */
 void func_80100584(StgRec *r) {}
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 s32 Sce_flag_test(u32 arg0);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 
@@ -139,7 +139,7 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
     switch (ctl->f04) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
-            func_8001DF10(D_80114EB8);
+            Scene_spawn_list(D_80114EB8);
             entry = Pool_take_classC0_object();
             if (entry != NULL) {
                 /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
@@ -155,15 +155,15 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
         break;
     case 1:
         if (Sce_flag_test(0x26) != 0) {
-            func_8001DDE4(0x14);
-            func_8001E460(1, 1, 1);
+            Scene_start_transition(0x14);
+            Scene_update_paired_slot_flags(1, 1, 1);
             ctl->f04 = 2;
         }
         break;
     case 2:
         if (Sce_flag_test(0x10) != 0) {
-            func_8001DDE4(0x15);
-            func_8001E460(1, 0, 0);
+            Scene_start_transition(0x15);
+            Scene_update_paired_slot_flags(1, 0, 0);
             ctl->f04 = 3;
         }
         break;
@@ -193,43 +193,42 @@ void func_801006E4(StgRec *r) {}
 /* Empty: the body does nothing. */
 void func_801006EC(StgRec *r) {}
 
-void func_8001DF10(void *);
 extern u8 D_80114EC8[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_801006F4(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80114EC8);
+        Scene_spawn_list(D_80114EC8);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114ED0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100740(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80114ED0);
+        Scene_spawn_list(D_80114ED0);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114ED8[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_8010078C(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80114ED8);
+        Scene_spawn_list(D_80114ED8);
         obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114EE0[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EE0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EE0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_801007D8(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_80114EE0);
+        Scene_spawn_list(D_80114EE0);
         obj->f04 = 0xFF;
     }
 }

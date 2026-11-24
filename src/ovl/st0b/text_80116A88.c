@@ -56,7 +56,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -84,8 +84,8 @@ void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
-void func_80100E8C(StgHdlRec *h);
-void func_80100F84(StgHdlRec *h);
+void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h);
+void St0b_cue_clear_f0D_at_0A(StgHdlRec *h);
 void St0b_cue_set_two_actor_modes(StgHdlRec *h);
 void St0b_cue_child_mode_5(StgHdlRec *h);
 extern s16 D_800C3560;
@@ -126,7 +126,7 @@ void func_801028E8(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void St0b_step_animation_8_script_rows_3_0(StgRec *arg0);
-void func_80102B30(StgRec *arg0);
+void St0b_step_animation_9_script_rows_1_2_5(StgRec *arg0);
 void St0b_step_animation_0a_script_cues(StgRec *actor);
 extern u8 D_800C4C51;
 void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
@@ -162,7 +162,7 @@ void St0b_step_animation_1_script_cues(StgRec *arg0);
 void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void St0b_start_mode_4_anim_3(StgRec *arg0);
-void func_8010403C(StgRec *arg0);
+void St0b_step_animation_3_script_rows_4_5_4(StgRec *arg0);
 void St0b_step_animation_4_script_cues(StgRec *arg0);
 void St0b_step_animation_5_script_cues(StgRec *arg0);
 void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
@@ -922,7 +922,7 @@ extern s8 D_800C1B11;
 
 /* 0: Actor_action_flags_reset(D_800B51B0), D_800B55F9 = 1, D_800B5325 = 0, func_8001D854(0x10); when mask 0x8000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0);
  * func_80053A08(0, 0x12), state++. 1: when that mask is clear: func_8001A008(0x101, 0, 0), D_800C1B10 = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
-void func_80117830(StgRec *h) {
+void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
     switch (h->state) {
     case 0:
         Actor_action_flags_reset(D_800B51B0);
@@ -989,14 +989,14 @@ void St0b_spawn_kind_12_actor(StgRec *parent) {
     }
 }
 
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 
-/* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
+/* Takes a record from Pool_take_class40_actor(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
  * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of Stg_setup_lake_boat_encounter, passed in a0) is unused. */
 void St0b_spawn_kind_C_actor(StgRec *caller) {
     StgRec *r;
 
-    r = (StgRec *)func_80031498();
+    r = (StgRec *)Pool_take_class40_actor();
     if (r != NULL) {
         r->f02 = 0xC;
         r->pos.x = -0x200;

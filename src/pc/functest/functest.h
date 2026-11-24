@@ -11,6 +11,7 @@ void functest_check(int ok, const char *what, const char *file, int line);
 #define FT_CHECK(cond) functest_check((cond) != 0, #cond, __FILE__, __LINE__)
 
 void functest_st08_func_8010F32C(void);
+void functest_st08_func_80102A24(void);
 
 /* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
@@ -50,7 +51,7 @@ void functest_Effect_draw_queued_squares(void);
 void functest_Effect_draw_radial_mesh(void);
 void functest_Mesh_draw_colour_attributes(void);
 void functest_Sound_command_start_sequence(void);
-void functest_func_8001DD88(void);
+void functest_Load_read_stream_halfword(void);
 void functest_Model_table_entry(void);
 void functest_func_800176DC(void);
 void functest_Cd_flush_marked_image_pages(void);
@@ -93,7 +94,7 @@ void functest_func_8001B33C(void);
 void functest_func_80031418(void);
 void functest_Pool_take_classE0_object(void);
 void functest_Pool_take_classC0_object(void);
-void functest_func_80031498(void);
+void functest_Pool_take_class40_actor(void);
 void functest_func_80031618(void);
 void functest_func_8001DCD0(void);
 void functest_func_80039820(void);
@@ -395,7 +396,7 @@ void functest_st1a_St1a_draw_packet_row(void);
 void functest_st1a_MainGate_place_camera_offset_sprite(void);
 void functest_st1a_St1a_draw_screen_flash(void);
 void functest_st1a_Stg_colour_fade_step(void);
-void functest_st06_func_801067CC(void);
+void functest_st06_St06_setup_scene_spawn_two_actors(void);
 void functest_st06_Stg_homing_shot_draw_quads(void);
 void functest_st06_Stg_linked_slot_create(void);
 void functest_st06_Stg_track_place_record(void);
@@ -842,8 +843,8 @@ void functest_st06_St06_cutscene_stage_step(void);
 
 void functest_st13_func_80103C20(void);
 void functest_st19_func_80113930(void);
-void functest_st19_func_80113048(void);
-void functest_st19_func_80114CC0(void);
+void functest_st19_St19_early_script_actor_frame_update(void);
+void functest_st19_St19_group_actor_frame_update(void);
 void functest_st19_St19_init_part_record(void);
 void functest_st19_St19_init_eight_point_actor(void);
 void functest_Camera_aim_at_target(void);
@@ -906,9 +907,9 @@ void functest_st07_Stg_init_scene_actor(void);
 void functest_st07_Stg_step_actor_motion_snapshot(void);
 
 void functest_st07_func_80103EDC(void);
-void functest_st07_func_80102D84(void);
+void functest_st07_St07_step_actor_anim_13(void);
 void functest_st07_Stg_step_scripted_actor(void);
-void functest_st03_func_8010B63C(void);
+void functest_st03_St03_init_forest_dialog_partner(void);
 void functest_st03_Stg_talk_npc_setup_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
 void functest_st03_func_8010D020(void);
@@ -922,9 +923,9 @@ void functest_st0a_func_8010F774(void);
 void functest_st0a_func_8010F1F0(void);
 void functest_st06_St06_start_anim_10_select_table_0(void);
 void functest_st06_St06_start_anim_1_select_table_0(void);
-void functest_st06_func_80115524(void);
-void functest_st06_func_80115FA8(void);
-void functest_st06_func_80116760(void);
+void functest_st06_St06_init_forward_motion_launch(void);
+void functest_st06_St06_init_table_cue_actor(void);
+void functest_st06_St06_init_tab_actor_and_slide_x(void);
 void functest_st06_func_8011594C(void);
 void functest_st06_Stg_leash_obj_init(void);
 
@@ -942,8 +943,8 @@ void functest_st19_Stg_near_actor_init(void);
 void functest_st06_St06_start_anim_1_select_table_1(void);
 void functest_st06_St06_start_anim_4_select_table_8_stop_tick(void);
 void functest_st06_St06_step_scene_effect_model(void);
-void functest_st06_func_80116D28(void);
-void functest_st06_func_801144DC(void);
+void functest_st06_St06_init_scene_actor_flight(void);
+void functest_st06_St06_init_scene_actor_wait_selector_1(void);
 void functest_st0f_St0f_init_talk_npc(void);
 void functest_support_Support_model_b_init(void);
 void functest_st12_Stg_near_actor_init(void);
@@ -987,7 +988,7 @@ void functest_st14_Stg_actor_hops_forward(void);
 
 void functest_st0d_St0d_init_boat_shop_actor_scripts(void);
 void functest_st0d_func_80102B14(void);
-void functest_st00_func_8010648C(void);
+void functest_st00_St00_matrix_actor_setup(void);
 void functest_st03_St03_init_dialog_actor_on_floor(void);
 void functest_st0f_func_80103C28(void);
 void functest_st13_func_8010103C(void);
@@ -1029,10 +1030,10 @@ void functest_st05_Stg_leash_obj_init(void);
 
 
 
-void functest_st00_func_8010F0B4(void);
+void functest_st00_St00_init_actor_slot_flags(void);
 void functest_st00_St00_init_tracked_scene_actor(void);
-void functest_st04_func_801051EC(void);
-void functest_st04_func_80106048(void);
+void functest_st04_St04_init_talk_npc(void);
+void functest_st04_St04_init_north_gate_actor(void);
 void functest_st04_Stg_near_actor_init(void);
 void functest_st05_Stg_near_actor_init(void);
 void functest_st0a_Stg_near_actor_init(void);
@@ -1044,7 +1045,7 @@ void functest_st03_func_801138D8(void);
 void functest_st04_func_8010A044(void);
 void functest_st04_func_8010A32C(void);
 void functest_st05_func_8012AB24(void);
-void functest_st05_func_8012B314(void);
+void functest_st05_St05_step_player_request_45_then_free(void);
 void functest_st0c_func_8010BBD4(void);
 void functest_st10_Stg_walker_appear_at_player(void);
 void functest_st10_func_8010DFB8(void);
@@ -1089,9 +1090,9 @@ void functest_st1d_Stg_init_actor_with_children(void);
 
 
 void functest_st04_func_80100594(void);
-void functest_st04_func_80106568(void);
+void functest_st04_St04_init_north_gate_camera_actor(void);
 
-void functest_st04_func_80107C24(void);
+void functest_st04_St04_init_north_gate_tutorial_actor(void);
 
 
 void functest_st08_Stg_award_a_part_spawn(void);
@@ -1108,7 +1109,7 @@ void functest_st1b_Stg_near_actor_init(void);
 
 void functest_st06_St06_talk_npc_13_setup(void);
 void functest_st06_func_80113DE4(void);
-void functest_st06_func_8010D7E8(void);
+void functest_st06_St06_init_grounded_actor_facing_F38(void);
 void functest_st06_func_8010DAE0(void);
 void functest_st05_St05_init_offset_actor(void);
 void functest_st05_St05_step_message_37(void);

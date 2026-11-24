@@ -1061,15 +1061,18 @@ void Stg_hold_marker_init(StgRec *rec) {
     rec->f08++;
 }
 
-/* When D_800B5334 is this record, f08++. Builds a position sp: f38 when f3 is 0, else (the halfwords at 0x1C, 0x1E, 0x20, 0) and, in that else branch only (f3 not 0), for f3 other than 3 calls func_8010BE64(fx) after sp is built (f3 of 0 and 3 do not call it).
- * Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, the record at 0x48, 0x04000000, 0, 0x80). */
-void func_8010BAE8(StgRec *h) {
+/* Step 1 of the hold marker's f08 table (D_8010D848[1], after Stg_hold_marker_init): f08++ once the player's current selection
+ * (D_800B5334) is this record. Every frame it queues the marker as a near object (func_800341BC) at f38, or for f3 != 0 at the
+ * halfwords +0x1C/+0x1E/+0x20, then stepping the sprite (Stg_hold_marker_cycle_sprite_u) unless f3 is 3. Same family as the
+ * st10 and st11 copies (relocation-masked match). */
+void Stg_hold_marker_wait_interact(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     StgPos sp;
 
     if (D_800B5334 == PS1_A(fx)) {
         fx->f08++;
     }
+    /* NEEDED (formlint): reread fx->f3 x2 cached in a new local of the field's own type: 4 differing lines, size 236 -> 232 B. */
     if (fx->f3 == 0) {
         sp = fx->f38;
     } else {
@@ -1078,7 +1081,7 @@ void func_8010BAE8(StgRec *h) {
         sp.z = fx->f20;
         sp.w = 0;
         if (fx->f3 != 3) {
-            func_8010BE64(fx);
+            Stg_hold_marker_cycle_sprite_u(fx);
         }
     }
     func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, fx->pad1, (u8 *)(StgRec *)fx + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);

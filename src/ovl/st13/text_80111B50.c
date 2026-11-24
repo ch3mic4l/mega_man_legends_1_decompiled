@@ -38,7 +38,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
@@ -1512,7 +1512,7 @@ extern u32 D_80118A98[];
 /* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
  * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
  * Argument: the object record. No return value. */
-void func_80114088(StgRec *obj) {
+void Stg_tile_script_init(StgRec *obj) {
     s32 node;
 
     node = func_8003AC24(D_801189DC[obj->f03]);
@@ -1534,7 +1534,7 @@ void func_80114088(StgRec *obj) {
 }
 
 /* When Sce_flag_test(0x60D) is nonzero: sets f09 = 0 and increments f08. */
-void func_80114138(StgRec *rec) {
+void Stg_tile_script_wait_flag_60D(StgRec *rec) {
     if (Sce_flag_test(0x60DU) != 0) {
         rec->f09 = 0;
         rec->f08 =  (rec->f08 + 1);

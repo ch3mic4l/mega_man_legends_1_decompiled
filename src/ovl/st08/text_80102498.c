@@ -37,7 +37,7 @@ extern u8 D_8011234C[];
 void func_8010031C(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E460(s32, s32, s32);
+void Scene_update_paired_slot_flags(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
@@ -61,7 +61,7 @@ extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80112F90[];
 void func_80100A48(StgRec *arg0);
 extern u8 D_80112F70[];
@@ -72,7 +72,7 @@ void func_80100E48(StgRec *arg0);
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
 extern u8 D_80113190;
 extern u8 D_801131A4;
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 s32 func_80101280(StgRec *arg0);
 void func_8001E3F0(s32);
 extern u8 D_801131B8[];
@@ -314,7 +314,7 @@ void Stg_step_painter_scene(StgRec *scene) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001E390(u32);
+void Sce_flag_select_in_group(u32);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
@@ -322,7 +322,7 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, func_8001E3F0, func_8001E390
+ * f05++. Case 1 calls Cd_enqueue_2, func_8001DCD0, func_8001DA8C, func_8001E3F0, Sce_flag_select_in_group
  * and func_80042314(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * func_80039820() and sets f00 = 0. */
 void func_80102A24(StgRec *r) {
@@ -346,10 +346,10 @@ void func_80102A24(StgRec *r) {
         func_8001DCD0(0x549);
         func_8001DA8C(0x37);
         func_8001E3F0(0x18);
-        func_8001E390(0x2E8);
+        Sce_flag_select_in_group(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        *(u8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0xA) += 1; /* PS1-layout: the unnamed byte at Player_work + 0xA */
+        ((PL_WORK *)D_800B51B0)->f0A += 1;
         func_80039820();
         r->f00 = 0;
         return;

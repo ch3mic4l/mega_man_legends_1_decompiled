@@ -84,7 +84,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80105760[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
-    func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
+    Scene_apply_environment((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
     Map_overlay_select_stage_row(0);
     func_8010020C();
 }
@@ -117,12 +117,12 @@ extern s8 D_800C1B92[];
 /* With mask 0x80 in D_800C1B92, state zero plays sound 0xA and advances. */
 void Title_play_flagged_sound(TitleCtl *c) {
     if ((D_800C1B92[0] & 0x80) && c->state == 0) {
-        func_8001DDE4(0xA);
+        Scene_start_transition(0xA);
         c->state++;
     }
 }
 
-/* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
+/* When c->state == 0: Scene_start_transition(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
 /* State zero plays sound 0x24 for stage 6, otherwise 0x16, then advances. */
 void Title_play_stage_sound(TitleCtl *c) {
     s32 id;
@@ -132,7 +132,7 @@ void Title_play_stage_sound(TitleCtl *c) {
         if (D_800C1B62[0] == 6) {
             id = 0x24;
         }
-        func_8001DDE4(id);
+        Scene_start_transition(id);
         c->state++;
     }
 }
@@ -1745,9 +1745,9 @@ void func_80102D48(ObjHdr *hdr) {
  * row D_80105394): on the first call (byte +8 == 0) the set-up of Stg_step_scripted_actor (flag bit 1, animation 0, size words 0x200, colour
  * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
  * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
-/* Proposed Stg_step_grounded_actor_anim_13. Initializes the grounded actor with animation 0x13, then
- * preserves motion and advances animation; applies radius 0x30. */
-void func_80102D84(ObjHdr *h) {
+/* Neutral name (m7-stgapply25fix r1): the first call sets pos.y = incoming pos.y + func_80048E6C's result, so the actor is
+ * not shown to start on the floor; animation 0x13, later frames copy the motion block and step the animation; radius 0x30. */
+void St07_step_actor_anim_13(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
     s32 y;
@@ -1775,11 +1775,11 @@ void func_80102D84(ObjHdr *h) {
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
 
-/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
+/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as St07_step_actor_anim_13 with animation 0
  * in place of 0x13 for the first call's func_800322A8. */
-/* Proposed Stg_step_grounded_actor_anim_0. Initializes the grounded actor with animation zero, then
- * preserves motion and advances animation; applies radius 0x30. */
-void func_80102EA8(ObjHdr *h) {
+/* Neutral name (m7-stgapply25fix r1): as St07_step_actor_anim_13 (pos.y = incoming pos.y + func_80048E6C's result) with
+ * animation 0; radius 0x30. */
+void St07_step_actor_anim_0(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
     s32 y;
@@ -2833,7 +2833,7 @@ extern u32 D_80106C24[], D_80106C30[];
 /* Calls D_80106C24[f08] when f03 == 0, otherwise D_80106C30[f08], each with the record. */
 /* Proposed Stg_dispatch_effect_state. Dispatches D_80106C24 or D_80106C30 by f08 according to f03; main
  * calls through ObjCall. */
-void func_80104E10(ObjHdr *h) {
+void St07_effect_0D_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 0) {
         PS1_FN(StgFn, D_80106C24[((StgRec *)h)->f08])((StgRec *)h);
     } else {

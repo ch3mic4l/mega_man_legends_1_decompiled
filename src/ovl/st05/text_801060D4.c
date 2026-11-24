@@ -52,7 +52,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -65,7 +65,7 @@ void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -89,7 +89,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -98,10 +98,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern s16 D_800B55F0;
 extern s16 D_800B55F4;
@@ -114,8 +114,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -432,7 +432,7 @@ void func_8001F158(void);
 extern u32 D_80098A58;
 
 /* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, func_8001F158(). */
-void func_80106840(TitleCtl *h) {
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (obj->f10 >= 0xB6)) {
         func_80017C30(9);
@@ -602,7 +602,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
         }
         if (!(func_80107D68() & 0xFF)) { /* the mask is kept: removing it changes 7 lines and shrinks the function from 364 to 360 bytes */
             if (Sce_flag_test(0x208) != 0) {
-                func_8001DDE4(0x50);
+                Scene_start_transition(0x50);
             } else if (Sce_flag_test(2) != 0) {
                 Stg_spawn_list_by_index(2);
                 if (Sce_flag_test(1) != 0) {
@@ -622,13 +622,13 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
         ctl->state = 0xFF;
         return;
     no_button:
-        func_8001DDE4(0xC);
+        Scene_start_transition(0xC);
         SCENE_STATE_BYTE = 0;
         ctl->state = 0xFF;
         return;
     }
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
-        func_8001DDE4(5);
+        Scene_start_transition(5);
         func_8001DA8C(1);
         func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
         ctl->state = 0xFF;
@@ -675,7 +675,7 @@ s0:
     } else if (Sce_flag_test(9) != 0) {
         ctl->state = 3;
     } else {
-        func_8001DDE4(0xE);
+        Scene_start_transition(0xE);
         func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
         St05_spawn_uptown_kind_32_pair();
@@ -684,7 +684,7 @@ s0:
     return;
 s1:
     if (Sce_flag_test(0x611) != 0) {
-        func_8001DDE4(0xE);
+        Scene_start_transition(0xE);
         SCENE_STATE_BYTE = 2;
         ctl->state++;
     }
@@ -692,7 +692,7 @@ s1:
 s2:
     if (Sce_flag_test(0x620) != 0) {
         func_8001DA8C(0x621);
-        func_8001DDE4(6);
+        Scene_start_transition(6);
         ctl->state++;
     }
     return;
@@ -703,7 +703,7 @@ s3:
 s4:
     if (Sce_flag_test(0x660) != 0) {
         func_8001DA8C(0x59);
-        func_8001DDE4(7);
+        Scene_start_transition(7);
         ctl->state++;
     }
     return;
@@ -1040,9 +1040,9 @@ void func_80107950(TitleCtl *h) {
     }
 }
 
-u8 *func_8001EB98(u8 *);
-void func_8001DDE4(s32);
-void func_8001E390(u32);
+u8 *Scene_spawn_preserving_slot(u8 *);
+void Scene_start_transition(s32);
+void Sce_flag_select_in_group(u32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
@@ -1058,17 +1058,17 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             break;
         }
         if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
-            func_8001EB98(D_8013776C);
-            func_8001EB98(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
-            func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
+            Scene_spawn_preserving_slot(D_8013776C);
+            Scene_spawn_preserving_slot(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
+            Scene_spawn_preserving_slot(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             Stg_spawn_list_by_index(0x16);
             func_8001DA8C(0x7E0);
             title->state = 0xFE;
             return 1;
         }
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-            scene_record = func_8001EB98(D_8013232C);
-            *(u32 *)(scene_record + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
+            scene_record = Scene_spawn_preserving_slot(D_8013232C);
+            *(u32 *)(scene_record + 0xB8) = PS1_A(Scene_spawn_preserving_slot(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             Stg_spawn_list_by_index(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
@@ -1076,15 +1076,15 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             return 1;
         }
         if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0) {
-            func_8001EB98(D_8013098C);
+            Scene_spawn_preserving_slot(D_8013098C);
             if (Sce_flag_test(0x20D) != 0) {
-                func_8001EB98(D_8013098C + 0x14);
+                Scene_spawn_preserving_slot(D_8013098C + 0x14);
             }
             title->state = 0xFF;
             break;
         }
         if (Sce_flag_test(0x246) != 0 && Sce_flag_test(0x200) == 0 && D_800C1B62[0] < 0xB) {
-            func_8001DDE4(0x58);
+            Scene_start_transition(0x58);
             return 1;
         }
         break;
@@ -1102,7 +1102,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
                 func_8001DA8C(0x24A);
                 func_8001DA8C(0x213);
                 func_8001DA8C(0x214);
-                func_8001E390(0x2E4);
+                Sce_flag_select_in_group(0x2E4);
                 func_8001E3F0(6);
                 D_800C1B88 = 1;
                 title->state = 0xFE;
@@ -1112,7 +1112,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             return 1;
         }
         if (Sce_flag_test(0x213) != 0) {
-            func_8001DDE4(0x52);
+            Scene_start_transition(0x52);
             title->state = 0xFE;
         }
         return 1;
@@ -1128,7 +1128,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
 }
 
 /* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
-s32 func_80107CC8(TitleCtl *c) {
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c) {
     c->state = 0;
     func_8001DA8C(0x1FF);
     return 0;

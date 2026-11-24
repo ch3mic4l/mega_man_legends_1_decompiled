@@ -58,7 +58,7 @@ void Stg_area_row_handler_run(void);
 s32 Sce_flag_test(u32 arg0);
 void St0b_step_lake_flag_transition(StgRec *arg0);
 void St0b_step_lake_flag_1D_transition(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80119890[];
 void func_801007BC(StgRec *arg0);
 extern u32 D_801198A0[];
@@ -85,8 +85,8 @@ void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
 extern u8 D_801198AC[];
-void func_80100E8C(StgHdlRec *h);
-void func_80100F84(StgHdlRec *h);
+void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h);
+void St0b_cue_clear_f0D_at_0A(StgHdlRec *h);
 void St0b_cue_set_two_actor_modes(StgHdlRec *h);
 void St0b_cue_child_mode_5(StgHdlRec *h);
 extern s16 D_800C3560;
@@ -125,7 +125,7 @@ s32 func_80042238(u8 *);
  * D_8011A248. Cases 0 to 4 end by incrementing f05. Case 5 waits for D_80098A72 to be 0, then
  * clears f05, f06 and f07, masks state with 1 and increments f04. After the switch it sets mask
  * 0x01 of state when func_8001DE84() is nonzero and calls func_8001EC0C and func_8001F070. */
-void func_80101270(StgRec *r) {
+void St0b_step_lake_scene_intro(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;
@@ -765,7 +765,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
  * when func_8001DE84() is nonzero and mask 0x80 of state is clear, sets mask 0x01 of state, calls
  * func_80017C30(0xA), clears f05 and increments f04. When f08 is 0xFF it clears f05 and adds 2 to
  * f04. Both paths end with func_8001EC0C and func_8001F070. */
-void func_80102430(StgRec *r) {
+void St0b_scene_step_until_choice(StgRec *r) {
     if (r->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
         if (func_8001DE84() != 0 && !(r->state & 0x80)) {
@@ -989,7 +989,7 @@ extern s32 D_800C4C58;
 /* When state is 0, calls func_800322A8(rec, 9, 0) and func_80102D90(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then calls func_80102D90 with 2 when D_800C4C58 is 0x19 and
  * with 5 when it is 0x91. */
-void func_80102B30(StgRec *rec) {
+void St0b_step_animation_9_script_rows_1_2_5(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -1389,7 +1389,7 @@ void St0b_step_animation_8_script_rows_1_0(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 9, 0) and func_80103BC8(rec, tab, 1) (tab is the block
  * at +0x4E0) and increments state. Then calls func_80103BC8 with 2 when D_800C4C58 is 0xA and with
  * 1 when it is 0x23. */
-void func_801037AC(StgRec *rec) {
+void St0b_step_animation_9_script_rows_1_2_1(StgRec *rec) {
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1661,7 +1661,7 @@ void St0b_start_mode_4_anim_3(StgRec *rec) {
 /* When state is 0, calls func_800322A8(rec, 3, 0) and func_80104404(rec, tab, 4) (tab is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_80104404
  * with 5 at 0x14 and with 4 at 0xC3. */
-void func_8010403C(StgRec *rec) {
+void St0b_step_animation_3_script_rows_4_5_4(StgRec *rec) {
     StgTabRec *tab;
 
     tab = (StgTabRec *)rec->f4E0;
@@ -2365,14 +2365,14 @@ void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
     }
 }
 
-void func_80106C90(StgRec *);
+void St0b_spawn_burst_near_player(StgRec *);
 
 /* Switch on state. State 0 increments state, sets mask 0x600 of f380 and falls into state 1, which sets fAC from the
  * masks 0xC/4 of f380 (both set: byte 0x38F + 1, and that byte is toggled by 1; mask 4: 1; else 2)
  * and increments state again (state 0 thus ends at 2). State 2: when the high nibble of fA6 is nonzero, fills an
  * effect from
  * func_80031618 (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
- * 8-byte entry that nibble selects, when non-NULL), calls func_80106C90, increments state and
+ * 8-byte entry that nibble selects, when non-NULL), calls St0b_spawn_burst_near_player, increments state and
  * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if func_80031EF0 (pos,
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
@@ -2416,7 +2416,7 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
                 fx->f1E = *(u16 *)(src + 0x182); /* PS1-layout */
                 fx->f20 = *(u16 *)(src + 0x184); /* PS1-layout */
             }
-            func_80106C90(rec);
+            St0b_spawn_burst_near_player(rec);
             rec->state++;
             func_800341BC((u8 *)&pl->pos, 0x60, 0, 0x8000, rec->f01, (u8 *)rec + 0x464 /* PS1-layout: the record view at +0x464 */, PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] /* PS1-layout: byte 0xE of the descriptor */ | 0x04000000, 0, 0x80);
         }
@@ -2618,7 +2618,7 @@ store_speed1:
                 tail->f384 = D_8011ABA4[0].count;
             }
         } else if ((s16)tail->f384 == 2) {
-            if (tail->f386 == 0) func_80106C90((StgRec *)actor);
+            if (tail->f386 == 0) St0b_spawn_burst_near_player((StgRec *)actor);
             tail->f386 = (tail->f386 + 1) & 0x3F;
             tail->f380 |= 0x400;
         }
@@ -2674,7 +2674,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_waypoint_component
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
-void func_80105DC8(StgRec *rec) {
+void St0b_init_turret_sweep(StgRec *rec) {
     u8 *ent = (u8 *)rec + rec->f38E * 8; /* PS1-layout */
 
     ent += 0x424; /* separate add: folded into the three accesses (offsets 0x424/0x428/0x42A) cc1 drops the addiu and the function is 40 B, not 44 */
@@ -2758,7 +2758,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_turret_sweep
 #endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
-void func_801060E0(StgRec *r) {
+void St0b_init_child_spawn_bursts(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: 0x434..0x43A have no named StgRec fields */
 
     *(u16 *)(b + 0x438) = 0; /* PS1-layout */
@@ -3157,7 +3157,7 @@ void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
  * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
-void func_80106C90(StgRec *rec) {
+void St0b_spawn_burst_near_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *pos = (StgPos *)((u8 *)rec + 0x3C8); /* PS1-layout */
     StgFx *fx;

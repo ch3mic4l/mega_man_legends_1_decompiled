@@ -26,7 +26,7 @@
  * D_800A395C to 1, calls func_80039820(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and func_80039820() again. Case 5: when
  * D_80098A72 is 0, calls func_80042314 on the player and sets f00 to 0. */
-void func_80107B94(StgRec *r) {
+void St06_step_scene_selection_script(StgRec *r) {
     PL_WORK *pl;
     u32 st;
     u8 *kind;
@@ -233,7 +233,7 @@ void func_80108170(StgHdlRec *h) {
  * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), func_8003697C, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
  * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
-void func_801081B0(StgHdlRec *h) {
+void St06_step_scene_actors_script(StgHdlRec *h) {
     switch (((StgRec *)h)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {

@@ -22,7 +22,7 @@ extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];
 extern u8 D_80109B94[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80109B8C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -600,9 +600,12 @@ void Stg_hold_marker_init(StgRec *obj) {
     obj->f08++;
 }
 
-void func_80109034(StgFx *fx);
-/* When D_800B5334 is obj: f08++. When f3 is 0: sp = f38; otherwise sp = (f1C, f1E, f20, 0) and, when f3 is not 3, func_80109034(obj). Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, obj + 0x48, 0x04000000, 0, 0x80). */
-void func_80108CB8(StgRec *h) {
+void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
+/* Step 1 of the hold marker's f08 table (D_8010E178[1], after Stg_hold_marker_init): f08++ once the player's current selection
+ * (D_800B5334) is this record. Every frame it queues the marker as a near object (func_800341BC) at f38, or for f3 != 0 at the
+ * halfwords +0x1C/+0x1E/+0x20, then stepping the sprite (Stg_hold_marker_cycle_sprite_u) unless f3 is 3. Same family as the
+ * st0c and st10 copies (relocation-masked match). */
+void Stg_hold_marker_wait_interact(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     StgPos sp;
 
@@ -620,7 +623,7 @@ void func_80108CB8(StgRec *h) {
         sp.z = obj->f20;
         sp.w = 0;
         if (obj->f3 != 3) {
-            func_80109034(obj);
+            Stg_hold_marker_cycle_sprite_u(obj);
         }
     }
     func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, obj->pad1, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);

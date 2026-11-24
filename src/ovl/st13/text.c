@@ -75,13 +75,13 @@ extern u8 D_80116FB0[], D_801171E0[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st13's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list and with the sound
  * request func_8001DCD0(0x642) for the entries from 10 on, which clear D_800B55FE where the lower ones set it): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (func_8002EA50),
- * the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_apply_scene_area_locks follow. */
+ * the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_apply_scene_area_locks follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -110,7 +110,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80116F78[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_80116AF0[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_801171E0[D_80117220[entry] * 8], &D_80116FB0[entry * 40]);
+    Scene_apply_environment((u8 *)&D_801171E0[D_80117220[entry] * 8], &D_80116FB0[entry * 40]);
     Map_overlay_select_stage_row(D_80115C64[D_800C1B61[0]]);
     Stg_apply_scene_area_locks();
 }
@@ -170,22 +170,22 @@ void St13_init_area_0_counters(TitleCtl *area) {
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
-            func_8001DDE4(0);
+            Scene_start_transition(0);
         }
         break;
     }
 }
 
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 
 /* Enables entry 3 once if flag 0x4C is clear. Flag 0x7B0 selects scene 0. */
 void St13_enable_area_1_entry_3(TitleCtl *area) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     if ((area->state == 0) && (Sce_flag_test(0x4C) == 0)) {
-        func_8001E460(3, 1, 0);
+        Scene_update_paired_slot_flags(3, 1, 0);
         area->state = 0xFF;
     }
 }
@@ -195,13 +195,13 @@ void St13_enable_area_1_entry_3(TitleCtl *area) {
 void St13_step_console_exit_gate(TitleCtl *area) {
     StgRec *controller = (StgRec *)area;
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (controller->f04) {
     case 0:
         if (Sce_flag_test(0x21) == 0) {
-            func_8001E460(2, 1, 0);
+            Scene_update_paired_slot_flags(2, 1, 0);
             controller->f04 = controller->f04 + 1;
         } else {
             controller->f04 = 0xFF;
@@ -209,42 +209,41 @@ void St13_step_console_exit_gate(TitleCtl *area) {
         break;
     case 1:
         if (Sce_flag_test(0x4C) != 0) {
-            func_8001E460(2, 0, 0);
+            Scene_update_paired_slot_flags(2, 0, 0);
             controller->f04 = controller->f04 + 1;
         }
         break;
     case 2:
         if (Sce_flag_test(0x44) != 0) {
-            func_8001DDE4(0x38);
+            Scene_start_transition(0x38);
             controller->f04 = controller->f04 + 1;
         }
         break;
     }
 }
 
-/* When Sce_flag_test(0x7B0) is nonzero, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) is nonzero, calls Scene_start_transition(0). */
 void func_801007D0(TitleCtl *h) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
 /* Does nothing (empty body). */
 void func_80100800(TitleCtl *h) {}
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80117294[];
 
-/* When state is 0: func_8001DF10(D_80117294) and state = 0xFF. */
+/* When state is 0: Scene_spawn_list(D_80117294) and state = 0xFF. */
 void func_80100808(TitleCtl *h) {
     if (h->state == 0) {
-        func_8001DF10(D_80117294);
+        Scene_spawn_list(D_80117294);
         h->state = 0xFF;
     }
 }
 
 void St13_clear_scene_flags_621_to_63A(void);
-void func_8001DF10(void *);
 
 extern s32 D_8011729C;
 
@@ -252,25 +251,25 @@ extern s32 D_8011729C;
  * Marks the entry controller complete so it only runs once. */
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
     if (controller->state == 0) {
-        func_8001DF10(&D_8011729C);
+        Scene_spawn_list(&D_8011729C);
         St13_clear_scene_flags_621_to_63A();
         controller->state = 0xFF;
     }
 }
 
 void St13_step_flag_23A_23B_phase_and_spawn_records(void);
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_8011738C[];
 
 /* When the byte at +4 is 0 and flag 0x238 is set: if flag 0x239 is set, St13_step_flag_23A_23B_phase_and_spawn_records(); otherwise sets flag 0x239
- * (func_8001DA8C) and calls func_8001EB98(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
+ * (func_8001DA8C) and calls Scene_spawn_preserving_slot(D_8011738C). In every case then sets flag 0x1FF and returns 0. */
 s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
         if (Sce_flag_test(0x239) != 0) {
             St13_step_flag_23A_23B_phase_and_spawn_records();
         } else {
             func_8001DA8C(0x239);
-            func_8001EB98(D_8011738C);
+            Scene_spawn_preserving_slot(D_8011738C);
         }
     }
     func_8001DA8C(0x1FF);
@@ -280,7 +279,7 @@ s32 Stg_flag_1FF_set_with_flag_238_spawn(TitleCtl *h) {
 
 /* When the byte at +4 is 0 and flag 0x239 is set, calls St13_step_flag_23A_23B_phase_and_spawn_records(). In every case then sets flag 0x1FF
  * (func_8001DA8C) and returns 0. */
-s32 func_80100920(TitleCtl *h) {
+s32 Stg_flag_1FF_set_with_flag_239_step(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
         St13_step_flag_23A_23B_phase_and_spawn_records();
     }
@@ -315,7 +314,7 @@ extern u8 D_801174FC[];
  * D_800C1B72 has reached 0xB, 0x15 and 0x1F respectively, the timer is reset to 0 after calls on flags 0x23A and
  * 0x23B: func_8001DA8C, func_8001DCD0 (sel 0); func_8001DCD0, func_8001DA8C (sel 1); func_8001DA8C on both (sel 2).
  * sel 3 does nothing. Then reads the count byte D_801174FC[sel] (when D_800C1B61[0] is 0xD, base 9) or
- * D_801174F8[sel] (base 1) and calls func_8001EB98(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
+ * D_801174F8[sel] (base 1) and calls Scene_spawn_preserving_slot(D_8011738C + (base + i) * 0x14) for i = 0 up to that count. */
 void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     s32 hi;
     s32 sel;
@@ -365,7 +364,7 @@ void St13_step_flag_23A_23B_phase_and_spawn_records(void) {
     i = 0;
     if (*cnt != 0) {
         do {
-            func_8001EB98(D_8011738C + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            Scene_spawn_preserving_slot(D_8011738C + (((base & 0xFF) + (i & 0xFF)) * 0x14));
             i++;
         } while ((i & 0xFF) < *cnt);
     }
@@ -384,7 +383,7 @@ void func_80100B70(ObjHdr *hdr) {
  * (byte +8 of the record that entry f02 of the word table D_8009884C points to) * 0x10 (halfword). fB2 = 0, f74 =
  * 0, words at +0x4F0, +0x4F4, +0x500, +0x504 and +0x510 = 0, fB0 = f6E = t; func_800322A8(rec, 3, 0); f08 = 1, f09
  * = 0, state = 0, f0B = 0. */
-void func_80100BAC(StgRec *rec) {
+void Stg_actor_chaser_init(StgRec *rec) {
     s32 v;
 
     *(u16 *)((u8 *)rec + 0x158) = 0x200; /* PS1-layout */

@@ -45,7 +45,7 @@ extern u32 D_8012CF28[];
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list func_80022FD4 gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
- * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), Map_overlay_select_stage_row with the entry's word and
+ * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (func_8010097C). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
  * and set again (Actor_action_flags_reset, func_800423C8). */
@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E4CC[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_8012E0E0[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    func_800371A0(&D_8012E7B8[D_8012E810[rec] * 8], &D_8012E510[rec * 40]);
+    Scene_apply_environment(&D_8012E7B8[D_8012E810[rec] * 8], &D_8012E510[rec * 40]);
     Map_overlay_select_stage_row(D_8012CF28[D_800C1B61[0]]);
     func_8010097C();
 }
@@ -111,7 +111,7 @@ void func_8010098C(void) {
  * the pending chapter. Flag 0x7B0 takes the scene path first. */
 void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -139,7 +139,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     tile_point.point = D_80100004;
 
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
@@ -154,7 +154,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
             func_8001DA8C(0x35U);
-            func_8001DDE4(0x43);
+            Scene_start_transition(0x43);
             area->f04 = 0xFF;
         }
         break;
@@ -165,13 +165,13 @@ void MainGate_step_area_01_scene(StgRec *area) {
  * the wall and flag 0x57 is set, starts scene 0x44. */
 void MainGate_step_area_02_intro(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
-            func_8001DF10(&D_8012E944);
+            Scene_spawn_list(&D_8012E944);
             area->f04 = 1;
         } else {
             area->f04 = 0xFF;
@@ -180,17 +180,17 @@ void MainGate_step_area_02_intro(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
             func_8001DA8C(0x57U);
-            func_8001DDE4(0x44);
+            Scene_start_transition(0x44);
             area->f04 = 0xFF;
         }
         break;
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void func_80100C24(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -198,10 +198,10 @@ void func_80100C24(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80100C54(StgRec *unused) {}
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0). */
+/* When Sce_flag_test(0x7B0) != 0, calls Scene_start_transition(0). */
 void func_80100C5C(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
@@ -259,7 +259,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
             func_8001DA8C(0x58U);
-            func_8001DDE4(0x45);
+            Scene_start_transition(0x45);
             area->f04 = 0xFF;
         }
         break;
@@ -268,7 +268,7 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
             func_8001DA8C(0x6CU);
             func_8001D854(0x10);
             func_80017C30(0xEU);
-            func_8001DDE4(0x46);
+            Scene_start_transition(0x46);
             area->f04 = 0xFF;
         }
         break;

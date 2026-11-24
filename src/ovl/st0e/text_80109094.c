@@ -256,7 +256,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Walks the StgSpawnEnt list whose address is at hdr+8 (hdr is the record's word at +0x18) until id == -1. For
- * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 func_80031498,
+ * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 Pool_take_class40_actor,
  * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
@@ -287,7 +287,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x40: {
-                    u8 *o = func_80031498();
+                    u8 *o = Pool_take_class40_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -2788,7 +2788,7 @@ void St0e_select_prompt_zone(StgRec *trigger) {
     trigger->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 0x10) >> 0x19;
     trigger->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 0x10) >> 0x19;
     for (; slot < 6; slot++) {
-        if (func_8010ECB0(trigger, (slot * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (slot * 4) + D_80110C90) != 0) {
             trigger->f0C = slot;
             break;
         }
@@ -2828,7 +2828,7 @@ void St0e_step_zone_dialogue(StgRec *trigger) {
         }
         trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
         trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
             trigger->state++;
             break;
         }
@@ -2867,7 +2867,7 @@ void St0e_step_zone_notice(StgRec *trigger) {
         }
         trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
         trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+        if (St0e_test_pos_in_zone_box(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
             trigger->state++;
             break;
         }
@@ -2893,7 +2893,7 @@ void St0e_step_zone_notice(StgRec *trigger) {
 
 /* Returns 1 when (u16)((s8)pos.x - (s8)box[0]) < box[2] and (u16)((s8)pos.z - (s8)box[1]) < box[3], else 0 (box =
  * the 4-byte entry ent). */
-s32 func_8010ECB0(void *obj, void *ent) {
+s32 St0e_test_pos_in_zone_box(void *obj, void *ent) {
     /* PS1-layout: ent is a 4-byte entry of the box table D_80110C90 (x, z, width, height) */
     StgRec *r = (StgRec *)obj;
     u8 *box = (u8 *)ent;

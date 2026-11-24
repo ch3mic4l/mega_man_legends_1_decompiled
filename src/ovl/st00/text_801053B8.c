@@ -107,7 +107,7 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
@@ -176,7 +176,7 @@ extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user r
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
-/* Sets an actor slot up (PS1-layout; the twin of func_8010648C with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
+/* Sets an actor slot up (PS1-layout; the twin of St00_matrix_actor_setup with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
  * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, func_80036478 on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
@@ -237,7 +237,7 @@ extern StgPos D_8011BF08;
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 func_801041B0(StgRec *rec);
 extern u32 D_8011BF2C[];
-/* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
+/* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
@@ -706,7 +706,7 @@ extern u32 D_8011C000[];
  * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
  * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
-void func_801062EC(ObjHdr *h) {
+void St00_matrix_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgTail348 *s;
 
@@ -743,7 +743,7 @@ void func_80036478(u8 *, u8, u32);
 /* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
  * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
  * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1. */
-void func_8010648C(StgRec *rec) {
+void St00_matrix_actor_setup(StgRec *rec) {
     s32 hit_points;
 
     rec->f54 = 0;
@@ -825,7 +825,7 @@ void func_801066B8(StgRec *rec) {
 }
 
 /* State 0: sets state = 1, fAC = 0 and f350 = 0, then continues as state 1: sets mask 0x01 of sub.flags when the word at +0x80 is <= 0x4E200. */
-void func_801066D8(StgRec *rec) {
+void St00_matrix_actor_wait_until_near(StgRec *rec) {
     StgSub *s = &rec->sub;
 
     switch (rec->state) {
@@ -845,7 +845,7 @@ void func_801066D8(StgRec *rec) {
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
  * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
-void func_8010673C(StgRec *h) {
+void St00_matrix_actor_dash_and_stretch(StgRec *h) {
     u8 *rec = (u8 *)h;
     u8 *sub = rec + 0x348;
 

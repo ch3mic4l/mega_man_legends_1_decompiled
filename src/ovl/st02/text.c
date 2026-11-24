@@ -60,7 +60,7 @@ extern s8 D_800C356D;
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs. */
 /* FAKEMATCH(F354, carry-temp, edited body): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03), and the entry's rect word is carried in `off` across the 0x4C store (a carry temp, refused 2026-11-02); body edited under the 2026-11-18 ruling */
 void Stg_entry_setup(void) {
     s32 off;
@@ -86,7 +86,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80106A18[D_80106C18[entry] * 8], &D_80106978[entry * 40]);
+    Scene_apply_environment((u8 *)&D_80106A18[D_80106C18[entry] * 8], &D_80106978[entry * 40]);
     Map_overlay_select_stage_row(0);
 }
 
@@ -104,13 +104,13 @@ void func_80100204(void) {
 }
 
 s32 Sce_flag_test(u32 arg0);
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 void func_80100204(void);
 extern u8 D_80106C28[];
 
 /* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
- * which Sce_flag_test(halfword) is nonzero, calls func_8001DDE4(byte at +2) and returns. */
+ * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
 /* Proposed: Stg_select_flagged_scene. */
 void func_80100238(void) {
     u8 *entry;
@@ -125,7 +125,7 @@ void func_80100238(void) {
     if (scene_flag != 0xFFFF) {
         do {
             if (Sce_flag_test(scene_flag) != 0) {
-                func_8001DDE4(entry[2]);
+                Scene_start_transition(entry[2]);
                 return;
             }
             entry += 4;
@@ -1642,9 +1642,10 @@ void func_80102970(StgRec *rec) {
 
 extern u32 D_80107520[];
 
-/* Calls the handler D_80107520[f08] with the record, then func_80030150(obj + 0x1C, obj + 0x14), func_80032538(obj) and func_800334C4(obj). */
-/* Proposed: Stg_scene_update_animated_actor. */
-void func_80102990(ObjHdr *obj) {
+/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80106754[4]`): runs its state handler D_80107520[f08], rounds the
+ * fixed-point position into pos (func_80030150), steps the animation (func_80032538) and builds the pose (func_800334C4).
+ * Same family as st16 Stg_animated_actor_frame_update_a and _b (relocation-masked match). */
+void Stg_animated_actor_frame_update(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
     PS1_FN(StgFn, D_80107520[rec->f08])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);

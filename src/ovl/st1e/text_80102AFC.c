@@ -186,16 +186,18 @@ void func_80102D70(StgRec *rec) {
 }
 
 void func_80102A88(StgRec *arg0);
-/* If f08 == 0: func_80102A88(rec). Then func_80102D70(rec). If f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
-void func_80102DE0(ObjHdr *h) {
-    u32 kind;
+/* Frame update of the track actor, the only entry of its f03 table (D_80103DC4[0]): the first frame (f08 0) runs the init
+ * func_80102A88, then every frame the step func_80102D70 (f09 phase, fix to pos, func_80102940); in any phase but 0 and 5 it
+ * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
+void Stg_track_actor_frame_update(ObjHdr *h) {
+    u32 phase;
 
     if (((StgRec *)h)->f08 == 0) {
         func_80102A88((StgRec *)h);
     }
     func_80102D70((StgRec *)h);
-    kind = ((StgRec *)h)->f09;
-    if ((kind != 0) && (kind != 5)) {
+    phase = ((StgRec *)h)->f09;
+    if ((phase != 0) && (phase != 5)) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
     }
 }
@@ -556,11 +558,11 @@ s32 Stg_anim_advance(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_80105BB8[];
-/* Proposed Stg_spawn_node_animators: allocates five kind-6 nodes for the handlers
- * of D_80105C34, using stage-selected node headers from D_80105BB8.
- * Propagates mask 0x20 in f06 and requests release of the spawner with func_800319F4.
- * The family has copies in st02 and st17. */
-void func_80103760(StgRec *r) {
+/* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
+ * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
+ * f1C = func_8003AC24(D_80105BB8[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
+void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
     s32 i;
     s32 base;
@@ -750,16 +752,16 @@ void func_80103B84(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80103D34(void) {}
 
-void func_80103760(StgRec *arg0);
+void Stg_texture_spawn_set(StgRec *arg0);
 extern u32 D_80105C34[];
 
-/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs func_80103760, which spawns up to
+/* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
  * five animator records (f0F = 1, subtype f03 = 0..4, f1C = a HED node; a NULL Pool_take_classC0_object() is skipped)
  * and then frees itself; otherwise it calls the
  * subtype's handler D_80105C34[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
     if ((s8)((StgRec *)h)->f0F == 0) {
-        func_80103760((StgRec *)h);
+        Stg_texture_spawn_set((StgRec *)h);
         return;
     }
     PS1_FN(StgFn, D_80105C34[((StgRec *)h)->f03])((StgRec *)h);

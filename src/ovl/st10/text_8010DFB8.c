@@ -19,7 +19,7 @@ void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -290,7 +290,7 @@ void func_8010DFB8(StgRec *obj) {
 }
 
 /* f22 = (halfword at scratchpad 0x2 << 3) & 0x60. */
-void func_8010E248(StgFx *fx) {
+void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     t = t << 3;
     fx->f22 = t & 0x60;

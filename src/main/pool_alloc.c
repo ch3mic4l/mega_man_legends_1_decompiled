@@ -65,7 +65,7 @@ u8 *func_80031418(void) {
 
 /* Takes the first free class 0x40 actor slot in D_800C3580 and initializes its header.
  * Uses D_80098B20 for the four 0x5A4-byte slots. Returns 0 when all four are in use. */
-u8 *func_80031498(void) {
+u8 *Pool_take_class40_actor(void) {
     s32 slot_index;
     u32 in_use = D_80098B20;
 

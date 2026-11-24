@@ -51,7 +51,7 @@ extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801001D0 follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step func_801001D0 follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -78,7 +78,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_801038C0[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80103998[D_80103A18[entry] * 8], &D_80103948[entry * 40]);
+    Scene_apply_environment((u8 *)&D_80103998[D_80103A18[entry] * 8], &D_80103948[entry * 40]);
     Map_overlay_select_stage_row(0);
     func_801001D0();
 }
@@ -100,7 +100,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80103C84[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 void Scene_release_spawned_actor(s32);
 s32 St1c_scene_flag_score_band(void);
 extern u8 D_80103C3C[];
@@ -111,7 +111,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
     s32 score_band = St1c_scene_flag_score_band() & 0xFF;
 
     if (ctl->f04 == 0) {
-        func_8001DF10(D_80103C3C + score_band * 8);
+        Scene_spawn_list(D_80103C3C + score_band * 8);
         if (D_800C1B62[0] < 8) {
             Scene_release_spawned_actor(0);
         }
@@ -130,7 +130,7 @@ void Museum_setup_upper_gallery(StgRec *ctl) {
     s32 relic_index;
 
     if (ctl->f04 == 0) {
-        func_8001DF10(D_80103C5C + score_band * 8);
+        Scene_spawn_list(D_80103C5C + score_band * 8);
         relic_index = 0;
         do {
             if (Sce_flag_test(relic_index + 0x38) != 0) {
@@ -1845,7 +1845,7 @@ extern u32 D_80104478[];
 
 /* Call D_80104478[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
  * 0x02 of f00 is set. */
-void func_8010345C(ObjHdr *h) {
+void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, D_80104478[r->f08])(r);
     if (r->f00 & 2) {

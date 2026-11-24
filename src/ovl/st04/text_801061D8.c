@@ -58,48 +58,48 @@ void Stg_area_spawn_list_20_once(StgRec *arg0);
 void func_80100B40(StgRec *arg0);
 void St04_spawn_area_list_09(StgRec *arg0);
 void func_80100BC8(StgRec *arg0);
-void func_80100C0C(StgRec *arg0);
+void St04_spawn_actor_list_19_ADE4_2(StgRec *arg0);
 void func_80100C50(StgRec *arg0);
-void func_80100C94(StgRec *arg0);
-void func_80100CD8(StgRec *arg0);
+void St04_spawn_actor_list_13_ADE4_4(StgRec *arg0);
+void St04_spawn_actor_list_30_ADE4_5(StgRec *arg0);
 void St04_spawn_area_list_09_to_step_1(StgRec *arg0);
 void func_80100D68(StgRec *arg0);
-void func_80100DAC(StgRec *arg0);
+void St04_spawn_actor_list_19_ADFC_2(StgRec *arg0);
 void func_80100DF0(StgRec *arg0);
-void func_80100E34(StgRec *arg0);
-void func_80100E78(StgRec *arg0);
-void func_80100EBC(StgRec *arg0);
+void St04_spawn_actor_list_13_ADFC_4(StgRec *arg0);
+void St04_spawn_actor_list_30_ADFC_5(StgRec *arg0);
+void St04_spawn_actor_list_0A_AE14_0(StgRec *arg0);
 void St04_spawn_actor_list_1A_AE14_2(StgRec *arg0);
-void func_80100F90(StgRec *arg0);
+void St04_spawn_actor_list_11_AE14_3(StgRec *arg0);
 void func_80100FD4(StgRec *arg0);
-void func_80101018(StgRec *arg0);
-void func_8010105C(StgRec *arg0);
+void St04_spawn_actor_list_31_AE14_5(StgRec *arg0);
+void St04_spawn_actor_list_0A_AE2C_0(StgRec *arg0);
 void St04_spawn_actor_list_1A_AE2C_2(StgRec *arg0);
-void func_80101130(StgRec *arg0);
+void St04_spawn_actor_list_11_AE2C_3(StgRec *arg0);
 void func_80101174(StgRec *arg0);
-void func_801011B8(StgRec *arg0);
+void St04_spawn_actor_list_31_AE2C_5(StgRec *arg0);
 void St04_spawn_actor_list_15_AE44_0(StgRec *arg0);
-void func_80101240(StgRec *arg0);
+void St04_spawn_actor_list_17_AE44_1(StgRec *arg0);
 void St04_spawn_actor_list_1B_AE44_2(StgRec *arg0);
 void St04_spawn_actor_list_12_AE44_3(StgRec *arg0);
-void func_8010130C(StgRec *arg0);
-void func_80101350(StgRec *arg0);
+void St04_spawn_actor_list_16_AE44_4(StgRec *arg0);
+void St04_spawn_actor_list_32_AE44_5(StgRec *arg0);
 void St04_spawn_actor_list_15_AE5C_0(StgRec *arg0);
-void func_801013D8(StgRec *arg0);
+void St04_spawn_actor_list_17_AE5C_1(StgRec *arg0);
 void St04_spawn_actor_list_1B_AE5C_2(StgRec *arg0);
 void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
-void func_801014A4(StgRec *arg0);
-void func_801014E8(StgRec *arg0);
+void St04_spawn_actor_list_16_AE5C_4(StgRec *arg0);
+void St04_spawn_actor_list_32_AE5C_5(StgRec *arg0);
 void func_8001DA8C(u32 n);
 void func_8010207C(s8 arg0);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
-void func_80101588(StgRec *arg0);
+void St04_spawn_actor_list_23_AE74_1(StgRec *arg0);
 void St04_spawn_area_list_26(StgRec *arg0);
 void St04_spawn_area_list_29(StgRec *arg0);
 void St04_spawn_area_list_2C(StgRec *arg0);
 void St04_spawn_area_list_33(StgRec *arg0);
 void St04_spawn_area_list_1E_and_run_slot_3(StgRec *arg0);
-void func_80101738(StgRec *arg0);
+void St04_spawn_actor_list_24_AE8C_1(StgRec *arg0);
 void St04_spawn_area_list_27(StgRec *arg0);
 void St04_spawn_area_list_2A(StgRec *arg0);
 void St04_spawn_area_list_2D(StgRec *arg0);
@@ -219,7 +219,7 @@ void func_80104E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
 void func_80105474(ObjHdr *h);
 void func_80105794(StgRec *arg0);
-void func_80106568(StgRec *arg0);
+void St04_init_north_gate_camera_actor(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
@@ -251,7 +251,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     }
     switch (actor->f08) {
     case 0:
-        func_80106568(actor);
+        St04_init_north_gate_camera_actor(actor);
         actor->f08 = actor->f08 + 1;
         break;
     case 1:
@@ -361,9 +361,10 @@ void Stg_step_north_gate_camera(StgRec *actor) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
-/* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
- * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_80106568(StgRec *obj) {
+/* Case 0 of Stg_step_north_gate_camera: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (func_8002F9C4 with
+ * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * and f09 = 0. Same family as st03 St03_init_forest_dialog_partner and St04_init_north_gate_tutorial_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
+void St04_init_north_gate_camera_actor(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;
@@ -1075,7 +1076,7 @@ void func_801078A0(ObjHdr *h) {
     }
 }
 
-void func_80107C24(StgRec *arg0);
+void St04_init_north_gate_tutorial_actor(StgRec *arg0);
 
 /* Run the north gate tutorial actor's two lines. When the gate cue
  * arrives, turn toward the exit, walk out and release the actor. */
@@ -1089,7 +1090,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
     }
     switch (obj->f08) {
     case 0:
-        func_80107C24(obj);
+        St04_init_north_gate_tutorial_actor(obj);
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
@@ -1175,9 +1176,10 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
     }
 }
 
-/* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
- * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-void func_80107C24(StgRec *obj) {
+/* Case 0 of Stg_step_north_gate_tutorial_actor: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (func_8002F9C4 with
+ * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * and f09 = 0. Same family as st03 St03_init_forest_dialog_partner and St04_init_north_gate_camera_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
+void St04_init_north_gate_tutorial_actor(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;

@@ -51,7 +51,7 @@ void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(TitleCtl *h);
+void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
@@ -64,7 +64,7 @@ void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -88,7 +88,7 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(TitleCtl *h);
+void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -97,10 +97,10 @@ extern s8 D_80137DD5;
 extern s8 D_80137DD6;
 void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(TitleCtl *h);
-void func_80102130(TitleCtl *h);
+void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
+void Title_cue_actor_mode_0_state_2(TitleCtl *h);
 void func_80102150(TitleCtl *h);
-void func_8010216C(TitleCtl *h);
+void Title_cue_actor_state_4(TitleCtl *h);
 void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -120,8 +120,8 @@ extern s8 D_800B5224[];
 extern s16 D_80137DA8;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
-void func_80102854(TitleCtl *h);
-void func_801028B8(TitleCtl *arg0);
+void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
+void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -212,7 +212,7 @@ void func_80017C30(u32);
 extern u32 D_80098A58;
 void func_80106670(TitleCtl *h);
 void func_801067D0(TitleCtl *h);
-void func_80106840(TitleCtl *h);
+void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_801307FC;
@@ -259,7 +259,7 @@ void func_8010781C(TitleCtl *h);
 void func_801078C8(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
-s32 func_80107CC8(TitleCtl *c);
+s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 u8 *Pool_take_classE0_object(void);
@@ -397,10 +397,10 @@ typedef struct {
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
-void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110970(StgRec *arg0);
+void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
@@ -436,7 +436,7 @@ void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
-void func_80117130(StgRec *arg0);
+void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 func_80117300(void);
 extern u32 D_80131830[];
 void func_80117344(ObjHdr *arg0);
@@ -618,7 +618,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 void Stg_step_downtown_burst_fire(StgRec *arg0);
 void St05_step_ground_wave(StgRec *);
-void func_8011BF0C(StgRec *arg0);
+void St05_step_ground_wave_states(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
 void func_8011E704(StgRec *arg0);
@@ -632,7 +632,7 @@ extern u32 D_80131B9C[];
 void func_80120434(StgRec *);
 void func_80120348(StgRec *);
 extern u8 D_80131BBC[];
-void func_8011F988(StgRec *arg0, void *arg1);
+void St05_tab_obj_run_tables_0_and_1(StgRec *arg0, void *arg1);
 void func_8011FEC8(StgRec *arg0, void *arg1);
 void func_80120050(StgRec *arg0, void *arg1);
 extern u32 D_80131C64[];
@@ -687,7 +687,7 @@ extern u16 D_80132320[];
 void func_80125724(StgRec *arg0);
 void func_80125C54(StgRec *);
 void func_80125C84(StgRec *);
-void func_80125D5C(StgRec *arg0);
+void St05_set_mode_waypoint_approach(StgRec *arg0);
 extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
@@ -698,9 +698,9 @@ extern u32 D_801323E4[];
 void func_80125FF8(StgRec *arg0);
 void func_80126034(StgRec *arg0);
 void St05_step_hit_spin_slowdown(StgRec *arg0);
-void func_801260D0(StgRec *arg0);
+void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
 void func_80039820(void);
-void func_80126440(StgRec *arg0);
+void St05_wait_burst_effect_free(StgRec *arg0);
 void func_80042314(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void func_80051BAC(u8 *rec);
@@ -740,7 +740,7 @@ void func_801278C8(StgRec *arg0);
 void func_801278D0(StgRec *arg0);
 extern u32 D_80137644[];
 void func_801278D8(ObjHdr *arg0);
-void func_801279A8(StgRec *arg0);
+void St05_step_queue_hit_kind_7(StgRec *arg0);
 extern u32 D_8013764C[];
 void func_801279D0(ObjHdr *arg0);
 extern u8 D_80137FA0[];
@@ -995,11 +995,11 @@ void func_8012AB24(StgRec *record) {
     }
 }
 
-void func_8001E390(u32 which);
+void Sce_flag_select_in_group(u32 which);
 void func_8001E3F0(s32 which);
 extern s8 D_800C1B88;
 
-/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and func_8001E390: with the flags 0x575 and 0x576 both set scene 8
+/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and Sce_flag_select_in_group: with the flags 0x575 and 0x576 both set scene 8
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
 s32 St05_finish_scene_from_flags(void) {
@@ -1017,10 +1017,10 @@ s32 St05_finish_scene_from_flags(void) {
             func_8001E3F0(4);
         }
         func_8001DA8C(0x205);
-        func_8001E390(0x2E6);
+        Sce_flag_select_in_group(0x2E6);
     } else {
         func_8001E3F0(8);
-        func_8001E390(0x2E5);
+        Sce_flag_select_in_group(0x2E5);
     }
     func_8001DCD0(0x7E0);
     func_8001DCD0(0x236);
@@ -1044,7 +1044,7 @@ extern u32 D_801378B0[];
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
  * and scaled by 0x200 on each axis (func_8012B44C), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
-void func_8012B0B4(StgRec *obj) {
+void St05_init_turned_model_object(StgRec *obj) {
     MATRIX *m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
     /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */

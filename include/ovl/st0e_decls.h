@@ -178,7 +178,7 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_80030254(u8 *arg0, StgRec *arg1);
 s32 func_800302E4(u8 *, u8 *);
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classE0_object(void);
@@ -326,7 +326,7 @@ void func_8010B9D0(StgRec *h);
 void Stg_row_spawn_walk(StgRec *, s32);
 void Stg_row_spawn_walk_all(StgRec *, u32);
 void Stg_fx_spawn_radial_burst(s32, s32, s32, void *);
-s32 func_8010ECB0(void *, void *);
+s32 St0e_test_pos_in_zone_box(void *, void *);
 extern u16 D_800B55EA;
 extern s32 D_800B55DC;
 typedef struct {

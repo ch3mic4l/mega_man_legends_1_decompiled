@@ -37,7 +37,7 @@ extern u8 D_8011638C[];
 void func_801002E8(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
@@ -234,7 +234,7 @@ s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
 s32 func_80042238(u8 *);
-void func_801144F4(void);
+void Stg_tile_event_post_request(void);
 extern u32 D_80118A98[];
 void Stg_tile_script_step(StgRec *arg0);
 void func_80042314(u8 *);
@@ -257,7 +257,7 @@ void func_8011417C(StgRec *rec) {
         }
         return;
     case 2:
-        func_801144F4();
+        Stg_tile_event_post_request();
         rec->f09 += 1;
         return;
     case 3:
@@ -333,16 +333,16 @@ void Stg_tile_script_step(StgRec *rec) {
     }
 }
 
-s32 func_8011459C(void);
+s32 Stg_tile_event_choices_done(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
-/* If func_8011459C() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, func_80063BC8(0, 2, 0,
+/* If Stg_tile_event_choices_done() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, func_80063BC8(0, 2, 0,
  * 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
  * that flag is set, func_80063BC8(0, 2, 0, 2). If it is zero, func_80063BC8(0, 2, 0, 0x22). */
-void func_801144F4(void) {
+void Stg_tile_event_post_request(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
-    if (func_8011459C() & 0xFF) {
+    if (Stg_tile_event_choices_done() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
@@ -364,7 +364,7 @@ s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 /* Returns 0 when Game_stage[0] == STAGE_CLOZER_RUINS, when Sce_flag_test(0x214) is nonzero, when
  * Sce_flag_test(0x52) is 0, when Sce_flag_test(0x522) is 0, or when Stage_choice_get_for_stage(6, 0xFC) != 3;
  * otherwise returns Stage_choice_get_for_stage(6, 0x120) == 3. */
-s32 func_8011459C(void) {
+s32 Stg_tile_event_choices_done(void) {
     if (Game_stage[0] == STAGE_CLOZER_RUINS) {
         goto ret_zero;
     }
@@ -567,7 +567,7 @@ void func_80114B8C(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_80118C48[rec->f08])(rec);
 }
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 /* a table of three (x, z) halfword pairs */
 typedef struct {
     u16 x;
@@ -578,7 +578,7 @@ extern HPair D_80118C54[3];
 extern u32 D_80118D50[3];
 extern u32 D_80118D54;
 extern u32 D_80118D58;
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 
 /* Spawns and places three kind-0x11 boss actors while flag 0x53 is clear.
  * Keeps their addresses in D_80118D50 through D_80118D58 for the battle controller. */
@@ -593,7 +593,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
     D_80118D54 = 0;
     D_80118D58 = 0;
     for (slot = 0; slot < 3; slot++) {
-        StgRec *actor = (StgRec *)func_80031498();
+        StgRec *actor = (StgRec *)Pool_take_class40_actor();
 
         if (actor != 0) {
             actor->f00 = 1;
@@ -613,7 +613,7 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
             D_80118D50[slot] = PS1_A(actor);
         }
     }
-    func_8001E460(0xC, 1, 3);
+    Scene_update_paired_slot_flags(0xC, 1, 3);
     stage->f08 = 1;
     stage->f09 = 0;
 }
@@ -687,7 +687,7 @@ void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
- * func_8005D4E8(), func_80053A08(0, 0x15), func_8001E460(0xC, 0, 3), Hud_rows_clear(); f09++. */
+ * func_8005D4E8(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
     u32 acc;
@@ -711,7 +711,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
         func_8001DA8C(0x53);
         func_8005D4E8();
         func_80053A08(0, 0x15);
-        func_8001E460(0xC, 0, 3);
+        Scene_update_paired_slot_flags(0xC, 0, 3);
         Hud_rows_clear();
         rec->f09++;
     }
