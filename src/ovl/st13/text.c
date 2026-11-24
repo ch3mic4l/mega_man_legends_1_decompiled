@@ -244,7 +244,6 @@ void func_80100808(TitleCtl *h) {
 }
 
 void St13_clear_scene_flags_621_to_63A(void);
-void Scene_spawn_list(void *);
 
 extern s32 D_8011729C;
 

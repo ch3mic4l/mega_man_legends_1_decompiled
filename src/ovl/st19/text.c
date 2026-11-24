@@ -324,7 +324,6 @@ void St19_spawn_scene_actors_by_flag_52(StgRec *r) {
     }
 }
 
-void Scene_spawn_list(void *);
 
 /* Sets up D_80117198 and releases the tracked actor slots selected by scene flag 0x52.
  * Sets f04 to 0xFF after the one-shot release. */

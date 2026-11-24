@@ -367,7 +367,6 @@ void Title_intro_camera_request(TitleCtl *h) {
     }
 }
 
-void Scene_advance_script_record(void);
 
 /* When f10 == 0: func_80053A08(0, 0x78). When mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state = 0, Scene_advance_script_record(). */
 void func_80106670(TitleCtl *h) {
@@ -428,7 +427,6 @@ void func_801067D0(TitleCtl *h) {
 
 
 void func_80017C30(u32);
-void Scene_advance_script_record(void);
 extern u32 D_80098A58;
 
 /* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: func_80017C30(9), state = 0, Scene_advance_script_record(). */
