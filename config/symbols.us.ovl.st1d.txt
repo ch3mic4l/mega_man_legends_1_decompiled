@@ -200,3 +200,5 @@ Stg_actor_approach_start = 0x80109878; // type:func
 Stg_actor_approach_start_alt = 0x8010E494; // type:func
 Stg_actor_reaction_turn_quarter = 0x8010944C; // type:func
 Stg_actor_reaction_turn_quarter_alt = 0x8010E068; // type:func
+Stg_actor_defeat_release = 0x8010A844; // type:func
+Stg_actor_defeat_release_alt = 0x8010F454; // type:func

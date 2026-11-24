@@ -111,15 +111,15 @@ void Stg_actor_knockback_step(StgRec *rec) {
 
 /* Allocates an effect with func_80031618; when it is non-NULL sets kind 5, f2 0x80, f3 0x40, f38 =
  * the StgPos at +0x180 and calls func_80047148(rec, +0x180). Always f08 = 2 and f00 &= 0xFD. */
-void func_8010A844(StgRec *rec) {
-    StgFx *fx;
+void Stg_actor_defeat_release(StgRec *rec) {
+    StgFx *effect;
 
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
-        fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        effect->kind = 5;
+        effect->f2 = 0x80;
+        effect->f3 = 0x40;
+        effect->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
         func_80047148(rec, (u8 *)rec + 0x180); /* PS1-layout */
     }
     rec->f08 = 2;

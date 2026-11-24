@@ -252,3 +252,4 @@ Stg_actor_patrol_look_start = 0x8010D804; // type:func
 Stg_actor_approach_start = 0x8010DB44; // type:func
 Stg_actor4e0_frame_update = 0x80111814; // type:func
 Stg_actor_reaction_turn_quarter = 0x8010D718; // type:func
+Stg_actor_defeat_release = 0x8010EB10; // type:func

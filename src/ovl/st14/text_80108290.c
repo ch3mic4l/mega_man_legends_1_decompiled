@@ -1703,7 +1703,7 @@ void func_8010AF40(StgRec *rec) {
 /* fx = func_80031618(); when it is non-NULL: header flag = 5, header kind = 0x80, fx f3 =
  * 0x40, the 8 bytes at fx f38 = the 8 bytes at f180[0], func_80047148(rec, &f180[0]). Always
  * afterwards, f08 = 2 and f00 &= 0xFD (clears mask 0x02). */
-void func_8010B214(StgRec *rec) {
+void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();

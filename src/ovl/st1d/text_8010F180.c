@@ -105,12 +105,12 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-/* The same function as st0e's func_801048F8 (identical asm: tools/families.py).
- * The same function as st09's func_8010D0C0 (identical asm: tools/families.py). */
+/* The same function as st0e's Stg_actor_defeat_release (identical asm: tools/families.py).
+ * The same function as st09's Stg_actor_defeat_release (identical asm: tools/families.py). */
 /* Allocates an effect of kind 0x80 at the first stored actor point
  * and calls func_80047148 when allocation succeeds. Then sets f08 = 2 and
  * clears mask 0x02; the actor and effect identities are unknown. */
-void func_8010F454(StgRec *rec) {
+void Stg_actor_defeat_release_alt(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();

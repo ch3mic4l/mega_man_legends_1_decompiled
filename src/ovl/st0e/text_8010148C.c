@@ -1739,7 +1739,7 @@ void func_80104624(StgRec *rec) {
 }
 
 /* When func_80031618() returns a record, it gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0], and func_80047148(rec, &f180[0]) is called (inside that test). Then, always, f08 = 2 and f00 &= 0xFD. */
-void func_801048F8(StgRec *rec) {
+void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
     effect = (StgFx *)func_80031618();
