@@ -1822,7 +1822,7 @@ extern u32 D_8011CAE4[];
 /* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
  * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is func_80114148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
-void func_80113EE0(ObjHdr *hdr) {
+void Stg_shootable_object_update(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
     PS1_FN(StgFn, D_8011CAE4[obj->f08])(obj);

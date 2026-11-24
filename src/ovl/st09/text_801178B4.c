@@ -808,8 +808,9 @@ void func_80118B04(StgRec *door) {
 
 extern u32 D_8011E4D8[];
 
-/* Dispatches D_8011E4D8[f08] with the record, then clears f30. */
-void func_80118B30(ObjHdr *h) {
+/* The per-frame call slot of the shootable object (the twin of st00's): runs its row handler D_8011E4D8[f08] (row 0 Stg_shootable_object_init,
+ * row 1 Stg_shootable_object_frame_update) with the record, then clears the hit word f30 so each frame's damage starts from nothing. */
+void Stg_shootable_object_update(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, D_8011E4D8[r->f08])(r);
     r->f30 = 0;
