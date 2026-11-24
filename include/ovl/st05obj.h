@@ -20,10 +20,10 @@ s32 St05_select_actor_exit_direction(StgRec *obj);
 s16 St05_select_adjacent_route_exit(StgRec *obj);
 void Stg_init_support_choice_actor(StgRec *obj);
 void func_80116B70(StgRec *obj);
-/* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
-s32 func_80116254(StgRec *obj);
-/* The hit reaction of the stage objects with the sub-record at +0x308 and a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by func_801144D4): it returns 1 and the caller ignores it. */
-s32 func_80116380(StgRec *obj);
+/* The paired actors' hit reaction (src/ovl/st05/text_80113E6C.c, called by Stg_update_paired_actor and func_801143D8): it returns 1 and the callers ignore it. */
+s32 St05_paired_actor_take_hit(StgRec *obj);
+/* The paired actors' hit reaction with a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by func_801144D4): it returns 1 and the caller ignores it. */
+s32 St05_paired_actor_take_counted_hit(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
 /* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by Stg_eighth_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */
 void func_80122C34(StgRec *obj);
@@ -54,9 +54,9 @@ void St05_actor_shadow_step(StgRec *obj);
 s32 Stg_actor_shadow_take_hit(StgRec *obj);
 void func_80105D08(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
-void func_80105F2C(s8 slot);
+void Stg_run_queued_obj_slot_b(s8 slot);
 /* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of text_801060D4.c and by text.c. */
-void func_80105E2C(s8 slot);
+void Stg_run_queued_obj_slot_a(s8 slot);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table D_8012D8C4, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
 void Stg_roamer_frame(ObjHdr *h);

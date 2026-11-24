@@ -34,7 +34,7 @@ extern u8 D_80112210[];
 extern u8 D_801122D0[];
 extern u8 D_80112300[];
 extern u8 D_8011234C[];
-void func_8010031C(void);
+void Stg_install_kind_handlers(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
@@ -2392,10 +2392,10 @@ void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
+/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
- * is not read. The actor is unidentified, so it keeps its address name. */
-void func_80106910(StgRec *actor, u32 unused) {
+ * is not read. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
+void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
     u32 probe;
     s32 turn;
     s32 ground_y;
@@ -2803,7 +2803,7 @@ extern u32 D_80113AF4[];
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls D_80113AF4[f08](rec) and, when mask 0x02
  * of f00 is set, func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls
  * func_80032488(rec); else state++. */
-void func_80107470(ObjHdr *h) {
+void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -2878,7 +2878,7 @@ void func_80032488(void *);
  * to +0x5C. Calls D_80113AF8[f08](rec, f28), then when mask 0x02 of f00 is set
  * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
  * state++. */
-void func_801076BC(ObjHdr *obj) {
+void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     u32 param;
     u8 state; /* NEEDED: widening to u32 or s32 changes 1 line. */
 

@@ -49,7 +49,7 @@ extern u8 D_80116264[];
 extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
-void func_801002E8(void);
+void Stg_install_kind_handlers(void);
 void func_801007D0(TitleCtl *);
 void func_80100800(TitleCtl *);
 void Scene_spawn_list(void *);
@@ -970,7 +970,7 @@ void func_801068E4(StgFx *hdr) {
  * +0x30/+0x32/+0x34 = 0, mask 0x06 ORed into byte 0, RotMatrixYXZ from the vector at +0x30 into
  * the matrix at +0x18, func_8002F9C4(b, b + 3), f08 = 1, f09 = 0, the word at +0x40 = 0x2C808080,
  * then func_801069B8(record). */
-void func_80106920(StgRec *r) {
+void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     *(u32 *)(b + 0x18) = 0x1000;
     *(u32 *)(b + 0x1C) = 0;
@@ -1326,7 +1326,7 @@ void func_80107340(StgRec *rec) {
 /* While f0B is nonzero, decrements it and returns. Then sets the word at +0x2C to 0x1000 and f09 =
  * 0, and calls func_8001DCD0(0x605), (0x606) or (0x604) for f05 == 0, 1 or 2 (nothing for other
  * values). */
-void func_80107410(StgRec *r) {
+void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
 
     if (r->f0B != 0) {
@@ -1657,13 +1657,13 @@ void St13_request_message_10_after_actor_pool_clears(StgRec *area, u32 entry, s3
 extern u32 D_80117828[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
-/* The step of an area record after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
+/* State 1 of the area record (D_80117838[1]), after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
  * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
- * table (f09 * 4). What the handlers do is not read. Proposed name: Stg_area_dispatch. Equivalence test kept: src/pc/functest/st13_func_80107D40.c.
+ * table (f09 * 4). What the handlers do is not read. Equivalence test kept: src/pc/functest/st13_St13_dispatch_player_area_trigger.c.
  * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
  * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard-m7-sweep68.md). */
 /* FAKEMATCH(D12, edited body): identical handler calls in the two arms of the state-byte test (F2, 2026-11-18 ruling). */
-void func_80107D40(StgRec *area) {
+void St13_dispatch_player_area_trigger(StgRec *area) {
     if (area->state != 0) {
         /* NEEDED (formlint): reread area->f09 x4 cached in a new local of the field's own type: 8 differing lines, size 96 -> 100 B; reread area->f0C x2 cached in a new local of the field's own type: 15 differing lines, size 96 -> 108 B. */
         PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
@@ -2084,7 +2084,7 @@ void func_80108840(StgRec *rec) {
  * RotMatrixY(f0C << 10) on it; decrements f0B. When f0B reaches 0: f08++, clears mask 0x02 of f00,
  * func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and stores the word at +0x30 into the .node of
  * STAGE_IDX record [word at +0x44]. */
-void func_801088B4(StgRec *door) {
+void Stg_obj_squash_x_hide(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 

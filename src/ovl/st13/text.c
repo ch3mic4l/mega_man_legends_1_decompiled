@@ -60,7 +60,7 @@ extern u8 D_80116304[];
 extern u8 D_8011638C[];
 /* Stores the PS1 addresses of D_8011607C, D_8011621C, D_80116264, D_801162B4, D_80116304 and D_8011638C into the
  * scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
-void func_801002E8(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011607C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011621C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80116264);
@@ -651,7 +651,7 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 void func_80101B28(StgRec *arg0, s32 arg1);
-void func_80101BF8(StgRec *arg0);
+void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
@@ -699,7 +699,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     tail->f34 = step_wait;
     if (!(step_wait & 0xFFFF)) {
         if (tail->f10 == 0) {
-            func_80101BF8(rec);
+            Stg_actor_enter_phase2_clip_01(rec);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
@@ -965,8 +965,9 @@ void func_80101BD8(u8 *p) {
 }
 
 
-/* func_800322A8(rec, 1, 0); halfword at +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2; state = 0. */
-void func_80101BF8(StgRec *rec) {
+/* Enters phase 2 (f09 = 2; the twin of Stg_actor_enter_phase1_clip_0F, which enters phase 1): func_800322A8(rec, 1, 0) (clip 1); halfword at +0x514 = 0x78; f44 = 0x100;
+ * f46 = 0; f4E = 0; f09 = 2; state = 0. */
+void Stg_actor_enter_phase2_clip_01(StgRec *rec) {
     func_800322A8((u8 *)rec, 1, 0);
     *(s16 *)((u8 *)rec + 0x514) /* PS1-layout */ = 0x78;
     rec->f44 = 0x100;
@@ -1133,7 +1134,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     rec->f0B = 0;

@@ -36,7 +36,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
-void func_8010088C(void);
+void Stg_install_kind_handlers(void);
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
 extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
@@ -1584,7 +1584,6 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     St05Sub *s = (St05Sub *)sub;
     St05Start *e;
     u32 cur;
-    s32 z;
     s32 ty;
     s32 v;
 
@@ -1614,12 +1613,11 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     o->f58 = 0;
     o->pos.x = e->x;
     o->pos.y = e->y;
-    z = e->z; /* the asm loads it before the 16.16 store: the start entry may lie anywhere in RAM */
+    o->pos.z = e->z; /* the load-then-store form (user 2026-11-09, carry Q1 2026-11-11): the asm loads e->z here, ahead of the stores below (the start entry may lie anywhere in RAM), and stores it after them */
     o->x32 = (u32)(s32)o->pos.x << 16;
     o->fAD = 0xFF;
     o->f64 = 0;
     o->fAC = 0;
-    o->pos.z = z;
     o->y32 = (u32)(s32)o->pos.y << 16;
     o->z32 = (u32)(s32)o->pos.z << 16;
     v = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[8] << 4;

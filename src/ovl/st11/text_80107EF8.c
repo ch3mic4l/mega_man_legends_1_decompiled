@@ -36,7 +36,7 @@ extern u8 D_80109584[];
 extern u8 D_80109644[];
 extern u8 D_80109684[];
 extern u8 D_801096C4[];
-void func_801000B4(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
 void St11_spawn_list_9B94_once(StgRec *arg0);
@@ -422,7 +422,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;
-    /* unused frame slot shared with the sibling functions func_80108EAC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this file): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (obj->f0B != 0) {
@@ -474,7 +474,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;
-    /* unused frame slot shared with the sibling functions func_80108D18 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this file): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (obj->f0B < 0x18) {

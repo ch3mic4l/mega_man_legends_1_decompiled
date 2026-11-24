@@ -32,7 +32,7 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val);
  * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; Stg_npc_set_turn_rate(rec, val) when val is non-zero or f09 & 0x3F is 0;
  *    Stg_npc_turn_back_after_hits(rec, val); f09++; func_80032488.
  * 8: r = func_80031D5C(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
-void func_80105868(StgRec *rec) {
+void Stg_roaming_npc_step(StgRec *rec) {
     u32 val;
     u8 *sub;
     s32 h;

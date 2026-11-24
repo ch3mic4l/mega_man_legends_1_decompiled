@@ -40,7 +40,7 @@ extern u8 D_8010BE2C[];
 extern u8 D_8010BEC4[];
 extern u8 D_8010BF1C[];
 extern u8 D_8010BF30[];
-void func_80100184(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 extern s8 D_800C1B61[];
 extern u32 D_8010C3FC[];
@@ -183,32 +183,32 @@ void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 extern u32 D_8010DBCC[];
-void func_80103D74(ObjHdr *h);
+void Stg_variant_dispatch(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern VECTOR D_801000F0;
 extern u32 D_8010DBE0[];
-void func_80103DB0(StgRec *arg0, s32 *arg1);
-void func_8010494C(StgRec *arg0, s32 *arg1);
+void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
+void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
-void func_80104184(StgRec *arg0, s32 *arg1);
+void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
 void func_80052528(s32);
 extern s32 D_8010DC14[];
 extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
 extern s32 D_8010DC74[];
 
-/* Runs the f09 camera-handover sequence when the player's f184 selects this record.
- * Reads the f0D sound/scene-flag tables, calls the sound and flag helpers, and updates fBD/f0E.
- * When f0E is 1, loads the selected camera entry into D_800C3560..71 and calls
- * func_80052528 and func_800318D8; the sequence advances or resets f09. */
-void func_80104C9C(StgRec *rec, s32 *unused) {
+/* A stage exit taken when the player binds to this record (player f184 == the record; the twin of st0b's): unbinds, sets bit 0x40
+ * of fBD, calls func_80053A08 with the f0D sound, gates on the f0D scene flag (func_80017C30(0xA), the proposed Fade_start_task, when it is set), clears the bit,
+ * sets the f0D flag, and when f0E is 1 copies the f0D stage exit entry into the stage request at D_800C3560..71 (D_800C356E stage,
+ * D_800C356F entry) before func_80052528 and func_800318D8 on the record; otherwise f0E = 1 and the sequence starts over. */
+void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id = D_8010DC14[rec->f0D];
     u32 set_flag_id = D_8010DC28[rec->f0D];
     u32 test_flag_id = D_8010DC74[rec->f0D];
-    u8 *camera_entry; /* the camera setup entry (PS1-layout: s16 words at 0, 2, 4, 6, bytes at 8, 9, 0xA) */
+    u8 *exit_entry; /* the stage exit entry (PS1-layout: s16 x, y, z and a fourth halfword at 0, 2, 4, 6; bytes mode, stage, entry at 8, 9, 0xA) */
 
     switch (rec->f09) {
     case 0:
@@ -267,17 +267,17 @@ void func_80104C9C(StgRec *rec, s32 *unused) {
         /* NEEDED (formlint): removing this signed-byte cast changes 1 instruction line. */
         if ((s8)rec->f0E == 1) {
             if (D_8010DC60[rec->f0D] != 0x7FFFFFFF) {
-                camera_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
+                exit_entry = PS1_P(u8, D_8010DC60[rec->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
-                D_800C356C = camera_entry[8]; /* PS1-layout */
-                D_800C356E = camera_entry[9]; /* PS1-layout */
-                D_800C356F = camera_entry[0xA]; /* PS1-layout */
-                D_800C3560 = *(u16 *)(camera_entry + 0); /* PS1-layout */
-                D_800C3562 = *(u16 *)(camera_entry + 2); /* PS1-layout */
-                D_800C3564 = *(u16 *)(camera_entry + 4); /* PS1-layout */
-                /* Carry Q1: camera_entry may alias the camera globals. The asm loads camera_entry+6 before
+                D_800C356C = exit_entry[8]; /* PS1-layout */
+                D_800C356E = exit_entry[9]; /* PS1-layout */
+                D_800C356F = exit_entry[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)(exit_entry + 0); /* PS1-layout */
+                D_800C3562 = *(u16 *)(exit_entry + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(exit_entry + 4); /* PS1-layout */
+                /* Carry Q1: exit_entry may alias the stage request globals. The asm loads exit_entry+6 before
                  * D_800C356D/D_800C3571; a later load cannot move above those stores. */
-                D_800C356A = *(u16 *)(camera_entry + 6); /* PS1-layout */
+                D_800C356A = *(u16 *)(exit_entry + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
                 if (rec->f0D == 4) {
@@ -3002,7 +3002,7 @@ extern u8 D_80112470[];
  * RotMatrixY((s8)f0F << 6, m); f40 = 0x808080, f10 = the address of D_80112470, f48 = f4C = 0,
  * f08++. */
 void Stg_award_a_init(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_80103FF4, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_bob_accelerate_step, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 height; /* f3E moved to f44 */
 
@@ -3424,7 +3424,7 @@ extern u8 D_8011249C[];
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *rec) {
     s32 saved;
-    /* unused frame slot shared with the sibling functions func_80103FF4, Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_bob_accelerate_step, Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     rec->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
@@ -3572,7 +3572,7 @@ void func_8010B010(StgRec *obj) {
 
 /* f08 = 1, f09 = 0, state = 0, f0B = 0, f0F = 0, then clears the sixteen 2-byte entries from
  * +0x28. */
-void func_8010B04C(StgRec *rec) {
+void Stg_slot_emitter_init(StgRec *rec) {
     u32 i;
     u8 *p;
 
@@ -3817,12 +3817,12 @@ void func_8010B97C(StgRec *obj) {
     PS1_FN(StgFn, D_801124E4[obj->f08])(obj);
 }
 
-void func_8010BB48(StgRec *, s32, s8);
+void Stg_draw_slot_single(StgRec *, s32, s8);
 /* t = func_80036294(f0C). When the halfword at t + 0x44 is 0, f08++ and return. Otherwise
  * f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x, pos.y,
  * pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x140 >> 12 and +0x1E loses
  * 0x10. For each of four 2-byte entries at +0x28, when mask 0x01 of its flags is set it calls
- * func_8010BB48(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 9), else sets that
+ * Stg_draw_slot_single(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 9), else sets that
  * mask when i < (f0F >> 1). */
 void Stg_slot_emitter_single_step(StgRec *rec) {
     StgMove *t;
@@ -3850,7 +3850,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            func_8010BB48(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 9) {
                 base[i].step = 0;
@@ -3865,9 +3865,9 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
 /* sx = rsin(arg1) * 0x1E, sz = rcos(arg1) * 0x1E; builds a StgPos p with x = f1C + ((sx *
  * arg2) >> 12), z = f20 + ((sz * arg2) >> 12), y = f1E + arg2 * 4. Takes a primitive from
  * Effect_take_sprite_primitive() and fills ten words with constants (0x2EF0A0A0, 0x3D484080, 0xE409F, 0x5F80,
- * 0x5F9F), 0x40 - arg2 * 4, 0 and the two words of p. Functest st0d_func_8010BB48. */
+ * 0x5F9F), 0x40 - arg2 * 4, 0 and the two words of p. Functest st0d_Stg_draw_slot_single. */
 /* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
-void func_8010BB48(StgRec *rec, s32 angle, s8 steps) {
+void Stg_draw_slot_single(StgRec *rec, s32 angle, s8 steps) {
     StgFx *fx = (StgFx *)rec;
     StgPos p;
     s32 sx;

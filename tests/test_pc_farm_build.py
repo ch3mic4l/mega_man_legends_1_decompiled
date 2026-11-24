@@ -1219,14 +1219,18 @@ def test_a_job_that_starts_between_the_look_and_the_cancel_is_a_lost_attempt_not
 
 
 @needs_zstd
-def test_a_restarted_job_keeps_the_one_resubmit(env, capsys):
+@pytest.mark.parametrize("token", [None, "a2"])
+def test_a_restarted_job_keeps_the_one_resubmit(env, capsys, monkeypatch, token):
+    if token:                           # m7-stgapply45: a run token that starts with the attempt text ("mml-pcb-a2...-a3") marks no other job
+        real_hex = pfb.secrets.token_hex
+        monkeypatch.setattr(pfb.secrets, "token_hex", lambda n=None: token + real_hex(n)[len(token):])
     env["fake"].queue_cores = ("16",)
     env["fake"].start_on_cancel = True
     real = env["fake"].farm
 
     def farm(cwd, argv):                # the resubmitted job hits the time limit once: it still gets attempt 3
         rc = real(cwd, argv)
-        if argv[0] == "run" and "-a2" in argv[argv.index("--key") + 1]:
+        if argv[0] == "run" and argv[argv.index("--key") + 1].endswith("-a2"):   # the attempt suffix only: the random token may hold "-a2"
             env["fake"].jobs[rc[1].decode().strip()].update(state="failed", reason="time limit (45m0s) reached", node="newfarm", c="time-limited")
         return rc
     env["fake"].farm = farm

@@ -40,7 +40,7 @@ extern u8 D_80109584[];
 extern u8 D_80109644[];
 extern u8 D_80109684[];
 extern u8 D_801096C4[];
-void func_801000B4(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
 void St11_spawn_list_9B94_once(StgRec *arg0);
@@ -142,8 +142,8 @@ s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_set_turn_rate(StgRec *, s32);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *, s32);
-/* The same function as st05's func_80110D38 (identical asm: tools/families.py). */
-void func_801041A4(StgRec *obj, s32 unused) {
+/* The same function as st05's Stg_roaming_npc_step (identical asm: tools/families.py). */
+void Stg_roaming_npc_step(StgRec *obj, s32 unused) {
     u32 record;
     u8 *sub;
     PL_WORK *pl;

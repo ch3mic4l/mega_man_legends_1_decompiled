@@ -345,7 +345,7 @@ void func_8010D084(u8 *arg0);
 void Stg_actor_variant_step_alt(u8 *);
 void func_8010DD38(u8 *arg0);
 void Stg_actor_reaction_turn_quarter_alt(StgRec *arg0);
-void func_8010E0F0(StgRec *arg0);
+void Stg_actor_patrol_resume_walk_alt(StgRec *arg0);
 void func_8010E1AC(StgRec *arg0);
 void St1d_actor_turn_to_f380_then_patrol_walk(StgRec *arg0);
 void St1d_actor_move_on_or_turn_at_wall(StgRec *arg0);

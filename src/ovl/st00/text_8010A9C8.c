@@ -135,7 +135,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
-void func_80100324(void);
+void Stg_install_kind_handlers(void);
 void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
@@ -168,7 +168,7 @@ void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -240,7 +240,7 @@ s32 Stg_actor_take_hit(StgRec *rec);
 extern u32 D_8011BF2C[];
 /* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
-void func_80104864(ObjHdr *h);
+void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void Stage_pickup_drop_first(void *, void *);
@@ -1168,7 +1168,7 @@ void func_8010C5D0(StgRec *rec, s32 table_index) {
 
 /* D_80122468 = D_8011C2E0[table_index]; D_8012246C = 0; func_8002D320(f88, 0x130012, func_8002D404(the
  * byte at the address D_80122468, 0x2A, 0x33, 6)). */
-void func_8010C644(StgRec *rec, s32 table_index) {
+void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
     D_80122468 = D_8011C2E0[table_index];
     D_8012246C = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122468), 0x2A, 0x33, 6));
@@ -1178,7 +1178,7 @@ void func_8010C644(StgRec *rec, s32 table_index) {
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
  * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
- * sets it (func_8010C5D0, func_8010C644), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
+ * sets it (func_8010C5D0, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
  * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
  * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
  * `&counter` local and a volatile cursor pointer (20 lines, docs/hard-m7-swfix14.md), both devices. */
@@ -1232,7 +1232,7 @@ void func_8010C820(StgRec *a) {
     }
     t = PS1_P(StgTrig, D_80122474);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_8010C644(a, t->f4);
+        Stg_start_sequence_b(a, t->f4);
         D_80122474 += 6;
     }
     Stg_step_sequences_ab(a);
@@ -1408,7 +1408,7 @@ void St00_step_actor_z_walk_with_pose_sound(StgRec *rec) {
 }
 
 /* When state is 0: fAC = 0x16, func_800322A8(rec, 0x16, 0), state++. */
-void func_8010CEB8(StgRec *rec) {
+void St00_start_anim_16_once_a(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x16;
         func_800322A8((u8 *)rec, 0x16, 0);
@@ -1722,7 +1722,7 @@ void func_8010D8C0(StgRec *obj, s32 idx) {
 extern u32 D_8011C5F4[];
 /* Same as func_8010D8C0 for the second list: stores the idx-th pointer of table D_8011C5F4 in D_80122480, clears D_80122484, then
  * calls func_8002D320 on obj's field f88. Called by func_8010DAE0 with a trigger's value; idx is that value. */
-void func_8010D934(StgRec *obj, s32 idx) {
+void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
     D_80122480 = D_8011C5F4[idx];
     D_80122484 = 0;
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
@@ -1780,7 +1780,7 @@ extern u32 D_80122488;
 void func_8010D8C0(StgRec *, s32);
 extern u32 D_8012248C;
 void Stg_step_sprite_sequences(StgRec *);
-void func_8010D934(StgRec *, s32);
+void Stg_start_sprite_sequence_b(StgRec *, s32);
 /* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
@@ -1794,7 +1794,7 @@ void func_8010DAE0(StgRec *a) {
     }
     t = PS1_P(StgTrig, D_8012248C);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_8010D934(a, t->f4);
+        Stg_start_sprite_sequence_b(a, t->f4);
         D_8012248C += 6;
     }
     Stg_step_sprite_sequences(a);
@@ -1922,10 +1922,10 @@ void St00_start_anim_15(StgRec *obj) {
     }
 }
 
-/* The same function as st00's func_8010CEB8 (identical asm: tools/families.py). */
+/* The same function as st00's St00_start_anim_16_once_a (identical asm: tools/families.py). */
 /* Starts animation 0x16 through func_800322A8 on entry and advances the
  * record's state. */
-void func_8010E004(StgRec *rec) {
+void St00_start_anim_16_once_b(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x16;
         func_800322A8((u8 *)rec, 0x16, 0);
@@ -2121,7 +2121,7 @@ void func_8010E5F8(StgRec *obj, s32 idx) {
 extern u32 D_8011C790[];
 /* Same for the second list: stores the idx-th pointer of table D_8011C790 in D_80122498, clears D_8012249C, then calls
  * func_8002D320 on obj's field f88. Called by func_8010E818 with a trigger's value. */
-void func_8010E66C(StgRec *obj, s32 idx) {
+void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
     D_80122498 = D_8011C790[idx];
     D_8012249C = 0;
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
@@ -2179,7 +2179,7 @@ extern u32 D_801224A0;
 void func_8010E5F8(StgRec *, s32);
 extern u32 D_801224A4;
 void Stg_step_sprite_sequences_alt(StgRec *);
-void func_8010E66C(StgRec *, s32);
+void Stg_start_sprite_alt_sequence_b(StgRec *, s32);
 /* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
@@ -2193,7 +2193,7 @@ void func_8010E818(StgRec *a) {
     }
     t = PS1_P(StgTrig, D_801224A4);
     if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_8010E66C(a, t->f4);
+        Stg_start_sprite_alt_sequence_b(a, t->f4);
         D_801224A4 += 6;
     }
     Stg_step_sprite_sequences_alt(a);
@@ -2330,7 +2330,7 @@ void St00_init_fixed_pose_scene_actor(StgRec *actor) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
-void func_8010ED88(StgRec *rec) {
+void Stg_start_animation_0_a(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;
@@ -2473,7 +2473,7 @@ void St00_play_anim_16(StgRec *obj) {
 }
 
 /* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
-void func_8010F260(StgRec *rec) {
+void Stg_start_animation_0_b(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0, 0);
         rec->state++;
@@ -2673,7 +2673,7 @@ void Stg_throwable_break(StgRec *rec) {
     s32 y;
     s32 z;
     StgFx *fx;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
@@ -2796,7 +2796,7 @@ void Stg_step_launched_object_blink_out(StgRec *rec) {
  * Slot 4 of the throwable's handler row D_8011C84C: holds the object still, refreshing its sprite fields at its position. */
 void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     rec->f88 = 0x3D48000E;

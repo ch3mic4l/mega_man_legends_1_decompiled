@@ -59,7 +59,7 @@ extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[],
 
 /* Stores the addresses of six tables (D_8012D9C4, D_8012DB04, D_8012DB2C, D_8012DBEC, D_8012DC1C, D_8012DC30)
    into scratchpad words 0x58..0x6C. */
-void func_8010088C(void) {
+void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8012D9C4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8012DB04);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8012DB2C);
@@ -2013,9 +2013,9 @@ void Stg_step_title_continue(TitleCtl *controller) {
         if (--controller->f0C == 0) {
             controller->f06++;
             D_800A395C = 1;
-            func_80105F2C(3);
-            func_80105F2C(4);
-            func_80105F2C(5);
+            Stg_run_queued_obj_slot_b(3);
+            Stg_run_queued_obj_slot_b(4);
+            Stg_run_queued_obj_slot_b(5);
             func_80105D08();
             player->savedFix.x = 0x03F80000;
             player->savedFix.y = 0xFFFF0000;
@@ -3060,7 +3060,7 @@ void St05_step_flag_606(StgHdlRec *h) {
 
 /* Per-frame function, switch on f2. Acts on the D_8013803C record cb. Steps 0, 1 and 2 each wait for Sce_flag_test(0x607), then
    func_8001DCD0(0x607), set cb f09 (1, 1, 2), clear cb f0A/f0B and advance f2. 3: when Sce_flag_test(0x61A) is set,
-   func_80105E2C(1), func_80106074(1), func_8001DA8C(0x61D). */
+   Stg_run_queued_obj_slot_a(1), func_80106074(1), func_8001DA8C(0x61D). */
 void St05_step_flag_607(StgHdlRec *h) {
     StgFx *effect = (StgFx *)h; /* PS1-layout */
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
@@ -3094,7 +3094,7 @@ void St05_step_flag_607(StgHdlRec *h) {
         break;
     case 3:
         if (Sce_flag_test(0x61A) != 0) {
-            func_80105E2C(1);
+            Stg_run_queued_obj_slot_a(1);
             func_80106074(1);
             func_8001DA8C(0x61D);
         }
@@ -3170,7 +3170,7 @@ void St05_step_flag_608(StgHdlRec *h) {
 
 /* Per-frame function, switch on step (timer counts down). Acts on the D_80138044 record sub. 0, 1: when Sce_flag_test(0x609) is
    set, func_8001DCD0(0x609), sub f09 = 1. 2: same wait, func_8001DCD0(0x609), timer 0x1E. 3: at 0 sub f09 = 2 and the step advances;
-   every call falls into 4. 4: when Sce_flag_test(0x61C) is set, func_80105E2C(3), func_80106074(3), func_8001DA8C(0x61E). */
+   every call falls into 4. 4: when Sce_flag_test(0x61C) is set, Stg_run_queued_obj_slot_a(3), func_80106074(3), func_8001DA8C(0x61E). */
 void St05_step_flag_609(StgHdlRec *h) {
     StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
     StgRec *sub = PS1_P(StgRec, D_80138044);
@@ -3211,7 +3211,7 @@ void St05_step_flag_609(StgHdlRec *h) {
         /* fallthrough */
     case 4:
         if (Sce_flag_test(0x61C) != 0) {
-            func_80105E2C(3);
+            Stg_run_queued_obj_slot_a(3);
             func_80106074(3);
             func_8001DA8C(0x61E);
         }
@@ -3282,9 +3282,9 @@ void func_80105D08(void) {
     }
 }
 
-/* The same routine as func_80105F2C below, byte for byte (the stage scripts of text_801060D4.c call this copy for slots 0 and 3..8, this file for 1
+/* The same routine as Stg_run_queued_obj_slot_b below, byte for byte (the stage scripts of text_801060D4.c call this copy for slots 0 and 3..8, this file for 1
  * and 3): runs the queued call of one slot (0..31) if its bit is set in D_8012F454. */
-void func_80105E2C(s8 slot) {
+void Stg_run_queued_obj_slot_a(s8 slot) {
     StgRec *obj;
     s32 kind;
 
@@ -3309,7 +3309,7 @@ void func_80105E2C(s8 slot) {
 }
 
 /* Runs the queued call of one slot (slot, 0..31): the same step as one pass of func_80105D08's loop, only if the slot's bit is set in D_8012F454. */
-void func_80105F2C(s8 slot) {
+void Stg_run_queued_obj_slot_b(s8 slot) {
     StgRec *obj;
     s32 kind;
 
