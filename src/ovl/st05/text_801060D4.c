@@ -1001,8 +1001,8 @@ void func_8010781C(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x14), f04 = 0xFF. */
-void func_801078C8(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0x14), f04 = 0xFF. Slot 2 of the area step table D_801308F4. */
+void St05_spawn_actor_list_14_08F4_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x14);

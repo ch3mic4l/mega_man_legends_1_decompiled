@@ -11482,3 +11482,4 @@ symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): each has exa
   from the overlay ELFs), with the slot added to each comment.
 - The area steps of lists 0x0E and 0x10 (st04 80100BC8, 80100D68, 80100C50, 80100DF0; st05 80107570, 80107660; two 3-copy
   families, 68 B each): new names in the same style, slots in the comments.
+- The area steps of list 0x14 (st04 80100FD4, 80101174; st05 801078C8; one 3-copy family, 68 B each): new names in the same style.
