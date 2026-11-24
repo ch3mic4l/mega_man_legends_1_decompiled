@@ -247,3 +247,4 @@ Stg_shooter_step = 0x8010ADD8; // type:func
 Stg_shooter_wait_next_shot = 0x8010B374; // type:func
 Stg_shooter_watch = 0x8010AF04; // type:func
 Stg_shooter_fire = 0x8010B0A8; // type:func
+Stg_step_model_row_script_pair_2A_40 = 0x8010FA88; // type:func

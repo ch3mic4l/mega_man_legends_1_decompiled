@@ -1155,7 +1155,7 @@ void func_80115888(StgRec *obj) {
     PS1_FN(StgFn, D_8011A3A8[obj->f09])(obj);
 }
 
-void func_80116088(StgRec *, St19ScriptCur *);
+void Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
 void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
@@ -1354,7 +1354,7 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
         }
         break;
     }
-    func_80116088((StgRec *)h, sub);
+    Stg_step_model_row_script_pair_2A_40((StgRec *)h, sub);
     sub->f00 += 1;
 }
 
@@ -1376,9 +1376,9 @@ void func_80116060(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f04 = D_8011A378[idx];
 }
 
-/* The same function as st17's func_801091EC (identical asm: tools/families.py).
- * The same function as st0a's func_8010FA88 (identical asm: tools/families.py). */
-void func_80116088(StgRec *r, St19ScriptCur *sc) {
+/* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py).
+ * The same function as st0a's Stg_step_model_row_script_pair_2A_40 (identical asm: tools/families.py). */
+void Stg_step_model_row_script_pair_2A_40(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 

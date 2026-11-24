@@ -579,8 +579,8 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x14);
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
-/* The same function as st17's func_801091EC (identical asm: tools/families.py). */
-void func_8010FA88(StgRec *rec, void *cur) {
+/* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py). */
+void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     StgScriptCur *cursor = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */

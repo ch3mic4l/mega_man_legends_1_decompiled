@@ -303,3 +303,5 @@ St17_cue_timeline_03_spawn_record_1AA8 = 0x801188C0; // type:func
 St17_cue_timeline_06_spawn_record_2074 = 0x80119700; // type:func
 St17_cue_timeline_06_spawn_record_2060 = 0x80119738; // type:func
 Stg_select_halfword_script_pair = 0x8010A364; // type:func
+Stg_step_model_row_script_pair_2A_40_a = 0x801091EC; // type:func
+Stg_step_model_row_script_pair_2A_40_b = 0x8010976C; // type:func

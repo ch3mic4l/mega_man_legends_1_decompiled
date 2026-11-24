@@ -1220,7 +1220,7 @@ void func_80115828(u8 *rec, void *cur) {
 }
 
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
- * handler at D_80132870[f08] with (rec, D_800C4C48, f4E0). Afterwards: func_801165FC(rec, f4E0),
+ * handler at D_80132870[f08] with (rec, D_800C4C48, f4E0). Afterwards: Stg_step_model_row_script_pair_2A_40(rec, f4E0),
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
@@ -1237,7 +1237,7 @@ void MainGate_step_kind_0B_actor(ObjHdr *header) {
     rec->fAD = rec->fAC;
     cursor = (StgMsgCur *)rec->f4E0;
     PS1_FN(StgFnArgs, D_80132870[rec->f08])(rec, D_800C4C48, cursor);
-    func_801165FC(rec, cursor);
+    Stg_step_model_row_script_pair_2A_40(rec, cursor);
     anim = rec->fAC;
     if (anim != rec->fAD) {
         func_800322A8((u8 *)rec, (s32)anim, (s32)cursor->f02);
@@ -1610,7 +1610,7 @@ void func_801165D4(void *unused, StgInitB *cursor, s32 script_index) {
 /* Steps the two script cursors of cur as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
  * 0) with func_8002D404(byte, 0x2A, 0x40, 6); a changed byte calls func_8002D320(rec's f88,
  * 0x110010 / 0x130012, ...). */
-void func_801165FC(StgRec *rec, void *cur) {
+void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx;
     s8 idx2;

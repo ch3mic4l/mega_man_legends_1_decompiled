@@ -22,7 +22,7 @@
 void st19__St19_step_group_0B_actor_cues(ObjHdr *);
 void __real_st19__func_80116060(void *, St19ScriptCur *, s32);
 void __real_st19__func_80116038(void *, St19ScriptCur *, s32);
-void __real_st19__func_80116088(StgRec *, St19ScriptCur *);
+void __real_st19__Stg_step_model_row_script_pair_2A_40(StgRec *, St19ScriptCur *);
 extern u32 D_8011A378[], D_8011A308[]; /* the initialisers' tables, in the synthetic RAM */
 #define TABA 0x11A378u        /* D_8011A378, the first script's table */
 #define TABB 0x11A308u        /* D_8011A308, the second script's */
@@ -161,7 +161,7 @@ static void real_callee(int kind, u32 a, u32 b, u32 c) {
     if (which == 1) {
         if (kind == KA) __real_st19__func_80116060(ps1ram + a, (St19ScriptCur *)(ps1ram + b), (s32)c);
         else if (kind == KB) __real_st19__func_80116038(ps1ram + a, (St19ScriptCur *)(ps1ram + b), (s32)c);
-        else __real_st19__func_80116088((StgRec *)(ps1ram + a), (St19ScriptCur *)(ps1ram + b));
+        else __real_st19__Stg_step_model_row_script_pair_2A_40((StgRec *)(ps1ram + a), (St19ScriptCur *)(ps1ram + b));
     } else if (kind == KA) rc_init(ram, b, 0, TABA, c);
     else if (kind == KB) rc_init(ram, b, 1, TABB, c);
     else rc_step(ram, a, b, SNDK);

@@ -538,3 +538,4 @@ St1a_start_script_track_0_a = 0x80111F40; // type:func
 St1a_start_script_track_0_b = 0x80117910; // type:func
 St1a_start_script_track_1_a = 0x80111F60; // type:func
 St1a_start_script_track_1_b = 0x80117930; // type:func
+Stg_step_model_row_script_pair_2A_40 = 0x801165FC; // type:func
