@@ -5524,10 +5524,10 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
     *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
 }
 
-/* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+/* State 3 of the foe's reaction mode (slot 3 of D_8011850C). Same asm in st09, st0e, st14, st1d. */
 /* Chooses the return yaw and starts a turn animation when contact flags
  * or f80 meet the turn condition. Otherwise continues forward movement. */
-void func_8010EDF4(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {

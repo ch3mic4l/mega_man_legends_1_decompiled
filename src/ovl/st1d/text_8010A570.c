@@ -213,11 +213,12 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
     *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
 }
 
-/* When mask 0xF00 of fC4 is set or f80 > 0x200000 (unsigned), sets f380 = (f56 + 0x800) & 0xFFF,
+/* State 3 of the foe's reaction mode (slot 3 of D_80114D3C); state 4 is Stg_actor_reaction_turn_back.
+ * When mask 0xF00 of fC4 is set or f80 > 0x200000 (unsigned), sets f380 = (f56 + 0x800) & 0xFFF,
  * fAC = 0xE if f380 < f56 else 0xD, calls func_800322A8(rec, fAC, 0), sets state = 4, stores the
  * same value through the tail pointer at +0x348 (u38.h.f380) and returns. Otherwise calls
  * func_8002FEA4(rec, f44, 0, 0). */
-void func_8010AB28(StgRec *rec) {
+void Stg_actor_reaction_run(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x200000U) {
