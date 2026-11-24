@@ -114,7 +114,7 @@ void func_80107338(StgRec *);
 void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
 void func_80107DA0(ObjHdr *arg0);
-void func_80108824(StgRec *arg0);
+void Stg_obj_squash_init(StgRec *arg0);
 extern u32 D_80118208[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_release(StgRec *arg0);

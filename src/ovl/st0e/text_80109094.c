@@ -2083,8 +2083,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
 }
 
 
-/* f00 |= 2 and f08++. */
-void func_8010D0FC(StgRec *rec) {
+/* Slot 0 of the squash object's state table D_80110B24: f00 |= 2 and f08++. */
+void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
 }

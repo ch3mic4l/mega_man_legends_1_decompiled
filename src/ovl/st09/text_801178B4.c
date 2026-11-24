@@ -1081,8 +1081,8 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* f00 |= 2; f08 += 1. */
-void func_80119374(StgRec *r) {
+/* Slot 0 of the squash object's state table D_8011E5CC: f00 |= 2; f08 += 1. */
+void Stg_obj_squash_init_E5CC(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
 }
@@ -1371,8 +1371,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* f00 |= 2; f08 += 1. */
-void func_80119D50(StgRec *r) {
+/* Slot 0 of the squash object's state table D_8011E914: f00 |= 2; f08 += 1. */
+void Stg_obj_squash_init_E914(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
 }

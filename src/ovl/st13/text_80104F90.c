@@ -2060,8 +2060,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* ORs mask 0x02 into f00 and increments f08. */
-void func_80108824(StgRec *rec) {
+/* Slot 0 of the squash object's state table D_80117C94: ORs mask 0x02 into f00 and increments f08. */
+void Stg_obj_squash_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
 }
