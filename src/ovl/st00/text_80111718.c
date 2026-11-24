@@ -1658,7 +1658,7 @@ void St00_spawn_effect_beside_source(StgRec *rec);
 
 /* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
-void St00_tick_scroll_and_spawn_side_effects(StgRec *rec) {
+void func_80113A6C(StgRec *rec) {
     rec->f0D++;
     if (rec->f0D == 7) {
         rec->f0D = 0;
@@ -1702,7 +1702,7 @@ void func_80113BB4(StgRec *obj) {
 }
 
 /* Copies f38.x, f38.y and f38.z from the record at D_800C4C88[f0C]. */
-void St00_copy_f38_from_indexed_record(StgRec *rec) {
+void func_80113BF0(StgRec *rec) {
     StgRec *src = PS1_P(StgRec, D_800C4C88[rec->f0C]);
     rec->f38.x = src->f38.x;
     rec->f38.y = src->f38.y;
