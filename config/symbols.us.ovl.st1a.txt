@@ -537,3 +537,6 @@ Stg_watch_init = 0x80124060; // type:func
 Stg_area_row_handler_run = 0x8010098C; // type:func
 Stg_actor_hop_wall_stop = 0x8010E564; // type:func
 Stg_actor_turn_until_anim_end = 0x801174B8; // type:func
+Stg_actor_chaser_frame_update = 0x80116874; // type:func
+Stg_actor_chaser_check_wall_and_ground = 0x80116C10; // type:func
+Stg_actor_wait_anim_end_start_clip_0D = 0x80117658; // type:func

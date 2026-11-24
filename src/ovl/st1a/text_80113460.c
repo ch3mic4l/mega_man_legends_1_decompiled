@@ -1691,7 +1691,7 @@ void Stg_actor_chaser_init(StgRec *rec) {
 
 void Stg_take_hit_knock_back(StgRec *arg0);
 void Stg_actor_queue_hit_test(StgRec *arg0);
-void func_80116C10(StgRec *r);
+void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
 
 typedef struct {
     StgPos pos;
@@ -1748,13 +1748,13 @@ STATIC_ASSERT(STG_OFF(St1aActorRec, work) == 0x4E0, st1a_actor_off_work);
 STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_ground_flags);
 #endif
 
-/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
- * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
- * unless f08 == 2 it also calls func_80116C10 and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+/* The chaser's frame update: f08 slot 1 of D_80132AD4 (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
+ * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80132AEC[f09];
+ * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
  * Kind 0x11 is initialized with f09 = 0. Its handlers and the pre-dispatch hit check keep f09 in 0..6,
- * within the seven entries of D_80132AEC. The same function as st13 func_80100CA0 (identical asm, F789). */
+ * within the seven entries of D_80132AEC. The same function as st13 Stg_actor_chaser_frame_update (identical asm, F789). */
 /* FAKEMATCH(D7, edited body): the typed pursuit work address is held across Stg_take_hit_knock_back. The original forms it after that call (D7, refused 2026-11-02, R2 scope 2026-11-11). */
-void func_80116874(StgRec *rec) {
+void Stg_actor_chaser_frame_update(StgRec *rec) {
     St1aActorMotion *m = &((St1aActorMotionRec *)rec)->motion;
     Stg1aActorTail *sub;
 
@@ -1773,7 +1773,7 @@ void func_80116874(StgRec *rec) {
     }
     PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
     if (rec->f08 != 2) {
-        func_80116C10(rec);
+        Stg_actor_chaser_check_wall_and_ground(rec);
         Stg_actor_queue_hit_test(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
@@ -1853,11 +1853,12 @@ void Stg_actor_queue_hit_test(StgRec *rec) {
     }
 }
 
-/* Updates ground_flags from the collision mask and ground height.
+/* The chaser's wall and ground check, called each frame by Stg_actor_chaser_frame_update (the same work as
+ * Stg_leaper_check_wall_and_ground). Updates ground_flags from the collision mask and ground height.
  * When ground checking is enabled, copies the measured height or
  * restores the saved position if the height differs and restoration is enabled. */
 /* FAKEMATCH(D7, edited body): the typed actor-tail address &((St1aActorRec *)rec)->work is formed before func_8004B414 and used once (ground_flags |= 2) after func_8004B414 and func_80048E6C; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
-void func_80116C10(StgRec *rec) {
+void Stg_actor_chaser_check_wall_and_ground(StgRec *rec) {
     StgMove *motion;
     Stg1aActorTail *tail;
     s32 ground_y;
@@ -2197,8 +2198,9 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488(rec). */
-void func_80117658(StgRec *rec) {
+/* Sub-state 1 of the chaser's knocked-down phase (D_80132B08[1]; 0 Stg_fall_arc_then_check_life, 2 func_801176B0).
+ * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488(rec). */
+void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
         *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;

@@ -1,18 +1,18 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80100CA0` of the st13 overlay (src/ovl/st13/text.c; the C symbol of the PC build is st13__func_80100CA0): the per-frame step of an actor
- * record. The asm (func_80100CA0.s of the matching build's split, 316 bytes), in order, s0 = the record:
+/* Equivalence test of the FUNCTIONAL `Stg_actor_chaser_frame_update` of the st13 overlay (src/ovl/st13/text.c; the C symbol of the PC build is st13__Stg_actor_chaser_frame_update): the per-frame step of an actor
+ * record. The asm (Stg_actor_chaser_frame_update.s of the matching build's split, 316 bytes), in order, s0 = the record:
  *   - the motion block is saved with unaligned word copies: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C;
  *   - v1 = lbu 0xAC, a1 = lbu 0x74, halfword 0x15E = 0x4210, byte 0xAD = v1, byte 0x75 = a1 (in the delay slot of the jal); Stg_take_hit_knock_back(rec);
  *   - v0 = lb 0xC (read after the call): when it is nonzero s1 = rec + 0x4E0 and v0 = func_8003648C(s1, rec), else v0 = 1; word 0x4F0 = v0;
  *   - the handler: the word D_80117518 + 4 * lbu 9 (read after the above), a code address, is called with rec;
- *   - v1 = lbu 8 (after the handler): when it is not 2: func_8010103C(rec), Stg_actor_queue_hit_test(rec), then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x118, 0x200, 0).
+ *   - v1 = lbu 8 (after the handler): when it is not 2: Stg_actor_chaser_check_wall_and_ground(rec), Stg_actor_queue_hit_test(rec), then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x118, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only) and
  * the handler a native function the table address resolves to (the r4 function table): one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), then the
  * case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"; the offsets 0xC, 9, 8 and 0 are the ones the function reads after a call) and, for
  * func_8003648C, its scripted result. The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): the three copies, 0x15E, 0xAD, 0x75 as
  * numbers from the initial record. Model-only controls (each must differ from the asm model on at least three cases): the rot copy missing, the fix copy of 12 bytes, 0x15E = 0x4211, 0xAD read after
- * Stg_take_hit_knock_back, f0C read before Stg_take_hit_knock_back, f09 read before func_8003648C, Stg_actor_queue_hit_test before func_8010103C, f08 read before the handler, f00 read before Stg_actor_queue_hit_test, the word 0x4F0 stored
+ * Stg_take_hit_knock_back, f0C read before Stg_take_hit_knock_back, f09 read before func_8003648C, Stg_actor_queue_hit_test before Stg_actor_chaser_check_wall_and_ground, f08 read before the handler, f00 read before Stg_actor_queue_hit_test, the word 0x4F0 stored
  * after the handler, the draw's arguments swapped, func_8003648C's arguments swapped, 0x75 not copied, "& 4" for the draw test. */
 #include "functest.h"
 #include "wraps.h"
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80100CA0(StgRec *arg0);
+void st13__Stg_actor_chaser_frame_update(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
@@ -279,12 +279,12 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     memset(nth_of, 0, sizeof nth_of);
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
-    st13__func_80100CA0((StgRec *)(ps1ram + REC));
+    st13__Stg_actor_chaser_frame_update((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st13 func_80100CA0 (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
+        fprintf(stderr, "st13 Stg_actor_chaser_frame_update (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);
         for (k = 0; k < (u32)mlog.n && k < (u32)clog.n && k < MAXCALL; k++)
             fprintf(stderr, "  call %u: got kind %d (%llx %llx %llx) want kind %d (%llx %llx %llx) rec %s\n", k, clog.c[k].kind, clog.c[k].v[0], clog.c[k].v[1], clog.c[k].v[2], mlog.c[k].kind, mlog.c[k].v[0], mlog.c[k].v[1], mlog.c[k].v[2], memcmp(clog.c[k].rec, mlog.c[k].rec, SZ_R) ? "differs" : "same");
         ok = 0;
@@ -292,13 +292,13 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st13 func_80100CA0 (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st13 Stg_actor_chaser_frame_update (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st13 func_80100CA0 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st13 Stg_actor_chaser_frame_update (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -313,7 +313,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
         r[0xAD] != keep_ram[REC + 0xAC] || r[0x75] != keep_ram[REC + 0x74] || /* PS1-layout */
         (r[0x15E] != 0x10 || r[0x15F] != 0x42) || clog.n < 2 || clog.c[0].kind != FTG_ST13_0DDC || /* PS1-layout */
         rd32(r + 0x4F0) != (f0c_after == 0 ? 1u : (u32)ret3648)) { /* PS1-layout */
-        fprintf(stderr, "st13 func_80100CA0 (%s, seed %u): by construction: a field is wrong\n", what, seed);
+        fprintf(stderr, "st13 Stg_actor_chaser_frame_update (%s, seed %u): by construction: a field is wrong\n", what, seed);
         ok = 0;
     }
 
@@ -330,7 +330,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     return ok;
 }
 
-void functest_st13_func_80100CA0(void) {
+void functest_st13_Stg_actor_chaser_frame_update(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -351,7 +351,7 @@ void functest_st13_func_80100CA0(void) {
     pc_r4_install(NULL);
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13 func_80100CA0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13 Stg_actor_chaser_frame_update: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

@@ -1903,19 +1903,19 @@ _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransBodyPartly, SsVabTransBodyPartly), 
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "__wrap_SsVabTransCompleted vs its declaration");
 
 /* Earlier lane coverage note; the current scope is expanded below. */
-/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
+/* st1a Stg_actor_chaser_frame_update (src/pc/functest/st1a_Stg_actor_chaser_frame_update.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
  * st1a MainGate_setup_area_1_intro (src/pc/functest/st1a_MainGate_setup_area_1_intro.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_func_80100CA0): other tests (st03 St03_step_area_2_scene_select
+ * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_Stg_actor_chaser_frame_update): other tests (st03 St03_step_area_2_scene_select
  * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
-/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
+/* st1a Stg_actor_chaser_frame_update (src/pc/functest/st1a_Stg_actor_chaser_frame_update.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
  * st1a MainGate_setup_area_1_intro (src/pc/functest/st1a_MainGate_setup_area_1_intro.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the st1a tests, st0e func_80104F10 and st13_func_80100CA0): other tests (st03 St03_step_area_2_scene_select
+ * The five --wrap routines of main (func_8003648C, Stage_queue_sound_entry, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the st1a tests, st0e func_80104F10 and st13_Stg_actor_chaser_frame_update): other tests (st03 St03_step_area_2_scene_select
  * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
 int ft_st1a_wrap;
 #define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
 FTG_D(FTG_ST1A_69B0, st1a__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_6C10, st1a__Stg_actor_chaser_check_wall_and_ground, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_4154, st0a__St0a_servbot_run, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_FA0C, st0a__St0a_reset_timer_from_table, (void *a, void *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0A_FBD0, st0a__St0a_init_scripted_actor_timer_rows, (void *a, void *b), (a, b), a, b, 0)
@@ -1954,9 +1954,9 @@ FTG_D(FTG_ST07_SCHEDALT, st07__Stg_step_scheduled_actor_alt, (StgRec * a), (a), 
 /* st07_Stg_step_scripted_actor.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
 FTG_D(FTG_ST07_RESETBS, st07__Stg_reset_byte_scripts, (StgRec * a, void *q, s32 n), (a, q, n), a, q, n)
 FTG_D(FTG_ST07_STEPBS, st07__Stg_step_byte_scripts, (StgRec * a, void *q), (a, q), a, q, 0)
-/* st13_func_80100CA0.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */
+/* st13_Stg_actor_chaser_frame_update.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */
 FTG_D(FTG_ST13_0DDC, st13__Stg_take_hit_knock_back, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST13_103C, st13__func_8010103C, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST13_103C, st13__Stg_actor_chaser_check_wall_and_ground, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_0FA4, st13__Stg_actor_queue_hit_test, (StgRec * a), (a), a, 0, 0)
 /* st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__Stg_interactive_object_setup, (StgRec * a), (a), a, 0, 0)

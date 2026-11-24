@@ -293,7 +293,7 @@ void pc_jev_state_text(char *buf, size_t size) {
              /* m7-pcplay36: the Clozer sub-gate's three keys, the boss (0x53), the completed key (0x44) and the refractor scene's 0x21 */
              Sce_flag_test(0x21) != 0, Sce_flag_test(0x44) != 0, Sce_flag_test(0x53) != 0, Sce_flag_test(0x534) != 0,
              Sce_flag_test(0x535) != 0, Sce_flag_test(0x536) != 0,
-             /* m7-pcplay38: the sub-gate generator's flag (ST13 MSG entry 0x12), which powers its lifts (st13 func_80105F14) */
+             /* m7-pcplay38: the sub-gate generator's flag (ST13 MSG entry 0x12), which powers its lifts (st13 Stg_entry_object_wait_player_use) */
              Sce_flag_test(0x49) != 0, Sce_flag_test(0x607) != 0, Sce_flag_test(0x2A) != 0,
              /* m7-pcplay43: area 5's raised west chest (0x44B), the Guidance Unit it holds (0x563) and the Active Buster Roll develops from it (0x4C8) */
              Sce_flag_test(0x44B) != 0, Sce_flag_test(0x563) != 0, Sce_flag_test(0x4C8) != 0,

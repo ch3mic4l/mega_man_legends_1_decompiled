@@ -13,7 +13,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_801023E4(StgRec *);
+void st14__Stg_entry_object_wait_player_use(StgRec *);
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec)+32)
 #define QUERY -1
@@ -105,11 +105,11 @@ static void run(u16 stage,u8 state,u32 message,unsigned flags,s32 probe,u8 type,
     { static const u16 positions[]={0,0x7FFF,0x8000,0xFFFF}; for(i=0;i<3;i++) p16(player,0x14+i*2,positions[(seed+i)%4]); }
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player)); memcpy(Game_stage,&stage,2); memcpy(&D_80098A58,&message,4);
     planned=seen=planned_probes=seen_probes=0; model(stage,message,flags,probe);
-    st14__func_801023E4((StgRec *)(ps1ram+BASE+16));
+    st14__Stg_entry_object_wait_player_use((StgRec *)(ps1ram+BASE+16));
     FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800B51B0,player,sizeof(player))==0);
     FT_CHECK(rd16((const u8 *)Game_stage,0)==stage && (u32)D_80098A58==message);
 }
-void functest_st14_func_801023E4(void) {
+void functest_st14_Stg_entry_object_wait_player_use(void) {
     static const u16 stages[]={0,0xE,0x13,0x113,0x14,0x80}, headings[]={0,0x7FF,0xFFF,0x7FFF,0x8000,0xFFFF};
     static const u8 states[]={1,2,255}, types[]={0,1,2,0x12,0x42,0xF2,255}, directions[]={0,1,127,128,255};
     static const u32 messages[]={0,1,2,4,8,16,32,64,128,0x100,0x101,0x10080,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};

@@ -11647,3 +11647,7 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_effect_init_lifetime` (st0b 80114F1C, st0e 8010D8AC; 2 x 56 B): the m7-stgpair8 r1 proposal.
 - `Stg_health_bar_lock_if_alive` (st0b 80117DFC, st17 80116900; 2 x 48 B): the m7-stgpair10 r1 proposal.
 - `Stg_floater_set_flag_02` (st05 80122E74, st0e 80105D80; 2 x 20 B): the m7-stgpair8 r1 proposal.
+- New names (no earlier proposal): `Stg_actor_chaser_frame_update` (st13 80100CA0, st1a 80116874; 2 x 316 B),
+  `Stg_actor_chaser_check_wall_and_ground` (st13 8010103C, st1a 80116C10; 2 x 248 B), `Stg_actor_wait_anim_end_start_clip_0D`
+  (st13 80101A84, st1a 80117658; 2 x 88 B) and `Stg_entry_object_wait_player_use` (st0e 8010A2A4, st13 80105F14, st14 801023E4;
+  3 x 820 B; the st13 row had kept the address name, the object kind unknown: phases 1 and 2 show a lift); functests renamed.

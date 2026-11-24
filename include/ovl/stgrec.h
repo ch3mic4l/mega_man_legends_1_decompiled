@@ -463,7 +463,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 #define STG_REC_36C \
     STG_REC_36C_PREFIX \
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
-    u32 f4F4;       /* 0x4F4, a flag word (st13 func_8010103C clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
+    u32 f4F4;       /* 0x4F4, a flag word (st13 Stg_actor_chaser_check_wall_and_ground clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
     u8 pad4F8[0x8]; \
     s16 f500;       /* 0x500, a halfword counter (st0a Stg_step_woods_turning_actor: cleared, compared with 0x40, incremented) */ \
     u8 pad502[0x66]; \

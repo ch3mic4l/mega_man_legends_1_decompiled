@@ -12,7 +12,7 @@
 #include "startscr.h"
 #include <stdint.h>
 #include <string.h>
-void st0e__func_8010A2A4(StgRec *);
+void st0e__Stg_entry_object_wait_player_use(StgRec *);
 #define REC 0x140000u
 #define CHILD 0x142000u
 #define GUARD 16u
@@ -186,7 +186,7 @@ static void run_case(const Case *cs,unsigned seed) {
     for(i=0;i<3;i++) put16(initial.player+GUARD+0x14+2*i,(u16)cs->position[i]);
     initial.player[GUARD+0xBD]=cs->player_flags;initial.game[GUARD+0x50]=cs->stage;
     initial.game[GUARD+0x51]=cs->entry;initial.message=cs->message;
-    plan(cs);write_image(&initial);st0e__func_8010A2A4((StgRec *)(ps1ram+REC));
+    plan(cs);write_image(&initial);st0e__Stg_entry_object_wait_player_use((StgRec *)(ps1ram+REC));
     FT_CHECK(cursor==total);read_image(&observed);FT_CHECK(memcmp(&observed,&model,sizeof(observed))==0);
 }
 static void varied(Case *cs,unsigned seed) {
@@ -194,7 +194,7 @@ static void varied(Case *cs,unsigned seed) {
     unsigned i;cs->player_flags=(u8)(seed*37);cs->direction=directions[seed%4];
     for(i=0;i<3;i++) cs->position[i]=values[(seed+i)%4];
 }
-void functest_st0e_func_8010A2A4(void) {
+void functest_st0e_Stg_entry_object_wait_player_use(void) {
     static const u8 stages[]={0,0xE,0x14,0x13,255,2},entries[]={0,1,255},states[]={1,2,255};
     static const u8 variants[]={0,1,2,6,0xA,0x12,0x22,0x42,0x82,0xF2,0x13,255};
     static const s16 headings[]={-32768,-1,0,0x5FF,0x620,0xFFF,32767};

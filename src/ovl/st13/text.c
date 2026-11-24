@@ -420,19 +420,19 @@ void Stg_actor_chaser_init(StgRec *rec) {
 }
 
 void Stg_take_hit_knock_back(StgRec *arg0);
-void func_8010103C(StgRec *r);
+void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
 void Stg_actor_queue_hit_test(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
-/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or
- * func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
- * unless f08 == 2 it also calls func_8010103C and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
- * The same function as st1a func_80116874 (identical asm, F789). */
-/* Functest: src/pc/functest/st13_func_80100CA0.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
+/* The chaser's frame update: f08 slot 1 of D_80117500 (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
+ * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(the StgTabRec sub-record at +0x4E0) in its word f10 (+0x4F0), then runs the state handler D_80117518[f09];
+ * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
+ * The same function as st1a Stg_actor_chaser_frame_update (identical asm, F789). */
+/* Functest: src/pc/functest/st13_Stg_actor_chaser_frame_update.c. With tab set after Stg_take_hit_knock_back it is 16 lines off, 304 vs 316 B (docs/hard-m7-rul111c.md). */
 /* FAKEMATCH(addr-across-call): the sub-record's address tab is formed at entry and held across Stg_take_hit_knock_back for the call and the f10 stores (D7 R1, refused 2026-11-09) */
-void func_80100CA0(StgRec *rec) {
+void Stg_actor_chaser_frame_update(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
@@ -450,7 +450,7 @@ void func_80100CA0(StgRec *rec) {
     }
     PS1_FN(StgFn, D_80117518[rec->f09])(rec);
     if (rec->f08 != 2) {
-        func_8010103C(rec);
+        Stg_actor_chaser_check_wall_and_ground(rec);
         Stg_actor_queue_hit_test(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
@@ -547,12 +547,13 @@ void Stg_actor_queue_hit_test(StgRec *rec) {
     }
 }
 
-/* Clears the flag word at +0x4F4 and ORs 1 into it when func_8004B414 returns any of the 0xF00 bits. When byte +0x74 is 0 it reads
+/* The chaser's wall and ground check, called each frame by Stg_actor_chaser_frame_update (the same work as
+ * Stg_leaper_check_wall_and_ground). Clears the flag word at +0x4F4 and ORs 1 into it when func_8004B414 returns any of the 0xF00 bits. When byte +0x74 is 0 it reads
  * func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
  * 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the word at +0x38. In that +0x74 == 0 case it
  * finally ORs 2 into the flag word. */
-/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word f4F4 through PS1_OR_WORD_VIA, which the original makes through the record tail base at 0x4E0 (+0x14); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_8010103C. */
-void func_8010103C(StgRec *r) {
+/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word f4F4 through PS1_OR_WORD_VIA, which the original makes through the record tail base at 0x4E0 (+0x14); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_Stg_actor_chaser_check_wall_and_ground. */
+void Stg_actor_chaser_check_wall_and_ground(StgRec *r) {
     StgMove *m;
     u8 *tail;
     s32 ground_y;
@@ -910,8 +911,9 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
-void func_80101A84(StgRec *rec) {
+/* Sub-state 1 of the chaser's knocked-down phase (D_80117534[1]; 0 Stg_fall_arc_then_check_life, 2 func_80101ADC).
+ * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
+void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
         *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;

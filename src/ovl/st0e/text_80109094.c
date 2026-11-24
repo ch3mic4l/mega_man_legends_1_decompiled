@@ -633,12 +633,13 @@ void func_8010A284(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-/* Checks the bound player's heading against the gate heading.
+/* Phase 0 of the entry object, a lift (D_80110630[0], run by Stg_entry_object_step; phases 1 and 2 are
+ * Stg_lift_slide_to_limit and Stg_lift_carry_player). Checks the bound player's heading against the gate heading.
  * Scene flags and the player's readiness govern the gate's use animation
  * and sounds. Some uses also save the player's position and change mode.
- * Same body as st13's func_80105F14 (tools/families.py). */
+ * Same body as st13's Stg_entry_object_wait_player_use (tools/families.py). */
 /* FAKEMATCH(D7, edited body): the &gate sub-record address (StgTurnGateRec form 2, 2026-11-18 19:45) is formed at entry and read once, for the heading, after the flag calls (D7, refused 2026-10-26 / 11-02). */
-void func_8010A2A4(StgRec *obj) {
+void Stg_entry_object_wait_player_use(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTurnGate2C *gate = &((StgTurnGateRec *)obj)->gate;
     s32 msg_flags;

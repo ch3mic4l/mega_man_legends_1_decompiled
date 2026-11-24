@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic interaction/player records and scene responses.
- * Model: st13/text_80104F90/func_80105F14.s. Signed/open heading bounds,
+ * Model: st13/text_80104F90/Stg_entry_object_wait_player_use.s. Signed/open heading bounds,
  * binding, state and scene gates, signed/low-byte messages, stage byte versus
  * halfword, probe results and both mode nibbles. Every call snapshots both
  * guarded records, including the saved player motion stores. Repeated flag
@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st13__func_80105F14(StgRec *);
+void st13__Stg_entry_object_wait_player_use(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x620u
 #define PLAYER 0xB51B0u
@@ -70,7 +70,7 @@ static void model(u16 stage,u8 state,u8 mode,s32 message,unsigned flags,unsigned
     }
     player[0xBD]&=0xBF;expected[16+10]=0;
 }
-void functest_st13_func_80105F14(void){
+void functest_st13_Stg_entry_object_wait_player_use(void){
     static const u16 stages[]={0,0xE,0x14,0x13,0x113,0x80};static const u8 states[]={0,1,2,0xFF},modes[]={0,1,2,0x12,0x82};
     static const s32 messages[]={-1,0,1,0x100,0x101,INT32_MIN};
     static const s16 headings[]={0,0,0,0,0,0,0x900,-32768,32767},facings[]={0x61F,0x620,0x621,0x9DF,0x9E0,0x9E1,0x100,-1,0x800};
@@ -86,7 +86,7 @@ void functest_st13_func_80105F14(void){
         memcpy(initial,expected,SIZE);memcpy(initialplayer,player,PSIZE);count=cursor=0;
         model(stages[s],states[st],modes[mode],messages[m],f,q,b,r,headings[h],facings[h]);
         memcpy(ps1ram+BASE,initial,SIZE);memcpy(ps1ram+PLAYER,initialplayer,PSIZE);memcpy(ps1ram+0xC1B60,&stages[s],2);{u32 msg=(u32)messages[m];memcpy(ps1ram+0x98A58,&msg,4);}
-        st13__func_80105F14((StgRec *)(ps1ram+BASE+16));FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(ps1ram+PLAYER,player,PSIZE)==0);
+        st13__Stg_entry_object_wait_player_use((StgRec *)(ps1ram+BASE+16));FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(ps1ram+PLAYER,player,PSIZE)==0);
     }
     ft_gen_hook=NULL;ft_hook_Sce_flag_test=NULL;ft_hook_func_8001A050=NULL;memcpy(ps1ram+BASE,saved,SIZE);memcpy(ps1ram+PLAYER,oldplayer,PSIZE);memcpy(ps1ram+0xC1B60,oldstage,2);memcpy(ps1ram+0x98A58,&oldmsg,4);
 }
