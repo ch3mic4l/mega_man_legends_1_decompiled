@@ -394,6 +394,16 @@ def cmd_run(a):
     return status
 
 
+def covers(kind, okind):
+    """True when an output of check OKIND answers the required check KIND: the same check, or a pytest run whose test files
+    include every file KIND names (one run of three test files answers `pytest test_a`)."""
+    if kind == okind:
+        return True
+    if kind.startswith("pytest") and (okind or "").split()[:1] == ["pytest"]:
+        return set(kind.split()[1:]) <= set(okind.split()[1:])
+    return False
+
+
 def find_brief(tree, task):
     stem = task_stem(task)
     common = git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")
@@ -430,8 +440,7 @@ def cmd_summary(a):
           f"{'..'.join(x[:10] for x in rng) if rng else 'not given'}; brief {brief or 'none'}")
     missing, shown = 0, set()
     for kind, as_written in required:
-        mine = [o for o in outs if o["kind"] == kind or (kind.startswith("pytest") and (o["kind"] or "").startswith("pytest")
-                                                         and (kind == "pytest" or kind in o["kind"] or o["kind"] == "pytest"))]
+        mine = [o for o in outs if covers(kind, o["kind"])]
         if not mine:
             missing += 1
             pasted = [i for i, x in enumerate(report_text.splitlines(), 1) if summary_lines(x, kind, spans=True)]

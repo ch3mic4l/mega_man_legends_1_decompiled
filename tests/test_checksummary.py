@@ -140,3 +140,8 @@ def test_a_recorded_check_without_a_summary_line_quotes_its_last_line(tree):
     code, out = run(["run", "--task", "m7-x-r1", "--check", "make hygiene", "--tree", str(tree), "--",
                      sys.executable, "-c", "print('fakematch --check: 0 finding(s)'); print('chain_table: ok')"])
     assert code == 0 and out[0].startswith("- make hygiene: no summary line; its last line `chain_table: ok` (exit 0;"), out
+
+
+def test_one_pytest_run_answers_each_test_file_it_ran():
+    assert cs.covers("pytest test_a", "pytest test_b test_a") and cs.covers("pytest", "pytest test_a")
+    assert not cs.covers("pytest test_c", "pytest test_b test_a") and not cs.covers("formlint", "devicelint")
