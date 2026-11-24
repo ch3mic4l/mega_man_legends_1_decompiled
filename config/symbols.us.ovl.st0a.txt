@@ -244,3 +244,4 @@ Stg_shooter_run = 0x8010AAD8; // type:func
 Stg_turning_actor_init = 0x801094F8; // type:func
 Stg_shooter_init = 0x8010AC9C; // type:func
 Stg_shooter_step = 0x8010ADD8; // type:func
+Stg_shooter_wait_next_shot = 0x8010B374; // type:func
