@@ -369,7 +369,7 @@ extern s8 D_800B55FE[];
 /* Draw set-up of the title entry D_800C1B61 selects (st0c's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_8010C3A4, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. In scene D_800C1B62 = 0 D_800B55FE becomes 1 when
  * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
- * (func_800371A0), Map_overlay_select_stage_row(0) and the controller's next step Stg_entry_finish_tracking_and_flags. The player pointer is formed after the 0x48 store, before the scene branch (v1),
+ * (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_entry_finish_tracking_and_flags. The player pointer is formed after the 0x48 store, before the scene branch (v1),
  * and used only in the nonzero-scene arm, which never calls Sce_flag_test (device class D7, see the marker below). */
 /* FAKEMATCH(frame-pad, D7): `entry` is an unused local (frame-pad, refused 2026-11-02), and the player pointer pl is formed early, after the 0x48 store and before the scene branch, for its one use in the nonzero-scene arm (D7, refused 2026-10-26 / 11-02) */
 void Stg_entry_setup(void) {
@@ -413,7 +413,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010C4D8[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_8010C468[D_800C1B61[0]]), D_800C356D[0]);
     rec = D_800C1B61[0];
-    func_800371A0(&D_8010C588[D_8010C788[rec] * 8], &D_8010C4E8[rec * 40]);
+    Scene_apply_environment(&D_8010C588[D_8010C788[rec] * 8], &D_8010C4E8[rec * 40]);
     Map_overlay_select_stage_row(0);
     Stg_entry_finish_tracking_and_flags();
 }
@@ -456,20 +456,20 @@ void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB40), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB40), f04 = 0xFF. */
 void func_80100F58(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB40);
+        Scene_spawn_list(D_8010CB40);
         rec->f04 = 0xFF;
     }
 }
 
 void func_80100FA4(StgRec *rec) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void func_80100FAC(StgRec *obj) {
     if (obj->f04 == 0) {
-        func_8001DF10(D_8010CB40);
+        Scene_spawn_list(D_8010CB40);
         obj->f04 = 0xFF;
     }
 }
@@ -490,7 +490,7 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
             return;
         }
         if (Sce_flag_test(0x30) == 0) {
-            func_8001DDE4(0x1E);
+            Scene_start_transition(0x1E);
             ctl->f04 = ctl->f04 + 1;
         } else {
             /* the increment is in both arms, as in the original (the load is repeated in each) */
@@ -508,73 +508,73 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
 /* Requests Sub-Gate transition 0x18 once story flag 0x28 is set. */
 void St0c_step_flag_28_transition(StgRec *rec) {
     if (Sce_flag_test(0x28) != 0) {
-        func_8001DDE4(0x18);
+        Scene_start_transition(0x18);
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801010DC(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB48);
+        Scene_spawn_list(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB48), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101130(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB48);
+        Scene_spawn_list(D_8010CB48);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB50), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101184(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB50);
+        Scene_spawn_list(D_8010CB50);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB58), func_8003786C(0x19D), f04 = 0xFF. */
 void func_801011D8(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB58);
+        Scene_spawn_list(D_8010CB58);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB60), func_8003786C(0x19D), f04 = 0xFF. */
 void func_8010122C(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB60);
+        Scene_spawn_list(D_8010CB60);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-/* When f04 is 0: func_8001DF10(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(D_8010CB68), func_8003786C(0x19D), f04 = 0xFF. */
 void func_80101280(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010CB68);
+        Scene_spawn_list(D_8010CB68);
         func_8003786C(0x19D);
         rec->f04 = 0xFF;
     }
 }
 
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 extern u8 D_8010D874[];
 
 /* Area 0 handler of the South Cardon flag table D_8010C888, whose other areas are Stg_flag_1FF_set. When the byte at
- * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (func_8001EB98). It always
+ * D_800989FC is 0, scene flag 0x21B is set and 0x22A is clear, it spawns record D_8010D874 (Scene_spawn_preserving_slot). It always
  * sets flag 0x1FF and returns 0. */
 s32 St0c_flag_1FF_set_with_flag_21B_spawn(StgRec *area) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21B) != 0) && (Sce_flag_test(0x22A) == 0)) {
-        func_8001EB98(D_8010D874);
+        Scene_spawn_preserving_slot(D_8010D874);
     }
     func_8001DA8C(0x1FF);
     return 0;

@@ -679,13 +679,13 @@ s32 St06_check_outside_area(StgRec *r) {
     return 1;
 }
 
-/* A record from func_80031498() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when func_80031498 gave none, else 0. */
+/* A record from Pool_take_class40_actor() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when Pool_take_class40_actor gave none, else 0. */
 /* Allocates a record, copies pose fields and initializes its HUD row.
  * Returns 1 on allocation failure. The owning object is unidentified. */
 s32 func_801188E4(StgRec *rec) {
     StgRec *new_obj;
 
-    new_obj = (StgRec *)func_80031498();
+    new_obj = (StgRec *)Pool_take_class40_actor();
     if (new_obj != NULL) {
         ((ObjHdr *)new_obj)->flag = 1;
         ((ObjHdr *)new_obj)->kind = 0xD;

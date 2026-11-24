@@ -29,7 +29,7 @@ extern u32 D_80098B60;
  * by two, and updates the shared byte pair D_80098198 / D_80098199.
  * Retains byte-store order for overlapping streams. */
 /* FAKEMATCH(carry-temp, F1, edited body): hold the high byte across the stream update (2026-11-02) and wrap its store to keep it before the pair load (2026-11-18). */
-s16 func_8001DD88(void) {
+s16 Load_read_stream_halfword(void) {
     u8 *stream = PS1_P(u8, D_80098B60);
     u32 high;
 

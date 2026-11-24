@@ -56,7 +56,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80122208[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_801220A0[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
-    func_800371A0(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
+    Scene_apply_environment(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
     Map_overlay_select_stage_row(0);
     St06_setup_area_locks();
 }
@@ -94,7 +94,7 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* Switch on f04. Case 0: Sce_flag_test(0x47) set: func_8010214C(1), f04 = 0xFF; else Sce_flag_test(2) set: func_8001DDE4(0x62), func_8001DA8C(0x47), f04 = 0xFF; else func_8010214C(0), f04 = 1. Case 1: for the two records D_8012BE94 (f03 = 1) and D_8012BE98 (f03 = 0): f04 = 3 and the words at +0x8 and +0xC cleared; f04 = 2. Case 2: when Sce_flag_test(0x605) is set, func_8001DDE4(0xD), SCENE_STATE_BYTE = 0, f04 = 3. */
+/* Switch on f04. Case 0: Sce_flag_test(0x47) set: func_8010214C(1), f04 = 0xFF; else Sce_flag_test(2) set: Scene_start_transition(0x62), func_8001DA8C(0x47), f04 = 0xFF; else func_8010214C(0), f04 = 1. Case 1: for the two records D_8012BE94 (f03 = 1) and D_8012BE98 (f03 = 0): f04 = 3 and the words at +0x8 and +0xC cleared; f04 = 2. Case 2: when Sce_flag_test(0x605) is set, Scene_start_transition(0xD), SCENE_STATE_BYTE = 0, f04 = 3. */
 /* Select the opening scene setup by story progress, then wait for event
  * 0x605 to start scene 0. */
 void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
@@ -107,7 +107,7 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
             func_8010214C(1);
             stage->f04 = 0xFF;
         } else if (Sce_flag_test(2) != 0) {
-            func_8001DDE4(0x62);
+            Scene_start_transition(0x62);
             func_8001DA8C(0x47);
             stage->f04 = 0xFF;
         } else {
@@ -130,7 +130,7 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
         break;
     case 2:
         if (Sce_flag_test(0x605) != 0) {
-            func_8001DDE4(0xD);
+            Scene_start_transition(0xD);
             SCENE_STATE_BYTE = 0;
             stage->f04 = 3;
         }
@@ -138,7 +138,7 @@ void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
     }
 }
 
-/* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls func_801010E4(D_8012271C), else func_8001DA8C(2) and func_8001DDE4(0xB). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls func_801010E4(D_8012271C), else func_8001DA8C(2) and Scene_start_transition(0xB). Then f04 = 0xFF. */
 void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
     if (stg->f04 == 0) {
@@ -147,17 +147,17 @@ void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
                 func_801010E4(D_8012271C);
             } else {
                 func_8001DA8C(2U);
-                func_8001DDE4(0xB);
+                Scene_start_transition(0xB);
             }
         }
         stg->f04 = 0xFF;
     }
 }
 
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 
-/* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else func_8001E460(5, 1, 0), func_8001E460(0, 1, 0), func_8001DA8C(0x620), func_8001DDE4(0xF), o = Pool_take_classC0_object(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: func_8001DDE4(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x641) and func_8001DDE4(0x11); f04 = 2. Case 2: func_8001DDE4(0x13), f04 = 0xFF. */
+/* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else Scene_update_paired_slot_flags(5, 1, 0), Scene_update_paired_slot_flags(0, 1, 0), func_8001DA8C(0x620), Scene_start_transition(0xF), o = Pool_take_classC0_object(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: Scene_start_transition(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x641) and Scene_start_transition(0x11); f04 = 2. Case 2: Scene_start_transition(0x13), f04 = 0xFF. */
 /* Queue the City Hall raid intro and advance its scenes on the raid flags.
  * Finish with scene 0x13 in the Mayor's office. */
 void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
@@ -170,10 +170,10 @@ void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
             stage->f04 = 2;
             return;
         }
-        func_8001E460(5, 1, 0);
-        func_8001E460(0, 1, 0);
+        Scene_update_paired_slot_flags(5, 1, 0);
+        Scene_update_paired_slot_flags(0, 1, 0);
         func_8001DA8C(0x620);
-        func_8001DDE4(0xF);
+        Scene_start_transition(0xF);
         raid_actor = (StgRec *)Pool_take_classC0_object();
         if (raid_actor != NULL) {
             raid_actor->f00 = 1;
@@ -183,30 +183,30 @@ void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
         break;
     case 1:
         if (Sce_flag_test(0x621) != 0) {
-            func_8001DDE4(0x10);
+            Scene_start_transition(0x10);
             return;
         }
         if (Sce_flag_test(0x640) != 0) {
             if (Sce_flag_test(0x630) == 0) {
                 func_8001DA8C(0x641);
-                func_8001DDE4(0x11);
+                Scene_start_transition(0x11);
             }
             stage->f04 = 2;
         }
         break;
     case 2:
-        func_8001DDE4(0x13);
+        Scene_start_transition(0x13);
         stage->f04 = 0xFF;
         break;
     }
 }
 
-/* When f04 is 0: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x630) and func_8001DDE4(0x12). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x630) and Scene_start_transition(0x12). Then f04 = 0xFF. */
 void St06_start_scene_12_once_by_flag_630(TitleCtl *h) {
     if (((StgRec *)h)->f04 == 0) {
         if (Sce_flag_test(0x630) == 0) {
             func_8001DA8C(0x630);
-            func_8001DDE4(0x12);
+            Scene_start_transition(0x12);
         }
         ((StgRec *)h)->f04 = 0xFF;
     }
@@ -228,7 +228,7 @@ void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
 extern u8 D_80123F4C[];
 
 /* Slot 1 of the area handler table D_80122520 (slot 4 is the copy St06_start_scene_1A_or_spawn_pair_once_b, identical asm). */
-/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
+/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -236,7 +236,7 @@ void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
         if (Sce_flag_test(0x13U) == 0) {
             if (Sce_flag_test(0x10U) != 0) {
                 func_8001DA8C(0x13U);
-                func_8001DDE4(0x1A);
+                Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
                     func_801010E4(D_80123F4C);
@@ -253,7 +253,7 @@ title_default:
 }
 
 /* Slot 4 of the area handler table D_80122520 (slot 1 is St06_start_scene_1A_or_spawn_pair_once_a). */
-/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
+/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and Scene_start_transition(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
@@ -261,7 +261,7 @@ void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
         if (Sce_flag_test(0x13U) == 0) {
             if (Sce_flag_test(0x10U) != 0) {
                 func_8001DA8C(0x13U);
-                func_8001DDE4(0x1A);
+                Scene_start_transition(0x1A);
             } else {
                 if (Sce_flag_test(0x2CU) != 0) {
                     func_801010E4(D_80123F4C);
@@ -398,7 +398,7 @@ s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h) {
             func_8001DA8C(0x7E5U);
         }
         if (((Sce_flag_test(0x245U) != 0) || (Sce_flag_test(0x243U) != 0) || (Sce_flag_test(0x244U) != 0)) && (D_800C1B62[0] < 0xB)) {
-            func_8001DDE4(0x59);
+            Scene_start_transition(0x59);
         }
     }
     func_8001DA8C(0x1FFU);

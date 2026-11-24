@@ -196,7 +196,7 @@ FtStore54 *ft_hook_func_80022FD4;
 FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;
 FtSpawn *ft_hook_func_8002EA50;
-FtEnv *ft_hook_func_800371A0;
+FtEnv *ft_hook_Scene_apply_environment;
 FtMode *ft_hook_Map_overlay_select_stage_row;
 FtRow *ft_hook_func_8001E4C4;
 FtNone *ft_hook_st05__func_80107DB4;
@@ -206,7 +206,7 @@ void __real_func_80022FD4(u32 *tab);
 s32 __real_Map_cell_tile(s16 *p);
 s32 __real_func_8003AC9C(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
-void __real_func_800371A0(u8 *src, u8 *p);
+void __real_Scene_apply_environment(u8 *src, u8 *p);
 void __real_Map_overlay_select_stage_row(s32 arg);
 void __real_func_8001E4C4(u8 *a, u8 *b);
 void __real_st05__func_80107DB4(void);
@@ -239,11 +239,11 @@ void __wrap_func_8002EA50(u8 *list, s32 place) {
     }
 }
 
-void __wrap_func_800371A0(u8 *src, u8 *p) {
-    if (ft_hook_func_800371A0 != NULL) {
-        ft_hook_func_800371A0(src, p);
+void __wrap_Scene_apply_environment(u8 *src, u8 *p) {
+    if (ft_hook_Scene_apply_environment != NULL) {
+        ft_hook_Scene_apply_environment(src, p);
     } else {
-        __real_func_800371A0(src, p);
+        __real_Scene_apply_environment(src, p);
     }
 }
 
@@ -1296,8 +1296,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8003AC9C, func_8003AC9C), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003AC9C, func_8003AC9C), "__wrap_func_8003AC9C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8002EA50 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002EA50, func_8002EA50), "__wrap_func_8002EA50 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800371A0, func_800371A0), "__real_func_800371A0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800371A0, func_800371A0), "__wrap_func_800371A0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Scene_apply_environment, Scene_apply_environment), "__real_Scene_apply_environment vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Scene_apply_environment, Scene_apply_environment), "__wrap_Scene_apply_environment vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Start_strip_digits_draw, Start_strip_digits_draw), "__real_Start_strip_digits_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(FtNumDraw, Start_strip_digits_draw), "FtNumDraw (ft_hook_Start_strip_digits_draw) vs Start_strip_digits_draw");
 _Static_assert(FT_SAME_TYPE(__real_Pool_take_child_effect_slot, Pool_take_child_effect_slot), "__real_Pool_take_child_effect_slot vs its declaration");

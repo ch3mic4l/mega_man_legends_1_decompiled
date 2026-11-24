@@ -298,6 +298,9 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     for e in pitch:
         commits = e["commits"].split()
         assert any(c.startswith("7f3b88db85c0") for c in commits) and any(c.startswith("ec8420c4e06a") for c in commits), e["id"]
+        # the second verified pair (rename 722b1be8c7, revert 76cb784075; orchestrator 2026-11-23 18:05, m7-mainname17fix)
+        assert any(c.startswith("722b1be8c776") for c in commits) and any(c.startswith("76cb78407578") for c in commits), e["id"]
+        assert commits[0].startswith("d0de4e52aced") and len(commits) == 6, e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
     for e in entries:
         assert e["ruling"] and e["review"].endswith("-review.md")

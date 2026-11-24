@@ -64,7 +64,7 @@ void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -995,11 +995,11 @@ void func_8012AB24(StgRec *record) {
     }
 }
 
-void func_8001E390(u32 which);
+void Sce_flag_select_in_group(u32 which);
 void func_8001E3F0(s32 which);
 extern s8 D_800C1B88;
 
-/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and func_8001E390: with the flags 0x575 and 0x576 both set scene 8
+/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and Sce_flag_select_in_group: with the flags 0x575 and 0x576 both set scene 8
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
 s32 St05_finish_scene_from_flags(void) {
@@ -1017,10 +1017,10 @@ s32 St05_finish_scene_from_flags(void) {
             func_8001E3F0(4);
         }
         func_8001DA8C(0x205);
-        func_8001E390(0x2E6);
+        Sce_flag_select_in_group(0x2E6);
     } else {
         func_8001E3F0(8);
-        func_8001E390(0x2E5);
+        Sce_flag_select_in_group(0x2E5);
     }
     func_8001DCD0(0x7E0);
     func_8001DCD0(0x236);
