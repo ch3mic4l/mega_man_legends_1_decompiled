@@ -870,8 +870,11 @@ void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
  * f08, using 0x130012. */
 void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     StgTabRec *t = (StgTabRec *)tab;
-    u16 val;
+    u32 val;
 
+    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -884,8 +887,11 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)rec)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
+    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;

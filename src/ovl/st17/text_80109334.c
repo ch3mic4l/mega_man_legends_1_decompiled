@@ -635,7 +635,7 @@ void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_i
  * The script contents are not identified. */
 void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor) {
     StgTabRec *t = (StgTabRec *)cursor;
-    u16 val;
+    u32 val;
 
     /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
      * type: 5 differing lines.
@@ -652,7 +652,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor
     if ((s16)val != t->f02) {
         func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f02 = (s16)t->f00;
+    t->f02 = t->f00;
 
     /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
      * type: 10 differing lines.
@@ -669,7 +669,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor
     if ((s16)val != t->f08) {
         func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
     }
-    t->f08 = (s16)t->f06;
+    t->f08 = t->f06;
 }
 
 extern u32 D_8011BCD4[];
