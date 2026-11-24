@@ -473,7 +473,7 @@ void func_801121C8(StgRec *r) {
 
 /* Switch on state. 0: state = 1, fAC = 0, then as 1. 1: when D_80098A58 has mask 0x200000: fAC = 8, state = 2. 2: when fA7 is
  * negative: state = 1, fAC = 0. */
-void func_801121E8(StgRec *r) {
+void Stg_anim_8_on_window_flag(StgRec *r) {
     u8 st;
 
     st = r->state;

@@ -423,3 +423,5 @@ St05_init_turned_model_object = 0x8012B0B4; // type:func
 Stg_roaming_npc_step = 0x80110D38; // type:func
 Stg_run_queued_obj_slot_a = 0x80105E2C; // type:func
 Stg_run_queued_obj_slot_b = 0x80105F2C; // type:func
+Stg_anim_8_on_window_flag_a = 0x80110344; // type:func
+Stg_anim_8_on_window_flag_b = 0x80116D10; // type:func

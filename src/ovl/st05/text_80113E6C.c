@@ -1926,7 +1926,7 @@ void func_80116CF0(StgRec *obj) {
 }
 
 /* State 0: state = 1, fAC = 0, falls into state 1. State 1: when D_80098A58 & 0x200000, fAC = 8, state = 2; it returns either way. State 2: when (s8)fA7 < 0: state = 1, fAC = 0. */
-void func_80116D10(StgRec *r) {
+void Stg_anim_8_on_window_flag_b(StgRec *r) {
     u8 st;
 
     st = r->state;

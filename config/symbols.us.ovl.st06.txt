@@ -431,3 +431,4 @@ St06_init_actor_pose_and_anim_f0E = 0x8010DAE0; // type:func
 Stg_waypoint_actor_run = 0x8011E030; // type:func
 Stg_roaming_npc_step = 0x8010C698; // type:func
 Stg_run_queued_obj_slot = 0x80102288; // type:func
+Stg_anim_8_on_window_flag = 0x801121E8; // type:func

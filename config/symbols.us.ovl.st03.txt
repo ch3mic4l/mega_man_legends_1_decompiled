@@ -257,3 +257,7 @@ Stg_walker_slide_on_player_heading = 0x8010F248; // type:func
 Stg_waypoint_actor_run = 0x801104C0; // type:func
 Stg_roaming_npc_step = 0x8010BB0C; // type:func
 Stg_run_queued_obj_slot = 0x80103CC4; // type:func
+Stg_anim_8_on_window_flag_a = 0x8010A914; // type:func
+Stg_anim_8_on_window_flag_b = 0x8010CAB8; // type:func
+Stg_anim_8_on_window_flag_c = 0x8010D730; // type:func
+Stg_anim_8_on_window_flag_d = 0x8010E014; // type:func

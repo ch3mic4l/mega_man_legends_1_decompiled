@@ -304,9 +304,9 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
     }
 }
 
-/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++
+/* State machine on state, the same as Stg_anim_8_on_window_flag_a. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++
  * (it returns either way). 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
-void func_8010E014(StgRec *r) {
+void Stg_anim_8_on_window_flag_d(StgRec *r) {
     u8 st;
 
     st = r->state;
