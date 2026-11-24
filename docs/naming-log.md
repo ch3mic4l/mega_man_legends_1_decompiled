@@ -11141,3 +11141,26 @@ exposed a lint in a caller had the fix in its own commit.
 - **Still proposals or kept:** `func_80031CA4` (fakematch findings in a FAKEMATCH caller), `func_800355F0` (the copy form needs a
   ruling), `func_8005D298` (D16 sites), `func_8003D6DC` (D12); `func_80037BB4`, `func_80037634`, `func_800424D4` kept (role not certain);
   `func_80037738`, `func_80049C24`, `func_80051BAC`, `func_8003697C` skipped (open lanes change lines at their call sites).
+## m7-stgapply22 r1
+
+BASE 79bb74938b (Step 0 master merge). Reviewed 2- and 3-copy stage family proposals applied as renames, and new families named,
+under ruling 23 (live claims only). Every family's copies were checked by the full-ELF-extent masked hash (`dupes.mask_function`
+over every function symbol above 16 B in `build/us/ovl/*.elf` and `build/us/main.elf`): no other copy. Each rename is
+byte-identical (`make check`), every copy of a family in one commit.
+- `Stg_talk_object_step` (st03 8010E198, st1b 80106F04; 360 B; the m7-stgpair9 r1 proposal).
+- `Stg_actor_init_on_floor` (st03 8010E300, st1b 8010706C; 168 B; the m7-stgpair8 r1 proposal); functests renamed with them (`src/pc/functest/st03_Stg_actor_init_on_floor.c`, `st1b_Stg_actor_init_on_floor.c`, both PASS).
+- `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0; 108 B; the m7-stgpair10 r1 proposal); the local `kind` (it holds f09, the phase) is `phase`.
+- `MainGate_init_kind_36_common`, `MainGate_init_kind_37_common` (st1a 8012742C, 8012800C; 96 B; new family, named here).
+- `St03_spawn_area_list_22_a`, `St03_spawn_area_list_22_b` (st03 8010156C, 80101638; 68 B; new family, named here; 9 declaration files of st03 follow).
+- `St02_scene_update_actor_a`, `_b`, `_c` (st02 80102888, 80103320, 80104114; 64 B; new family, named here after the m7-solsw87 r1 log proposal `Stg_scene_update_actor` for two of them).
+- `Stg_scene_actor_slide_neg_z` (st02 80102258, st1e 80101BF4; 24 B; the m7-stgpair10 r1 proposal; the st02 source comment's `Stg_scene_move_actor_back` dropped as the proposal says).
+- `Stg_scene_start_animation_15` (st02 8010303C) and `_a`, `_b` (st1b 80106284, 80106AFC); 76 B; the m7-solsw87 r1 log proposal for the st02 copy, carried to the family.
+- `Stg_start_animation_1A_a`, `_b` (st1b 8010644C, 80106BE0; 76 B): the st1b copies of st18 `Stg_start_animation_1A`, which already had its name.
+- `MainGate_step_kind_26_quad_actor` (st1a 80124AB4; 100 B): the unnamed copy of `MainGate_step_kind_31_vertical_effect`, named in its style for its own kind.
+- `St0a_step_woods_partner_mode` (st0a 8010387C; 112 B): the unnamed copy of `St0a_step_woods_scene_actor_mode`, named in its style for the partner's mode table.
+
+## m7-stgapply22fix r1
+Fix round of m7-stgapply22 r1 (review m7-stgapply22-r1).
+- `Stg_track_actor_frame_update` (st1b 80109B84, st1e 80102DE0) reverted to the m7-stgpair10 r1 proposal (both copies back to
+  `func_`, local `kind`): the st1e copy's range had a formlint PLAIN MATCHES finding at m7-stgapply22 r1's BASE `79bb74938b` (the
+  `u8` local). Its byte-identical `u32` fix (230fd4e90a) stays, so a later round may reapply the pair.

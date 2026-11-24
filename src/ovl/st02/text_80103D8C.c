@@ -140,7 +140,7 @@ void func_80102F1C(StgRec *arg0);
 void Stg_start_animation_12(StgRec *arg0);
 void Stg_start_animation_13(StgRec *arg0);
 void Stg_start_animation_14(StgRec *arg0);
-void func_8010303C(StgRec *arg0);
+void Stg_scene_start_animation_15(StgRec *arg0);
 void func_80103088(StgRec *arg0);
 void Stg_start_animation_17(StgRec *arg0);
 void Stg_start_animation_18(StgRec *arg0);
@@ -154,7 +154,7 @@ void func_8010327C(StgRec *arg0);
 extern u32 D_80107720[];
 void func_801032B8(StgRec *arg0);
 void func_80102C44(StgRec *a);
-void func_80103320(ObjHdr *h);
+void St02_scene_update_actor_b(ObjHdr *h);
 void func_80103360(ObjHdr *h);
 void func_80103788(StgRec *arg0);
 void func_801037D4(StgRec *arg0);
@@ -320,16 +320,17 @@ void Stg_step_flight_motion_sequence_3(StgRec *rec) {
 
 extern u32 D_80107AAC[];
 
-/* Dispatches the motion phase in f09 through D_80107AAC for func_80104114.
+/* Dispatches the motion phase in f09 through D_80107AAC for St02_scene_update_actor_c.
  * The table owner is not identified, so the function keeps its address name. */
 void func_801040D8(StgRec *obj) {
     PS1_FN(StgFn, D_80107AAC[obj->f09])(obj);
 }
 
 void func_80103F08(StgRec *arg0);
-/* Initializes the motion record through func_80103F08 on f08 == 0; otherwise
- * dispatches its f09 phase. Called by St02_step_flight_motion_object_subtype_0; the object identity is unknown. */
-void func_80104114(ObjHdr *h) {
+/* The flight-motion object's update (called by St02_step_flight_motion_object_subtype_0): the first frame (f08 0)
+ * runs the init func_80103F08, later frames the f09 phase through func_801040D8. Same family as
+ * St02_scene_update_actor_a and _b. */
+void St02_scene_update_actor_c(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80103F08((StgRec *)h);
         return;
@@ -337,14 +338,13 @@ void func_80104114(ObjHdr *h) {
     func_801040D8((StgRec *)h);
 }
 
-void func_80104114(ObjHdr *h);
+void St02_scene_update_actor_c(ObjHdr *h);
 
-/* Runs func_80104114 only for subtype f03 == 0. The subtype gate alone does not
- * identify the object subsystem, so the address name is retained. */
+/* The flight-motion object's f03 gate: runs its update St02_scene_update_actor_c only for subtype f03 == 0. */
 void St02_step_flight_motion_object_subtype_0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f03 == 0) {
-        func_80104114(h);
+        St02_scene_update_actor_c(h);
     }
 }
 
