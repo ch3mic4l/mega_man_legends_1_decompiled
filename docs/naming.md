@@ -18,6 +18,13 @@ repo, and records the source of every name. No name goes into the symbol files w
   `Offset_rotate_y` puts its `up` argument unchanged into `vy`). A name or comment that says rise, fall, up, down, ascend,
   descend or sink cites the sign it rests on (a positive Y step moves down); when unsure, use a direction-neutral word (`vertical`).
   (m7-stgsingle13 review, 2026-11-21: four st17 orbit names and two spark comments had the direction swapped.)
+- **Same-unit family copies: the suffix rule** (orchestrator 2026-11-24 04:27, m7-extfam2 r1 question 1; after st0b
+  `St0b_start_mode_1_anim_1_script_row_0_a`/`_b`). A unit links its functions into one namespace, so two copies of one family (the
+  same masked asm, `tools/families.py --extent`) in one unit cannot share the family name. A reviewed name never changes. Within one
+  unit, the lowest-address copy that lacks a name takes the plain family name if the unit does not have it yet; every further copy
+  in that unit takes `_b`, `_c`, ... in address order. When the unit already has the plain name, the new copies start at `_b`
+  (a suffix the unit already uses is skipped). The copy's comment says which copy it is and what differs from the others, if anything
+  (its own tables, a callee in another pool).
 
 ## The naming pass: every finished function (user decision 2026-10-12)
 A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
