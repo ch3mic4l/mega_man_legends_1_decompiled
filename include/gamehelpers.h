@@ -25,7 +25,7 @@ void Player_set_camouflage_timer(s16 ticks);
 void Screen_fx_stop(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
 
 /* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
-void func_8001B2F0(s16 voice);
+void Sound_key_off_voice(s16 voice);
 
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
 void Thread_exit(void);
@@ -161,7 +161,7 @@ void Chase_reset(u8 *chase);
 s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw);
 /* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's Support_roll_enhance_choice calls it. */
-s32 func_8004327C(s32 cost);
+s32 Game_zenny_cannot_pay(s32 cost);
 /* Adds amount to the Zenny D_800C1B2C when mode is 0 (a gain is clamped to 999,999; a payment is also counted in the spend counters Game_work + 0x20 / + 0x24 by which), and does nothing for another mode. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because Moji_cmd_C8_add_price_zenny / Moji_cmd_D2_pay_price_zenny match with it (void does not). */
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
 /* Matching form of Game_zenny_add's spend counters (permuter, 12 min): the subtraction through an inline function keeps the load and the store of each counter from sharing one address register. (In a header:

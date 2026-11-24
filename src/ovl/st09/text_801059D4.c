@@ -722,7 +722,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
     return 1;
 }
 
-void func_80017684(s32 *src, s32 *dst, s32 count);
+void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void func_8003346C(u8 *);
 void Stg_obj_links_update(ObjHdr *h);
 extern u32 D_8011DF0C[];
@@ -747,7 +747,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgFn, D_8011DF0C[rec->f08])(rec);
-    func_80017684((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
+    Memory_copy_words((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
     func_8003346C((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f00 & 2) {

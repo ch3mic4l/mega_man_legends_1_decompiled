@@ -57,7 +57,7 @@ STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
 extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
 extern u8 D_8008A13A[];
 extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed by f0E */
-void func_800398E0(s32 arg0);
+void Camera_set_shake_offset(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
 /* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher StgFx_dispatch_effect: kind 0xFE becomes 0xC2 (f0C 0,
@@ -111,7 +111,7 @@ void StgFx_init_effect(u8 *rec) {
             func_8001A050(0xA4, &fx->f38);
             fx->f0C = 0;
             mode = 2;
-            func_800398E0(0x1E);
+            Camera_set_shake_offset(0x1E);
             child = (StgInitRec *)func_80031618();
             if (child != NULL) {
                 child->f00 = 5;

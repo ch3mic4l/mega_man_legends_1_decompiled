@@ -365,7 +365,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
-void func_8003697C(void);
+void Fog_first_setup(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
@@ -405,7 +405,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
             func_80031824(PS1_P(u8, scene->f2C));
             func_80031824(PS1_P(u8, scene->f30));
         }
-        func_8003697C();
+        Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -700,7 +700,7 @@ void St0a_step_woods_scene_player_restore(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         func_8002EE90(0x156, 0x80);
-        func_8003697C();
+        Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);

@@ -115,7 +115,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
-void func_80105178(StgRec *rec);
+void Stg_roamer_frame(StgRec *rec);
 void func_801071E0(StgRec *rec);
 extern u32 D_80116E28[];
 void Stg_near_actor_run(ObjHdr *h);
@@ -1068,8 +1068,10 @@ void St03_step_timed_actor_fall(StgRec *rec) {
 
 extern u32 D_80117254[];
 
-/* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_801104C0(ObjHdr *h) {
+/* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec.
+ * Saves pos2, fix2 and rot2, sets fBE = rand(), runs the mode handler D_80117254[f08], rebuilds the
+ * matrix at +0x8C from the rotation at +0x54 scaled by 0x200 and calls the collision helper func_80051B68. */
+void Stg_waypoint_actor_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     VECTOR scale;
     MATRIX *mat;

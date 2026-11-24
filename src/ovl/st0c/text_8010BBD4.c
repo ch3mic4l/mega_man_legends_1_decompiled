@@ -18,14 +18,14 @@
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
 
-/* The step of a scene object that takes the player over for a short sequence (the same function as st10 func_8010DFB8; which scene it belongs to was not seen), on the
+/* The step of a scene object that takes the player over for a short sequence (the same function as st10 Stg_hold_marker_hold_player; which scene it belongs to was not seen), on the
  * step byte f09 and the counter f0A (state); f03 is the variant, 0 the full one. 0 waits until func_80042238 lets the player be set (player kind 3, step 0), 1 gives the
  * player animation 0x34 and clears the counter, 2 counts 17 frames and clears bit 1 of f00, 3 waits for the player's animation byte fA7 to go negative (animation end), starts the
  * variant's effect (func_8005C150 with the entry of D_8010D8F0) and, for the full variant, marks the record live (bit 1) and takes the player's position with y - 0xC8 as f38,
  * 4 turns the record's matrix about Y by 16 times the counter (reset to a 0x400-scaled identity first in the full variant) for as long as bit 27 of D_80098A58 is set and
  * adds 10 to the counter, else gives the player animation 0x35 and goes to 5 (full variant) or straight to 10, 5 waits for the animation end and goes to 10, which plays the
  * variant's entry of D_8010D8B0 (func_8001DA8C), releases the player (func_80042314, f184 cleared, kind bit 1 set) and removes the record (func_80031A4C). */
-void func_8010BBD4(StgRec *obj) {
+void Stg_hold_marker_hold_player(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR sc;
     u32 *m;

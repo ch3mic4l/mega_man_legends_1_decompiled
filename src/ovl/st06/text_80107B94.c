@@ -230,7 +230,7 @@ void func_80108170(StgHdlRec *h) {
  * func_8001EC0C(), f04++ and returns. Case 1: f04++ when the byte at fA4 is 0xFF; then f04 = 0xA
  * when func_8001DE84() is nonzero; falls into case 2. Case 2: func_80108170,
  * func_80108074(D_800B51B0), func_8001EC0C(), func_8001F070(); when f04 is still 2, sets it to 0xB
- * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), func_8003697C, f04++,
+ * and returns. Case 10: func_80053AA4(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
  * func_80042314(D_800B51B0), D_800A395C = 1, func_80039820(), f00 = 0, the byte D_800989FC = 0. */
 void St06_step_scene_actors_script(StgHdlRec *h) {
@@ -264,7 +264,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
     case 10:
         func_80053AA4(0);
         Cd_enqueue_2(0, 1, 0);
-        func_8003697C();
+        Fog_first_setup();
         ((StgRec *)h)->f04 += 1;
         func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
         func_80031824(PS1_P(u8, ((StgRec *)h)->f28));
