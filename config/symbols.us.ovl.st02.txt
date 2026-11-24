@@ -137,3 +137,6 @@ Stg_texture_sequence_pair5 = 0x8010636C; // type:func
 Stg_texture_sequence_pair6 = 0x8010644C; // type:func
 Stg_texture_cycle_pair4 = 0x80106200; // type:func
 Stg_advance_record_state = 0x80104FE4; // type:func
+Stg_step_sequence_triggers_ab = 0x80102C44; // type:func
+Stg_step_sequence_triggers_cd = 0x801035F4; // type:func
+Stg_start_sequence_a = 0x801029F4; // type:func
