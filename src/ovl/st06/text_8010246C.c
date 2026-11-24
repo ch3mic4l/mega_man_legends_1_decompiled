@@ -385,7 +385,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
     }
     func_80042314(D_800B51B0);
     func_8001DCD0(0x621U);
-    func_801188E4(actor);
+    St06_spawn_class_0D_at_actor(actor);
     Pool_defer_class40_free((u8 *)actor);
     scene->f00 = 0;
 }
