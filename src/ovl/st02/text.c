@@ -2147,9 +2147,10 @@ void func_80103850(StgRec *rec) {
 /* Empty: the body does nothing. */
 void func_8010388C(StgRec *rec) {}
 
+/* The Stg_start_animation_7 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st07, st15, st18, st1e. The first of the two st02 copies (the suffix rule, docs/naming.md). */
 /* When state is 0: func_800322A8(rec, 7, 0) and state += 1. */
 /* Proposed: Stg_scene_start_animation_07. */
-void func_80103894(StgRec *rec) {
+void Stg_start_animation_7(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 7, 0);
         rec->state++;
@@ -2232,9 +2233,10 @@ void Stg_start_animation_6(StgRec *rec) {
     }
 }
 
+/* The Stg_start_animation_7 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st07, st15, st18, st1e. The second copy in st02 (the suffix rule, docs/naming.md). */
 /* When state is 0: func_800322A8(rec, 7, 0) and state += 1. */
 /* Proposed: Stg_scene_start_animation_07. */
-void func_80103B50(StgRec *rec) {
+void Stg_start_animation_7_b(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 7, 0);
         rec->state++;
