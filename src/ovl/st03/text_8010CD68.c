@@ -232,7 +232,7 @@ void Stg_npc_rise_away_run(StgRec *rec);
 extern u32 D_801170E0[];
 void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
-void func_8010C7E8(StgRec *rec);
+void St03_slow_walk_actor_frame_update(StgRec *rec);
 void func_8010C934(StgRec *rec);
 void func_8010C954(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
@@ -674,11 +674,11 @@ void func_8010D968(ObjHdr *hdr) {
 
 extern Quad4 D_8011CAD8[];
 extern u8 D_8011715C[];
-void func_8010DAE8(StgRec *rec);
+void St03_fixed_point_walk_actor_frame_update(StgRec *rec);
 
 /* The initialiser of this stage's object record (the sibling of func_8010D130): binds the record (to its kind byte +3 when it is set), sets the colour words,
  * saves the position and the 16 bytes at +0x1C (to D_8011CAD8) and moves the saved position by the angle (func_8002FFC4), sets the state byte +9 to 3,
- * starts animation 0 and runs the update func_8010DAE8. */
+ * starts animation 0 and runs the update St03_fixed_point_walk_actor_frame_update. */
 void func_8010D9A4(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the saved position at +0xC from the record base */
 
@@ -710,16 +710,17 @@ void func_8010D9A4(StgRec *rec) {
     rec->f09 = 3;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     func_800322A8((u8 *)rec, 0, 0);
-    func_8010DAE8(rec);
+    St03_fixed_point_walk_actor_frame_update(rec);
 }
 
 extern u32 D_8011714C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
-/* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
- * f09 handler of D_8011714C; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
- * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
-void func_8010DAE8(StgRec *rec) {
+/* Slot 1 of the fixed-point walk actor's kind table D_80117140 (after its init func_8010D9A4), every frame: snapshots
+ * pos/fix/rot, sets colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of D_8011714C (1
+ * St03_walk_to_fixed_point_set_flag_606); sub mask 0x01 resets f09, state and f0B. Then the animation restart or step,
+ * func_8002C8CC on f00 mask 0x02 and func_80051B68(rec, 3, -1, 0). Same family as St03_slow_walk_actor_frame_update. */
+void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
     rec->fAD = rec->fAC;

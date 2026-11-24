@@ -429,12 +429,12 @@ typedef struct {
     s32 f10;
 } St19Ent;
 PS1_LAYOUT(St19Ent, 0x14);
-void func_8010A364(u8 *arg0, St19Ent *arg1, s32 arg2);
+void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
 extern u8 D_800C4C50;
 
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
- * Reset its paired script cursor through func_8010A364 and advance f0D. The object kind is unknown. */
-/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to func_8010A364 after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
+ * Reset its paired script cursor through Stg_select_halfword_script_pair and advance f0D. The object kind is unknown. */
+/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to Stg_select_halfword_script_pair after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
 void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
@@ -463,7 +463,7 @@ void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
         obj->f0D = (u8) obj->f0D + 1;
         break;
     }
-    func_8010A364((u8 *)obj, cursor, 0);
+    Stg_select_halfword_script_pair((u8 *)obj, cursor, 0);
     obj->state = 0;
     obj->f0D = (u8) obj->f0D + 1;
 }
@@ -479,17 +479,17 @@ void St17_group_0B_cue_script_pairs_00_to_02(StgRec *actor) {
     if (actor->state == 0) {
         actor->f0D = 0;
         actor->state += 1;
-        func_8010A364((u8 *)actor, cursor, 0);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0);
     }
     switch (D_800C4C58) {
     case 0x14:
         actor->f0D = actor->f0D + 1;
         return;
     case 0x23:
-        func_8010A364((u8 *)actor, cursor, 1);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 1);
         return;
     case 0x122:
-        func_8010A364((u8 *)actor, cursor, 2);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 2);
         return;
     }
 }
@@ -504,16 +504,16 @@ void func_80109F28(StgRec *obj) {
 
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 2, 0);
-        func_8010A364((u8 *)obj, cursor, 3);
+        Stg_select_halfword_script_pair((u8 *)obj, cursor, 3);
         obj->f0D = 0;
         obj->state += 1;
     }
     switch (D_800C4C58) {
     case 0x19:
-        func_8010A364((u8 *)obj, cursor, 4);
+        Stg_select_halfword_script_pair((u8 *)obj, cursor, 4);
         return;
     case 0x55:
-        func_8010A364((u8 *)obj, cursor, 5);
+        Stg_select_halfword_script_pair((u8 *)obj, cursor, 5);
         return;
     }
 }
@@ -524,12 +524,12 @@ void func_80109FD4(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)obj->f4E0;
 
     if (obj->state == 0) {
-        func_8010A364((u8 *)obj, cursor, 6);
+        Stg_select_halfword_script_pair((u8 *)obj, cursor, 6);
         obj->f0D = 0;
         obj->state += 1;
     }
     if (D_800C4C58 == 0x37) {
-        func_8010A364((u8 *)obj, cursor, 7);
+        Stg_select_halfword_script_pair((u8 *)obj, cursor, 7);
     }
 }
 
@@ -541,10 +541,10 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
     switch (D_800C4C58) {
     case 0x2D:
     case 0x1:
-        func_8010A364((u8 *)actor, cursor, 8);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 8);
         return;
     case 0x5:
-        func_8010A364((u8 *)actor, cursor, 9);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 9);
         actor->f0D = 0;
         return;
     case 0x50:
@@ -553,11 +553,11 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
         return;
     case 0x78:
         func_800322A8((u8 *)actor, 6, 0);
-        func_8010A364((u8 *)actor, cursor, 8);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 8);
         actor->f0D = 0;
         return;
     case 0xB4:
-        func_8010A364((u8 *)actor, cursor, 9);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 9);
         actor->f0D = actor->f0D + 1;
         return;
     }
@@ -567,7 +567,7 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
  * script 0x0A and advance the entry state so later ticks leave the cursors alone. */
 void St17_group_0B_cue_script_pair_0A(StgRec *actor) {
     if (actor->state == 0) {
-        func_8010A364((u8 *)actor, (St19Ent *)actor->f4E0, 0xA); /* PS1-layout: f4E0 as St19Ent */
+        Stg_select_halfword_script_pair((u8 *)actor, (St19Ent *)actor->f4E0, 0xA); /* PS1-layout: f4E0 as St19Ent */
         actor->state = actor->state + 1;
     }
 }
@@ -580,10 +580,10 @@ void St17_cue_timed_script_pairs_and_clips(StgRec *actor) {
     case 0x1E0:
     case 0xA5:
     case 0x32:
-        func_8010A364((u8 *)actor, cursor, 0xC);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xC);
         break;
     case 0x5A:
-        func_8010A364((u8 *)actor, cursor, 0xD);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xD);
         break;
     case 0xB9:
         func_800322A8((u8 *)actor, 7, 0);
@@ -591,34 +591,35 @@ void St17_cue_timed_script_pairs_and_clips(StgRec *actor) {
         break;
     /* 0xC8 and 0x104 (and 0x5A and 0x168 below) keep separate, identical bodies: grouping either pair as one case changes 20 listing lines (22 for the other) and the size. */
     case 0xC8:
-        func_8010A364((u8 *)actor, cursor, 0xE);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xE);
         break;
     case 0x104:
-        func_8010A364((u8 *)actor, cursor, 0xE);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xE);
         break;
     case 0xEB:
     case 0x136:
-        func_8010A364((u8 *)actor, cursor, 0xF);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xF);
         break;
     case 0x140:
         func_800322A8((u8 *)actor, 8, 0);
-        func_8010A364((u8 *)actor, cursor, 0xA);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xA);
         actor->f0D = 0;
         break;
     case 0x168:
-        func_8010A364((u8 *)actor, cursor, 0xD);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xD);
         break;
     case 0x1AE:
     case 0x1:
-        func_8010A364((u8 *)actor, cursor, 0xB);
+        Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xB);
         break;
     }
 }
 
 extern s32 D_8011BC88[];
-/* Reset both halfword-script cursors and select the same D_8011BC88 script for each.
- * The owner argument is unused; the script contents are not identified. */
-void func_8010A364(u8 *unused_0, St19Ent *cursor, s32 script_index) {
+/* Restarts both halfword-script cursors on script pair script_index: f08 = f02 = -1, f04, f00, f0A, f06 = 0, and both scripts
+ * f0C and f10 = D_8011BC88[script_index]; the owner argument is unused and the script contents are not identified. Called by the
+ * group 0x0B cue steps; st19's copy is the same function (relocation-masked match). */
+void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_index) {
     cursor->f08 = -1;
     cursor->f02 = -1;
     cursor->f04 = 0;
