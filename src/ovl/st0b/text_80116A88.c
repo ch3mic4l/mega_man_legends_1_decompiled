@@ -168,7 +168,7 @@ void St0b_step_animation_5_script_cues(StgRec *arg0);
 void St0b_step_animation_6_script_rows_9_A(StgRec *arg0);
 void St0b_step_animation_7_script_rows_9_B(StgRec *arg0);
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
-void func_80104364(StgRec *arg0);
+void St0b_start_animation_0_script_row_0(StgRec *arg0);
 extern s32 D_8011AA90[];
 extern s32 D_8011AAC0[];
 void func_80104404(void *arg0, StgTabRec *arg1, s32 arg2);

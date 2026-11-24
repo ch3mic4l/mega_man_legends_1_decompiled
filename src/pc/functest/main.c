@@ -811,7 +811,7 @@ static const struct {
     {"st0b_func_80102F24", functest_st0b_func_80102F24},
     {"st0b_func_8010355C", functest_st0b_func_8010355C},
     {"st0b_func_80103D5C", functest_st0b_func_80103D5C},
-    {"st0b_func_80104364", functest_st0b_func_80104364},
+    {"st0b_St0b_start_animation_0_script_row_0", functest_st0b_St0b_start_animation_0_script_row_0},
 
     {"st09_Stg_start_hit_knockback", functest_st09_Stg_start_hit_knockback},
     {"st09_Stg_leaper_check_wall_and_ground", functest_st09_Stg_leaper_check_wall_and_ground},

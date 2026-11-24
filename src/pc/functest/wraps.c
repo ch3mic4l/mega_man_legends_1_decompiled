@@ -2536,7 +2536,7 @@ _Static_assert(FT_SAME_TYPE(st19__Stg_step_model_row_script_pair_2A_40, Stg_step
 
 int ft_solsw100_entry_wrap;
 void __real_Table_lookup_entry_alt(u8 *, u8 *);
-/* shared by st06 Stg_step_actor_motion_snapshot's test (own hook) and st0b func_80104364's (flag + generic hook) */
+/* shared by st06 Stg_step_actor_motion_snapshot's test (own hook) and st0b St0b_start_animation_0_script_row_0's (flag + generic hook) */
 void __wrap_Table_lookup_entry_alt(u8 *a, u8 *b) {
     if (ft_hook_st06_Stg_step_actor_motion_snapshot) ft_hook_st06_Stg_step_actor_motion_snapshot(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_hook_st17_ftcov1n) ft_hook_st17_ftcov1n(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
