@@ -997,8 +997,8 @@ static const struct {
 
     {"st00_func_8010F0B4", functest_st00_func_8010F0B4},
     {"st00_St00_init_tracked_scene_actor", functest_st00_St00_init_tracked_scene_actor},
-    {"st04_func_801051EC", functest_st04_func_801051EC},
-    {"st04_func_80106048", functest_st04_func_80106048},
+    {"st04_St04_init_talk_npc", functest_st04_St04_init_talk_npc},
+    {"st04_St04_init_north_gate_actor", functest_st04_St04_init_north_gate_actor},
     {"st04_Stg_near_actor_init", functest_st04_Stg_near_actor_init},
     {"st05_Stg_near_actor_init", functest_st05_Stg_near_actor_init},
     {"st0a_Stg_near_actor_init", functest_st0a_Stg_near_actor_init},

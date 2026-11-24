@@ -2714,10 +2714,10 @@ void func_80104F7C(ObjHdr *h) {
     }
 }
 
-void func_801051EC(StgRec *arg0);
+void St04_init_talk_npc(StgRec *arg0);
 s32 Stg_talk_npc_wait_select(StgRec *arg0);
 s32 func_801053BC(void);
-/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). Case 0 calls func_801051EC and advances f08; case 1
+/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). Case 0 calls St04_init_talk_npc and advances f08; case 1
  * advances f08 when Stg_talk_npc_wait_select(obj) is nonzero; case 2 turns f56 toward the player by (s16)func_80031BEC(&pos,
  * player pos, f56, f64) and, once that turn is 0 and func_8003A13C() == 0, calls func_80063BC8(&pos, 3, 0,
  * func_801053BC()) and func_800322A8(obj, 8, 0), sets f09 = 0 and advances f08; case 3 waits for D_800987B0[0] ==
@@ -2728,7 +2728,7 @@ void Stg_talk_npc_step_via_request(StgRec *obj) {
 
     switch (obj->f08) {
     case 0:
-        func_801051EC(obj);
+        St04_init_talk_npc(obj);
         obj->f08++;
         break;
     case 1:
@@ -2770,11 +2770,11 @@ void Stg_talk_npc_step_via_request(StgRec *obj) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_8010C98C[];
 
-/* Initializer: sets f64 = 0x80 and mask 0x02 of f00, calls func_8002F9C4(obj, &f03), sets f158 = 0x02000200, the
- * word at +0x15C = 0x200 and f15E = 0x4210, clears f78, stores func_80048E6C(obj) into the halfword at +0x16 and
- * into f20 << 16, clears f6E, fB0 and fB2, sets f10 to the address of D_8010C98C, calls func_800322A8(obj, 0, 0)
- * and sets f09 = 0. */
-void func_801051EC(StgRec *obj) {
+/* Case 0 of Stg_talk_npc_step_via_request: sets up the talking NPC: turn step f64 = 0x80, mask 0x02 of f00, the model
+ * (func_8002F9C4 with &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point
+ * f20), f10 = D_8010C98C, then animation 0 and f09 = 0. Same family as St04_init_north_gate_actor, which sets f10 =
+ * D_8010C9D0 (relocation-masked match). */
+void St04_init_talk_npc(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;
@@ -3110,9 +3110,9 @@ void func_80105B18(ObjHdr *h) {
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-void func_80106048(StgRec *arg0);
+void St04_init_north_gate_actor(StgRec *arg0);
 
-/* First sets f08 = 0x1A when Sce_flag_test(0x618) is nonzero, then switches on f08. Case 0 runs func_80106048 and
+/* First sets f08 = 0x1A when Sce_flag_test(0x618) is nonzero, then switches on f08. Case 0 runs St04_init_north_gate_actor and
  * advances f08; case 1 on Sce_flag_test(0x610) starts a Camera_move_start_scene_hold toward fixed coordinates and
  * sets f08 = 10, or on Sce_flag_test(0x60F) stores a target at +0xC4 and sets f08 = 0x14. Cases 10 and 12 turn f56
  * toward a point (fixed, or the one at +0xC4) and once the turn is 0 and func_8003A13C() == 0 advance (10 also
@@ -3135,7 +3135,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
     }
     switch (actor->f08) {
     case 0:
-        func_80106048(actor);
+        St04_init_north_gate_actor(actor);
         actor->f08++;
         break;
     case 1:
@@ -3259,8 +3259,10 @@ void Stg_step_north_gate_actor(StgRec *actor) {
 }
 
 extern u8 D_8010C9D0[];
-/* Initializer identical to func_801051EC except that f10 is set to the address of D_8010C9D0. */
-void func_80106048(StgRec *obj) {
+/* Case 0 of Stg_step_north_gate_actor: the set-up of St04_init_talk_npc (turn step, model, scale and colour, standing on the
+ * floor through func_80048E6C, animation 0, f09 = 0) with f10 = D_8010C9D0. Same family as St04_init_talk_npc
+ * (relocation-masked match). */
+void St04_init_north_gate_actor(StgRec *obj) {
     s32 floor_height;
 
     obj->f64 = 0x80;
