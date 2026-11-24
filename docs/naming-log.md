@@ -11919,3 +11919,17 @@ A naming pass on main's finished functions that are still called `func_`. It fol
   - `Bearing_step_pitch` and `Math_distance_3d`: their accepted fakematch history entries would need re-keying (an orchestrator ruling).
   - `Stage_hed_find_node` (`func_8003AC24`): a D16 computed word over f0C..f0F in st0e `func_8010BFB4`, a shape no ruled macro of `docs/hard-m7-d16macros1.md` has.
 - **Not named, callers carry device findings:** `func_8005D298` (its own D16 word copies), `func_8003D6DC` (D12), `func_800665FC` (D15), `func_80032538` (D5), and `func_8001EC0C`, `func_8001F070`, `func_8001B314`, `func_8001D854`, `func_8001D878` (the st0c `func_801019A8` D15 carry-temp that cites the Carry Q2 ruling of 2026-11-11, which devicelint reports as "always a device": a question for the orchestrator).
+
+## m7-stgapply54 r1
+
+Single-copy st00-st0f functions (ruling 23), rows in `docs/naming.md`, "m7-stgapply54 r1" (and the applied rows of st05 `80107950`
+and st06 `80119514` where their proposals stand). Item 1 (D16 rows): nothing left. Item 2: st05 `func_80107950` applied (lane6
+m7-stgapply42 r1 is in master). The m7-stgnamesw1 r1 pool rows are still blocked as in m7-stgapply51 r1 (re-checked at BASE).
+- st05 `St05_spawn_actor_list_15_0908_0` (was `func_80107950`, 128 B; the m7-stgapply44 r1 proposal).
+- st00 `St00_scaling_object_take_queued_substate` (was `func_80112AB4`, 12 B).
+- st06 `St06_init_city_hall_linked_slots` (was `func_80119514`, 468 B, FAKEMATCH; the m7-stgsingle9 r1 proposal; its functest moves).
+- st0b `St0b_start_animation_0_script_row_0` (was `func_80104364`, 160 B, FAKEMATCH; its functest moves).
+- Comment and row only: st05 `St05_spawn_kind3_fx_at_four_points` now tells its odd-frame callers from its two landing calls (the
+  m7-stgapply51 review's P3).
+- Proposed, not applied (formlint `PLAIN MATCHES` at BASE): st06 `func_80102EB8` `St06_step_city_hall_scene_script`, st05
+  `func_8011466C` `St05_step_paired_actor_wait_60_frames`.
