@@ -1070,6 +1070,7 @@ void func_8010BAE8(StgRec *h) {
     if (D_800B5334 == PS1_A(fx)) {
         fx->f08++;
     }
+    /* NEEDED (formlint): reread fx->f3 x2 cached in a new local of the field's own type: 4 differing lines, size 236 -> 232 B. */
     if (fx->f3 == 0) {
         sp = fx->f38;
     } else {
