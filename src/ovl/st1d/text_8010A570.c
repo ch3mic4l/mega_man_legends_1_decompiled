@@ -653,32 +653,32 @@ PS1_LAYOUT(StgTmr, 8);
  * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; func_80036478 sets up the group's
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): the +0x1D8 state timer view is formed before func_8002F9C4 and used once after it (D7, refused 2026-11-02; the D7 R2 form, `s16 *` to f1D8 set at its declaration, gives 7 lines) */
 void Stg_init_actor_record(StgRec *actor) {
     StgTmr *tmr;
-    u8 *group;
+    StgActTail *tail;
     s32 hit_points;
 
     actor->f54 = 0;
     actor->f58 = 0;
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
-    group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
+    tail = (StgActTail *)((u8 *)actor + 0x348); /* PS1-layout: the group at +0x348 */
     tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (Stg_gunner_update, Stg_gunner_attack_step) */
-    func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
+    func_8002F9C4((u8 *)actor, &actor->f0F);
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
-    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
+    STG_SET_HALF_PAIR(actor->f354.x, actor->f354.y, 0, 0);
     if (!(actor->f03 & 0xF0)) {
         actor->f3B4 = 0x28;
     } else {
         actor->f3B4 = 8;
     }
-    *(s16 *)(group + 0x66) = 0; /* PS1-layout */
+    tail->f66 = 0;
     tmr->f0 = 0;
-    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    func_80036478(group + 0x18, 7, -0x60); /* PS1-layout */
+    actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
+    func_80036478(tail->chase, 7, -0x60);
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
     actor->fAC = 0;
     actor->f08 = 1;
@@ -692,12 +692,9 @@ void Stg_init_actor_record(StgRec *actor) {
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
-    *(u32 *)(group + 0x60) = func_8004B414((u8 *)actor); /* PS1-layout */
-    *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    tail->f60 = func_8004B414((u8 *)actor);
+    tail->f64 = (actor->f56 + 0x800) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_actor_record);
-#endif
 
 /* Slot 1 (the per-frame update) of the gunner's mode table (st1d D_80114DC0; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
