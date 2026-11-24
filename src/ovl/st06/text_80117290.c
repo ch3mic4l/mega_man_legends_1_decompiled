@@ -1064,7 +1064,7 @@ void func_80119514(StgRec *r) {
                 o->f02 = e->f1;
                 o->f04 = e->f2;
                 o->f03 = e->f3;
-                *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout */
+                STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0);
                 *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
                 *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
                 o->pos.x = e->f8; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
@@ -1117,7 +1117,7 @@ void func_801196E8(StgRec *r) {
         o = PS1_P(StgRec, D_8012BAAC[i]);
         e = &D_80125994[i];
         D_8012BAA0 |= 1 << i;
-        *(u32 *)((u8 *)o + 0x08) = 0; /* PS1-layout */ /* one word store over f08..f0B */
+        STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0); /* one word store over f08..f0B */
         *(u32 *)((u8 *)o + 0x0C) = e->f4; /* PS1-layout */ /* the flag word f4 of the table entry, stored whole over f0C..f0F */
         /* e->f8 is read twice (here and for the 16.16 copy below), as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
         ((StgMove *)o)->pos.x = e->f8;

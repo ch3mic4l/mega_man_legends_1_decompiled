@@ -716,8 +716,8 @@ void func_80104AB8(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + (u16)world_offset.vz;
     if ((s32)fx->f34 <= 0x8FFFFF) {
         fx->f34 = fx->f34 + 0x170A3;
-        *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)fx + 0x38) + 0x8000; /* PS1-layout */
-        *(s32 *)((u8 *)fx + 0x3C) = *(s32 *)((u8 *)fx + 0x3C) - 0x147A; /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, *(s32 *)((u8 *)fx + 0x38) + 0x8000); /* PS1-layout: the word read of f38.x/y */
+        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, *(s32 *)((u8 *)fx + 0x3C) - 0x147A); /* PS1-layout: the word read of f38.z/w */
     }
     fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */ /* NEEDED: reread fx->f26 x3 cached in a new local of the field's own type; 12 differing lines, size 532 -> 524 B (formlint). */
     fx->f24 = (s32)fx->f34 >> 16;
@@ -744,7 +744,7 @@ void func_80104AB8(StgFx *fx) {
             *(u16 *)((u8 *)child + 0x2E) = child_radius; /* PS1-layout */
             *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x34) = *(s32 *)((u8 *)fx + 0x38); /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x38) = *(s32 *)((u8 *)fx + 0x3C); /* PS1-layout */
+            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, *(s32 *)((u8 *)fx + 0x3C)); /* PS1-layout: the word read of f38.z/w */
         }
         fx->f0E = 0;
     }
