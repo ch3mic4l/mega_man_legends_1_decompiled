@@ -25,6 +25,14 @@ repo, and records the source of every name. No name goes into the symbol files w
   in that unit takes `_b`, `_c`, ... in address order. When the unit already has the plain name, the new copies start at `_b`
   (a suffix the unit already uses is skipped). The copy's comment says which copy it is and what differs from the others, if anything
   (its own tables, a callee in another pool).
+- **Overlay and LOGO copies of main functions** (user 2026-11-24 10:30; m7-extfam4 r1 question 1). An overlay links into its own
+  namespace and cannot reuse a main name, so a copy of a main function (the same masked asm, `tools/families.py --extent`) takes its
+  namespace prefix (`Stg_` in the stages, `ShlNN_` in the shell overlays, `Logo_` in LOGO) plus main's name without main's subsystem
+  prefix, when main's name describes the copy's body alone: `Math_distance_3s16` -> `Stg_distance_3s16` / `Shl05_distance_3s16`,
+  `StgFx_countdown_next` -> `Stg_fx_countdown_next`, main `Frame_vsync_cb` -> `Logo_vsync_cb`. When main's name names its caller's
+  context or main's own data rather than the body (main `Scene_run_takeoff_handler`'s "takeoff"), the copy gets a behaviour name in
+  its namespace. Same-unit copies (two in one overlay, or a second copy inside main) follow the suffix rule above. A reviewed name
+  never changes.
 
 ## The naming pass: every finished function (user decision 2026-10-12)
 A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
