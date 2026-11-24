@@ -572,7 +572,7 @@ void func_80106904(StgRec *r) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
         }
-        sub->f4 = sub->f4 - 1;
+        sub->f4 = sub->f4 - 1; /* NEEDED: `sub->f4` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 504 -> 500 B */
         if (sub->f4 < 0) {
             sub->flags |= 0x81;
         }
@@ -1657,7 +1657,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        sub->f4 = sub->f4 - 1;
+        sub->f4 = sub->f4 - 1; /* NEEDED: `sub->f4` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 644 -> 640 B */
         if (sub->f4 < 0) {
             sub->flags = sub->flags | 1;
         }
