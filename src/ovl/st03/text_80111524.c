@@ -471,8 +471,8 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-void func_80037738(s32 a, s32 b);
-/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), func_80037738(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
+/* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), Stage_idx_damage_hit_mask(that value, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
 void func_80111A50(StgMove *mv) {
     s32 ret;
 
@@ -481,7 +481,7 @@ void func_80111A50(StgMove *mv) {
     ret = func_80049C24((u8 *)mv);
     if (ret != 0) {
         func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(ret, 0x8000);
+        Stage_idx_damage_hit_mask(ret, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &mv->pos);

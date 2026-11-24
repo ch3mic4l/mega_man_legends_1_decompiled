@@ -782,7 +782,7 @@ levels 3/3/3/0, `D_800D9268`; length 64 steps of 59, `D_800D9258`) of the sphere
 (`D_80097D08`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
 `func_80041EF4` / `Actor_aim_pitch_step` change the pitch by the d-pad pair: measured, R2+DOWN held 6 passes gives -42 (2 + 4 + ... + 12, up),
 held at that value while R2 stays down, up to 0x200; releasing R2 and pressing it again starts at 0. Holding TRIANGLE with DOWN does
-not move the pitch. The beam takes the pitch through `D_800A396C` (`func_80039B80`). Near A and B the lock target is a kind-2 record
+not move the pitch. The beam takes the pitch through `D_800A396C` (`Camera_get_shot_pitch`). Near A and B the lock target is a kind-2 record
 walking on the ground (the 0x02 parts: segroute22 counted them as the roof records' children), which pulls the pitch to ground
 level and turns the player away from the roof.
 

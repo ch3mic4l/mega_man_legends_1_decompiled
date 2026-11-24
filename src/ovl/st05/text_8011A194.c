@@ -1032,10 +1032,10 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_init_landing_acto
 #endif
 
 extern u32 D_80131998[];
-void func_8005D4C0(void);
+void Hud_life_gauge_blink_once(void);
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
- * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
+ * at most 0x1800 it calls Hud_life_gauge_blink_once (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
  * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
  * its address name. */
@@ -1044,7 +1044,7 @@ void func_8011AFA0(StgRec *obj) {
     u8 *row;
 
     if (*(u32 *)((u8 *)obj + 0x520) /* PS1-layout */ <= 0x1800) {
-        func_8005D4C0();
+        Hud_life_gauge_blink_once();
     }
     if (obj->f440 & 2) {
         Stg_actor_apply_hit_damage(obj);
@@ -2026,11 +2026,11 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 
 /* Called by St05_step_ground_wave_states on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
  * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
- * (then func_80037738(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
+ * (then Stage_idx_damage_hit_mask(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
  * 440 B, so the closer-only task rule retains this early flag pointer and reused
@@ -2066,7 +2066,7 @@ void St05_step_ground_wave(StgRec *rec) {
     hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit_mask != 0) {
         if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
-            func_80037738(hit_mask, 0x190);
+            Stage_idx_damage_hit_mask(hit_mask, 0x190);
             *flags &= 0xFFBF;
         } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
             *flags &= 0xFFBF;
@@ -3972,7 +3972,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
  * on them and pos, and pos is copied to +0x90..+0x94; otherwise f00 is cleared and func_800318D8 is called. When the mask 0x02000000
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
  * +0xBC is cleared, and when func_80049C24 returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
- * func_80037738(result, 0x28).
+ * Stage_idx_damage_hit_mask(result, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_80131CDC. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
@@ -4030,7 +4030,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(r, 0x28);
+        Stage_idx_damage_hit_mask(r, 0x28);
     }
 }
 
@@ -5795,7 +5795,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void func_8001DA8C(u32 n);
-/* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, func_80037738 with the hit and 0x8000,
+/* If func_80049C24 reports a hit on the record, it calls func_80037BB4 with the record, Stage_idx_damage_hit_mask with the hit and 0x8000,
  * func_8001DA8C(0x30), func_8001DA8C(0x31C) and plays sound 0x17F at the position. */
 void func_80123F4C(StgMove *obj) {
     s32 hit;
@@ -5805,7 +5805,7 @@ void func_80123F4C(StgMove *obj) {
     hit = func_80049C24((u8 *)obj);
     if (hit != 0) {
         func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(hit, 0x8000);
+        Stage_idx_damage_hit_mask(hit, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
         func_8001A050(0x17F, &obj->pos);
@@ -7133,7 +7133,7 @@ void Stg_shot_init(StgRec *shot) {
         rotation.vx = shot->f66;
     } else {
         Nearobj_mask_clear(shot->f0D);
-        rotation.vx = func_80039B80();
+        rotation.vx = Camera_get_shot_pitch();
     }
     rotation.vy = shot->f64 & 0xFFF;
     rotation.vz = 0;

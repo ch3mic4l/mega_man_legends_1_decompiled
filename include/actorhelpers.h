@@ -69,14 +69,14 @@ void Screen_curtain_draw(void);
 void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
- * every caller. Definers: func_80039B80 game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
+ * every caller. Definers: Camera_get_shot_pitch game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
  * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002D004.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
-s32 func_80039B80(void);
+s32 Camera_get_shot_pitch(void);
 void Hud_row1_reset_refill_counter(void);
 void Nearobj_mask_clear(s8);
 void Pool_defer_child_effect_free(u8 *slot);
 s32 Player_get_camouflage_timer(void);
-void func_8005D4C0(void);
+void Hud_life_gauge_blink_once(void);
 s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);

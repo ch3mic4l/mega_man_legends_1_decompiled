@@ -1411,7 +1411,7 @@ void Stg_boss_spawn_kind_32_above_player(void) {
  * -0x33, 0x400), clears f04, f44 to f58, sets mask 0x20 of f06, sets fix to pos shifted left by
  * 16 and copies pos, fix and rot to pos2, fix2 and rot2, calls Hud_rows_clear, stores byte 8 of
  * the D_8009884C entry for f02, shifted left by 8, in f6E, fB0 and fB2, then calls
- * Hud_row_take(r, 0, 0, 0x81, 0x806468) and func_8005D4D4. Returns the record, or NULL when the
+ * Hud_row_take(r, 0, 0, 0x81, 0x806468) and Hud_life_gauge_blink_hold. Returns the record, or NULL when the
  * allocation failed. */
 StgRec *MainGate_spawn_kind_16_hud_actor(void) {
     StgRec *r = (StgRec *)Pool_take_class40_actor();
@@ -1443,7 +1443,7 @@ StgRec *MainGate_spawn_kind_16_hud_actor(void) {
         r->fB0 = v;
         r->fB2 = v;
         Hud_row_take((u8 *)r, 0, 0, 0x81, 0x806468);
-        func_8005D4D4();
+        Hud_life_gauge_blink_hold();
     } else {
         return NULL; /* the return in each arm (null arm first) keeps the early-out layout */
     }
@@ -1569,7 +1569,7 @@ void Stg_sprite_drop_init(StgRec *record) {
  * f24, calls func_80030150 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
  * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
  * that word, advances f08 and returns; otherwise it calls func_800341BC, clears the word, calls
- * func_80049C24 (nonzero advances f08) and, with mask 0x04 of f0F clear, calls func_80037738(r,
+ * func_80049C24 (nonzero advances f08) and, with mask 0x04 of f0F clear, calls Stage_idx_damage_hit_mask(r,
  * 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_80133078. */
 void Stg_sprite_drop_step(StgRec *record) {
@@ -1627,7 +1627,7 @@ void Stg_sprite_drop_step(StgRec *record) {
         record->f08 = record->f08 + 1;
     }
     if (!(record->f0F & 4)) {
-        func_80037738(r, 0x28);
+        Stage_idx_damage_hit_mask(r, 0x28);
     }
 }
 

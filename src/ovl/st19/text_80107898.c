@@ -1215,7 +1215,7 @@ void Stg_sprite_drop_init(StgRec *r) {
 }
 
 void func_8002CA10(void *, s32, s32, s32);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 func_80049C24(u8 *);
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
@@ -1280,7 +1280,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08++;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(res, 0x28);
+        Stage_idx_damage_hit_mask(res, 0x28);
     }
 }
 
@@ -1408,7 +1408,7 @@ void Stg_homing_orb_grow(StgRec *r) {
 extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
-/* A homing piece that probes for hits (func_80049C24, func_80037738; sound 0xF2 on a hit). It is either a
+/* A homing piece that probes for hits (func_80049C24, Stage_idx_damage_hit_mask; sound 0xF2 on a hit). It is either a
  * stationary seed of its trail or a timed homing flight that steers (Stg_unit_dir_to_player, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
@@ -1420,7 +1420,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
 
     ret = func_80049C24((u8 *)rec);
     if (ret != 0) {
-        func_80037738(ret, D_80118088[rec->f0D]);
+        Stage_idx_damage_hit_mask(ret, D_80118088[rec->f0D]);
     }
     if (ret != 0 || (rec->f9C & 0x02000000)) {
         rec->f0B = 0x18;

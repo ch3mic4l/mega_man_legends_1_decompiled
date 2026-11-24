@@ -1814,7 +1814,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
  * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
- * r = func_80049C24(rec), f08++ when r != 0; when mask 4 of f0F is clear, func_80037738(r, 0x28).
+ * r = func_80049C24(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) D_8010D6F0. */
 void Stg_sprite_drop_step(StgRec *rec) {
     s32 r;
@@ -1869,7 +1869,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
     }
     if (!(rec->f0F & 4)) {
-        func_80037738(r, 0x28);
+        Stage_idx_damage_hit_mask(r, 0x28);
     }
 }
 

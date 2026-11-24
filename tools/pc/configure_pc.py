@@ -349,7 +349,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       # Dbg_menu_step's and Mode_menu_step's tests (src/pc/functest/Dbg_menu_step.c, Mode_menu_step.c): the sound sync and the player-record copy (Debug_text_append runs for real)
                       "Stage_sync_player_sounds", "Actor_pad_masks_load",
                       # st12 Stg_intro_step's test (src/pc/functest/st12_Stg_intro_step.c, also st03 Stg_intro_step): the camera restore (its own hook, ft_hook_camera_end_restore)
-                      "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "func_80039B80",
+                      "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "Camera_get_shot_pitch",
                       # st08 func_801082F0's test (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
                       "Camera_move_start_scene_hold", "Camera_move_start",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
@@ -394,7 +394,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "func_80051BAC",
                       # st0b_Stg_waypoint_component_step.c: distance; st05_Stg_update_paired_actor.c: cone; st0b_Stg_update_multi_part_actor.c: bearing/sound;
                       # st08_Stg_update_score_scene.c: rank, message and scene calls; st05_Stg_hit_spin_step.c: sound.
-                      "Math_horizontal_distance_squared", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "Sound_seq_slot_is_playing",
+                      "Math_horizontal_distance_squared", "func_80031EF0", "Hud_life_gauge_blink_once", "func_8005C230", "func_8005C23C", "Sound_seq_slot_is_playing",
                       "func_8002F9EC", "Contact_carry_actor_pose",
                       "MulMatrix0",
                       "SquareRoot0",

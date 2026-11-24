@@ -624,7 +624,7 @@ extern u32 D_80118C60[];
 void func_80114CF0(StgRec *rec) {
     PS1_FN(StgFn, D_80118C60[rec->f09])(rec);
 }
-void func_8005D4D4(void);
+void Hud_life_gauge_blink_hold(void);
 
 extern u8 D_80098788;
 
@@ -640,7 +640,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
     if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
         func_8001A008(0x32, 0, 0);
         func_8001DA8C(0x64BU);
-        func_8005D4D4();
+        Hud_life_gauge_blink_hold();
         player->kind = 3;
         player->f09 = 1;
         player->fBD |= 0x10;

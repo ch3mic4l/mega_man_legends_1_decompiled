@@ -9424,13 +9424,13 @@ extern u8 Hud_life_gauge_blink[]; /* byte +0xC of HUD record 0; [] preserves abs
 
 /* Requests the life gauge blink sprite for its next draw.
  * Hud_draw_life_gauge clears state 1 after drawing the sprite. */
-void func_8005D4C0(void) {
+void Hud_life_gauge_blink_once(void) {
     Hud_life_gauge_blink[0] = 1;
 }
 
 /* Enables the life gauge blink sprite across draws.
  * Hud_draw_life_gauge leaves state 2 set. */
-void func_8005D4D4(void) {
+void Hud_life_gauge_blink_hold(void) {
     Hud_life_gauge_blink[0] = 2;
 }
 

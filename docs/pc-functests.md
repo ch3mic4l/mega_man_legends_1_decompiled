@@ -410,7 +410,7 @@ m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_801026
 matched, `Chase_step_toward_player_with_yaw` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `Actor_probe_player_direction`, `Math_steer_direction` and `func_80049C54` by recording
 doubles through linker `--wrap` hooks (`src/pc/functest/wraps.{h,c}`; the hooks forward to the real function when unset; `Chase_step_toward_object`'s test uses them
 too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `Debug_text_format_number` does). The doubles record both vectors
-of the probe and whether it is called with one object twice, and the memory the record shows at entry (the flag byte `func_8005D4C0` stores before
+of the probe and whether it is called with one object twice, and the memory the record shows at entry (the flag byte `Hud_life_gauge_blink_once` stores before
 `Actor_probe_player_direction`); the record and the actor record are parameters of a case, with the placements that overlap the helpers' storage (timer byte =
 `Hud_life_gauge_blink`, timer/height bytes = `Player_camouflage_timer`); the model follows the asm's access order; scripted callee writes are in both expected images. 65 literal
 rows; 8,000 baseline cases; all 50 flawed models rejected by the rows and by 800 cases per flawed model; 50 of 51 selected-set mutants of the production C

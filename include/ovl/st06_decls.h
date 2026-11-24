@@ -424,7 +424,7 @@ void func_80032488(void *);
 void func_80032538(void *);
 void func_800334C4(u8 *);
 void Fog_first_setup(void);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 func_80037C14(s32);
 void func_80039820(void);
 #include "distbyte.h"
@@ -447,7 +447,7 @@ void func_80051BAC(u8 *);
 s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
 void func_80053AA4(s32);
-void func_8005D4D4(void);
+void Hud_life_gauge_blink_hold(void);
 void func_8005D4E8(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void Player_clear_request(void);

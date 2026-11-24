@@ -59,7 +59,7 @@ void Shl06_initialize_spread_shots(StgHdlRec *header) {
     u8 *child;
 
     Nearobj_mask_clear(shot->f0D);
-    rotation.vx = func_80039B80();
+    rotation.vx = Camera_get_shot_pitch();
     Shl06_launch_shot(shot, rotation.vx, shot->f64);
     child = Pool_take_child_effect_slot();
     if (child != NULL) {

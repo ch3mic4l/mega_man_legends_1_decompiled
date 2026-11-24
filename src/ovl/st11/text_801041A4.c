@@ -1786,7 +1786,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
 }
 
 void func_8002CA10(void *, s32, s32, s32);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 func_80049C24(u8 *);
 void func_800318D8(u8 *arg0);
 extern u8 D_8010A461[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010A460 */
@@ -1795,7 +1795,7 @@ extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 /* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
  * D_8010A460/D_8010A46C with func_8002CA10). While f0B runs and pos.y < 0 it moves the record; otherwise it
  * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
- * (func_800341BC) and processes the record func_80049C24 returns (func_80037738); f08 advances.
+ * (func_800341BC) and processes the record func_80049C24 returns (Stage_idx_damage_hit_mask); f08 advances.
  * Slot 1 of the sprite drop's state table (by f08) D_8010A478. */
 void Stg_sprite_drop_step(StgRec *obj) {
     s32 r;
@@ -1850,7 +1850,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
     }
     if (!(obj->f0F & 4)) {
-        func_80037738(r, 0x28);
+        Stage_idx_damage_hit_mask(r, 0x28);
     }
 }
 
@@ -1914,7 +1914,7 @@ extern s8 D_800B56B8;
 extern u8 D_8010A484[];
 
 /* Sets fC4 and +0xC8 to 0, ORs 6 into f00 and 0x20 into f06 and stores D_8010A484 in f78. The rotation vx is f66 when bit 6 of f03 is set, else
- * func_80039B80() after Nearobj_mask_clear(f0D); vy is f64 & 0xFFF. Random jitter is added to vx and vy: (rand() & 7) - 4 doubled when bit 6 of
+ * Camera_get_shot_pitch() after Nearobj_mask_clear(f0D); vy is f64 & 0xFFF. Random jitter is added to vx and vy: (rand() & 7) - 4 doubled when bit 6 of
  * f03 is set, otherwise by D_800B56B8 (0: rand() & 3 less 2, 1: rand() & 7 less 4, else rand() & 0xF less 8, each doubled). RotMatrixYXZ and
  * ScaleMatrix(0x1000) build the matrix at +0x8C, and ApplyMatrix turns (0, 0, -0x1000) into f44/f46/f48 (times 15 / 2, or times 25 / 4 when bit 6
  * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
@@ -1937,7 +1937,7 @@ void Stg_shot_init(StgRec *rec) {
         rot.vx = rec->f66;
     } else {
         Nearobj_mask_clear(rec->f0D);
-        rot.vx = func_80039B80();
+        rot.vx = Camera_get_shot_pitch();
     }
     rot.vy = rec->f64 & 0xFFF;
     rot.vz = 0;

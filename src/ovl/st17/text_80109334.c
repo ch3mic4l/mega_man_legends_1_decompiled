@@ -680,7 +680,7 @@ void func_8010A4F4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011BCD4[obj->f08])(obj);
 }
 
-void func_8005D4D4(void);
+void Hud_life_gauge_blink_hold(void);
 extern u32 D_8009884C;
 /* A table of eight 8-byte entries at 0x80122AC8 (64 bytes) whose two words the data split cuts into D_80122AC8 and D_80122ACC (the original clears both
  * words of each entry through its own symbol): the loop below stays inside the 64 bytes. */
@@ -734,7 +734,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     c = (StgSpawnCur *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    func_8005D4D4();
+    Hud_life_gauge_blink_hold();
     obj->f0C = 0;
     obj->f78 = 0;
     h = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[8] << 4; /* PS1-layout: entry of the table, byte +8 */

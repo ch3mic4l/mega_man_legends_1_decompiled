@@ -2156,7 +2156,7 @@ typedef struct {
 PS1_LAYOUT(StgRecC0A0, 0xFC);
 
 /* Per-frame entry of the largest record of this unit (the group at 0x440 is read as v). In order: fAD = fAC; pos, fix and rot go to pos2, fix2 and rot2;
- * the 15 halfwords at 0x186 + 8 * k are set to 0x4210; v->f2 = rand(); func_8005D4C0(). With mask 0x400 of v->f0 the byte 0xB of the entry D_8009884C[f02]
+ * the 15 halfwords at 0x186 + 8 * k are set to 0x4210; v->f2 = rand(); Hud_life_gauge_blink_once(). With mask 0x400 of v->f0 the byte 0xB of the entry D_8009884C[f02]
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
  * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 func_8010EBE8; then the handler D_80116218[f09] runs. pos.y is set to -2 (-1 when mask 1
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
@@ -2192,7 +2192,7 @@ void Stg_woods_boss_step(StgRec *record) {
         slot_addr -= 8;
     } while (slot >= 0);
     boss->f2 = rand();
-    func_8005D4C0();
+    Hud_life_gauge_blink_once();
     if (boss->f0 & 0x400) {
         return_damage = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
         if (record->f6E - return_damage > 0) { /* the field is read again for the store: a local copy of it takes other registers */

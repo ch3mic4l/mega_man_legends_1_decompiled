@@ -1168,7 +1168,7 @@ void func_8010E9DC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115DB0[obj->f08])(obj);
 }
 
-void func_8005D4D4(void);
+void Hud_life_gauge_blink_hold(void);
 s32 func_80048E6C(u8 *);
 extern u32 D_8009884C;
 extern u8 D_80115DBC[];
@@ -1254,7 +1254,7 @@ void St14_boss_init_combat(StgRec *rec) {
     rec->pos.y = h >> 0x10;
     func_8002F9C4((u8 *)rec, 0);
     t = &((St14BossRec *)rec)->work;
-    func_8005D4D4();
+    Hud_life_gauge_blink_hold();
     i = 0; /* set before the f78 store: the original's counter register is loaded here */
     rec->f78 = (s32)PS1_A(D_80115DBC);
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */

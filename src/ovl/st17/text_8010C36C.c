@@ -2470,14 +2470,14 @@ void Stg_sprite_drop_init(StgRec *obj) {
 
 void func_8002CA10(void *, s32, s32, s32);
 void func_80030150(s32 *fix, s16 *pos);
-void func_80037738(s32 a, s32 b);
+void Stage_idx_damage_hit_mask(s32 a, s32 b);
 extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
 extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
  * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
- * func_80049C24, then func_80037738 when f0F lacks mask 0x04.
+ * func_80049C24, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
  * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
 void Stg_sprite_drop_step(StgRec *r) {
     s32 idx;
@@ -2531,7 +2531,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f08 += 1;
     }
     if (!(r->f0F & 4)) {
-        func_80037738(hit, 0x28);
+        Stage_idx_damage_hit_mask(hit, 0x28);
     }
 }
 
@@ -2666,7 +2666,7 @@ typedef struct {
 } StgTrail;
 PS1_LAYOUT(StgTrail, 0x104);
 
-/* Calls func_80049C24 on the record; a nonzero hit also calls func_80037738(hit, D_8011C11C[f0D]).
+/* Calls func_80049C24 on the record; a nonzero hit also calls Stage_idx_damage_hit_mask(hit, D_8011C11C[f0D]).
  * When hit is nonzero or the mask 0x02000000 of f9C is set: f0B = 0x18, fCC = 0, f08++,
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
@@ -2687,7 +2687,7 @@ void Stg_homing_orb_fly(StgRec *r) {
 
     hit = func_80049C24((u8 *)r);
     if (hit != 0) {
-        func_80037738(hit, D_8011C11C[r->f0D]);
+        Stage_idx_damage_hit_mask(hit, D_8011C11C[r->f0D]);
     }
     if (hit != 0 || (r->f9C & 0x02000000)) {
         r->f0B = 0x18;
@@ -3399,7 +3399,7 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
-/* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from func_80039B80; vy from f64) plus random
+/* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from Camera_get_shot_pitch; vy from f64) plus random
  * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
@@ -3421,7 +3421,7 @@ void Stg_shot_init(StgRec *r) {
         rot.vx = r->f66;
     } else {
         Nearobj_mask_clear(r->f0D);
-        rot.vx = func_80039B80();
+        rot.vx = Camera_get_shot_pitch();
     }
     rot.vy = r->f64 & 0xFFF;
     rot.vz = 0;
