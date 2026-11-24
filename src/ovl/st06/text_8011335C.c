@@ -193,7 +193,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
  * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, func_80031198(Player_work pos, pos) + 0x800,
  * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = func_80031198(pos, Player_work pos), f08 = 2. Else when f0D is 0:
  * func_80032488(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
-void func_801138A0(StgRec *r) {
+void Stg_talker_wait_select_5418(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;

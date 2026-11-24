@@ -878,7 +878,7 @@ void func_80112C9C(StgRec *rec) {
  * func_800322A8(record, 1, 0), D_8012BA70 = func_80031198(record pos, player pos), f08 = 2.
  * Otherwise func_80032488(record) when f0D is 0, else func_800322A8(record, (s8)f0E, 0) and f0D =
  * 0. */
-void func_80112DB8(StgRec *r) {
+void Stg_talker_wait_select_53D0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;

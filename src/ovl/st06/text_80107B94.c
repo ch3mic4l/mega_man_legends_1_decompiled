@@ -2254,7 +2254,7 @@ void St06_init_interaction_actor_pose(StgRec *actor) {
  * func_800322A8(rec, 1, 0), sets D_8012BA08 = func_80031198(&pos, player pos), f08 = 2 and returns.
  * In the other case, when f0D is 0 it calls func_80032488(r) and returns, else it calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
-void func_8010BF78(StgRec *r) {
+void Stg_talker_wait_select_5130(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;
