@@ -117,5 +117,5 @@ def test_git_diff_range_and_an_empty_output(tree):
     head = git(tree, "rev-parse", "HEAD")
     base = git(tree, "rev-parse", "HEAD~1")
     code, out = run(["run", "--task", "m7-x-r1", "--tree", str(tree), "--", "git", "diff", "--check", base, "HEAD"])
-    assert code == 0 and out[0].startswith(f"- git diff --check: no output (exit 0; `git diff --check {base} HEAD`; range "
+    assert code == 0 and out[0].startswith(f"- git diff --check: no output at tip (exit 0; `git diff --check {base} HEAD`; range "
                                            f"{base[:10]}..{head[:10]} at {head[:10]};"), out
