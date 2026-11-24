@@ -11212,17 +11212,21 @@ Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-rev
 
 ## m7-stgprop1 r1
 
-Docs only (rows in `docs/naming.md`, section m7-stgprop1 r1; no rename, no claim). Pool: 184 MATCHING `func_` functions of st10-st1e in
-no `tools/families.py` family and with no proposal row (address column). A full-extent masked hash over every overlay symbol finds copies for 175.
-- **Proposed, singles (6):** st14 `St14_boss_collide_and_probe_ground`, st19 `St19_run_cd_scene_script`,
-  `St19_step_actor_clip_06_script_0F_in_stages_0A_1E`, st1a `St1a_step_model_row_script_pair_rows_04_06` / `_0D_0F`, st1d `St1d_path_init_wait_link`.
-- **Proposed, family copies with a name (5):** st13 `func_80104654` `Stg_sprite_fx_init`; st19 `func_8010055C`, st1a `func_801006F8`,
-  st1b `func_801007A8`, st1d `func_80100288` `Stg_install_object_tables`.
-- **Skipped singles (3):** st1d `func_8010F738` (near-copy of st0e `func_80104BDC` / st09 `func_8010D3A4`; the f80 limit is unread, one family
-  name later); st17 `func_80105CF8` (no caller, record unknown: a name would be the offset +0x94 only); st18 `func_80101D94` (proposed already,
-  row `st18 80101D94` `Stg_spawn_type_0B`).
+Docs only (rows in `docs/naming.md`, section m7-stgprop1 r1; no rename, no claim). Pool, after review (m7-stgprop1-r1-review, fixed in
+m7-stgapply27fix r1): 179 `func_` functions of st10-st1e MATCHING at BASE (no FAKEMATCH marker), in no `tools/families.py` family and with no
+proposal row (the first count, 184, also held four FAKEMATCH functions and st18 `80101D94`, proposed already). A full-extent masked hash over
+every overlay symbol finds copies for 175.
+- **Proposed, singles (2):** st1a `St1a_step_model_row_script_pair_rows_04_06` / `_0D_0F`.
+- **Dropped after review (9 rows):** outside the single-copy pool (5): st13 `func_80104654` (`Stg_sprite_fx_init`, 12-copy family); st19
+  `func_8010055C`, st1a `func_801006F8`, st1b `func_801007A8`, st1d `func_80100288` (10-copy object-table installer family, already
+  `St0f_install_scratchpad_tables` proposed and `St17_install_scratchpad_tables` named): left to a family round. FAKEMATCH at BASE (4): st14
+  `func_8010EFF8`, st19 `func_80110630`, st19 `func_80113460`, st1d `func_80101DFC`. The st19 `func_80113460` name also read the scene-record
+  frame counter `D_800C4C58` (stepped by `func_8001F070`) as a stage id; the older row `st19 0x80113460` now says frame counts.
+- **Skipped singles (2):** st1d `func_8010F738` (near-copy of st0e `func_80104BDC` / st09 `func_8010D3A4`; the f80 limit is unread, one family
+  name later); st17 `func_80105CF8` (no caller, record unknown: a name would be the offset +0x94 only).
 - **Skipped copies, families with no name (left to a family round):** the 104 B table install without the `D_800B5320` clear (21 copies;
   st10 `func_801002EC`, st11 `func_801000B4`, st12 `func_801001D4`, st13 `func_801002E8`, st14 `func_801001E8`); st17 `func_80101E74` (4);
   st1b `func_8010157C` (st03); st15 `func_80100A84` (st1b `func_80101C00`, proposed); st1a `func_801177CC` (st13 `func_80101BF8`, proposed);
   the 16 B and 12 B stubs (`(v & 0xFF) == 0x11`, `f08 = 1; f09 = 0`, `D_800989FC = 0`, `f08 = 1`, `f89 = v & 0x3F`: 26 pool members);
   st14 `func_80113330` (`return 1`, 2 copies); 134 empty 8 B bodies (one masked group of 360 with main's and LOGO's empty functions).
+- **Totals:** 2 proposed + 5 family copies dropped + 2 skipped singles + 170 skipped copies = 179.
