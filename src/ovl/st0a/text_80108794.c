@@ -596,7 +596,7 @@ extern u8 D_80116174[];
 
 /* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
  * (base + 0x1F in words 5 and 9) in their low byte. */
-void func_80109294(StgSpark *spark, s32 color) {
+void Stg_spark_write_aged_sprite_packet(StgSpark *spark, s32 color) {
     u32 base;
     u32 *packet;
 

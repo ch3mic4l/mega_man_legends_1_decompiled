@@ -2611,7 +2611,7 @@ extern u8 D_8010E4C0[];
 
 /* Like Stg_spark_write_sprite_packet above, but words 3, 5, 7 and 9 carry a texture base from D_8010E4C0[life >> 2]
  * (base + 0x1F in words 5 and 9) in their low byte. */
-void func_801093C8(StgPos *entry, s32 color) {
+void Stg_spark_write_aged_sprite_packet(StgPos *entry, s32 color) {
     StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 base;
     u32 *packet;
@@ -2629,7 +2629,7 @@ void func_801093C8(StgPos *entry, s32 color) {
     packet[8] = 8;
 }
 
-/* Like func_801093C8 but only when phase < 2 (unsigned compare), with 0x2E0000 in place of
+/* Like Stg_spark_write_aged_sprite_packet but only when phase < 2 (unsigned compare), with 0x2E0000 in place of
  * 0x4E0000. */
 /* Writes a spark quad from the life-indexed UV table and the supplied color.
  * It runs only in the first two phases; the spark family has no established name. */

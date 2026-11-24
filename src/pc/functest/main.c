@@ -32,9 +32,9 @@ void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_St17_spark_write_aged_sprite_packet_early(void);
 void functest_st1d_Subcity_request_area_reentry(void);
-void functest_st17_func_80102974(void);
-void functest_st17_func_801068EC(void);
-void functest_st17_func_80106AA0(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_AF38(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1(void);
+void functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3(void);
 void functest_st17_func_80107478(void);
 void functest_st17_func_80107498(void);
 void functest_st17_func_801084C4(void);
@@ -1085,9 +1085,9 @@ static const struct {
     {"st17_St17_step_table_roll_actor", functest_st17_St17_step_table_roll_actor},
     {"st17_St17_step_actor_depth_braking", functest_st17_St17_step_actor_depth_braking},
     {"st1d_Subcity_request_area_reentry", functest_st1d_Subcity_request_area_reentry},
-    {"st17_func_80102974", functest_st17_func_80102974},
-    {"st17_func_801068EC", functest_st17_func_801068EC},
-    {"st17_func_80106AA0", functest_st17_func_80106AA0},
+    {"st17_Stg_spark_write_aged_sprite_packet_AF38", functest_st17_Stg_spark_write_aged_sprite_packet_AF38},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot1", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot1},
+    {"st17_Stg_spark_write_aged_sprite_packet_B524_slot3", functest_st17_Stg_spark_write_aged_sprite_packet_B524_slot3},
     {"st17_func_80107478", functest_st17_func_80107478},
     {"st17_func_80107498", functest_st17_func_80107498},
     {"st17_func_801084C4", functest_st17_func_801084C4},

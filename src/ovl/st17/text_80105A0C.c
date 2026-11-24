@@ -584,7 +584,7 @@ PS1_LAYOUT(StgGlowEnt, 0x10);
 
 /* Fills a glow packet from Effect_take_sprite_primitive(): colour faded by f05, f0A | f0C << 16, f0E, f08,
  * and four words built from id = D_8011B534[f06 >> 2]. */
-void func_801068EC(void *h, s32 color) {
+void Stg_spark_write_aged_sprite_packet_B524_slot1(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
     u32 *packet;
@@ -603,7 +603,7 @@ void func_801068EC(void *h, s32 color) {
     packet[8] = 8;
 }
 
-/* Slot 2 of the packet writer table D_8011B524: the func_801068EC sprite packet (colour aged by f05, id from D_8011B534),
+/* Slot 2 of the packet writer table D_8011B524: the Stg_spark_write_aged_sprite_packet_B524_slot1 sprite packet (colour aged by f05, id from D_8011B534),
  * only while the phase byte f04 < 2 (unsigned). The Stg_spark_write_aged_sprite_packet_early shape, with word 5's constant
  * 0x4E0000 (the ungated writers' value) instead of that family's 0x2E0000. */
 void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
@@ -627,8 +627,8 @@ void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
     }
 }
 
-/* The same packet as func_801068EC (an identical second entry in its table). */
-void func_80106AA0(void *h, s32 color) {
+/* The same packet as Stg_spark_write_aged_sprite_packet_B524_slot1 (an identical second entry in its table). */
+void Stg_spark_write_aged_sprite_packet_B524_slot3(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
     u32 *packet;

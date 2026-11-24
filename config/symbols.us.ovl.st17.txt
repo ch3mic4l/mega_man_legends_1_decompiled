@@ -310,3 +310,6 @@ Stg_step_model_row_script_pair_rows_10_12_b = 0x8010837C; // type:func
 Stg_step_model_row_halfword_script_pair_2A_40 = 0x8010A3A8; // type:func
 Stg_spark_write_sprite_packet_AF38 = 0x801028D0; // type:func
 Stg_spark_write_sprite_packet_B524 = 0x80106848; // type:func
+Stg_spark_write_aged_sprite_packet_AF38 = 0x80102974; // type:func
+Stg_spark_write_aged_sprite_packet_B524_slot1 = 0x801068EC; // type:func
+Stg_spark_write_aged_sprite_packet_B524_slot3 = 0x80106AA0; // type:func
