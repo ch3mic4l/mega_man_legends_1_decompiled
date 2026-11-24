@@ -39,8 +39,8 @@ void func_80031824(u8 *arg0);
 void func_80017C30(u32);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
-void func_8001DF10(void *);
-void func_8001E390(u32);
+void Scene_spawn_list(void *);
+void Sce_flag_select_in_group(u32);
 
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
@@ -67,12 +67,12 @@ extern s8 D_800C1B61[];
 extern s8 D_800C356D;
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row(0) (the scene word D_800989FC is cleared in place) and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
+ * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) (the scene word D_800989FC is cleared in place) and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -101,7 +101,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_8010C0D4[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_8010C2E4[D_8010C2F4[entry] * 8], &D_8010C1F4[entry * 40]);
+    Scene_apply_environment((u8 *)&D_8010C2E4[D_8010C2F4[entry] * 8], &D_8010C1F4[entry * 40]);
     Map_overlay_select_stage_row(0);
     D_800989FC = 0;
     Stg_entry_finish_tracking_and_flags();
@@ -128,10 +128,10 @@ extern u8 D_8010C770[];
 void Stg_configure_boat_shop_tile(s32);
 
 /* Slot 0 of the area handler table D_8010C30C (slot 0 of D_8010C324 is the copy St0d_spawn_area_list_and_boat_shop_mode_0_once_b, identical asm). */
-/* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
+/* When f04 is 0 - Scene_spawn_list(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
 void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010C770);
+        Scene_spawn_list(D_8010C770);
         Stg_configure_boat_shop_tile(0);
         rec->f04++;
     }
@@ -139,12 +139,12 @@ void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
 
 extern u8 D_8010C778[];
 
-/* When f05 is 0 - func_8001DF10(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
+/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_80100454(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(&D_8010C778);
+        Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
@@ -156,21 +156,21 @@ void func_80100454(StgRec *rec) {
 }
 
 /* Slot 0 of the area handler table D_8010C324; the same function as St0d_spawn_area_list_and_boat_shop_mode_0_once_a. */
-/* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
+/* When f04 is 0 - Scene_spawn_list(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
 void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010C770);
+        Scene_spawn_list(D_8010C770);
         Stg_configure_boat_shop_tile(0);
         rec->f04++;
     }
 }
 
-/* When f05 is 0 - func_8001DF10(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
+/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_80100534(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(&D_8010C778);
+        Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
@@ -192,7 +192,7 @@ extern u32 D_80098A58;
 void St0d_step_entry_flag_606_transition(StgRec *scene) {
     switch (scene->f04) {
     case 0:
-        func_8001DF10(&D_8010C780);
+        Scene_spawn_list(&D_8010C780);
         Stg_configure_boat_shop_tile(1);
         scene->f04++;
         break;
@@ -206,12 +206,12 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
     }
 }
 
-/* When f05 is 0 - func_8001DF10(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
+/* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_80100668(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(&D_8010C778);
+        Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
@@ -223,29 +223,29 @@ void func_80100668(StgRec *rec) {
 }
 
 /* Area 4 handler of the Boat Shop area table D_8010C33C. On the first visit (scene flag 0x11 clear) sets flag 0x11, starts
- * transition 0x20 (func_8001DDE4) and selects flag 0x2EA of the 0x2E0..0x2EB group (func_8001E390). */
+ * transition 0x20 (Scene_start_transition) and selects flag 0x2EA of the 0x2E0..0x2EB group (Sce_flag_select_in_group). */
 void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
         func_8001DA8C(0x11);
-        func_8001DDE4(0x20);
-        func_8001E390(0x2EA);
+        Scene_start_transition(0x20);
+        Sce_flag_select_in_group(0x2EA);
     }
 }
 
 extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
 
-/* Area 0 handler of the Boat Shop area table D_8010C354. Step 0 spawns list D_8010C788 (func_8001DF10) and sets up entry
+/* Area 0 handler of the Boat Shop area table D_8010C354. Step 0 spawns list D_8010C788 (Scene_spawn_list) and sets up entry
  * mode 2 (Stg_configure_boat_shop_tile); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
 void St0d_step_entry_flag_605_transition(StgRec *area) {
     switch (area->f04) {
     case 0:
-        func_8001DF10(D_8010C788);
+        Scene_spawn_list(D_8010C788);
         Stg_configure_boat_shop_tile(2);
         area->f04 = 1;
         return;
     case 1:
         if (Sce_flag_test(0x605U) != 0) {
-            func_8001DDE4(0x22);
+            Scene_start_transition(0x22);
             area->f04 = 0xFF;
         }
         break;
@@ -253,12 +253,12 @@ void St0d_step_entry_flag_605_transition(StgRec *area) {
 }
 
 extern u8 D_8010C790[];
-/* When f05 is 0 - func_8001DF10(&D_8010C790); then, as two independent tests, func_8001DA8C(0x7E1)
+/* When f05 is 0 - Scene_spawn_list(&D_8010C790); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void func_801007B0(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(&D_8010C790);
+        Scene_spawn_list(&D_8010C790);
         if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
@@ -271,10 +271,10 @@ void func_801007B0(StgRec *rec) {
 
 extern u8 D_8010C798[];
 
-/* When f04 is 0 - func_8001DF10(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
+/* When f04 is 0 - Scene_spawn_list(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100834(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010C798);
+        Scene_spawn_list(D_8010C798);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
@@ -282,84 +282,84 @@ void func_80100834(StgRec *rec) {
 
 extern u8 D_8010C7A0[];
 
-/* When f05 is 0 - func_8001DF10(D_8010C7A0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
 void func_80100890(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(D_8010C7A0);
+        Scene_spawn_list(D_8010C7A0);
         rec->f05++;
     }
 }
 
-/* When f04 is 0 - func_8001DF10(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
+/* When f04 is 0 - Scene_spawn_list(D_8010C798), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_801008E4(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010C798);
+        Scene_spawn_list(D_8010C798);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
-/* When f05 is 0 - func_8001DF10(D_8010C7A0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
 void func_80100940(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(D_8010C7A0);
+        Scene_spawn_list(D_8010C7A0);
         rec->f05++;
     }
 }
 
 extern u8 D_8010C7A8[];
-/* When f04 is 0 - func_8001DF10(D_8010C7A8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+/* When f04 is 0 - Scene_spawn_list(D_8010C7A8), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100994(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010C7A8);
+        Scene_spawn_list(D_8010C7A8);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
 extern u8 D_8010C7B0[];
-/* When f05 is 0 - func_8001DF10(D_8010C7B0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(D_8010C7B0), f05 += 1. */
 void func_801009F0(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(D_8010C7B0);
+        Scene_spawn_list(D_8010C7B0);
         rec->f05++;
     }
 }
 
 extern u8 D_8010C7B8[];
-/* When f04 is 0 - func_8001DF10(D_8010C7B8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+/* When f04 is 0 - Scene_spawn_list(D_8010C7B8), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100A44(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010C7B8);
+        Scene_spawn_list(D_8010C7B8);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
 extern u8 D_8010C7C0[];
-/* When f05 is 0 - func_8001DF10(D_8010C7C0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(D_8010C7C0), f05 += 1. */
 void func_80100AA0(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(D_8010C7C0);
+        Scene_spawn_list(D_8010C7C0);
         rec->f05++;
     }
 }
 
 extern u8 D_8010C7C8[];
-/* When f04 is 0 - func_8001DF10(D_8010C7C8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+/* When f04 is 0 - Scene_spawn_list(D_8010C7C8), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void func_80100AF4(StgRec *rec) {
     if (rec->f04 == 0) {
-        func_8001DF10(D_8010C7C8);
+        Scene_spawn_list(D_8010C7C8);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
 extern u8 D_8010C7D0[];
-/* When f05 is 0 - func_8001DF10(D_8010C7D0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(D_8010C7D0), f05 += 1. */
 void func_80100B50(StgRec *rec) {
     if (rec->f05 == 0) {
-        func_8001DF10(D_8010C7D0);
+        Scene_spawn_list(D_8010C7D0);
         rec->f05++;
     }
 }

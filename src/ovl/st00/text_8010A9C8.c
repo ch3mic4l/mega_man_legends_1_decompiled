@@ -109,7 +109,7 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
@@ -2425,7 +2425,7 @@ void func_8010F074(ObjHdr *h) {
 
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
  * +0x15C = 0x42100200, stores -1 at +0x10B and +0x107, 0 at +0x103 and 0xD at +0x128, calls func_800322A8(obj, 0, 0) and advances f08. */
-void func_8010F0B4(StgRec *obj) {
+void St00_init_actor_slot_flags(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f78 = 0;
@@ -2491,15 +2491,15 @@ void St00_step_object_with_shadow(StgRec *obj) {
 }
 
 void St00_step_object_with_shadow(StgRec *obj);
-void func_8010F0B4(StgRec *obj);
+void St00_init_actor_slot_flags(StgRec *obj);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
-/* Dispatches this object's record to func_8010F0B4 or St00_step_object_with_shadow using f08. */
+/* Dispatches this object's record to St00_init_actor_slot_flags or St00_step_object_with_shadow using f08. */
 void func_8010F314(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         St00_step_object_with_shadow((StgRec *)h);
         return;
     }
-    func_8010F0B4((StgRec *)h);
+    St00_init_actor_slot_flags((StgRec *)h);
 }
 
 extern u32 D_8011C84C[];

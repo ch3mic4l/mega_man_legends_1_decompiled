@@ -3456,7 +3456,7 @@ void Sce_flag_init(s32 restore) {
 
 extern s32 D_800BE438[16];
 extern s32 D_800989F8, D_800989FC, D_80098A00;
-extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); its first word is cleared here */
+extern u8 D_800C4C48[]; /* the record Scene_start_transition sets up, 0x60+ bytes (PS1-layout); its first word is cleared here */
 
 /* After stage initialization, clear the scene transition's first word
  * and three companion words. A mode-0 install also clears the 16-word

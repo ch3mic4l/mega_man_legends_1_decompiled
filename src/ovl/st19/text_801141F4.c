@@ -59,7 +59,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -758,12 +758,12 @@ void func_80114BDC(ObjHdr *h) {
 
 extern u32 D_80119D68[];
 void func_80115008(void *arg0, void *arg1);
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119D68[f09], saves
- * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
- * func_80033A28 and func_8003346C otherwise, and calls func_80115008 for the object and the block at +0x4E0.
- * The same function as st19's func_80113048 (identical asm: tools/families.py). */
+/* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
+ * D_80119D68[f09] (slot 0 St19_init_group_actor_script_cursors), keeps last frame's position, fixed-point position and rotation,
+ * steps the animation (func_80032488 when f0D is 0, else func_80033A28 and func_8003346C) and its script cursors at +0x4E0
+ * (func_80115008). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
-void func_80114CC0(ObjHdr *h) {
+void St19_group_actor_frame_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *blk;
 

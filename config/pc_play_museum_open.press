@@ -3,11 +3,12 @@
 # west ramp of stage 8 to the painter girl (-1312, -513, 1628): her talk (st08_00.msg 0x19) sets flag 0x36 at 8900; back to the Market
 # and its clothes shop (stage 4 area 3), the woman's red-lipstick offer (ST04_03.MSG entry 5, Yes) clears 0x36 and gives the Lipstick
 # 0x549; back to the painter, whose scene (st08 func_80102A24 case 1) takes it, sets flag 0x37 and places the player at (-1300, 1682)
-# by 27308. Flag 0x37 opens the museum door (st08 func_80100578: func_8001E460(4, 0, 0) on slot 4, which every chapter entry of
+# by 27308. Flag 0x37 opens the museum door (st08 func_80100578: Scene_update_paired_slot_flags(4, 0, 0) on slot 4, which every chapter entry of
 # D_80113130 locks): stage 8 door 4 into the museum (stage 28) at 29204, its door 1 to area 1 (the curator's floor) at 30464.
 # End: pass 31370, stage 28 area 1 at (-128, -1, 128), hp 90. Button timings only; no card, RAM or disc data.
 # Inherited forge: the start card-forest-entrance applies equipment uptown_nolife after its save (parts 0x502, 0x505, 0x514, the
 # third slot, the damage cut 3/4; its life item is earned). This file forges nothing: 0x36, 0x549 and 0x37 come from the inputs.
+# Inherited forges: card-forest-entrance (equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

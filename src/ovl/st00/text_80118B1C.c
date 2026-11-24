@@ -104,7 +104,7 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8001DA8C(u32);
 void func_80022FD4(u32 *);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
     u8 pad0[0x74];
@@ -380,7 +380,7 @@ void func_80111718(StgRec *obj);
 void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 u8 *Pool_take_classE0_object(void);
 typedef struct {
     s8 id;       /* 0x00: becomes the object's byte 0 */

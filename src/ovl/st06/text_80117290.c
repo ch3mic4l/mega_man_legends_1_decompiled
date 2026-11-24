@@ -436,7 +436,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 #endif
 
 /* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
-void func_801180F8(StgRec *r) {
+void St06_run_ray_hit_fx_sequence(StgRec *r) {
     StgTail440 *t = (StgTail440 *)((u8 *)r + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 y; /* narrow: the product and the store use the sign-extended halfword, as the original does */
@@ -679,13 +679,13 @@ s32 St06_check_outside_area(StgRec *r) {
     return 1;
 }
 
-/* A record from func_80031498() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when func_80031498 gave none, else 0. */
+/* A record from Pool_take_class40_actor() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when Pool_take_class40_actor gave none, else 0. */
 /* Allocates a record, copies pose fields and initializes its HUD row.
  * Returns 1 on allocation failure. The owning object is unidentified. */
 s32 func_801188E4(StgRec *rec) {
     StgRec *new_obj;
 
-    new_obj = (StgRec *)func_80031498();
+    new_obj = (StgRec *)Pool_take_class40_actor();
     if (new_obj != NULL) {
         ((ObjHdr *)new_obj)->flag = 1;
         ((ObjHdr *)new_obj)->kind = 0xD;
@@ -1917,7 +1917,7 @@ void St06_init_city_hall_map_slots(StgRec *r) {
 void Stg_step_raid_progress_cues(StgRec *scene) {
     s32 progress;
 
-    progress = func_8011B444();
+    progress = St06_sample_raid_tile_progress();
     St06_update_raid_progress_effects(progress);
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
@@ -1978,7 +1978,7 @@ void St06_release_raid_progress_effects(StgRec *h) {
 }
 
 /* best = 0xBB. For i = 0..6, d = func_80037C14(Map_cell_tile(the position at D_80125A80 + i * 8 bytes)); when d is below both the previous D_8012BB3C[i] and best, best = d; D_8012BB3C[i] = d. Returns best. */
-s32 func_8011B444(void) {
+s32 St06_sample_raid_tile_progress(void) {
     s32 i = 0;
     s32 best = 0xBB;
     s32 d;

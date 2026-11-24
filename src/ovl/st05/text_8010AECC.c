@@ -63,7 +63,7 @@ void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -585,7 +585,7 @@ void func_80032488(void *);
 /* A mode of a stage object (kind not known; f08 selects it). Sub-state 0: mask 0x02 of f00, func_8002F9C4, the scale words and colour
  * 0x4210, the object put on the ground (func_80048E6C, f20 its 16.16 copy), the previous-frame copies of pos/fix/rot, animation 0xC.
  * Sub-state 1 plays it (func_80032488) until fA7 is -1, then returns to sub-state 0 and advances f08. */
-void func_8010B8B0(StgRec *obj) {
+void St05_play_anim_C_on_ground_once(StgRec *obj) {
     s32 ground_offset;
 
     if (obj->f09 == 0) {

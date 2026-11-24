@@ -7,7 +7,7 @@
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
  *     sp+0x50 := D_80114A14[idx];
  *   - func_8002EA50(the list at the word D_801149C8[idx], place);
- *   - idx is read a third time; func_800371A0(0x80114A40 + 8*D_80114AD8[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); func_801004E4().
+ *   - idx is read a third time; Scene_apply_environment(0x80114A40 + 8*D_80114AD8[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); func_801004E4().
  *
  * Expectations. `model()` replays that on a copy of the state and logs the five callee calls with a snapshot of sp+0x40..0x53, D_800B55FE, idx and place,
  * so the order of the stores against the calls and the reloads of idx and place show. The C runs with typed hooks (wraps.h) for the four main-code callees
@@ -19,7 +19,7 @@
  *   - flag: the value stored to D_800B55FE (st0a, st14, st17, st1d: 1; st0d, st0f, st1c, st15, st16, st18, st1e: 0; st01, st02, st07: no store);
  *   - tab22 0 (st0f, st1c, st14): no func_80022FD4 call, so the rect row, both tables and place use the first idx and place;
  *   - rect_early (st1e): the rect row (bytes and word) is read with the idx read before func_80022FD4, the tables and place after it;
- *   - dc_tab (st14): Map_overlay_select_stage_row gets the word dc_tab[idx], idx read after func_800371A0 (its hook changes idx again);
+ *   - dc_tab (st14): Map_overlay_select_stage_row gets the word dc_tab[idx], idx read after Scene_apply_environment (its hook changes idx again);
  *   - clr (st0d): the word D_800989FC is cleared after Map_overlay_select_stage_row and before the tail call (both hooks log it);
  *   - tail: the overlay's next-step call (a recording double), absent in st01/st02.
  * Every copy must catch flaw 37 (a wrong table for sp+0x50) on all cases, and a copy with a feature its own flaw 40 (the feature dropped) on three.
@@ -203,7 +203,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 static void install(void) {
     ft_hook_func_80022FD4 = h_22;
     ft_hook_func_8002EA50 = h_ea;
-    ft_hook_func_800371A0 = h_71;
+    ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_gen_hook = gen;
 }
@@ -211,7 +211,7 @@ static void install(void) {
 static void uninstall(void) {
     ft_hook_func_80022FD4 = NULL;
     ft_hook_func_8002EA50 = NULL;
-    ft_hook_func_800371A0 = NULL;
+    ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     ft_gen_hook = NULL;
 }
@@ -352,7 +352,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     }
     s->idx = c->idx3;
     {
-        /* st14: the argument is a table word at the idx read after func_800371A0; st0d: the word cleared after the call */
+        /* st14: the argument is a table word at the idx read after Scene_apply_environment; st0d: the word cleared after the call */
         s32 dca = layout->dc_tab ? (s32)rd32(ps1ram + layout->dc_tab + (flaw == 40 ? (s8)c->idx2 : (s8)s->idx) * 4) : 0;
         long long cw = layout->clr ? c->clrv : 0;
         long long cwe = layout->clr && flaw == 40 ? c->clrv : 0;

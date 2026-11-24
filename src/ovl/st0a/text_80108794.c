@@ -49,9 +49,9 @@ extern u32 D_80114B08[];
 extern u8 D_800989F8[];
 void func_80100530(void);
 void func_80100584(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 s32 Sce_flag_test(u32 arg0);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 void St0a_step_woods_entry_flags(StgRec *arg0);
@@ -3408,7 +3408,7 @@ void St0a_shift_woods_model_parts(StgRec *r, s32 side) {
     } while (i < 3);
 }
 
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
@@ -3418,7 +3418,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 s32 Stg_spawn_woods_boss(void) {
     StgRec *boss;
 
-    boss = (StgRec *)func_80031498();
+    boss = (StgRec *)Pool_take_class40_actor();
     if (boss != NULL) {
         boss->f00 = 1;
         boss->f02 = 1;

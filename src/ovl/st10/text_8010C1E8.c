@@ -23,7 +23,7 @@ void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -582,13 +582,13 @@ s32 Stg_selected_react(StgRec *obj) {
 }
 
 void func_8001DCD0(u32 n);
-void func_8001E390(u32 arg0);
-/* When Sce_flag_test(0x220) and Sce_flag_test(0x221) are both set: func_8001DCD0(0x220), func_8001DCD0(0x221), func_8001E390(0x2E0). When only 0x220 is set: func_8001DCD0(0x220), func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
+void Sce_flag_select_in_group(u32 arg0);
+/* When Sce_flag_test(0x220) and Sce_flag_test(0x221) are both set: func_8001DCD0(0x220), func_8001DCD0(0x221), Sce_flag_select_in_group(0x2E0). When only 0x220 is set: func_8001DCD0(0x220), func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
-        func_8001E390(0x2E0);
+        Sce_flag_select_in_group(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
@@ -1259,8 +1259,11 @@ void Stg_hold_marker_init(StgRec *obj) {
 }
 
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
-/* When D_800B5334 is obj: f08++. When f3 is 0: sp = f38; otherwise sp = (f1C, f1E, f20, 0) (halfwords) and, when f3 is not 3, Stg_hold_marker_cycle_sprite_u(obj). Then func_800341BC(&sp, 0x28, 0, 0x8000, byte 1, obj + 0x48, 0x04000000, 0, 0x80). */
-void func_8010DECC(StgRec *h) {
+/* Step 1 of the hold marker's f08 table (D_801149A8[1], after Stg_hold_marker_init): f08++ once the player's current selection
+ * (D_800B5334) is this record. Every frame it queues the marker as a near object (func_800341BC) at f38, or for f3 != 0 at the
+ * halfwords +0x1C/+0x1E/+0x20, then stepping the sprite (Stg_hold_marker_cycle_sprite_u) unless f3 is 3. Same family as the
+ * st0c and st11 copies (relocation-masked match). */
+void Stg_hold_marker_wait_interact(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     StgPos sp;
 

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes and return values, no game data.
- * st03 func_8010B63C (asm). +0x64 = 0x80, f00 |= 2, F9C4(r, r + 3); words
+ * st03 St03_init_forest_dialog_partner (asm). +0x64 = 0x80, f00 |= 2, F9C4(r, r + 3); words
  * +0x158 = 0x02000200, +0x15C = 0x200, halfword +0x15E = 0x4210, word +0x78 = 0;
  * v = 8E6C(r); halfword +0x16 = v, word +0x20 = v << 16, +0x6E/+0xB0/+0xB2 = 0;
  * 22A8(r, 0, 0); f09 = 0 after it. Complete images at every call. */
@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st03__func_8010B63C(StgRec *);
+void st03__St03_init_forest_dialog_partner(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -49,10 +49,10 @@ static void exercise(unsigned flag, s32 ret, unsigned seed) {
     memcpy(ps1ram + REC, expected, WIN);
     put16(expected + 0x64, 0x80); expected[0] |= 2;
     retval = ret; phase = 0;
-    st03__func_8010B63C((StgRec *)(ps1ram + REC));
+    st03__St03_init_forest_dialog_partner((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 3 && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st03_func_8010B63C(void) {
+void functest_st03_St03_init_forest_dialog_partner(void) {
     static const s32 rets[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678, (s32)(1u << 31 | 0xABCDu)};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;

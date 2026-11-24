@@ -19,7 +19,7 @@ void functest_st1b_Flutter_init_talk_actor(void);
 void functest_st1b_Stg_actor_init_on_floor(void);
 void functest_st1b_Stg_leash_obj_init(void);
 void functest_st1b_Flutter_init_facing_dialogue_actor(void);
-void functest_st1b_func_80105108(void);
+void functest_st1b_Flutter_init_actor_model_anim_0_a(void);
 void functest_st1b_Flutter_init_actor_model_a(void);
 void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
@@ -90,7 +90,7 @@ static const struct {
     {"st1b_Stg_leash_obj_init", functest_st1b_Stg_leash_obj_init},
     {"st1b_Flutter_init_facing_dialogue_actor", functest_st1b_Flutter_init_facing_dialogue_actor},
 
-    {"st1b_func_80105108", functest_st1b_func_80105108},
+    {"st1b_Flutter_init_actor_model_anim_0_a", functest_st1b_Flutter_init_actor_model_anim_0_a},
     {"st1b_Flutter_init_actor_model_a", functest_st1b_Flutter_init_actor_model_a},
 
     {"Debug_draw_text", functest_Debug_draw_text},
@@ -109,6 +109,7 @@ static const struct {
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
     {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
+    {"st08_func_80102A24", functest_st08_func_80102A24},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_Stg_spawn_player_orbit_shot", functest_st05_Stg_spawn_player_orbit_shot},
@@ -140,7 +141,7 @@ static const struct {
     {"Effect_draw_radial_mesh", functest_Effect_draw_radial_mesh},
     {"Mesh_draw_colour_attributes", functest_Mesh_draw_colour_attributes},
     {"Sound_command_start_sequence", functest_Sound_command_start_sequence},
-    {"func_8001DD88", functest_func_8001DD88},
+    {"Load_read_stream_halfword", functest_Load_read_stream_halfword},
     {"Model_table_entry", functest_Model_table_entry},
     {"func_800176DC", functest_func_800176DC},
     {"Cd_flush_marked_image_pages", functest_Cd_flush_marked_image_pages},
@@ -183,7 +184,7 @@ static const struct {
     {"func_80031418", functest_func_80031418},
     {"Pool_take_classE0_object", functest_Pool_take_classE0_object},
     {"Pool_take_classC0_object", functest_Pool_take_classC0_object},
-    {"func_80031498", functest_func_80031498},
+    {"Pool_take_class40_actor", functest_Pool_take_class40_actor},
     {"func_80031618", functest_func_80031618},
     {"func_8001DCD0", functest_func_8001DCD0},
     {"func_80039820", functest_func_80039820},
@@ -687,7 +688,7 @@ static const struct {
     {"st05_Stg_route_turn_advance", functest_st05_Stg_route_turn_advance},
     {"st08_Stg_route_turn_advance", functest_st08_Stg_route_turn_advance},
     {"st19_St19_step_phase_02_stage_request", functest_st19_St19_step_phase_02_stage_request},
-    {"st06_func_801067CC", functest_st06_func_801067CC},
+    {"st06_St06_setup_scene_spawn_two_actors", functest_st06_St06_setup_scene_spawn_two_actors},
     {"st10_Stg_near_mode2_pick", functest_st10_Stg_near_mode2_pick},
     {"Stage_node_pair_read", functest_Stage_node_pair_read},
     {"st03_Stg_face_near_obj_step", functest_st03_Stg_face_near_obj_step},
@@ -849,8 +850,8 @@ static const struct {
 
     {"st13_func_80103C20", functest_st13_func_80103C20},
     {"st19_func_80113930", functest_st19_func_80113930},
-    {"st19_func_80113048", functest_st19_func_80113048},
-    {"st19_func_80114CC0", functest_st19_func_80114CC0},
+    {"st19_St19_early_script_actor_frame_update", functest_st19_St19_early_script_actor_frame_update},
+    {"st19_St19_group_actor_frame_update", functest_st19_St19_group_actor_frame_update},
     {"st19_St19_init_part_record", functest_st19_St19_init_part_record},
     {"st19_St19_init_eight_point_actor", functest_st19_St19_init_eight_point_actor},
     {"Camera_aim_at_target", functest_Camera_aim_at_target},
@@ -896,7 +897,7 @@ static const struct {
     {"st07_func_80103EDC", functest_st07_func_80103EDC},
     {"st07_St07_step_actor_anim_13", functest_st07_St07_step_actor_anim_13},
     {"st07_Stg_step_scripted_actor", functest_st07_Stg_step_scripted_actor},
-    {"st03_func_8010B63C", functest_st03_func_8010B63C},
+    {"st03_St03_init_forest_dialog_partner", functest_st03_St03_init_forest_dialog_partner},
     {"st03_Stg_step_forest_cued_actor", functest_st03_Stg_step_forest_cued_actor},
     {"st03_func_8010D020", functest_st03_func_8010D020},
     {"st0a_St0a_set_woods_actor_anim_19_wait_scene_5", functest_st0a_St0a_set_woods_actor_anim_19_wait_scene_5},
@@ -909,9 +910,9 @@ static const struct {
     {"st0a_func_8010F1F0", functest_st0a_func_8010F1F0},
     {"st06_St06_start_anim_10_select_table_0", functest_st06_St06_start_anim_10_select_table_0},
     {"st06_St06_start_anim_1_select_table_0", functest_st06_St06_start_anim_1_select_table_0},
-    {"st06_func_80115524", functest_st06_func_80115524},
+    {"st06_St06_init_forward_motion_launch", functest_st06_St06_init_forward_motion_launch},
     {"st06_St06_init_table_cue_actor", functest_st06_St06_init_table_cue_actor},
-    {"st06_func_80116760", functest_st06_func_80116760},
+    {"st06_St06_init_tab_actor_and_slide_x", functest_st06_St06_init_tab_actor_and_slide_x},
     {"st06_func_8011594C", functest_st06_func_8011594C},
     {"st06_Stg_leash_obj_init", functest_st06_Stg_leash_obj_init},
 
@@ -995,10 +996,10 @@ static const struct {
     {"st17_St17_transform_18_model_points", functest_st17_St17_transform_18_model_points},
     {"st05_Stg_leash_obj_init", functest_st05_Stg_leash_obj_init},
 
-    {"st00_func_8010F0B4", functest_st00_func_8010F0B4},
+    {"st00_St00_init_actor_slot_flags", functest_st00_St00_init_actor_slot_flags},
     {"st00_St00_init_tracked_scene_actor", functest_st00_St00_init_tracked_scene_actor},
-    {"st04_func_801051EC", functest_st04_func_801051EC},
-    {"st04_func_80106048", functest_st04_func_80106048},
+    {"st04_St04_init_talk_npc", functest_st04_St04_init_talk_npc},
+    {"st04_St04_init_north_gate_actor", functest_st04_St04_init_north_gate_actor},
     {"st04_Stg_near_actor_init", functest_st04_Stg_near_actor_init},
     {"st05_Stg_near_actor_init", functest_st05_Stg_near_actor_init},
     {"st0a_Stg_near_actor_init", functest_st0a_Stg_near_actor_init},
@@ -1051,8 +1052,8 @@ static const struct {
     {"st09_Stg_init_actor_with_children", functest_st09_Stg_init_actor_with_children},
 
     {"st04_func_80100594", functest_st04_func_80100594},
-    {"st04_func_80106568", functest_st04_func_80106568},
-    {"st04_func_80107C24", functest_st04_func_80107C24},
+    {"st04_St04_init_north_gate_camera_actor", functest_st04_St04_init_north_gate_camera_actor},
+    {"st04_St04_init_north_gate_tutorial_actor", functest_st04_St04_init_north_gate_tutorial_actor},
     {"st08_Stg_award_a_part_spawn", functest_st08_Stg_award_a_part_spawn},
     {"st1d_Stg_init_actor_record", functest_st1d_Stg_init_actor_record},
     {"st1d_Stg_init_object_with_children", functest_st1d_Stg_init_object_with_children},
@@ -1060,7 +1061,7 @@ static const struct {
 
     {"st06_St06_talk_npc_13_setup", functest_st06_St06_talk_npc_13_setup},
     {"st06_func_80113DE4", functest_st06_func_80113DE4},
-    {"st06_func_8010D7E8", functest_st06_func_8010D7E8},
+    {"st06_St06_init_grounded_actor_facing_F38", functest_st06_St06_init_grounded_actor_facing_F38},
     {"st06_func_8010DAE0", functest_st06_func_8010DAE0},
     {"st05_St05_init_offset_actor", functest_st05_St05_init_offset_actor},
     {"st05_St05_step_message_37", functest_st05_St05_step_message_37},
