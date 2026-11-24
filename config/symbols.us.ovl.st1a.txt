@@ -535,3 +535,5 @@ St1a_start_script_track_1_b = 0x80117930; // type:func
 Stg_ground_obj_mode6_walk = 0x8010F9A8; // type:func
 Stg_watch_init = 0x80124060; // type:func
 Stg_area_row_handler_run = 0x8010098C; // type:func
+Stg_actor_hop_wall_stop = 0x8010E564; // type:func
+Stg_actor_turn_until_anim_end = 0x801174B8; // type:func

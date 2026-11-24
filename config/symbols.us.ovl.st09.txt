@@ -230,3 +230,6 @@ Stg_leaper_check_blocked = 0x801164BC; // type:func
 Stg_kind_actor_back_off_advance = 0x80109260; // type:func
 Stg_shootable_object_die = 0x80118DC0; // type:func
 Stg_shootable_object_init = 0x80118B7C; // type:func
+Stg_leaper_tilt_forward = 0x801163B4; // type:func
+Stg_actor_hop_wall_stop = 0x8010E33C; // type:func
+Stg_obj_links_timed_step_forward = 0x801024C0; // type:func

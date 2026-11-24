@@ -1032,7 +1032,7 @@ static const struct {
     {"st0c_func_8010189C", functest_st0c_func_8010189C},
     {"st0c_func_80102568", functest_st0c_func_80102568},
     {"st0c_Stg_actor_shadow_take_hit", functest_st0c_Stg_actor_shadow_take_hit},
-    {"st09_func_801024C0", functest_st09_func_801024C0},
+    {"st09_Stg_obj_links_timed_step_forward", functest_st09_Stg_obj_links_timed_step_forward},
     {"st09_Stg_timed_step_back", functest_st09_Stg_timed_step_back},
     {"st09_Stg_obj_links_step_spin", functest_st09_Stg_obj_links_step_spin},
     {"st09_func_80103A68", functest_st09_func_80103A68},

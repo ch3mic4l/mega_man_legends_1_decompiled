@@ -220,3 +220,4 @@ Stg_title_controller_phase_5_sequences = 0x8010E454; // type:func
 Stg_title_controller_phase_1_walk = 0x8010E1AC; // type:func
 Stg_spin_object_turn_step = 0x80101DCC; // type:func
 Stg_spin_object_release = 0x80101E40; // type:func
+Stg_actor_hop_wall_stop = 0x8010C490; // type:func

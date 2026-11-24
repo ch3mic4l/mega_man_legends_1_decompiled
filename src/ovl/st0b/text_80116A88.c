@@ -612,12 +612,12 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
 
 s32 func_80042238(u8 *);
 void Hud_row5_clear(void);
-s32 func_80117DFC(void);
+s32 Stg_health_bar_lock_if_alive(void);
 void func_8001D854(u8);
 void func_8001DA8C(u32);
 extern u8 D_80098788;
 
-/* Steps by state (pl is the player). 0: when func_80117DFC() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
+/* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
  * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: func_8001D854(0x10), func_80017C30(0xA), state++.
  * 3: when D_80098A72 and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state = 0. */
@@ -625,7 +625,7 @@ void func_801170A8(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     switch (rec->state) {
     case 0:
-        if (func_80117DFC() != 0) {
+        if (Stg_health_bar_lock_if_alive() != 0) {
             pl->fBD = pl->fBD | 0x40;
             func_80053A08(0, 2);
             rec->f1C = 0;
@@ -718,7 +718,7 @@ void Stg_lake_wait_encounter_cue(StgRec *actor) {
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_800C1C84[];
 
-/* Steps by state (pl is the player). 0: when func_80117DFC() is not 0: mask 0x40 of fBD set, state++; otherwise f09 = 5, state = 0.
+/* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, state++; otherwise f09 = 5, state = 0.
  * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
  * func_8001A008(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
  * otherwise func_80053A08(4, 6), func_8001A008(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
@@ -731,7 +731,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (controller->state) {
     case 0:
-        if (func_80117DFC() != 0) {
+        if (Stg_health_bar_lock_if_alive() != 0) {
             player->fBD = (player->fBD | 0x40);
             controller->state = (controller->state + 1);
             return;
@@ -820,7 +820,7 @@ extern u32 D_80120368;
 
 /* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: func_80053A08(4, 7),
  * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
- * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when func_80117DFC() is not 0
+ * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when Stg_health_bar_lock_if_alive() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
  * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
@@ -861,7 +861,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
     case 3:
         St0b_step_encounter_sound_cue(controller);
         if (PS1_P(StgRec, D_80120368)->f6E <= 0) {
-            if (func_80117DFC() != 0) {
+            if (Stg_health_bar_lock_if_alive() != 0) {
                 if (D_80098A58 & 0x800000) {
                     func_80053AA4(4);
                     Cd_enqueue_2(0, 1, 0);
@@ -1129,7 +1129,7 @@ void St0b_enter_mode_5_when_health_bar_empty(StgRec *rec) {
 }
 
 /* When D_800C1B6C is greater than 0: the halfword at D_800C1C84 = 0xFFFF and the result is 1; otherwise 0. */
-s32 func_80117DFC(void) {
+s32 Stg_health_bar_lock_if_alive(void) {
     if (D_800C1B6C > 0) {
         *(u16 *)D_800C1C84 = 0xFFFF; /* PS1-layout */
         return 1;

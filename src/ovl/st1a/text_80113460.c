@@ -2119,12 +2119,12 @@ void func_801173B0(StgRec *record) {
     func_80032488(record);
 }
 
-/* Calls Stg_actor_charge_until_anim_end when state == 0, else func_801174B8. */
+/* Calls Stg_actor_charge_until_anim_end when state == 0, else Stg_actor_turn_until_anim_end. */
 void func_801173F0(StgRec *record) {
     if (record->state == 0) {
         Stg_actor_charge_until_anim_end(record);
     } else {
-        func_801174B8(record);
+        Stg_actor_turn_until_anim_end(record);
     }
 }
 
@@ -2150,7 +2150,7 @@ void Stg_actor_charge_until_anim_end(StgRec *record) {
 
 /* When fA7 != 0: Stg_actor_enter_phase1_clip_0F(rec). Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
  * func_80032488(rec). */
-void func_801174B8(StgRec *r) {
+void Stg_actor_turn_until_anim_end(StgRec *r) {
     if (r->fA7 != 0) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;

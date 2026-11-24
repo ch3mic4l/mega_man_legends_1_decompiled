@@ -313,3 +313,5 @@ Stg_cue_request_entry_place_player = 0x801188B4; // type:func
 Stg_cue_request_entry_clear_link = 0x80118A74; // type:func
 Stg_follow_slot0_init = 0x8011171C; // type:func
 Stg_follow_slot0_step = 0x8011180C; // type:func
+Stg_effect_init_lifetime = 0x80114F1C; // type:func
+Stg_health_bar_lock_if_alive = 0x80117DFC; // type:func

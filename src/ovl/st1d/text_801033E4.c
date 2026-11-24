@@ -609,7 +609,7 @@ void func_801043B8(StgRec *actor) {
 /* Step handler of a stage object: countdowns of 7, 6, 10 and 7 frames over states 1-4. During the third (state 3) it
  * follows the ground height (func_80048E6C) every frame and snaps back to the position saved at +0x2E if it drifts
  * more than 0x20 from it. When the fourth ends it sets bits 0x21 in the group flags. */
-void func_801045F0(StgRec *rec) {
+void Stg_obj_links_timed_step_forward(StgRec *rec) {
     Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 dy;
 

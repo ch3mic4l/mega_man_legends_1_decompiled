@@ -2415,7 +2415,7 @@ void func_80105D6C(StgRec *rec) {
 }
 
 /* f00 |= 2. */
-void func_80105D80(StgRec *rec) {
+void Stg_floater_set_flag_02(StgRec *rec) {
     rec->f00 |= 2;
 }
 
@@ -2688,17 +2688,17 @@ void Stg_leaper_queue_hit_test(StgRec *rec) {
     func_800341BC((u8 *)rec + 0xF0 /* PS1-layout: the address of record +0xF0 (fF0) passed to func_800341BC as a byte pointer */, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout: the address of record +0xF8 (fF8) passed to func_800341BC as a byte pointer */, *(u16 *)((u8 *)rec + 0x108) /* PS1-layout: a halfword over f108 and pad109 */ | 0x04080000, 0x800000, 0);
 }
 
-/* State 0: func_80106630(rec); otherwise Stg_leaper_walk_step(rec). */
+/* State 0: Stg_leaper_tilt_forward(rec); otherwise Stg_leaper_walk_step(rec). */
 void func_801065F0(StgRec *rec) {
     if (rec->state == 0) {
-        func_80106630(rec);
+        Stg_leaper_tilt_forward(rec);
     } else {
         Stg_leaper_walk_step(rec);
     }
 }
 
 /* When f54 is 0xC0: state += 1; otherwise f54 += 0x20. */
-void func_80106630(StgRec *rec) {
+void Stg_leaper_tilt_forward(StgRec *rec) {
     s16 current_f54;
 
     current_f54 = rec->f54;

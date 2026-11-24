@@ -1198,7 +1198,7 @@ typedef struct {
 PS1_LAYOUT(Stg02Timer, 0x1C);
 
 /* State machine on state with a countdown at +0x32C (group at +0x328). 0: fAC = 0x1C, timer = 7, f08 of the group = 0. States 1, 2 and 3 each count the timer down and advance when it is below 0 (timers 7, 6, 0xA then 7). While counting in state 3 it follows the ground (func_8002FEA4(0xF0), func_8004B414, func_80048E6C into pos.y and f20) and, if pos.y differs from pos2.y by more than 0x20, sets f09 = 0xA, clears the halfword at +0xA and restores pos.y and f20 from pos2 and fix2. State 4 (also reached by falling through from 3 in the same call): counts the timer down and, when it is below 0, ORs 0x21 into the group flags. */
-void func_801024C0(StgRec *r) {
+void Stg_obj_links_timed_step_forward(StgRec *r) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
     s32 y;
     s32 y2;

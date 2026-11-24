@@ -296,3 +296,4 @@ St17_step_kind_1_effect_rows = 0x80105EC8; // type:func
 St17_step_kind_2_effect_rows = 0x80105F90; // type:func
 St17_step_player_byte_script_pair = 0x80118BB4; // type:func
 Stg_select_halfword_script_pair = 0x8010A364; // type:func
+Stg_health_bar_lock_if_alive = 0x80116900; // type:func

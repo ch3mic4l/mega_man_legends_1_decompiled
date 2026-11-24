@@ -2345,11 +2345,11 @@ void func_8010C35C(StgRec *rec) {
     }
 }
 
-void func_8010C490(StgRec *arg0);
+void Stg_actor_hop_wall_stop(StgRec *arg0);
 /* Applies the landing impulse, then advances the actor. */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
 void func_8010C39C(StgRec *rec) {
-    func_8010C490(rec);
+    Stg_actor_hop_wall_stop(rec);
     if ((s8)rec->f74 == 0) {
         if (rec->f09 == 6) {
             rec->f44 = 0x40;
@@ -2366,10 +2366,10 @@ void func_8010C39C(StgRec *rec) {
     func_8010C4B4(rec);
 }
 
-/* func_8010C490(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
+/* Stg_actor_hop_wall_stop(rec). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
  * and return; otherwise func_8010C550(rec) and return. When f74 != 0: func_8010C4B4(rec). */
 void Stg_actor_hit_hop_land(StgRec *rec) {
-    func_8010C490(rec);
+    Stg_actor_hop_wall_stop(rec);
     if ((s8) rec->f74 == 0) {
         if (rec->f09 == 6) {
             rec->fAC = 4;
@@ -2384,7 +2384,7 @@ void Stg_actor_hit_hop_land(StgRec *rec) {
 }
 
 /* When mask 0x01 of the word at +0x35C is set: f44 = 0 and f48 = 0. */
-void func_8010C490(StgRec *rec) {
+void Stg_actor_hop_wall_stop(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 1) {
         rec->f44 = 0;
         rec->f48 = 0;

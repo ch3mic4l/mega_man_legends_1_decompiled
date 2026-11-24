@@ -422,3 +422,4 @@ Stg_route_group_unpack_slots = 0x8011A204; // type:func
 Stg_route_group_step = 0x8011A114; // type:func
 Stg_follow_slot0_init = 0x8011F2EC; // type:func
 Stg_follow_slot0_step = 0x8011F3DC; // type:func
+Stg_run_route_phase = 0x8011E228; // type:func

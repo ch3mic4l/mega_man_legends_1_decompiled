@@ -829,14 +829,14 @@ void func_801017DC(StgRec *rec) {
 }
 
 void Stg_actor_charge_until_anim_end(StgRec *);
-void func_801018E4(StgRec *);
+void Stg_actor_turn_until_anim_end(StgRec *);
 
-/* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise func_801018E4(rec). */
+/* Calls Stg_actor_charge_until_anim_end(rec) when state is 0, otherwise Stg_actor_turn_until_anim_end(rec). */
 void func_8010181C(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_charge_until_anim_end(rec);
     } else {
-        func_801018E4(rec);
+        Stg_actor_turn_until_anim_end(rec);
     }
 }
 
@@ -861,7 +861,7 @@ void Stg_actor_charge_until_anim_end(StgRec *rec) {
 
 /* When fA7 is nonzero: Stg_actor_enter_phase1_clip_0F(r) and return. Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
  * func_80032488(r). */
-void func_801018E4(StgRec *r) {
+void Stg_actor_turn_until_anim_end(StgRec *r) {
     if (r->fA7 != 0) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;
@@ -2041,20 +2041,20 @@ void Stg_leaper_queue_hit_test(StgRec *rec) {
     func_800341BC((u8 *)rec + 0xF0 /* PS1-layout */, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x108 /* PS1-layout */) | 0x04080000, 0x800000, 0);
 }
 
-void func_80103DF4(StgRec *arg0);
+void Stg_leaper_tilt_forward(StgRec *arg0);
 void Stg_leaper_walk_step(StgRec *);
 
-/* Calls func_80103DF4(rec) when state is 0, else Stg_leaper_walk_step(rec). */
+/* Calls Stg_leaper_tilt_forward(rec) when state is 0, else Stg_leaper_walk_step(rec). */
 void func_80103DB4(StgRec *rec) {
     if (rec->state == 0) {
-        func_80103DF4(rec);
+        Stg_leaper_tilt_forward(rec);
     } else {
         Stg_leaper_walk_step(rec);
     }
 }
 
 /* When f54 is 0xC0 increments state; otherwise adds 0x20 to f54. */
-void func_80103DF4(StgRec *rec) {
+void Stg_leaper_tilt_forward(StgRec *rec) {
     s16 ang54;
 
     ang54 = rec->f54;

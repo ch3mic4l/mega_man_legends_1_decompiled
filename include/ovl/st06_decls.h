@@ -769,7 +769,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
 void Stg_integrate_clamped_velocity(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-void func_8011E228(StgRec *r);
+void Stg_run_route_phase(StgRec *r);
 void func_8011E2D8(StgRec *);
 void func_8011F2B0(ObjHdr *arg0);
 void func_8011F504(ObjHdr *arg0);

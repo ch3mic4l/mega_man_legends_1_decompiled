@@ -1137,7 +1137,7 @@ extern u32 D_80117260[];
 
 /* When Sce_flag_test(4) is non-zero, sets mask 0x02 of f00. Calls the handler D_80117260[f09], copies pos to +0xAC, and when mask 0x01 of the halfword at fBC is set clears f09,
  * the state/f0B halfword and that bit. */
-void func_801106B8(StgRec *rec) {
+void Stg_run_route_phase(StgRec *rec) {
     if (Sce_flag_test(4) != 0) {
         rec->f00 |= 2;
     }

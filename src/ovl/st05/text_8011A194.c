@@ -5209,7 +5209,7 @@ void func_80122E60(StgRec *obj) {
 }
 
 /* Sets the mask 2 in the first byte (f00). */
-void func_80122E74(StgRec *obj) {
+void Stg_floater_set_flag_02(StgRec *obj) {
     *(u8 *)obj |= 2; /* PS1-layout */
 }
 

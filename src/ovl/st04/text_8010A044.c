@@ -225,7 +225,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_8010CAB8[];
-void func_80107EB0(StgRec *arg0);
+void Stg_run_route_phase(StgRec *arg0);
 void func_80107F60(StgRec *arg0);
 extern u32 D_8010CBB8[];
 void func_801089B8(ObjHdr *arg0);

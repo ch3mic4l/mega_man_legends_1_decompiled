@@ -2256,15 +2256,15 @@ void func_8010E208(StgRec *r) {
     }
 }
 
-void func_8010E33C(StgRec *arg0);
+void Stg_actor_hop_wall_stop(StgRec *arg0);
 
-/* After func_8010E33C, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
+/* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360.
  * Functest: src/pc/functest/st09_func_8010E248.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
 /* FAKEMATCH(reload-block): f46 and f4E are stored in a `do { } while (0)` block, the permuter's zero form (farmhits12), which puts the state byte's load after the f4E store (refused 2026-11-03) */
 void func_8010E248(StgRec *r) {
     s32 y;
 
-    func_8010E33C(r);
+    Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
         if (r->f09 == 6) {
             r->f44 = 0x40;
@@ -2282,9 +2282,9 @@ void func_8010E248(StgRec *r) {
     func_8010E360(r);
 }
 
-/* func_8010E33C; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
+/* Stg_actor_hop_wall_stop; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
 void Stg_actor_hit_hop_land(StgRec *r) {
-    func_8010E33C(r);
+    Stg_actor_hop_wall_stop(r);
     if ((s8) r->f74 == 0) {
         if (r->f09 == 6) {
             r->fAC = 4;
@@ -2299,7 +2299,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
 }
 
 /* When the word at +0x35C has mask 1: f44 = 0, f48 = 0. */
-void func_8010E33C(StgRec *r) {
+void Stg_actor_hop_wall_stop(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 1) {
         r->f44 = 0;
         r->f48 = 0;

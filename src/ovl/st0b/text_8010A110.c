@@ -5672,7 +5672,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
 }
 
 /* When f03 == 0: f00 |= 2. Always: stores 0x10 to the halfword at f30, f08++. */
-void func_80114F1C(u8 *h) {
+void Stg_effect_init_lifetime(u8 *h) {
     if (((StgRec *)h)->f03 == 0) {
         ((StgRec *)h)->f00 |= 2;
     }

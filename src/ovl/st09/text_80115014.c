@@ -711,20 +711,20 @@ void Stg_leaper_queue_hit_test(StgRec *r) {
     func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, *(u16 *)((u8 *)r + 0x108) | 0x04080000, 0x800000, 0); /* PS1-layout */
 }
 
-void func_801163B4(StgRec *arg0);
+void Stg_leaper_tilt_forward(StgRec *arg0);
 void Stg_leaper_walk_step(StgRec *arg0);
 
-/* Calls func_801163B4 when state is 0, Stg_leaper_walk_step otherwise. */
+/* Calls Stg_leaper_tilt_forward when state is 0, Stg_leaper_walk_step otherwise. */
 void func_80116374(StgRec *r) {
     if (r->state == 0) {
-        func_801163B4(r);
+        Stg_leaper_tilt_forward(r);
     } else {
         Stg_leaper_walk_step(r);
     }
 }
 
 /* When f54 is 0xC0, state is incremented; otherwise f54 += 0x20. */
-void func_801163B4(StgRec *r) {
+void Stg_leaper_tilt_forward(StgRec *r) {
     s16 cur;
 
     cur = r->f54;

@@ -2318,7 +2318,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
 }
 
 /* When f03 == 0: f00 |= 2. Then the halfword at +0x30 = 0x10 and f08++. */
-void func_8010D8AC(StgRec *r) {
+void Stg_effect_init_lifetime(StgRec *r) {
     if (r->f03 == 0) {
         r->f00 |= 2;
     }

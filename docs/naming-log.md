@@ -11639,3 +11639,11 @@ Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, w
 - `Stg_shootable_object_init` (st00 80113F2C, st09 80118B7C; 2 x 192 B): the m7-stgpair6 r1 proposal.
 - `Stg_follow_slot0_init` (st06 8011F2EC, st0b 8011171C; 2 x 240 B): the m7-stgpair8 r1 proposal.
 - `Stg_follow_slot0_step` (st06 8011F3DC, st0b 8011180C; 2 x 120 B): the m7-stgpair8 r1 proposal.
+- `Stg_leaper_tilt_forward` (st09 801163B4, st0e 80106630, st13 80103DF4; 3 x 60 B): the m7-stgpair7 r1 proposal.
+- `Stg_run_route_phase` (st03 801106B8, st04 80107EB0, st06 8011E228; 3 x 176 B): the m7-stgpair8 r1 proposal.
+- `Stg_actor_hop_wall_stop` (st09 8010E33C, st14 8010C490, st1a 8010E564; 3 x 36 B): the m7-stgpair10 r1 proposal.
+- `Stg_obj_links_timed_step_forward` (st09 801024C0, st1d 801045F0; 2 x 412 B): the m7-stgpair10 r1 proposal.
+- `Stg_actor_turn_until_anim_end` (st13 801018E4, st1a 801174B8; 2 x 84 B): the m7-stgpair8 r1 proposal.
+- `Stg_effect_init_lifetime` (st0b 80114F1C, st0e 8010D8AC; 2 x 56 B): the m7-stgpair8 r1 proposal.
+- `Stg_health_bar_lock_if_alive` (st0b 80117DFC, st17 80116900; 2 x 48 B): the m7-stgpair10 r1 proposal.
+- `Stg_floater_set_flag_02` (st05 80122E74, st0e 80105D80; 2 x 20 B): the m7-stgpair8 r1 proposal.

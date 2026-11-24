@@ -269,3 +269,5 @@ Stg_player_contact_frame_update = 0x80106E18; // type:func
 Stg_entry_object_step = 0x80105E98; // type:func
 Stg_entry_object_wait_camera_reset_player = 0x80106834; // type:func
 Stg_entry_object_wait_text_start_carry = 0x8010688C; // type:func
+Stg_leaper_tilt_forward = 0x80103DF4; // type:func
+Stg_actor_turn_until_anim_end = 0x801018E4; // type:func
