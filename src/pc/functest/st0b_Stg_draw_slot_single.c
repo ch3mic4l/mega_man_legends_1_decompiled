@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8011602C` of the st0b overlay (src/ovl/st0b/text_8010A110.c; PC symbol st0b__func_8011602C): one 9-word packet from the
+/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_single` of the st0b overlay (src/ovl/st0b/text_8010A110.c; PC symbol st0b__Stg_draw_slot_single): one 9-word packet from the
  * real primitive allocator Effect_take_sprite_primitive, filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20), an angle and a signed step. The model follows the asm
- * (func_8011602C.s, 264 bytes): s = (s16)angle, step = the sign-extended low byte of the third argument; stack halfwords x at sp+0x10 = (u16)f1C +
+ * (Stg_draw_slot_single.s, 264 bytes): s = (s16)angle, step = the sign-extended low byte of the third argument; stack halfwords x at sp+0x10 = (u16)f1C +
  * (rsin(s) * 30 * step >> 12), z at sp+0x14 = (u16)f20 + (rcos(s) * 30 * step >> 12), y at sp+0x12 = (u16)f1E + 4 * step (sp+0x16 is never written); then
  * packet [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [1] = 0x2EF0A0A0, [3] = 0x3D484080, [6] = 0x40 - 4 * step, [8] = 0, [2] = the word at sp+0x10, [4] = the word
  * at sp+0x14. Word [4]'s high half is the unwritten stack halfword (residue on the PS1): the PC must produce 0 there (PS1_RESIDUE), checked before the
@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_8011602C(StgRec *rec, s32 angle, s8 dist);
+void st0b__Stg_draw_slot_single(StgRec *rec, s32 angle, s8 dist);
 
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
 #define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
@@ -82,29 +82,29 @@ static int run_case(u32 seed, u32 count, u32 k, s32 ang, s32 step) {
     memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
     model(exp_ram, exp_scr, off, ang, step);
 
-    st0b__func_8011602C((StgRec *)(ps1ram + off), ang, (s8)step);
+    st0b__Stg_draw_slot_single((StgRec *)(ps1ram + off), ang, (s8)step);
 
     if (rd16(ps1ram + pkt + 0x12) != 0) { /* the unwritten stack halfword in word [4]: 0 on the PC (PS1_RESIDUE), checked as produced */
-        fprintf(stderr, "st0b func_8011602C (seed %u, count 0x%X): residue half 0x%04X, want 0\n", seed, count, rd16(ps1ram + pkt + 0x12));
+        fprintf(stderr, "st0b Stg_draw_slot_single (seed %u, count 0x%X): residue half 0x%04X, want 0\n", seed, count, rd16(ps1ram + pkt + 0x12));
         ok = 0;
     }
     wr16(exp_ram + pkt + 0x12, 0); /* the model's stack residue (0xA5A5) is the PS1's; the PC value was checked above */
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
             if (ps1ram[j] != exp_ram[j]) {
-                fprintf(stderr, "st0b func_8011602C (seed %u, step %d, ang %d): ram 0x%X: got 0x%02X, want 0x%02X\n", seed, (s8)step, ang, j, ps1ram[j], exp_ram[j]);
+                fprintf(stderr, "st0b Stg_draw_slot_single (seed %u, step %d, ang %d): ram 0x%X: got 0x%02X, want 0x%02X\n", seed, (s8)step, ang, j, ps1ram[j], exp_ram[j]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(exp_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0b func_8011602C (seed %u): a scratchpad difference\n", seed);
+        fprintf(stderr, "st0b Stg_draw_slot_single (seed %u): a scratchpad difference\n", seed);
         ok = 0;
     }
     return ok;
 }
 
-void functest_st0b_func_8011602C(void) {
+void functest_st0b_Stg_draw_slot_single(void) {
     static const s32 special[] = {0, 1, -1, 2, 8, 9, 127, -128, 0x10, 0x40};
     static const s32 angles[] = {0, 0x400, 0x800, 0xC00, 0xFFF, 0x7FFF, 0x8000, 0xFFFF, 0x12345, -1};
     u8 *old_ram = malloc(PS1_RAM_SIZE);

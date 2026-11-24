@@ -979,7 +979,7 @@ def test_reread_pair_read_leaves_plain_reads_of_the_same_field():
     assert descs(formlint.rereads(macro_src(body))) == ["reread `r->b0` x2 cached in a new local of the field's own type"]
 
 
-# the ps1-split macros (user 2026-11-19): st0d func_8010BB48's p.w, named in PS1_RESIDUE and in a split read, is not a reread to cache
+# the ps1-split macros (user 2026-11-19): st0d Stg_draw_slot_single's p.w, named in PS1_RESIDUE and in a split read, is not a reread to cache
 SPLIT_TWICE = "    u32 x;\n    PS1_RESIDUE(r->b1);\n    x = PS1_GET_HALF_PAIR_WORD(r->b0, r->b1);\n    x += PS1_GET_HALF_PAIR_WORD(r->b0, r->b1);\n    r->v = x;"
 
 

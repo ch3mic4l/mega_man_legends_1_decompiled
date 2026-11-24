@@ -3566,7 +3566,7 @@ void func_8010B010(StgRec *obj) {
 
 /* f08 = 1, f09 = 0, state = 0, f0B = 0, f0F = 0, then clears the sixteen 2-byte entries from
  * +0x28. */
-void func_8010B04C(StgRec *rec) {
+void Stg_slot_emitter_init(StgRec *rec) {
     u32 i;
     u8 *p;
 
@@ -3603,7 +3603,7 @@ extern s32 D_801124B8[];
  * D_801124A8[f0D] >> 12 and +0x1E is reduced by D_801124B8[f0D]. For each of six 2-byte
  * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
-void func_8010B08C(StgRec *rec) {
+void Stg_slot_emitter_spiral_step(StgRec *rec) {
     u8 *obj;
     s32 k;
     u32 i;
@@ -3811,12 +3811,12 @@ void func_8010B97C(StgRec *obj) {
     PS1_FN(StgFn, D_801124E4[obj->f08])(obj);
 }
 
-void func_8010BB48(StgRec *, s32, s8);
+void Stg_draw_slot_single(StgRec *, s32, s8);
 /* t = func_80036294(f0C). When the halfword at t + 0x44 is 0, f08++ and return. Otherwise
  * f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x, pos.y,
  * pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x140 >> 12 and +0x1E loses
  * 0x10. For each of four 2-byte entries at +0x28, when mask 0x01 of its flags is set it calls
- * func_8010BB48(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 9), else sets that
+ * Stg_draw_slot_single(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 9), else sets that
  * mask when i < (f0F >> 1). */
 void Stg_slot_emitter_single_step(StgRec *rec) {
     StgMove *t;
@@ -3844,7 +3844,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            func_8010BB48(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 9) {
                 base[i].step = 0;
@@ -3859,9 +3859,9 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
 /* sx = rsin(arg1) * 0x1E, sz = rcos(arg1) * 0x1E; builds a StgPos p with x = f1C + ((sx *
  * arg2) >> 12), z = f20 + ((sz * arg2) >> 12), y = f1E + arg2 * 4. Takes a primitive from
  * Effect_take_sprite_primitive() and fills ten words with constants (0x2EF0A0A0, 0x3D484080, 0xE409F, 0x5F80,
- * 0x5F9F), 0x40 - arg2 * 4, 0 and the two words of p. Functest st0d_func_8010BB48. */
+ * 0x5F9F), 0x40 - arg2 * 4, 0 and the two words of p. Functest st0d_Stg_draw_slot_single. */
 /* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
-void func_8010BB48(StgRec *rec, s32 angle, s8 steps) {
+void Stg_draw_slot_single(StgRec *rec, s32 angle, s8 steps) {
     StgFx *fx = (StgFx *)rec;
     StgPos p;
     s32 sx;

@@ -175,3 +175,6 @@ Stg_bob_accelerate_frame_update = 0x80103DB0; // type:func
 Stg_aim_frame_update = 0x80104184; // type:func
 Stg_variant_dispatch = 0x80103D74; // type:func
 Stg_actor_queue_near_pair = 0x8010494C; // type:func
+Stg_slot_emitter_init = 0x8010B04C; // type:func
+Stg_slot_emitter_spiral_step = 0x8010B08C; // type:func
+Stg_draw_slot_single = 0x8010BB48; // type:func

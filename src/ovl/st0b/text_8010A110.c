@@ -5886,7 +5886,7 @@ void func_801154F4(StgRec *obj) {
 }
 
 /* f08 = 1; f09, state, f0B and f0F = 0; zeroes the 32 bytes from +0x28 (sixteen byte pairs). */
-void func_80115530(StgRec *rec) {
+void Stg_slot_emitter_init(StgRec *rec) {
     u32 i;
     u8 *p;
 
@@ -5923,7 +5923,7 @@ PS1_LAYOUT(Stg115570Slot, 2);
  * and y -= D_8011BE40[f0D]. For six byte-pair slots from +0x28: a slot with mask 0x01 of its
  * first byte set calls Stg_draw_slot_pair_spiral(rec, a, step), step++ and wraps to 0 at 0x19; an unset slot
  * i gets that mask set when i < (signed f0F >> 2). */
-void func_80115570(StgRec *rec) {
+void Stg_slot_emitter_spiral_step(StgRec *rec) {
     StgMove *t;
     Stg115570Slot *base;
     s32 k;
@@ -6120,13 +6120,13 @@ void func_80115E60(StgRec *obj) {
     PS1_FN(StgFn, D_8011BE6C[obj->f08])(obj);
 }
 
-void func_8011602C(StgRec *, s32, s8);
+void Stg_draw_slot_single(StgRec *, s32, s8);
 
 /* Looks up t = func_80036294(f0C); with the halfword at t+0x44 equal to 0: f08++ and return.
  * Otherwise f0F (signed) += 1 while < 0x40; copies the x/y/z halfwords of t's pos to
  * +0x1C/+0x1E/+0x20, then x += (rsin(a) * 0x140) >> 12, z += (rcos(a) * 0x140) >> 12 with a =
  * rot.y & 0xFFF, and y -= 0x10. For four byte-pair slots from +0x28: a slot with mask 0x01 of
- * its first byte set calls func_8011602C(rec, a, step), step++ and wraps to 0 at 9; an unset
+ * its first byte set calls Stg_draw_slot_single(rec, a, step), step++ and wraps to 0 at 9; an unset
  * slot i gets that mask set when i < (signed f0F >> 1). */
 void Stg_slot_emitter_single_step(StgRec *rec) {
     StgMove *t;
@@ -6154,7 +6154,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            func_8011602C(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 9) {
                 base[i].step = 0;
@@ -6169,9 +6169,9 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
 /* Builds a position: x = f1C + ((rsin((s16)arg1) * 0x1E * arg2) >> 12), z = f20 +
  * ((rcos((s16)arg1) * 0x1E * arg2) >> 12), y = f1E + arg2 * 4. Takes a packet from
  * Effect_take_sprite_primitive() and fills words 1, 3, 5, 7, 9 with constants, words 2 and 4 with the position,
- * word 6 = 0x40 - arg2 * 4 and word 8 = 0. Functest st0b_func_8011602C (st0d func_8010BB48's twin). */
+ * word 6 = 0x40 - arg2 * 4 and word 8 = 0. Functest st0b_Stg_draw_slot_single (st0d Stg_draw_slot_single's twin). */
 /* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
-void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
+void Stg_draw_slot_single(StgRec *rec, s32 angle, s8 dist) {
     StgFx *fx = (StgFx *)rec;
     StgPos p;
     s32 sx;
