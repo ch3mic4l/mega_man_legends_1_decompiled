@@ -14,8 +14,17 @@ need the symbols renamed position by position (a copy of `D_8011DE98` in one ove
 State of a member (from `src/ovl/<unit>/*.c`): `ASM` (an `INCLUDE_ASM` line), `FUNCTIONAL` (INCLUDE_ASM in the `#else` of `#ifdef NON_MATCHING`), `MATCHING`
 (a C definition), `MAIN` (main or LOGO: not scanned), `UNKNOWN` (a piece that no function of the source names: `func_<ADDR>`, or the name in the unit's symbols file).
 
+**Extent mode** (`--extent`, m7-sceneal1; opt-in, the default is unchanged): the members are not dupes.py's pieces but every function the full
+disassembly names, over its whole extent: each `nonmatching NAME, 0xSIZE` header of `expected/split/<unit>/asm/` (every unit, main and LOGO
+included), its bytes from the unit's payload, hashed with the same `dupes.mask_function`. The piece mode misses a copy whose piece differs from
+the function (a split at a tail call or an unresolved jump, a size the piece checks drop) or whose dupes.py doubt is not only the indirect
+jump: m7-stgprop1 found copies for 175 of 184 st10-st1e "singles" this way (st13 `func_80104654` with the `Stg_sprite_fx_init` family, the
+object-table installers st19 `func_8010055C`, st1a `func_801006F8`, ... with `St17_install_scratchpad_tables`). Trivial functions (<= 4
+words, mostly empty bodies) stay out unless `--trivial`. Needs `make expected` (the full disassembly). The users that import this module
+(`family_apply.py`, `untested_functional.py`, `autodecomp_farm.py`, `functriage.py --families`) keep the piece mode unless they ask for this.
+
 Usage:
-    tools/families.py [--summary] [--json FILE] [--exclude UNIT,...] [--min-copies N]
+    tools/families.py [--summary] [--json FILE] [--exclude UNIT,...] [--min-copies N] [--extent [--trivial]]
 
 `--summary` (default) prints the counts: families by number of ASM copies and size, split into the families that have a C member (an application:
 the C is there, only the copies are left) and those that are all ASM (a match, then an application). `--json FILE` writes every family: its size, the members
@@ -125,14 +134,56 @@ def asm_size(asm: str, name: str) -> int | None:
     return int(m.group(2), 16) if m and m.group(1) == name else None
 
 
-def build_families(funcs: list, sources: dict, root: Path, asm_of=function_asm, names: dict | None = None) -> list:
+INSN_ADDR = re.compile(r"^\s*/\*\s*[0-9A-Fa-f]+\s+([0-9A-Fa-f]{8})\s+[0-9A-Fa-f]{8}\s*\*/")
+
+
+def symbol_extents(root: Path, unit: str) -> list:
+    """[(name, start, size)] of every function of `expected/split/<unit>/asm/` (its `nonmatching NAME, 0xSIZE` header; the start is the
+    address of the first instruction line after it), sorted by start, one per start (the first name wins)."""
+    seen = {}
+    for path in sorted((Path(root) / "expected" / "split" / unit / "asm").rglob("*.s")):
+        pending = None
+        for line in path.read_text(errors="replace").splitlines():
+            m = HEADER.match(line)
+            if m:
+                pending = (m.group(1), int(m.group(2), 16))
+                continue
+            if pending:
+                a = INSN_ADDR.match(line)
+                if a:
+                    seen.setdefault(int(a.group(1), 16), (pending[0], pending[1]))
+                    pending = None
+    return [(name, start, size) for start, (name, size) in sorted(seen.items())]
+
+
+def extent_functions(blobs: list, root: Path, extents_of=symbol_extents) -> tuple:
+    """(funcs, names) of the extent mode (module text): one certain `dupes.Func` per named function extent of each blob's unit, its bytes
+    masked by `dupes.mask_function`, and {(unit, start): name}. An extent outside the blob's bytes is skipped. `extents_of(root, unit)` is
+    injectable for tests."""
+    import dupes
+    funcs, names = [], {}
+    for blob in blobs:
+        for name, start, size in extents_of(root, blob.unit):
+            if size <= 0 or size % 4 or start < blob.base or start + size > blob.base + len(blob.data):
+                continue
+            entries = dupes.decode_function(dupes.code_bytes(blob, start, start + size), start)
+            loose = [dupes.psyq_detect.word_shape(w) for _, _, w in entries]
+            funcs.append(dupes.Func(blob.unit, blob.kind, start, start + size, dupes.hash_words(dupes.mask_function(entries)),
+                                    dupes.hash_words(loose), frozenset()))
+            names[(blob.unit, start)] = name
+    return funcs, names
+
+
+def build_families(funcs: list, sources: dict, root: Path, asm_of=function_asm, names: dict | None = None,
+                   keep_trivial: bool = False) -> list:
     """Families (>= 2 non-trivial members with equal masked-asm hashes) from dupes.Func pieces. Each is {"size", "members": [{unit, name, state, file, size,
     syms, jtbl}]}. Sorted by (copies desc, size desc). `asm_of(root, unit, name, asmdir)` is injectable for tests; `names` is `unit_names`
-    ({(unit, address): name}): a piece whose function has a name in its symbols file is looked up under that name, else as `func_<ADDR>`."""
+    ({(unit, address): name}): a piece whose function has a name in its symbols file is looked up under that name, else as `func_<ADDR>`.
+    `keep_trivial` keeps the pieces of <= 4 words (the extent mode's `--trivial`)."""
     names = names or {}
     by_hash = collections.defaultdict(list)
     for f in funcs:
-        if f.trivial or (not f.certain and set(f.uncertain_reasons) != {"indirect_dispatch"}):
+        if (f.trivial and not keep_trivial) or (not f.certain and set(f.uncertain_reasons) != {"indirect_dispatch"}):
             continue
         by_hash[f.exact_hash].append(f)
     fams = []
@@ -207,12 +258,23 @@ def main(argv=None):
     ap.add_argument("--json", metavar="FILE", help="write every family")
     ap.add_argument("--exclude", default="", help="comma-separated units left out of the target copies")
     ap.add_argument("--min-copies", type=int, default=2, help="all-ASM families below this many target copies are left out of the summary")
+    ap.add_argument("--extent", action="store_true", help="members from the full disassembly's function extents, not dupes.py's pieces")
+    ap.add_argument("--trivial", action="store_true", help="with --extent: keep functions of <= 4 words (mostly empty bodies)")
     args = ap.parse_args(argv)
+    if args.trivial and not args.extent:
+        ap.error("--trivial needs --extent")
     import dupes
     blobs, _ = dupes.gather_blobs("us")
-    funcs = dupes.build_functions(blobs)
     exclude = tuple(u for u in args.exclude.split(",") if u)
-    fams = [classify(f, exclude) for f in build_families(funcs, scan_sources(ROOT), ROOT, names=unit_names(ROOT))]
+    if args.extent:
+        funcs, names = extent_functions(blobs, ROOT)
+        if not funcs:
+            print("families: no function extents under expected/split: run `make expected` first", file=sys.stderr)
+            return 2
+        names = names | unit_names(ROOT)  # a symbols-file name wins over the disassembly's header (made at the last `make expected`)
+    else:
+        funcs, names = dupes.build_functions(blobs), unit_names(ROOT)
+    fams = [classify(f, exclude) for f in build_families(funcs, scan_sources(ROOT), ROOT, names=names, keep_trivial=args.trivial)]
     if args.json:
         Path(args.json).write_text(json.dumps(fams, indent=0))
         print(f"wrote {args.json}: {len(fams)} families")

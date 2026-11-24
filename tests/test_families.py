@@ -1,5 +1,7 @@
 """Tests for tools/families.py on synthetic fixtures: C sources and asm text written here, dupes.Func pieces built by hand. No game bytes (docs/legal.md)."""
 import sys
+
+import pytest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -207,3 +209,85 @@ def test_a_family_whose_members_are_named_in_their_symbols_files(tmp_path):
     assert by_unit["st03"]["name"] == "Zz_row" and by_unit["st03"]["state"] == "MATCHING"
     assert by_unit["st01"]["name"] == "func_80100010" and by_unit["st01"]["state"] == "ASM"
     assert families.classify(fams[0])["cls"] == "apply" and len(fams[0]["targets"]) == 2
+
+
+# extent mode (m7-sceneal1): members from the full disassembly's function extents
+
+
+def _extent_asm(name, start, size):
+    """A full-disassembly file of one function: its header and the first instruction line (the address the extent starts at)."""
+    return (f"nonmatching {name}, 0x{size:X}\n\nglabel {name}\n    /* {start & 0xFFFF:X} {start:08X} 00000000 */  nop\nendlabel {name}\n")
+
+
+def test_symbol_extents_read_the_headers_of_the_full_disassembly(tmp_path):
+    d = tmp_path / "expected/split/st01/asm"
+    d.mkdir(parents=True)
+    (d / "text.s").write_text(_extent_asm("func_80100010", 0x80100010, 0x18) + _extent_asm("Named_one", 0x80100028, 0x8))
+    (d / "text_b.s").write_text(_extent_asm("Alias_of_it", 0x80100010, 0x18))   # a second name at a known start: the first wins
+    assert families.symbol_extents(tmp_path, "st01") == [("func_80100010", 0x80100010, 0x18), ("Named_one", 0x80100028, 0x8)]
+    assert families.symbol_extents(tmp_path, "st02") == []
+
+
+def _words(*ws):
+    return b"".join(w.to_bytes(4, "little") for w in ws)
+
+
+def test_extent_functions_find_a_copy_the_piece_mode_would_cut(tmp_path):
+    """Two units hold the same 6-word function (synthetic words: addiu sp; jal X; nop; addiu sp; jr ra; nop), its jal targets differing:
+    one family. A trivial 2-word body stays out unless keep_trivial."""
+    body = lambda target: _words(0x27BDFFE8, 0x0C000000 | target, 0, 0x27BD0018, 0x03E00008, 0)
+    empty = _words(0x03E00008, 0)
+    blobs = [dupes.Blob("st01", "stage", 0x80100000, body(0x40000) + empty, [(0x80100000, 0x80100020)]),
+             dupes.Blob("st02", "stage", 0x80100000, _words(0, 0) + body(0x40100) + empty, [(0x80100000, 0x80100028)])]
+    extents = {"st01": [("func_80100000", 0x80100000, 0x18), ("Empty_a", 0x80100018, 8)],
+               "st02": [("Copy_b", 0x80100008, 0x18), ("Empty_b", 0x80100020, 8), ("Past_end", 0x80100028, 8)]}
+    funcs, names = families.extent_functions(blobs, tmp_path, extents_of=lambda root, unit: extents[unit])
+    assert names == {("st01", 0x80100000): "func_80100000", ("st01", 0x80100018): "Empty_a",
+                     ("st02", 0x80100008): "Copy_b", ("st02", 0x80100020): "Empty_b"}       # Past_end lies outside the payload
+    assert all(f.certain for f in funcs)
+    by = {(f.unit, f.start): f for f in funcs}
+    assert by["st01", 0x80100000].exact_hash == by["st02", 0x80100008].exact_hash
+    sources = {("st01", "func_80100000"): {"state": "MATCHING", "file": "src/ovl/st01/text.c", "asmdir": None},
+               ("st02", "Copy_b"): {"state": "ASM", "file": "src/ovl/st02/text.c", "asmdir": None},
+               ("st01", "Empty_a"): {"state": "MATCHING", "file": "src/ovl/st01/text.c", "asmdir": None},
+               ("st02", "Empty_b"): {"state": "ASM", "file": "src/ovl/st02/text.c", "asmdir": None}}
+    asm_of = lambda root, unit, name, asmdir: "    jal        func_80031498\n"
+    fams = families.build_families(funcs, sources, tmp_path, asm_of=asm_of, names=names)
+    assert [sorted(m["name"] for m in f["members"]) for f in fams] == [["Copy_b", "func_80100000"]]
+    assert families.classify(fams[0])["cls"] == "apply"
+    fams = families.build_families(funcs, sources, tmp_path, asm_of=asm_of, names=names, keep_trivial=True)
+    assert sorted(sorted(m["name"] for m in f["members"]) for f in fams) == [["Copy_b", "func_80100000"], ["Empty_a", "Empty_b"]]
+
+
+REAL_UNITS = {"st00", "st0f", "st13", "st17", "st19", "st1a"}
+
+
+def _real_extent_families():
+    root = Path(__file__).resolve().parents[1]
+    if not all((root / "expected/split" / u / "asm").is_dir() for u in REAL_UNITS):
+        pytest.skip("needs `make expected` (the full disassembly)")
+    try:
+        blobs, _ = dupes.gather_blobs("us")
+    except (OSError, FileNotFoundError) as e:
+        pytest.skip(f"needs the extracted game files: {e}")
+    blobs = [b for b in blobs if b.unit in REAL_UNITS]
+    funcs, names = families.extent_functions(blobs, root)
+    return families.build_families(funcs, families.scan_sources(root), root, names=names | families.unit_names(root))
+
+
+def _family_of(fams, unit, name):
+    return next((f for f in fams if any(m["unit"] == unit and m["name"] == name for m in f["members"])), None)
+
+
+def test_extent_mode_finds_the_two_known_copies_of_m7_stgprop1():
+    """m7-stgprop1's two cases the piece mode drops: st13 func_80104654 is a copy of the Stg_sprite_fx_init family, and the object-table
+    installers st19 func_8010055C / st1a func_801006F8 are copies of St17_install_scratchpad_tables and st0f's installer."""
+    fams = _real_extent_families()
+    sprite = _family_of(fams, "st13", "func_80104654")
+    assert sprite is not None and {"Stg_sprite_fx_init"} <= {m["name"] for m in sprite["members"]}
+    assert sprite["size"] == 0x290
+    installer = _family_of(fams, "st19", "func_8010055C")
+    assert installer is not None and installer is _family_of(fams, "st1a", "func_801006F8")
+    assert ("st17", "St17_install_scratchpad_tables") in {(m["unit"], m["name"]) for m in installer["members"]}
+    assert "st0f" in {m["unit"] for m in installer["members"]}
+    assert installer["size"] == 0x70
