@@ -265,4 +265,3 @@ Stg_actor_close_wait_event = 0x8010C6DC; // type:func
 Stg_actor_close_ramp_up = 0x8010C6F8; // type:func
 Stg_actor_close_ramp_down = 0x8010C720; // type:func
 Stg_run_state_clear_f35C = 0x80107CDC; // type:func
-Stg_run_queued_obj_handlers = 0x80100BF0; // type:func

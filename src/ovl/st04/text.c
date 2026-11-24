@@ -1053,7 +1053,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
 s32 func_8002FE74(u32 arg0);
 
 /* Runs the queued stage objects: each set bit of the queue mask (D_8010AFBC, bit 31 first) names a record in D_80111D98; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
-void Stg_run_queued_obj_handlers(void) {
+void func_80101F58(void) {
     s32 i = 0;
 
     if (D_8010AFBC != 0) {
