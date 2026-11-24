@@ -157,3 +157,7 @@ St0d_cue_place_pair_and_set_entry = 0x80101118; // type:func
 St0d_cue_place_boat_shop_actor = 0x801011CC; // type:func
 St0d_step_boat_repair_scene_start = 0x80100DF0; // type:func
 St0d_load_boat_shop_stage_request = 0x80101E04; // type:func
+St0d_spawn_list_and_set_flags_7E1_7E3_C30C = 0x80100454; // type:func
+St0d_spawn_list_and_set_flags_7E1_7E3_C324 = 0x80100534; // type:func
+St0d_spawn_list_and_set_flags_7E1_7E3_C33C = 0x80100668; // type:func
+St0d_spawn_list_and_set_flags_7E1_7E3_C354 = 0x801007B0; // type:func

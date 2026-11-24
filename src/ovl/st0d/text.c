@@ -142,7 +142,7 @@ extern u8 D_8010C778[];
 /* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void func_80100454(StgRec *rec) {
+void St0d_spawn_list_and_set_flags_7E1_7E3_C30C(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
@@ -168,7 +168,7 @@ void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
 /* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void func_80100534(StgRec *rec) {
+void St0d_spawn_list_and_set_flags_7E1_7E3_C324(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
@@ -209,7 +209,7 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
 /* When f05 is 0 - Scene_spawn_list(&D_8010C778); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void func_80100668(StgRec *rec) {
+void St0d_spawn_list_and_set_flags_7E1_7E3_C33C(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C778);
         if (Sce_flag_test(0x31U) == 0) {
@@ -256,7 +256,7 @@ extern u8 D_8010C790[];
 /* When f05 is 0 - Scene_spawn_list(&D_8010C790); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
-void func_801007B0(StgRec *rec) {
+void St0d_spawn_list_and_set_flags_7E1_7E3_C354(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&D_8010C790);
         if (Sce_flag_test(0x31U) == 0) {
