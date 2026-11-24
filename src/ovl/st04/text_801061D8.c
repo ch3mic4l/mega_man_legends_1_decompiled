@@ -1202,7 +1202,7 @@ void St04_init_north_gate_tutorial_actor(StgRec *obj) {
 extern u32 D_8010CAAC[];
 
 /* Saves pos2, fix2 and rot2; fBE = rand(); calls D_8010CAAC[f08]; rebuilds the matrix at +0x8C (RotMatrixYXZ of +0x54, scale 0x200); func_80051B68(rec, 1, -1, 0x01000008). */
-void Stg_half_scale_obj_frame_update(ObjHdr *obj) {
+void Stg_waypoint_actor_run(ObjHdr *obj) {
     StgRec *record = (StgRec *)obj;
     VECTOR scale;
     MATRIX *matrix;
