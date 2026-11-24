@@ -1047,6 +1047,7 @@ void func_801194D8(ObjHdr *hdr) {
 }
 
 /* Switch on f09. Case 0: f09 += 1; for i = 0..6, o = func_80031418(); when non-NULL, e = D_80125924[i], D_8012BAAC[i] = the address of o, o f00/f02/f04/f03 = e f0..f3, the word at +8 = 0, the word at +0xC = e f4 with f0C |= 0x10, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, and the word at +0x328 = 0 (for i == 5: D_8012BAAC[1]). Case 1: when *D_800C4C48 is nonzero, f09 += 1 and the state halfword = 0. Case 2: when *D_800C4C48 is 0, f09 = 0, the state halfword = 0 and f08 += 1. */
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word and the state/f0B clears through the ruled pair macros; functest st06_func_80119514 */
 void func_80119514(StgRec *r) {
     s32 i;
     StgRec *o;
@@ -1065,8 +1066,8 @@ void func_80119514(StgRec *r) {
                 o->f04 = e->f2;
                 o->f03 = e->f3;
                 STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0);
-                *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
-                *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
+                PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4);
+                o->f0C = o->f0C | 0x10;
                 o->pos.x = e->f8; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
                 o->pos.y = e->fA; /* e->fA is read twice: cached in a local it is 48 differing lines, 468 -> 456 B */
                 o->pos.z = e->fC; /* e->fC is read twice: cached in a local it is 47 differing lines, 468 -> 460 B */
@@ -1077,9 +1078,9 @@ void func_80119514(StgRec *r) {
                 o->f56 = e->fE;
                 o->f58 = 0;
                 if (i != 5) {
-                    *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
+                    STG_SET_HALF_PAIR(o->f328, o->f32A, 0, 0);
                 } else {
-                    *(u32 *)((u8 *)o + 0x328) = D_8012BAAC[1]; /* PS1-layout */
+                    STG_SET_HALF_PAIR_WORD(o->f328, o->f32A, D_8012BAAC[1]);
                 }
             }
         }
@@ -1087,14 +1088,14 @@ void func_80119514(StgRec *r) {
     case 1:
         if (*D_800C4C48 != 0) {
             r->f09 = r->f09 + 1;
-            ((StgStateHw *)r)->state_f0B = 0;
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             return;
         }
         return;
     case 2:
         if (*D_800C4C48 == 0) {
             r->f09 = 0;
-            ((StgStateHw *)r)->state_f0B = 0;
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             r->f08 = r->f08 + 1;
         }
         break;
@@ -1105,6 +1106,7 @@ extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
 
 /* D_8012BAA8 = D_8012BAA4 = D_8012BAA0 = 0. For i = 0..6, o = the record at D_8012BAAC[i], e = D_80125994[i]: D_8012BAA0 |= 1 << i, the word at +8 = 0, the word at +0xC = e f4, pos from e f8/fA/fC, f1C/f20/f24 = those << 16, f54 = 0, f56 = e fE, f58 = 0, the word at +0x328 = 0. Then f08 += 1. Same position and f54/f56/f58 setup as case 0 of func_80119514, over a second table (no f00..f04, no f0C |= 0x10). */
+/* FAKEMATCH(ps1-split, edited body): the table entry's flag word e->f4 stored over the byte fields f0C..f0F through PS1_SET_BYTE_QUAD_WORD (wide-store, user 2026-11-19 R1; the D16 cast-wide store refused 2026-11-08); the +0x328 word clear through STG_SET_HALF_PAIR; functest st06_func_80119514 (it tests both functions) */
 void func_801196E8(StgRec *r) {
     s32 i;
     StgSpawn7 *e;
@@ -1118,20 +1120,20 @@ void func_801196E8(StgRec *r) {
         e = &D_80125994[i];
         D_8012BAA0 |= 1 << i;
         STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0); /* one word store over f08..f0B */
-        *(u32 *)((u8 *)o + 0x0C) = e->f4; /* PS1-layout */ /* the flag word f4 of the table entry, stored whole over f0C..f0F */
+        PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4); /* the flag word f4 of the table entry, stored whole over f0C..f0F */
         /* e->f8 is read twice (here and for the 16.16 copy below), as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
-        ((StgMove *)o)->pos.x = e->f8;
+        o->pos.x = e->f8;
         /* e->fA is read twice, as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
-        ((StgMove *)o)->pos.y = e->fA;
+        o->pos.y = e->fA;
         /* e->fC is read twice, as the original does; caching it in a local changes 10 lines and shrinks the function from 232 to 220 bytes */
-        ((StgMove *)o)->pos.z = e->fC;
+        o->pos.z = e->fC;
         o->f1C = (s32)((u32)(s32)(s16)e->f8 << 0x10);
         o->f20 = (s32)((u32)(s32)(s16)e->fA << 0x10);
         o->f24 = (s32)((u32)(s32)(s16)e->fC << 0x10);
         o->f54 = 0;
         o->f56 = e->fE;
         o->f58 = 0;
-        *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(o->f328, o->f32A, 0, 0);
     }
     r->f08 = r->f08 + 1;
 }
