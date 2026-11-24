@@ -1331,8 +1331,9 @@ void func_8010C720(StgRec *r) {
     }
 }
 
-/* When fA7 == -1: the byte at +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state = 0; when the byte at +0xCA has mask 0x80, the byte at +0xCB = 0 (and mask 0x80 is ORed into +0xCA again); the halfword at +0x382 = 0x10, fAC = 1, func_800322A8 (record, 1, 0). */
-void func_8010C758(StgRec *r) {
+/* State 4 of the foe's close-range mode (slot 4 of D_8011E060).
+ * When fA7 == -1: the byte at +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state = 0; when the byte at +0xCA has mask 0x80, the byte at +0xCB = 0 (and mask 0x80 is ORed into +0xCA again); the halfword at +0x382 = 0x10, fAC = 1, func_800322A8 (record, 1, 0). */
+void Stg_actor_close_end(StgRec *r) {
     u8 *grp = (u8 *)r + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)r + 0xC4; /* PS1-layout */
 

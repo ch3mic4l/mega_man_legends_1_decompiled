@@ -2265,10 +2265,11 @@ void func_8010EAB4(StgRec *rec) {
     }
 }
 
-/* When fA7 == -1, sets the byte at +0x386 = 0x3C. For f03 != 2 sets f09 = 0 and state = 6, else
+/* State 4 of the second foe's close-range mode (slot 4 of D_80114EA8).
+ * When fA7 == -1, sets the byte at +0x386 = 0x3C. For f03 != 2 sets f09 = 0 and state = 6, else
  * f09 = 8 and state = 0. If mask 0x80 of fCA is set, the byte at +0xCB = 0 and fCA keeps mask
  * 0x80. Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
-void func_8010EAEC(StgRec *rec) {
+void Stg_actor_close_end_alt(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 

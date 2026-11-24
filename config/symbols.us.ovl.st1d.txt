@@ -192,3 +192,5 @@ Stg_obj_links_hop_back = 0x80104180; // type:func
 Stg_obj_links_hop_forward = 0x801043B8; // type:func
 Stg_actor_close_face_player = 0x80109DB8; // type:func
 Stg_actor_close_face_player_alt = 0x8010E9C8; // type:func
+Stg_actor_close_end = 0x80109EDC; // type:func
+Stg_actor_close_end_alt = 0x8010EAEC; // type:func
