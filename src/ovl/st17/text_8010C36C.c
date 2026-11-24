@@ -90,14 +90,6 @@ void func_800322A8(u8 *, s32, s32);
 s32 St17_alloc_kind_effect(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
 extern SVECTOR D_8011BDC8[7];
-/* The scene record (D_800C4C48) as St17_init_stage_actor_and_link uses it (PS1-layout, partial): SceneRec's counter word f10 and, at +0xA0, the
- * address of the record St17_alloc_kind_effect makes for this object. */
-typedef struct {
-    SceneRec head;
-    u8 pad28[0x78];
-    u32 fA0; /* C1: a PS1 address, followed with PS1_P */
-} St17SceneLink;
-PS1_LAYOUT(St17SceneLink, 0xA4);
 extern StgPos D_80122B08[7];
 
 /* Per-frame step of a stage object (ObjCall handler): saves pos/fix/rot to pos2/fix2/rot2 and runs state f08: 0 initialises it
@@ -111,7 +103,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
     SVECTOR *src;
     s32 i;
     StgRec *linked;
-    St17SceneLink *scene = (St17SceneLink *)D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
 
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
@@ -145,15 +137,15 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         record->f08 = record->f08 + 1;
         break;
     case 4:
-        /* NEEDED (formlint plain variants): reread scene->head.f10 x2 cached in a new local of the field's own type: 16 differing
+        /* NEEDED (formlint plain variants): reread scene->f10 x2 cached in a new local of the field's own type: 16 differing
          * lines, size 820 -> 816 B.
          */
-        if (scene->head.f10 & 8) {
+        if (scene->f10 & 8) {
             record->f58 = record->f58 + 0xA;
         } else {
             record->f58 = record->f58 - 0xA;
         }
-        if (scene->head.f10 == 0x5A) {
+        if (scene->f10 == 0x5A) {
             record->f44 = -0x14;
             record->f46 = 0x40;
             record->f4E = 4;
