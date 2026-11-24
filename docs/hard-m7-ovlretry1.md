@@ -34,7 +34,7 @@ allowed FAKEMATCH classes. Twelve functions (4,340 B) reached FAKEMATCH; the fix
 
 ## Found more work
 
-- st14 and st1d `Stg_actor_variant_init` are FAKEMATCH(D7), but both bodies also read the descriptor byte 0xB above independent stores (`type_flags`, "loaded ahead of the stores"): the device refused on 2026-11-04 is not named in the marker. The st09, st0e and st13 copies stay FUNCTIONAL for that read.
+- st14 and st1d `Stg_actor_variant_init` are FAKEMATCH(D7), but both bodies also read the descriptor byte 0xB above independent stores (`type_flags`, "loaded ahead of the stores"): the device refused on 2026-11-04 is not named in the marker. The st09, st0e and st13 copies stay FUNCTIONAL for that read. (Resolved in m7-stmatch2 r1: all five FAKEMATCH(D7, edited body) by Carry Q1, below.)
 - st1d `St1d_init_actor_and_child` needs f0E's signedness: the s8 view gives the match. Typing StgRec f0E is shared struct work.
 
 ## Ownership (fix round m7-ovlretry1fix, 2026-11-22)
@@ -520,6 +520,37 @@ review item 4):
 | st05 `St05_step_message_35` | 432 B | MATCH (census, with the D8 view) | triaged | The same D8 view. |
 | st00 `St00_place_at_actor_point` | 160 B | 1 line (census) | triaged | A MATRIX view at +0x18 over pos and f1C..f34 (R3): it needs this kind's real record layout. |
 | st1d, st1a `Stg_init_actor_record` | 356 B | MATCH (edited body, m7-stmatch1 r1) | measured | Back to FUNCTIONAL in m7-stmatch1fix r1: the overlapping `StgTmr` and `StgActTail` views (table above). |
+
+## m7-stmatch2 r1 (2026-11-23)
+
+### `Stg_actor_variant_init`, five copies: FAKEMATCH(D7, edited body) by Carry Q1
+
+The orchestrator answered m7-stmatch1's question (16:42): the temp-free order, `descriptor_flags = desc[0xB];` written as a plain store
+ahead of the f1DC / f1D8 / f1DD / sound_latch / fCA stores, is the user's 11-11 Carry Q1 form (the asm loads the byte first, and that
+load through the descriptor table cannot move above the may-alias byte stores through `actor`; statement in `docs/hard-m7-remb1f.md`
+line 5, precedents `Stg_rowtab_create` m7-rul111a, `func_80104C9C` m7-rul111i, both plain MATCHING). With the temp gone, the one device
+left in each body is the D7 hit member pointer held across `func_800322A8` for the damage store, so the five copies are
+FAKEMATCH(D7, edited body), Q1 cited in each marker and at the store. st09, st0e and st13 took the st14 body: the `StgVariantRec`
+colour / `sound_latch` / `descriptor_flags` / `hit` fields replace their raw `((u8 *)&actor->f66)[1]` byte cast, the `fC8` store and
+the raw `(StgSubTail *)((u8 *)actor + 0x348)` view (the asm of the five copies is the same).
+
+| Function | Size | Result |
+| --- | ---: | --- |
+| st09 `Stg_actor_variant_init` | 408 B | `tools/diff.py` MATCH; functest PASS 8400 checks |
+| st0e `Stg_actor_variant_init` | 408 B | MATCH; functest PASS 6912 checks |
+| st13 `Stg_actor_variant_init` | 408 B | MATCH; functest PASS 6528 checks |
+| st14 `Stg_actor_variant_init` | 408 B | MATCH; functest PASS 2520 checks |
+| st1d `Stg_actor_variant_init` | 408 B | MATCH; functest PASS 2520 checks |
+
+### Type-blocked census rows (item 2)
+
+| Function | Size | Best score | Measured or triaged | Result |
+| --- | ---: | --- | --- | --- |
+| st17 `St17_group_06_step_clips_and_cued_scripts` | 692 B | MATCH, byte-identical (`make check` green with the body unwrapped) | measured | Stays FUNCTIONAL, a question for the orchestrator. The cast `*(u16 *)t += 1` exists only because a struct-field store (`t->f00 += 1`, 17 lines, 688 B: m7-padfields1) lets cc1 hoist the scalar `D_800C4C58` load above it. Read as the scene record's own field, `switch (((SceneRec *)D_800C4C48)->f10)` (`include/scene.h`; D_800C4C58 is Scene_work +0x10), the plain `t->f00 += 1` matches. But the function uses one `SceneRec` field, and a typed view used for one field stays FUNCTIONAL (11-10, 10-26 rule; the st00 +0x384 one-field view). Not committed. |
+| st1a `Stg_colour_fade_step`, `Stg_colour_fade_step_alt` | 2 x 436 B | 8 lines (census) | triaged | The "changed callee return type" (retry35b, stageasm42) is `func_800318D8` declared `volatile short` or `long`; m7-calleetype1 shows it is really `void` (zero reads in 209 direct calls), so it is a refused device, not a missing type. |
+| st1d `St1d_init_actor_and_child` | 512 B | MATCH through the `s8` view (census) | triaged | Needs `f0E` signed: skipped (`f0E` stays `u8`). |
+
+Every other census row that names a type or field is an overlapping view (R3) or listed in m7-stmatch1's "Rows looked at and left".
 
 ### Appendix: every direct StgRec `f0E` access, by file:line:column (m7-stmatch2 r1, review m7-stmatch1fix-r1 item 2)
 
