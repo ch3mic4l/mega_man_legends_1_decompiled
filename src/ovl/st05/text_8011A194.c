@@ -185,7 +185,7 @@ extern u32 D_8012F458[];
 void func_8001DCD0(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
-void func_80103A58(TitleCtl *c);
+void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
@@ -203,7 +203,7 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
-void func_80105220(TitleCtl *c);
+void St05_run_scene_0C_with_slots(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
@@ -6459,8 +6459,8 @@ void func_80125600(StgRec *obj) {
 
 extern u32 D_801322C4[];
 
-/* ObjCallR handler (objhdr.h): no result. */
-void func_8012563C(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h; word 0x1F of D_8012DB2C), no result: runs the handler that the table D_801322C4 holds at f0C. */
+void St05_dispatch_f0C_handler_a(ObjHdr *h) {
     PS1_FN(StgFn, D_801322C4[((StgRec *)h)->f0C])((StgRec *)h);
 }
 
@@ -6547,7 +6547,7 @@ extern u32 D_801323C0[];
 extern u8 D_801323A0[], D_801323A8[];
 extern u16 D_80132390[];
 void Stg_dispatch_f0B_handler(StgRec *);
-void func_80125FF8(StgRec *);
+void St05_dispatch_f0C_handler_b(StgRec *);
 typedef void St05HitStep(StgRec *);
 /* The actor's coordinate block at +0x88: a flag word, its matrix and the saved position. */
 typedef struct St05Coord {
@@ -6578,7 +6578,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
-        func_80125FF8(obj);
+        St05_dispatch_f0C_handler_b(obj);
     } else {
         hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
         if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
@@ -6780,7 +6780,7 @@ void Stg_dispatch_f0B_handler(StgRec *obj) {
 extern u32 D_801323E4[];
 
 /* Runs the handler that the table D_801323E4 holds at f0C. */
-void func_80125FF8(StgRec *obj) {
+void St05_dispatch_f0C_handler_b(StgRec *obj) {
     PS1_FN(StgFn, D_801323E4[obj->f0C])(obj);
 }
 
