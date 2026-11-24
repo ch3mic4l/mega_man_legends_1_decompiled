@@ -4681,11 +4681,11 @@ void Stg_actor_patrol_walk(StgRec *rec) {
 void Stg_actor_reaction_turn_quarter(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
-    s16 next;
+    s16 next; /* s16 kept: an s32 gives 17 differing lines, 136 -> 116 B (formlint) */
 
     r = (StgRec *)raw;
     if ((s8) r->f0E == 0) {
-        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines (formlint) */
             goto arrived;
         }
         next = r->f56 - 0x40;
@@ -4703,7 +4703,7 @@ store_up:
 store:
     r->f56 = next;
 masked:
-    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+    r->f56 = (u16) r->f56 & 0xFFF;
 }
 
 /* Decrements the byte f385; when the result's low byte is 0: f44 = 0x50, f385 = 0x78, state = 0,
