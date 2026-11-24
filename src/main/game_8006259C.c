@@ -1,6 +1,7 @@
 #include "common.h"
 #include "gamehelpers.h"
 #include "memmap.h"
+#include "ps1ops.h"
 #include "ps1ptr.h"
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
@@ -25,12 +26,12 @@ extern IslandMap D_800987F0;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 
 /* Resets the island map screen (main state 8, step 1; proposed name Island_map_reset): clears the two words of its state D_800987F0 (the step, the page cursor, the spare bytes) and sets the mode to 0 when the game byte
- * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). The two words are cleared one by one (cc1 addresses the struct's first word gp-relative and
+ * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). The two words are cleared one by one, the first through PS1_SET_BYTE_QUAD (one word store on the PS1, four byte stores on the PC; cc1 addresses the struct's first word gp-relative and
  * the word at +4 by an absolute lui, as the asm has it; one struct assignment shares an address register: 56 B against 64 B) and the mode is stored in each arm of the test (one store
  * of a conditional value: 13 differing lines, 48 B; the stage byte in a local: 10 lines, 72 B). Tested with src/pc/functest/Island_map_step.c. */
 void Island_map_reset(void) {
-    *(s32 *)&D_800987F0.step = 0; /* PS1-layout: the step and its three spare bytes as one word */
-    *(s32 *)&D_800987F0.mode = 0; /* PS1-layout: the mode, the cursor and the spare bytes as one word */
+    PS1_SET_BYTE_QUAD(D_800987F0.step, D_800987F0.spare1, D_800987F0.spare2, D_800987F0.spare3, 0, 0, 0, 0); /* the step and its three spare bytes: one word store */
+    *(s32 *)&D_800987F0.mode = 0; /* PS1-layout: the mode, the cursor and the spare bytes as one word; D16 deferred (m7-d16sweep9 r1): the mode store below rewrites mode before any read or call, so no fixture can tell PS1_SET_BYTE_QUAD from a store of the other three bytes (the d16sweep5 hopper rule) */
     if (D_800C1B62[0] < 9) {
         D_800987F0.mode = 0;
     } else {
