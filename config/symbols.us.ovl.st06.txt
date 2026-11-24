@@ -449,3 +449,4 @@ Stg_kind_dispatch_frame_update_a = 0x8010D1F8; // type:func
 Stg_kind_dispatch_frame_update_b = 0x801124BC; // type:func
 Stg_state_dispatch_frame_update_a = 0x80113CF4; // type:func
 Stg_state_dispatch_frame_update_b = 0x801140FC; // type:func
+Stg_route_actor_hit_on_contact = 0x80120368; // type:func

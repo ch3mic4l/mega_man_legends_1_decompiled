@@ -339,3 +339,4 @@ Stg_select_halfword_script_pair = 0x80114FC4; // type:func
 Stg_step_model_row_script_pair_2A_40 = 0x80116088; // type:func
 Stg_step_model_row_script_pair_rows_10_12 = 0x801146B8; // type:func
 Stg_step_model_row_halfword_script_pair_2A_40 = 0x80115008; // type:func
+Stg_route_actor_hit_on_contact = 0x8010BD20; // type:func

@@ -216,3 +216,4 @@ Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2 = 0x801013A0; // type:func
 Stg_tile_script_event_run = 0x8010B9DC; // type:func
 Stg_roaming_npc_step = 0x801054DC; // type:func
 Stg_state_dispatch_frame_update = 0x80106E14; // type:func
+Stg_route_actor_hit_on_contact = 0x8010AA54; // type:func

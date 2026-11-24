@@ -175,7 +175,7 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 /* When f44 is not 0x140: f44 += the halfword f4C. When f56 is not 0x800: f56 -= 10, floored at 0x800.
- * func_8002FFC4(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), func_8010A048(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
+ * func_8002FFC4(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
  * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
@@ -193,7 +193,7 @@ void Stg_route_curve_to_point(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    func_8010A048(r);
+    Stg_route_actor_hit_on_contact(r);
     v = func_800302E4((u8 *)&r->pos, D_8010D740 + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -208,7 +208,7 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 /* When func_80049C24(rec) returns non-zero: func_80037BB4(rec), Stage_idx_damage_hit_mask(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
-void func_8010A048(StgRec *rec) {
+void Stg_route_actor_hit_on_contact(StgRec *rec) {
     s32 hit;
 
     s32 func_8001A050(s32 id, StgPos *pos);

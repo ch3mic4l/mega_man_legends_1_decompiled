@@ -270,3 +270,4 @@ Stg_tile_script_event_run = 0x801138D8; // type:func
 Stg_roaming_npc_step = 0x8010BB0C; // type:func
 Stg_run_queued_obj_slot = 0x80103CC4; // type:func
 Stg_state_dispatch_frame_update = 0x8010E0A8; // type:func
+Stg_route_actor_hit_on_contact = 0x80111A50; // type:func

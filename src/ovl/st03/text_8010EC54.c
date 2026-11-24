@@ -1494,8 +1494,8 @@ void Stg_route_aim_point(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
 }
 
-void func_80111A50(StgMove *mv);
-/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and func_80111A50(rec), moves the word at +0xDC to +0xE0 and stores
+void Stg_route_actor_hit_on_contact(StgMove *mv);
+/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), moves the word at +0xDC to +0xE0 and stores
  * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6.
@@ -1514,7 +1514,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
         rec->f44 = (s16) (f44v + (u16) rec->f4C);
     }
     func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
-    func_80111A50((StgMove *) rec);
+    Stg_route_actor_hit_on_contact((StgMove *) rec);
     pos = (u8 *)rec + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
     d = func_800302E4(pos, D_80117388 + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
@@ -1598,7 +1598,7 @@ move:
         rec->f44 = rec->f44 + rec->f4C;
     }
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-    func_80111A50((StgMove *)rec);
+    Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + route->point * 8)) & 0xFFF;
 }
 #else
