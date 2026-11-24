@@ -11653,3 +11653,88 @@ to the rename that brings its function into the range. Every applied name then h
   - Branch clashes: `func_8002FFC4` (farmhits st03, lane3 st05), `func_8001F158` (lane3); `Actor_pose_build_yaw`,
     `Backdrop_load_layers`, `Stage_idx_swap_node`, `Stage_pickup_drop_first` as in m7-mainname20 r1.
   - No honest name yet: `func_80037C14`.
+## m7-extfam1 r1
+The family names of `tools/families.py --extent` given to their unnamed `func_` copies (rows in `docs/naming.md`, section m7-extfam1 r1),
+one `[sym]` commit per family, `make check` byte-identical each; the pool, skips and checks are in the task report.
+- `Stg_actor_charge_at_player`: st00 80102C9C (named copies: st09, st14, st1d).
+- `Stg_hoverer_chase_player`: st0e 8010714C, st14 801115E0 (named copies: st03, st05, st1a).
+- `Stg_actor_knockback_step`: st0e 80104624, st14 8010AF40 (named copies: st09, st13, st1d).
+- `Stg_actor_take_hit`: st00 801041B0 (named copies: st09, st14, st1a, st1d).
+- `Stg_sprite_fx_init`: st13 80104654 (named copies: st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d).
+- `Stg_actor_back_off_and_fire`: st00 80102FC0, st1a 8010808C (named copies: st09, st14, st1d).
+- `Stg_draw_slot_pair_spiral`: st0d 8010B29C (named copies: st0b).
+- `Stg_actor_mode_update`: st00 80102600 (named copies: st09, st14, st1a, st1d).
+- `Stg_actor_shadow_take_hit`: st0c 80102A60 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_walker_slide_on_player_heading`: st03 8010F248 (named copies: st08, st10, st12, st13, st1b).
+- `Stg_hopper_hop_short`: st0c 801021A0 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_init`: st0c 80101D04 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_hopper_chase_player`: st0c 801028DC (named copies: st05, st06, st0a, st10, st11).
+- `Stg_watch_init`: st00 80111718, st09 801178B4, st0e 80109094, st14 801011D4, st1a 80124060, st1d 801108AC (named copies: st13).
+- `Stg_start_hit_knockback`: st09 80116104, st0e 80106380 (named copies: st13).
+- `Stg_talk_npc_setup`: st0c 80105794 (named copies: st03, st05, st06, st08, st0a, st10, st11, st12, st1b).
+- `Stg_actor_slot_run`: st0c 801056C8 (named copies: st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d).
+- `Stg_idle_wait_start`: st08 80102FA8 (named copies: st03, st04, st05, st06, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
+- `Stg_area_row_handler_run`: st0a 80100530, st1a 8010098C, st1e 8010029C (named copies: st07, st09, st0b, st0d, st0e, st14, st15, st16, st17, st18, st19, st1c, st1d).
+
+## m7-stgapply38 r1
+
+2- and 3-copy stage families as renames (ruling 23, live claims only), every copy of a family in one commit; BASE a984fcdc1a.
+Each rename also renames the overlay's `include/ovl/<unit>_decls.h` prototype, which `tools/rename.py` does not reach.
+- `Stg_leaper_frame_update` (st09 80115E60, st0e 801060DC, st13 801038A0; 3 x 428 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_approach_step` (st09 80116800, st0e 80106A7C, st13 80104240; 3 x 296 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_check_wall_and_ground` (st09 801161E0, st0e 8010645C, st13 80103C20; 3 x 268 B): the m7-stgpair7 r1 proposal (corrected by m7-stgpair8 r1); FAKEMATCH bodies, identifiers only; functests renamed.
+- `Stg_leaper_hit_spin_and_explode` (st09 80116AB8, st0e 80106D34, st13 801044F8; 3 x 256 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_walk_step` (st09 801163F0, st0e 8010666C, st13 80103E30; 3 x 204 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_init` (st09 80115DB4, st0e 80106030, st13 801037F4; 3 x 172 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_queue_hit_test` (st09 801162EC, st0e 80106568, st13 80103D2C; 3 x 136 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_leap_rebound_fall` (st09 80116A30, st0e 80106CAC, st13 80104470; 3 x 136 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_turn_to_player` (st09 8011678C, st0e 80106A08, st13 801041CC; 3 x 116 B): the m7-stgpair7 r1 proposal.
+- `Stg_leaper_check_blocked` (st09 801164BC, st0e 80106738, st13 80103EFC; 3 x 80 B): the m7-stgpair7 r1 proposal.
+- `Stg_flag_tally_spawn_rows` (st0e 8010C6B4, st13 80107DDC, st14 80103DA4; 3 x 692 B): the m7-stgpair9 r1 proposal.
+- `Stg_hit_switch_step` (st0e 8010B5D8, st13 80107248, st14 80103718; 3 x 208 B): the m7-stgpair10 r1 proposal.
+- `Stg_switch_gate_frame_update` (st0e 8010B810, st13 80107480, st14 80103950; 3 x 140 B): the m7-stgpair10 r1 proposal.
+- `Stg_burst_object_wait_hold` (st0e 8010ADA4, st13 80106A14, st14 80102EE4; 3 x 136 B): the m7-stgpair10 r1 proposal.
+- `Stg_hit_switch_frame_update` (st0e 8010B4CC, st13 8010713C, st14 8010360C; 3 x 136 B): the m7-stgpair10 r1 proposal.
+- `Stg_hit_switch_init` (st0e 8010B554, st13 801071C4, st14 80103694; 3 x 132 B): the m7-stgpair10 r1 proposal.
+- `Stg_player_contact_frame_update` (st0e 8010B1A8, st13 80106E18, st14 801032E8; 3 x 116 B): the m7-stgpair10 r1 proposal.
+- `Stg_entry_object_step` (st0e 8010A228, st13 80105E98, st14 80102368; 3 x 92 B): the m7-stgpair10 r1 proposal.
+- `Stg_entry_object_wait_camera_reset_player` (st0e 8010ABC4, st13 80106834, st14 80102D04; 3 x 88 B): the m7-stgpair10 r1 proposal.
+- `Stg_entry_object_wait_text_start_carry` (st0e 8010AC1C, st13 8010688C, st14 80102D5C; 3 x 88 B): the m7-stgpair10 r1 proposal.
+- `Stg_spin_object_init` (st0e 80109B24, st14 80101C64; 2 x 360 B): the m7-stgpair10 r1 and m7-stgpair9 r1 proposals.
+- `Stg_title_controller_phase_5_sequences` (st0e 80100F50, st14 8010E454; 2 x 320 B): the m7-stgpair9 r1 proposal.
+- `Stg_title_controller_phase_1_walk` (st0e 80100CA8, st14 8010E1AC; 2 x 224 B): the m7-stgpair10 r1 proposal.
+- `Stg_spin_object_turn_step` (st0e 80109C8C, st14 80101DCC; 2 x 116 B): the m7-stgpair10 r1 proposal.
+- `Stg_spin_object_release` (st0e 80109D00, st14 80101E40; 2 x 116 B): the m7-stgpair10 r1 proposal.
+- `Stg_route_group_check_stops` (st05 8012A778, st06 8011ABA8, st08 8010FCD0; 3 x 196 B): the m7-stgpair10 r1 proposal.
+- `Stg_group_release_members` (st05 80129D1C, st06 8011A14C, st08 8010F274; 3 x 176 B): the m7-stgpair7 r1 proposal.
+- `Stg_route_group_unpack_slots` (st05 80129DD4, st06 8011A204, st08 8010F32C; 3 x 176 B): the m7-stgpair10 r1 proposal.
+- `Stg_route_group_step` (st05 80129CE4, st06 8011A114, st08 8010F23C; 3 x 56 B): the m7-stgpair10 r1 proposal.
+- `Stg_slot_emitter_single_step` (st0b 80115E9C, st0d 8010B9B8; 2 x 400 B): the m7-stgpair7 r1 proposal.
+- `Stg_bob_frame_update_no_hit` (st0b 80112B00, st0d 80104F40; 2 x 280 B): the m7-stgpair9 r1 proposal.
+- `Stg_bob_hover_or_hold` (st0b 80112C18, st0d 80105058; 2 x 144 B): the m7-stgpair10 r1 proposal.
+- `Stg_slot_emitter_run_variant` (st0b 80115478, st0d 8010AF94; 2 x 124 B): the m7-stgpair7 r1 proposal.
+- `Stg_cue_request_entry_and_spawn_fx` (st0b 80118978, st0c 801015E0; 2 x 252 B): the m7-stgpair9 r1 proposal.
+- `Stg_cue_request_entry_two_links` (st0b 80118B38, st0c 801017A0; 2 x 252 B): the m7-stgpair9 r1 proposal.
+- `Stg_cue_request_entry_place_player` (st0b 801188B4, st0c 8010151C; 2 x 196 B): the m7-stgpair10 r1 proposal.
+- `Stg_cue_request_entry_clear_link` (st0b 80118A74, st0c 801016DC; 2 x 196 B): the m7-stgpair10 r1 proposal.
+- `Stg_kind_actor_back_off_advance` (st00 801053B8, st09 80109260; 2 x 904 B): the m7-stgnamesw1 r1 proposal.
+- `Stg_shootable_object_die` (st00 80114170, st09 80118DC0; 2 x 512 B): the m7-stgpair6 r1 proposal.
+- `Stg_shootable_object_init` (st00 80113F2C, st09 80118B7C; 2 x 192 B): the m7-stgpair6 r1 proposal.
+- `Stg_follow_slot0_init` (st06 8011F2EC, st0b 8011171C; 2 x 240 B): the m7-stgpair8 r1 proposal.
+- `Stg_follow_slot0_step` (st06 8011F3DC, st0b 8011180C; 2 x 120 B): the m7-stgpair8 r1 proposal.
+- `Stg_leaper_tilt_forward` (st09 801163B4, st0e 80106630, st13 80103DF4; 3 x 60 B): the m7-stgpair7 r1 proposal.
+- `Stg_run_route_phase` (st03 801106B8, st04 80107EB0, st06 8011E228; 3 x 176 B): the m7-stgpair8 r1 proposal.
+- `Stg_actor_hop_wall_stop` (st09 8010E33C, st14 8010C490, st1a 8010E564; 3 x 36 B): the m7-stgpair10 r1 proposal.
+- `Stg_obj_links_timed_step_forward` (st09 801024C0, st1d 801045F0; 2 x 412 B): the m7-stgpair10 r1 proposal.
+- `Stg_actor_turn_until_anim_end` (st13 801018E4, st1a 801174B8; 2 x 84 B): the m7-stgpair8 r1 proposal.
+- `Stg_effect_init_lifetime` (st0b 80114F1C, st0e 8010D8AC; 2 x 56 B): the m7-stgpair8 r1 proposal.
+- `Stg_health_bar_lock_if_alive` (st0b 80117DFC, st17 80116900; 2 x 48 B): the m7-stgpair10 r1 proposal.
+- `Stg_floater_set_flag_02` (st05 80122E74, st0e 80105D80; 2 x 20 B): the m7-stgpair8 r1 proposal.
+- New names (no earlier proposal): `Stg_actor_chaser_frame_update` (st13 80100CA0, st1a 80116874; 2 x 316 B),
+  `Stg_actor_chaser_check_wall_and_ground` (st13 8010103C, st1a 80116C10; 2 x 248 B), `Stg_actor_wait_anim_end_start_clip_0D`
+  (st13 80101A84, st1a 80117658; 2 x 88 B) and `Stg_entry_object_wait_player_use` (st0e 8010A2A4, st13 80105F14, st14 801023E4;
+  3 x 820 B; the st13 row had kept the address name, the object kind unknown: phases 1 and 2 show a lift); functests renamed.
+- New names (no earlier proposal): `Stg_fx_spawn_arc_burst` (st0b 80115270, st0e 8010DC00; 2 x 520 B; uncalled in both overlays;
+  functests and the d16sweep6 spark-pair test renamed), and `Stg_request_entry_in_current_stage`
+  (st0b 801186E8, st0c 80101350; 2 x 72 B; parameter `entry`). Proposed only: `Stg_spawn_queue_run_slot` (st04 8010207C, st09
+  80100D14; 2 x 224 B): five st04 files declare `func_8010207C` twice (extentlint at BASE).

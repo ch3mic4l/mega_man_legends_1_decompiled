@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, collision masks and signed ground heights.
- * Model: st13/text/func_80103C20.s. Check both outcomes of each game
+ * Model: st13/text/Stg_leaper_check_wall_and_ground.s. Check both outcomes of each game
  * branch, every record byte, and the record visible at each ordered call.
  * The collision stub writes synthetic flag bits; their preservation is checked.
  * Other callee internals are outside this test. */
@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st13__func_80103C20(StgRec *);
+void st13__Stg_leaper_check_wall_and_ground(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x620u
 static u8 expected[SIZE];
@@ -39,7 +39,7 @@ static long long probe(int kind, long long a, long long b, long long c) {
     FT_CHECK(calls == 2 && kind == FTG_8E6C);
     return ground;
 }
-void functest_st13_func_80103C20(void) {
+void functest_st13_Stg_leaper_check_wall_and_ground(void) {
     static const s32 masks[] = {0, 1, 0x100, 0x800, 0xF00, 0x1000, -1};
     static const u32 bits[]={0,(1u<<31),0xA5A50018u,0xFFFFFFFFu};
     static const s16 heights[] = {-32768, -1, 0, 1, 32767};
@@ -64,7 +64,7 @@ void functest_st13_func_80103C20(void) {
         half(0x54, 0);
         word(0xEC, 0);
         calls = 0;
-        st13__func_80103C20((StgRec *)(ps1ram + BASE + 16));
+        st13__Stg_leaper_check_wall_and_ground((StgRec *)(ps1ram + BASE + 16));
         FT_CHECK(calls == (after_gate == 0 ? 2u : 1u));
         flags = probe_bits | ((collision & 0xF00) ? 1u : 0u);
         if (after_gate == 0) {
