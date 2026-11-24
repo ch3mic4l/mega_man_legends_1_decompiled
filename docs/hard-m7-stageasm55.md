@@ -51,7 +51,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st0b `func_80114E5C` | 2 → 2 | FUNCTIONAL | 192 / 192 | stageasm44 | Foreign exact family: st0e:Stg_object_step_then_fill_packet. |
 | st0b `func_80115068` | 72 → 72 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010D9F8. |
 | st0b `func_80115270` | 74 → 74 | FUNCTIONAL | 540 / 520 | stageasm44 | Foreign exact family: st0e:func_8010DC00. |
-| st0b `func_80115780` | 145 → 145 | FUNCTIONAL | 408 / 620 | stageasm44 | Foreign exact family: st0d:func_8010B29C. |
+| st0b `func_80115780` | 145 → 145 | FUNCTIONAL | 408 / 620 | stageasm44 | Foreign exact family: st0d:Stg_draw_slot_pair_spiral. |
 | st0b `func_80115BCC` | 118 → 118 | FUNCTIONAL | 484 / 660 | stageasm44 | Foreign exact family: st0d:func_8010B6E8. |
 | st0b `Stg_anim_palette_step` | 11 → 11 | FUNCTIONAL | 500 / 500 | stageasm44 | Foreign exact family: st00:Stg_anim_palette_step, st02:func_80105E60, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step, st07:func_80105034, st08:Stg_anim_palette_step, st0d:Stg_anim_palette_step, st13:func_80113D98, st15:Stg_anim_palette_step, st16:Stg_anim_palette_step, st17:Stg_anim_palette_step, st1e:func_801034B8. |
 | st0b `func_80116728` | 47 → 47 | FUNCTIONAL | 772 / 772 | sweep97:13; stageasm44,48,50 | Excluded (searched): Prior tail-statement search stayed at 95. Typed-player probes, component copy and flattened flags did not improve current 46; signed player sentinel retained. No fresh angle. |

@@ -62,7 +62,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0b `func_80114DAC` | 22 | 148/144 | eligible |
 | st0b `func_80114E5C` | 2 | 192/192 | store order device, hard-m7-devsweep2.md:396 |
 | st0b `func_80115270` | 74 | 540/520 | D5 frame pad, hard-m7-smallasm2.md:30 and hard-m7-swfix7.md:11 |
-| st0b `func_80115780` | 144 | 408/620 | active family: st0d:func_8010B29C |
+| st0b `func_80115780` | 144 | 408/620 | active family: st0d:Stg_draw_slot_pair_spiral |
 | st0b `func_80115BCC` | 118 | 484/660 | active family: st0d:func_8010B6E8 |
 | st0b `Stg_anim_palette_step` | 11 | 500/500 | active family: st05:Stg_anim_palette_step, st08:func_80111748, st0d:func_80109D2C, st13:func_80113D98, st1a:func_8012B63C, st1d:func_80112870, st1e:func_801034B8 |
 | st0b `func_80116728` | 46 | 772/772 | eligible |

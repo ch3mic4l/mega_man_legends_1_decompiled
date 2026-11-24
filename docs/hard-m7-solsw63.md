@@ -146,7 +146,7 @@ No family was promoted or ported. All copies outside the pool were untouched.
 | 220 | st0e:func_80106380 | st09:func_80116104, st13:func_80103B44 |
 | 168 | st0e:func_80106898 | st09:func_8011661C, st13:func_8010405C |
 | 660 | st0d:func_8010B6E8 | st0b:func_80115BCC |
-| 620 | st0d:func_8010B29C | st0b:func_80115780 |
+| 620 | st0d:Stg_draw_slot_pair_spiral | st0b:func_80115780 |
 | 316 | st1a:func_80116874 | st13:func_80100CA0 |
 | 248 | st1a:func_80116C10 | st13:func_8010103C |
 

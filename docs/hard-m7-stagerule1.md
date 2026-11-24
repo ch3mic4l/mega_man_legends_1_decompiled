@@ -286,7 +286,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F339 (920 x4) | st0e func_8010E424 | text_80109094 | FUNCTIONAL | 124 | stageasm49, stagefam5 | same; sibling 42-line pair form not ported | - (no MATCHING sibling) | y | OUT: no match path; port 42-line form only for a closer FUNCTIONAL |
 | F339 (920 x4) | st14 func_80112868 | text_8010CB98 | FUNCTIONAL | 124 | stageasm34/49, stagefam5 | same | - | y | OUT: as st0e |
 | F428 (864 x3) | st14 func_801059A8 | text_801011D4 | FUNCTIONAL | 126 | stageasm8-55, stagefam1, farmhits24, ptrorder | unwritten arg-slot reads, frame, regalloc | - | n | OUT: UB + frame |
-| F700 (620 x2) | st0d func_8010B29C | text_80104C9C | FUNCTIONAL | 128 | famport1/3/4, farmhits16/17, stageasm17/44/56, stagefam3 | same | - | y | OUT: UB form + regalloc |
+| F700 (620 x2) | st0d Stg_draw_slot_pair_spiral | text_80104C9C | FUNCTIONAL | 128 | famport1/3/4, farmhits16/17, stageasm17/44/56, stagefam3 | same | - | y | OUT: UB form + regalloc |
 | F157 (1216 x7) | st00 func_80111810 | text_80111718 | FUNCTIONAL | 129 | families4/5, sweep73-75/99, stageasm42-55, stagefam1, nearmiss1, swfix4-6 | byte temp coalesced with bit (a0/a1) | - | y | OUT: regalloc, no form left; 97k+23k permuter never beat 10 |
 | F157 (1216 x7) | st09 func_801179AC | text_801178B4 | FUNCTIONAL | 129 | as st00 | same regalloc | - | y | OUT: regalloc, search exhausted |
 | F157 (1216 x7) | st0e func_8010918C | text_80109094 | FUNCTIONAL | 129 | as st00 | same regalloc | - | y | OUT: regalloc, search exhausted |

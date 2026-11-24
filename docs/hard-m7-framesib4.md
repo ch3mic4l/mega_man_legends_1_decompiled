@@ -320,7 +320,7 @@ The 16 rows of the m7-codegen3 r1 retry pool are logged in `docs/hard-m7-codegen
 | `st0b:func_801102A4` | 668 | FUNCTIONAL | 132 differing lines with the same ring form |
 | `st0b:func_80115BCC` | 660 | FUNCTIONAL | 118 differing lines with halfword extraction from the coordinate words |
 | `st0d:func_80108040` | 1064 | FUNCTIONAL | 200 differing lines with a defined fourth camera word |
-| `st0d:func_8010B29C` | 620 | FUNCTIONAL | 129 differing lines with an initialized vector |
+| `st0d:Stg_draw_slot_pair_spiral` | 620 | FUNCTIONAL | 129 differing lines with an initialized vector |
 | `st0d:func_8010B6E8` | 660 | FUNCTIONAL | 80 differing lines with an initialized vector |
 
 [Census starting rows, linked comparisons and farm results](hard-m7-codegen6.md). Counts in the evidence column are linked differing lines.
