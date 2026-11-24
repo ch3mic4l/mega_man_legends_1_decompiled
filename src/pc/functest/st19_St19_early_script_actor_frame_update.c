@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records and dispatch table. Model: st19/text_80112D00/func_80113048.s.
+/* DATA-OK: synthetic records and dispatch table. Model: st19/text_80112D00/St19_early_script_actor_frame_update.s.
  * The selected handler changes the motion sources and animation mode before
  * the assembly copies them. Every call observes the full guarded record;
  * both animation arms, their order and the final sub-record argument are checked. */
@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st19__func_80113048(ObjHdr *);
+void st19__St19_early_script_actor_frame_update(ObjHdr *);
 /* Actual dispatch extent: 0x80119858 through 0x8011988F, 14 entries. */
 extern u32 D_80119858[14];
 #define BASE 0x140000u
@@ -73,7 +73,7 @@ static long long hook(int k,long long a,long long b,long long c) {
     expected[16+0x120+calls]^=(u8)(0x51+calls);
     ++calls;return 0;
 }
-void functest_st19_func_80113048(void) {
+void functest_st19_St19_early_script_actor_frame_update(void) {
     static const u8 modes[]={0,1,0x80,0xFF};
     u8 saved[SIZE];u32 oldtable[14];unsigned i,m;
     memcpy(saved,ps1ram+BASE,SIZE);memcpy(oldtable,D_80119858,sizeof oldtable);
@@ -83,7 +83,7 @@ void functest_st19_func_80113048(void) {
         mode=modes[m];for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+m+selected);
         expected[16+9]=(u8)selected;expected[16+0xD]=mode==0?1:0;
         memcpy(ps1ram+BASE,expected,SIZE);calls=0;
-        st19__func_80113048((ObjHdr *)(ps1ram+BASE+16));
+        st19__St19_early_script_actor_frame_update((ObjHdr *)(ps1ram+BASE+16));
         FT_CHECK(calls==(mode==0?3u:4u));observe();
     }
     ft_gen_hook=NULL;ft_hook_solsw105=NULL;pc_r4_install(NULL);memcpy(D_80119858,oldtable,sizeof oldtable);memcpy(ps1ram+BASE,saved,SIZE);

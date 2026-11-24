@@ -9,8 +9,8 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st04__func_80106048(StgRec *);
-extern u8 D_8010C9D0[];
+void st04__St04_init_talk_npc(StgRec *);
+extern u8 D_8010C98C[];
 #define REC 0x140010u
 #define WIN 0x420u
 static u8 expected[WIN];
@@ -34,14 +34,14 @@ static long long call(int kind, long long a, long long b, long long c) {
         poke(0x16, 0x37); poke(0x6E, 0x38); poke(0xB0, 0x39); poke(0xB2, 0x3A);
         poke(0x09, 0x3B); poke(0x78, 0x3C);
         half(0x16, (u16)height); word(0x20, height << 16);
-        half(0x6E, 0); half(0xB0, 0); half(0xB2, 0); word(0x10, PS1_A(D_8010C9D0));
+        half(0x6E, 0); half(0xB0, 0); half(0xB2, 0); word(0x10, PS1_A(D_8010C98C));
     } else {
         poke(0x09, 0xA7); poke(0x6E, 0x55); poke(0x20, 0x56);
         expected[16 + 9] = 0;
     }
     return (s32)height;
 }
-void functest_st04_func_80106048(void) {
+void functest_st04_St04_init_talk_npc(void) {
     static const u32 heights[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x10000, 0x12348001, 0xFEDC7FFE, ~0u};
     ft_gen_hook = call;
     for (unsigned f = 0; f < 256; f++) for (unsigned h = 0; h < sizeof(heights)/sizeof(heights[0]); h++) {
@@ -49,7 +49,7 @@ void functest_st04_func_80106048(void) {
         expected[16] = (u8)f; expected[19] = (u8)(h * 31);
         memcpy(ps1ram + REC - 16, expected, WIN);
         expected[16] |= 2; half(0x64, 0x80); phase = 0; height = heights[h];
-        st04__func_80106048((StgRec *)(ps1ram + REC));
+        st04__St04_init_talk_npc((StgRec *)(ps1ram + REC));
         FT_CHECK(phase == 3 && image_ok());
     }
     ft_gen_hook = NULL;
