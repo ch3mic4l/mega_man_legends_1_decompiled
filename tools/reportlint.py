@@ -1079,59 +1079,75 @@ def review_packet(brief, report, report_path, tree, tip, review_rev):
     return tested, []
 
 
-ACK_RE = re.compile(r"^\s*(?:[-*]\s+)?reportlint ack \[([A-Z][0-9]+)\]\s+(?:`([^`\n]+)`|\"([^\"\n]+)\")\s*(?::|--|\u2014)\s*(.*?)\s*$")
+ACK_RE = re.compile(r"^\s*(?:[-*]\s+)?reportlint ack \[([A-Z][0-9]+)(?:\s+line\s+([0-9]+))?\]\s+(?:`([^`\n]+)`|\"([^\"\n]+)\")\s*(?::|--|\u2014)\s*(.*?)\s*$")
 ACK_MIN_SUBJECT = 8   # non-blank characters of the quoted subject: a short quote would match any finding of its rule
 ACK_MIN_WORDS = 3     # words of the rationale
 
 
 def acknowledgments(report):
-    """The report's acknowledgment lines, one per finding: `- reportlint ack [D1] `<words of its message>`: <why it is wrong>`.
-    Returns (line, rule, subject, rationale) for each well-formed line and (line, problem) for each malformed one."""
+    """The report's acknowledgment lines, one per finding: `- reportlint ack [D1] `<words of its message>`: <why it is wrong>`, or
+    `[D1 line 42]` to name the finding by the line it reports as well. Returns (line, rule, finding line or None, subject, rationale)
+    for each well-formed line and (line, problem) for each malformed one."""
     acks, bad = [], []
     for n, line in enumerate(report.splitlines(), 1):
         if not re.match(r"^\s*(?:[-*]\s+)?reportlint ack\b", line):
             continue
         m = ACK_RE.match(line)
         if not m:
-            bad.append((n, "an ack line is `reportlint ack [RULE] `<words of the finding's message>`: <rationale>`"))
+            bad.append((n, "an ack line is `reportlint ack [RULE] `<words of the finding's message>`: <rationale>` "
+                           "(or `[RULE line N]` to name the line the finding reports)"))
             continue
-        rule, subject, rationale = m[1], (m[2] or m[3]).strip(), m[4]
+        rule, at, subject, rationale = m[1], int(m[2]) if m[2] else None, (m[3] or m[4]).strip(), m[5]
         if len(re.sub(r"\s", "", subject)) < ACK_MIN_SUBJECT:
             bad.append((n, f"the ack's quoted subject `{subject}` is shorter than {ACK_MIN_SUBJECT} characters: quote enough of the finding's message to name it"))
         elif len(re.findall(r"[A-Za-z]{2,}", rationale)) < ACK_MIN_WORDS:
             bad.append((n, f"the ack for [{rule}] gives no rationale (at least {ACK_MIN_WORDS} words after the quoted subject): say why the finding is wrong"))
         else:
-            acks.append((n, rule, subject, rationale))
+            acks.append((n, rule, at, subject, rationale))
     return acks, bad
 
 
 def account(found, report):
-    """Split the findings into those the report acknowledges and those left. Each ack line covers at most one finding: the first one
-    not yet covered whose rule is the ack's tag and whose message holds the quoted subject (a second finding of that rule needs its
-    own ack line). A raw pasted `reportlint: [D1] ...` diagnostic or a tag named on a result line acknowledges nothing."""
+    """Split the findings into those the report acknowledges and those left. Each ack line is resolved against the **whole** finding set
+    before any coverage counts (m7-prereview1fix2): the findings of its rule (at its line, when it names one) whose message holds the
+    quoted subject must be exactly one finding identity (rule, line, message; the same diagnostic printed twice is one identity), and the
+    ack covers that one. A subject that two different findings hold (shared boilerplate such as `the brief's checks name`) is
+    ambiguous and acknowledges nothing; a second ack of the same finding stays on it and never moves on to another. A raw pasted
+    `reportlint: [D1] ...` diagnostic or a tag named on a result line acknowledges nothing.
+    Returns (left, number covered, malformed acks, notes): a note is (line, text) for an ack that covers nothing new."""
     acks, bad = acknowledgments(report)
-    covered, unused = set(), []
-    for n, rule, subject, _ in acks:
-        hit = next((i for i, f in enumerate(found) if i not in covered and f[0] == rule and subject in f[2]), None)
-        if hit is None:
-            unused.append((n, rule, subject))
+    covered, by_identity, notes = set(), {}, []
+    for n, rule, at, subject, _ in acks:
+        hits = [i for i, f in enumerate(found) if f[0] == rule and (at is None or f[1] == at) and subject in f[2]]
+        ids = sorted({found[i] for i in hits}, key=lambda f: (f[1], f[2]))
+        tag = f"[{rule}{f' line {at}' if at is not None else ''}]"
+        if not ids:
+            notes.append((n, f"no {tag} finding whose message holds `{subject}`: it acknowledges nothing"))
+        elif len(ids) > 1:
+            notes.append((n, f"{tag} `{subject}` is ambiguous: {len(ids)} findings hold it (lines "
+                             f"{', '.join(str(f[1]) for f in ids)}); it acknowledges nothing. Quote words only one finding's message holds"
+                             f"{'' if at is not None else ', or name its line: `[' + rule + ' line N]`'}"))
+        elif ids[0] in by_identity:
+            notes.append((n, f"{tag} `{subject}` repeats the ack on line {by_identity[ids[0]]}: it stays on that finding "
+                             f"(line {ids[0][1]}) and covers no other"))
         else:
-            covered.add(hit)
+            by_identity[ids[0]] = n
+            covered.update(hits)
     left = [f for i, f in enumerate(found) if i not in covered]
-    return left, len(covered), bad, unused
+    return left, len(covered), bad, notes
 
 
 def print_pre_review(path, found, report):
     """--pre-review: print only the findings the report does not acknowledge one by one, then one summary line; 1 when any is left."""
-    left, done, bad, unused = account(found, report)
+    left, done, bad, notes = account(found, report)
     for rule, line, message in left:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
     for line, problem in bad:
         print(f"reportlint: ack {path}:{line}: {problem}")
-    for line, rule, subject in unused:
-        print(f"reportlint: ack {path}:{line}: no [{rule}] finding left whose message holds `{subject}` (each ack covers one finding)")
+    for line, text in notes:
+        print(f"reportlint: ack {path}:{line}: {text}")
     print(f"reportlint: pre-review: {len(left)} not accounted for ({done} accounted)"
-          + ("; fix each, or acknowledge it on a line of its own: `- reportlint ack [RULE] `<words of its message>`: <why it is wrong>`"
+          + ("; fix each, or acknowledge it on a line of its own: `- reportlint ack [RULE] `<words only its message holds>`: <why it is wrong>`"
              if left else ""))
     return 1 if left else 0
 
