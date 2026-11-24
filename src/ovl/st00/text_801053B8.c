@@ -66,7 +66,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
-s32 func_8011974C(StgAnim *);
+s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -95,7 +95,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;

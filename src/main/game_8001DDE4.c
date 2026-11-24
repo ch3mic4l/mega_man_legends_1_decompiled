@@ -236,7 +236,7 @@ void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
-void func_8001E3F0(s32 step_index) {
+void Scene_add_fade_step(s32 step_index) {
     s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
 
     D_800C1B70[0] = level;

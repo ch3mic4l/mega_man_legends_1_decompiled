@@ -119,13 +119,13 @@ All rows are unchanged FUNCTIONAL. A zero score here is not a promotion.
 | Shadow_draw_queued_quad | 7 | 433 | 984/968 | Untried: four initialized SVECTOR pads account for the size excess; removing them reads unset bytes. Prior retry4a, solsw20. |
 | st02 func_8010469C | 7 | 580 | 468/468 | Untried: early OT/tag loads across clut/tpage stores are still the carry-temp device; no opaque call makes 11-03 applicable. Prior stageasm19, retry10b, solsw20. |
 | st02 func_80105AB8 | 0 | 0 | 368/368 | Untried: unused private frame pads; no single original sibling covers the gap. Prior devsweep2, retry10b, solsw20. |
-| st1d func_8010965C | 0 | 0 | 268/268 | Untried: early +0x348 pointer has only f382 as a distinct field use. Prior stagerule1, devsweep2, solsw16. |
+| st1d Stg_chase_player_timed_b | 0 | 0 | 268/268 | Untried: early +0x348 pointer has only f382 as a distinct field use. Prior stagerule1, devsweep2, solsw16. |
 | st1e Stg_reset_linked_records | 23 | 512 | 204/220 | Untried: missing write-only vector/frame stores; a non-const mask cannot justify those locals. Prior sw29, retry10b, solsw17. |
 | st05 func_801188C0 | 24 | 1500 | 788/784 | Fresh miss above; explicit st05 unit selection. |
 
 ## Family boundaries and questions
 
-`tools/families.py` finds one family containing an owned function: st1d func_8010965C (268 B).
+`tools/families.py` finds one family containing an owned function: st1d Stg_chase_player_timed_b (268 B).
 Other copies: st09 func_8010BED8, st0e func_80103710, st14 func_8010A02C, st1d func_8010E278.
 None is in the pool and none was edited. Matching an address-like name in a different overlay is not
 family evidence: the unrelated st1d func_8010469C is not the owned st02 function.

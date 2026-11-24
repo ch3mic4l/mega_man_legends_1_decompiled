@@ -353,8 +353,8 @@ s32 func_80101D20(StgRec *obj) {
     return 1;
 }
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls func_80030418(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls Actor_probe_target_direction(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
 s32 func_80101D6C(StgRec *rec) {
     s32 out[4];
     s16 req[3];
@@ -364,7 +364,7 @@ s32 func_80101D6C(StgRec *rec) {
     req[0] = 2;
     req[1] = 9;
     req[2] = 4;
-    if (func_80030418((u8 *)rec, D_800B51B0, req, out) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, req, out) & 0x10) {
         return 0;
     }
     return 1;
@@ -1142,7 +1142,7 @@ void Stg_actor_patrol_turn_back(StgRec *r) {
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
- * st14 Stg_chase_player_timed, st1d func_8010965C and func_8010E278. */
+ * st14 Stg_chase_player_timed, st1d Stg_chase_player_timed_b and func_8010E278. */
 /* FAKEMATCH(ps1-split, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is the typed D7 R1 form (one use, read before the first call of the last path; allowed 2026-11-11, no class); functest st0e_Stg_chase_player_timed */
 void Stg_chase_player_timed(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)

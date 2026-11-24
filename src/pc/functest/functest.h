@@ -820,7 +820,7 @@ void functest_st09_Stg_chase_player_timed(void);
 void functest_st0e_Stg_chase_player_timed(void);
 
 void functest_st14_Stg_chase_player_timed(void);
-void functest_st1d_func_8010965C(void);
+void functest_st1d_Stg_chase_player_timed_b(void);
 void functest_st14_Stg_title_controller_init(void);
 
 
@@ -1162,7 +1162,7 @@ void functest_st0b_func_80118C34(void);
 void functest_st14_func_8010E594(void);
 void functest_d16sweep6_spark_pair(void);
 void functest_st06_St06_setup_city_hall_intro(void);
-void functest_st06_func_8010374C(void);
+void functest_st06_St06_setup_scene_with_cd_loads(void);
 void functest_st02_func_80104AB8(void);
 void functest_st06_func_80119514(void);
 void functest_st06_func_801196E8(void);

@@ -32,7 +32,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
@@ -51,7 +51,6 @@ void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
-void func_8003187C(u8 *rec);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void func_80101220(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
@@ -977,12 +976,12 @@ void func_8010C1F4(StgRec *obj) {
     func_8010C37C(obj);
 }
 
-s32 func_8010D1A8(StgRec *);
+s32 Stg_actor_shadow_take_hit_b(StgRec *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 /* Per-frame step of a stage object with the flag group at +0x348 (the tail: flags, a countdown at +0xA, the shadow position at +0xC, the link at +0x14):
  * saves the last animation index and the position, vector and rotation (pos2, fix2, rot2), re-seeds the halfword at +0x34A from rand(), sets or clears flag 0x10
- * by the block test func_8003648C on the record at +0x36C (only while flag 0x20 is clear), runs func_8010D1A8 when flag 4 is set, and then the handler of
+ * by the block test func_8003648C on the record at +0x36C (only while flag 0x20 is clear), runs Stg_actor_shadow_take_hit_b when flag 4 is set, and then the handler of
  * D_80130B48[f09]. Flag 1 (the handler finished) puts sub-states 0..2, 4 and 5 back to 4, clears state/f0B and the flag; the countdown at +0xA runs down.
  * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
  * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init func_8010C1F4
@@ -1005,7 +1004,7 @@ void func_8010C37C(StgRec *obj) {
         tail->flags &= 0xFFEF;
     }
     if (tail->flags & 4) {
-        func_8010D1A8(obj);
+        Stg_actor_shadow_take_hit_b(obj);
     }
     PS1_FN(StgFn, D_80130B3C[3 + obj->f09])(obj); /* the handler table starts at D_80130B48, entry 3 of D_80130B3C */
     if (tail->flags & 1) {
@@ -1050,9 +1049,10 @@ void func_8010C644(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
+/* The Stg_hopper_wait_hit family (same asm, tools/families.py --extent; m7-extfam3 r1): also st06, st0a, st10, st11 and st05's own Stg_hopper_wait_hit. The second copy in st05 (the suffix rule, docs/naming.md). */
 /* Per-frame step of a stage object (st05): state 0 arms it (state 1, fAC cleared) and falls into state 1, which sets sub flag bit 0 once flag bit 4 is set
  * or damage (the low 24 bits of +0x35C) has been taken. */
-void func_8010C664(StgRec *obj) {
+void Stg_hopper_wait_hit_b(StgRec *obj) {
     StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u32 flags;
 

@@ -632,10 +632,10 @@ void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
 #endif
 
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
 /* Returns r. pl->fC4 = the StgPos at player +0x3A8 and the StgPos at record +0xC4 = f180[0];
- * sp20 = {probe_range, 9, 4} (s16); r = func_80030418(rec, player work, sp20, sp10). When mask 0x2 of r
+ * sp20 = {probe_range, 9, 4} (s16); r = Actor_probe_target_direction(rec, player work, sp20, sp10). When mask 0x2 of r
  * is clear: f56 = f56 - turn_step if mask 0x1 of r is set, else f56 + turn_step, then & 0xFFF. When mask
  * 0x2 is set, f56 is left alone. */
 s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_step) {
@@ -649,7 +649,7 @@ s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_st
     probe_args[1] = 9;
     probe_args[0] = probe_range;
     probe_args[2] = 4;
-    r = func_80030418((u8 *)rec, D_800B51B0, probe_args, probe_result);
+    r = Actor_probe_target_direction((u8 *)rec, D_800B51B0, probe_args, probe_result);
     if (!(r & 2)) {
         if (r & 1) {
             rec->f56 = rec->f56 - turn_step;
@@ -1777,7 +1777,7 @@ void St14_boss_turn_to_target_pos(StgRec *r) {
 }
 
 void func_8001D854(u8);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 
 /* Boss exit callback. Starts request 0x10 when the request byte is clear.
@@ -1791,7 +1791,7 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
     } else if (D_80098788 == 0) {
         func_8001DA8C(0x50);
         func_8001A008(0x27, 0, 0);
-        func_8003187C((u8 *)boss);
+        Pool_defer_class40_free((u8 *)boss);
     }
 }
 
@@ -2279,7 +2279,7 @@ void func_80110934(ObjHdr *hdr) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-s32 func_80049C24(u8 *);
+s32 Contact_probe_actor(u8 *);
 /* f88 = 0x3D08000E, f8C = 0x2C808080, f10 = 0, f78 = 0, f00 |= 0x22. x, y, z = the halfwords at
  * +0x1E, +0x22, +0x26: pos = (x, y, z) and the halfwords at +0x90, +0x92, +0x94 = x, y, z; fix2 =
  * fix, pos2 = pos. The byte at +0x96 = 0xE0, +0x97 = 0x20, the halfword at +0x98 = 0x20, f0D =
@@ -2290,10 +2290,10 @@ s32 func_80049C24(u8 *);
  * f0B = 0x3C, f09, state, f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54, f58 = 0, f56 =
  * (u16)f64. Case 2: f08 = 3, f0B = 0x3C, f09, state, f0E = 0, f46, f48, f4C, f4E, f50, f54, f58 =
  * 0, f44 = (s32)((u32)(u8)f0C << 24) >> 20, f56 = (u16)f64. After the switch: when
- * func_80049C24(rec) != 0, func_800318D8(rec); then f9C = 0 and func_8001A050(0x1AF, &pos).
+ * Contact_probe_actor(rec) != 0, func_800318D8(rec); then f9C = 0 and func_8001A050(0x1AF, &pos).
  * Slot 0 of the enemy shot's state table (by f08) D_80115E74. */
 void Stg_enemy_shot_init(StgRec *rec) {
-    u16 x, y, z;
+    u32 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
 
@@ -2353,7 +2353,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f50 = 0;
         rec->f54 = 0;
         rec->f58 = 0;
-        rec->f56 = (u16)rec->f64;
+        rec->f56 = rec->f64;
         break;
     case 2:
         rec->f08 = 3;
@@ -2369,10 +2369,10 @@ void Stg_enemy_shot_init(StgRec *rec) {
         rec->f54 = 0;
         rec->f58 = 0;
         rec->f44 = (s32)((u32)(u8)rec->f0C << 24) >> 20;
-        rec->f56 = (u16)rec->f64;
+        rec->f56 = rec->f64;
         break;
     }
-    if (func_80049C24((u8 *)rec) != 0) {
+    if (Contact_probe_actor((u8 *)rec) != 0) {
         func_800318D8((u8 *)rec);
     }
     rec->f9C = 0;
@@ -2384,7 +2384,7 @@ extern u8 D_80115E89[];
 /* The step of a moving object: keeps the previous fix and pos, counts f0B down and ends the object at 0
  * (func_800318D8); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
- * previous position. When func_80049C24 reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
+ * previous position. When Contact_probe_actor reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
  * The same function as st09's Stg_enemy_shot_fly_aimed (identical asm: tools/families.py).
  * Slot 1 of the enemy shot's state table (by f08) D_80115E74. */
@@ -2428,7 +2428,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *((u8 *)rec + 0x96) = 0; /* PS1-layout */
         *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
@@ -2445,7 +2445,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
  * == 0, or when f0E - 1 (stored back) is then 0: fx = func_80031618(), and when it is not NULL:
  * kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = the halfwords at +0x90, +0x92, +0x94, and
  * f0E = 2. Still in that else: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y, pos.z. Then,
- * in both cases: when func_80049C24(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
+ * in both cases: when Contact_probe_actor(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
  * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) D_80115E74. */
@@ -2490,7 +2490,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
         *(u16 *)&rec->f94 = rec->pos.z;
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
@@ -2506,7 +2506,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
  * == 0, or when f0E - 1 (stored back) is then 0: fx = func_80031618(), and when it is not NULL:
  * kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = the halfwords at +0x90, +0x92, +0x94, and
  * f0E = 2. Still in that else: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y, pos.z. Then,
- * in both cases: when func_80049C24(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
+ * in both cases: when Contact_probe_actor(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
  * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
  * Slot 3 of the enemy shot's state table (by f08) D_80115E74. */
@@ -2551,7 +2551,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
         *(u16 *)&rec->f94 = rec->pos.z;
     }
-    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+    if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
         *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;

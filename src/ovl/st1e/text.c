@@ -1467,10 +1467,11 @@ void func_8010264C(StgRec *r) {
 
 extern u32 D_80104E1C[];
 
+/* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1e copies (the suffix rule, docs/naming.md). */
 /* Calls the handler at D_80104E1C[f09] with the record. When f0D is 0 it then runs func_80030150
  * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
  * func_80102134(rec). */
-void func_80102698(StgRec *rec) {
+void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, D_80104E1C[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
@@ -1482,13 +1483,13 @@ void func_80102698(StgRec *rec) {
 void Stg_init_vertex_schedules_a(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* When f08 is 0, runs Stg_init_vertex_schedules_a. Regardless, then calls func_80102698 and func_8002C8CC(rec,
+/* When f08 is 0, runs Stg_init_vertex_schedules_a. Regardless, then calls Stg_step_scheduled_animation and func_8002C8CC(rec,
  * 0x32, 0x2AB, 0). */
 void func_80102708(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Stg_init_vertex_schedules_a((StgRec *)h);
     }
-    func_80102698((StgRec *)h);
+    Stg_step_scheduled_animation((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 

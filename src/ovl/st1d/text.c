@@ -381,10 +381,10 @@ void St1d_step_damage_dispatch(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_damage_dispatch);
 #endif
 
-/* Calls func_8003187C(h). */
+/* Calls Pool_defer_class40_free(h). */
 void func_80100E38(StgRec *h) {
     u8 *rec = (u8 *)h;
-    func_8003187C(rec);
+    Pool_defer_class40_free(rec);
 }
 extern u32 D_80114A94[];
 

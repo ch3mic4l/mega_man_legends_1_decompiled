@@ -3,7 +3,7 @@
  * - st06 St06_setup_city_hall_intro, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_801231F4, +0xA4 = &D_80123240; the clear;
  *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); func_8001EC0C(),
  *   func_8001F070().
- * - st06 func_8010374C, f05 0: func_8001E6C0(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &D_80123A30, +0xA4 =
+ * - st06 St06_setup_scene_with_cd_loads, f05 0: func_8001E6C0(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &D_80123A30, +0xA4 =
  *   &D_80123E70; func_8001EAE8(D_801239F4); D_800BBA90[0] = D_80123EF0[0], the halfwords D_800BBAB0/D_800BBAB2 =
  *   D_80123EF0 +2/+4; f05++; func_8001DE84() (0 here), func_8001EC0C(), func_8001F070().
  * - st0e func_801005A0, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
@@ -24,7 +24,7 @@
 #include <string.h>
 
 void st06__St06_setup_city_hall_intro(StgRec *);
-void st06__func_8010374C(StgRec *);
+void st06__St06_setup_scene_with_cd_loads(StgRec *);
 void st0e__func_801005A0(StgRec *);
 extern u32 D_800BC7F0[];
 extern u8 D_80098788;
@@ -125,7 +125,7 @@ void functest_st06_St06_setup_city_hall_intro(void) {
     w_end(&sv);
 }
 
-void functest_st06_func_8010374C(void) {
+void functest_st06_St06_setup_scene_with_cd_loads(void) {
     static const int kinds[] = {FTG_E6C0, FTG_EAE8, FTG_DE84, FTG_EC0C, FTG_F070};
     WSave sv;
     u8 before[W_WIN], plb[W_PLWIN];
@@ -137,7 +137,7 @@ void functest_st06_func_8010374C(void) {
         w_want[0xA] = 0x80; /* PS1-layout: state */
         D_800BBA90[0] = 0; memset(D_800BBAB0, 0, 2); memset(D_800BBAB2, 0, 2);
         w_at = 1; /* func_8001EAE8 */
-        st06__func_8010374C((StgRec *)(ps1ram + W_REC));
+        st06__St06_setup_scene_with_cd_loads((StgRec *)(ps1ram + W_REC));
         FT_CHECK(w_n == 5 && w_seen == 1);
         for (i = 0; i < 5 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);
         FT_CHECK(w_arg[0][0] == 0 && w_arg[0][1] == 0 && w_arg[0][2] == 0);

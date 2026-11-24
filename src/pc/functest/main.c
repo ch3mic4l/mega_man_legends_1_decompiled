@@ -836,7 +836,7 @@ static const struct {
     {"st09_Stg_chase_player_timed", functest_st09_Stg_chase_player_timed},
     {"st0e_Stg_chase_player_timed", functest_st0e_Stg_chase_player_timed},
     {"st14_Stg_chase_player_timed", functest_st14_Stg_chase_player_timed},
-    {"st1d_func_8010965C", functest_st1d_func_8010965C},
+    {"st1d_Stg_chase_player_timed_b", functest_st1d_Stg_chase_player_timed_b},
     {"st14_Stg_title_controller_init", functest_st14_Stg_title_controller_init},
     {"st14_Stg_actor_variant_init", functest_st14_Stg_actor_variant_init},
     {"st1d_Stg_actor_variant_init", functest_st1d_Stg_actor_variant_init},
@@ -846,9 +846,9 @@ static const struct {
     {"st09_Stg_interactive_object_state", functest_st09_Stg_interactive_object_state},
     {"st1a_Stg_interactive_object_state", functest_st1a_Stg_interactive_object_state},
     {"st06_St06_cutscene_stage_step", functest_st06_St06_cutscene_stage_step},
-
-
     {"st13_Stg_leaper_check_wall_and_ground", functest_st13_Stg_leaper_check_wall_and_ground},
+
+
     {"st19_func_80113930", functest_st19_func_80113930},
     {"st19_St19_early_script_actor_frame_update", functest_st19_St19_early_script_actor_frame_update},
     {"st19_St19_group_actor_frame_update", functest_st19_St19_group_actor_frame_update},
@@ -1123,7 +1123,7 @@ static const struct {
     {"st14_func_8010E594", functest_st14_func_8010E594},
     {"d16sweep6_spark_pair", functest_d16sweep6_spark_pair},
     {"st06_St06_setup_city_hall_intro", functest_st06_St06_setup_city_hall_intro},
-    {"st06_func_8010374C", functest_st06_func_8010374C},
+    {"st06_St06_setup_scene_with_cd_loads", functest_st06_St06_setup_scene_with_cd_loads},
     {"st02_func_80104AB8", functest_st02_func_80104AB8},
     {"st06_func_80119514", functest_st06_func_80119514},
     {"st06_func_801196E8", functest_st06_func_801196E8},

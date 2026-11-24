@@ -1441,7 +1441,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 | `func_80100BF8` | jump 351, 352; mix 364 (200 legs, 120,000 frames) | none | **0 missing [M] to 120,000 frames** (three walks) |
 | | mix 361, 362 (and jump 355: see below) | `st03:func_80111F98` (256 B, 208 and 91 presses in) | a stage object's spawn setup (`Bytes8` / `Quad4` copies, `RotMatrixYXZ`, a first handler through `D_80117414`). MATCHING |
 | | mix 363 | `st03:func_8010263C` (1,920 B, 120 presses in) | a 13-case switch (`jtbl_80100054`) of a scripted scene: **not converted** (over 1,000 B: FUNCTIONAL-first, the next task's) |
-| `func_80111F98` | 361, 362 | `st03:func_80112098` (248 B) | the twin of `func_80110D70`. MATCHING |
+| `func_80111F98` | 361, 362 | `st03:St03_eighth_scale_actor_init_then_step` (248 B) | the twin of `func_80110D70`. MATCHING |
 | `func_80112098` | 361, 362, 365 | `st03:St03_post_player_request_when_bound` (192 B) | a three-state handler of an object that binds the player (the twin of `func_80111EBC`). MATCHING |
 | | jump 355 | `main:func_8003F3E8` (90 presses in) | mml-coder2's: recorded, not converted |
 | `func_80112240` | 361, 362, 365, 356 | `st03:func_8010FE24` (296 B) | a spawn setup with `RotMatrix`. MATCHING |
@@ -1452,7 +1452,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 |---|---|---|---|---|---|---|
 | 1 | `st03:St03_step_area_2_scene_select` | 724 B | FUNCTIONAL (696 B: cc1 cross-jumps the three identical tails of state 0's last branch) | `src/pc/functest/st03_St03_step_area_2_scene_select.c` (25 flawed models rejected, 44 mutants killed) | `void (TitleCtl *)` | kept |
 | 2 | `st03:func_80111F98` | 256 B | MATCHING (the call to `func_80051B68` through an unprototyped type: no fourth argument) | none | `void (ObjHdr *)` | kept |
-| 3 | `st03:func_80112098` | 248 B | MATCHING | none | `void (StgRec *)` | kept |
+| 3 | `st03:St03_eighth_scale_actor_init_then_step` | 248 B | MATCHING | none | `void (StgRec *)` | kept |
 | 4 | `st03:St03_post_player_request_when_bound` | 192 B | MATCHING | none | `void (StgRec *)` | kept |
 | 5 | `st03:func_8010FE24` | 296 B | MATCHING (no second pointer local) | none | `void (ObjHdr *)` | kept |
 | 6 | `st03:func_8010FF4C` | 288 B | MATCHING (three separate `switch` arms) | none | `void (StgRec *)` | kept |

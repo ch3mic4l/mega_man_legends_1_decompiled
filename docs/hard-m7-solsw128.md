@@ -28,7 +28,7 @@ Result: unchanged FUNCTIONAL. Baseline: MATCH (268 B).
 
 The +0x348 pointer is used only for the halfword at +0x382. A typed tail still has one distinct field use; the 11-02/11-03 D7 limits therefore remain. Its early address calculation is not a memory-value load under retry9a. The already logged inline and junk/chained-assignment forms were not repeated. See `hard-m7-retry5a.md`, `hard-m7-retry8c.md` and `hard-m7-stageasm52.md`. No fresh candidate was compiled.
 
-Family copies outside this function's pool slot, unchanged: `st09:func_8010BED8` (FUNCTIONAL); `st0e:func_80103710` (FUNCTIONAL); `st1d:func_8010965C` (FUNCTIONAL); `st1d:func_8010E278` (FUNCTIONAL).
+Family copies outside this function's pool slot, unchanged: `st09:func_8010BED8` (FUNCTIONAL); `st0e:func_80103710` (FUNCTIONAL); `st1d:Stg_chase_player_timed_b` (FUNCTIONAL); `st1d:func_8010E278` (FUNCTIONAL).
 
 ## st17: func_80102D3C
 
