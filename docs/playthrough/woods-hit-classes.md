@@ -136,7 +136,7 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st05/text_8011A194.c` | `func_80125880` | `0x08880000` |
 | `src/ovl/st05/text_8011A194.c` | `func_80125C8C` | `0x08880000` |
 | `src/ovl/st05/text_8011A194.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st06/text_801142A8.c` | `func_80114F48` | `0x64000010` |
+| `src/ovl/st06/text_801142A8.c` | `St06_queue_joint_4_near_entry` | `0x64000010` |
 | `src/ovl/st06/text_80117290.c` | `func_8011D18C` | `0x08000000` |
 | `src/ovl/st08/text_80102498.c` | `func_80105B9C` | `0x0C800000` |
 | `src/ovl/st08/text_8010B248.c` | `func_8010BD3C` | `0x0C800000` |

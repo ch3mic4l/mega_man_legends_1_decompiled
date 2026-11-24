@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80113324` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80113324): five textured-quad packets
+/* Equivalence test of the FUNCTIONAL `St0b_draw_homing_trail_quads` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__St0b_draw_homing_trail_quads): five textured-quad packets
  * taken from the primitive allocator Effect_take_sprite_primitive and filled from a record and a table of (u, v) byte pairs (D_8011BC4C / D_8011BC4D, read from entry 1 on). The expectation comes from the
- * original asm, read instruction by instruction (func_80113324.s of the matching build's split, 236 bytes). For i = 0..4 (u = byte at D_8011BC4C + 2 * (i + 1), v = byte at D_8011BC4D + 2 * (i + 1)):
+ * original asm, read instruction by instruction (St0b_draw_homing_trail_quads.s of the matching build's split, 236 bytes). For i = 0..4 (u = byte at D_8011BC4C + 2 * (i + 1), v = byte at D_8011BC4D + 2 * (i + 1)):
  *   - packet = Effect_take_sprite_primitive() (no argument; the result is used without a NULL test);
  *   - words (packet is read as a u32 array): [1] = 0x2E808080, [2] = word at record + 0xCC + 8i, [3] = 0x3DC80000 | u | (v << 8), [4] = word at record + 0xD0 + 8i,
  *     [5] = (v << 8) | (u + 0x1F) | 0x2A0000, [6] = 0x64, [7] = ((v + 0x1F) << 8) | u, [9] = ((v + 0x1F) << 8) | (u + 0x1F); word [8] and word [0] are not written.
@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80113324(u8 *obj);
+void st0b__St0b_draw_homing_trail_quads(u8 *obj);
 
 #define TAB_OFF 0x0011BC4Cu /* D_8011BC4C / D_8011BC4D: (u, v) byte pairs, entries 1..5 are read */
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
@@ -103,31 +103,31 @@ static int run_case(const char *what, u32 seed, u32 count, u32 k, unsigned seen[
     memcpy(exp_scr, keep_scr, PS1_SCRATCH_SIZE);
     sp_model(exp_ram, exp_scr, off, 0);
 
-    st0b__func_80113324(ps1ram + off);
+    st0b__St0b_draw_homing_trail_quads(ps1ram + off);
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
             if (ps1ram[j] != exp_ram[j]) {
-                fprintf(stderr, "st0b func_80113324 (%s, seed %u, count %u, rec %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, count, k, j, ps1ram[j], exp_ram[j]);
+                fprintf(stderr, "st0b St0b_draw_homing_trail_quads (%s, seed %u, count %u, rec %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, count, k, j, ps1ram[j], exp_ram[j]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(exp_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0b func_80113324 (%s): a scratchpad difference\n", what);
+        fprintf(stderr, "st0b St0b_draw_homing_trail_quads (%s): a scratchpad difference\n", what);
         ok = 0;
     }
 
     /* (1) by construction, on the C's result */
     if (rd32(ps1ram + COUNT_OFF) != count + 5 || rd32(g_scratch + CUR_OFF) != prim0 + 5 * PKT) {
-        fprintf(stderr, "st0b func_80113324 (%s): by construction: count %u cursor %08X\n", what, rd32(ps1ram + COUNT_OFF), rd32(g_scratch + CUR_OFF));
+        fprintf(stderr, "st0b St0b_draw_homing_trail_quads (%s): by construction: count %u cursor %08X\n", what, rd32(ps1ram + COUNT_OFF), rd32(g_scratch + CUR_OFF));
         ok = 0;
     }
     for (j = 0; j < 5; j++) {
         u8 *p = ps1ram + PRIM_OFF + j * PKT;
 
         if (rd32(ps1ram + LIST_OFF + 4 * (count + j)) != prim0 + j * PKT || rd32(p + 4) != 0x2E808080u || rd32(p + 0x18) != 0x64u) { /* PS1-layout */
-            fprintf(stderr, "st0b func_80113324 (%s): by construction: packet %u\n", what, j);
+            fprintf(stderr, "st0b St0b_draw_homing_trail_quads (%s): by construction: packet %u\n", what, j);
             ok = 0;
         }
     }
@@ -143,7 +143,7 @@ static int run_case(const char *what, u32 seed, u32 count, u32 k, unsigned seen[
     return ok;
 }
 
-void functest_st0b_func_80113324(void) {
+void functest_st0b_St0b_draw_homing_trail_quads(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -166,7 +166,7 @@ void functest_st0b_func_80113324(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0b func_80113324: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0b St0b_draw_homing_trail_quads: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
