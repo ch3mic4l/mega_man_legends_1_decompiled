@@ -319,3 +319,4 @@ Stg_texture_sequence_pair5 = 0x801149C0; // type:func
 Stg_texture_sequence_pair6 = 0x80114AA0; // type:func
 Stg_texture_cycle_pair4 = 0x80114854; // type:func
 Stg_health_bar_lock_if_alive = 0x80116900; // type:func
+Stg_spark_groups_step_six = 0x80101E74; // type:func

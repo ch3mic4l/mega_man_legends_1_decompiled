@@ -276,7 +276,7 @@ void Stg_spark_entry_step_and_draw(void *, s32, s32);
  * switched on by mask 0x01, 0x02 or 0x04 of the record byte at 0x0C (i = 0..2) or 0x0D (i = 3..5). A group that is on calls Stg_spark_entry_step_and_draw(tab, i, j) for
  * j below its count / 8 and then raises the count byte (table byte 4 + i) by 1, up to 0x40. A group that is off and has a count of 8 or more resets the
  * count to 7 and zeroes bytes 4..7 of each of its 8 entries (16-byte entries at 0x14 + i * 0x80). */
-void func_80108794(StgRec *rec, s32 *tab) {
+void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
     u8 *record_bytes = (u8 *)rec; /* the table calls this as (StgRec *, s32 *); the bytes are read through byte views */
     u8 *table_bytes = (u8 *)tab;
     u8 on = 0;

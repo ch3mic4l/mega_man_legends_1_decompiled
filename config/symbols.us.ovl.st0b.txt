@@ -346,3 +346,4 @@ St0b_step_lake_actor_shoot = 0x8010C1EC; // type:func
 Stg_slot_emitter_init = 0x80115530; // type:func
 Stg_draw_slot_single = 0x8011602C; // type:func
 Stg_step_stage_exit_when_bound = 0x8011285C; // type:func
+Stg_spark_groups_step_six = 0x8010A110; // type:func
