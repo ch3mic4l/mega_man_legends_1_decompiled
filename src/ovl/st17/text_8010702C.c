@@ -63,7 +63,7 @@ extern s32 D_800C4C58;
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
-    u8 a;
+    u8 a; /* byte-wide as fAC and fAD are: a u32 or s32 local gives 1 differing line (formlint) */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;

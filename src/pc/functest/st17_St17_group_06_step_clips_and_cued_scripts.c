@@ -107,14 +107,14 @@ static u32 agetword(const u8 *p, unsigned o) { u32 v; memcpy(&v, p + o, 4); retu
 /* The function reads the scene key as Scene_work.f10, the overlays' second link name for D_800C4C48 (config/link_aliases.us.txt,
  * include/scene.h; m7-sceneal1), while this test sets it through D_800C4C48. alias_checks proves the two names reach the same ps1ram
  * bytes (tools/pc/gen_syms.py gives them one slot): the same address, every field written through the bytes read back through the
- * typed record, and fields stored through the record read back through the bytes and main's scalar name for +0x10 (D_800C4C58). */
+ * typed record, and fields stored through the record read back through the bytes and main's scalar name for +0x10 (D_800C4C58,
+ * by value: its address is the array's business, extentlint). */
 static void alias_checks(void) {
     u8 saved[sizeof(SceneRec)];
     unsigned i;
 
     FT_CHECK(sizeof(SceneRec) == 0xA8);
     FT_CHECK((u8 *)&Scene_work == D_800C4C48);
-    FT_CHECK((u8 *)&D_800C4C58 == D_800C4C48 + 0x10);
     FT_CHECK((uintptr_t)D_800C4C48 >= (uintptr_t)ps1ram && (uintptr_t)D_800C4C48 + sizeof(SceneRec) <= (uintptr_t)ps1ram + PS1_RAM_SIZE);
     memcpy(saved, D_800C4C48, sizeof saved);
 
