@@ -4724,9 +4724,10 @@ void Stg_actor_patrol_resume_walk(StgRec *rec) {
     }
 }
 
-/* Sets state = 1 and f385 = 0xA; when mask 0x01 of f1DA is set f0E = 0 and fAC = 0xD, else f0E = 1
+/* State 3 of the foe's patrol table (slot 3 of D_801184B4).
+ * Sets state = 1 and f385 = 0xA; when mask 0x01 of f1DA is set f0E = 0 and fAC = 0xD, else f0E = 1
  * and fAC = 0xE; then calls func_800322A8(r, fAC, 0). */
-void func_8010D804(StgRec *rec) {
+void Stg_actor_patrol_look_start(StgRec *rec) {
     rec->state = 1;
     rec->f385 = 0xA;
     if ((u16)rec->f1DA & 1) {
@@ -4864,8 +4865,9 @@ void Stg_state_tint_step(StgRec *obj) {
     }
 }
 
-/* Sets fAC = 0, calls func_800322A8(r, 0, 0), then f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
-void func_8010DB44(StgRec *rec) {
+/* State 0 of the foe's approach table (slot 0 of D_801184D0).
+ * Sets fAC = 0, calls func_800322A8(r, 0, 0), then f385 = 0xA, f1DE = 0x5A, state = 1, f387 = 1. */
+void Stg_actor_approach_start(StgRec *rec) {
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f385 = 0xA;
@@ -5034,10 +5036,11 @@ void func_8010E048(StgRec *obj) {
     PS1_FN(StgFn, D_801184E4[obj->state])(obj);
 }
 
-/* Adds step = func_80031BEC(pos, player pos, f56, f382) to f56 (& 0xFFF); when the low halfword of
+/* State 0 of the foe's close-range mode (slot 0 of D_801184E4).
+ * Adds step = func_80031BEC(pos, player pos, f56, f382) to f56 (& 0xFFF); when the low halfword of
  * step is 0: fAC = 3, mask 0x02 set in fCA, func_800322A8(r, fAC, 0), state = 1, and the halfword
  * at +0xC8 = byte 0xB of the record D_80098844[f02] points to. */
-void func_8010E084(StgRec *rec) {
+void Stg_actor_close_face_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 model;
@@ -5082,7 +5085,8 @@ void func_8010E170(StgRec *rec) {
 /* Only when fA7 == -1: byte +0x386 = 0x3C; f03 != 2 gives f09 = 0, state = 6, else f09 = 8, state
  * = 0; when mask 0x80 of the byte +0xCA is set, the byte +0xCB = 0 (and +0xCA keeps the mask);
  * then the halfword at +0x382 = 0x10, fAC = 1, func_800322A8(r, 1, 0). */
-void func_8010E1A8(StgRec *rec) {
+/* State 4 of the foe's close-range mode (slot 4 of D_801184E4). */
+void Stg_actor_close_end(StgRec *rec) {
     u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 

@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st13__func_80102280(StgRec *);
+void st13__Stg_throwable_fly(StgRec *);
 #define REC 0x1a0000u
 #define CHILD 0x1b0000u
 #define SIZE 0x358u
@@ -57,7 +57,7 @@ static long long convert(int k,long long a,long long b,long long c){
 static void release_rec(int k,long long a){FT_CHECK(k==FTP_18D8);observe(RELEASE,off(a),0);}
 /* Independent byte-level model of the assembly's branch masks, call order,
  * history copies, unsigned lifetime gate, and final screen-position stores. */
-void functest_st13_func_80102280(void){
+void functest_st13_Stg_throwable_fly(void){
     static const u32 flags[]={0,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x24000000,(1u << 31)};
     static const u8 modes[]={0,1,0x80,0x81}, lives[]={0,149,150,255};
     static const s16 angles[]={-32768,-1,0,1,4095,32767};
@@ -100,7 +100,7 @@ void functest_st13_func_80102280(void){
             h(model,0x90,rh(model,0x14));h(model,0x92,rh(model,0x16)-16);h(model,0x94,rh(model,0x18));model[0x76]=0;
         }
         memcpy(ps1ram+REC,initial,SIZE);memcpy(ps1ram+CHILD,initial_child,SIZE);
-        st13__func_80102280((StgRec *)(ps1ram+REC));
+        st13__Stg_throwable_fly((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));FT_CHECK(!memcmp(ps1ram+CHILD,child,SIZE));
     }
     ft_hook_debris=od;ft_gen_hook=og;ft_hook_st13_hit=oh;ft_hook_pool=op;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
