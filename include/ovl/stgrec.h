@@ -750,7 +750,7 @@ STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
 
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
  * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
- * player's); the walker (st0a Stg_turning_actor_check_attack) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call
+ * player's); the walker (st0a Stg_turning_actor_check_attack) calls it right after the f180[0] copy. The probe Actor_probe_player_direction these kinds also call
  * reads the positions at +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument, not at +0xC4. */
 typedef struct StgProbeRec {
     STG_REC_HEAD_PREFIX
@@ -865,8 +865,8 @@ typedef struct StgShooter308 {
     STG_REC_308_HEAD
     s32 prev_f80;   /* 0x40 (StgRec 0x348), f80 as of the previous update: set at init (Stg_shooter_init: sw 0x348); Stg_track_player_pitch
                      * compares f80 with it and stores the current f80 back before it returns */
-    SVECTOR probe_shift; /* 0x44 (StgRec 0x34C), func_80030628's third argument: vx/vy/vz = 2, 9, 4 from Stg_shooter_init */
-    VECTOR probe_offset; /* 0x4C (StgRec 0x354), func_80030628's fourth argument: the three words of the turned offset it writes */
+    SVECTOR probe_shift; /* 0x44 (StgRec 0x34C), Actor_probe_player_direction's third argument: vx/vy/vz = 2, 9, 4 from Stg_shooter_init */
+    VECTOR probe_offset; /* 0x4C (StgRec 0x354), Actor_probe_player_direction's fourth argument: the three words of the turned offset it writes */
     STG_REC_364_GENERIC
     s8 cooldown;    /* 0x64 (StgRec 0x36C), counts down to 0 before the next probe may start a burst */
     s8 burst;       /* 0x65 (StgRec 0x36D), shots left in the burst (3 at the start) */
@@ -1226,7 +1226,7 @@ PS1_LAYOUT(PlWorkPosArr, 0xCC);
 STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
 #endif
 
-/* StgRec's fourth f180 vector (0x198) as an array, for func_80030D30 (main), which indexes its two position arguments [0..2]
+/* StgRec's fourth f180 vector (0x198) as an array, for Math_compute_launch_pitch (main), which indexes its two position arguments [0..2]
  * (PS1-layout view over the record, as PlWorkPosArr). */
 typedef struct {
     u8 pad0[0x198];

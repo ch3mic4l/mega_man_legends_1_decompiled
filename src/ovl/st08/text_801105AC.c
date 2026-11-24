@@ -239,7 +239,7 @@ extern u32 D_80113AF8[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void func_801076BC(ObjHdr *arg0);
-void func_80107AE4(StgRec *arg0);
+void St08_init_introduction_actor(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
 void Stg_leash_obj_release(StgRec *h, u32 arg1);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
@@ -346,7 +346,7 @@ s32 St08_trial_round_over(StgRec *);
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
- * func_8001A0A8(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
+ * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to func_8005C230. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
@@ -458,7 +458,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         }
         break;
     case 6:
-        if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
+        if (!(D_80098A58 & 0x08000000) && Sound_seq_slot_is_playing(0) == 0) {
             if ((u8)D_80098A58 != 0) {
                 trial->f09 = 0;
                 trial->f08 = trial->f08 + 1;
@@ -1024,7 +1024,7 @@ extern u8 D_80118468[];
 extern u8 D_80118469[];
 extern u8 D_8011846A[];
 extern u8 D_8011846B[];
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
@@ -1037,7 +1037,7 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
     u8 *slot;
     u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
 
-    func_8002DC84(vec, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
+    Stage_node_pair_read(vec, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
     for (i = 0; i < 5; i++) {
         slot = (u8 *)r + i;
         /* PS1-layout: the five slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x19] the tick counter of slot i */
@@ -1132,7 +1132,7 @@ void Stg_tile_anim_step(StgRec *r) {
                 slot[0x14] = 0; /* PS1-layout */
             }
             slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
-            func_8002DC84(vec, r->f1C, 0, 5);
+            Stage_node_pair_read(vec, r->f1C, 0, 5);
             Table_copy_row8(buf, vec[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */

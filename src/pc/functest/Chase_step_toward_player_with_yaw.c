@@ -9,16 +9,16 @@
  *     func_80049C54(sp20, sp20, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
  *     below 0xC8 per axis, x then y then z; a miss returns 0 with B+7 and the moved position kept); then, with the scratchpad byte 0x75 == 2, func_8001A008(0x9C, 0, 0);
  *     B+7 := 2, B+0xE := ROW[kind][1], return Player_get_camouflage_timer() < 1;
- *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else func_8005D4C0() (Hud_life_gauge_blink := 1), func_80030628(O, P, nines, sp30,
+ *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else func_8005D4C0() (Hud_life_gauge_blink := 1), Actor_probe_player_direction(O, P, nines, sp30,
  *     (s16) arg2); bit 4 of its result set: B+0xE -= 1, zero clears B+7 and returns 0, else returns 1; bit 4 clear: B+0xE := ROW[kind][1], return 1;
- *   - any other B+7 (0, 3..255): func_80030628(O, P, zeros, sp30, (s16) arg2) with bit 4 set returns 0; else B+7 := 1, B+0 := O+0x14, B+2 := O+0x16 + ((signed byte B+0xF) << 4),
+ *   - any other B+7 (0, 3..255): Actor_probe_player_direction(O, P, zeros, sp30, (s16) arg2) with bit 4 set returns 0; else B+7 := 1, B+0 := O+0x14, B+2 := O+0x16 + ((signed byte B+0xF) << 4),
  *     B+4 := O+0x18, B+8/A/C := the player's position - B+0/2/4, B+0xE := ROW[kind][0], return 0.
- * The callees func_8001A008 (the queue record at D_80098938), Player_get_camouflage_timer and func_8005D4C0 run for real (production C); VectorNormalS is the real HLE. func_80030628 and
+ * The callees func_8001A008 (the queue record at D_80098938), Player_get_camouflage_timer and func_8005D4C0 run for real (production C); VectorNormalS is the real HLE. Actor_probe_player_direction and
  * Math_steer_direction (asm) and func_80049C54 (tested in its own file) are replaced through the hooks of wraps.h by recording doubles: **test doubles, not the production callees**.
- * The answers are the case's script (the probe's two answers, func_80030628's result); Math_steer_direction's output is the case's fixed vector or a formula of its inputs
+ * The answers are the case's script (the probe's two answers, Actor_probe_player_direction's result); Math_steer_direction's output is the case's fixed vector or a formula of its inputs
  * (c0 + d0, c1 - d1, c2 ^ d2), so the steering argument and the direction are observed. What each double records at its entry: the pointers (as offsets into ps1ram, 0xFFFFFFFF for a
  * stack object), BOTH vectors of func_80049C54 (the contents of the first and of the second, and whether they are the same object: the function passes one vector twice), and
- * the memory the record shows (the flag byte Hud_life_gauge_blink that func_8005D4C0 stores 1 into before func_80030628 is called, the state, timer and height bytes, the position and the
+ * the memory the record shows (the flag byte Hud_life_gauge_blink that func_8005D4C0 stores 1 into before Actor_probe_player_direction is called, the state, timer and height bytes, the position and the
  * velocity); all compared with the model's and the literal rows'. A double may also store into the record when it returns (the case's script: the position halfwords, the state,
  * the timer or the height byte), at the same point of the model; the expected images and the literal rows include those stores.
  * The places of the record and of the actor record are parameters of the case (BLK, BLK_B, and the two that overlap the helpers' storage: BLK_FLAG, where the timer byte is the
@@ -70,7 +70,7 @@ typedef struct {
     int fixed;
     s16 sout[3];
     u32 blk, obj; /* where the record and the actor record lie (offsets into ps1ram) */
-    /* the writes a callee double makes into the record when it returns (index 0: func_80030628, 1 and 2: the first and the second func_80049C54, 3: Math_steer_direction): target
+    /* the writes a callee double makes into the record when it returns (index 0: Actor_probe_player_direction, 1 and 2: the first and the second func_80049C54, 3: Math_steer_direction): target
      * 0 none, 1..3 the halfword at +0, +2, +4, 4 the byte +7, 5 the byte +0xE, 6 the byte +0xF */
     u8 swt[4];
     u16 swv[4];
@@ -226,13 +226,13 @@ static s32 hook49(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask) {
 }
 
 static void install(void) {
-    ft_hook_func_80030628 = hook30;
+    ft_hook_Actor_probe_player_direction = hook30;
     ft_hook_Math_steer_direction = hook33;
     ft_hook_func_80049C54 = hook49;
 }
 
 static void uninstall(void) {
-    ft_hook_func_80030628 = NULL;
+    ft_hook_Actor_probe_player_direction = NULL;
     ft_hook_Math_steer_direction = NULL;
     ft_hook_func_80049C54 = NULL;
 }
@@ -1111,7 +1111,7 @@ static void build_rows(void) {
     r->a30 = 0;
     r->c30 = -0x8000;
     /* the aligned overlap of the review: the record's timer byte (+0xE) is the flag byte Hud_life_gauge_blink. State 2, the answer Player_camouflage_timer not above 0, the probe result with bit 4 set.
-     * func_8005D4C0 stores 1 into the flag, that is, into the timer, BEFORE func_80030628 is called (the double sees timer 1 and flag 1); the timer is read after the call and
+     * func_8005D4C0 stores 1 into the flag, that is, into the timer, BEFORE Actor_probe_player_direction is called (the double sees timer 1 and flag 1); the timer is read after the call and
      * counted down: 1 - 1 = 0 clears the state and the answer is 0, whatever the timer was before (5 here). A function that read the timer before the helper would count 5 down
      * to 4 and return 1. */
     r = newrow("overlap: the timer is the flag, set to 1 by the helper before the call", &BASE0);
@@ -1160,7 +1160,7 @@ static void build_rows(void) {
     r->etim = 0;
     r->est = 0;
     /* ---- writes of the callee doubles (the double's store is made when it returns, the function reads the record after) ---- */
-    r = newrow("script: func_80030628 stores the timer 3; the function counts it down", &BASE0);
+    r = newrow("script: Actor_probe_player_direction stores the timer 3; the function counts it down", &BASE0);
     r->c.st = 2;
     r->c.tim = 7;
     r->c.r30 = 0x10;
@@ -1172,7 +1172,7 @@ static void build_rows(void) {
     r->n30 = 1;
     r->a30 = 9;
     r->c30 = -0x8000;
-    r = newrow("script: func_80030628 stores the state 0 in state 0 (kept when bit 4 is set)", &BASE0);
+    r = newrow("script: Actor_probe_player_direction stores the state 0 in state 0 (kept when bit 4 is set)", &BASE0);
     r->c.st = 0;
     r->c.r30 = 0x10;
     r->c.swt[0] = 4;
@@ -1183,7 +1183,7 @@ static void build_rows(void) {
     r->n30 = 1;
     r->a30 = 0;
     r->c30 = -0x8000;
-    r = newrow("script: func_80030628 stores the height byte 0x02; read after the call", &BASE0);
+    r = newrow("script: Actor_probe_player_direction stores the height byte 0x02; read after the call", &BASE0);
     r->c.st = 0;
     r->c.f0f = 0x10;
     r->c.r30 = 0;

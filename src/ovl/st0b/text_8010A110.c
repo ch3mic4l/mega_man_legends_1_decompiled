@@ -33,7 +33,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_801053B0(StgRec *arg0);
+void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -106,7 +106,7 @@ void St0b_cue_set_actor_mode_3(StgHdlRec *h);
 void St0b_cue_set_actor_mode_4(StgHdlRec *h);
 void func_80017C30(u32);
 void Stg_spawn_lake_scene_effects(StgRec *);
-void func_80101E2C(s8 arg0);
+void St0b_load_lake_stage_request(s8 arg0);
 extern u8 D_80119D50[];
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h);
 void St0b_cue_actor_and_spawn(StgHdlRec *h);
@@ -600,16 +600,16 @@ void Stg_spark_step_slow_rise(StgRec *rec, s32 spark_addr) {
     }
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
-/* Allocates a packet with func_8002D464 and fills it from the spark at spark_ref,
+/* Allocates a packet with Effect_take_sprite_primitive and fills it from the spark at spark_ref,
  * fading color by the spark's step. The packet primitive and effect identity are
  * not identified, so the function keeps its address name. */
 void func_8010AB6C(s32 spark_ref, s32 color) {
     StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
 
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = (u32)color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -634,7 +634,7 @@ void func_8010AC10(s32 spark_ref, s32 color) {
     u32 last_value;
 
     table_value = D_8011B3D8[(s32)((u32)(u16)spark->life << 16) >> 18];
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = (u32)color - spark->step * 0x10101;
     packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
     packet[4] = spark->fE;
@@ -659,7 +659,7 @@ void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
 
     if (spark->phase < 2) {
         table_value = D_8011B3D8[(s32)((u32)(u16)spark->life << 16) >> 18];
-        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = (u32)color - spark->step * 0x10101;
         packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
         packet[4] = spark->fE;
@@ -1446,13 +1446,13 @@ void Stg_step_lake_actor_sweeping_shot(u8 *obj, u8 *chase) {
             aim[0] = (u32)(s32)((StgRec *)obj)->f180[3].vx << 16;
             aim[1] = (u32)(s32)((StgRec *)obj)->f180[3].vy << 16;
             aim[2] = (u32)(s32)((StgRec *)obj)->f180[3].vz << 16;
-            /* the heading difference is recomputed with swept_heading fresh call in each arm: the original calls func_800310CC three times */
-            if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) < 0) {
-                if (func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
+            /* the heading difference is recomputed with swept_heading fresh call in each arm: the original calls Bearing_between_vec three times */
+            if ((s16)((StgChase *)chase)->f1A - Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) < 0) {
+                if (Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
                     ((StgChase *)chase)->f18++;
                     return;
                 }
-            } else if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) >= 0x20) {
+            } else if ((s16)((StgChase *)chase)->f1A - Bearing_between_vec((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) >= 0x20) {
                 ((StgChase *)chase)->f18++;
                 return;
             }
@@ -2214,15 +2214,15 @@ void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
     rec->f20 = (u32)(s32)rec->pos.y << 16;
 }
 
-/* Returns 1 when f56 is within 0x50 of func_800310CC(rec + 0x1C, player fix) (difference tested
+/* Returns 1 when f56 is within 0x50 of Bearing_between_vec(rec + 0x1C, player fix) (difference tested
  * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
 s32 func_8010DB7C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
-    if ((rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0
-             ? func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56
-             : rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix)) < 0x50) {
+    if ((rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
+             ? Bearing_between_vec(pos, (VECTOR *)&pl->fix) - rec->f56
+             : rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix)) < 0x50) {
         return 1;
     }
     return 0;
@@ -2694,7 +2694,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     u32 hy;
     u32 hz;
 
-    hit = func_80037694((u8 *)proj, D_8011B4DE[proj->f03 * 0x2C]);
+    hit = Contact_probe_and_damage((u8 *)proj, D_8011B4DE[proj->f03 * 0x2C]);
     if (hit != 0) {
         if (hit != 0x7FFF) {
             goto done;
@@ -2869,7 +2869,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     for (count = 0; count < 4; count++) {
         u = D_8011B608[count].u;
         v = D_8011B608[count].v;
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
         packet[4] = obj->quad[count].xy1;
@@ -3274,7 +3274,7 @@ StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     return out;
 }
 
-/* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
+/* Stg_row_prims_emit: fills six packets taken from Effect_take_sprite_primitive (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
 void Stg_row_prims_emit(u8 *obj) {
@@ -3285,7 +3285,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)Effect_take_sprite_primitive();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
@@ -3314,7 +3314,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
         s16 t = (s16)r->fCC;
         s16 base = D_8011B668[i][0];
         if (base < t && t < base + 16) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             s32 delta = (u32)r->fCC - (u16)D_8011B668[i][0];
             s16 d = (s16)delta;
             s32 angle = ((u16)D_8011B668[i][2] + d * 24) & 0xfff;
@@ -3359,7 +3359,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
     u8 i;
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_8011B668[i][0] + 16)) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             u32 elapsed = r->fCC;
             s32 base = D_8011B668[i][0];
             s32 red, green, blue;
@@ -4172,7 +4172,7 @@ extern u32 D_800C1C84[]; /* read as a halfword below */
 extern StgAimSrc D_8011BB48[];
 extern u16 D_8011BB50;
 extern u8 D_8011BBB8[];
-s32 func_80030374(s16 *, s16 *);
+s32 Math_horizontal_distance(s16 *, s16 *);
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
@@ -4238,7 +4238,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
     aim->f20 += aim->f24;
     rec->f56 = aim->f20 >> 16;
     func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
-    if (rec->f09 == 0 && (u32)func_80030374(&rec->pos.x, (s16 *)D_8011BBB8) < 0x40) {
+    if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)D_8011BBB8) < 0x40) {
         first = D_8011BB48;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
@@ -4705,7 +4705,7 @@ void func_80113324(StgRec *obj) {
         entry_index = count + 1;
         u = D_8011BC4C[entry_index].u;
         v = D_8011BC4C[entry_index].v;
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = (*(StgQuadSources *)((u8 *)obj + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
         /* Independent source reads and packet stores (11-01/11-02 rulings). */
@@ -5513,7 +5513,7 @@ void func_80114B24(StgRec *rec) {
  * - 2: 0 gives the halfwords at +0x28 and +0x18 = 0x300 and at +0x20 = scale * 0xC + rsin(ang) /
  * 32; 1 gives 0x200 there and +0x20 = scale * 0x10 + rcos(ang) / 16; 2 gives 0x300 at +0x28 and
  * +0x18. Then RotMatrixY(f09 << 7, matrix at +0x18). */
-void func_80114B44(StgRec *rec) {
+void St0b_step_timed_matrix_spin(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s32 old;
     u8 cnt; /* byte counter: a wider local changes 7 lines and shrinks the function from 336 to 332 bytes */
@@ -5524,7 +5524,7 @@ void func_80114B44(StgRec *rec) {
     old = fx->f0A;
     /* the matrix at 0x18 is cleared to the identity with word stores (the original does; halfword stores change the code) */
     *(u32 *)((u8 *)fx + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(fx->f20, fx->f22, fx->f23, 0x1000, 0, 0);
     *(u32 *)((u8 *)fx + 0x28) = 0x1000; /* PS1-layout */
     STG_SET_HALF_PAIR(fx->f1C, fx->f1E, 0, 0);
     STG_SET_HALF_PAIR(fx->f24, fx->f26, 0, 0);
@@ -5648,7 +5648,7 @@ void func_80114E3C(StgRec *rec) {
 extern u32 D_8011BE20[];
 typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (func_80115048 is shared with other files of the overlay) */
 
-/* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
+/* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from Effect_take_sprite_primitive and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24), copied in the
  * record's field order (the same copy as st0e Stg_object_step_then_fill_packet). */
 void Stg_object_step_then_fill_packet(ObjHdr *h) {
@@ -5658,7 +5658,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
 
     PS1_FN(StgRawFn, D_8011BE20[r->f08])((u8 *)r);
     if (r->f03 != 0) {
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)Effect_take_sprite_primitive();
         packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
         packet[2] = (u32)r->f1C;
         packet[4] = r->f20;
@@ -5978,7 +5978,7 @@ void func_80115760(StgRec *rec) {
 extern s32 D_8011BE38[];
 
 #ifdef NON_MATCHING
-/* Fills one packet from func_8002D464 with the constant words 1, 3, 5, 7, 9, the point x | y << 16 in word 2, z in word 4 and
+/* Fills one packet from Effect_take_sprite_primitive with the constant words 1, 3, 5, 7, 9, the point x | y << 16 in word 2, z in word 4 and
  * D_8011BE38[f0D] - 2 * step in word 6 (word 8 is 0). The asm builds word 4 from the stack vector's word, so its high half is the
  * never-written halfword at sp+0x16; this form stores 0 there. */
 static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
@@ -6011,14 +6011,14 @@ void Stg_draw_slot_pair_spiral(StgRec *rec, s32 angle, s8 slot) {
     if (step < 0x11) {
         y -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
     }
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg115780_fill(packet, x, y, z, D_8011BE38[rec->f0D] - step * 2);
 
     b = (a - 0x800 - step * 32) & 0xFFF;
     k = (s16)k;
     x = *(u16 *)((u8 *)rec + 0x1C) + ((rsin(b) * k) >> 12); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x20) + ((rcos(b) * k) >> 12); /* PS1-layout */
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg115780_fill(packet, x, y, z, D_8011BE38[rec->f0D] - step * 2);
 }
 #else
@@ -6098,7 +6098,7 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 slot) {
     y = *(u16 *)((u8 *)rec + 0x1E) + step * 4; /* PS1-layout */
     x += (rsin(a) * 100) >> 12;
     z += (rcos(a) * 100) >> 12;
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
 
     b = (a - 0x800) & 0xFFF;
@@ -6106,7 +6106,7 @@ void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 slot) {
     z = *(u16 *)((u8 *)rec + 0x20) + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
     x += (rsin(b) * 100) >> 12;
     z += (rcos(b) * 100) >> 12;
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
 }
 #else
@@ -6168,7 +6168,7 @@ void func_80115E9C(StgRec *rec) {
 
 /* Builds a position: x = f1C + ((rsin((s16)arg1) * 0x1E * arg2) >> 12), z = f20 +
  * ((rcos((s16)arg1) * 0x1E * arg2) >> 12), y = f1E + arg2 * 4. Takes a packet from
- * func_8002D464() and fills words 1, 3, 5, 7, 9 with constants, words 2 and 4 with the position,
+ * Effect_take_sprite_primitive() and fills words 1, 3, 5, 7, 9 with constants, words 2 and 4 with the position,
  * word 6 = 0x40 - arg2 * 4 and word 8 = 0. Functest st0b_func_8011602C (st0d func_8010BB48's twin). */
 /* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
 void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
@@ -6187,7 +6187,7 @@ void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
     p.z = fx->f20 + ((sz * dist) >> 12);
     step = dist * 4;
     p.y = fx->f1E + step;
-    packet = func_8002D464();
+    packet = Effect_take_sprite_primitive();
     packet[1] = 0x2EF0A0A0;
     packet[3] = 0x3D484080;
     packet[5] = 0xE409F;
@@ -6380,7 +6380,7 @@ void func_801166EC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-void func_8005D844(s16, s16, u8);
+void Hud_row5_setup(s16, s16, u8);
 void St0b_spawn_kind_12_actor(StgRec *arg0);
 void St0b_spawn_kind_C_actor(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
@@ -6389,7 +6389,7 @@ extern u8 D_800C1B93[];
 extern u32 D_80120364;
 
 /* Initialize the encounter, selected flags and the player start state.
- * The third argument of func_8005D844 is u8 (read with lbu). */
+ * The third argument of Hud_row5_setup is u8 (read with lbu). */
 void Stg_setup_lake_boat_encounter(StgRec *rec) {
     PL_WORK *pl;
     StgRec *stage;
@@ -6418,7 +6418,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
             func_8001A008(0x10, 0, 0);
         }
         func_8001A008(0x100, 0, 0);
-        func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
+        Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             St0b_spawn_kind_C_actor(rec);

@@ -25,11 +25,11 @@ void Map_part_slope_height(s16 *box, u16 arg1);
  * highest part below the point, 0x7FFF when there is none, or ~((tile & 0x1F00) >> 1) over a flat floor. One declaration for the definition, the callers in game_80043F34.c and the test. */
 s32 Map_ground_height(s16 *p);
 
-/* The collision move of a stage effect record (src/main/game_800485E4.c): `tab` is the table entry (three words, the vector func_8004B3C0 keeps for the box tests) of the record's kind and entry, `src` the old and `dst`
+/* The collision move of a stage effect record (src/main/game_800485E4.c): `tab` is the table entry (three words, the vector Map_set_probe_vector keeps for the box tests) of the record's kind and entry, `src` the old and `dst`
  * the new position (the answer replaces coordinates of `dst` with the corrected ones); the result is Map_collide_move's (0 when nothing was hit, the bits 0x300 / 0xC00 / 0x3000 for the corrected x, z, y). */
 s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 mode, void *tab);
 
 /* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
-void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
+void Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b);
 
 #endif

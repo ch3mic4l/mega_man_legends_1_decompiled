@@ -19,10 +19,10 @@ void Player_clear_request(void);
 /* The START item list checks the gauge inhibit before offering shield repair.
  * The repair releases the gauge. The timed items install the HUD countdowns. */
 s32 Hud_get_life_gauge_close_inhibit(void);
-void func_8005D9C4(void);
+void Hud_life_gauge_release_hold(void);
 void Player_set_invulnerability_timer(s16 ticks);
 void Player_set_camouflage_timer(s16 ticks);
-void func_80063F28(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
+void Screen_fx_stop(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
 
 /* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
 void func_8001B2F0(s16 voice);

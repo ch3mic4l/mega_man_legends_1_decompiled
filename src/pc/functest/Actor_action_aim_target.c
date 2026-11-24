@@ -6,7 +6,7 @@
  *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0 the AIM path runs, else the TAIL;
  *   - AIM: v = Math_bearing_between_positions(rec + 0x14, s2 + 0x14) & 0xFFF -> halfword +0x10A; s1 = (s16)+0x56 - v (the halfword is read AFTER the call), then s1 > 0x800: s1 -= 0x1000, and s1 < -0x800:
  *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else Actor_test_held_weapon_request(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
- *     then s1 = func_8003129C(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
+ *     then s1 = Math_pitch_between_positions(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
  *     +0x10E = a + 4 (a halfword store) and the stored value >= 0x41 -> 0x40; then (cur, step) = (+0x108, +0x10E) read again: step < s1 - cur -> +0x108 = cur + step, else s1; +0x108 >= 0x1C1 ->
  *     0x1C0. s1 - v1 < 0 is the mirror image (a > 0 -> 0, else a - 4 and < -0x40 -> -0x40; s1 - cur < step -> cur + step, else s1; +0x108 < -0x1C0 -> -0x1C0). Last: Camera_set_aim_pitch(+0x108, 0x15E);
  *   - TAIL: Actor_aim_pitch_from_input(rec, 2, 0x40); Camera_set_aim_pitch((s16)+0x108, 0x15E); +0x10E = 0 (the branch's delay slot: before the next call); lock-on byte & 0xC0 zero -> Actor_aim_turn_step(rec, 4, 0x48, 1);
@@ -14,7 +14,7 @@
  * Actor_test_held_weapon_request and Actor_weapon_blocks_turn_movement (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
  * +0x170 / +0x171) and the halfwords +0x11C, +0x13C, +0x13A; the seven asm callees are recording doubles (wraps.h, ft_hook_Actor_action_aim_target): each logs its arguments, a copy of the record's
  * 0x200 bytes and the first eight bytes at each position argument as the callee would see them, and may change the record (a scribble: Actor_turn_heading sets +0x108 / +0x10E, Math_bearing_between_positions
- * +0x56, func_8003129C +0x108) so that a read taken before the call instead of after it is a difference. The doubles return scripted results. The target record is synthetic data in `ps1ram`.
+ * +0x56, Math_pitch_between_positions +0x108) so that a read taken before the call instead of after it is a difference. The doubles return scripted results. The target record is synthetic data in `ps1ram`.
  *
  * Expectations: (1) the literal rows `rows` (hand-derived: the entry fields, the results the doubles return, the calls in order with their arguments, the fields that change): the complete
  * image (the whole RAM and scratchpad) = the entry image plus only those stores; the model and the C must both equal it and log the calls literally; (2) `model()`, the asm instruction by
@@ -139,7 +139,7 @@ enum {
     F_WRAP1,      /* only the first wrap of the turn */
     F_STORE_LATE, /* the tail clears +0x10E after the Actor_aim_turn_step branches (not before) */
     F_B4_BYTE,    /* the tail clears only the byte +0xB4 */
-    F_CUR_EARLY,  /* +0x108 read before func_8003129C */
+    F_CUR_EARLY,  /* +0x108 read before Math_pitch_between_positions */
     F_HEAD_EARLY, /* +0x56 read before Math_bearing_between_positions */
     F_NOINIT_10A, /* the first-call clear skips +0x10A */
     F_TAIL_SEL,   /* the tail asks Actor_test_held_weapon_request where the asm asks Actor_weapon_blocks_turn_movement */

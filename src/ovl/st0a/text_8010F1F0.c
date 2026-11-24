@@ -114,12 +114,12 @@ void func_80100EE0(StgRec *arg0);
 void func_80100EE8(StgRec *arg0);
 extern u32 D_801154C0[];
 void func_80101178(StgRec *arg0);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 extern u8 D_801155B4[];
 extern u8 D_801158BC[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
-void func_80063F28(s32 arg0);
+void Screen_fx_stop(s32 arg0);
 void func_80053AA4(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
@@ -169,7 +169,7 @@ STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115960[];
-void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115970[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
@@ -1014,9 +1014,9 @@ StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     return out;
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
-/* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
+/* Stg_row_prims_emit: fills six packets taken from Effect_take_sprite_primitive (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
 void Stg_row_prims_emit(u8 *obj) {
@@ -1027,7 +1027,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
@@ -1055,7 +1055,7 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
         s16 t = (s16)r->fCC;
         s16 base = D_80116420[i][0];
         if (base < t && t < base + 16) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             s32 delta = (u32)r->fCC - (u16)D_80116420[i][0];
             s16 d = (s16)delta;
             s32 angle = ((u16)D_80116420[i][2] + d * 24) & 0xfff;
@@ -1100,7 +1100,7 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
     u8 i;
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(D_80116420[i][0] + 16)) {
-            u32 *packet = func_8002D464();
+            u32 *packet = Effect_take_sprite_primitive();
             u32 elapsed = r->fCC;
             s32 base = D_80116420[i][0];
             s32 red, green, blue;
@@ -2232,7 +2232,7 @@ void Stg_shot_init(StgRec *r) {
     func_8001A050(0x120, &r->pos);
 }
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * If func_80037694(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else Pool_defer_child_effect_free(r),
+ * If Contact_probe_and_damage(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else Pool_defer_child_effect_free(r),
  * then Stg_shot_fx_spawn(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
  * f40 and the position to +0x2C. Then, if the old f0B (u8, decremented either way) is nonzero:
  * f1C, f20, f24 += f44, f46, f48 (sign-extended) << 8; the high halfwords of those three words
@@ -2244,7 +2244,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     u32 y;
     u32 z;
 
-    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+    if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
             func_800318D8((u8 *)r);
         } else {
@@ -2286,14 +2286,14 @@ extern s8 D_800B5321;
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
- * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
+ * value (Weapon_get_slot_hit_value(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
 void Stg_near_obj_register(StgRec *obj) {
     s16 rel_pos[4]; /* Nearobj_append_pair copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = func_800375D4(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
     rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
     rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */

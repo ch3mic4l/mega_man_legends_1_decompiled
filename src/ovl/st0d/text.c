@@ -127,8 +127,9 @@ void Stg_area_row_handler_run(void) {
 extern u8 D_8010C770[];
 void Stg_configure_boat_shop_tile(s32);
 
+/* Slot 0 of the area handler table D_8010C30C (slot 0 of D_8010C324 is the copy St0d_spawn_area_list_and_boat_shop_mode_0_once_b, identical asm). */
 /* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
-void func_801003F8(StgRec *rec) {
+void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         Stg_configure_boat_shop_tile(0);
@@ -154,8 +155,9 @@ void func_80100454(StgRec *rec) {
     }
 }
 
+/* Slot 0 of the area handler table D_8010C324; the same function as St0d_spawn_area_list_and_boat_shop_mode_0_once_a. */
 /* When f04 is 0 - func_8001DF10(D_8010C770), Stg_configure_boat_shop_tile(0), f04 += 1. */
-void func_801004D8(StgRec *rec) {
+void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         Stg_configure_boat_shop_tile(0);
@@ -481,8 +483,8 @@ u8 *func_8001EAE8(u8 *arg0);
  * 0, clears mask 0x02 of the first byte of D_800B51B0, clears state, calls
  * Cd_enqueue_4_id(0x20000012), sets f05 to 0 and does f04 += 1. After the switch, on every call,
  * func_8001EC0C() then func_8001F070(). */
-void func_80100DF0(StgRec *rec) {
-    u8 phase;
+void St0d_step_boat_repair_scene_start(StgRec *rec) {
+    u32 phase;
 
     phase = rec->f05;
     switch (phase) {
@@ -490,21 +492,21 @@ void func_80100DF0(StgRec *rec) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010C8B0);
         ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C8FC);
-        *(u32 *)&rec->f0C = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
-        rec->f05 = (u8)(rec->f05 + 1);
+        rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 0;
-            D_800B51B0[0] &= 0xFD;
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
             rec->state = 0;
             Cd_enqueue_4_id(0x20000012);
             rec->f05 = 0U;
-            rec->f04 = (u8)(rec->f04 + 1);
+            rec->f04 = rec->f04 + 1;
         }
         break;
     }
@@ -844,7 +846,7 @@ extern s32 D_8010D258[];
 extern s32 D_8010D278[];
 extern s32 D_8010D2C4[];
 extern s32 D_8010D430[];
-void func_80101E04(s8 arg0);
+void St0d_load_boat_shop_stage_request(s8 arg0);
 
 /* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
  * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
@@ -884,7 +886,7 @@ void func_80101644(StgRec *rec) {
         }
         func_8001DCD0(0x604);
         func_8001EAE8(D_8010CF60);
-        func_80101E04(5);
+        St0d_load_boat_shop_stage_request(5);
         rec->f05 = rec->f05 + 1;
         break;
     case 3:
@@ -905,7 +907,7 @@ void func_80101644(StgRec *rec) {
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->fC0 = rec->f24;
         func_8001E6C0(0, 0, 0);
-        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         if (rec->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
@@ -1037,14 +1039,14 @@ void func_80101BE0(StgRec *rec) {}
 extern s32 D_8010CF74;
 
 /* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls func_80031824 on the f2C
- * record and on the f30 record, func_8001EAE8(&D_8010CF74), func_80101E04(3). */
+ * record and on the f30 record, func_8001EAE8(&D_8010CF74), St0d_load_boat_shop_stage_request(3). */
 void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8((u8 *)&D_8010CF74);
-        func_80101E04(3);
+        St0d_load_boat_shop_stage_request(3);
     }
 }
 
@@ -1055,7 +1057,7 @@ extern u8 D_8010CFD8[];
 
 /* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls func_8003187C on the f28
  * record, func_8001EAE8(D_8010CFB0) and func_8001EAE8(D_8010CFB0 + 0x14), sets f09 of the f24
- * record to 1, calls func_80101E04(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
+ * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
  * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, func_80017C30(0xA). */
 void St0d_step_boat_shop_entry_fade(StgRec *rec) {
     if (rec->f10 == 0) {
@@ -1064,7 +1066,7 @@ void St0d_step_boat_shop_entry_fade(StgRec *rec) {
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(StgRec, rec->f24)->f09 = 1;
-        func_80101E04(5);
+        St0d_load_boat_shop_stage_request(5);
     } else if (rec->f10 == 0x5A) {
         func_8001EAE8(D_8010CFD8);
         func_8001EAE8(D_8010CFD8 + 0x14);
@@ -1085,7 +1087,7 @@ void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(u8, rec->f24)[9] = 1;
-        func_80101E04(5);
+        St0d_load_boat_shop_stage_request(5);
     } else if (rec->f10 == 0x5A) {
         func_8001EAE8(D_8010CFD8);
         func_8001EAE8(D_8010CFD8 + 0x14);
@@ -1098,7 +1100,7 @@ void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
 /* Fills the stage request (Stg_req at D_800C3558) for a placed return to the Boat Shop: mode -1 (as St19_load_stage_request
  * writes it), stage 0xD, destination (0x700, -0x25C, -0x4AA), angle 0, the given entry, and branch bytes b18/b19 = 0xFF.
  * The Boat Shop scene callbacks pass entries 3 and 5. */
-void func_80101E04(s8 entry) {
+void St0d_load_boat_shop_stage_request(s8 entry) {
     D_800C356C = -1;
     D_800C356E = 0xD;
     D_800C3560 = 0x700;
@@ -2430,7 +2432,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", Stg_aim_state_start);
 #endif
 
 extern u8 D_8010DC00[];
-s32 func_80030374(s16 *, s16 *);
+s32 Math_horizontal_distance(s16 *, s16 *);
 extern u16 D_8010DB98;
 extern u16 D_800C1C84;
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
@@ -2499,7 +2501,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     aim->f20 += aim->f24;
     rec->f56 = aim->f20 >> 16;
     func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
-    if (rec->f09 == 0 && (u32)func_80030374(&rec->pos.x, (s16 *)D_8010DC00) < 0x40) {
+    if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)D_8010DC00) < 0x40) {
         first = D_8010DB90;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
@@ -2580,7 +2582,8 @@ extern u32 D_8010DBF0[];
  * runs the state handler D_8010DBF0[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
  * taken from D_800BBCF8 indexed by the 6-bit counter in bob's first halfword (times 5, shifted right 12), counts that counter
  * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
- * from +0x14 to +0xAC and draws with func_80051B68 (1, -1, 0). */
+ * from +0x14 to +0xAC and calls func_80051B68 (1, -1, 0), which queues a hit test only when bit 0 or 1 of the
+ * object's first byte is set. */
 void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     StgMove *m = (StgMove *)obj;
     VECTOR scale;

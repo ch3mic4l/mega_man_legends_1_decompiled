@@ -123,7 +123,7 @@ typedef struct {
     u8 pad10[0x4];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
-    u8 pad2C[0x28]; /* 0x2C: the helpers func_80030EE8 and func_80030968 write halfwords at 0x44..0x50 of the spawned record */
+    u8 pad2C[0x28]; /* 0x2C: the helpers Effect_set_velocity_toward_point and Math_aim_at_target_with_lead write halfwords at 0x44..0x50 of the spawned record */
 } StgBurst;
 PS1_LAYOUT(StgBurst, 0x54);
 /* The head of the record through its 0x90 trail, for the halfword/byte fields the compiler keeps apart from the char stores (PS1-layout). */
@@ -266,14 +266,14 @@ void func_8002CA10(void *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80030254(u8 *, StgRec *);
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-void func_80030EE8(u8 *, StgPos *, s32);
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 func_80031198(SVECTOR *, SVECTOR *);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-u8 *func_800317AC(s32 arg0);
+u8 *Pool_take_classE0_object_at(s32 arg0);
 void func_80031824(u8 *arg0);
 void func_8003187C(u8 *arg0);
 void func_800318D8(u8 *arg0);

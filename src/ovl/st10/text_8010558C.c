@@ -480,14 +480,14 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is nonzero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(rec) and return 0.
+/* func_8002FEA4(&f00, f44, f46, 0). When Map_test_point_outside(&pos) is nonzero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(rec) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
-    func_8002FEA4(&rec->f00, (s32) rec->f44, (s32) rec->f46, 0);
-    if (func_80048DAC(&rec->pos) != 0) {
-        func_80031824(&rec->f00);
+    func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, 0);
+    if (Map_test_point_outside(&rec->pos) != 0) {
+        func_80031824((u8 *)rec);
         return 1;
     }
     *out = func_8004B414((u8 *) rec);
@@ -1004,7 +1004,7 @@ void Stg_turning_actor_approach(StgRec *obj) {
     }
 }
 
-void func_80030EE8(u8 *, StgPos *, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 /* Burst state in the actor's +0x2E8 tail. */
 typedef struct {
     u8 pad0[0x44];
@@ -1020,7 +1020,7 @@ PS1_LAYOUT(StgBurstTail, 0x54);
 /* Burst attack step (the caller's state 3). When fAD lags fAC and the +0x53 cooldown is 0, it passes fAC to func_80032304 and
  * fires: a pool object (kind 3) from the part at f180[1] with sound 0xDD, sent along heading f56 + turn, the player work's fC4 set
  * 0x2000 further on, and an effect (kind 3) on the shot. Otherwise, while the cooldown runs or once fA7 is -1, losing bit 2 of
- * func_80030628 restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0).
+ * Actor_probe_player_direction restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0).
  * Slot 3 of the turning actor's f09 table D_801146B0: fires a shot burst from its part along f56, then restores its saved state. */
 void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgBurstTail *sub = (StgBurstTail *)((u8 *)actor + 0x2E8); /* PS1-layout */
@@ -1053,7 +1053,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
                 func_8002FFC4(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
-                func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
+                Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 3;
@@ -1067,7 +1067,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
             }
         } else {
             sub->cooldown--;
-            if (!(func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2)) {
+            if (!(Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2)) {
                 actor->fAC = 0;
                 func_80032304((u8 *)actor, 0, 0);
                 sub->cooldown = 0x1E;
@@ -1077,7 +1077,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
             }
         }
     } else if (actor->fA7 == -1) {
-        if ((func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2) && sub->timer == 0) {
+        if ((Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2) && sub->timer == 0) {
             actor->fAC = 1;
             actor->fAD = 0;
             sub->flags |= 4;
@@ -1228,7 +1228,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     pl->fC4 = pl->pos;
     ((StgProbeRec *)actor)->probe = actor->f180[1];
     if ((u32)actor->f80 <= 0x7FFFFF && (actor->f06 & 0x80)) {
-        if ((func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
+        if ((Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
             && s[0x53] == 0) { /* PS1-layout */
             s[0x4C] = actor->f09; /* PS1-layout */
             s[0x4D] = *((u8 *)actor + 0xA); /* PS1-layout */
@@ -1454,7 +1454,7 @@ void func_80107B88(u8 *rec) {
 void Stg_track_player_pitch(StgRec *);
 
 /* The same body as st0c Stg_shooter_watch (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
- * Action 0 of the shooter's four-entry action table D_801146D8 (run by Stg_shooter_step): watches for the player and, when its probe toward the player (func_80030628) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
+ * Action 0 of the shooter's four-entry action table D_801146D8 (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1474,7 +1474,7 @@ void Stg_shooter_watch(StgRec *actor) {
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
             pl->fC4 = pl->pos;
             ((StgShooterRec *)actor)->probe = actor->f180[2];
-            if ((func_80030628((u8 *)actor, D_800B51B0, &((StgShooterRec *)actor)->shooter.probe_shift, &((StgShooterRec *)actor)->shooter.probe_offset, actor->f56 + actor->f320.vy) & 2)
+            if ((Actor_probe_player_direction((u8 *)actor, D_800B51B0, &((StgShooterRec *)actor)->shooter.probe_shift, &((StgShooterRec *)actor)->shooter.probe_offset, actor->f56 + actor->f320.vy) & 2)
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
                 actor->f36E = 0;
@@ -1490,7 +1490,7 @@ void Stg_shooter_watch(StgRec *actor) {
     }
 }
 
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Handles the firing step while shots remain in the burst. Turns the actor toward
  * the player and uses the muzzle position to set up a shot and effect if slots
  * are available. Decrements the burst count and starts the firing delay.
@@ -1523,7 +1523,7 @@ void Stg_shooter_fire(StgRec *actor) {
         shot->f24 = (u32)(s32)shot->pos.z << 16;
         player->fC4 = player->pos;
         ((StgShooterRec *)actor)->probe = actor->f180[2];
-        if (func_80030628((u8 *)actor, D_800B51B0, &((StgShooterRec *)actor)->shooter.probe_shift, &((StgShooterRec *)actor)->shooter.probe_offset, actor->f56 + actor->f320.vy) & 2) {
+        if (Actor_probe_player_direction((u8 *)actor, D_800B51B0, &((StgShooterRec *)actor)->shooter.probe_shift, &((StgShooterRec *)actor)->shooter.probe_offset, actor->f56 + actor->f320.vy) & 2) {
             player->fC4.x = player->pos.x;
             player->fC4.y = player->pos.y - 0x50;
             player->fC4.z = player->pos.z;
@@ -1535,7 +1535,7 @@ void Stg_shooter_fire(StgRec *actor) {
             player->fC4.y = player->pos.y - 0x50;
             player->fC4.z = actor->pos.z + ((u32)(cosine * actor->f80) >> 12);
         }
-        func_80030968((u8 *)shot, player, shooter->f366, 0, 0xAC);
+        Math_aim_at_target_with_lead((u8 *)shot, player, shooter->f366, 0, 0xAC);
         Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)func_80031618();
         if (shot_fx != NULL) {
@@ -1619,7 +1619,7 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", Stg_launch_from_third_
 void Stg_step_angle_away(StgRec *, s16, s16);
 void Stg_step_angle_toward(StgRec *, s16, s16);
 #ifdef NON_MATCHING
-s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
+s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_retarget_angle_away(StgRec *, s16, s16);
 void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
@@ -1654,7 +1654,7 @@ void Stg_track_player_pitch(StgRec *r) {
     } else {
         first = r->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = r->f368 = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        second = r->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f328 = second;
         if (first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
@@ -1855,7 +1855,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 
 extern u16 D_801146F8[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
+/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -1868,7 +1868,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s32 lim;
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
-    if (func_80048DAC(&obj->pos) != 0) {
+    if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return;
     }

@@ -1409,7 +1409,7 @@ void Stg_boss_spawn_kind_32_above_player(void) {
 
 /* Allocates a record with func_80031498. When non-NULL: sets f00 to 1, f02 to 0x16, pos to (0,
  * -0x33, 0x400), clears f04, f44 to f58, sets mask 0x20 of f06, sets fix to pos shifted left by
- * 16 and copies pos, fix and rot to pos2, fix2 and rot2, calls func_8005D7C0, stores byte 8 of
+ * 16 and copies pos, fix and rot to pos2, fix2 and rot2, calls Hud_rows_clear, stores byte 8 of
  * the D_8009884C entry for f02, shifted left by 8, in f6E, fB0 and fB2, then calls
  * Hud_row_take(r, 0, 0, 0x81, 0x806468) and func_8005D4D4. Returns the record, or NULL when the
  * allocation failed. */
@@ -1437,7 +1437,7 @@ StgRec *MainGate_spawn_kind_16_hud_actor(void) {
         ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
         ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
         ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-        func_8005D7C0();
+        Hud_rows_clear();
         v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
         r->f6E = v;
         r->fB0 = v;
@@ -2949,7 +2949,7 @@ void Stg_homing_trail_step(StgRec *obj) {
     s32 speed;
     s32 nextSpeed;
 
-    hit = func_80037694((u8 *)obj, 0);
+    hit = Contact_probe_and_damage((u8 *)obj, 0);
     if (hit != 0 && (hit != 0x7FFF || ((u32)obj->fC4 >> 24) != 0)) {
         obj->f09 = 0;
         obj->state = 0;

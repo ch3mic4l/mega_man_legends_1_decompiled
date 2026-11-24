@@ -350,11 +350,11 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). If func_80048DAC(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
+/* func_8002FEA4(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *result) {
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);
-    if (func_80048DAC(&obj->pos) != 0) {
+    if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return 1;
     }
@@ -494,8 +494,9 @@ void Flutter_init_actor_model_a(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* If state == 0: func_800322A8(rec, 0x15, 0), state++. */
-void func_80106284(StgRec *obj) {
+/* Handler D_8010E768[0]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
+ * runs once. Same family as Stg_scene_start_animation_15_b and st02 Stg_scene_start_animation_15. */
+void Stg_scene_start_animation_15_a(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x15, 0);
         obj->state++;
@@ -543,8 +544,9 @@ void Stg_start_animation_1D(StgRec *obj) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x1A, 0), state++. */
-void func_8010644C(StgRec *obj) {
+/* Handler D_8010E768[6]: while state is 0 starts animation 0x1A (func_800322A8(rec, 0x1A, 0)) and steps state, so it
+ * runs once. Same family as Stg_start_animation_1A_b and st18 Stg_start_animation_1A. */
+void Stg_start_animation_1A_a(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x1a, 0);
         obj->state++;

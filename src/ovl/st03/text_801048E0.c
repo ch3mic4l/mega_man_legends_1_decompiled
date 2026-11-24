@@ -68,10 +68,10 @@ void St03_spawn_area_list_1E(TitleCtl *h);
 void St03_spawn_area_list_1F(TitleCtl *h);
 void Stg_area_spawn_list_20_once(TitleCtl *h);
 void St03_spawn_area_list_21(TitleCtl *h);
-void func_8010156C(TitleCtl *h);
+void St03_spawn_area_list_22_a(TitleCtl *h);
 void func_801015B0(TitleCtl *h);
 void func_801015F4(TitleCtl *h);
-void func_80101638(TitleCtl *h);
+void St03_spawn_area_list_22_b(TitleCtl *h);
 void func_8010167C(TitleCtl *h);
 void func_801016C0(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
@@ -135,7 +135,7 @@ void Stg_step_forest_approach_player(StgRec *rec) {
         }
         break;
     case 5:
-        func_8002FF34(player, 0x50, 0, 0);
+        Player_move_saved_position(player, 0x50, 0, 0);
         break;
     }
 }
@@ -1638,9 +1638,9 @@ void Stg_roamer_throw_child(StgRec *obj) {
 
 extern u32 D_80138094;
 extern u32 D_801380A0[];
-void func_80030934(u8 *, u8 *, s32, s32);
+void Math_aim_at_target(u8 *, u8 *, s32, s32);
 /* Roaming actor behaviour f09 0x12 (st03 D_80116870 entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
- * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (func_80030934, speed 0x18)
+ * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (Math_aim_at_target, speed 0x18)
  * and drops back; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_companion(StgRec *rec) {
     StgRec *obj;
@@ -1686,7 +1686,7 @@ void Stg_roamer_throw_companion(StgRec *rec) {
         tgt = PS1_P(StgRec, D_801380A0[(s8)rec->f0E]);
         *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
         *(u16 *)((u8 *)PS1_P(StgRec, D_801380A0[(s8)rec->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
-        func_80030934((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)rec->f0E]), 0x18, 0);
+        Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)rec->f0E]), 0x18, 0);
         PS1_P(StgRec, D_801380A0[(s8)PS1_P(StgRec, D_801380A0[(s8)rec->f0E])->f0D])->f0F &= 0xBF;
         /* fallthrough */
     case 2:

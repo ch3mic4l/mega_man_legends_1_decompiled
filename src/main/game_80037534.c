@@ -63,13 +63,13 @@ void Player_refill_selected_weapon(void) {
 
 /* Read halfword 0 of the slot's weapon table, indexed by its byte 0.
  * The kick phase and shell overlays use it to set the hit value. */
-s32 func_800375D4(u8 *player, s32 slot_index) {
+s32 Weapon_get_slot_hit_value(u8 *player, s32 slot_index) {
     return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F4) * 4];
 }
 
 /* Read the maximum charge from halfword 1, indexed by the slot's charge level.
  * The equip menu compares it against the current charge at slot +6. */
-s32 func_80037604(u8 *player, s32 slot_index) {
+s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_index) {
     return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
 }
 
@@ -91,7 +91,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage);
 /* Return the hit mask for an actor or effect record. The flag byte at
  * +0xC7 bypasses the probe with 0x7FFF. Damage an eligible stage IDX
  * hit, then apply the collision response on any nonzero probe result. */
-s32 func_80037694(u8 *record, s32 damage) {
+s32 Contact_probe_and_damage(u8 *record, s32 damage) {
     s32 hit_mask;
 
     if (*(u32 *)(record + 0xC4) & 0xFF000000) { /* PS1-layout: the byte at +0xC7 */
@@ -109,7 +109,7 @@ s32 func_80037694(u8 *record, s32 damage) {
     return hit_mask;
 }
 
-/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
+/* The hit-mask step of Contact_probe_and_damage on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
 void func_80037738(s32 mask, s32 damage) {
     if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
         Stage_idx_damage(mask, damage);
@@ -1300,7 +1300,7 @@ extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute 
 /* Copy the destination vector and set the distance, yaw and pitch used
  * by Camera_scene_step's move interpolation. The vector copy starts at
  * CamPos.tx and spans the whole 16-byte destination. */
-void func_80039CEC(s32 *target, s32 distance, s32 yaw, s32 pitch) {
+void Camera_set_move_destination(s32 *target, s32 distance, s32 yaw, s32 pitch) {
     memcpy(&D_800A39C0[0].tx, target, 16);
     D_800A3994[0] = distance;
     D_800A3998[0] = yaw;
@@ -1868,7 +1868,7 @@ extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 re
 extern u32 D_80089F24[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 key);
-s32 func_8003B2D4(s32 stage, s32 rec);
+s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
 void Stage_choice_setup(void);
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
@@ -1876,7 +1876,7 @@ extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
  * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
- * vectors in the stage window are set from func_8003B2D4's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
+ * vectors in the stage window are set from Stage_choice_get_for_stage's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
 void Stage_idx_apply_choices(void) {
     s32 tbl[2][2][4];
@@ -1901,7 +1901,7 @@ void Stage_idx_apply_choices(void) {
         }
     }
     if (Game_stage[0] == STAGE_CITY_HALL) {
-        if ((u32)(func_8003B2D4(6, 0x1C7) - 1) < 2) {
+        if ((u32)(Stage_choice_get_for_stage(6, 0x1C7) - 1) < 2) {
             D_8015D554[0] = -0x1200;
             D_8015D554[1] = -0x300;
             D_8015D554[2] = 0xA00;
@@ -1910,7 +1910,7 @@ void Stage_idx_apply_choices(void) {
             D_8015D554[1] = -0x300;
             D_8015D554[2] = 0xA10;
         }
-        if ((u32)(func_8003B2D4(6, 0x1F8) - 1) < 2) {
+        if ((u32)(Stage_choice_get_for_stage(6, 0x1F8) - 1) < 2) {
             D_8015D7A0[0] = 0x2000;
             D_8015D7A0[1] = -0x300;
             D_8015D7A0[2] = 0xE00;
@@ -2033,7 +2033,7 @@ void Stage_choice_init(s32 restore) {
 
 /* Stage_choice_get for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
  * stage without a group. */
-s32 func_8003B2D4(s32 stage, s32 rec) {
+s32 Stage_choice_get_for_stage(s32 stage, s32 rec) {
     s32 grp;
     u8 *row;
     u32 word;
@@ -2131,7 +2131,7 @@ s32 Stage_choice_get_packed(s32 record_index) {
     }
 }
 
-/* Increments one packed two-bit choice in the stage's group of D_800BD3B8 (the word written as func_8003B2D4 reads it).
+/* Increments one packed two-bit choice in the stage's group of D_800BD3B8 (the word written as Stage_choice_get_for_stage reads it).
  * D_80089F04 selects the group; negative records/groups return -1, a full choice (3) returns 0, else 1.
  * Called from no C; the tables' wider role is unknown. */
 s32 Stage_choice_increment(s32 stage, s32 record) {

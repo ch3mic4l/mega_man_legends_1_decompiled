@@ -286,7 +286,7 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
-void func_80053158(u8 *rec, u8 *o);
+void Contact_carry_actor_pose(u8 *rec, u8 *o);
 void Contact_carry_actor_saved_pose(u8 *rec, u8 *o);
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
@@ -308,7 +308,7 @@ void Actor_frame_update(u8 *rec) {
         *(s16 *)(rec + 0x4E) = 0;
     }
     if ((u8)(rec[8] - 1) < 2 && *(s8 *)(rec + 0x76) != 0) {
-        func_80053158(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
+        Contact_carry_actor_pose(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
         Contact_carry_actor_saved_pose(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
@@ -1860,7 +1860,7 @@ void Actor_fall_start(u8 *rec) {
  * lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record
  * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
  * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
- * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (func_8003129C - 0xC00) with an acceleration +0x10E that grows by 4 up
+ * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (Math_pitch_between_positions - 0xC00) with an acceleration +0x10E that grows by 4 up
  * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then Camera_set_aim_pitch(pitch, 0x15E). Without
  * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and Actor_aim_turn_step(rec, 4, 0x48, 1) when no lock-on bit, else (Actor_weapon_blocks_turn_movement == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
@@ -1907,7 +1907,7 @@ void Actor_action_aim_target(u8 *rec) {
         } else if (Actor_test_held_weapon_request(rec) == 0) {
             Actor_turn_heading(rec, aim, 0);
         }
-        aim = func_8003129C(rec + 0x14, PS1_P(u8, tgt) + 0x14) - 0xC00;
+        aim = Math_pitch_between_positions(rec + 0x14, PS1_P(u8, tgt) + 0x14) - 0xC00; /* PS1-layout: both positions at +0x14 */
         cur = *(s16 *)(rec + 0x108);
         if (aim == cur) {
             *(s16 *)(rec + 0x10E) = 0;
@@ -3265,8 +3265,8 @@ s32 Actor_seek_target(u8 *actor_bytes) {
     return 0;
 }
 
-void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
-s32 func_80030374(s16 *a, s16 *b);
+void Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b);
+s32 Math_horizontal_distance(s16 *a, s16 *b);
 
 /* The extent box of a pool record's owner (PS1-layout): the bounds along x (+0, +2), along z (+4, +6) and along y (+8, +0xA). */
 typedef struct {
@@ -3307,7 +3307,7 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
     min_z = box->z0 - mid_z;
     max_z = box->z1 - mid_z;
     RotMatrixYXZ(rotation, &matrix);
-    func_800301A8(&matrix, &rotated_center, &object_origin);
+    Math_rotate_point_about_pivot(&matrix, &rotated_center, &object_origin);
     step = 0;
     margin = 0xC;
     probe_distance = 0x50;
@@ -3328,7 +3328,7 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
             ((axis = center_z) >= probe_z - margin - max_z) && probe_z + margin - min_z >= axis &&
             ((axis = center_y) >= probe_y - box->y1)) {
             if (probe_y - box->y0 >= axis) {
-                return func_80030374(actor->pos, rotated_pos);
+                return Math_horizontal_distance(actor->pos, rotated_pos);
             }
         }
         margin += 0xC;

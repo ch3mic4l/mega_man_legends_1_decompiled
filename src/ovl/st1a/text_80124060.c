@@ -354,8 +354,10 @@ void Stg_watch_spawn_list(StgRec *record) {
     record->f08 = 1;
 }
 
-/* Calls D_80133234[f08](rec, D_800C4C48, rec + 0x48), then MainGate_apply_actor_scale_and_rotation(rec, rec + 0x48). */
-void func_80124AB4(ObjHdr *h) {
+/* Step of the kind-0x26 quad actor (D_8012DA0C[0x26]): runs its f08 state from D_80133234 (0 is
+ * MainGate_init_quad_actor_transform) with the scene work and the halfwords at +0x48, then
+ * MainGate_apply_actor_scale_and_rotation. Same family as MainGate_step_kind_31_vertical_effect. */
+void MainGate_step_kind_26_quad_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     void *sub;
 
@@ -364,7 +366,7 @@ void func_80124AB4(ObjHdr *h) {
     MainGate_apply_actor_scale_and_rotation(record, sub);
 }
 
-/* Four-halfword state passed from actor +0x48 by func_80124AB4. */
+/* Four-halfword state passed from actor +0x48 by MainGate_step_kind_26_quad_actor. */
 typedef struct {
     s16 f00;
     s16 scale_y;
@@ -731,14 +733,14 @@ void MainGate_apply_actor_scale_and_rotation(StgRec *record, s16 *sub) {
     RotMatrixZ(sub[3], matrix);
 }
 
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 
 /* Draws a textured red quad at the actor's position. The linked
  * record's age ramps the colour up, holds it and ramps it down. */
 void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
     u32 age = ((u32)linked->f10 - 5) & 255;
     StgPos *position = &actor->f38;
-    u32 *packet = func_8002D464();
+    u32 *packet = Effect_take_sprite_primitive();
 
     if (age < 16) {
         packet[1] = 0x2E000000 | age * 8;
@@ -1284,7 +1286,7 @@ void func_80126514(StgRec *h) {
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: func_8003AC9C(Map_cell_tile(D_8013361C),
  * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
- * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
+ * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5A(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5AU) != 0) {
@@ -1293,7 +1295,7 @@ void Stg_init_tile_pair_flag_5A(StgFx *h) {
         ((StgRec *)h)->f08 = 2;
         return;
     }
-    func_8012742C((StgRec *)h);
+    MainGate_init_kind_36_common((StgRec *)h);
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
@@ -1302,7 +1304,7 @@ void Stg_init_tile_pair_flag_5A(StgFx *h) {
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: func_8003AC9C(Map_cell_tile(D_80133624),
  * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
- * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
+ * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5B(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5BU) != 0) {
@@ -1311,7 +1313,7 @@ void Stg_init_tile_pair_flag_5B(StgFx *h) {
         ((StgRec *)h)->f08 = 2;
         return;
     }
-    func_8012742C((StgRec *)h);
+    MainGate_init_kind_36_common((StgRec *)h);
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
@@ -1320,7 +1322,7 @@ void Stg_init_tile_pair_flag_5B(StgFx *h) {
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: func_8003AC9C(Map_cell_tile(D_8013362C),
  * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
- * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
+ * MainGate_init_kind_36_common(rec), f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_5C(StgFx *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->f44, ((StgRec *)h)->f46, 0, 0);
     if (Sce_flag_test(0x5CU) != 0) {
@@ -1329,17 +1331,17 @@ void Stg_init_tile_pair_flag_5C(StgFx *h) {
         ((StgRec *)h)->f08 = 2;
         return;
     }
-    func_8012742C((StgRec *)h);
+    MainGate_init_kind_36_common((StgRec *)h);
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
     MainGate_spawn_companion_kind_36((StgRec *)h);
 }
 
-/* The word at +0x44 = 0; func_8012742C(rec); f0C = 0, f0D = 0, f0F = 1; MainGate_spawn_companion_kind_36(rec). */
+/* The word at +0x44 = 0; MainGate_init_kind_36_common(rec); f0C = 0, f0D = 0, f0F = 1; MainGate_spawn_companion_kind_36(rec). */
 void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
     *(u32 *)((u8 *)h + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
-    func_8012742C(((StgRec *)h));
+    MainGate_init_kind_36_common(((StgRec *)h));
     ((StgRec *)h)->f0C = 0;
     ((StgRec *)h)->f0D = 0;
     ((StgRec *)h)->f0F = 1;
@@ -1348,7 +1350,7 @@ void MainGate_init_kind_36_variant_3_and_companion(StgFx *h) {
 
 /* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: func_8003AC9C(Map_cell_tile(D_8013363C),
  * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
- * func_8012742C(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
+ * MainGate_init_kind_36_common(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, MainGate_spawn_companion_kind_36(rec). */
 void Stg_init_tile_pair_flag_56(StgFx *fx) {
     STG_SET_HALF_PAIR(((StgRec *)fx)->f44, ((StgRec *)fx)->f46, 0, 0);
     if (Sce_flag_test(0x56U) != 0) {
@@ -1358,7 +1360,7 @@ void Stg_init_tile_pair_flag_56(StgFx *fx) {
         return;
     }
     ((StgRec *)fx)->f02 = 0x2F;
-    func_8012742C((StgRec *)fx);
+    MainGate_init_kind_36_common((StgRec *)fx);
     ((StgRec *)fx)->f02 = 0x36;
     ((StgRec *)fx)->f0C = 0;
     ((StgRec *)fx)->f0D = 0;
@@ -1367,12 +1369,12 @@ void Stg_init_tile_pair_flag_56(StgFx *fx) {
 }
 
 /* When f03 of the record whose address is the word at +0x44 is 4: f02 = 0x2F. Then, always:
- * func_8012742C(rec), f02 = 0x36, f0C = 1, f0D = 1, f0F = 0. */
+ * MainGate_init_kind_36_common(rec), f02 = 0x36, f0C = 1, f0D = 1, f0F = 0. */
 void MainGate_init_kind_36_variant_5(StgFx *fx) {
     if (PS1_P(StgRec, *(u32 *)((u8 *)((StgRec *)fx) + 0x44))->f03 == 4) { /* PS1-layout: the stored address is a word over f44 and f46 */
         ((StgRec *)fx)->f02 = 0x2F;
     }
-    func_8012742C((StgRec *)fx);
+    MainGate_init_kind_36_common((StgRec *)fx);
     ((StgRec *)fx)->f02 = 0x36;
     ((StgRec *)fx)->f0C = 1;
     ((StgRec *)fx)->f0D = 1;
@@ -1385,7 +1387,7 @@ void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
     StgRec *record = (StgRec *)fx;
 
     STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
-    func_8012742C(record);
+    MainGate_init_kind_36_common(record);
     record->f0C = 2;
     record->f0F = 0;
     record->f0D = record->f03 != 6;
@@ -1731,9 +1733,10 @@ void MainGate_set_companion_scale_and_yaw(StgRec *record) {
     RotMatrixY((record->f0D != 0) << 11, mat);
 }
 
-/* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; f0E = 0x20; f08 = 1; f09 = 0; state = 0; f0B
- * = 0. */
-void func_8012742C(StgRec *record) {
+/* The common part of every kind-0x36 init (all eight D_801335DC variants call it): f00 |= 6, registers the record in the stage bank
+ * (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and f0B cleared. Same family as
+ * MainGate_init_kind_37_common. */
+void MainGate_init_kind_36_common(StgRec *record) {
     record->f00 |= 6;
     func_8002F9C4((u8 *)record, NULL);
     record->f40 = 0x808080;
@@ -1868,20 +1871,20 @@ void func_80127814(StgRec *h) {
     PS1_FN(StgFxFn, D_80133678[fx->f3])(fx);
 }
 
-/* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
+/* The word at +0x44 = 0; MainGate_init_kind_37_common(rec); f0C = 0; f0D = 0; MainGate_spawn_kind_37_variant_1_partner(rec). */
 void MainGate_init_kind_37_variant_0(StgFx *h) {
     StgRec *record = (StgRec *)h;
     STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
-    func_8012800C(record);
+    MainGate_init_kind_37_common(record);
     record->f0C = 0;
     record->f0D = 0;
     MainGate_spawn_kind_37_variant_1_partner(record);
 }
 
-/* func_8012800C(rec); f0C = 1; f0D = 1. */
+/* MainGate_init_kind_37_common(rec); f0C = 1; f0D = 1. */
 void MainGate_init_kind_37_variant_1(StgFx *h) {
     StgRec *record = (StgRec *)h;
-    func_8012800C(record);
+    MainGate_init_kind_37_common(record);
     record->f0C = 1;
     record->f0D = 1;
 }
@@ -1946,7 +1949,7 @@ void MainGate_init_kind_37_variant_3(StgFx *effect) {
  * mode 2, with an orientation byte selected by the variant. */
 void MainGate_init_kind_37_variants_4_5(StgFx *effect) {
     StgRec *record = (StgRec *)effect;
-    func_8012800C(record);
+    MainGate_init_kind_37_common(record);
     record->f0C = 2;
     record->f0D = record->f03 != 4;
 }

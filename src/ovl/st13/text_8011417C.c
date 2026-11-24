@@ -289,7 +289,7 @@ void func_8011417C(StgRec *rec) {
     }
 }
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_80118AE8[];
@@ -297,7 +297,7 @@ extern u8 D_801189E8[][8];
 
 /* One tick of a tile script (byte pairs at D_80118A98[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
  * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
- * into row 0 of pair D_80118AE8[f03] of node f20 (func_8002DC84, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of func_8011417C. */
+ * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). Mode 1 of D_80118AA8; also steps 1 and 4 of func_8011417C. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -306,7 +306,7 @@ void Stg_tile_script_step(StgRec *rec) {
     /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
     entry = PS1_P(u8, D_80118A98[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
-        func_8002DC84(pair_info, rec->f20, 0, D_80118AE8[rec->f03]);
+        Stage_node_pair_read(pair_info, rec->f20, 0, D_80118AE8[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             entry += 2;
@@ -360,10 +360,10 @@ void func_801144F4(void) {
 }
 
 extern s8 Game_stage[];
-s32 func_8003B2D4(s32 arg0, s32 arg1);
+s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 /* Returns 0 when Game_stage[0] == STAGE_CLOZER_RUINS, when Sce_flag_test(0x214) is nonzero, when
- * Sce_flag_test(0x52) is 0, when Sce_flag_test(0x522) is 0, or when func_8003B2D4(6, 0xFC) != 3;
- * otherwise returns func_8003B2D4(6, 0x120) == 3. */
+ * Sce_flag_test(0x52) is 0, when Sce_flag_test(0x522) is 0, or when Stage_choice_get_for_stage(6, 0xFC) != 3;
+ * otherwise returns Stage_choice_get_for_stage(6, 0x120) == 3. */
 s32 func_8011459C(void) {
     if (Game_stage[0] == STAGE_CLOZER_RUINS) {
         goto ret_zero;
@@ -377,13 +377,13 @@ s32 func_8011459C(void) {
     if (Sce_flag_test(0x522U) == 0) {
         goto ret_zero;
     }
-    if (func_8003B2D4(6, 0xFC) == 3) {
+    if (Stage_choice_get_for_stage(6, 0xFC) == 3) {
         goto ret_test;
     }
 ret_zero:
     return 0;
 ret_test:
-    return func_8003B2D4(6, 0x120) == 3;
+    return Stage_choice_get_for_stage(6, 0x120) == 3;
 }
 
 extern u32 D_80118C34[];
@@ -443,7 +443,7 @@ extern u8 D_80118C2C[];
 
 /* Mode 1 of the five-tile animation (f08 table D_80118C34): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
- * in pair 2 of node f1C or f20 as the base U + frame * 64 (func_8002DC84, Table_copy_row8, func_8002DE04). */
+ * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, func_8002DE04). */
 void Stg_five_tile_anim_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -463,7 +463,7 @@ void Stg_five_tile_anim_step(StgRec *rec) {
                 strip_bytes[0xC] = 0; /* PS1-layout */
             }
             strip_bytes[0x11] = D_80118AEC[strip][strip_bytes[0xC]].time; /* PS1-layout */
-            func_8002DC84(pair_info, *(s32 *)((u8 *)rec + D_80118C2C[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + D_80118C2C[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
             Table_copy_row8(uvs, pair_info[2], D_80118C24[strip]);
             uvs[0] = D_80118C10[strip][0] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
             uvs[2] = D_80118C10[strip][1] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
@@ -683,11 +683,11 @@ void St13_activate_boss_actor_trio(StgRec *controller) {
 }
 void func_8001D854(u8 arg0);
 void func_8005D4E8(void);
-void func_8005D7C0(void);
+void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
- * func_8005D4E8(), func_80053A08(0, 0x15), func_8001E460(0xC, 0, 3), func_8005D7C0(); f09++. */
+ * func_8005D4E8(), func_80053A08(0, 0x15), func_8001E460(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
     u32 acc;
@@ -712,7 +712,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
         func_8005D4E8();
         func_80053A08(0, 0x15);
         func_8001E460(0xC, 0, 3);
-        func_8005D7C0();
+        Hud_rows_clear();
         rec->f09++;
     }
 }
@@ -788,15 +788,15 @@ void func_801150F4(ObjHdr *h) {
     }
 }
 
-u8 *func_800317AC(s32 arg0);
-/* Calls func_800317AC(i) for i = 0x1F down to 0, stopping at the first nonzero result p, where
+u8 *Pool_take_classE0_object_at(s32 arg0);
+/* Calls Pool_take_classE0_object_at(i) for i = 0x1F down to 0, stopping at the first nonzero result p, where
  * p[0] = 1 and p[2] = 0. Then, in every case, func_800319F4(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
 
     do {
-        p = func_800317AC(i);
+        p = Pool_take_classE0_object_at(i);
         if (p != NULL) {
             p[0] = 1;
             p[2] = 0;

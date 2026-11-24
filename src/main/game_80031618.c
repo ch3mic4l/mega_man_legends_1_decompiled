@@ -114,8 +114,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classE0_object);
 #endif
 
 /* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.
- * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/func_800317AC.c. */
-u8 *func_800317AC(s32 slot_index) {
+ * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/Pool_take_classE0_object_at.c. */
+u8 *Pool_take_classE0_object_at(s32 slot_index) {
     extern u32 D_800989CC;
     u8 *rec;
 
@@ -284,17 +284,17 @@ s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) 
  * A half-turn residual takes the reverse test and keeps the positive sign. */
 s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
-    u32 d = (func_8003129C(a, b) - base) & 0xFFF;
+    u32 d = (Math_pitch_between_positions(a, b) - base) & 0xFFF;
 
-    if (d < 0x800 && d < (u32)(lim << 1)) {
+    if (d < 0x800 && d < ((u32)(s32)lim << 1)) {
         step = d;
-    } else if (d >= 0x800 && 0x1000 - d < (u32)(step << 1)) {
+    } else if (d >= 0x800 && 0x1000 - d < ((u32)(s32)step << 1)) {
         step = 0x1000 - d;
     }
     if (d < 0x801) {
         return step;
     }
-    return (s16)-step;
+    return (s16)-step; /* the (s16) cast is needed: without it 6 differing lines (formlint) */
 }
 
 #ifdef NON_MATCHING
@@ -332,7 +332,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031D5C);
 /* Tests the bearing from the first VECTOR to the second against two angular windows, with the second centered half a turn back.
  * The unsigned differences wrap modulo 0x1000. Stage shot and contact tests call this helper. */
 s32 func_80031DCC(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
-    u32 bearing = func_800310CC(from, to);
+    u32 bearing = Bearing_between_vec(from, to);
     u32 opposed_center = (u32)second_center - 0x800;
     u32 second_delta = ((u32)second_half_width + (bearing - opposed_center)) & 0xFFF;
     u32 first_delta = ((u32)first_half_width + (bearing - (u32)first_center)) & 0xFFF;
@@ -349,7 +349,7 @@ s32 func_80031DCC(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *
  * supplied windows. Wrap each difference to one 0x1000-unit turn.
  * Stage enemies use this check to choose their next contact action. */
 s32 Bearing_in_windows_vec(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
-    u32 bearing = func_800310CC(from, to);
+    u32 bearing = Bearing_between_vec(from, to);
     u32 second_delta = ((u32)second_half_width + (bearing - (u32)second_center)) & 0xFFF;
     u32 first_delta = ((u32)first_half_width + (bearing - (u32)first_center)) & 0xFFF;
 

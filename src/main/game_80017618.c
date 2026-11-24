@@ -244,7 +244,7 @@ extern u8 D_800B1168[]; /* the image data; the second rectangle's is 0x2000 byte
 
 /* Upload the stage image buffer to two VRAM rectangles at the end of the frame.
  * The second image begins 0x2000 bytes into the buffer. */
-void func_800178FC(void) {
+void Stage_image_upload(void) {
     LoadImage(&D_80097A28, D_800B1168);
     LoadImage(&D_80097A30, D_800B1168 + 0x2000);
 }
@@ -252,7 +252,7 @@ void func_800178FC(void) {
 /* Stage_main_step prepares the 0x4000-byte image at D_800B1168 for upload.
  * Pixels 0 and 0x8000 end up zero. All other pixels get bit 15 set.
  * The upload reads two 0x2000-byte blocks from the same buffer. */
-void func_80017944(void) {
+void Stage_image_set_stp_bits(void) {
     s32 pixel_index = 0x2000;
     s32 mask_bit = 0x8000;
     u16 *pixels = (u16 *)D_800B1168;
@@ -1577,7 +1577,7 @@ void Sound_select_reverb_preset(s32 preset_index) {
 /* Request playback for the current stage. Set the bit consumed by the
  * music update, then let the stage's optional hook prepare its list
  * with mode 0. The title and main game tasks both use this path. */
-void func_80019FB4(void) {
+void Music_request_area_sequence(void) {
     u32 hook = D_800823A0[Game_stage];
 
     D_80098958 |= 0x800;
@@ -1632,7 +1632,7 @@ extern u8 D_80098AFC[];
 /* Return the sequence slot's playback flag from SsIsEos.
  * The flag is nonzero during normal playback. Return zero if either the
  * slot's signed state byte or its access number is -1. */
-s32 func_8001A0A8(s32 slot_index) {
+s32 Sound_seq_slot_is_playing(s32 slot_index) {
     s32 playing = 0;
 
     if (D_80098AFA[slot_index * 8] != -1) {
@@ -1660,7 +1660,7 @@ void Sound_frame_step(void) {
     if (D_80098958 != 0) {
         Sound_mixer_step();
         for (slot = 0, slot_offset = 0; slot < 4; slot++, slot_offset += 8) {
-            D_80098AFD[slot_offset] = func_8001A0A8(slot);
+            D_80098AFD[slot_offset] = Sound_seq_slot_is_playing(slot);
         }
         command = D_800BE4F8;
         if (PS1_P(u8, D_80098938) != D_800BE4F8) {
@@ -3461,7 +3461,7 @@ extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-la
 /* After stage initialization, clear the scene transition's first word
  * and three companion words. A mode-0 install also clears the 16-word
  * work area at D_800BE438. */
-void func_8001D928(s32 mode) {
+void Scene_transition_reset(s32 mode) {
     s32 words_left;
     s32 *word;
 

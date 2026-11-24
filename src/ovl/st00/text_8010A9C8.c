@@ -81,7 +81,7 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
-s32 func_80049448(u8 *);
+s32 Map_probe_record_ceiling(u8 *);
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
@@ -261,7 +261,7 @@ extern u8 D_8011C014[];
  * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec);
 extern u32 D_8011C00C[];
-void func_80106584(StgRec *rec);
+void St00_step_actor_contact_dispatch(StgRec *rec);
 void func_801066B8(StgRec *rec);
 void func_801066D8(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
@@ -680,7 +680,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *obj) {
         obj->f4E = -0x100;
         LIFT_SUB(obj)->timer = 10;
         LIFT_SUB(obj)->f08 = 0;
-        LIFT_SUB(obj)->ground = func_80049448((u8 *)obj);
+        LIFT_SUB(obj)->ground = Map_probe_record_ceiling((u8 *)obj);
     case 1:
         count = (u16)sub->timer - 1;
         sub->timer = count;
@@ -1123,7 +1123,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                     case 10:
                         if (rec->pos.y == func_80048E6C((u8 *)rec)) {
                             rec->f09 = 6;
-                        } else if (rec->pos.y == func_80049448((u8 *)rec)) {
+                        } else if (rec->pos.y == Map_probe_record_ceiling((u8 *)rec)) {
                             rec->f09 = 7;
                         } else {
                             fx = (StgFx *)func_80031618();
@@ -1822,10 +1822,10 @@ void St00_init_actor_trigger_cursors(StgRec *obj) {
     obj->f08++;
 }
 
-/* The same function as st00's func_80104764 (identical asm: tools/families.py). */
-/* Calls func_80030150 to copy the integer parts of the fixed-point position
- * into the record's halfword position. */
-void func_8010DC84(StgRec *rec) {
+/* The same function as st00's St00_round_pos_from_fix_a (identical asm: tools/families.py). */
+/* Calls func_80030150 to round the 16.16 fixed-point position (+0x1C) into the record's halfword position (+0x14):
+ * each signed high half plus bit 15 of its word. */
+void St00_round_pos_from_fix_b(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
@@ -1977,10 +1977,10 @@ void St00_step_actor_recede_until_pose_1A(StgRec *actor) {
     func_8002FEA4((u8 *)actor, -0x17, 0, 0);
 }
 
-/* The same function as st00's func_80104764 (identical asm: tools/families.py). */
-/* Calls func_80030150 to copy the integer parts of the fixed-point position
- * into the record's halfword position. */
-void func_8010E1E4(StgRec *rec) {
+/* The same function as st00's St00_round_pos_from_fix_a (identical asm: tools/families.py). */
+/* Calls func_80030150 to round the 16.16 fixed-point position (+0x1C) into the record's halfword position (+0x14):
+ * each signed high half plus bit 15 of its word. */
+void St00_round_pos_from_fix_c(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
@@ -2218,9 +2218,10 @@ void St00_init_tracked_scene_actor(StgRec *obj) {
 /* Empty: the body does nothing. */
 void func_8010E9BC(StgRec *rec) {}
 
-/* The same function as func_8010EDD4 (identical asm: tools/families.py). */
-/* Starts animation 0x10 through func_800322A8 and advances the record's state. */
-void func_8010E9C4(StgRec *rec) {
+/* The same function as St00_start_anim_10_and_advance_b (identical asm: tools/families.py). */
+/* Starts animation 0x10 through func_800322A8 (which also stores the animation ID 0x10 in fAC) and advances the record's state;
+ * unlike St00_start_anim_10 it leaves f0E unchanged. */
+void St00_start_anim_10_and_advance_a(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->state++;
 }
@@ -2337,9 +2338,10 @@ void func_8010ED88(StgRec *rec) {
     }
 }
 
-/* The same function as func_8010E9C4 (identical asm: tools/families.py). */
-/* Starts animation 0x10 through func_800322A8 and advances the record's state. */
-void func_8010EDD4(StgRec *rec) {
+/* The same function as St00_start_anim_10_and_advance_a (identical asm: tools/families.py). */
+/* Starts animation 0x10 through func_800322A8 (which also stores the animation ID 0x10 in fAC) and advances the record's state;
+ * unlike St00_start_anim_10 it leaves f0E unchanged. */
+void St00_start_anim_10_and_advance_b(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->state++;
 }

@@ -2521,9 +2521,9 @@ void func_80104B6C(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8010C974[obj->f08])(obj);
 }
 
-void func_80104CB8(StgRec *arg0);
+void St04_step_scene_mark_walker(StgRec *arg0);
 
-/* The sub-record at +0x368 of the object func_80104BA8 starts (PS1-layout; the layout of st05 func_8010FE4C's St05Sub368, with
+/* The sub-record at +0x368 of the object St04_init_scene_mark_walker starts (PS1-layout; the layout of st05 func_8010FE4C's St05Sub368, with
  * StgRec's byte fields at +0x36E/+0x36F): a flag halfword, a halfword and two bytes cleared together, and a position at +0xC. */
 typedef struct {
     u16 flags;      /* 0x0 (StgRec 0x368) */
@@ -2536,10 +2536,12 @@ typedef struct {
 } St04Sub368;
 PS1_LAYOUT(St04Sub368, 0x14);
 
-/* Step 0 of a stage object (kind not known; twin of st05 func_8010FE4C): mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
+/* Init (D_8010C974[0]) of the scene-mark walker: an actor that walks to a position stored in its +0x368 sub-record
+ * (mode table D_8010C980, whose one entry is St04_step_walk_to_scene_mark) and is freed once it arrives. Twin of st05
+ * func_8010FE4C. Sets mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
  * the scale words and colour 0x4210, sub-record +0x368 cleared with its position at (-0xDFC, 0, 0xB90), the motion words cleared,
- * f08 = 1, f09 = 0, animation 2, func_8001DA8C(0xF) and one frame (func_80104CB8). The dead copy of fix is the original's. */
-void func_80104BA8(StgRec *obj) {
+ * f08 = 1, f09 = 0, animation 2, func_8001DA8C(0xF) and one frame (St04_step_scene_mark_walker). The dead copy of fix is the original's. */
+void St04_init_scene_mark_walker(StgRec *obj) {
     St04Sub368 *sub = (St04Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
     StgPos32 unused_fix;
 
@@ -2572,18 +2574,19 @@ void func_80104BA8(StgRec *obj) {
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
     func_8001DA8C(0xF);
-    func_80104CB8(obj);
+    St04_step_scene_mark_walker(obj);
 }
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 extern u32 D_8010C980[];
 
-/* Per frame: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and f36A =
+/* Per-frame step (D_8010C974[1]) of the scene-mark walker St04_init_scene_mark_walker sets up: it runs the walk mode
+ * and releases the actor once the mode sets the arrival bit 0x0001 of f368. In detail: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and f36A =
  * rand(), then calls D_8010C980[f09](obj). When mask 0x0001 of f368 is set, calls func_80031824(obj), zeroes the
  * halfword over state and f0B and clears that mask. Then func_800322A8(obj, fAC, 0) if fAC differs from fAD, else
  * func_80032488(obj); func_8002C8CC(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; finally
  * func_80051B68(obj, 1, -1, 0x01000000). */
-void func_80104CB8(StgRec *obj) {
+void St04_step_scene_mark_walker(StgRec *obj) {
     u8 anim;
 
     obj->fAD = obj->fAC;

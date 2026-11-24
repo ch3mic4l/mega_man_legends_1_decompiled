@@ -1,7 +1,7 @@
 /* DATA-OK: test harness, not game data. The hex literals are scratchpad offsets, sentinel patterns and addresses of synthetic data. */
 /* The shared harness of the equivalence tests of the wall-move functions `Map_wall_resolve_yz`, `Map_wall_resolve_xy`, `Map_wall_resolve_diagonal` and `Map_wall_resolve_corner` (src/pc/functest/
  * func_8004*.c, Map_wall_resolve_corner.c): callees of Map_edge_move that move a position record (halfwords x y z) against the contact edges the scratchpad holds. They run for
- * real on their production callees (the probes Map_wall_probe_side_x, Map_wall_probe_side_z, Map_wall_probe_side_y and the contact setters func_80050B74, func_80050BB4, func_80050BF4 are C);
+ * real on their production callees (the probes Map_wall_probe_side_x, Map_wall_probe_side_z, Map_wall_probe_side_y and the contact setters Map_record_move_x, Map_record_move_z, Map_record_move_y are C);
  * none of them calls the asm functions Map_edge_move or Map_edge_move_nearer.
  *
  * The memory they touch is one image of WM_IMG_LEN bytes: the position area in `ps1ram` (0x50 bytes around two position records, arg0 at WM_A0 and arg1 at WM_A1,

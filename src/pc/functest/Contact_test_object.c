@@ -2,11 +2,11 @@
 /* Equivalence test of the FUNCTIONAL `Contact_test_object` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
  * expectation comes from the original asm, read instruction by instruction (Contact_test_object.s of the matching build's split):
  *
- *   - fp = (s8)t[0x74] is kept for the end; Contact_read_part_positions(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
+ *   - fp = (s8)t[0x74] is kept for the end; Contact_read_part_positions(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; Map_set_probe_vector (+0x78 word of the target, a vector address or 0) writes the three
  *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, object_pos, flag, flip) decides the branch;
  *   - probe 0: nothing held (byte +0x76 zero) or held by another id (+0xC0 != obj2) returns 0; else the object's displacement (halfwords o+0x44/46/48, sign-extended) is turned by
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
- *     func_800301A8 (matrix, the displacement, a zero vector), added into t+0x44, t+0x48 and t+0x46 (less 0x200 when the mode byte +0x74 is 0), +0x76 and +0xC0 cleared, result 0x4000;
+ *     Math_rotate_point_about_pivot (matrix, the displacement, a zero vector), added into t+0x44, t+0x48 and t+0x46 (less 0x200 when the mode byte +0x74 is 0), +0x76 and +0xC0 cleared, result 0x4000;
  *   - probe nonzero: cur = words t+0x1C..0x28, sav = t+0x34..0x40, gaps d = cur - sav (three words), e = object_pos - object_prev (three words); scratchpad bytes 0xF6/0xF7 = t[0x74]/t[0x76];
  *     Contact_carry_position(o, t, object_pos, object_prev, cur, sav); r = Contact_push_out(o, object_pos, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
  *     a class-zero target (t[1] == 0) whose scratchpad byte 0xF7 is 0 gets +0x188 += val & 0xFF | val & ~0xFF and +0x71 = 0x80 | ((((o.ang - t.ang + t+0x116) & 0xFFF) + 0x200 >> 10 & 3) + 1);
@@ -15,7 +15,7 @@
  *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
  *
  * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, Contact_push_out, RotMatrixYXZ and
- * func_800301A8, the generic hook for func_80030150; test doubles of pc_functest only). func_8004B3C0 and func_8002FE74 run for real: the first one's effect is read on the
+ * Math_rotate_point_about_pivot, the generic hook for func_80030150; test doubles of pc_functest only). Map_set_probe_vector and func_8002FE74 run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
  * record (0x200 bytes), the object record (0x80 bytes from +0x40... all 0x100), the scratchpad window 0xE0..0x140 and the arrays that are valid at that call; then applies the case's
@@ -44,7 +44,7 @@
 #define S32_MIN (-0x7FFFFFFF - 1)
 #define T0 0x00140000u   /* the target record */
 #define O0 0x00150000u   /* the object record */
-#define VEC_OFF 0x001C0000u /* the vector func_8004B3C0 reads */
+#define VEC_OFF 0x001C0000u /* the vector Map_set_probe_vector reads */
 #define G_OFF 0x00098AC4u   /* D_80098AC4 */
 #define NOPOS 0xFFFFFFFFu
 #define TSN 0x200u
@@ -103,7 +103,7 @@ typedef struct {
     u8 pf6, pf7;
     int vw;            /* 1: Contact_carry_position overwrites object_pos, 2: it overwrites object_prev, 4: Contact_push_out overwrites object_pos */
     s32 vwv[4];
-    s32 out[3];        /* func_800301A8's moved vector */
+    s32 out[3];        /* Math_rotate_point_about_pivot's moved vector */
     s32 g;             /* D_80098AC4 */
     Mut mut[MAXMUT];
     u32 nmut;
@@ -141,7 +141,7 @@ enum {
     F_GAP_LATE, F_REL_LATE, F_MOVE_V2, F_ZERO_VEC, F_FIVE, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
-    "none", "func_8004B3C0 skipped", "flip inverted", "hold test skipped", "probe arguments swapped", "flag-0 rotation only for a class-zero target", "relative angle swapped",
+    "none", "Map_set_probe_vector skipped", "flip inverted", "hold test skipped", "probe arguments swapped", "flag-0 rotation only for a class-zero target", "relative angle swapped",
     "+0x46 without the 0x200", "result 0x4001", "sign test > 0", "threshold 0x8000", "Z axis skipped", "<= for <", "+0x188 not added", "+0x71 without 0x80", "val without the mask",
     "F6 test != 0", "+0x74 not cleared", "height window narrowed", "mode byte not tested", "second probe skipped", "saved mode from the current byte", "+0x1C not written",
     "+0x24 from cur[3]", "negative result continues", "func_80030150 skipped", "result of the second probe", "+0x48 from vy", "stray RAM store", "gap taken after the callees",
@@ -470,7 +470,7 @@ static void install(void) {
     ft_hook_Contact_carry_position = d_pre;
     ft_hook_Contact_push_out = d_move;
     ft_hook_RotMatrixYXZ = d_rot;
-    ft_hook_func_800301A8 = d_apply;
+    ft_hook_Math_rotate_point_about_pivot = d_apply;
     ft_gen_hook = gen;
 }
 static void uninstall(void) {
@@ -478,7 +478,7 @@ static void uninstall(void) {
     ft_hook_Contact_carry_position = NULL;
     ft_hook_Contact_push_out = NULL;
     ft_hook_RotMatrixYXZ = NULL;
-    ft_hook_func_800301A8 = NULL;
+    ft_hook_Math_rotate_point_about_pivot = NULL;
     ft_gen_hook = NULL;
 }
 
@@ -489,7 +489,7 @@ static u32 cls_of(u32 b) { /* func_8002FE74 */
     }
     return (b & 0xE0) == 0xA0 ? 0x80 : (b & 0xE0);
 }
-static void model_3c0(u32 w) { /* func_8004B3C0 */
+static void model_3c0(u32 w) { /* Map_set_probe_vector */
     u32 i;
 
     if (flaw == F_NO_3C0) {
@@ -1061,7 +1061,7 @@ static void lit_start(Lit *l, const char *name, s32 flag) {
     pre(l, 0x38, 4, 0x2000, 1);
     pre(l, 0x3C, 4, 0x3000, 1);
 }
-/* the three scratchpad words func_8004B3C0 stores when the target's +0x78 word is zero */
+/* the three scratchpad words Map_set_probe_vector stores when the target's +0x78 word is zero */
 static void st_zero_vec(Lit *l) {
     st(l, 0x124, 4, 0, 2);
     st(l, 0x128, 4, 0, 2);
@@ -1452,7 +1452,7 @@ void functest_Contact_test_object(void) {
     }
     sweep(6000);
     FT_CHECK(ft_gen_hook == NULL && ft_hook_Contact_probe_floor == NULL && ft_hook_Contact_carry_position == NULL && ft_hook_Contact_push_out == NULL &&
-             ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL);
+             ft_hook_RotMatrixYXZ == NULL && ft_hook_Math_rotate_point_about_pivot == NULL);
     printf("Contact_test_object: %d cases (%d literal rows); %d stray-byte controls; %d input-restore controls (%d rows); flawed models rejected:", ncases, nlit, ncontrols, nctl, nctl_rows);
     for (i = F_NO_3C0; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

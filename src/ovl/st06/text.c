@@ -227,8 +227,9 @@ void St06_spawn_area_list_02_and_start_slot_actor(TitleCtl *ctl) {
 
 extern u8 D_80123F4C[];
 
+/* Slot 1 of the area handler table D_80122520 (slot 4 is the copy St06_start_scene_1A_or_spawn_pair_once_b, identical asm). */
 /* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
-void func_80100BA0(TitleCtl *h) {
+void St06_start_scene_1A_or_spawn_pair_once_a(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
     if (stg->f04 == 0) {
@@ -251,8 +252,9 @@ title_default:
     }
 }
 
-/* Same body as func_80100BA0: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
-void func_80100C44(TitleCtl *h) {
+/* Slot 4 of the area handler table D_80122520 (slot 1 is St06_start_scene_1A_or_spawn_pair_once_a). */
+/* Same body as St06_start_scene_1A_or_spawn_pair_once_a: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
+void St06_start_scene_1A_or_spawn_pair_once_b(TitleCtl *h) {
     StgRec *stg = (StgRec *)h;
 
     if (stg->f04 == 0) {

@@ -33,7 +33,7 @@ extern u8 D_800D92A8[12];
 
 /* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
  * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[variant], +0xBF = D_800D9258[variant],
- * fC0 = D_800D9268[variant], fC4 = func_800375D4(D_800B51B0, 0xD), word +0xC8 = D_800D9288[variant]. Then Shl_update_beam_transform(rec),
+ * fC0 = D_800D9268[variant], fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD), word +0xC8 = D_800D9288[variant]. Then Shl_update_beam_transform(rec),
  * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = D_800D92A8, Shl_append_beam_segments(rec) and
  * func_8001A050(0x136, &pos). */
 /* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
@@ -47,7 +47,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     Nearobj_mask_clear(rec->f0D);
     /* Byte 2 of the player's slot-0xD row (+0x55E; the per-slot rows of Player_work, actorhelpers.h), its declared field. The original forms
      * this address right after Nearobj_mask_clear (lui/addiu 0x800B570E at +0x70, in a0) and holds it across the record stores to the load at
-     * +0xA4, then derives func_800375D4's argument from it (addiu -0x55E): the one-use pointer of D7 R1 (11-02/11-11), set once after the call
+     * +0xA4, then derives Weapon_get_slot_hit_value's argument from it (addiu -0x55E): the one-use pointer of D7 R1 (11-02/11-11), set once after the call
      * with no call before its use. Set at the read instead it also matches, but not early; a direct field read is 8 lines off (score 675). */
     row_byte = &((PL_WORK *)D_800B51B0)->f4F4.pad53D[0x21];
     rec->f08 = 1;
@@ -65,7 +65,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     *((u8 *)rec + 0xBE) = D_800D9260[variant]; /* PS1-layout */
     *((u8 *)rec + 0xBF) = D_800D9258[variant]; /* PS1-layout */
     rec->fC0 = D_800D9268[variant];
-    rec->fC4 = func_800375D4(D_800B51B0, 0xD);
+    rec->fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD);
     *(s32 *)((u8 *)rec + 0xC8) = D_800D9288[variant]; /* PS1-layout */
     Shl_update_beam_transform(rec);
     rec->fB4 = 0x02808080;

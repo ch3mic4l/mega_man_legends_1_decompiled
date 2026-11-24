@@ -474,7 +474,7 @@ void Weapon_kick_step(u8 *kick) {
         Pool_defer_child_effect_free(kick);
         return;
     }
-    if (func_80037694(kick, 0) != 0) {
+    if (Contact_probe_and_damage(kick, 0) != 0) {
         Weapon_kick_spawn_hit_effect(kick);
         kick[8] += 1; /* PS1-layout */
         *(s32 *)(target + 0x198) = 1; /* PS1-layout */
@@ -571,7 +571,7 @@ void Projectile_init_homing(u8 *projectile) {
     /* PS1-layout: flags +0/+6, contact results +0xC4/+0xC8, contact bounds address +0x78. */
     projectile[0] |= 0x2A;
     projectile[6] |= 0x20;
-    func_8005D97C();
+    Hud_row1_reset_refill_counter();
     *(s32 *)(projectile + 0xC4) = 0;
     *(s32 *)(projectile + 0xC8) = 0;
     *(u32 *)(projectile + 0x78) = PS1_A(Projectile_homing_contact_bounds);
@@ -655,7 +655,7 @@ void Projectile_step_homing(u8 *rec) {
     s32 r;
     s32 k;
 
-    r = func_80037694(rec, 0);
+    r = Contact_probe_and_damage(rec, 0);
     if (r != 0 || *(s16 *)(rec + 0x7C) != 0) {
         if (r == 0x7FFF) {
             Projectile_spawn_homing_end_effect(rec, 0);
@@ -753,7 +753,7 @@ void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
 void Projectile_queue_homing_contact(u8 *projectile) {
     /* PS1-layout: projectile radius at +0x98. */
     s32 radius = *(u16 *)(projectile + 0x98);
-    s32 hit_value = func_800375D4(D_800B51B0, 1);
+    s32 hit_value = Weapon_get_slot_hit_value(D_800B51B0, 1);
 
     if (*(s8 *)(projectile + 0xC) != 0) { /* PS1-layout: variant byte. */
         /* PS1-layout: projectile kind +1, positions +0x14/+0x2C and hit result area +0xC4. */

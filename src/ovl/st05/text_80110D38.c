@@ -710,7 +710,7 @@ extern s32 D_80137E80[4];
 
 /* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (func_80031BEC, measured from f56 within
  * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to D_80137E80 and starts a camera
- * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 twin is func_8010F024.
+ * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 variant St06_talk_npc_14_wait_select sets fBD bit 0x80.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -759,13 +759,13 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 hit_flags) {
     }
 }
 
-s32 func_80048DAC(StgPos *);
+s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(rec, f44, f46, 0); when func_80048DAC(pos) != 0, func_80031824 and returns 1; otherwise *out = func_8004B414(rec) and returns 0.
+/* func_8002FEA4(rec, f44, f46, 0); when Map_test_point_outside(pos) != 0, func_80031824 and returns 1; otherwise *out = func_8004B414(rec) and returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     func_8002FEA4((u8 *) obj, (s32) obj->f44, (s32) obj->f46, 0);
-    if (func_80048DAC(&obj->pos) != 0) {
+    if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *) obj);
         return 1;
     }

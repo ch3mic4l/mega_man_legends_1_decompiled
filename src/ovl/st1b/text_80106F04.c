@@ -18,17 +18,16 @@
 
 s32 func_80107114(StgRec *);
 
-/* Switch on f09. 0: func_8010706C(rec), f09++. 1: if func_80107114(rec) != 0: f09++.
- 2: if func_8003A13C() == 0: func_80063BC8(rec pos, 5, 0, f0C), f09++.
- 3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f09++.
- 4: if func_8003A13C() == 0: if the low byte of D_80098A58 == 0: f09++, a byte of D_800989FC = 0, func_8001DCD0(0x1FF); else player fBD &= 0xBF, f09 = 0; then player f00 |= 2.
- After the switch: func_80051B68(rec, 1, -1, 0). */
-void func_80106F04(StgRec *obj) {
+/* The talk object's step, the only f08 state (D_8010E7B0[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
+ * the wait for the player's pick (func_80107114), message f0C posted once the camera is idle (func_80063BC8), the camera
+ * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
+ * test when f00 bit 0 or 1 is set. */
+void Stg_talk_object_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {
     case 0:
-        func_8010706C(obj);
+        Stg_actor_init_on_floor(obj);
         obj->f09++;
         break;
     case 1:
@@ -65,8 +64,10 @@ void func_80106F04(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* Init: f54, f58 = 0; f64 = 0x80; f00 |= 2; func_8002F9C4(rec, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec), f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = D_8010E7B4; func_800322A8(rec, 3, 0); state = 0. */
-void func_8010706C(StgRec *obj) {
+/* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
+ * (func_8002F9C4), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
+ * f10 at D_8010E7B4 and starts animation 3 with state 0. Same family as st03 Stg_actor_init_on_floor. */
+void Stg_actor_init_on_floor(StgRec *obj) {
     s32 pos_y;
 
     obj->f54 = 0;
@@ -218,7 +219,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 
 extern u16 D_8010E7D0[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
+/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -231,7 +232,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s32 lim;
 
     func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
-    if (func_80048DAC(&obj->pos) != 0) {
+    if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return;
     }

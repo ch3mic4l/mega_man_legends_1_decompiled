@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80113324` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80113324): five textured-quad packets
- * taken from the primitive allocator func_8002D464 and filled from a record and a table of (u, v) byte pairs (D_8011BC4C / D_8011BC4D, read from entry 1 on). The expectation comes from the
+ * taken from the primitive allocator Effect_take_sprite_primitive and filled from a record and a table of (u, v) byte pairs (D_8011BC4C / D_8011BC4D, read from entry 1 on). The expectation comes from the
  * original asm, read instruction by instruction (func_80113324.s of the matching build's split, 236 bytes). For i = 0..4 (u = byte at D_8011BC4C + 2 * (i + 1), v = byte at D_8011BC4D + 2 * (i + 1)):
- *   - packet = func_8002D464() (no argument; the result is used without a NULL test);
+ *   - packet = Effect_take_sprite_primitive() (no argument; the result is used without a NULL test);
  *   - words (packet is read as a u32 array): [1] = 0x2E808080, [2] = word at record + 0xCC + 8i, [3] = 0x3DC80000 | u | (v << 8), [4] = word at record + 0xD0 + 8i,
  *     [5] = (v << 8) | (u + 0x1F) | 0x2A0000, [6] = 0x64, [7] = ((v + 0x1F) << 8) | u, [9] = ((v + 0x1F) << 8) | (u + 0x1F); word [8] and word [0] are not written.
  * The allocator is the real one (in the test the cursor at the scratchpad and the count D_800988FC are set up): it queues the packet's address at D_800BE6D8 + 4 * count, counts and moves the cursor

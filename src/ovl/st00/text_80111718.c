@@ -260,7 +260,7 @@ extern u8 D_8011C014[];
  * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *rec);
 extern u32 D_8011C00C[];
-void func_80106584(StgRec *rec);
+void St00_step_actor_contact_dispatch(StgRec *rec);
 void func_801066B8(StgRec *rec);
 void func_801066D8(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
@@ -1464,9 +1464,10 @@ void St00_step_descend_to_y0_with_random_fx(StgRec *rec) {
     }
 }
 
+/* State 2 of the state table D_8011CA48 (after St00_step_descend_to_y0_with_random_fx); the same function as St00_step_y_shake_countdown_b (identical asm). */
 /* Sets f38.y to -2 when mask 0x01 of the halfword at scratchpad +2 is set, else to 2. Then
  * f0C--; when f0C == 0: f38.y = 0 and state++. */
-void func_8011344C(StgRec *rec) {
+void St00_step_y_shake_countdown_a(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
         rec->f38.y = -2;
     } else {
@@ -1555,15 +1556,17 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     }
 }
 
+/* State 2 of the state table D_8011CA78 (after St00_step_fall_to_y0_then_land_fx): the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_b. */
 /* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
-void func_801136A4(StgRec *rec) {
+void St00_scroll_back_16_and_advance_a(StgRec *rec) {
     D_800BC744[0] += 0xFFF00000;
     rec->state++;
 }
 
+/* State 3 of the state table D_8011CA78; the same function as St00_step_y_shake_countdown_a (identical asm). */
 /* Sets f38.y to -2 when mask 0x01 of the halfword at scratchpad +2 is set, else to 2. Then
  * f0C--; when f0C == 0: f38.y = 0 and state++. */
-void func_801136D0(StgRec *rec) {
+void St00_step_y_shake_countdown_b(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
         rec->f38.y = -2;
     } else {
@@ -1668,8 +1671,9 @@ void func_80113A6C(StgRec *rec) {
     }
 }
 
+/* State 3 of the state table D_8011CAA0: the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_a. */
 /* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
-void func_80113B00(StgRec *rec) {
+void St00_scroll_back_16_and_advance_b(StgRec *rec) {
     D_800BC744[0] += 0xFFF00000;
     rec->state++;
 }

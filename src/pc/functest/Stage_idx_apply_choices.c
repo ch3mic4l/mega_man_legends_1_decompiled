@@ -5,8 +5,8 @@
  *   - the halfword D_800C1B74 (the two request bytes D_800C1B74 / D_800C1B75) not 0: Stage_choice_setup() first;
  *   - stage = the signed byte Game_stage (read after that call), grp = the signed byte D_80089F04[stage]; negative: nothing more happens (the first record's word is not written);
  *   - the first record's address word D_8015C008 = 1, then the 16 table entries tbl[i] = func_8003AC24(D_80089F24[i]), i = 0..15 in order (the asm's three nested loops, 2 x 2 x 4);
- *   - Game_stage read again equal to 6: func_8003B2D4(6, 0x1C7) - 1 below 2 (unsigned: the answer 1 or 2) sets the halfwords D_8015D554/56/58 (record 0x1C7's +0/+2/+4) to -0x1200, -0x300,
- *     0xA00, any other answer to -0x11F0, -0x300, 0xA10; then func_8003B2D4(6, 0x1F8) the same way for D_8015D7A0/A2/A4 (record 0x1F8): 0x2000, -0x300, 0xE00, else 0x2010, -0x300, 0xE10;
+ *   - Game_stage read again equal to 6: Stage_choice_get_for_stage(6, 0x1C7) - 1 below 2 (unsigned: the answer 1 or 2) sets the halfwords D_8015D554/56/58 (record 0x1C7's +0/+2/+4) to -0x1200, -0x300,
+ *     0xA00, any other answer to -0x11F0, -0x300, 0xA10; then Stage_choice_get_for_stage(6, 0x1F8) the same way for D_8015D7A0/A2/A4 (record 0x1F8): 0x2000, -0x300, 0xE00, else 0x2010, -0x300, 0xE10;
  *   - tagged = (stage - 5) below 2 (unsigned, the first read's stage); for each block g = 0, 16, ..., 0x7F0: bits = the word D_800BD3B8[grp * 0x80 + g / 16]; for its 16 records n = g + s,
  *     o = n * 12: the address word at D_8015C008 + o is 0: return at once (the first word stays 1); n == 0: nothing; sel = (bits >> 2s) & 3: 0 stores 0 in the halfword D_8015C006 + o; 3
  *     nothing; 1 and 2 store 0x64 / 0xC8 there, then koff = ((the word at (the word at obj + 0x18) & 0xFFFFFF) >> 12) & 0xC (obj: the address word) and the address word becomes the table
@@ -15,7 +15,7 @@
  *
  * The callees: func_8003AC24 (the HED lookup, C) is replaced by the test's lookup (wraps.c, ft_hook_func_8003AC24), which records each key with the first record's word at the time of the
  * call and answers a hash of the key; Stage_choice_setup (C, cross-object) by the generic hook (--wrap, FTG_B5B4), which records the call with the request halfword and the first word, and in
- * some scenes changes the stage's group byte or the stage byte (the asm reads both after the call); func_8003B2D4 (MATCHING, C in the same unit) runs for real and the model has its own
+ * some scenes changes the stage's group byte or the stage byte (the asm reads both after the call); Stage_choice_get_for_stage (MATCHING, C in the same unit) runs for real and the model has its own
  * copy of it. Expectations: (1) literal rows, whose wanted RAM is the pre-image plus the stores written out by hand (a negative group with and without a request, every choice for
  * untagged and tagged objects, the tag test at its edges, every table quarter, both answers of both stage 6 probes, each early stop, a null first word before the call, the last record,
  * a hook that makes the group negative); (2) `model()`, the asm in its own order on the same RAM: the C must leave the whole 2 MB RAM byte-identical to the model and make the same calls
@@ -127,7 +127,7 @@ static unsigned cov[NCOV];
 /* the model-only controls: 1 record 0 not skipped, 2 the tag test in every stage, 3 the table halves of sel 1 and 2 swapped, 4 the first word left 1, 5 koff from bits 13..12 */
 static int flaw;
 
-/* func_8003B2D4(6, rec), the asm's answer: -1 without a group, else the record's 2-bit choice */
+/* Stage_choice_get_for_stage(6, rec), the asm's answer: -1 without a group, else the record's 2-bit choice */
 static s32 choice6(s32 rec) {
     s32 grp = (s8)ps1ram[TABLE + 6];
 

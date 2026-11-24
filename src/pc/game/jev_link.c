@@ -354,7 +354,7 @@ void pc_jev_state_text(char *buf, size_t size) {
         append_recs(buf, size);
     }
     /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of D_800BD3B8 (0x200 bytes a
-     * group, 16 records a word; what func_8003B2D4 reads and Stage_choice_set writes; saved at image +0x480); then, with --jev-recs, the
+     * group, 16 records a word; what Stage_choice_get_for_stage reads and Stage_choice_set writes; saved at image +0x480); then, with --jev-recs, the
      * pieces as the line's last field, so a long list never crowds those fields out of the buffer (it writes only whole items;
      * m7-segroute114fix). jev_wrec.h's jev_state_tail holds that order, and pc_selftest checks it (m7-segroute114fix2). */
     jev_state_tail(buf, size, j.wrec, j.wrec_n, D_800BD3B8, D_80089F04[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), j.recs,

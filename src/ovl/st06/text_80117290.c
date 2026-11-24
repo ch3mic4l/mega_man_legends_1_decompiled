@@ -162,7 +162,7 @@ void func_801177A4(StgRec *r) {
     }
 }
 
-s32 func_80030374(s16 *a, s16 *b);
+s32 Math_horizontal_distance(s16 *a, s16 *b);
 
 /* Six-step handler on state, timed by t f04 (t = the StgTail440 at +0x440). It plays sound 0xFD on entry, turns r toward the player
  * (PL_WORK) or D_801258B8 and moves it with func_80030374 / func_8002FEA4, plays 0xFE while fA6 is set, and jumps ahead when
@@ -200,7 +200,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         *(StgPos *)((u8 *)tail + 0x38) = player->pos;
         *(StgPos32 *)((u8 *)tail + 0x40) = player->fix;
         func_8002FFC4((s16 *)((u8 *)tail + 0x38), (s32 *)((u8 *)tail + 0x40), func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos) & 0xFFF, 0x1100, 0, 0);
-        approach_speed = func_80030374((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->f04 + 1);
+        approach_speed = Math_horizontal_distance((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->f04 + 1);
         actor->f4C = approach_speed;
         clamped_speed = approach_speed;
         if ((s16)approach_speed >= 0x41) {
@@ -1793,22 +1793,22 @@ void St06_init_texture_u_scroll(StgRec *rec) {
     rec->f08++;
 }
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Adds 1 to D_8012BB18. With the descriptor func_8002DC84(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
+/* Adds 1 to D_8012BB18. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
  * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (func_8002DE04).
- * Then the same for 4 entries of func_8002DC84(words, f1C, 1, 2), subtracting when the first pass did. */
+ * Then the same for 4 entries of Stage_node_pair_read(words, f1C, 1, 2), subtracting when the first pass did. */
 void St06_step_texture_u_scroll(StgRec *rec) {
     u8 bytes[8];
-    s32 words[4]; /* func_8002DC84 stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
+    s32 words[4]; /* Stage_node_pair_read stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
     s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
     s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 
     shifted = 0;
     D_8012BB18 += 1;
-    func_8002DC84(words, rec->f1C, 0, 2);
+    Stage_node_pair_read(words, rec->f1C, 0, 2);
     for (i = 0; i < 8; i++) {
         Table_copy_row8(bytes, words[2], i);
         if (shifted != 0 || (i == 0 && bytes[0] >= 0xA0)) {
@@ -1825,7 +1825,7 @@ void St06_step_texture_u_scroll(StgRec *rec) {
         }
         func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
     }
-    func_8002DC84(words, rec->f1C, 1, 2);
+    Stage_node_pair_read(words, rec->f1C, 1, 2);
     for (i = 0; i < 4; i++) {
         Table_copy_row8(bytes, words[2], i);
         if (shifted != 0) {
@@ -2116,7 +2116,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     u32 hy;
     u32 hz;
 
-    hit = func_80037694((u8 *)proj, D_8012B0FA[proj->f03 * 0x2C]);
+    hit = Contact_probe_and_damage((u8 *)proj, D_8012B0FA[proj->f03 * 0x2C]);
     if (hit != 0) {
         if (hit != 0x7FFF) {
             goto done;
@@ -2266,7 +2266,7 @@ void Stg_fx_spawn_kind5_at_pos(void *src) {
 typedef struct { u8 u, v; } St06TexUV;
 PS1_LAYOUT(St06TexUV, 2);
 extern St06TexUV D_8012B224[];
-u32 *func_8002D464(void);
+u32 *Effect_take_sprite_primitive(void);
 typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St06QuadRec; /* PS1-layout, partial */
 PS1_LAYOUT(St06QuadRec, 0xF4);
 
@@ -2282,7 +2282,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     for (count = 0; count < 4; count++) {
         u = D_8012B224[count].u;
         v = D_8012B224[count].v;
-        packet = func_8002D464();
+        packet = Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
         packet[4] = obj->quad[count].xy1;

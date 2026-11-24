@@ -2973,7 +2973,7 @@ void St19_aim_muzzle_at_player(StgRec *r) {
     }
 }
 
-void func_80030EE8(u8 *, StgPos *, s32);
+void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
 /* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
@@ -3090,12 +3090,12 @@ void St19_fire_muzzle(StgRec *actor) {
             player->fC4.x = player->pos.x;
             player->fC4.y = player->pos.y;
             player->fC4.z = player->pos.z;
-            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
+            Effect_set_velocity_toward_point((u8 *)piece, &player->fC4, 0x62);
         } else {
             player->fC4.x = player->pos.x;
             player->fC4.y = player->pos.y;
             player->fC4.z = player->pos.z;
-            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
+            Effect_set_velocity_toward_point((u8 *)piece, &player->fC4, 0x62);
         }
     }
     effect_origin = PS1_LOW_IF_NULL(St19MuzzlePiece, piece); /* the original reads the position through the piece address even when it is 0 */
@@ -3154,7 +3154,7 @@ extern u8 D_80117B04[];
 
 /* FUNCTIONAL: when mask 0x04 of work->flags is set, picks the next direction (work->direction) of this st19 kind: a
  * quadrant from the bearing to the player (func_80031198) indexes the 4-byte row D_80117B04[direction]; an 0xFF entry
- * (closed) runs the probe func_80030628, whose result may pick entry 2 or 3, and a choice still 0xFF takes the row's first
+ * (closed) runs the probe Actor_probe_player_direction, whose result may pick entry 2 or 3, and a choice still 0xFF takes the row's first
  * open entry (it stays 0xFF when all four entries of the row are closed). Then f44 = 0x7C, timer 0xC, mode 8, f09 = 5 and
  * mask 0x01 of work->flags cleared. Called from this overlay's state code (caller not traced). */
 #ifdef NON_MATCHING
@@ -3185,7 +3185,7 @@ void St19_choose_direction(StgRec *rec) {
         work->bounds.vz = 2;
         ((St19DirKindRec *)rec)->probe = rec->pos;
         pl->fC4 = pl->pos;
-        hit = func_80030628((u8 *)rec, (u8 *)pl, &work->bounds, &work->motion, 0x800);
+        hit = Actor_probe_player_direction((u8 *)rec, (u8 *)pl, &work->bounds, &work->motion, 0x800);
         if (D_80117B04[work->direction * 4 + (hit & 1)] == 0xFF)
             choice = D_80117B04[work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4)];
         else

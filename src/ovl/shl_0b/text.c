@@ -108,7 +108,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     effect->f00 |= 6;
     effect->f06 |= 0x20;
     effect->fD0 = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x54C); /* PS1-layout: the player's byte +0x54C */
-    effect->fD4 = func_800375D4(D_800B51B0, 0xB);
+    effect->fD4 = Weapon_get_slot_hit_value(D_800B51B0, 0xB);
     angles.vx = 0;
     angles.vy = (u16)effect->f64 & 0xFFF;
     angles.vz = 0;
@@ -166,7 +166,7 @@ s32 func_8004B414(u8 *rec);
 
 void Shl_spawn_ending_effect(u8 *rec);
 
-/* When func_80037694(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, Pool_defer_child_effect_free
+/* When Contact_probe_and_damage(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, Pool_defer_child_effect_free
  * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
  * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
  * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
@@ -178,7 +178,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     u32 pos_x;
     u32 pos_z;
 
-    if ((func_80037694((u8 *)effect, 0) == 0x7FFF) || (effect->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
+    if ((Contact_probe_and_damage((u8 *)effect, 0) == 0x7FFF) || (effect->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
         Shl_spawn_ending_effect((u8 *)effect);
         Pool_defer_child_effect_free((u8 *)effect);
         return;
@@ -219,7 +219,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
 u16 Stage_trigger_test(u8 *rec);
 s32 func_80048E6C(u8 *arg0);
 
-/* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
+/* Per-frame step of a grounded SHL effect: when the probe Contact_probe_and_damage finds no floor (0x7FFF) it spawns the
  * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
  * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
  * copy +0x20), copies the position into +0xAC..+0xB0, and when the existing timer (+0xCC) expires, reloads it with 60 and goes to
@@ -227,7 +227,7 @@ s32 func_80048E6C(u8 *arg0);
 void Shl_update_grounded_effect(u8 *effect_ptr) {
     ShlFxRec *effect;
 
-    if (func_80037694(effect_ptr, 0) == 0x7FFF) {
+    if (Contact_probe_and_damage(effect_ptr, 0) == 0x7FFF) {
         Shl_spawn_ending_effect(effect_ptr);
         Pool_defer_child_effect_free(effect_ptr);
         return;
@@ -262,7 +262,7 @@ void Shl_update_timed_effect(u8 *fx) {
     u32 pad;
 
     tail = &((ShlFxRec *)fx)->tail;
-    if (func_80037694(fx, 0) == 0x7FFF) {
+    if (Contact_probe_and_damage(fx, 0) == 0x7FFF) {
         Shl_spawn_ending_effect(fx);
         Pool_defer_child_effect_free(fx);
     } else {

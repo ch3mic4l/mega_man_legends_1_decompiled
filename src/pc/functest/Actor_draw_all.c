@@ -16,7 +16,7 @@ void __real_Player_draw_mesh_parts(u8 *pl, u32 *ot);
 void __real_Actor_draw_pools_10C(void);
 void __real_Actor_draw_pool_48(void);
 void __real_Actor_draw_pool_50(void);
-void __real_func_8002CB18(void);
+void __real_Shadow_draw_queue(void);
 void __real_Effect_draw_queued_sprites(void);
 s32 __real_VSync(s32 mode);
 
@@ -88,8 +88,8 @@ void Actor_draw_pool_48(void) {
 void Actor_draw_pool_50(void) {
     if (!active) __real_Actor_draw_pool_50(); else observe(STEP2, 0, 0);
 }
-void __wrap_func_8002CB18(void) {
-    if (!active) __real_func_8002CB18(); else observe(STEP3, 0, 0);
+void __wrap_Shadow_draw_queue(void) {
+    if (!active) __real_Shadow_draw_queue(); else observe(STEP3, 0, 0);
 }
 void __wrap_Effect_draw_queued_sprites(void) {
     if (!active) __real_Effect_draw_queued_sprites(); else observe(STEP4, 0, 0);

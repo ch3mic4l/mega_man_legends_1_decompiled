@@ -47,7 +47,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
  * and the test lays the record over the count to pin that order. The label makes both names one symbol. */
 extern s32 D_800987D8_view[] __asm__("D_800987D8");
 
-/* Queues one record (up to 0x40; D_800987D8 is the count) for func_8002CB18, like func_8002C8CC but the height is the probe's result as it is (no floor
+/* Queues one record (up to 0x40; D_800987D8 is the count) for Shadow_draw_queue, like func_8002C8CC but the height is the probe's result as it is (no floor
  * at the halfword +0x16) unless the byte +0x76 is set, then that halfword: actor's halfword +0x14, the height, +0x18, flags8 with top2 in bits 14.., the
  * low 12 bits of (+0x56 - +0x116) with div64 / 64 above them, and the height's difference from +0x16. Not matched (docs/hard.md): 63 differing lines, 316
  * bytes against 312; the target keeps n and n * 12 live across the probe call. */
@@ -85,7 +85,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", Shadow_queue_actor_unclamp
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 s32 func_80048E6C(u8 *arg0);
 
-/* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw: from the actor `actor`: its halfword +0x14, its height
+/* Queues one record (up to 0x40 of them; D_800987D8 is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
  * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
  * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. */
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
@@ -148,7 +148,7 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
  * Decode fan angle and spread from +6 and radius from +8.
  * Replace +6 with the top two bits of +8 before submitting the quad. */
 /* mainrule1 r1 Q1 (2026-11-02) allows reusing the packed local for +6 and +8. */
-void func_8002CB18(void) {
+void Shadow_draw_queue(void) {
     s32 slot;
     s32 count = D_800987D8;
 
