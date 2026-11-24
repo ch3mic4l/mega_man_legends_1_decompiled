@@ -1256,7 +1256,7 @@ void func_8010B6D0(StgRec *rec) {
 
 /* When f0B != 0: f0B-- and return. Otherwise f2C = 0x1000, f09 = 0, then func_8001DCD0 with 0x605, 0x606 or 0x604
  * for f05 = 0, 1 or 2. */
-void func_8010B7A0(StgRec *r) {
+void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
 
     if (r->f0B != 0) {

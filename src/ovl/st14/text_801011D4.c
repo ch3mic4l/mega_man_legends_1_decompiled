@@ -1362,7 +1362,7 @@ void func_80103810(StgRec *rec) {
 
 void func_8001DCD0(u32 arg0);
 /* If f0B != 0: f0B--, return. Otherwise word +0x2C = 0x1000, f09 = 0, then func_8001DCD0(0x605) if f05 == 0, 0x606 if f05 == 1, 0x604 if f05 == 2. */
-void func_801038E0(StgRec *r) {
+void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
 
     if (r->f0B != 0) {

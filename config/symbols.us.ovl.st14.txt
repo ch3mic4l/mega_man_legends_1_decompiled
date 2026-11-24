@@ -233,3 +233,4 @@ Stg_actor_defeat_release = 0x8010B214; // type:func
 Stg_obj_regrow_x = 0x80104A6C; // type:func
 Stg_obj_regrow_start_on_flags = 0x80104940; // type:func
 Stg_burst_object_init = 0x80102DF0; // type:func
+Stg_hit_switch_hold_release = 0x801038E0; // type:func
