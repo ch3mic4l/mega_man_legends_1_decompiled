@@ -174,7 +174,7 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
     }
 }
 
-/* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
+/* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and Stg_bind_window_node_to_tile): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
 FtSupportLookup *ft_hook_func_8002FA10;
 void __real_func_8002FA10(void *rec, void *key);
@@ -199,7 +199,7 @@ FtSpawn *ft_hook_func_8002EA50;
 FtEnv *ft_hook_Scene_apply_environment;
 FtMode *ft_hook_Map_overlay_select_stage_row;
 FtRow *ft_hook_func_8001E4C4;
-FtNone *ft_hook_st05__func_80107DB4;
+FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 s32 __real_Sce_flag_test(u32 n);
 void __real_func_80022FD4(u32 *tab);
@@ -209,7 +209,7 @@ void __real_func_8002EA50(u8 *list, s32 place);
 void __real_Scene_apply_environment(u8 *src, u8 *p);
 void __real_Map_overlay_select_stage_row(s32 arg);
 void __real_func_8001E4C4(u8 *a, u8 *b);
-void __real_st05__func_80107DB4(void);
+void __real_st05__Stg_bind_window_node_to_tile(void);
 
 s32 __wrap_Sce_flag_test(u32 n) {
     return ft_hook_Sce_flag_test != NULL ? ft_hook_Sce_flag_test(n) : __real_Sce_flag_test(n);
@@ -264,11 +264,11 @@ void __wrap_func_8001E4C4(u8 *a, u8 *b) {
 }
 
 /* C since the swarm's wave 6c, called by func_80106B28 in its own overlay: no --wrap reaches it (FUNCTEST_OVL_DOUBLES); the strong definition replaces the weakened original */
-void st05__func_80107DB4(void) {
-    if (ft_hook_st05__func_80107DB4 != NULL) {
-        ft_hook_st05__func_80107DB4();
+void st05__Stg_bind_window_node_to_tile(void) {
+    if (ft_hook_st05__Stg_bind_window_node_to_tile != NULL) {
+        ft_hook_st05__Stg_bind_window_node_to_tile();
     } else {
-        __real_st05__func_80107DB4();
+        __real_st05__Stg_bind_window_node_to_tile();
     }
 }
 
@@ -578,8 +578,8 @@ FTG_D(FTG_ST06_338C, st06__St06_setup_intro_scene_cues, (StgRec *p), (p), p, 0, 
 FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_201C, st06__St06_step_state_object_and_draw, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_7290, st06__Stg_update_flyer, (u8 *p), (p), p, 0, 0)
-FTG_D(FTG_ST05_7490, st05__func_80117490, (StgRec *p), (p), p, 0, 0)
-FTG_D(FTG_ST05_BD0C, st05__func_8010BD0C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST05_7490, st05__St05_offset_actor_frame_update_b, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST05_BD0C, st05__St05_offset_actor_frame_update, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_C37C, st05__func_8010C37C, (StgRec *p), (p), p, 0, 0)
 /* St05_actor_shadow_step and St05_set_message_value_by_count have functests of their own that set ft_gen_hook: their doubles answer only while
  * ft_st05_callee_dbl is set (st05_Stg_hopper_init / 8012C6A0), else the self-tests would run the double. */
@@ -621,8 +621,8 @@ FTG_D(FTG_ST03_A788, st03__func_8010A788, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010A788, __real_st03__func_8010A788), "record update signature");
 FTG_D(FTG_ST03_C7E8, st03__St03_slow_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__St03_slow_walk_actor_frame_update, __real_st03__St03_slow_walk_actor_frame_update), "stage object step signature");
-FTG_D(FTG_ST03_D268, st03__func_8010D268, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(st03__func_8010D268, __real_st03__func_8010D268), "record update signature");
+FTG_D(FTG_ST03_D268, st03__St03_fast_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__St03_fast_walk_actor_frame_update, __real_st03__St03_fast_walk_actor_frame_update), "record update signature");
 FTG_D(FTG_ST03_DAE8, st03__St03_fixed_point_walk_actor_frame_update, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__St03_fixed_point_walk_actor_frame_update, __real_st03__St03_fixed_point_walk_actor_frame_update), "record update signature");
 FTG_D(FTG_SHL05_94C0, shl_05__Shl05_update_distance_value, (StgRec *p), (p), p, 0, 0)
@@ -1279,7 +1279,7 @@ void __wrap_Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b) {
 
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
- * Math_steer_direction and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
+ * Math_steer_direction and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's Stg_bind_window_node_to_tile (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
 _Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_probe_player_direction, Actor_probe_player_direction), "__real_Actor_probe_player_direction vs its declaration");
@@ -2121,7 +2121,7 @@ FTG_D(FTG_ST0B_6F6C, st0b__Stg_spawn_lake_actor_forward_burst, (StgRec *a), (a),
 
 /* st05 hit/spin controller: exact production callee signatures. */
 FTG_D(FTG_ST05_25FBC, st05__Stg_dispatch_f0B_handler, (StgRec *a), (a), a,0,0)
-FTG_D(FTG_ST05_25FF8, st05__func_80125FF8, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST05_25FF8, st05__St05_dispatch_f0C_handler_b, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST05_267B0, st05__func_801267B0, (StgRec *a, s32 b), (a,b), a,b,0)
 
 /* st19 speed/flag helpers: exact production signatures; NULL hook runs the production function. */

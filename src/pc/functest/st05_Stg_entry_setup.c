@@ -12,7 +12,7 @@
  *     0x24A clear and i == 0 is excluded);
  *   - i == 1: Sce_flag_test(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
  *   - then the word 0x50 = D_8012E1F4[i], func_8002EA50(D_8012DFB8[i], D_800C356D), Scene_apply_environment(D_8012E2D0 + D_8012E438[i] * 8, D_8012E208 + i * 40), Map_overlay_select_stage_row(0) and
- *     func_80106B28() (its st05 callee, C; it reaches the asm func_80107DB4 only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
+ *     func_80106B28() (its st05 callee, C; it reaches the asm Stg_bind_window_node_to_tile only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
  *
  * Two independent expectations per case: (1) by construction: the scratchpad rectangle, 0x48, 0x4C, 0x50, the argument word the callee func_80022FD4 leaves at scratchpad 0x54 and
  * the three state bytes, derived from the tables and the flag bits by arithmetic (the flag bit n is 0x80 >> (n & 7) of byte n >> 3 of Sce_flag), checked on the C result; (2) `model()`,

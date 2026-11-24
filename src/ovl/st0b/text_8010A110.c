@@ -2214,8 +2214,8 @@ void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
 }
 
 /* Returns 1 when f56 is within 0x50 of Bearing_between_vec(rec + 0x1C, player fix) (difference tested
- * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy func_80119D90's form). */
-s32 func_8010DB7C(StgRec *rec) {
+ * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy's form). */
+s32 Stg_actor_faces_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
@@ -2267,7 +2267,7 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
     *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1; /* PS1-layout */
 }
 
-s32 func_8010DB7C(StgRec *);
+s32 Stg_actor_faces_player(StgRec *);
 
 /* Advances while the contact timer runs. The selected contact mode
  * determines whether contact can finish the step early. */
@@ -2290,7 +2290,7 @@ void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
         }
     } else if (rec->f0C == 2) {
         func_8003648C((u8 *)contact_state + 0x40, (u8 *)rec); /* PS1-layout */
-        if (func_8010DB7C(rec) != 0) {
+        if (Stg_actor_faces_player(rec) != 0) {
             goto set_flag;
         }
         if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
@@ -3970,7 +3970,7 @@ void func_80111970(StgRec *rec, s32 *sub) {
  * = 0x808080, f10 = 0; state_data's halfword 0 = 0, halfword 1 = pos.y; f44, f46, f48 = 0. Then two
  * func_80031618() records, each when non-NULL: kind = 1, f2 = 0x15, f3 = 0 (first) or 1
  * (second), f0C = f01, f06 |= 0x20 (the first also f0D = 0). f08++. */
-void func_80111A9C(StgRec *rec, s32 *state_data) {
+void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *state_data) {
     StgFx *fx;
     u16 *halves = (u16 *)state_data; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
 
@@ -4346,7 +4346,7 @@ extern u8 D_8011BBC0[];
 /* f00 |= 6; func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
  * = 0x808080; f10 = the address of D_8011BBC0; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
  * f44, f46, f48 = 0; f09 = 0; f08++. */
-void func_801127A0(StgRec *rec, s16 *state_data) {
+void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
         func_8002F9EC((u8 *)rec, 0);

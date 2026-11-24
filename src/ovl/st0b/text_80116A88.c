@@ -1396,7 +1396,7 @@ void func_80118580(StgRec *rec) {
 
 void func_80118580(StgRec *arg0);
 /* When f09 is 0 it calls func_80118578(); otherwise func_80118580(r). */
-void func_80118594(StgRec *r) {
+void Stg_turn_z_unless_mode_0(StgRec *r) {
     if (r->f09 == 0) {
         func_80118578();
     } else {

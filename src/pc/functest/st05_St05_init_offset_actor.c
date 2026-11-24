@@ -4,7 +4,7 @@
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;
  * jal func_8002FFC4(rec + 0x374, buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &D_80130B18 at +0x78, sw 0 at
  * +0x10, sh 0 at +0x54/+0x58, sw 0 at +0x44/+0x48, sb 1 at +8, sb 0 at +9, sh 0 at +0xA; jal func_800322A8(rec, 0, 0);
- * jal func_8010BD0C(rec). All four callees are recording doubles (order, arguments, the record at each call; func_8002FFC4 through
+ * jal St05_offset_actor_frame_update(rec). All four callees are recording doubles (order, arguments, the record at each call; func_8002FFC4 through
  * its own hook, which copies the stack buffer); func_8002F9C4 rewrites the fields read after it (+0x14..+0x2B, +0x56) and each
  * callee writes junk over the fields stored after it, so a read hoisted or a store moved across a call shows. Cases: angle signs,
  * the 24-byte block's ends. */
@@ -105,7 +105,7 @@ void functest_st05_St05_init_offset_actor(void) {
         FT_CHECK(memcmp(ftc_log[0].snap, at1, sizeof at1) == 0);
         FT_CHECK(memcmp(ftc_log[1].snap, at2, sizeof at2) == 0);
         FT_CHECK(memcmp(ftc_log[2].snap, ex, sizeof ex) == 0);
-        /* func_800322A8's junk lands after the last store: the record at func_8010BD0C and at the end holds it */
+        /* func_800322A8's junk lands after the last store: the record at St05_offset_actor_frame_update and at the end holds it */
         put(ex, s2, NS(s2), 1);
         FT_CHECK(memcmp(ftc_log[3].snap, ex, sizeof ex) == 0);
         FT_CHECK(memcmp(r, ex, sizeof ex) == 0);

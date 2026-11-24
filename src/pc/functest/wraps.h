@@ -59,7 +59,7 @@ typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
 typedef void FtEnv(u8 *src, u8 *p);              /* Scene_apply_environment */
 typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
-typedef void FtNone(void);                       /* st05__func_80107DB4 */
+typedef void FtNone(void);                       /* st05__Stg_bind_window_node_to_tile */
 extern FtNone *ft_hook_st0c_entry_tail;
 
 /* Query doubles belong to their requesting test; other tests run these queries. */
@@ -77,7 +77,7 @@ extern FtSpawn *ft_hook_func_8002EA50;
 extern FtEnv *ft_hook_Scene_apply_environment;
 extern FtMode *ft_hook_Map_overlay_select_stage_row;
 extern FtRow *ft_hook_func_8001E4C4;
-extern FtNone *ft_hook_st05__func_80107DB4;
+extern FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 /* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
@@ -531,7 +531,7 @@ enum {
 
     /* st06_St06_init_offset_waypoint_actor.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
     FTG_ST06_201C, FTG_ST06_7290,
-    /* st05_func_80117380.c: the per-frame update its set-up ends with */
+    /* st05_St05_init_offset_actor_b.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,
     /* st05_St05_init_offset_actor.c, st05_func_8010C1F4.c, st05_Stg_hopper_init.c: the same-overlay routines their set-ups end with */
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,

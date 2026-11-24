@@ -386,7 +386,7 @@ void func_8010B610(StgRec *arg0);
 void func_8010B640(StgRec *arg0);
 void func_8010B67C(void);
 void func_8010B684(StgRec *arg0);
-void func_8010B698(StgRec *r);
+void Stg_turn_z_unless_mode_0(StgRec *r);
 void func_8010B6D8(ObjHdr *arg0);
 void func_8010B7EC(ObjHdr *arg0);
 void Stg_hold_marker_wait_interact(StgRec *h);

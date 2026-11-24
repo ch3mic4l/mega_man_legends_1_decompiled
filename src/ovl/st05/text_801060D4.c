@@ -173,7 +173,7 @@ extern u32 D_8012F458[];
 void func_8001DCD0(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
-void func_80103A58(TitleCtl *c);
+void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
@@ -191,7 +191,7 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
-void func_80105220(TitleCtl *c);
+void St05_run_scene_0C_with_slots(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
@@ -406,8 +406,9 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
 }
 
 
-/* When D_80098A72 == 0: state = 1, func_8001F158(). */
-void func_801067A0(TitleCtl *h) {
+/* When D_80098A72 == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (func_80106934) end the scene
+ * on a skip press (func_8001DE84). */
+void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     if (D_80098A72 == 0) {
         ((StgRec *)h)->state = 1;
         func_8001F158();
@@ -543,10 +544,10 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_80107DB4(void);
+void Stg_bind_window_node_to_tile(void);
 
 /* func_8001E4C4(D_801309B4, D_801309BC[D_800C1B62[0]]); when D_800C1B62[0] == 0, it is called again with entry 13 when Sce_flag_test(1) is set, else with entry 12 when Sce_flag_test(2) is set. When D_800C1B62[0] is 9 or 10 and
- * D_800C1B61[0] == 0: func_80107DB4(). Then D_800989FC = 0. */
+ * D_800C1B61[0] == 0: Stg_bind_window_node_to_tile(). Then D_800989FC = 0. */
 void func_80106B28(void) {
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
@@ -557,7 +558,7 @@ void func_80106B28(void) {
         }
     }
     if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
-        func_80107DB4();
+        Stg_bind_window_node_to_tile();
     }
     D_800989FC = 0;
 }
@@ -768,8 +769,8 @@ void func_8010711C(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. */
-void func_80107198(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table D_80130854. */
+void St05_spawn_actor_list_0B_0854_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xb);
@@ -793,8 +794,8 @@ void func_801071DC(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. */
-void func_80107258(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0xB), f04 = 0xFF. Slot 2 of the area step table D_80130868. */
+void St05_spawn_actor_list_0B_0868_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xb);
@@ -821,8 +822,8 @@ void func_801072A4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xC), f04 = 0xFF. */
-void func_80107320(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0xC), f04 = 0xFF. Slot 2 of the area step table D_8013087C. */
+void St05_spawn_actor_list_0C_087C_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xc);
@@ -895,8 +896,8 @@ void func_801074F4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0xE), f04 = 0xFF. */
-void func_80107570(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0xE), f04 = 0xFF. Slot 2 of the area step table D_801308B8. */
+void St05_spawn_actor_list_0E_08B8_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0xe);
@@ -924,8 +925,8 @@ void func_801075B4(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x10), f04 = 0xFF. */
-void func_80107660(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0x10), f04 = 0xFF. Slot 2 of the area step table D_801308CC. */
+void St05_spawn_actor_list_10_08CC_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x10);
@@ -1000,8 +1001,8 @@ void func_8010781C(TitleCtl *h) {
     }
 }
 
-/* When f04 == 0: Stg_spawn_list_by_index(0x14), f04 = 0xFF. */
-void func_801078C8(TitleCtl *h) {
+/* When f04 == 0: Stg_spawn_list_by_index(0x14), f04 = 0xFF. Slot 2 of the area step table D_801308F4. */
+void St05_spawn_actor_list_14_08F4_2(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (obj->f04 == 0) {
         Stg_spawn_list_by_index(0x14);
@@ -1177,7 +1178,7 @@ s32 func_80107D68(void) {
 extern StgPos D_801002E0;
 s32 func_8003AC9C(s32 slot, s32 key);
 /* Copies the StgPos D_801002E0 to a local, then func_8003AC9C(Map_cell_tile(&pos), PS1_STAGE_WINDOW). */
-void func_80107DB4(void) {
+void Stg_bind_window_node_to_tile(void) {
     StgPos tmp = D_801002E0;
 
     func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);

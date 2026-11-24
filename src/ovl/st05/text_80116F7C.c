@@ -179,7 +179,7 @@ extern u32 D_8012F458[];
 void func_8001DCD0(u32 n);
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
-void func_80103A58(TitleCtl *c);
+void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
@@ -197,7 +197,7 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 void Stg_step_title_continue(TitleCtl *c);
-void func_80105220(TitleCtl *c);
+void St05_run_scene_0C_with_slots(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
@@ -222,7 +222,7 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_80107DB4(void);
+void Stg_bind_window_node_to_tile(void);
 extern u32 D_80130970[], D_80130930[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
@@ -242,21 +242,21 @@ s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
-void func_80107198(TitleCtl *arg0);
-void func_80107258(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
+void St05_spawn_actor_list_0B_0868_2(TitleCtl *arg0);
 void func_8010729C(TitleCtl *arg0);
-void func_80107320(TitleCtl *arg0);
+void St05_spawn_actor_list_0C_087C_2(TitleCtl *arg0);
 void St05_spawn_area_lists_0C_19(TitleCtl *arg0);
 void St05_spawn_area_lists_0E_19(TitleCtl *arg0);
-void func_80107570(TitleCtl *arg0);
+void St05_spawn_actor_list_0E_08B8_2(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
-void func_80107660(TitleCtl *arg0);
+void St05_spawn_actor_list_10_08CC_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08CC_4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
 void St05_spawn_actor_list_12_08E0_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1A_08E0_4(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
-void func_801078C8(TitleCtl *arg0);
+void St05_spawn_actor_list_14_08F4_2(TitleCtl *arg0);
 void St05_spawn_actor_list_1B_08F4_4(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c);
@@ -278,7 +278,7 @@ void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-void func_8010BD0C(StgRec *arg0);
+void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
@@ -585,14 +585,14 @@ void func_80117344(ObjHdr *hdr) {
 }
 
 extern u8 D_8013184C[];
-void func_80117490(StgRec *arg0);
+void St05_offset_actor_frame_update_b(StgRec *arg0);
 
 /* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
  * f15E = 0x4210, f368 = 0, the word at +0x36C = 0; copies pos to the StgPos at +0x374 and calls
  * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
- * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
-/* The st05 kind whose state table is D_80131830 (init func_80117380, then func_80117490 and func_801175C8; dispatcher
+ * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then St05_offset_actor_frame_update_b(rec). */
+/* The st05 kind whose state table is D_80131830 (init St05_init_offset_actor_b, then St05_offset_actor_frame_update_b and func_801175C8; dispatcher
  * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
  * hands to func_8002FFC4 as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
@@ -612,7 +612,7 @@ STATIC_ASSERT(STG_OFF(St05HomeRec, home) == 0x374, st05homerec_off_home);
 
 /* The cast stores at +0x15C, +0x36C, +0x44, +0x48 and +0xA are the pair macros (m7-matchsweep2); the position at +0x374 is the
  * kind's own (St05HomeRec, form 2, docs/record-kinds.md). */
-void func_80117380(StgRec *obj) {
+void St05_init_offset_actor_b(StgRec *obj) {
     StgPos32Arr fix;
 
     obj->f00 |= 2;
@@ -638,7 +638,7 @@ void func_80117380(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 0, 0);
-    func_80117490(obj);
+    St05_offset_actor_frame_update_b(obj);
 }
 
 extern u32 D_8013183C[];
@@ -647,7 +647,7 @@ extern u32 D_8013183C[];
  * D_8013183C[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
  * 0, mask 0x0001 of f368 cleared. Then func_800322A8(rec, fAC, 0) when fAD differs from fAC,
  * otherwise func_80032488(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_80117490(StgRec *obj) {
+void St05_offset_actor_frame_update_b(StgRec *obj) {
     u8 anim;
 
     obj->fAD = obj->fAC;
@@ -2075,8 +2075,8 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b);
 
 /* Whether the object faces the player: 1 if its yaw f56 is within 0x50 of the bearing from its fixed position (+0x1C) to the player's, else 0.
  * The difference goes through an abs()-style ternary that evaluates its argument in the test and again in the chosen arm, so the original calls
- * Bearing_between_vec twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:func_8010DB7C has the same bytes. */
-s32 func_80119D90(StgRec *rec) {
+ * Bearing_between_vec twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:Stg_actor_faces_player has the same bytes. */
+s32 Stg_actor_faces_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
@@ -2161,7 +2161,7 @@ void Stg_obj_phase2_step(u8 *rec, u16 *s) {
     func_8002FEA4(rec, 0xC0, 0, 0);
     if (s[0] & 8) {
         func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
-        if (func_80119D90((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
+        if (Stg_actor_faces_player((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
             s[0] = (s[0] & 0xFF9F) | 1;
         }
     } else {

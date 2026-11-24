@@ -1,11 +1,11 @@
 /* DATA-OK: synthetic record images and scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's func_80117380 (text_80116F7C.c; MATCHING since m7-incview1, restored by m7-incview1fix r1 while the
+/* Equivalence test of st05's St05_init_offset_actor_b (text_80116F7C.c; MATCHING since m7-incview1, restored by m7-incview1fix r1 while the
  * promotion is in review): the record set-up. Modelled from the asm, in its order:
  * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sh 0 at +0x368,
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) copied to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;
  * jal func_8002FFC4(rec + 0x374, the stack buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &D_8013184C at +0x78,
  * sw 0 at +0x10, sh 0 at +0x54/+0x58, sw 0 at +0x44/+0x48, sb 1 at +8, sb 0 at +9, sh 0 at +0xA; jal func_800322A8(rec, 0, 0);
- * jal func_80117490(rec). All four callees are recording doubles (order, arguments, the record at each call; func_8002FFC4 through
+ * jal St05_offset_actor_frame_update_b(rec). All four callees are recording doubles (order, arguments, the record at each call; func_8002FFC4 through
  * its own hook, which copies the 16-byte buffer it is given). func_8002F9C4 rewrites the fields read after it (+0x14..+0x2B, +0x56)
  * and writes junk over every later store, func_8002FFC4 junk over the stores after it, so a read or store moved across a call
  * shows. Cases: angle signs and the 16-bit top, the copied bytes' ends. Real-callee cases (m7-incview1fix r1, finding 2): the hook
@@ -18,7 +18,7 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
-void st05__func_80117380(StgRec *);
+void st05__St05_init_offset_actor_b(StgRec *);
 #define REC 0x1a0000u
 
 enum { K_FFC4 = FTG_N };
@@ -86,7 +86,7 @@ static void h_ffc4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     if (ffc4_real) __real_func_8002FFC4(pos, fix, ang, a, b, c);
 }
 
-void functest_st05_func_80117380(void) {
+void functest_st05_St05_init_offset_actor_b(void) {
     static const u16 hv[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x1234};
     u8 saved[FTC_SNAP], init[FTC_SNAP], at1[FTC_SNAP], at2[FTC_SNAP], ex[FTC_SNAP];
     u8 *r = ps1ram + REC;
@@ -130,7 +130,7 @@ void functest_st05_func_80117380(void) {
         memset(ffc4_fix, 0, sizeof ffc4_fix);
         ftc_begin(REC);
         ftc_effect = effect;
-        st05__func_80117380((StgRec *)r);
+        st05__St05_init_offset_actor_b((StgRec *)r);
         ftc_end();
         FT_CHECK(ftc_n == 4);
         FT_CHECK(ftc_is(0, FTG_F9C4, ftc_p(REC), 0, 0));
