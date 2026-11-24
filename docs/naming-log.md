@@ -11425,3 +11425,4 @@ one `[sym]` commit per family, `make check` byte-identical each; the pool, skips
 - `Stg_draw_slot_pair_spiral`: st0d 8010B29C (named copies: st0b).
 - `Stg_actor_mode_update`: st00 80102600 (named copies: st09, st14, st1a, st1d).
 - `Stg_actor_shadow_take_hit`: st0c 80102A60 (named copies: st05, st06, st0a, st10, st11).
+- `Stg_walker_slide_on_player_heading`: st03 8010F248 (named copies: st08, st10, st12, st13, st1b).
