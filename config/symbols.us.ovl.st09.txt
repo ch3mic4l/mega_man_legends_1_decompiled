@@ -233,3 +233,4 @@ Stg_obj_regrow_x_E914 = 0x80119FD0; // type:func
 Stg_tile_trigger_start_close = 0x8011893C; // type:func
 Stg_obj_regrow_start_on_flags_E5CC = 0x801194C8; // type:func
 Stg_obj_regrow_start_on_flags_E914 = 0x80119EA4; // type:func
+St09_obj_squash_run_E5CC = 0x80119074; // type:func
