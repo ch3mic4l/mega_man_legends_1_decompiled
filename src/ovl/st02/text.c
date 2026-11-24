@@ -111,8 +111,7 @@ extern u8 D_80106C28[];
 /* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
  * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
-/* Proposed: Stg_select_flagged_scene. */
-void func_80100238(void) {
+void St02_start_transition_by_scene_flag(void) {
     u8 *entry;
     /* u16 kept: widening `scene_flag` to u32/s32 gives 3 differing lines (144 -> 140 B) (formlint) */
     u16 scene_flag;
@@ -671,7 +670,7 @@ void func_80100EA4(StgHdlRec *scene) {
 /* When f10 == 0: clears bit 1 of the byte at f24, the record at f28 gets f09 = 2 and state = 0; D_800BBB38 = 0, D_800BBAC8 = 3, D_800BBA90 = 3.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 /* The original comment's bit 1 is mask 0x02. */
-void func_80100EE4(StgHdlRec *scene) {
+void St02_flight_scene_A_set_actor_and_layer_flags(StgHdlRec *scene) {
     StgRec *rec;
 
     if (((StgRec *)scene)->f10 == 0) {
@@ -995,7 +994,7 @@ void Stg_step_scene_paired_sweep(StgHdlRec *scene) {
 
 /* When f10 == 0: calls func_801002C8(2); D_800BBBE0 = 3, D_800BBB70, D_800BBBA8 and D_800BBC02 cleared; the record at f30 gets f1C = 0x07D00000,
  * f20 = 0xFA880000, f24 = 0xE8900000, f09 = 5 and state = 0; func_8002EE90(0x40, 0x80). */
-void func_8010176C(StgHdlRec *scene) {
+void St02_flight_scene_12_place_actor_mode_5(StgHdlRec *scene) {
     StgRec *linked_actor;
 
     if (((StgRec *)scene)->f10 == 0) {
@@ -1419,8 +1418,7 @@ void func_80102330(StgRec *rec) {}
 extern u32 D_801074D8[];
 
 /* Calls the handler D_801074D8[state] with the record, then func_8002FEA4(rec, 0x100, 0, 0). */
-/* Proposed: Stg_scene_step_turning_actor. */
-void func_80102338(StgRec *rec) {
+void St02_scene_step_turning_actor(StgRec *rec) {
     PS1_FN(StgFn, D_801074D8[rec->state])(rec);
     func_8002FEA4((u8 *)rec, 0x100, 0, 0);
 }
@@ -1570,8 +1568,7 @@ void Stg_scene_step_ascending_actor(StgRec *actor) {
 s32 rsin(s32);
 
 /* When state == 0: f0C = 0, state++. Otherwise f0C++ (a byte) and f20 = rsin(f0C << 6, the byte taken as signed) * 0x320. Always func_80030150(rec + 0x1C, &pos). */
-/* Proposed: Stg_scene_step_actor_bob. */
-void func_801027A8(StgRec *rec) {
+void St02_scene_step_actor_bob(StgRec *rec) {
     u8 phase; /* u8 needed: u32 and s32 each give 1 differing line (formlint). */
 
     if (rec->state == 0) {
