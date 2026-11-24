@@ -1008,7 +1008,7 @@ void func_80102DB4(StgFx *hdr) {
 void func_80102E88(StgRec *arg0);
 /* Init: the matrix at +0x18 gets 0x1000 in the words at +0x18, +0x20, +0x28 and 0 in the words at +0x1C, +0x24, +0x2C, +0x30, +0x34; the halfwords at +0x30, +0x32, +0x34 = 0; byte 0 |= 6.
  * RotMatrixYXZ(vector at +0x30, matrix at +0x18); func_8002F9C4(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; func_80102E88(rec). */
-void func_80102DF0(StgRec *r) {
+void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     *(u32 *)(b + 0x18) = 0x1000;
     *(u32 *)(b + 0x1C) = 0;

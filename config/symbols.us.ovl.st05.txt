@@ -443,3 +443,4 @@ Stg_group_release_members = 0x80129D1C; // type:func
 Stg_route_group_unpack_slots = 0x80129DD4; // type:func
 Stg_route_group_step = 0x80129CE4; // type:func
 Stg_floater_set_flag_02 = 0x80122E74; // type:func
+Stg_floater_mode_step = 0x80122BA4; // type:func

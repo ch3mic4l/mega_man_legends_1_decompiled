@@ -815,9 +815,9 @@ void func_80118B30(ObjHdr *h) {
     r->f30 = 0;
 }
 
-void func_80118C3C(StgRec *);
+void Stg_shootable_object_frame_update(StgRec *);
 
-/* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, func_8002F9C4 on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls func_80118C3C. */
+/* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, func_8002F9C4 on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls Stg_shootable_object_frame_update. */
 void Stg_shootable_object_init(StgRec *r) {
     /* PS1-layout: the words at 0x30/0x34 through a pointer to 0x2C taken up front (a plain f30/f34 store takes another register) */
     u32 *tail = (u32 *)((u8 *)r + 0x2C);
@@ -844,7 +844,7 @@ void Stg_shootable_object_init(StgRec *r) {
     r->f46 = r->f38.w;
     tail[1] = 0;
     tail[2] = 0;
-    func_80118C3C(r);
+    Stg_shootable_object_frame_update(r);
 }
 
 s32 func_80118FC0(StgRec *);
@@ -853,7 +853,7 @@ extern s32 D_8011E4EC[];
 extern s32 D_8011E4F4[];
 
 /* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls func_80118FC0. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
-void func_80118C3C(StgRec *r) {
+void Stg_shootable_object_frame_update(StgRec *r) {
     u16 *flags = (u16 *)((u8 *)r + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
         r->f40 = 0x808080;

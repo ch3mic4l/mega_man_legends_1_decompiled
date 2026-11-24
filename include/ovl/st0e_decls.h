@@ -267,7 +267,7 @@ void St0e_enter_rising_mode(StgRec *arg0);
 void St0e_clamp_actor_below_ceiling(StgRec *arg0);
 void St0e_clamp_actor_to_floor(StgRec *arg0);
 void St0e_free_spawned_child_actor(StgRec *h);
-void func_80105AB0(StgRec *arg0);
+void Stg_floater_mode_step(StgRec *arg0);
 void func_80105B40(StgRec *);
 void func_80105D6C(StgRec *arg0);
 void func_80105FF4(ObjHdr *arg0);

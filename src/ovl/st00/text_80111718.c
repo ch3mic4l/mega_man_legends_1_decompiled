@@ -167,7 +167,7 @@ void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -239,7 +239,7 @@ s32 Stg_actor_take_hit(StgRec *rec);
 extern u32 D_8011BF2C[];
 /* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
-void func_80104864(ObjHdr *h);
+void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
@@ -1820,7 +1820,7 @@ void func_80113EA4(StgRec *rec) {
 extern u32 D_8011CAE4[];
 
 /* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
- * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: func_80113FEC, the per-frame step; row 2 is func_80114148) and then clears
+ * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is func_80114148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
 void func_80113EE0(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -1829,7 +1829,7 @@ void func_80113EE0(ObjHdr *hdr) {
     obj->f30 = 0;
 }
 
-void func_80113FEC(StgRec *);
+void Stg_shootable_object_frame_update(StgRec *);
 
 /* The set-up of that record (row 0 of D_8011CAE4): the 3x3 matrix at +0x18 gets 0x1000 on its diagonal and zeros elsewhere, the hit word +0x30 and the word +0x34
  * are cleared, record flag bits 1 and 2 are set, func_8002F9C4 runs on the record, the colour +0x40 is grey 0x808080, the flag halfword +0x2C is 0xE (bit 1: takes
@@ -1860,7 +1860,7 @@ void Stg_shootable_object_init(StgRec *obj) {
     obj->f46 = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
     words[1] = 0;
     words[2] = 0;
-    func_80113FEC(obj);
+    Stg_shootable_object_frame_update(obj);
 }
 
 s32 func_80114370(StgRec *);
@@ -1871,7 +1871,7 @@ extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
  * damage (func_80114370); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
  * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words D_8011CB00 and
  * D_8011CAF8. */
-void func_80113FEC(StgRec *obj) {
+void Stg_shootable_object_frame_update(StgRec *obj) {
     if (*(u16 *)&obj->f2C & 8) {
         obj->f40 = 0x808080;
     }
@@ -1963,7 +1963,7 @@ void Stg_shootable_object_die(StgRec *obj) {
     }
 }
 
-/* The damage taken by that record (called from func_80113FEC when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
+/* The damage taken by that record (called from Stg_shootable_object_frame_update when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
  * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the
  * record goes to state 1 (the dying state), clears flag bit 1 and plays 0xA2 (otherwise 0xA0), and the colour +0x40 flashes white. */
 s32 func_80114370(StgRec *obj) {

@@ -352,3 +352,5 @@ Stg_kind_actor_back_off_advance = 0x801053B8; // type:func
 Stg_shootable_object_die = 0x80114170; // type:func
 Stg_shootable_object_init = 0x80113F2C; // type:func
 Stg_tile_trigger_start_close = 0x801127A0; // type:func
+Stg_shootable_object_frame_update = 0x80113FEC; // type:func
+Stg_kind_actor_step = 0x80104864; // type:func

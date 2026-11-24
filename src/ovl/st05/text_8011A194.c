@@ -5130,7 +5130,7 @@ extern u32 D_80132190[];
 
 /* Runs the mode handler that D_80132190 holds at f09 with the record, then stores the position at +0xAC. When the flag 1 of fBC is set it
  * clears f09 and the halfword of state and f0B (+0xA) and clears that flag. */
-void func_80122BA4(StgRec *obj) {
+void Stg_floater_mode_step(StgRec *obj) {
     PS1_FN(StgFn, D_80132190[obj->f09])(obj);
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
     if (obj->fBC & 1) {
@@ -5145,7 +5145,7 @@ void func_80122C34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Mode 0 of a floating object (f09 table D_80132190, run by func_80122BA4): state 0 sets the timer +0xC0 to 0x3C, state 1
+/* Mode 0 of a floating object (f09 table D_80132190, run by Stg_floater_mode_step): state 0 sets the timer +0xC0 to 0x3C, state 1
  * moves it up 2 a frame (pos.y - 2; negative Y is up) until the timer runs out, state 2 bobs it about that height
  * (f46 = 0x10 times D_800BBCF8) and spins f54/f56/f58. A player within 0x80 vertically and 0x20 across: sound 5, mode 4.
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
@@ -5256,7 +5256,7 @@ void Stg_move_hit_step(StgRec *obj) {
 }
 
 /* A mode handler of the overlay's table (the hop of a falling record): in state 0 it sets state 1, the speed f46 = -0x32, the acceleration f4E = 4 and bit 1 of the flags byte f00. Each frame the speed f46 is added to
- * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (func_80122BA4
+ * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (Stg_floater_mode_step
  * then sends the record back to mode 0). */
 void func_80122FE4(StgRec *obj) {
     s32 state;

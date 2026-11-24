@@ -1401,12 +1401,12 @@ void Stg_step_husband_scene_approach(StgRec *r) {
 
 extern u32 D_8011DF88[];
 typedef void StgU8Fn(u8 *);
-/* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 func_80104864 with the state handler row D_8011DF88): remembers the
+/* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 Stg_kind_actor_step with the state handler row D_8011DF88): remembers the
  * animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x34A,
  * runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with
  * record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them.
  * Clears the word +0x35C. */
-void func_8010870C(ObjHdr *h) {
+void Stg_kind_actor_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     Stg09Tail *s;
 

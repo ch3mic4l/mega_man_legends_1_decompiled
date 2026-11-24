@@ -174,3 +174,5 @@ Stg_effect_init_lifetime = 0x8010D8AC; // type:func
 Stg_floater_set_flag_02 = 0x80105D80; // type:func
 Stg_entry_object_wait_player_use = 0x8010A2A4; // type:func
 Stg_fx_spawn_arc_burst = 0x8010DC00; // type:func
+Stg_floater_mode_step = 0x80105AB0; // type:func
+Stg_burst_object_init = 0x8010ACB0; // type:func

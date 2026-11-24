@@ -261,3 +261,4 @@ Stg_walker_slide_on_player_heading = 0x8010F248; // type:func
 Stg_waypoint_actor_run = 0x801104C0; // type:func
 Stg_tile_script_event_run = 0x801138D8; // type:func
 Stg_run_route_phase = 0x801106B8; // type:func
+Stg_floater_mode_step = 0x80112190; // type:func
