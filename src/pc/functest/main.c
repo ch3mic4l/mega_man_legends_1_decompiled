@@ -24,7 +24,7 @@ void functest_st1b_Flutter_init_actor_model_a(void);
 void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
 void functest_st05_Stg_award_a_turn(void);
-void functest_st13_func_80102280(void);
+void functest_st13_Stg_throwable_fly(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_Stg_spawn_player_orbit_shot(void);
@@ -108,7 +108,7 @@ static const struct {
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
-    {"st13_func_80102280", functest_st13_func_80102280},
+    {"st13_Stg_throwable_fly", functest_st13_Stg_throwable_fly},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_Stg_spawn_player_orbit_shot", functest_st05_Stg_spawn_player_orbit_shot},
@@ -626,7 +626,7 @@ static const struct {
     {"st13_func_80107340", functest_st13_func_80107340},
     {"st14_func_80103810", functest_st14_func_80103810},
     {"st05_Stg_throwable_fly", functest_st05_Stg_throwable_fly},
-    {"st09_func_80112E7C", functest_st09_func_80112E7C},
+    {"st09_Stg_throwable_fly", functest_st09_Stg_throwable_fly},
     {"st0a_Stg_throwable_fly", functest_st0a_Stg_throwable_fly},
     {"st0b_Stg_throwable_fly", functest_st0b_Stg_throwable_fly},
     {"st14_Stg_throwable_fly", functest_st14_Stg_throwable_fly},

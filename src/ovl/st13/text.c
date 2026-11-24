@@ -1188,7 +1188,7 @@ void Stg_integrate_clamped_velocity(StgRec *arg0);
  * and advances its motion, selects frame-table bytes and updates the screen
  * position; collision or age selects state 3. */
 /* FAKEMATCH(frame-pad): shared_frame[6] pads sp+0x10..0x27, covered only by the cross-overlay sibling st00 Stg_throwable_fly (refused 2026-11-04 / 11-07) */
-void func_80102280(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     StgFx *hit_effect;
     s32 player_yaw;
     u32 contact_flags;
