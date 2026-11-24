@@ -1884,12 +1884,12 @@ void func_80116C10(StgRec *rec) {
     }
 }
 
-/* Calls Stg_actor_idle_until_hit when state == 0, else Stg_actor_idle_hit_finish. */
+/* Calls Stg_actor_idle_until_hit when state == 0, else func_80116DD0. */
 void func_80116D08(StgRec *record) {
     if (record->state == 0) {
         Stg_actor_idle_until_hit(record);
     } else {
-        Stg_actor_idle_hit_finish(record);
+        func_80116DD0(record);
     }
 }
 
@@ -1914,9 +1914,8 @@ void Stg_actor_idle_until_hit(StgRec *r) {
     }
 }
 
-/* The later states of func_80116D08 (after Stg_actor_idle_until_hit): once fA7 is nonzero (the animation has run out)
- * func_801177AC (proposed Stg_actor_return_to_chase), else one animation step (func_80032488). */
-void Stg_actor_idle_hit_finish(StgRec *record) {
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
+void func_80116DD0(StgRec *record) {
     if (record->fA7 != 0) {
         func_801177AC((u8 *)record);
         return;
@@ -2051,11 +2050,11 @@ void func_801170E0(StgRec *rec) {
 void func_801171E0(StgRec *unused) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
 
 void func_801172D8(StgRec *arg0);
-void Stg_actor_spark_attack_finish(StgRec *arg0);
+void func_801173B0(StgRec *arg0);
 /* Switch on state. Case 0 calls func_801172D8. Case 1 takes func_80031518()'s record; when it is
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
- * and any other value call Stg_actor_spark_attack_finish. */
+ * and any other value call func_801173B0. */
 void Stg_actor_spark_attack_run(StgRec *record) {
     u8 *spawned;
     StgMove *m;
@@ -2082,7 +2081,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
         return;
     case 2: /* kept next to default: without it the switch compiles to a different compare order */
     default:
-        Stg_actor_spark_attack_finish(record);
+        func_801173B0(record);
         return;
     }
 }
@@ -2111,9 +2110,8 @@ void func_801172D8(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
 }
 
-/* The last state of Stg_actor_spark_attack_run: once fA7 is nonzero (the animation has run out) func_801177AC
- * (proposed Stg_actor_return_to_chase), else one animation step (func_80032488). */
-void Stg_actor_spark_attack_finish(StgRec *record) {
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
+void func_801173B0(StgRec *record) {
     if (record->fA7 != 0) {
         func_801177AC((u8 *)record);
         return;

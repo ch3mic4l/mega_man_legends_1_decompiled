@@ -581,17 +581,17 @@ void func_8010103C(StgRec *r) {
 }
 
 void Stg_actor_idle_until_hit(StgRec *);
-void Stg_actor_idle_hit_finish(StgRec *);
+void func_801011FC(StgRec *);
 void func_80032488(void *rec);
 void func_80101BD8(u8 *arg0);
 void func_80101C4C(StgRec *arg0);
 
-/* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise Stg_actor_idle_hit_finish(rec). */
+/* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise func_801011FC(rec). */
 void func_80101134(StgRec *rec) {
     if (rec->state == 0) {
         Stg_actor_idle_until_hit(rec);
     } else {
-        Stg_actor_idle_hit_finish(rec);
+        func_801011FC(rec);
     }
 }
 
@@ -615,9 +615,8 @@ void Stg_actor_idle_until_hit(StgRec *r) {
     }
 }
 
-/* The later states of func_80101134 (after Stg_actor_idle_until_hit): once fA7 is nonzero (the animation has run out)
- * func_80101BD8 (proposed Stg_actor_return_to_chase), else one animation step (func_80032488). */
-void Stg_actor_idle_hit_finish(StgRec *rec) {
+/* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise func_80032488(rec). */
+void func_801011FC(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_80101BD8(&rec->f00);
         return;
@@ -761,11 +760,11 @@ void func_8010160C(StgRec *unused) {}
 
 u8 *func_80031518(void);
 void func_80101704(StgRec *);
-void Stg_actor_spark_attack_finish(StgRec *);
+void func_801017DC(StgRec *);
 
 /* Switch on state. Case 0: func_80101704. Case 1: o = func_80031518(); when non-NULL, its bytes 0, 2, 3 and 0xF =
  * 1, 5, 0 and f01, its pos = the StgPos at rec + 0x188 and its fix x, y, z = pos x, y, z << 16; then (regardless
- * of o) func_8001A050(0x1BA, &pos) and state += 1. Case 2 and default: Stg_actor_spark_attack_finish. */
+ * of o) func_8001A050(0x1BA, &pos) and state += 1. Case 2 and default: func_801017DC. */
 void Stg_actor_spark_attack_run(StgRec *rec) {
     u8 *p;
     StgMove *m;
@@ -792,7 +791,7 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
         return;
     case 2: /* kept next to default: without it the switch compiles to a different compare order */
     default:
-        Stg_actor_spark_attack_finish(rec);
+        func_801017DC(rec);
         return;
     }
 }
@@ -821,9 +820,8 @@ void func_80101704(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
 }
 
-/* The last state of Stg_actor_spark_attack_run: once fA7 is nonzero (the animation has run out) func_80101BD8
- * (proposed Stg_actor_return_to_chase), else one animation step (func_80032488). */
-void Stg_actor_spark_attack_finish(StgRec *rec) {
+/* When fA7 is nonzero: func_80101BD8(rec) and return. Otherwise func_80032488(rec). */
+void func_801017DC(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_80101BD8(&rec->f00);
         return;

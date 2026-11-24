@@ -879,7 +879,7 @@ void func_801165FC(StgRec *, void *);
 void func_80116744(ObjHdr *arg0);
 void func_80116D08(StgRec *arg0);
 void Stg_actor_idle_until_hit(StgRec *r);
-void Stg_actor_idle_hit_finish(StgRec *arg0);
+void func_80116DD0(StgRec *arg0);
 void func_80116E10(StgRec *arg0);
 void Stg_actor_chase_lead_in(StgRec *arg0);
 void Stg_actor_chase_player(StgRec *arg0);
