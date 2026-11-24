@@ -2880,10 +2880,11 @@ void func_80105474(ObjHdr *hdr) {
 void func_801055F0(StgRec *);
 extern u8 D_8010C9C0[];
 
-/* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4 (with &f03 when f03 != 0), the scale words and colour 0x4210,
- * sub flags 2, the +0x354 position at pos moved from the fixed-point position (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80,
- * f10 = D_8010C9C0, mode 1, the work fields cleared; then animation 0 and the step func_801055F0. Same asm as st10 func_80104D84. */
-void func_801054B0(StgRec *obj) {
+/* Set-up of the watcher kind (slot 0 of its kind table D_8010C9AC): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
+ * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (func_8002FFC4); f10 = D_8010C9C0, mode 1, the
+ * work fields cleared; then animation 0 and the first frame (func_801055F0, slot 1). Same family as st10's Stg_watcher_init
+ * (relocation-masked match). */
+void Stg_watcher_init(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgPos32 fix;
 

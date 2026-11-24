@@ -213,3 +213,4 @@ Stg_homing_shot_delayed_sound_142 = 0x8010A32C; // type:func
 Stg_homing_shot_face_velocity = 0x8010A468; // type:func
 Stg_launch_from_second_point = 0x80107254; // type:func
 Stg_hold_marker_cycle_sprite_u = 0x8010E248; // type:func
+Stg_watcher_init = 0x80104D84; // type:func
