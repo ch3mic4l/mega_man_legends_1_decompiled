@@ -407,7 +407,7 @@ typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
 void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_80110970(StgRec *arg0);
+void St05_init_mode_actor_anim_9(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
@@ -1542,7 +1542,7 @@ s32 func_8011D0E8(StgRec *, s32, s32);
  * state 0xFF, else 9 (state 1 also plays sound 0xCF at the position). In state 0, once fA7 is -1, it moves on, clears the counter and sets the flag 0x40. In state 0xFF it sets the flag 1 when fA7
  * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls St05_step_ground_wave(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
  * Last it calls func_8011D0E8(rec, 2, 6), or 2 when the flag 0x400 is clear. */
-void func_8011BF0C(StgRec *obj) {
+void St05_step_ground_wave_states(StgRec *obj) {
     u16 *sub_words;
     s32 step_size;
     s32 state_value;
@@ -2028,7 +2028,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
-/* Called by func_8011BF0C on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
+/* Called by St05_step_ground_wave_states on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
  * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
  * (then func_80037738(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
 #ifdef NON_MATCHING
@@ -3522,7 +3522,7 @@ void func_80120434(StgRec *);
  * +0x14, calls func_801200DC(sub, 0) and func_80120348(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
  * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
  * func_80120434(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8011F988(StgRec *obj, void *sub_record) {
+void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
 
     if (obj->f09 == 0) {
