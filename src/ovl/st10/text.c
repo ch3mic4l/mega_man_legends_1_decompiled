@@ -674,7 +674,7 @@ void Stg_hopper_init(u8 *hdr) {
     Stg_actor_shadow_step((u8 *)obj);
 }
 
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St10_shadow_handlers[];
@@ -712,7 +712,7 @@ void Stg_actor_shadow_step(u8 *object) {
     if (actor->fAD != (u8)actor->fAC)
         func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     else
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
@@ -1243,7 +1243,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80114430[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80113EC8[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_80113EC8[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1274,7 +1274,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != anim) {
             func_800322A8((u8 *)actor, anim, 0);
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2691,7 +2691,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
     if (obj->fAD != animation) {
         func_800322A8((u8 *)obj, animation, 0);
     } else {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);

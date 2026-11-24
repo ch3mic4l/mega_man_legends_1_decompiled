@@ -1454,7 +1454,7 @@ void Stg_actor_variant_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), sets mask 0x40 of fCA; else calls Actor_anim_step_primary_b(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */
+/* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), sets mask 0x40 of fCA; else calls func_80032488(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *channels;
 
@@ -1469,7 +1469,7 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
         func_800322A8((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -2084,7 +2084,7 @@ void Stg_actor_hop_step(StgRec *rec) {
             }
         }
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     *(s32 *)blk = func_8004B414((u8 *)rec);
     ground_height = func_80048E6C((u8 *)rec);
     if (!(blk[6] & 0x40)) { /* PS1-layout */

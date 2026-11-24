@@ -420,7 +420,7 @@ s32 func_80031D5C(s32, s32, s32);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
 void func_80032304(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_80032538(void *);
 void Actor_pose_build_yxz(u8 *);
 void Fog_first_setup(void);

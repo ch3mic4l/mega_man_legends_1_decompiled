@@ -21,7 +21,7 @@
 /* Step 1 of script variant 0 (D_80132360, run by MainGate_dispatch_script_actor_variant after
  * MainGate_step_actor_intro_cues): snapshots pos, fix and rot, then steps f09 (0 to 16) on the scene's
  * f09/f10 cues, restarting the cursor scripts (func_80114478 / func_801144A0). Afterwards func_801144C8,
- * the animation call (func_800322A8 when fAC changed, else Actor_anim_step_primary_b) and func_8002C8CC
+ * the animation call (func_800322A8 when fAC changed, else func_80032488) and func_8002C8CC
  * when cursor f12 is set. */
 void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void *cursor_data) {
     StgInitA *cursor = (StgInitA *)cursor_data;
@@ -283,7 +283,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
     if (anim != record->fAD) {
         func_800322A8((u8 *)record, (s32)anim, (s32)cursor->f02);
     } else {
-        Actor_anim_step_primary_b(record);
+        func_80032488(record);
     }
     if (((u8 *)cursor)[0x12] != 0) { /* PS1-layout */
         func_8002C8CC((u8 *)record, 0x32, 0x200, 0);
@@ -502,7 +502,7 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
     if (anim != record->fAD) {
         func_800322A8((u8 *)record, (s32)anim, (s32)cursor->f02);
     } else {
-        Actor_anim_step_primary_b(record);
+        func_80032488(record);
     }
     if (cursor->f12 != 0) {
         func_8002C8CC((u8 *)record, 0x32, 0x200, 0);
@@ -728,7 +728,7 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
     if (animation != actor->fAD) {
         func_800322A8((u8 *)actor, (s32)animation, (s32)script->f02);
     } else {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
 }
 
@@ -815,7 +815,7 @@ void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur);
 
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
  * handler at D_801326D8[f08] with (rec, D_800C4C48, f4E0). Afterwards: Stg_step_model_row_script_pair_rows_10_12(rec, f4E0),
- * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else Actor_anim_step_primary_b; and
+ * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
 void MainGate_step_kind_09_actor(ObjHdr *header) {
@@ -836,7 +836,7 @@ void MainGate_step_kind_09_actor(ObjHdr *header) {
     if (anim != rec->fAD) {
         func_800322A8((u8 *)rec, (s32)anim, (s32)cursor->f02);
     } else {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     if (cursor->f12 != 0) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
@@ -1223,7 +1223,7 @@ void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur) {
 
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
  * handler at D_80132870[f08] with (rec, D_800C4C48, f4E0). Afterwards: Stg_step_model_row_script_pair_2A_40(rec, f4E0),
- * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else Actor_anim_step_primary_b; and
+ * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
 void MainGate_step_kind_0B_actor(ObjHdr *header) {
@@ -1244,7 +1244,7 @@ void MainGate_step_kind_0B_actor(ObjHdr *header) {
     if (anim != rec->fAD) {
         func_800322A8((u8 *)rec, (s32)anim, (s32)cursor->f02);
     } else {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     if (cursor->f12 != 0) {
         func_8002C8CC((u8 *)rec, 0x40, 0x200, 0);
@@ -1900,7 +1900,7 @@ void func_80116D08(StgRec *record) {
 
 /* A flag starts as 0; with f0D != 0 it becomes (word at +0x10 of f4E0 != 0); it also becomes 1
  * when f6E != fB0 (s16), regardless of f0D. With the flag: func_800322A8(rec, 4, 0) and state++;
- * otherwise Actor_anim_step_primary_b. */
+ * otherwise func_80032488. */
 void Stg_actor_idle_until_hit(StgRec *r) {
     s32 flag;
 
@@ -1915,17 +1915,17 @@ void Stg_actor_idle_until_hit(StgRec *r) {
         func_800322A8((u8 *)r, 4, 0);
         r->state += 1;
     } else {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
     }
 }
 
-/* When fA7 != 0: func_801177AC(rec). Otherwise Actor_anim_step_primary_b(rec). */
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
 void func_80116DD0(StgRec *record) {
     if (record->fA7 != 0) {
         func_801177AC((u8 *)record);
         return;
     }
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
 }
 
 /* Calls Stg_actor_chase_lead_in when state == 0, else Stg_actor_chase_player. */
@@ -1937,7 +1937,7 @@ void func_80116E10(StgRec *record) {
     }
 }
 
-/* When fA7 != 0: func_800322A8(rec, 2, 0) and state++, then return. Otherwise Actor_anim_step_primary_b(rec),
+/* When fA7 != 0: func_800322A8(rec, 2, 0) and state++, then return. Otherwise func_80032488(rec),
  * then func_8002FEA4(rec, f44, f46, f48). */
 void Stg_actor_chase_lead_in(StgRec *record) {
     if (record->fA7 != 0) {
@@ -1945,7 +1945,7 @@ void Stg_actor_chase_lead_in(StgRec *record) {
         record->state += 1;
         return;
     }
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
     func_8002FEA4((u8 *)record, (s32) record->f44, (s32) record->f46, (s32) record->f48);
 }
 
@@ -2022,7 +2022,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
  * is nonzero and f06 has mask 0x80: func_80117820 and return if rand() & 1, else func_801177AC,
- * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: Actor_anim_step_primary_b, func_8002FEA4(...), and
+ * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: func_80032488, func_8002FEA4(...), and
  * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
 void func_801170E0(StgRec *rec) {
     s32 is_match;
@@ -2038,7 +2038,7 @@ void func_801170E0(StgRec *rec) {
         func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
         return;
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
     kind = rec->fA4;
     is_match = kind == 5;
@@ -2093,7 +2093,7 @@ void Stg_actor_spark_attack_run(StgRec *record) {
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 != 0:
  * func_800322A8(rec, 5, 0), state++ and return. Otherwise three independent tests set f44 = -0x600
- * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then Actor_anim_step_primary_b and func_8002FEA4(rec, f44,
+ * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then func_80032488 and func_8002FEA4(rec, f44,
  * f46, f48). */
 void func_801172D8(StgRec *rec) {
     rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF);
@@ -2111,17 +2111,17 @@ void func_801172D8(StgRec *rec) {
     if (rec->fA4 == 0xB) {
         rec->f44 = 0;
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
 }
 
-/* When fA7 != 0: func_801177AC(rec). Otherwise Actor_anim_step_primary_b(rec). */
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
 void func_801173B0(StgRec *record) {
     if (record->fA7 != 0) {
         func_801177AC((u8 *)record);
         return;
     }
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
 }
 
 /* Calls Stg_actor_charge_until_anim_end when state == 0, else Stg_actor_turn_until_anim_end. */
@@ -2134,7 +2134,7 @@ void func_801173F0(StgRec *record) {
 }
 
 /* When fA7 != 0: func_800322A8(rec, 0xA, 0), the word at +0x510 = 0, the halfword at +0x51A = 0x20
- * if rand() & 1 else -0x20, state++, and return. Otherwise Actor_anim_step_primary_b, then func_8002FEA4(rec,
+ * if rand() & 1 else -0x20, state++, and return. Otherwise func_80032488, then func_8002FEA4(rec,
  * f44, f46, f48). */
 void Stg_actor_charge_until_anim_end(StgRec *record) {
     if (record->fA7 != 0) {
@@ -2149,19 +2149,19 @@ void Stg_actor_charge_until_anim_end(StgRec *record) {
         record->state += 1;
         return;
     }
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
     func_8002FEA4((u8 *)record, (s32)record->f44, (s32)record->f46, (s32)record->f48);
 }
 
 /* When fA7 != 0: Stg_actor_enter_phase1_clip_0F(rec). Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
- * Actor_anim_step_primary_b(rec). */
+ * func_80032488(rec). */
 void Stg_actor_turn_until_anim_end(StgRec *r) {
     if (r->fA7 != 0) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;
     }
     r->f56 = ((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80132B08 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
@@ -2172,7 +2172,7 @@ void func_8011750C(StgRec *obj) {
 /* When (s8)f74 == 0: func_8001A050(0x1BC, pos). If f6E == 0, func_80031618()'s record, when not
  * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then func_80047148(rec, pos), f08 = 2, f09
  * = 0, state = 0 and return. If f6E != 0, func_800322A8(rec, 0xC, 0), state++ and return. When f74
- * is nonzero, f74 = 1, func_8002FEA4(rec, f44, f46, f48), f46 += f4E and Actor_anim_step_primary_b(rec). */
+ * is nonzero, f74 = 1, func_8002FEA4(rec, f44, f46, f48), f46 += f4E and func_80032488(rec). */
 void Stg_fall_arc_then_check_life(StgRec *r) {
     StgFx *fx;
 
@@ -2199,38 +2199,38 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     r->f74 = 1;
     func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
     r->f46 = (u16)r->f46 + r->f4E;
-    Actor_anim_step_primary_b((u8 *)r);
+    func_80032488((u8 *)r);
 }
 
 /* Sub-state 1 of the chaser's knocked-down phase (D_80132B08[1]; 0 Stg_fall_arc_then_check_life, 2 func_801176B0).
- * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls Actor_anim_step_primary_b(rec). */
+ * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488(rec). */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
         *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
         return;
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
 }
 
-/* When fA7 != 0: f56 -= 0x400 (s16), func_801177AC(rec), return. Otherwise Actor_anim_step_primary_b(rec). */
+/* When fA7 != 0: f56 -= 0x400 (s16), func_801177AC(rec), return. Otherwise func_80032488(rec). */
 void func_801176B0(StgRec *rec) {
     if (rec->fA7 != 0) {
         rec->f56 = (s16) (rec->f56 - 0x400);
         func_801177AC((u8 *) rec);
         return;
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
 }
 
-/* When fAD != anim_id: func_800322A8(rec, anim_id, fA4) and state++. Otherwise Actor_anim_step_primary_b(rec). */
+/* When fAD != anim_id: func_800322A8(rec, anim_id, fA4) and state++. Otherwise func_80032488(rec). */
 void func_801176FC(StgRec *rec, s32 anim_id) {
     if (rec->fAD != anim_id) {
         func_800322A8((u8 *)rec, anim_id, rec->fA4);
         rec->state = (u8) (rec->state + 1);
         return;
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
 }
 
 /* func_800322A8(rec, 0xF, 0); the halfword at +0x514 = 0x3C; f44 = 0x200; f46 = 0; f4E = 0; f09 =

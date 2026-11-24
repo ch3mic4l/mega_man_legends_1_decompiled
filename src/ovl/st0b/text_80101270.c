@@ -910,11 +910,11 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
     actor->pos.z = actor->pos.z + delta.point.z;
 }
 
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 
-/* Calls the handler D_8011A420[f09] with the record, calls Actor_anim_step_primary_b on it when f0D is 0, then
+/* Calls the handler D_8011A420[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls func_80102DD8 with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_801028E8(ObjHdr *h) {
@@ -923,7 +923,7 @@ void func_801028E8(ObjHdr *h) {
 
     PS1_FN(StgFn, D_8011A420[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     }
     func_80102DD8((StgRec *)h, p);
 }
@@ -1114,11 +1114,11 @@ void func_80102DD8(void *rec, void *blk) {
     t->f08 = (s16)t->f06;
 }
 
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_80103410(void *arg0, void *arg1);
 extern u32 D_8011A570[];
 
-/* Calls the handler D_8011A570[f09] with the record, calls Actor_anim_step_primary_b on it when f0D is 0, then
+/* Calls the handler D_8011A570[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls func_80103410 with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_80102F24(ObjHdr *h) {
@@ -1127,7 +1127,7 @@ void func_80102F24(ObjHdr *h) {
 
     PS1_FN(StgFn, D_8011A570[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     }
     func_80103410((StgRec *)h, p);
 }
@@ -1316,7 +1316,7 @@ void func_80103410(void *rec, void *blk) {
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 D_8011A75C[];
 
-/* Calls the handler D_8011A75C[f09] with the record, calls Actor_anim_step_primary_b on it when f0D is 0, then
+/* Calls the handler D_8011A75C[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_2A_40_a with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_8010355C(ObjHdr *h) {
@@ -1325,7 +1325,7 @@ void func_8010355C(ObjHdr *h) {
 
     PS1_FN(StgFn, D_8011A75C[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     }
     Stg_step_model_row_halfword_script_pair_2A_40_a((StgRec *)h, p);
 }
@@ -1352,7 +1352,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
         actor->pos.x = 0xFF;
         actor->pos.y = 0;
         actor->pos.z = 0x190;
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         actor->f09 = 5;
         break;
     case 5:
@@ -1361,7 +1361,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
         actor->pos.x = 0xFF;
         actor->pos.y = 0;
         actor->pos.z = 0x190;
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         actor->f09 = 6;
         break;
     }
@@ -1573,7 +1573,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_b(void *arg0, void *arg1);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 
-/* Calls the handler D_8011A938[f09] with the record and calls Actor_anim_step_primary_b on it when f0D is 0.
+/* Calls the handler D_8011A938[f09] with the record and calls func_80032488 on it when f0D is 0.
  * Then, only when the byte D_800C4C4F is 0, calls Stg_step_model_row_halfword_script_pair_2A_40_b with the record and the address at
  * +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for a conditional tail call (refused 2026-10-26, reaffirmed by R2). */
@@ -1584,7 +1584,7 @@ void func_80103D5C(ObjHdr *h) {
     sub = (u8 *)(StgRec *)h + 0x4E0;
     PS1_FN(StgFn, D_8011A938[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     }
     if (D_800C4C4F == 0) {
         Stg_step_model_row_halfword_script_pair_2A_40_b((StgRec *)h, sub);
@@ -3275,13 +3275,13 @@ extern u32 D_8011ABEC[];
 
 /* Class handler (D_801190D0[2]): calls the mode handler D_8011ABEC[f09] (St0b_init_actor_anim_0_mode_1, St0b_step_drift_x_and_up,
  * St0b_init_actor_rowtab_mode_3, func_80107298) with the record and the address of the block at +0x380, then the animation tick
- * Actor_anim_step_primary_b when f0D is 0. */
+ * func_80032488 when f0D is 0. */
 void St0b_step_actor_modes_and_anim(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn2, D_8011ABEC[rec->f09])(rec, (s32 *)((u8 *)rec + 0x380) /* PS1-layout */);
     if (rec->f0D == 0) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 
@@ -3433,7 +3433,7 @@ extern u32 D_8011B17C[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_8011B17C[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_8011AC14[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_8011AC14[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -3459,7 +3459,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != (u8)actor->fAC) {
             func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);

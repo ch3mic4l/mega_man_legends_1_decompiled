@@ -104,7 +104,7 @@ extern u8 D_80116810[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
@@ -349,7 +349,7 @@ void Stg_init_fixed_position_object(StgRec *object) {
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* Waits for the player to pass z=-0x5153, then requests the north Forest
@@ -360,7 +360,7 @@ void St03_trigger_north_forest_scene(StgRec *actor) {
         Scene_start_transition(0x1F);
         actor->f08 = actor->f08 + 1;
     }
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
     func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
@@ -385,7 +385,7 @@ void Stg_step_forest_actor_footsteps(StgRec *actor) {
         func_80051B68((u8 *)actor, 1, -1, 0);
     }
     if (actor->f0D == 0) {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     } else {
         func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
         actor->f0D = 0;

@@ -176,7 +176,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             Stg_npc_set_turn_rate(obj, record);
         }
         Stg_npc_pick_mode_by_distance(obj);
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         if (obj->f09 == 0) {
             obj->f08 = 2;
         } else {
@@ -218,7 +218,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             obj->f74 = 1;
             obj->f08++;
         } else {
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         if (Stg_npc_move_or_free(obj, &record) & 0xFF) { /* 36 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
@@ -237,7 +237,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             func_8010489C((u8 *)obj, 0);
             obj->f08++;
         } else {
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         if (Stg_npc_move_or_free(obj, &record) & 0xFF) { /* 34 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
@@ -274,7 +274,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             obj->f08 = 6;
         }
 animate:
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         break;
     }
     *(u32 *)sub = 0; /* PS1-layout: the word over flags, f2 and cnt of the StgSub tail */
@@ -514,8 +514,8 @@ void Stg_npc_rise_away_init(StgRec *obj) {
 }
 
 s32 func_80048E6C(u8 *arg0);
-void Actor_anim_step_primary_b(void *);
-/* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): func_80031824(r). f46 -= 0x10. When Stg_npc_move_or_free(r, &result) returns 0: Actor_anim_step_primary_b(r).
+void func_80032488(void *);
+/* lim = (s16)func_80048E6C(r) - 0x7D0; when pos.y < lim (unsigned): func_80031824(r). f46 -= 0x10. When Stg_npc_move_or_free(r, &result) returns 0: func_80032488(r).
  * Slot 1 of the rise-away actor's two-entry state table D_8010A3FC (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -532,7 +532,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
     if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
     }
 }
 

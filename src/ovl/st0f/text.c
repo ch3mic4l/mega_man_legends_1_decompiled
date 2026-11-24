@@ -681,14 +681,14 @@ extern u32 D_80105EC8[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 s32 func_80048E6C(u8 *rec);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80105EC8[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80105960[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_80105960[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -717,7 +717,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != (u8)actor->fAC) {
             func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2031,7 +2031,7 @@ extern u32 D_801060F4[];
 
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls the handler D_801060F4[f08](rec),
  * calls func_8002C8CC(rec, 0x30, 0x200, 0) when the mask 0x02 of f00 is set, then calls
- * Actor_anim_step_primary_b(rec) if state is nonzero, else increments state. */
+ * func_80032488(rec) if state is nonzero, else increments state. */
 void func_80103984(ObjHdr *h) {
     ((StgMove *)(StgRec *)h)->pos2 = ((StgMove *)(StgRec *)h)->pos;
     ((StgMove *)(StgRec *)h)->fix2 = ((StgMove *)(StgRec *)h)->fix;
@@ -2041,7 +2041,7 @@ void func_80103984(ObjHdr *h) {
         func_8002C8CC((u8 *)(StgRec *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->state != 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     } else {
         ((StgRec *)h)->state++;
     }
@@ -2189,7 +2189,7 @@ extern u32 D_8010612C[];
 
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls the handler D_8010612C[f03](rec),
  * calls func_8002C8CC(rec, 0x30, 0x200, 0) when the mask 0x02 of f00 is set, then calls
- * Actor_anim_step_primary_b(rec) if f09 is nonzero, else increments f09. */
+ * func_80032488(rec) if f09 is nonzero, else increments f09. */
 void func_80103E70(ObjHdr *h) {
     ((StgMove *)(StgRec *)h)->pos2 = ((StgMove *)(StgRec *)h)->pos;
     ((StgMove *)(StgRec *)h)->fix2 = ((StgMove *)(StgRec *)h)->fix;
@@ -2199,7 +2199,7 @@ void func_80103E70(ObjHdr *h) {
         func_8002C8CC((u8 *)(StgRec *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     } else {
         ((StgRec *)h)->f09++;
     }

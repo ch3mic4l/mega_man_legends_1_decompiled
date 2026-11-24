@@ -4,7 +4,7 @@
  * half 0x4210 at +0x15E, func_800322A8(rec, 2, 0), +9 = 1. 2/4/6: 0x04000400, 0x400, 0x4210,
  * func_800322A8(rec, 0, 0); then (the word at +0x24 of D_800C4C48 is loaded after the call) copies
  * the object's bytes +0x14..+0x2B, adds 0x39A to the half at +0x16 and the word at +0x20, calls
- * Actor_anim_step_primary_b(rec), +9 = 3. Other modes skip all of it. Then +0xA = 0 and +0xD (read after the
+ * func_80032488(rec), +9 = 3. Other modes skip all of it. Then +0xA = 0 and +0xD (read after the
  * calls) is incremented. The hooks move the object pointer and rewrite the bytes read later. */
 #include "functest.h"
 #include "wraps.h"

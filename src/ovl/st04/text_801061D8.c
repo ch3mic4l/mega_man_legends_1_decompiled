@@ -210,7 +210,7 @@ extern u32 D_8010C974[];
 void func_80104B6C(ObjHdr *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_80032538(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
@@ -1059,7 +1059,7 @@ s32 St04_start_face_player_message_when_bound(StgRec *rec) {
 
 extern u32 D_8010CAA8[];
 
-/* Saves pos2, fix2 and rot2; calls D_8010CAA8[f03]; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0); if f09 != 0, Actor_anim_step_primary_b, else f09++. */
+/* Saves pos2, fix2 and rot2; calls D_8010CAA8[f03]; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0); if f09 != 0, func_80032488, else f09++. */
 void func_801078A0(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
 
@@ -1071,7 +1071,7 @@ void func_801078A0(ObjHdr *h) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        Actor_anim_step_primary_b(h);
+        func_80032488(h);
     } else {
         ((StgRec *)h)->f09++;
     }

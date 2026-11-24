@@ -159,7 +159,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
         if (obj->fA7 < 0) {
             obj->f08 = obj->f08 + 1;
         }
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -177,7 +177,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table D_
 
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
  * Calls D_8011029C[f08](rec). Then when f08 is 0: func_80051B68(rec, 1, -1, 0x01000000); otherwise func_800341BC(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
- * When fAD still equals fAC: Actor_anim_step_primary_b(rec). Finally the word at 0x320 = 0.
+ * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
  * Slot 1 of the interactive object's two-entry table D_80110294 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *blk;
@@ -202,7 +202,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
         func_800341BC(blk + 8 /* PS1-layout */, *(s16 *)(blk + 0x16 /* PS1-layout */), 0, 0x8000, rec->f01, blk + 0x18 /* PS1-layout */, *(s32 *)(blk + 4 /* PS1-layout */), 0, 0);
     }
     if (rec->fAD == (u8)rec->fAC) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
 }
@@ -522,7 +522,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
- * Then Actor_anim_step_primary_b(arg0); f78 = the address of D_801102D4; Stage_trigger_test(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
+ * Then func_80032488(arg0); f78 = the address of D_801102D4; Stage_trigger_test(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
  * When f09 is not 0: when func_80048E6C(arg0) differs from the s16 at 0x2E, f46 += 0xC (once per call, not a loop); else, if f46 is non-zero, func_8001A050(0x187, &pos) and f46 = 0.
  * Switch on state, with pl = the player (D_800B51B0):
  * 0: when pl f184 is rec: pl f184 = 0, state = 2.
@@ -578,7 +578,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
             func_8004B414((u8 *)rec);
         }
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     rec->f78 = PS1_A(D_801102D4);
     Stage_trigger_test((u8 *)rec);
     rec->f78 = PS1_A(D_801102C8);
@@ -948,7 +948,7 @@ void Stg_actor_variant_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise Actor_anim_step_primary_b(rec).
+/* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec).
  * When f03 is 2: f15E = -0x8000 and the bytes at 0x64, 0x65 and 0x66 = 0. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
     u8 *colour_bytes;
@@ -962,7 +962,7 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
         func_800322A8((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -1545,7 +1545,7 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
 
 /* Calls D_80110378[state](rec). When f03 is 2: if the byte at 0x66 is 0, f15E = -0x8000 and the bytes at 0x66, 0x65 and 0x64 = 0;
  * otherwise f15E is built from the bytes at 0x64..0x66 (shifted left by 0, 5 and 10), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
- * Then Actor_anim_step_primary_b(rec); the word at 0xC4 = func_8004B414(rec); h = func_80048E6C(rec). When the byte at 0xCA lacks mask 0x40:
+ * Then func_80032488(rec); the word at 0xC4 = func_8004B414(rec); h = func_80048E6C(rec). When the byte at 0xCA lacks mask 0x40:
  * if h minus the s16 at 0x2E is at least 0x10 and f09 is not 5: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0);
  * otherwise (below 0x10): when f09 is 5 and state is not 2: state = 2, fAC = 7, func_800322A8(rec, 7, 0), f74 = 0; then pos.y = h and f20 = h << 16. */
 void Stg_actor_hop_step(StgRec *rec) {
@@ -1584,7 +1584,7 @@ void Stg_actor_hop_step(StgRec *rec) {
             }
         }
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     *(s32 *)blk = func_8004B414((u8 *)rec);
     h = func_80048E6C((u8 *)rec);
     if (!(blk[6] & 0x40)) { /* PS1-layout */
@@ -1724,7 +1724,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
         }
         break;
     }
-    Actor_anim_step_primary_b((u8 *)rec);
+    func_80032488((u8 *)rec);
     hit->f0 = func_8004B414((u8 *)rec); /* fC4 through the hit pointer, as the original does */
     floor_y = func_80048E6C((u8 *)rec);
     if ((hit->f4.w & 0x300000) == 0x100000 && floor_y == rec->pos.y) {
@@ -1882,12 +1882,12 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
     rec->f56 = (u16)rec->f56 & 0xFFF;
 }
 
-/* Actor_anim_step_primary_b(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y is at least 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0).
+/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). When y minus pos2.y is at least 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0).
  * Otherwise pos.y = y and f20 = y << 16. */
 void func_80104D34(StgRec *rec) {
     s32 y;
 
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
     if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
@@ -1973,7 +1973,7 @@ void func_80104F10(StgRec *obj) {
         if (anim != obj->fAD) {
             func_800322A8((u8 *)obj, anim, 0);
         } else {
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         St0e_update_move_contact_flags(obj);
         if (obj->f6E != 0) {

@@ -70,7 +70,7 @@ void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_2A_40_b(u8 *, void *);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 extern u8 D_800C4C48[];
 
 /* Group 0xB mode 2 saves the transform and updates two byte-script cursors.
@@ -195,7 +195,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 extern u32 D_8011BA68[];
@@ -373,7 +373,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
             func_801098D4(cur, 0);
             func_800322A8((u8 *)obj, 5, 0);
         } else if ((u32)(D_800C4C58 - 0x16) < 0x28 || D_800C4C58 >= 0x1AF) {
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         switch (*(s32 *)(scene + 0x10)) { /* PS1-layout: the word at +0x10 of the scene record is D_800C4C58 */
         case 0x14:
@@ -413,7 +413,7 @@ void func_80109CA4(ObjHdr *h) {
 
     PS1_FN(StgFn, D_8011BAF4[obj->f09])(obj);
     if (obj->f0D == 0) {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     Stg_step_model_row_halfword_script_pair_2A_40(obj, tab);
 }
@@ -786,7 +786,7 @@ void St17_step_orbit_actor(StgRec *actor) {
     if ((u8)actor->fAC != actor->fAD) {
         func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     } else {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
     if ((actor->f08 != 2) && (actor->f09 != 3)) {
         St17_orbit_actor_append_near_points(actor);
@@ -1561,7 +1561,7 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
 void func_8010BEF0(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     St17_step_cursor_effect_group(record_bytes);
-    Actor_anim_step_primary_b(record_bytes);
+    func_80032488(record_bytes);
 }
 
 /* Kind 0x0F keeps the glow spark group handle and nine source vectors at +0x440.
@@ -1599,7 +1599,7 @@ void func_8010BF20(ObjHdr *h) {
     if ((u8)obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0D);
     } else {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     St17_copy_scene_actor_spark_points(obj, &((St17SceneSparkActor *)obj)->spark);
 }

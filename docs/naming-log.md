@@ -11828,12 +11828,3 @@ Skipped in m7-extfam4 r1 (reasons; figures in the task report):
 - Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
   `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
 - Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).
-
-## m7-maincopy1 r1
-
-The overlay, LOGO and same-unit main copies of main-named families (`tools/families.py --extent` at BASE 6cc6de4730: 34 unnamed
-copies in single-name families whose only names are on main or LOGO copies), named under the user 2026-11-24 10:30 rule
-(`docs/naming.md`, "Rules"). Ruling 23 at section level, applied line by line as the live rows name their lines: a copy is skipped
-when one of its rename hunks lies inside a function a live row of another lane claims, or on or next to a line that names one
-(git conflicts on adjacent changed lines).
-- main `func_80032488` -> `Actor_anim_step_primary_b` (suffix rule; its rows in `docs/naming.md`).

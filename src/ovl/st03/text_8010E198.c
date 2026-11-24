@@ -105,7 +105,7 @@ extern u8 D_80116810[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
@@ -215,7 +215,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
@@ -365,7 +365,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
 extern u32 D_80117178[];
 
 /* Per-frame wrapper of the stage object D_80114348 names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
- * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on Actor_anim_step_primary_b.
+ * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
  * The leashed object's per-frame wrapper (entry of D_80114348): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
@@ -377,7 +377,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
-        Actor_anim_step_primary_b(h);
+        func_80032488(h);
     } else {
         ((StgRec *)h)->f0B++;
     }
@@ -516,7 +516,7 @@ void Stg_leash_obj_pick_wander(StgRec *rec) {
 extern u32 D_80117198[];
 
 /* Per-frame wrapper of the stage object D_8011434C names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
- * D_80117198[f08], Actor_anim_step_primary_b from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
+ * D_80117198[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
  * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80117198 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
@@ -530,7 +530,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, D_80117198[((StgRec *)h)->f08])((StgRec *)h);
     s = (StgTail348 *)((u8 *)h + 0x348); /* PS1-layout */
     if (((StgRec *)h)->f0B != 0) {
-        Actor_anim_step_primary_b(h);
+        func_80032488(h);
     } else {
         ((StgRec *)h)->f0B++;
     }

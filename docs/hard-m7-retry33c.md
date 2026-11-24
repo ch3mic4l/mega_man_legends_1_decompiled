@@ -14,7 +14,7 @@ is not promoted. It is recorded below so it can be applied at once if the user a
 
 | function | unit | as written | form | result | device classes |
 |---|---|---|---|---|---|
-| `func_80115F34` | st06/text_801142A8 | 11 lines, 108 / 116 B | `StgTabRec *tab_rec = (StgTabRec *)((StgRec *)hdr)->f4E0;` at the top, then the body as written with `((StgRec *)hdr)` casts, and `func_80116AD4((StgRec *)hdr, tab_rec)` at the end | byte-identical (116 B) | `D7`: the +0x4E0 address is formed in the `jalr`'s delay slot and held in s1 across the state handler and `Actor_anim_step_primary_b` (two calls, so the 11-11 D7 R2 one-call allowance does not cover it). With a `StgRec *r = (StgRec *)hdr` local instead of the casts: 12 lines, 124 / 116 B (r and hdr in separate saved registers) |
+| `func_80115F34` | st06/text_801142A8 | 11 lines, 108 / 116 B | `StgTabRec *tab_rec = (StgTabRec *)((StgRec *)hdr)->f4E0;` at the top, then the body as written with `((StgRec *)hdr)` casts, and `func_80116AD4((StgRec *)hdr, tab_rec)` at the end | byte-identical (116 B) | `D7`: the +0x4E0 address is formed in the `jalr`'s delay slot and held in s1 across the state handler and `func_80032488` (two calls, so the 11-11 D7 R2 one-call allowance does not cover it). With a `StgRec *r = (StgRec *)hdr` local instead of the casts: 12 lines, 124 / 116 B (r and hdr in separate saved registers) |
 
 ## Misses (tried, no byte-identical form within the allowed classes)
 

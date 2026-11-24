@@ -15,7 +15,7 @@
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 void func_80030150(s32 *, s16 *);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 
 extern u32 D_801084FC;
 extern s16 D_80108500;
@@ -684,12 +684,12 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 D_80102CE8[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st15 copies (the suffix rule, docs/naming.md). */
-/* Calls D_80102CE8[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), Actor_anim_step_primary_b(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
+/* Calls D_80102CE8[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, D_80102CE8[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     St15_trigger_vertex_scripts_0F_12(rec);
 }
@@ -917,12 +917,12 @@ void St15_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 D_80102E88[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st15 (the suffix rule, docs/naming.md). */
-/* Calls D_80102E88[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), Actor_anim_step_primary_b(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
+/* Calls D_80102E88[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, D_80102E88[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     St15_trigger_vertex_scripts_10_13(rec);
 }
@@ -964,12 +964,12 @@ void func_80101A6C(StgRec *r) {
 
 extern u32 D_80102EAC[];
 
-/* Calls D_80102EAC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), Actor_anim_step_primary_b(rec). */
+/* Calls D_80102EAC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
 void func_80101AB8(StgRec *rec) {
     PS1_FN(StgFn, D_80102EAC[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 
@@ -1004,7 +1004,7 @@ void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
     }
     PS1_FN(StgFn, D_80102EB4[((StgRec *)header)->f09])((StgRec *)header);
     func_80030150(((StgMotionArr *)header)->fix.values, ((StgMotionArr *)header)->pos.values);
-    Actor_anim_step_primary_b(header);
+    func_80032488(header);
 }
 
 /* State-0 init, run by the object-loop handler func_80101DB4 (D_80102480[95]) while f08 is 0: the same
@@ -1039,12 +1039,12 @@ void St15_step_clip_01_bobbing_actor(StgRec *actor) {
 
 extern u32 D_80102EBC[];
 
-/* Calls D_80102EBC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), Actor_anim_step_primary_b(rec). */
+/* Calls D_80102EBC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
 void func_80101D4C(StgRec *rec) {
     PS1_FN(StgFn, D_80102EBC[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 
@@ -1100,12 +1100,12 @@ void St15_step_clip_00_bobbing_actor(StgRec *actor) {
 
 extern u32 D_80102EC0[];
 
-/* Calls D_80102EC0[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), Actor_anim_step_primary_b(rec). */
+/* Calls D_80102EC0[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
 void func_80101F3C(StgRec *rec) {
     PS1_FN(StgFn, D_80102EC0[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 

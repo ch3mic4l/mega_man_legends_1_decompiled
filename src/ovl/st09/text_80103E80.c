@@ -19,7 +19,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void func_8001EC0C(void);
@@ -891,7 +891,7 @@ void St09_step_ground_offset_actor(ObjHdr *obj) {
     if (((StgRec *)obj)->fAD != *(u8 *)&((StgRec *)obj)->fAC) {
         func_800322A8((u8 *)obj, *(u8 *)&((StgRec *)obj)->fAC, 0);
     } else {
-        Actor_anim_step_primary_b((StgRec *)obj);
+        func_80032488((StgRec *)obj);
     }
     if (tail->base.flags & 0x20) {
         ScaleMatrix((MATRIX *)((u8 *)obj + 0x208) /* PS1-layout */, (VECTOR *)((u8 *)tail + 0x34) /* PS1-layout */);

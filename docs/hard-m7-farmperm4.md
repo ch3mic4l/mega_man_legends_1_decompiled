@@ -31,7 +31,7 @@ A local that holds a value for a loop or a copy through a differently typed loca
 ## The farm runs of this round (20 minutes, 8 cores each; permuter score = 10 x differing lines roughly)
 
 Hits (score 0): `Nearobj_slot_take` and `func_80031618` (converted), `func_80064A7C`, `Music_start_area_sequence`, `func_8001DCD0` (tricks, above). Others, score before -> best: `st00:Stg_bounce_update` 110 -> 70,
-`st05:func_8011B534` 110 -> 70, `func_8001840C` 145 -> 120, `func_80025874` 160 -> 120, `func_8003F188` 185 -> 125, `func_80042094` 235 -> 115, `Actor_anim_step_primary_b` 270 -> 70, `Stage_effect_pickup_test` 210 -> 30
+`st05:func_8011B534` 110 -> 70, `func_8001840C` 145 -> 120, `func_80025874` 160 -> 120, `func_8003F188` 185 -> 125, `func_80042094` 235 -> 115, `func_80032488` 270 -> 70, `Stage_effect_pickup_test` 210 -> 30
 (a `new_var` alias of the table pointer), `Hud_row_take` 185 -> 30, `func_800176A4` 205 -> 195; no better than the source it started from: `func_80031DCC`, `func_80031EF0`, `func_8002FA38`,
 `func_8003EEC0`, `st05:func_8011B0B4`, `st05:func_8010A9EC`; `st00:func_8010C35C` stays at 60 and `Moji_cmd_87_wait_color` at 120. Not run (the time box; best scores 270 to 345): `Moji_cmd_DD_list_choice`,
 `func_8005B5D8`, `func_800176DC`, `Moji_cmd_D7_choice`, `Map_scan_columns`.

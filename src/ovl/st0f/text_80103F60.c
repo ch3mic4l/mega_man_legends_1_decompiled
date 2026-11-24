@@ -151,7 +151,7 @@ void Stg_near_selected_mode_set(StgRec *r);
 s32 func_8010383C(s32 code);
 extern u8 D_80105E40[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 extern u32 D_801060F4[];
 void func_80103984(ObjHdr *h);
 void func_8002F9C4(u8 *arg0, u8 *arg1);

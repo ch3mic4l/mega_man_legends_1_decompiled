@@ -648,12 +648,12 @@ void Stg_start_animation_13(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
-/* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), Actor_anim_step_primary_b(rec). Then func_801089A4(rec). */
+/* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then func_801089A4(rec). */
 void Stg_step_scheduled_animation(StgRec *obj) {
     PS1_FN(StgFn, D_8010E8E0[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     func_801089A4(obj);
 }
@@ -725,7 +725,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
     if (obj->fAD != animation) {
         func_800322A8((u8 *)obj, (s32)animation, 0);
     } else {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);

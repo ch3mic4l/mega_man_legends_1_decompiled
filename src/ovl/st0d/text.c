@@ -1198,7 +1198,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
 }
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_8010288C(u8 *rec, void *cur);
 extern u32 D_8010D440[];
 extern u8 D_800C4C48[];
@@ -1207,7 +1207,7 @@ typedef void StgFnInit(StgRec *, s32, StgInitA *);
 /* Per frame: copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, then calls
  * D_8010D440[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and func_8010288C(rec, sub).
  * If fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at +0x4E2) and returns;
- * otherwise calls Actor_anim_step_primary_b(obj).
+ * otherwise calls func_80032488(obj).
  */
 /* FAKEMATCH(D7): the +0x4E0 cursor is a raw u8 * + K view held across the handler call and func_8010288C and read after them; not a real member, so the 11-08 two-call rule does not cover it (D7, refused 2026-11-02) */
 void func_80102068(ObjHdr *obj) {
@@ -1227,7 +1227,7 @@ void func_80102068(ObjHdr *obj) {
         func_800322A8((u8 *)obj, (s32)animation, (s32)init->f02);
         return;
     }
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -1534,7 +1534,7 @@ typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls the
  * handler D_8010D5D8[f03](rec, D_800C4C48, the sub-record at +0x4E0) and func_801036E0(rec, that
  * sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at
- * +0x4E2, StgInitA f02) and returns; otherwise calls Actor_anim_step_primary_b(h). */
+ * +0x4E2, StgInitA f02) and returns; otherwise calls func_80032488(h). */
 void St0d_run_boat_shop_script_actor(ObjHdr *h) {
     u32 animation;
     StgInitA *init; /* the two-cursor sub-record f4E0, passed unchanged to the handler and to func_801036E0 (2026-11-08 ruling) */
@@ -1551,7 +1551,7 @@ void St0d_run_boat_shop_script_actor(ObjHdr *h) {
         func_800322A8((u8 *)h, (s32)animation, init->f02);
         return;
     }
-    Actor_anim_step_primary_b(h);
+    func_80032488(h);
 }
 
 extern u32 D_8010D5E0[];
@@ -2012,7 +2012,7 @@ void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
  * Stg_step_scene_animation(rec, the address of D_800C4C48, the sub-record at +0x4E0) and St0d_step_model_row_script_7E(rec,
  * that sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, 0) and returns;
- * otherwise calls Actor_anim_step_primary_b(obj).
+ * otherwise calls func_80032488(obj).
  */
 void func_80103828(ObjHdr *obj) {
     u32 animation;
@@ -2028,7 +2028,7 @@ void func_80103828(ObjHdr *obj) {
         func_800322A8((u8 *)obj, (s32)animation, 0);
         return;
     }
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);

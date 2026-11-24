@@ -276,13 +276,13 @@ extern u32 D_80130AF0[];
 void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8010BAD0(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
@@ -469,7 +469,7 @@ typedef void St05ObjFn(u8 *, u8 *);
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
  * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
- * restarts it (func_800322A8 when the index changed, else Actor_anim_step_primary_b); otherwise it continues it (func_80032304 or func_80032538), puts the
+ * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (func_80032304 or func_80032538), puts the
  * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs func_8003346C. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
  * starts the effect func_800341BC on +0x180. FUNCTIONAL: 14 lines differ from the target (the argument set-up of the last call is scheduled
@@ -851,11 +851,11 @@ void Stg_actor_init_with_anim_f0E(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* Moves the record with func_8002FEA4(rec, f44, 0, 0). If f0D is 0 it calls Actor_anim_step_primary_b(rec); otherwise it calls func_800322A8(rec, f0E, 0) and clears f0D. */
+/* Moves the record with func_8002FEA4(rec, f44, 0, 0). If f0D is 0 it calls func_80032488(rec); otherwise it calls func_800322A8(rec, f0E, 0) and clears f0D. */
 void func_8011A988(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
     if (obj->f0D == 0) {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         return;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
@@ -874,7 +874,7 @@ void func_8002CA10(void *, s32, s32, s32);
 s32 St05_append_attack_near_objects(StgRec *arg0);
 
 /* The per-frame step of a stage object of the D_80131988 mode table (the twin of St05_actor_shadow_step for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
- * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (Actor_anim_step_primary_b, or func_800322A8 with the
+ * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
  * new animation), the effect St05_append_attack_near_objects with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
  * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): Actor_step_pool_40's object loop then runs it for another record. */
 /* ObjCall handler (objhdr.h): the slot loop of Actor_step_pool_40 calls it with the record as an ObjHdr. */
@@ -909,7 +909,7 @@ void func_8011A9EC(ObjHdr *h) {
     if (prev != cur) {
         func_800322A8((u8 *)obj, cur, 0);
     } else if (*(u16 *)sub & 0x10) {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     } else {
         func_800322A8((u8 *)obj, prev, obj->fA4);
     }
@@ -2696,7 +2696,7 @@ void St05_step_kind9_animation(StgRec *rec) {
         rec->f0E = 0;
         func_800322A8((u8 *)rec, D_80131A70[rec->f0D * 2], 0);
     } else if (D_80131A70[rec->f0D * 2] != -1) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     func_8002D320(rec->f88, 0x10000F, func_8002D404(D_80131B00[D_8013807C * 2], 0x33, 0x37, 5));
     func_8002D320(rec->f88, 0x120011, func_8002D404(D_80131B01[D_8013807C * 2], 0x33, 0x37, 5));
@@ -2719,7 +2719,7 @@ extern s32 D_80131AC0;
  * equals the row's count the row is changed and f0E cleared. Rows 9, 10, 11, 13 and 15 start an animation (row 9 goes to row
  * 0xA with D_80131AC0, the others to the next row with its own animation); row 15 also sets the word +0x524 to 1. Rows 12, 14
  * and 16 only move to the next row; row 17 and others do nothing. When the count is not reached, a row whose animation is not
- * -1 gets Actor_anim_step_primary_b(rec), else the animation fAC is started again with fA4 (func_800322A8). */
+ * -1 gets func_80032488(rec), else the animation fAC is started again with fA4 (func_800322A8). */
 void func_8011E334(StgRec *obj) {
     u8 e = obj->f0E++;
     /* NEEDED (formlint): local `d`: s8 -> s32: 36 differing lines, size 348 -> 344 B. */
@@ -2757,7 +2757,7 @@ void func_8011E334(StgRec *obj) {
         obj->f0E = 0;
     } else {
         if (D_80131A70[d * 2] != -1) {
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
             return;
         }
         /* NEEDED (formlint): cast `(u8)` removed (expression): 1 differing line. */
@@ -2791,7 +2791,7 @@ void func_8011E490(StgRec *obj) {
         obj->f0D = (u8)obj->f0D + 1; /* lbu/addiu/sb: f0D is read unsigned here, a plain ++ takes lb */
         break;
     case 1:
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         c = obj->f0F + 1;
         obj->f0F = c;
         /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines. */
@@ -2812,7 +2812,7 @@ void func_8011E490(StgRec *obj) {
         }
         break;
     case 2:
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         c = obj->f0F + 1;
         obj->f0F = c;
         /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines. */
@@ -2834,7 +2834,7 @@ void func_8011E490(StgRec *obj) {
         }
         break;
     case 3:
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         c = obj->f0F + 1;
         obj->f0F = c;
         /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines. */
@@ -2993,7 +2993,7 @@ void Stg_step_animation_block(ObjHdr *header) {
     if (previous_animation != current_animation) {
         func_800322A8((u8 *)obj, current_animation, 0);
     } else if (animation->f00 & 1) {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     } else {
         func_800322A8((u8 *)obj, previous_animation, obj->fA4);
     }
@@ -3471,7 +3471,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             if (!(obj->fA4 & 1)) {
                 func_80120268(obj);
             }
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         break;
     case 1:
@@ -3483,7 +3483,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             if (!(obj->fA4 & 1)) {
                 func_80120268(obj);
             }
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         break;
     case 2:
@@ -3501,7 +3501,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             if (obj->fA4 == 9) {
                 func_80120348(obj);
             }
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
             if ((D_800C4C4D == 4) && (D_800C4C51 == 0)) {
                 if (D_800C4C58 == 1) {
                     obj->f09 = 0;
@@ -3519,7 +3519,7 @@ void func_80120434(StgRec *);
 
 /* A handler of the table D_80131B9C with the block at +0x4E0 as the second argument. When f09 is 0 it clears the block's bytes +0x15 and
  * +0x14, calls func_801200DC(sub, 0) and func_80120348(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
- * Actor_anim_step_primary_b. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
+ * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls func_801200DC(sub, 1) and
  * func_80120434(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
@@ -3534,7 +3534,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     if ((scene[9] == 0) && ((*(s32 *)&scene[0x10] == 0xE) || (*(s32 *)&scene[0x10] == 0x18) || (*(s32 *)&scene[0x10] == 0x28))) {
         func_801200DC(sub_record, 1);
@@ -3545,7 +3545,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
 
 /* A handler of the table D_80131B9C. When f09 is 0 it calls func_801200DC(sub, 5), starts the animation D_80131BBC[f08], clears the
  * block's byte +0x16 and adds 1 to f09. Otherwise it switches on that byte: 0x14, 0x50 and 0x5 call func_801200DC(sub, 2); 0x87, 0x46
- * and 0xA call func_801200DC(sub, 5); then it calls Actor_anim_step_primary_b and adds 1 to the byte. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * and 0xA call func_801200DC(sub, 5); then it calls func_80032488 and adds 1 to the byte. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8011FA7C(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         func_801200DC(sub_record, 5);
@@ -3565,7 +3565,7 @@ void func_8011FA7C(StgRec *obj, void *sub_record) {
             func_801200DC(sub_record, 5);
             break;
         }
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         *((u8 *)sub_record + 0x16) = *((u8 *)sub_record + 0x16) + 1; /* PS1-layout */
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
@@ -3573,7 +3573,7 @@ void func_8011FA7C(StgRec *obj, void *sub_record) {
 
 /* A handler of the table D_80131B9C. When the byte D_800C4C4F is 3, adds 1 to f09 and to that byte. When f09 is 0 it calls
  * func_801200DC(sub, 3) and starts the animation D_80131BBC[f08]; otherwise, when fA7 is -1, it clears f09, adds 0x80 to f56 and adds 1 to
- * f08, then calls Actor_anim_step_primary_b. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * f08, then calls func_80032488. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8011FBA4(StgRec *obj, void *sub_record) {
     if (D_800C4C4F == 3) {
         /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 16 differing
@@ -3590,7 +3590,7 @@ void func_8011FBA4(StgRec *obj, void *sub_record) {
             obj->f56 += 0x80;
             obj->f08++;
         }
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
@@ -3622,7 +3622,7 @@ advance:
             actor->f24 += 0x43E1D;
             ((StgMove *)actor)->pos.z += 4;
         }
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
     if (actor->fA6 != 0) {
         func_8001A008(0x111, 0, 0);
@@ -3633,7 +3633,7 @@ advance:
 /* A handler of the table D_80131B9C. When f09 is 0 it starts the animation D_80131BBC[f08], clears the block's byte +0x15 and adds 1 to
  * f09. Otherwise, when fA7 is -1 it clears f09 and adds 1 to f08; else, while the byte +0x15 is below 0x28, it moves the position by
  * (+3, -4, f1C += 0x30000, f20 -= 0x40000) on an even count and (+3, -3, f20 -= 0x68000) on an odd one, then adds 1 to the byte. Then
- * Actor_anim_step_primary_b. func_8002C8CC(rec, 0x30, 0x200, 0) is called only while the byte is below 8. */
+ * func_80032488. func_8002C8CC(rec, 0x30, 0x200, 0) is called only while the byte is below 8. */
 void func_8011FD90(StgRec *obj, void *sub_record) {
     u8 *ex = (u8 *)sub_record;
     u32 t;
@@ -3661,7 +3661,7 @@ void func_8011FD90(StgRec *obj, void *sub_record) {
             }
             ex[0x15] = ex[0x15] + 1; /* PS1-layout */
         }
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     if (ex[0x15] < 8) { /* PS1-layout */
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
@@ -3672,7 +3672,7 @@ void func_8011FD90(StgRec *obj, void *sub_record) {
  * D_80131BBC[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
  * 1 to f08; it switches on the byte +0x16 (0x41, 0xAA and 0 call func_801200DC(sub, 4); 0xFF, 0xA5 and 0x3C call func_801200DC(sub, 6))
  * and adds 1 to it. When the byte +0x15 is below 0xAA and fA4 is 0xE it restarts the animation D_80131BBC[f08] from frame 0xE, adds 1
- * to the byte +0x15 and returns; else it calls Actor_anim_step_primary_b. */
+ * to the byte +0x15 and returns; else it calls func_80032488. */
 void func_8011FEC8(StgRec *obj, void *sub_record) {
     s32 table_index;
     /* NEEDED (formlint): local `timer`: u8 -> u32: 2 differing lines. */
@@ -3718,13 +3718,13 @@ void func_8011FEC8(StgRec *obj, void *sub_record) {
         *((u8 *)sub_record + 0x15) += 1;
         return;
     }
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 extern u8 D_80131BBC[];
 
 /* A handler of the table D_80131B9C. When f09 is 0 it calls func_801200DC(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
- * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then Actor_anim_step_primary_b. */
+ * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
 void func_80120050(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         func_801200DC(sub_record, 3);
@@ -3735,7 +3735,7 @@ void func_80120050(StgRec *obj, void *sub_record) {
     if (obj->fA7 == -1) {
         Pool_defer_class40_free((u8 *)obj);
     }
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 extern u32 D_80131C64[];

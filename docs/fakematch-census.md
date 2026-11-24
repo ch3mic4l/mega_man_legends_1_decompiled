@@ -133,7 +133,7 @@ as marked-only classes. Edited bodies use the `, edited body` marker modifier wi
 
 | function | unit | bytes | state | what it needs | source |
 |---|---|---:|---|---|---|
-| `func_80115F34` | st06/text_801142A8 | 116 | FUNCTIONAL (11 lines as written) | a **changed** body: `StgTabRec *tab_rec` formed at the top and held across the state handler and `Actor_anim_step_primary_b` (D7, an allowed class); byte-identical | `docs/hard-m7-retry33c.md`, "FAKEMATCH candidates" |
+| `func_80115F34` | st06/text_801142A8 | 116 | FUNCTIONAL (11 lines as written) | a **changed** body: `StgTabRec *tab_rec` formed at the top and held across the state handler and `func_80032488` (D7, an allowed class); byte-identical | `docs/hard-m7-retry33c.md`, "FAKEMATCH candidates" |
 | `func_80109DEC` | st0e/text_80109094 | 1,084 | FUNCTIONAL, byte-identical as written (lane4, 6a440627b, not on master at BASE) | a new class **`narrow-copy`** (`w2 = v`, refused 2026-11-01); its other devices (frame-pad, addr-across-call, D7) are allowed | lane4 m7-bytepair2fix r1 report |
 | `func_80105A5C` | st13/text_80104F90 | 1,084 | the same (lane4, 9e6655677) | `narrow-copy` | the same |
 | `func_80101F2C` | st14/text_801011D4 | 1,084 | the same (lane4, 5a9b4af68) | `narrow-copy` | the same |

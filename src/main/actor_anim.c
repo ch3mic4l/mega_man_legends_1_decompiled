@@ -186,7 +186,7 @@ void Actor_anim_step_primary(u8 *actor, u8 unused) {
     s32 entry_test;
     u32 previous_entry;
     u8 *pose_word;
-    /* Unused frame slot shared by sibling Actor_anim_step_primary_b. Both leave sp+16..23 untouched in their 32-byte frames. */
+    /* Unused frame slot shared by sibling func_80032488. Both leave sp+16..23 untouched in their 32-byte frames. */
     u8 pad[8];
 
     delay = actor[0xA5] - 1; /* PS1-layout */
@@ -284,13 +284,11 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     }
 }
 
-/* The second main copy of Actor_anim_step_primary (the suffix rule: same masked asm, its own two callees, func_80033A28 and
- * func_8003346C, in place of Actor_anim_decode_frames and Actor_pose_build).
- * Animation tick of an actor record (PS1-layout): counts the delay byte (+0xA5) down; at 0 reads the
+/* Animation tick of an actor record (PS1-layout; twin of Actor_anim_step_primary): counts the delay byte (+0xA5) down; at 0 reads the
  * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
  * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
  * func_80033A28 (pose reload) and func_8003346C. Called every frame by the stage overlays. */
-void Actor_anim_step_primary_b(void *arg) {
+void func_80032488(void *arg) {
     u8 *rec = arg;
     /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
     s32 entry = *(u32 *)(rec + 0x98);
@@ -333,7 +331,7 @@ void Actor_anim_step_primary_b(void *arg) {
     func_8003346C(rec);
 }
 
-/* The twin of Actor_anim_step_primary and Actor_anim_step_primary_b that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
+/* The twin of Actor_anim_step_primary and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
 void func_80032538(void *rec) {

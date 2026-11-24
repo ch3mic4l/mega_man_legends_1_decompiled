@@ -459,7 +459,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_80113880[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80113318[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_80113318[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -488,7 +488,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != *(u8 *)&actor->fAC) {
             func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -1944,7 +1944,7 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
     contact_pos.y -= 0x28;
     func_800341BC((u8 *)&contact_pos, 0x4B, 0, 0x8000, actor->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
     func_8002C8CC((u8 *)actor, 0x50, 0x200, 0);
 }
 
@@ -2065,7 +2065,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
     St08_add_actor_near_entry_raised(rec, hit);
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 
@@ -2245,7 +2245,7 @@ extern s32 D_800C4C54[];
  * flag record at +0x348 and, while the wobble counter (f0D) runs, swings the yaw by +-0x100 plus a per-frame term. When the
  * record's flag word (+0x350) has bit 27 set it advances the scene's byte counter (D_800C4C52 += 2 + D_800C4C53) and restarts
  * the wobble (f0D = 0x10). Then it registers a hit box at the position (func_800341BC, flag word as the out-flags), clears the
- * flag word and calls the two draw steps Actor_anim_step_primary_b and func_8002C8CC. What the object is on screen was not seen, so no name.
+ * flag word and calls the two draw steps func_80032488 and func_8002C8CC. What the object is on screen was not seen, so no name.
  */
 void Stg_step_inward_slide(StgRec *obj) {
     StgPos hit_pos;
@@ -2298,7 +2298,7 @@ void Stg_step_inward_slide(StgRec *obj) {
     hit_pos.y -= 0x14;
     func_800341BC((u8 *)&hit_pos, 0x4B, 0, 0x8000, obj->f01, flag_rec + 8, 0x04800000, 0, 0x80); /* PS1-layout: flag_rec + 8 is the flag word at 0x350 */
     *(u32 *)(flag_rec + 8) = 0; /* PS1-layout */
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
     func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
 }
 
@@ -2429,7 +2429,7 @@ void func_80106910(StgRec *actor, u32 unused) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -2471,7 +2471,7 @@ void func_80106910(StgRec *actor, u32 unused) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 36 differing lines, 1088 -> 1084 B */
             return;
@@ -2490,7 +2490,7 @@ void func_80106910(StgRec *actor, u32 unused) {
             func_80107008((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 34 differing lines, 1088 -> 1084 B */
             return;
@@ -2527,7 +2527,7 @@ void func_80106910(StgRec *actor, u32 unused) {
             actor->f08 = 6;
         }
     animate:
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -2782,7 +2782,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
 
 /* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
  * func_80048E6C(rec) - 0x7D0 (it does not return). Then f46 -= 0x10; when Stg_npc_move_or_free(rec,
- * &probe) returns 0 in its low byte, calls Actor_anim_step_primary_b(rec).
+ * &probe) returns 0 in its low byte, calls func_80032488(rec).
  * Slot 1 of the rise-away actor's two-entry state table D_80113AE0 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 probe;
@@ -2795,14 +2795,14 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     }
     rec->f46 = (s16) (rec->f46 - 0x10);
     if (!(Stg_npc_move_or_free(rec, &probe) & 0xFF)) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 
 extern u32 D_80113AF4[];
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls D_80113AF4[f08](rec) and, when mask 0x02
  * of f00 is set, func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls
- * Actor_anim_step_primary_b(rec); else state++. */
+ * func_80032488(rec); else state++. */
 void func_80107470(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -2812,7 +2812,7 @@ void func_80107470(ObjHdr *h) {
         func_8002C8CC((u8 *)(StgRec *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->state != 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
         return;
     }
     ((StgRec *)h)->state++;
@@ -2872,11 +2872,11 @@ extern u32 D_80113AF8[];
 
 typedef void StgFnPA(StgRec *, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 
 /* Copies the eight bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the eight bytes at +0x54
  * to +0x5C. Calls D_80113AF8[f08](rec, f28), then when mask 0x02 of f00 is set
- * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls Actor_anim_step_primary_b(rec); else
+ * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
  * state++. */
 void func_801076BC(ObjHdr *obj) {
     u32 param;
@@ -2902,7 +2902,7 @@ void func_801076BC(ObjHdr *obj) {
     }
     state = ((StgRec *)obj)->state;
     if (state != 0) {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         return;
     }
     ((StgRec *)obj)->state = state + 1;

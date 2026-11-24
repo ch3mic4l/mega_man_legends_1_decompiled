@@ -159,7 +159,7 @@ void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void func_800322A8(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 s32 func_80048E6C(u8 *arg0);
 
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
@@ -199,7 +199,7 @@ void func_8010558C(StgRec *actor) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -241,7 +241,7 @@ void func_8010558C(StgRec *actor) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 36 differing lines, 1088 -> 1084 B */
             return;
@@ -260,7 +260,7 @@ void func_8010558C(StgRec *actor) {
             func_80105C84((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 34 differing lines, 1088 -> 1084 B */
             return;
@@ -297,7 +297,7 @@ void func_8010558C(StgRec *actor) {
             actor->f08 = 6;
         }
     animate:
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -549,7 +549,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* limit = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below limit (unsigned): func_80031824(r). Then f46 -= 0x10; when the low byte of Stg_npc_move_or_free(r, &limit) is 0: Actor_anim_step_primary_b(r).
+/* limit = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below limit (unsigned): func_80031824(r). Then f46 -= 0x10; when the low byte of Stg_npc_move_or_free(r, &limit) is 0: func_80032488(r).
  * Slot 1 of the rise-away actor's two-entry state table D_80114684 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -566,7 +566,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
     if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
     }
 }
 
@@ -1754,7 +1754,7 @@ extern u32 D_801146E8[];
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter; a StgRec * local copy of it gives 12 differing lines, size 252 vs 240 B. */
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_801146E8[f08], calls func_8002C8CC
- * with 0xC and 0x200 when f00 bit 1 is set, and after the first frame (f0B is 0 and is set to 1) calls Actor_anim_step_primary_b each
+ * with 0xC and 0x200 when f00 bit 1 is set, and after the first frame (f0B is 0 and is set to 1) calls func_80032488 each
  * frame.
  * The leashed object's per-frame wrapper (entry of D_8010F03C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
@@ -1766,7 +1766,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
     if (((StgRec *)obj)->f0B != 0) {
-        Actor_anim_step_primary_b((StgRec *)obj);
+        func_80032488((StgRec *)obj);
     } else {
         ((StgRec *)obj)->f0B++;
     }
@@ -1905,7 +1905,7 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
 
 extern u32 D_80114708[];
 
-/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls D_80114708[f08](obj). Then f0B nonzero gives Actor_anim_step_primary_b(obj), otherwise f0B++. When f00 has mask 2: func_8002C8CC(obj, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(obj, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. Last, always, the word at 0x354 = 0.
+/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls D_80114708[f08](obj). Then f0B nonzero gives func_80032488(obj), otherwise f0B++. When f00 has mask 2: func_8002C8CC(obj, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(obj, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. Last, always, the word at 0x354 = 0.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table D_80114708 (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1918,7 +1918,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, D_80114708[obj->f08])(obj);
     sub = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     if (obj->f0B != 0) {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     } else {
         obj->f0B = obj->f0B + 1;
     }

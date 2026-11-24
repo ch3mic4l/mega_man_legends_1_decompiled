@@ -85,7 +85,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
         }
         break;
     }
-    Actor_anim_step_primary_b((u8 *)rec);
+    func_80032488((u8 *)rec);
     *(s32 *)ctl = func_8004B414((u8 *)rec); /* PS1-layout: fC4 through the ctl pointer, as the original does */
     ground_y = func_80048E6C((u8 *)rec);
     if ((*(u32 *)(ctl + 4) & 0x300000) == 0x100000 && ground_y == rec->pos.y) { /* PS1-layout */
@@ -269,11 +269,11 @@ void Subcity_step_actor_turn(StgRec *actor) {
     actor->f56 &= 0xFFF;
 }
 
-/* Actor_anim_step_primary_b(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). If y - pos2.y >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0). Otherwise pos.y = y and f20 = y << 16. */
+/* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). If y - pos2.y >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0). Otherwise pos.y = y and f20 = y << 16. */
 void func_8010F890(StgRec *rec) {
     s32 y;
 
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
     rec->fC4 = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
     if (y - ((StgMove *)rec)->pos2.y >= 0x10) {

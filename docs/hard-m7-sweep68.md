@@ -11,7 +11,7 @@
 | `st04:Stg_near_actor_step` (was `func_80102358`) | 444 B | the movement copies as in `func_80104CB8` (`StgMove`); the sub-record pointer is a local set at its declaration and used for both flag reads (reading the first flag through `arg0->sub.flags` is 12 differing lines); the last call is **two calls**, one per kind (1 or 3), not a ternary or a variable (5 differing lines, 440 B) |
 | `st1b:Stg_entry_setup` (was `func_80100818`) | 520 B | the entry set-up in the family's form; the entry switch has case 1 **falling into** cases 0 and 2 (the player flag store is shared; the duplicated store is 15 differing lines, 532 B) |
 
-Declarations: st04 now declares `func_80104AC4`, `func_8002C8CC`, `Actor_anim_step_primary_b`, `func_80051B68` and `func_80048E6C` once, above their first use (the later copies are gone); st08 moved `D_800AD168` and the `func_8011193C`/`func_800319F4` prototypes above `Stg_anim_start`.
+Declarations: st04 now declares `func_80104AC4`, `func_8002C8CC`, `func_80032488`, `func_80051B68` and `func_80048E6C` once, above their first use (the later copies are gone); st08 moved `D_800AD168` and the `func_8011193C`/`func_800319F4` prototypes above `Stg_anim_start`.
 
 ## Names (`docs/naming.md`)
 `Stg_effect_fade_step`, `Stg_state_tint_step`, `Stg_near_actor_step` are new names (`Stg_area_dispatch` is proposed for the FUNCTIONAL `func_80107D40`); `Stg_anim_start` (twelfth copy) and `Stg_entry_setup` (22nd copy) joined their families. Identical-asm INCLUDE_ASM copies that take the new names when they are C: `st0e 0x8010D944` (`Stg_effect_fade_step`), `st09 0x8010BFE4` and `st0e 0x8010381C` (`Stg_state_tint_step`).

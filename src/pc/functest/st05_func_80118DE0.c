@@ -7,7 +7,7 @@
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, func_800341BC's own `ft_hook_func_800341BC`, the handler through a private R4 table; test doubles of
  * pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x350 bytes), of the scratchpad
  * words 0x128..0x137 and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
- * case's scripted value (rand, func_8004B414, func_80048E6C). func_80032304, Actor_anim_step_primary_b, func_80032538 and the handlers have no other effect in the test.
+ * case's scripted value (rand, func_8004B414, func_80048E6C). func_80032304, func_80032488, func_80032538 and the handlers have no other effect in the test.
  *
  * The expectation is `model()`, the asm in its order on the same start image: the state byte +0xAC is read after the handler and again at the join (a1 is the value read once for the
  * branch), +0xAD at the compare, +0x54 for the scratchpad word and again for its sign, the halfword +0x16 after func_80048E6C, and a store in a delay slot happens before the call it sits in
@@ -101,7 +101,7 @@ enum {
     F_MASK_2000, F_NO_SEXT, F_ARG_I_SHIFT3, F_NO_ORMASK, F_NO_CLEAR, F_STRAY, F_A1_AD, F_H_SWAP, F_SCR_BYTE, F_NO_SCR4, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "rand stored as a byte",
-                                               "table index + 1", "flag test 0x100", "animation test index != 1", "Actor_anim_step_primary_b and func_800322A8 swapped", "scratch word from +0x58 only",
+                                               "table index + 1", "flag test 0x100", "animation test index != 1", "func_80032488 and func_800322A8 swapped", "scratch word from +0x58 only",
                                                "scratch word 4 from +0x58 when nonzero", "func_8003346C skipped", "+0x1C cleared after func_8004B414", "collision mask 0x2000",
                                                "height compare without the sign extension", "ninth argument >> 3", "seventh argument without the constant", "final +0x20 clear skipped",
                                                "stray RAM store", "a1 from +0xAD", "handler arguments swapped", "scratch word stored as a byte", "scratch word 4 skipped"};
@@ -704,7 +704,7 @@ static void literal_rows(void) {
 
     memset(base_ram, 0, PS1_RAM_SIZE);
 
-    /* A: the flag 0x200 is set, the animation index unchanged: Actor_anim_step_primary_b; the collision word has 0x1000 clear, the height matches: hit = 1; the effect gets 0x80 */
+    /* A: the flag 0x200 is set, the animation index unchanged: func_80032488; the collision word has 0x1000 clear, the height matches: hit = 1; the effect gets 0x80 */
     row_start(&l, "A flag 0x200, same index", 1, 5, 9, 0x0200, 0x1234, 0x44, 0x12345678, 0x0400, 0x31, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 1, C0, S0, 0);
@@ -742,7 +742,7 @@ static void literal_rows(void) {
     st(&l, 0xAC, 1, 9, 1);
     check_case(&l.cs, 1, &l);
 
-    /* D: +0xAC == 1 without the flag takes the same branch (Actor_anim_step_primary_b); the height 0x32 != +0x16 = 0x31: hit = 0; bit 0x400 of the flags is not the effect's 0x80; a collision word with high bits set; +0x01 = 0xFF is an unsigned byte */
+    /* D: +0xAC == 1 without the flag takes the same branch (func_80032488); the height 0x32 != +0x16 = 0x31: hit = 0; bit 0x400 of the flags is not the effect's 0x80; a collision word with high bits set; +0x01 = 0xFF is an unsigned byte */
     row_start(&l, "D index 1, no flag", 0, 1, 7, 0x0400, 0xFFFF, 0xFF, 0x0000FFFF, (s32)0xFFFFEFFF, 0x32, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 0, C0, S0, 0);

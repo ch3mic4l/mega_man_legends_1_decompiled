@@ -349,7 +349,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
  * calls Camera_move_start_scene_hold(v, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
  * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores func_80031198(pos, Player_work pos) in D_8012BA30 and
- * sets the mode f08 (+0x08) = 2. Otherwise calls Actor_anim_step_primary_b(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
+ * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_5198(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -373,19 +373,19 @@ void Stg_talker_wait_select_5198(StgRec *r) {
         return;
     }
     if (r->f0D == 0) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
     r->f0D = 0;
 }
 
-/* func_8002FEA4(record, f44, 0, 0); then Actor_anim_step_primary_b(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
+/* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
  * f0D = 0. */
 void func_8010DD0C(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
@@ -435,7 +435,7 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
 }
 
 /* Adds func_80031D5C(D_8012BA30, f56, f64) to f56 (& 0xFFF). When that result is 0 as an s16 and func_8003A13C() == 0:
- * func_80063BC8(&pos, 3, 0, f0C), func_800322A8(rec, 8, 0), f09 = 1, f08 += 1 and return. Otherwise Actor_anim_step_primary_b(rec). */
+ * func_80063BC8(&pos, 3, 0, f0C), func_800322A8(rec, 8, 0), f09 = 1, f08 += 1 and return. Otherwise func_80032488(rec). */
 void func_8010DE88(StgRec *r) {
     s16 delta;
 
@@ -448,11 +448,11 @@ void func_8010DE88(StgRec *r) {
         r->f08 = (u8)(r->f08 + 1);
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 /* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0) and next mode f08 (+0x08);
- * otherwise Actor_anim_step_primary_b(record). */
+ * otherwise func_80032488(record). */
 void Stg_talker_wait_request_done_51A4(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
@@ -460,12 +460,12 @@ void Stg_talker_wait_request_done_51A4(StgRec *r) {
         r->f08 = r->f08 + 1;
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 /* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
  * func_800322A8(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
- * otherwise Actor_anim_step_primary_b(record). */
+ * otherwise func_80032488(record). */
 void Stg_talker_turn_back_release_51A4(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
@@ -481,7 +481,7 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 extern u32 D_801251E0[];
@@ -511,7 +511,7 @@ void func_8010E0E0(StgRec *obj) {
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
  * calls Camera_move_start_scene_hold(v, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
  * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores func_80031198(pos, Player_work pos) in D_8012BA38 and
- * sets the mode f08 (+0x08) = 2. Otherwise calls Actor_anim_step_primary_b(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
+ * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_51CC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -535,7 +535,7 @@ void Stg_talker_wait_select_51CC(StgRec *r) {
         return;
     }
     if (r->f0D == 0) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
@@ -629,5 +629,5 @@ void St06_select_city_hall_contribution_dialogue(StgRec *actor) {
         actor->f08 = actor->f08 + 1;
         return;
     }
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
 }

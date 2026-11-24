@@ -181,12 +181,12 @@ void Stg_start_animation_19_b(StgRec *obj) {
     }
 }
 
-/* Calls D_8010E794[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), Actor_anim_step_primary_b(rec). */
+/* Calls D_8010E794[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). */
 void func_80106D54(StgRec *obj) {
     PS1_FN(StgFn, D_8010E794[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
 }
 
@@ -199,7 +199,7 @@ void func_80106DBC(ObjHdr *h) {
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7B0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If state != 0: Actor_anim_step_primary_b(rec); else state++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7B0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
 void func_80106E14(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
@@ -209,7 +209,7 @@ void func_80106E14(ObjHdr *h) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->state != 0) {
-        Actor_anim_step_primary_b(((StgRec *)h));
+        func_80032488(((StgRec *)h));
         return;
     }
     ((StgRec *)h)->state = ((StgRec *)h)->state + 1;

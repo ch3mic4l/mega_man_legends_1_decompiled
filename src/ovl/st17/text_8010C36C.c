@@ -128,7 +128,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         linked->f06 |= 0x20;
         break;
     case 1:
-        Actor_anim_step_primary_b(record);
+        func_80032488(record);
         break;
     case 3:
         record->f58 = 0x28;
@@ -236,7 +236,7 @@ void St17_step_actor_z_velocity_limit(StgRec *actor, s32 *unused_subrecord) {
     if (*(u8 *)&actor->fAC != actor->fAD) {
         func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
 }
 
@@ -261,7 +261,7 @@ PS1_LAYOUT(StgSubWords, 0x1A);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
  * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and D_8011BE08[f08](obj, sub_words). Then
- * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else Actor_anim_step_primary_b(obj), and
+ * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
  * finally increments the halfword at sub_words + 0x142. */
 void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -274,7 +274,7 @@ void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     if (*(u8 *)&obj->fAC != obj->fAD) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     *(u16 *)((u8 *)sub_words + 0x142) = *(u16 *)((u8 *)sub_words + 0x142) + 1; /* PS1-layout */
 }
@@ -1843,7 +1843,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
 /* Saves pos, fix, rot into pos2, fix2, rot2. When f08 is 0 it ORs f00 with 2, calls
  * func_8002F9EC(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
  * f78 = 0, calls func_800322A8(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
- * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls Actor_anim_step_primary_b(rec). */
+ * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls func_80032488(rec). */
 void St17_init_and_step_model_negative_z(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
@@ -1866,7 +1866,7 @@ void St17_init_and_step_model_negative_z(ObjHdr *h) {
         m->pos.z = m->pos.z - 0x18;
         m->fix.x = (s32)((u32)(s32)m->pos.x << 0x10);
     }
-    Actor_anim_step_primary_b(h);
+    func_80032488(h);
 }
 
 extern u32 D_8011BED8[];
@@ -1908,9 +1908,9 @@ void St17_init_scene_descender(StgRec *obj, s32 *block) {
 
 extern u8 D_800C4C51;
 
-/* Calls Actor_anim_step_primary_b on the record, then f08++ when D_800C4C51 is 1. */
+/* Calls func_80032488 on the record, then f08++ when D_800C4C51 is 1. */
 void St17_tick_anim_until_scene_step_1(StgRec *obj, s32 *unused_1) {
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
     if (D_800C4C51 == 1) {
         obj->f08 = obj->f08 + 1;
     }

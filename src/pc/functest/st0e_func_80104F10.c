@@ -5,7 +5,7 @@
  *   - v0 = word 0x80, byte 0xAD = lbu 0xAC, halfword 0x15E = 0x4210; when v0 > 0x5F5E0F (unsigned) and lbu 6 & 0x80 is clear: byte 8 = 2, byte 9 = 0, return (no call);
  *   - St0e_apply_child_hit_damage(rec); v0 = func_8003648C(rec + 0x348, rec); word 0x358 = v0;
  *   - the handler: the word D_801103B0 + 4 * lbu 9 (read after the above), a code address, is called with rec;
- *   - lbu 8 (after the handler): when it is not 2: a1 = lbu 0xAC, v0 = lbu 0xAD (both after the handler); a1 != v0: func_800322A8(rec, a1, 0), else Actor_anim_step_primary_b(rec); then St0e_update_move_contact_flags(rec);
+ *   - lbu 8 (after the handler): when it is not 2: a1 = lbu 0xAC, v0 = lbu 0xAD (both after the handler); a1 != v0: func_800322A8(rec, a1, 0), else func_80032488(rec); then St0e_update_move_contact_flags(rec);
  *     lh 0x6E (after it) nonzero: St0e_add_actor_near_entry(rec); then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x40, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only) and

@@ -121,7 +121,7 @@ extern u32 D_8011A2E8[];
 void func_80102234(StgRec *arg0);
 void func_801024DC(StgRec *h);
 void func_801026E4(StgHdlRec *arg0);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 void func_801028E8(ObjHdr *h);
@@ -678,7 +678,7 @@ void func_8010AF98(StgRec *r, StgTabRec *h);
 
 /* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: St0b_init_oscillating_actor(rec, the record at
  * +0x348), func_800322A8(rec, 0, 0), f08++. Otherwise: func_8010AF98(rec, the record at +0x348),
- * then Actor_anim_step_primary_b(rec). */
+ * then func_80032488(rec). */
 void Stg_oscillating_actor_frame_update(ObjHdr *header) {
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
@@ -690,7 +690,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *header) {
         return;
     }
     func_8010AF98((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
-    Actor_anim_step_primary_b(header);
+    func_80032488(header);
 }
 
 /* Kind 0x1D in D_801190DC uses the scratchpad +0x58 dispatcher's 0x3C0-byte slots.
@@ -747,18 +747,18 @@ void func_8010AF98(StgRec *r, StgTabRec *h) {
     }
 }
 
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 extern u32 D_8011B3EC[];
 extern u8 D_800C4C48[];
 
 /* Object-loop handler (ObjCall table D_80119068[0]): runs the phase handler D_8011B3EC[f09] (phase 0 is
- * St0b_init_scene_variant_actor), then steps the animation (Actor_anim_step_primary_b) while f0D is 0.
+ * St0b_init_scene_variant_actor), then steps the animation (func_80032488) while f0D is 0.
  * St0b_step_phase_and_animate_b is the same code for D_80119068[1] with the table D_8011B3FC. */
 void St0b_step_phase_and_animate_a(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_8011B3EC[rec->f09])(rec);
     if (rec->f0D == 0) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 
@@ -794,7 +794,7 @@ void St0b_init_scene_variant_actor(StgRec *rec) {
         ((StgMove *)rec)->pos.y += 0x39A;
         ((StgMove *)rec)->fix = o->fix;
         ((StgMove *)rec)->fix.y += 0x39A;
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
         rec->f09 = 3;
         break;
     }
@@ -837,13 +837,13 @@ void St0b_place_below_first_spawned_actor(StgRec *rec) {
 extern u32 D_8011B3FC[];
 
 /* Object-loop handler (ObjCall table D_80119068[1]): runs the phase handler D_8011B3FC[f09] (phase 0 is
- * St0b_init_actor_anim_1_mode_1), then steps the animation (Actor_anim_step_primary_b) while f0D is 0; the same
+ * St0b_init_actor_anim_1_mode_1), then steps the animation (func_80032488) while f0D is 0; the same
  * code as St0b_step_phase_and_animate_a. */
 void St0b_step_phase_and_animate_b(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, D_8011B3FC[rec->f09])(rec);
     if (rec->f0D == 0) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 
@@ -918,7 +918,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
         if (anim2 != ((StgRec *)obj)->fAD) {
             func_800322A8((u8 *)obj, anim2, 0);
         } else {
-            Actor_anim_step_primary_b((StgRec *)obj);
+            func_80032488((StgRec *)obj);
         }
     }
     Offset_rotate_y(dir, ((StgRec *)obj)->f56, 0x400, 0, 0);
@@ -1753,7 +1753,7 @@ extern u32 D_8011B438[];
 /* fAD = fAC; pos, fix, rot are copied to pos2, fix2, rot2; the halfword sub.f2 = rand(); calls
  * D_8011B438[f09](rec). When sub.flags mask 0x01 is set: f09 = 0, the halfword at state = 0,
  * mask 0x01 cleared. Then func_800322A8(rec, fAC, 0) and return when fAC changed from fAD, else
- * Actor_anim_step_primary_b(rec). */
+ * func_80032488(rec). */
 void func_8010CD90(StgRec *rec) {
     u8 cur;
 
@@ -1773,7 +1773,7 @@ void func_8010CD90(StgRec *rec) {
         func_800322A8((u8 *)rec, cur, 0);
         return;
     }
-    Actor_anim_step_primary_b(rec);
+    func_80032488(rec);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1795,7 +1795,7 @@ s32 func_8004B414(u8 *rec);
 
 /* fAD = fAC; copies pos, fix, rot to pos2, fix2, rot2; f15E = 0x4210; f31E = rand(); calls
  * D_8011B43C[f08](rec, rec + 0x308). When f31C mask 0x80 is set or fAC == 1: func_800322A8(rec,
- * fAC, 0) if fAC changed from fAD, else Actor_anim_step_primary_b(rec). Otherwise: func_80032304(rec, fAC,
+ * fAC, 0) if fAC changed from fAD, else func_80032488(rec). Otherwise: func_80032304(rec, fAC,
  * 0) if fAC changed, else func_80032538(rec); scratchpad halfwords at 0x128 = f54 and at 0x12C =
  * f58 (0 when f54 is nonzero); func_8003346C(rec). In both cases then: s = func_80048E6C(rec);
  * the word at group+0x30 = 0; func_8004B414(rec) goes to group+0x2C, and when its mask 0x1000 is
@@ -1826,7 +1826,7 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
         if (rec->fAD != cur2) {
             func_800322A8((u8 *)rec, cur2, 0);
         } else {
-            Actor_anim_step_primary_b(rec);
+            func_80032488(rec);
         }
     } else {
         scr = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
@@ -2485,7 +2485,7 @@ set_y: /* the shared tail of the two sway arms: the height is the table height p
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f0B = actor->f0B + 1;
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
 }
 
 /* Sets the scene actor's scale, color and first animation.

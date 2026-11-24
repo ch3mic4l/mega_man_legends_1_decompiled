@@ -85,7 +85,7 @@ void St17_step_actor_positive_x_and_roll(ObjHdr *header) {
         func_80032538(actor);
         Actor_pose_build_yxz((u8 *)actor);
     } else {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
     func_80051B68((u8 *)actor, 1, -1, 0);
 }

@@ -9,7 +9,7 @@
  *     then the halfword O+0xA = 0 and S+0 &= 0xFFFE;
  *   - when the halfword S+0x36 is 0, the word O+0x80 is above 0x800000 (unsigned) and bit 7 of the byte O+6 is clear: func_80031824(O);
  *   - the signed halfword S+0xA, when nonzero, loses 1; the halfword S+0x36, when nonzero, loses 1;
- *   - with a = the byte O+0xAC (read now) and the byte O+0xAD: equal: Actor_anim_step_primary_b(O), else func_800322A8(O, a, 0);
+ *   - with a = the byte O+0xAC (read now) and the byte O+0xAD: equal: func_80032488(O), else func_800322A8(O, a, 0);
  *   - the byte O+0 & 2: func_8002C8CC(O, 0x30, 0x200, 0);
  *   - the byte O+0 & 1 and the halfword S+0 & 2: 8 bytes O+0x14 -> S+0xC, the halfword S+0xE loses 0x28, func_800341BC(S+0xC, 0x28, 0, 0x8000, the byte O+1, S+0x14, 0x4000000, 0x800000, 0x80).
  *
@@ -113,7 +113,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "pos2 from the fixed position", "fix2 copied as three words", "rot2 not copied", "colour stored after rand",
                                                "rand stored as a byte", "table index + 1", "B5BC test: any bit", "B5BC after the handler", "mode below 4 instead of 3",
                                                "modes up to 5 set to 4", "+0xA not cleared", "two flag bits cleared", "free test >= 0x800000", "free test without bit 7 of +6",
-                                               "countdowns before the free test", "S+0xA always decremented", "S+0x36 always decremented", "Actor_anim_step_primary_b and func_800322A8 swapped",
+                                               "countdowns before the free test", "S+0xA always decremented", "S+0x36 always decremented", "func_80032488 and func_800322A8 swapped",
                                                "a1 from +0xAD", "effect test bit 0 of +0", "effect starter argument 0x20", "shadow without the flag bit", "shadow position from the fixed position",
                                                "shadow y not lowered", "shadow argument from +0", "stray RAM store"};
 
@@ -679,7 +679,7 @@ static void literal_rows(void) {
 
     memset(base_ram, 0, PS1_RAM_SIZE);
 
-    /* A: nothing set: the handler of table entry 1 (double 1), the animation unchanged: Actor_anim_step_primary_b; the countdowns 2 and 3 step down */
+    /* A: nothing set: the handler of table entry 1 (double 1), the animation unchanged: func_80032488; the countdowns 2 and 3 step down */
     row_start(&l, "A plain", 1, 5, 0, 0x44, 0, 0, 0x0000, 3, 2, 0x12345678);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 1, C0, 0, 0);

@@ -581,7 +581,7 @@ s32 St06_unbind_player_and_set_flag_605(s32 value) {
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z to fix2, f28 to fix2.w and rot to rot2; calls the handler D_801253BC[f03]
  * (record, f28). When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When f09 is non-zero calls
- * Actor_anim_step_primary_b(record), else sets f09 = 1. */
+ * func_80032488(record), else sets f09 = 1. */
 void func_801124BC(ObjHdr *h) {
     s32 fix_w;
     u8 f09_val; /* u8: u32 or s32 differ in 1 line */
@@ -599,7 +599,7 @@ void func_801124BC(ObjHdr *h) {
     }
     f09_val = ((StgRec *)h)->f09;
     if (f09_val != 0) {
-        Actor_anim_step_primary_b((u8 *)((StgRec *)h));
+        func_80032488((u8 *)((StgRec *)h));
         return;
     }
     ((StgRec *)h)->f09 = f09_val + 1;
@@ -877,7 +877,7 @@ void func_80112C9C(StgRec *rec) {
  * sets mask 0x80 of pl->fBD, calls Camera_move_start_scene_hold(v, 0x100, func_80031198(player
  * pos, record pos) + 0x800, D_800A396C) with v = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), then
  * func_800322A8(record, 1, 0), D_8012BA70 = func_80031198(record pos, player pos), f08 = 2.
- * Otherwise Actor_anim_step_primary_b(record) when f0D is 0, else func_800322A8(record, (s8)f0E, 0) and f0D =
+ * Otherwise func_80032488(record) when f0D is 0, else func_800322A8(record, (s8)f0E, 0) and f0D =
  * 0. */
 void Stg_talker_wait_select_53D0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -901,18 +901,18 @@ void Stg_talker_wait_select_53D0(StgRec *r) {
         return;
     }
     if (r->f0D == 0) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
     r->f0D = 0;
 }
 
-/* func_8002FEA4(record, f44, 0, 0). When f0D is 0: Actor_anim_step_primary_b(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
+/* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void func_80112ED0(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
@@ -963,7 +963,7 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
 
 /* f56 = (f56 + func_80031D5C(D_8012BA70, f56, f64)) & 0xFFF. When that return value is 0 and
  * func_8003A13C() is 0: func_80063BC8(record pos, 3, 0, f0C), func_800322A8(record, 8, 0), f09 =
- * 1, f08 += 1. Otherwise Actor_anim_step_primary_b(record). */
+ * 1, f08 += 1. Otherwise func_80032488(record). */
 void func_8011304C(StgRec *r) {
     s16 delta;
 
@@ -976,10 +976,10 @@ void func_8011304C(StgRec *r) {
         r->f08 = (u8)(r->f08 + 1);
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
-/* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else Actor_anim_step_primary_b(record). */
+/* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else func_80032488(record). */
 void Stg_talker_wait_request_done_53DC(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
@@ -987,11 +987,11 @@ void Stg_talker_wait_request_done_53DC(StgRec *r) {
         r->f08 = r->f08 + 1;
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
- * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else Actor_anim_step_primary_b(record). */
+ * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
 void Stg_talker_turn_back_release_53DC(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
@@ -1007,7 +1007,7 @@ void Stg_talker_turn_back_release_53DC(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 extern u32 D_80125404[];
@@ -1027,7 +1027,7 @@ void St06_step_talk_npc_13(ObjHdr *h) {
     if (stg->fAD != anim) {
         func_800322A8((u8 *)stg, anim, 0);
     } else {
-        Actor_anim_step_primary_b(stg);
+        func_80032488(stg);
     }
     if (stg->f00 & 2) {
         func_8002C8CC((u8 *)stg, 0x50, 0x200, 0);

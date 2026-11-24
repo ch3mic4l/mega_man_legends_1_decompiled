@@ -59,7 +59,7 @@ extern s32 D_800C4C58;
  * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, func_801072E0(rec, t, 0), func_80107308(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
  * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
- * Then func_80107330(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else Actor_anim_step_primary_b(rec). */
+ * Then func_80107330(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -134,7 +134,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 extern u32 D_8011B5F8[];
@@ -314,7 +314,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         /* fall through */
     case 3:
         func_8002FEA4((u8 *)actor, actor->f48, 0, 0);
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         break;
     case 1:
     case 4:
@@ -353,7 +353,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
 
-/* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls Actor_anim_step_primary_b when f0D is 0,
+/* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
  * then calls func_80107AEC with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void func_8010787C(ObjHdr *h) {
@@ -361,7 +361,7 @@ void func_8010787C(ObjHdr *h) {
 
     PS1_FN(StgFn, D_8011B648[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     }
     func_80107AEC((StgRec *)h, sub);
 }
@@ -534,7 +534,7 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
         func_800322A8((u8 *)actor, clip, cursor->f02);
         return;
     }
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
 }
 
 extern u32 D_8011B774[];
@@ -680,7 +680,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 extern u32 D_8011B7F4[];
@@ -839,7 +839,7 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
         break;
     case 1:
     case 3:
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         break;
     case 2:
         break;
@@ -890,13 +890,13 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     case 1:
         break;
     case 2:
-        Actor_anim_step_primary_b((StgRec *)header);
+        func_80032488((StgRec *)header);
         break;
     }
 }
 
 /* Group 0A actor row 1 (D_8011A7F4[1], after St17_step_gated_clip_01_actor): on the first frame sets f00 mask 0x02, scale
- * and colour 0x4210 and starts clip 0; afterwards ticks the clip (Actor_anim_step_primary_b). */
+ * and colour 0x4210 and starts clip 0; afterwards ticks the clip (func_80032488). */
 void St17_step_clip_00_actor(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f08 == 0) {
         ((StgRec *)hdr)->f00 |= 0x2;
@@ -907,7 +907,7 @@ void St17_step_clip_00_actor(ObjHdr *hdr) {
         func_800322A8((u8 *)hdr, 0, 0);
         ((StgRec *)hdr)->f08 += 1;
     } else {
-        Actor_anim_step_primary_b((StgRec *)hdr);
+        func_80032488((StgRec *)hdr);
     }
 }
 
@@ -917,7 +917,7 @@ void Stg_step_model_row_script_pair_2A_40_a(StgRec *, void *);
 
 /* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
  * fAC, calls the state handler D_8011B844[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then func_800322A8 (animation change, the
- * cursor's f02 as third argument) if fAC changed, else Actor_anim_step_primary_b. */
+ * cursor's f02 as third argument) if fAC changed, else func_80032488. */
 /* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and Stg_step_model_row_script_pair_2A_40_a, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
 void func_80108A28(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -935,7 +935,7 @@ void func_80108A28(ObjHdr *h) {
     if (new_anim != rec->fAD) {
         func_800322A8((u8 *)h, (s32)new_anim, (s32)cursor->f02);
     } else {
-        Actor_anim_step_primary_b((StgRec *)h);
+        func_80032488((StgRec *)h);
     }
 }
 

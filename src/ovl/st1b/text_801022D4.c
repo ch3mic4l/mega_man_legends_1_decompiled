@@ -184,7 +184,7 @@ void Stg_near_actor_init(StgRec *actor) {
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_8010E4C0[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_8010DF58[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010DF58[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -213,7 +213,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != ((u8 *)actor)[0xAC]) { /* PS1-layout */
             func_800322A8((u8 *)actor, ((u8 *)actor)[0xAC] /* PS1-layout */, 0);
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -1530,7 +1530,7 @@ void Flutter_step_group_actor_animation(ObjHdr *header) {
     if (*(u8 *)&actor->fAC != actor->fAD) {
         func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
@@ -1625,12 +1625,12 @@ void Flutter_step_group_actor_vertical_drop(StgRec *actor) {
 }
 
 /* Calls D_8010E6F8[f09](record). Then when f0D is 0: func_80030150(the three words at +0x1C, pos)
- * and Actor_anim_step_primary_b(record). */
+ * and func_80032488(record). */
 void func_80105290(StgRec *obj) {
     PS1_FN(StgFn, D_8010E6F8[obj->f09])(obj);
     if (obj->f0D == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
 }
 

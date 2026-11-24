@@ -270,13 +270,13 @@ extern u32 D_80130AF0[];
 void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8010BAD0(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
@@ -414,11 +414,11 @@ void Stg_npc_turn_back_after_hits(StgRec *, s32);
 s32 Stg_npc_move_or_free(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: Stg_npc_move_or_free(rec, &hit) returns nonzero (low byte) -> return;
  * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
- * func_80111430(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, Actor_anim_step_primary_b; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
- * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, Actor_anim_step_primary_b. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
- * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else Actor_anim_step_primary_b. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else Actor_anim_step_primary_b.
- * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, Actor_anim_step_primary_b.
- * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, Actor_anim_step_primary_b. Ends by clearing the word at +0x348 (the returns above skip it). */
+ * func_80111430(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
+ * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
+ * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
+ * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
+ * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
 void func_80110D38(StgRec *obj, s32 *unused_context) {
     u32 query_value;
     u8 *sub;
@@ -453,7 +453,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
             Stg_npc_set_turn_rate(obj, query_value);
         }
         Stg_npc_pick_mode_by_distance((u8 *)obj);
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         if (obj->f09 == 0) {
             obj->f08 = 2;
         } else {
@@ -497,7 +497,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
             obj->f74 = 1;
             obj->f08++;
         } else {
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         /* NEEDED (formlint): mask `& 0xFF` removed: 36 differing lines, size 1088 -> 1084 B. */
         if (Stg_npc_move_or_free(obj, &query_value) & 0xFF) { /* 36 lines change without the & 0xFF (1088 -> 1084 bytes) */
@@ -517,7 +517,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
             func_80111430((u8 *)obj, 0);
             obj->f08++;
         } else {
-            Actor_anim_step_primary_b(obj);
+            func_80032488(obj);
         }
         /* NEEDED (formlint): mask `& 0xFF` removed: 34 differing lines, size 1088 -> 1084 B. */
         if (Stg_npc_move_or_free(obj, &query_value) & 0xFF) { /* 34 lines change without the & 0xFF (1088 -> 1084 bytes) */
@@ -557,7 +557,7 @@ void func_80110D38(StgRec *obj, s32 *unused_context) {
             obj->f08 = 6;
         }
 animate:
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
         break;
     }
     *(u32 *)sub = 0; /* PS1-layout: the word over flags, f2 and cnt of the StgSub tail */
@@ -820,7 +820,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     func_8001A050(0x109, &obj->pos);
 }
 
-/* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; Actor_anim_step_primary_b unless Stg_npc_move_or_free(rec, &hit) returns nonzero.
+/* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless Stg_npc_move_or_free(rec, &hit) returns nonzero.
  * Slot 1 of the rise-away actor's two-entry state table D_8013136C (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 query_value;
@@ -835,7 +835,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
     rec->f46 = (s16) (rec->f46 - 0x10);
     /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line, size 120 -> 116 B. */
     if (!(Stg_npc_move_or_free(rec, &query_value) & 0xFF)) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 

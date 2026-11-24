@@ -1937,13 +1937,13 @@ void func_8010327C(StgRec *rec) {
 
 extern u32 D_80107720[];
 
-/* Calls the handler D_80107720[f09] with the record. When f0D == 0: func_80030150(rec + 0x1C, rec + 0x14) and Actor_anim_step_primary_b(rec). */
+/* Calls the handler D_80107720[f09] with the record. When f0D == 0: func_80030150(rec + 0x1C, rec + 0x14) and func_80032488(rec). */
 /* Proposed: Stg_scene_dispatch_sequence_actor_ab. */
 void func_801032B8(StgRec *rec) {
     PS1_FN(StgFn, D_80107720[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
 }
 
@@ -2302,12 +2302,12 @@ void func_80103CDC(StgRec *rec) {
     PS1_FN(StgFn, D_801079BC[rec->f09])(rec);
 }
 
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
 
-/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and Actor_anim_step_primary_b(obj).
+/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
  * Finally func_801035F4(obj) and Stg_sync_linked_roll_to_anim(obj). */
 void St02_step_sequence_actor_cd(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
@@ -2316,7 +2316,7 @@ void St02_step_sequence_actor_cd(ObjHdr *obj) {
     func_80103CDC((StgRec *)obj);
     if (((StgRec *)obj)->f0C == 0) {
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        Actor_anim_step_primary_b((u8 *)(StgRec *)obj);
+        func_80032488((u8 *)(StgRec *)obj);
     }
     func_801035F4((StgRec *)obj);
     Stg_sync_linked_roll_to_anim((StgRec *)obj);

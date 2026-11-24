@@ -56,7 +56,7 @@ void func_8010C698(StgRec *actor, s32 param) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -100,7 +100,7 @@ void func_8010C698(StgRec *actor, s32 param) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         /* NEEDED: Removing the byte mask changes 36 lines (1088 -> 1084 B). */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
@@ -120,7 +120,7 @@ void func_8010C698(StgRec *actor, s32 param) {
             func_8010CD90(actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         /* NEEDED: Removing the byte mask changes 34 lines (1088 -> 1084 B). */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
@@ -160,7 +160,7 @@ void func_8010C698(StgRec *actor, s32 param) {
             actor->f08 = 6;
         }
     animate:
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -403,7 +403,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
 }
 
 /* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
- * Stg_npc_move_or_free(record, &lim_io) returns non-zero, calls Actor_anim_step_primary_b(record).
+ * Stg_npc_move_or_free(record, &lim_io) returns non-zero, calls func_80032488(record).
  * Slot 1 of the rise-away actor's two-entry state table D_80125170 (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_io;
@@ -416,13 +416,13 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
     r->f46 = (s16) (r->f46 - 0x10);
     if (!(Stg_npc_move_or_free(r, &lim_io) & 0xFF)) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
     }
 }
 
 /* Copies pos, fix, rot and f28 (+0x28, into fix2.w) to the pos2/fix2/rot2 fields, calls the handler D_80125184[f03] (f03 at
  * +0x03) with the record and f28, and when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0). A non-zero f09
- * (+0x09) calls Actor_anim_step_primary_b(record); otherwise f09 becomes 1. */
+ * (+0x09) calls func_80032488(record); otherwise f09 becomes 1. */
 void func_8010D1F8(ObjHdr *h) {
     s32 fix_w;
     u8 f09_val; /* u8: u32 or s32 differ in 1 line */
@@ -440,7 +440,7 @@ void func_8010D1F8(ObjHdr *h) {
     }
     f09_val = ((StgRec *)h)->f09;
     if (f09_val != 0) {
-        Actor_anim_step_primary_b((u8 *)((StgRec *)h));
+        func_80032488((u8 *)((StgRec *)h));
         return;
     }
     ((StgRec *)h)->f09 = f09_val + 1;

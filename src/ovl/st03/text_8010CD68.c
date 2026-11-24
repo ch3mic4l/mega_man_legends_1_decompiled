@@ -102,7 +102,7 @@ extern u8 D_80116810[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *rec);
 extern u32 D_80116864[];
@@ -213,7 +213,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
@@ -430,7 +430,7 @@ extern u32 D_80117110[];
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
  * f09 handler of D_80117110; sub.flags mask 0x01 resets state and f0B and is dropped (f09 is stored
  * again only when it is 0, as in the original). Then restarts the animation when fAC
- * changed (else Actor_anim_step_primary_b), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
+ * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
 void St03_fast_walk_actor_frame_update(StgRec *rec) {
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -450,7 +450,7 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
     if (rec->fAD != (u8)rec->fAC) {
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
     } else {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
@@ -739,7 +739,7 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     if (rec->fAD != anim) {
         func_800322A8((u8 *)rec, (s32) anim, 0);
     } else {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);

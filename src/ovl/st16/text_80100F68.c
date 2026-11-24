@@ -108,7 +108,7 @@ void func_801010CC(StgRec *r) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 
 extern u32 D_80103B04[];
 
@@ -151,8 +151,8 @@ void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always Actor_anim_step_primary_b(rec). */
-/* Proposed Stg_step_animation_1: selects animation 1 on state entry and ticks it through Actor_anim_step_primary_b
+/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80032488(rec). */
+/* Proposed Stg_step_animation_1: selects animation 1 on state entry and ticks it through func_80032488
  * each frame. Other overlay copies defer the family rename.
  */
 void func_80101210(StgRec *r) {
@@ -160,7 +160,7 @@ void func_80101210(StgRec *r) {
         func_800322A8((u8 *)r, 1, 0);
         r->state = (u8) (r->state + 1);
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 extern u32 D_80103BAC[];
@@ -506,7 +506,7 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
         ((StgRec *)header)->f08++;
     }
     PS1_FN(StgFn, D_80103BC4[((StgRec *)header)->f09])((StgRec *)header);
-    Actor_anim_step_primary_b(header);
+    func_80032488(header);
 }
 
 /* Selects the flight animation update for the current scene variant. */
@@ -517,7 +517,7 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
     }
     if (D_800C4C50 == 1) {
         if (D_800C4C51 == D_800C4C50) {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
             return;
         }
         func_80033A28((u8 *)actor);

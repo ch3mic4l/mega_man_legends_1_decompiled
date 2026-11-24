@@ -37,7 +37,7 @@ The original D7 body scratch-matches, but its +0x4E0 address survives the dispat
 animation call for one final argument. History: `hard-m7-retry13c.md` and `hard-m7-stagerule1.md`;
 the previously logged inline-only 108/116-byte form was not repeated. New arm duplication puts
 `func_8010A3A8(obj, (StgTabRec *)obj->f4E0)` in both arms of the f0D test, after the optional
-`Actor_anim_step_primary_b`. This is allowed arm duplication (2026-11-02), with no early sub-record local:
+`func_80032488`. This is allowed arm duplication (2026-11-02), with no early sub-record local:
 **3 differing lines, score 405, 116/116 bytes**. No promotion; original restored.
 The 2026-11-03 early-load permission covers a loaded value before an opaque call, not this address.
 Family copies outside the pool: st06 `func_80115F34`; st0b `func_801028E8`, `func_80102F24`,

@@ -347,7 +347,7 @@ void Stg_hopper_init(StgRec *obj) {
     Stg_actor_shadow_step(obj);
 }
 
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St06_shadow_handlers[];
@@ -385,7 +385,7 @@ void Stg_actor_shadow_step(StgRec *object) {
     if (actor->fAD != (u8)actor->fAC)
         func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     else
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     if (actor->f00 & 2)
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
@@ -916,7 +916,7 @@ extern u32 D_80124F04[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80051B68 when the sub-record's flag 2 is set, runs the
  * mode handler D_80124F04[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_8012499C[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_8012499C[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -945,7 +945,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != (u8)actor->fAC) {
             func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2252,7 +2252,7 @@ void St06_init_interaction_actor_pose(StgRec *actor) {
  * ORs the player's fBD with 0x80, calls Camera_move_start_scene_hold with the vector (f180[0] vx,
  * vy - 0x20, vz), 0x100, func_80031198(player pos, &pos) + 0x800 and D_800A396C, then
  * func_800322A8(rec, 1, 0), sets D_8012BA08 = func_80031198(&pos, player pos), f08 = 2 and returns.
- * In the other case, when f0D is 0 it calls Actor_anim_step_primary_b(r) and returns, else it calls
+ * In the other case, when f0D is 0 it calls func_80032488(r) and returns, else it calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
 void Stg_talker_wait_select_5130(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2276,19 +2276,19 @@ void Stg_talker_wait_select_5130(StgRec *r) {
         return;
     }
     if (r->f0D == 0) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
     r->f0D = 0;
 }
 
-/* Calls func_8002FEA4(r, f44, 0, 0). When f0D is 0, calls Actor_anim_step_primary_b(r); otherwise calls
+/* Calls func_8002FEA4(r, f44, 0, 0). When f0D is 0, calls func_80032488(r); otherwise calls
  * func_800322A8(r, f0E, 0) and clears f0D. */
 void func_8010C090(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (r->f0D == 0) {
-        Actor_anim_step_primary_b(r);
+        func_80032488(r);
         return;
     }
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
@@ -2341,7 +2341,7 @@ void Stg_talker_init_keep_f09_513C(StgRec *rec) {
 /* Sets f56 to (f56 + delta) & 0xFFF with delta = func_80031D5C(D_8012BA08, f56, f64) as an s16.
  * When delta is 0 and func_8003A13C() is 0: calls func_80063BC8(&pos, 3, 0, f0C) and
  * func_800322A8(r, 8, 0), sets f09 = 1, increments f08 and returns. Otherwise calls
- * Actor_anim_step_primary_b(r). */
+ * func_80032488(r). */
 void func_8010C20C(StgRec *r) {
     s16 delta;
 
@@ -2354,11 +2354,11 @@ void func_8010C20C(StgRec *r) {
         r->f08 = (u8)(r->f08 + 1);
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 /* When D_800987B0[0] is 0: calls Camera_move_end_scene_restore() and func_800322A8(r, 1, 0),
- * increments f08 and returns. Otherwise calls Actor_anim_step_primary_b(r). */
+ * increments f08 and returns. Otherwise calls func_80032488(r). */
 void Stg_talker_wait_request_done_513C(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
@@ -2366,13 +2366,13 @@ void Stg_talker_wait_request_done_513C(StgRec *r) {
         r->f08 = r->f08 + 1;
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 /* Sets f56 to (f56 + delta) & 0xFFF with delta = func_80031D5C(f5E, f56, f64) as an s16. When delta
  * is 0 and func_8003A13C() is 0: calls func_800322A8(r, 0, 0), sets f09 = 0, clears the mask
  * 0x80 of D_800B526D, ORs the player's f00 with 2, sets f08 = 1 and returns. Otherwise calls
- * Actor_anim_step_primary_b(r). */
+ * func_80032488(r). */
 void Stg_talker_turn_back_release_513C(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
@@ -2388,7 +2388,7 @@ void Stg_talker_turn_back_release_513C(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 /* Calls the handler D_80125164[f3] with the record. */
@@ -2401,7 +2401,7 @@ void func_8002F9EC(u8 *, u8 *);
 
 /* When f08 is 0: ORs f00 with 2, calls func_8002F9EC(h, 0), sets f158 = 0x02000200, the word at
  * +0x15C = 0x200 and f15E = 0x4210, calls func_800322A8(h, 0, 0), increments f08 and returns.
- * Otherwise copies pos to pos2, fix to fix2 and rot to rot2, then calls Actor_anim_step_primary_b(h). */
+ * Otherwise copies pos to pos2, fix to fix2 and rot to rot2, then calls func_80032488(h). */
 void Stg_step_actor_motion_snapshot(StgFx *h) {
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 2;
@@ -2416,7 +2416,7 @@ void Stg_step_actor_motion_snapshot(StgFx *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    Actor_anim_step_primary_b(h);
+    func_80032488(h);
 }
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2

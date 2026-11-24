@@ -170,7 +170,7 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
- * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (Actor_anim_step_primary_b), runs func_8002C8CC with 0x30 and
+ * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void Stg_actor_frame_update(ObjHdr *h);
@@ -251,7 +251,7 @@ extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
- * (Actor_anim_step_primary_b), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
+ * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
 void St00_matrix_actor_frame_update(ObjHdr *h);
 extern u8 D_8011C014[];
@@ -1682,13 +1682,13 @@ void func_8010D768(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4C4[obj->state])(obj);
 }
 
-/* Calls the handler D_8011C4DC[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, Actor_anim_step_primary_b(rec);
+/* Calls the handler D_8011C4DC[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
  * ends with func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void St00_step_published_scene_actor_mode(StgRec *rec) {
     PS1_FN(StgFn, D_8011C4DC[rec->f09])(rec);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
     if (rec->f0C == 0) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
 }
@@ -2062,12 +2062,12 @@ void St00_step_fixed_position_animation_1B(StgRec *actor) {
 extern u32 D_8011C72C[];
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
-/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls Actor_anim_step_primary_b, otherwise func_80033A28 and
+/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise func_80033A28 and
  * func_8003346C; then func_8002C8CC (0x32, 0x2AB). */
 void St00_step_tinted_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C72C[obj->f09])(obj);
     if (obj->f0C == 0) {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     } else {
         func_80033A28((u8 *)obj);
         func_8003346C((u8 *)obj);
@@ -2278,11 +2278,11 @@ void func_8010EBA8(StgRec *obj) {
 }
 
 extern u32 D_8011C7DC[];
-/* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, Actor_anim_step_primary_b and func_8002C8CC (0x32, 0x2AB). */
+/* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
 void St00_step_tracked_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7DC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
@@ -2402,12 +2402,12 @@ void Stg_start_animation_13(StgRec *rec) {
 
 extern u32 D_8011C7FC[];
 /* Object step (f08 != 0): runs the handler D_8011C7FC[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
- * Actor_anim_step_primary_b. Called by func_8010F074. */
+ * func_80032488. Called by func_8010F074. */
 void St00_step_fixed_pose_scene_actor_mode(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
     func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 void St00_step_fixed_pose_scene_actor_mode(StgRec *obj);

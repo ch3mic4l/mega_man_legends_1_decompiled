@@ -962,7 +962,7 @@ extern u32 D_8011B0A8[];
 void St17_step_type_1A_effect_parent(ObjHdr *header) {
     PS1_FN(StgFn, D_8011B0A8[((StgRec *)header)->f09])((StgRec *)header);
     if (((StgRec *)header)->f0C != 0) {
-        Actor_anim_step_primary_b(header);
+        func_80032488(header);
     }
 }
 
@@ -1043,7 +1043,7 @@ void St17_step_actor_depth_braking(ObjHdr *header) {
         func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         return;
     }
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
 }
 
 /* Decrements f0D of obj; when it reaches 0, or when f08 of the record whose address is in f2C is

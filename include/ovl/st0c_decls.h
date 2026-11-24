@@ -209,7 +209,7 @@ void func_80031A4C(u8 *);
 s32 func_80031D5C(s32, s32, s32);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
-void Actor_anim_step_primary_b(void *);
+void func_80032488(void *);
 void func_8003346C(u8 *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void Stage_idx_clear_hp(u16);

@@ -1148,7 +1148,7 @@ extern u32 D_801315C0[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
  * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1a D_801315C0[f08] (init, modes, ...), then restarts
- * the animation (func_800322A8) when fAC changed, else steps it (Actor_anim_step_primary_b). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
 void Stg_actor_frame_update(ObjHdr *h) {
@@ -1165,7 +1165,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     if (obj->fAD != *(u8 *)&obj->fAC) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);

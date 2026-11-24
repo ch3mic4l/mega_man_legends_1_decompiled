@@ -276,7 +276,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     }
     if (actor->f0D == 0) {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
         return;
     }
     func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
@@ -285,7 +285,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
 
 /* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
  * func_800322A8(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, func_8001DCD0 with 0x23D
- * to 0x242 and f08 = 1; otherwise Actor_anim_step_primary_b(record). */
+ * to 0x242 and f08 = 1; otherwise func_80032488(record). */
 void func_8010EA84(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
@@ -307,7 +307,7 @@ void func_8010EA84(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    Actor_anim_step_primary_b(r);
+    func_80032488(r);
 }
 
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
@@ -372,7 +372,7 @@ void St06_step_talk_npc_14(ObjHdr *h) {
     if (rec->fAD != anim) {
         func_800322A8((u8 *)rec, anim, 0);
     } else {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);

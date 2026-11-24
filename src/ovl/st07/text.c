@@ -1372,21 +1372,21 @@ void Stg_init_scene_actor(StgRec *a) {
 }
 
 /* A handler of D_8010663C (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
- * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else Actor_anim_step_primary_b). */
-/* Starts animation f0D on first f09 step, then advances it through Actor_anim_step_primary_b. */
+ * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else func_80032488). */
+/* Starts animation f0D on first f09 step, then advances it through func_80032488. */
 void Stg_step_selected_animation(StgRec *a) {
     if (a->f09 == 0) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
 }
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
- * counts it, afterwards runs Actor_anim_step_primary_b; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
+ * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
 /* Steps animation f0D and calls func_8002C8CC with radius 0x50 for scale 0x400, otherwise 0x28. */
 void Stg_step_scaled_actor_radius(StgRec *a) {
     s32 n;
@@ -1395,7 +1395,7 @@ void Stg_step_scaled_actor_radius(StgRec *a) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     n = 0x28;
     if ((s16)a->f158 == 0x400) { /* NEEDED: removing s16 gives 1 differing line. */
@@ -1424,7 +1424,7 @@ void Stg_step_scene_actor_path(StgRec *a) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
@@ -1439,7 +1439,7 @@ void Stg_step_actor_motion_80(StgRec *a) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
@@ -1461,7 +1461,7 @@ void Stg_step_large_actor_path(StgRec *a) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
@@ -1478,14 +1478,14 @@ void Stg_step_delayed_actor_motion(StgRec *a) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
 
 /* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
- * by D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then Actor_anim_step_primary_b; 0x7D..0x8A the same call, then func_800322A8 with 0x13
- * instead of Actor_anim_step_primary_b when the counter (read again) is exactly 0x7D; otherwise Actor_anim_step_primary_b alone. Ends with func_8002C8CC and
+ * by D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
+ * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and
  * 0x28. */
 /* Uses scene frame ranges to apply motion 0x80 and animation 0x13 at frame 0x7D, then applies radius 0x28. */
 void Stg_step_scene_actor_animation(StgRec *a) {
@@ -1493,25 +1493,25 @@ void Stg_step_scene_actor_animation(StgRec *a) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else if (D_800C4C58 < 0x51) {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     } else if (D_800C4C58 < 0x7D) {
         func_8002FEA4((u8 *)a, 0x80, 0, 0);
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     } else if (D_800C4C58 < 0x8B) {
         func_8002FEA4((u8 *)a, 0x80, 0, 0);
         if (D_800C4C58 == 0x7D) {
             func_800322A8((u8 *)a, 0x13, 0);
         } else {
-            Actor_anim_step_primary_b(a);
+            func_80032488(a);
         }
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
 /* A handler of D_8010663C (StgFn, entry 0x8010669C): func_8002FEA4 with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
- * signed byte +0xD and 0, then count it; afterwards Actor_anim_step_primary_b. Ends with func_8002C8CC and 0x28. */
+ * signed byte +0xD and 0, then count it; afterwards func_80032488. Ends with func_8002C8CC and 0x28. */
 /* Applies func_8002FEA4 with 0x40, advances animation f0D and applies radius 0x28. */
 void Stg_step_actor_motion_40(StgRec *a) {
     func_8002FEA4((u8 *)a, 0x40, 0, 0);
@@ -1519,7 +1519,7 @@ void Stg_step_actor_motion_40(StgRec *a) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
@@ -1636,13 +1636,13 @@ void Stg_start_animation_8(StgRec *r) {
 
 extern u32 D_801066A0[];
 
-/* Calls the handler D_801066A0[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls Actor_anim_step_primary_b(actor). */
+/* Calls the handler D_801066A0[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor). */
 /* Dispatches D_801066A0 by f09, rounds fixed-point coordinates into position halfwords and advances animation only when f0C is zero. */
 void Stg_step_optional_actor_animation(StgRec *actor) {
     PS1_FN(StgFn, D_801066A0[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
 }
 
@@ -1673,7 +1673,7 @@ void func_80102AEC(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 
 /* State 0 sets the record up and starts animation 0; afterwards each frame it copies position data around in the record (PS1-layout:
- * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls Actor_anim_step_primary_b.
+ * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls func_80032488.
  * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
 /* Initializes the model and animation once, then copies position,
@@ -1695,7 +1695,7 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0x2C) = *(StgPos *)((u8 *)obj + 0x14);
     *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C);
     *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
-    Actor_anim_step_primary_b(obj);
+    func_80032488(obj);
 }
 
 void func_80102CCC(StgRec *actor);
@@ -1721,13 +1721,13 @@ void func_80102C80(StgRec *r) {
     }
 }
 
-/* Calls the handler D_801066D4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then Actor_anim_step_primary_b(actor) (unconditional). */
+/* Calls the handler D_801066D4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
 /* Proposed Stg_step_actor_animation. Dispatches D_801066D4 by f09, rounds fixed-point coordinates into position halfwords and advances
  * animation unconditionally. */
 void func_80102CCC(StgRec *actor) {
     PS1_FN(StgFn, D_801066D4[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1748,7 +1748,7 @@ void func_80102D48(ObjHdr *hdr) {
 /* An actor slot's handler (ObjCall: D_801054D4[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
  * row D_80105394): on the first call (byte +8 == 0) the set-up of Stg_step_scripted_actor (flag bit 1, animation 0, size words 0x200, colour
  * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
- * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs Actor_anim_step_primary_b. Ends with func_8002C8CC and 0x30. */
+ * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
 /* Neutral name (m7-stgapply25fix r1): the first call sets pos.y = incoming pos.y + func_80048E6C's result, so the actor is
  * not shown to start on the floor; animation 0x13, later frames copy the motion block and step the animation; radius 0x30. */
 void St07_step_actor_anim_13(ObjHdr *h) {
@@ -1774,7 +1774,7 @@ void St07_step_actor_anim_13(ObjHdr *h) {
         ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
         ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
@@ -1806,7 +1806,7 @@ void St07_step_actor_anim_0(ObjHdr *h) {
         ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
         ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
-        Actor_anim_step_primary_b(a);
+        func_80032488(a);
     }
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
@@ -1834,13 +1834,13 @@ void func_80103034(StgRec *r) {
     }
 }
 
-/* Calls the handler D_801066E4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then Actor_anim_step_primary_b(actor) (unconditional). */
+/* Calls the handler D_801066E4[f09] with actor, then func_80030150 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
 /* Proposed Stg_step_actor_animation. Dispatches D_801066E4 by f09, rounds fixed-point coordinates into position halfwords and advances
  * animation unconditionally. */
 void func_80103080(StgRec *actor) {
     PS1_FN(StgFn, D_801066E4[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
-    Actor_anim_step_primary_b(actor);
+    func_80032488(actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2070,14 +2070,14 @@ void Stg_start_animation_6_scheduled(StgRec *r) {
 void func_80103318(StgRec *);
 extern u32 D_801068E8[];
 
-/* Calls the handler D_801068E8[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls Actor_anim_step_primary_b(actor); ends with func_80103318(actor). */
+/* Calls the handler D_801068E8[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with func_80103318(actor). */
 /* Dispatches D_801068E8 by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the scene-
  * track selector. */
 void Stg_step_scheduled_actor(StgRec *actor) {
     PS1_FN(StgFn, D_801068E8[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
     func_80103318(actor);
 }
@@ -2120,7 +2120,7 @@ void Stg_step_byte_scripts(StgRec *, StgSeq *);
  * func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0 and 0 and Stg_reset_byte_scripts with the sub-record at +0x4E0 and 0, and
  * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls Stg_reset_byte_scripts:
  * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs
- * Actor_anim_step_primary_b. Every path ends with Stg_step_byte_scripts on the record and the sub-record. */
+ * func_80032488. Every path ends with Stg_step_byte_scripts on the record and the sub-record. */
 /* Sets the actor's initial height and starts its paired byte scripts.
  * Switches scripts at scene cues and advances both scripts each frame. */
 void Stg_step_scripted_actor(ObjHdr *hdr) {
@@ -2164,7 +2164,7 @@ void Stg_step_scripted_actor(ObjHdr *hdr) {
                 }
             }
         }
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
     Stg_step_byte_scripts(actor, scripts);
 }
@@ -2473,14 +2473,14 @@ void Stg_start_animation_6_scheduled_alt(StgRec *r) {
 void func_80103D94(StgRec *);
 extern u32 D_80106BCC[];
 
-/* Calls the handler D_80106BCC[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls Actor_anim_step_primary_b(actor); ends with func_80103D94(actor). */
+/* Calls the handler D_80106BCC[f09] with actor, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with func_80103D94(actor). */
 /* Dispatches D_80106BCC by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the alternate
  * scene-track selector. */
 void Stg_step_scheduled_actor_alt(StgRec *actor) {
     PS1_FN(StgFn, D_80106BCC[actor->f09])(actor);
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
-        Actor_anim_step_primary_b(actor);
+        func_80032488(actor);
     }
     func_80103D94(actor);
 }

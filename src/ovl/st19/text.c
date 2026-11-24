@@ -26,7 +26,7 @@ void func_8003346C(u8 *arg0);
 void Actor_pose_build_yxz(u8 *);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
 
 extern s32 D_800C4C58;
@@ -466,7 +466,7 @@ extern u32 D_801177A0[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler D_801177A0[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (Actor_anim_step_primary_b), draws with the three words of the row D_80117238[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_80117238[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -492,7 +492,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->fAD != *(u8 *)&actor->fAC) {
             func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
         } else {
-            Actor_anim_step_primary_b(actor);
+            func_80032488(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2583,7 +2583,7 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 
 /* Calls D_80117AB4[f09], copies the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to
- * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls Actor_anim_step_primary_b, else
+ * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls func_80032488, else
  * func_80033A28 and func_8003346C. */
 void func_80105154(ObjHdr *h) {
     PS1_FN(StgFn, D_80117AB4[((StgRec *)h)->f09])((StgRec *)h);
@@ -2594,7 +2594,7 @@ void func_80105154(ObjHdr *h) {
     *(s32 *)((u8 *)(StgRec *)h + 0x40) = *(s32 *)((u8 *)(StgRec *)h + 0x28); /* PS1-layout */
     *(P8 *)((u8 *)(StgRec *)h + 0x5C) = *(P8 *)((u8 *)(StgRec *)h + 0x54); /* PS1-layout */
     if ((s8)((StgRec *)h)->f0D == 0) {
-        Actor_anim_step_primary_b((u8 *)(StgRec *)h);
+        func_80032488((u8 *)(StgRec *)h);
     } else {
         func_80033A28((u8 *)(StgRec *)h);
         func_8003346C((u8 *)(StgRec *)h);
@@ -3717,7 +3717,7 @@ void func_801073C4(StgRec *r) {}
 extern u32 D_80117BD4[];
 
 /* Calls D_80117BD4[f09], copies the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to
- * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls Actor_anim_step_primary_b, else
+ * +0x34..0x40 and the 8 bytes at +0x54 to +0x5C; then when (s8)f0D is 0 calls func_80032488, else
  * func_80033A28 and func_8003346C. */
 void func_801073CC(ObjHdr *h) {
     PS1_FN(StgFn, D_80117BD4[((StgRec *)h)->f09])((StgRec *)h);
@@ -3728,7 +3728,7 @@ void func_801073CC(ObjHdr *h) {
     *(s32 *)((u8 *)(StgRec *)h + 0x40) = *(s32 *)((u8 *)(StgRec *)h + 0x28); /* PS1-layout */
     *(P8 *)((u8 *)(StgRec *)h + 0x5C) = *(P8 *)((u8 *)(StgRec *)h + 0x54); /* PS1-layout */
     if ((s8)((StgRec *)h)->f0D == 0) {
-        Actor_anim_step_primary_b((u8 *)(StgRec *)h);
+        func_80032488((u8 *)(StgRec *)h);
     } else {
         func_80033A28((u8 *)(StgRec *)h);
         func_8003346C((u8 *)(StgRec *)h);

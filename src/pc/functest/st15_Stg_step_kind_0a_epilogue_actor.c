@@ -1,7 +1,7 @@
 /* DATA-OK: patterned synthetic record and a synthetic handler table; offsets and words read from the asm.
  * Asm 80101B94: when byte +8 is 0, calls func_8002F9C4(rec, NULL), stores 0x00C800C8 at +0x158 and 0x421000C8 at +0x15C,
  * calls func_800322A8(rec, 0, 0), then reloads byte +8 and bumps it. Always: reads byte +9 (after that block) and calls
- * the handler at D_80102EB4[byte 9] with rec, then func_80030150(rec+0x1C, rec+0x14) and Actor_anim_step_primary_b(rec). */
+ * the handler at D_80102EB4[byte 9] with rec, then func_80030150(rec+0x1C, rec+0x14) and func_80032488(rec). */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"

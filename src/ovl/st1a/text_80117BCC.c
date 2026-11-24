@@ -19,8 +19,8 @@
 #include "nearobj.h"
 #include "ovl/st1a_decls.h"
 /* Switch on the byte at +9 (f09). Case 0: func_800322A8(rec, 0x11, 0) and f09++. Case 1:
- * Actor_anim_step_primary_b(rec) and f09++. Case 3: St1a_start_script_track_1_b(owner, 9), St1a_start_script_track_0_b(owner, 5), f09++,
- * then falls into case 4, which calls Actor_anim_step_primary_b(rec). Cases 2 and 5 do nothing. */
+ * func_80032488(rec) and f09++. Case 3: St1a_start_script_track_1_b(owner, 9), St1a_start_script_track_0_b(owner, 5), f09++,
+ * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
 void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
     switch (record_bytes[9]) { /* PS1-layout: record_bytes is a u8 * view of the record */
@@ -28,7 +28,7 @@ void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
         func_800322A8(record_bytes, 0x11, 0);
         goto next;
     case 1:
-        Actor_anim_step_primary_b(record_bytes);
+        func_80032488(record_bytes);
     next:
         record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
         break;
@@ -38,7 +38,7 @@ void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
         record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
         /* fallthrough */
     case 4:
-        Actor_anim_step_primary_b(record_bytes);
+        func_80032488(record_bytes);
         break;
     case 2:
     case 5:
@@ -47,7 +47,7 @@ void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
 }
 
 /* Switch on f09. Case 0: St1a_start_script_track_1_b(owner, 1), St1a_start_script_track_0_b(owner, 1), func_800322A8(rec,
- * 0x12, 0), f09++. Cases 1 and 3: Actor_anim_step_primary_b(rec). Case 2: f56 = 0, func_800322A8(rec, 0x13,
+ * 0x12, 0), f09++. Cases 1 and 3: func_80032488(rec). Case 2: f56 = 0, func_800322A8(rec, 0x13,
  * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls St1a_start_script_track_1_b(owner, 4),
  * 0x78 calls St1a_start_script_track_1_b(owner, 1). */
 void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
@@ -60,7 +60,7 @@ void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
         break;
     case 1:
     case 3:
-        Actor_anim_step_primary_b(record);
+        func_80032488(record);
         break;
     case 2:
         record->f56 = 0;
@@ -78,7 +78,7 @@ void MainGate_step_kind_13_scene_02_anims_12_13(StgRec *record, StgRec *owner) {
     }
 }
 
-/* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), f09++. Cases 1 and 3: Actor_anim_step_primary_b(rec).
+/* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), f09++. Cases 1 and 3: func_80032488(rec).
  * Case 2: func_800322A8(rec, 0, 0), f09++. Then switches on D_800C4C58: 0 calls
  * St1a_start_script_track_0_b(other, 2) and St1a_start_script_track_1_b(other, 5); 0x96 calls St1a_start_script_track_1_b(other, 2). */
 void MainGate_step_kind_13_scene_04_anims_14_00(StgRec *rec, StgRec *other) {
@@ -89,7 +89,7 @@ void MainGate_step_kind_13_scene_04_anims_14_00(StgRec *rec, StgRec *other) {
         break;
     case 1:
     case 3:
-        Actor_anim_step_primary_b((u8 *) rec);
+        func_80032488((u8 *) rec);
         break;
     case 2:
         func_800322A8((u8 *) rec, 0, 0);
@@ -107,11 +107,11 @@ void MainGate_step_kind_13_scene_04_anims_14_00(StgRec *rec, StgRec *other) {
     }
 }
 
-/* Calls Actor_anim_step_primary_b(rec), then switches on D_800C4C58: 0 calls St1a_start_script_track_0_b(owner, 1) and
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls St1a_start_script_track_0_b(owner, 1) and
  * St1a_start_script_track_1_b(owner, 4); 0x82 calls St1a_start_script_track_1_b(owner, 4); 0x78 and 0xBE call
  * St1a_start_script_track_1_b(owner, 1). */
 void MainGate_step_kind_13_scene_05_track_cues(StgRec *record, StgRec *owner) {
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
     /* matching form: St1a_start_script_track_1_b is called in each arm; one call after the switch (the argument chosen per arm) changes 15 lines and shrinks the function from 160 to 140 bytes */
     switch (D_800C4C58) {
     case 0x0:
@@ -128,11 +128,11 @@ void MainGate_step_kind_13_scene_05_track_cues(StgRec *record, StgRec *owner) {
     }
 }
 
-/* Calls Actor_anim_step_primary_b(rec), then switches on D_800C4C58: 0 calls St1a_start_script_track_0_b(owner, 1) and
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls St1a_start_script_track_0_b(owner, 1) and
  * St1a_start_script_track_1_b(owner, 1); 0x28, 0x78 and 0x104 call St1a_start_script_track_1_b(owner, 4); 0x6E, 0xE6 and 0x17C
  * call St1a_start_script_track_1_b(owner, 1). */
 void MainGate_step_kind_13_scene_0E_track_cues(StgRec *record, StgRec *owner) {
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
     /* matching form: St1a_start_script_track_1_b is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
     switch (D_800C4C58) {
     case 0x0:
@@ -156,12 +156,12 @@ void MainGate_step_kind_13_scene_0E_track_cues(StgRec *record, StgRec *owner) {
     }
 }
 
-/* Calls Actor_anim_step_primary_b(record); unused is unused. */
+/* Calls func_80032488(record); unused is unused. */
 void func_8011801C(StgRec *record, StgRec *unused) {
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
 }
 
-/* Byte f09: 0 calls func_800322A8(rec, 0x15, 0) and increments f09; 1 calls Actor_anim_step_primary_b(rec);
+/* Byte f09: 0 calls func_800322A8(rec, 0x15, 0) and increments f09; 1 calls func_80032488(rec);
  * other values do nothing. Then, whatever f09 was, switches on D_800C4C58: 0 calls
  * St1a_start_script_track_0_b(owner, 3) and St1a_start_script_track_1_b(owner, 3); 0x14 and 0x3C call St1a_start_script_track_1_b(owner, 6);
  * 0x28 and 0x91 call St1a_start_script_track_1_b(owner, 3). */
@@ -177,7 +177,7 @@ void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
             }
         }
     } else {
-        Actor_anim_step_primary_b(record_bytes);
+        func_80032488(record_bytes);
     }
     /* matching form: St1a_start_script_track_1_b is called in each arm and the arms for 0x14 and 0x3C stay apart; merged they change 8 lines and shrink the function from 252 to 244 bytes */
     switch (D_800C4C58) {
@@ -243,7 +243,7 @@ void St1a_init_actor_owner_states(void *record, void *owner) {
 
 /* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call St1a_start_script_track_1_b(owner, 8);
  * 0xAF and 0x64 call St1a_start_script_track_1_b(owner, 7); 0xE6 increments D_800C4C4E. Always then calls
- * Actor_anim_step_primary_b(record). */
+ * func_80032488(record). */
 void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
     if (SCENE_STATE_BYTE == 1) {
         switch (D_800C4C58) {
@@ -260,7 +260,7 @@ void MainGate_step_kind_13_variant_1_scene_cues(void *record, void *owner) {
             break;
         }
     }
-    Actor_anim_step_primary_b(record);
+    func_80032488(record);
 }
 
 /* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then MainGate_step_kind_13_script_pair(rec, the PS1
@@ -292,7 +292,7 @@ PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
- * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else Actor_anim_step_primary_b(rec).
+ * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
  * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). D_8012D600[1]: class-0x40 kind 0x13, sub 1. */
 void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
@@ -313,7 +313,7 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     if (anim_id != obj->fAD) {
         func_800322A8((u8 *)obj, (s32)anim_id, (s32)cursor_block->f02);
     } else {
-        Actor_anim_step_primary_b(obj);
+        func_80032488(obj);
     }
     if (cursor_block->f12 != 0) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
@@ -948,7 +948,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
  * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
  * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
- * else Actor_anim_step_primary_b(rec); when the bit is clear it calls func_80033A28 and func_8003346C. It sets f44/f46/f48 to 16 times the change of
+ * else func_80032488(rec); when the bit is clear it calls func_80033A28 and func_8003346C. It sets f44/f46/f48 to 16 times the change of
  * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
  * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
  * plus the result. */
@@ -1021,7 +1021,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
         if (foe->fAD != anim) {
             func_800322A8((u8 *)foe, anim, 0);
         } else {
-            Actor_anim_step_primary_b(foe);
+            func_80032488(foe);
         }
     } else {
         func_80033A28((u8 *)foe);
@@ -2436,7 +2436,7 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
         sub->f98 = 0;
         func_800322A8((u8 *)record, (s8)sub->f9A, (s8)sub->f9B); /* NEEDED: lb of the u8 fields; without either cast 1 line differs */
     } else if (sub->f98 == 0) {
-        Actor_anim_step_primary_b(record);
+        func_80032488(record);
     }
 }
 
@@ -2446,7 +2446,7 @@ extern u32 D_80132EF0[];
 
 /* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
  * mode handler D_80132EF0[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
- * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls Actor_anim_step_primary_b, a negative one does nothing.
+ * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls func_80032488, a negative one does nothing.
  * Last the halfword at +0x9C of the sub-record goes to MainGate_queue_kind_16_joint_near_objects. Mode 1 of D_80132EE4 (MainGate_step_kind_16_actor). */
 void MainGate_kind_16_mode_1_step(StgRec *rec) {
     StgSub440 *sub; /* the 0x440 sub-record, taken after the handler call */
@@ -2460,7 +2460,7 @@ void MainGate_kind_16_mode_1_step(StgRec *rec) {
         sub->f98 = 0;
         func_800322A8((u8 *)rec, *(s8 *)&sub->f9A, *(s8 *)&sub->f9B);
     } else if (sub->f98 == 0) {
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     MainGate_queue_kind_16_joint_near_objects(rec, sub->f9C);
 }

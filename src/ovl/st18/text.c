@@ -684,7 +684,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
     func_8002FEA4((u8 *)actor, 0x50, 0, 0);
 }
 
-void Actor_anim_step_primary_b(void *rec);
+void func_80032488(void *rec);
 void Stg_trigger_slot5_vertex_scripts(StgRec *);
 extern u32 D_800C4C78;
 extern u16 D_8010214C[];
@@ -693,7 +693,7 @@ extern u16 D_801021C8[];
 extern u32 D_801024A8[];
 
 /* Calls the handler at index f09 of D_801024A8, then when f0D is 0 rounds the position with
- * func_80030150 and calls Actor_anim_step_primary_b. Calls Stg_trigger_slot5_vertex_scripts. Then by f09, using the byte at the
+ * func_80030150 and calls func_80032488. Calls Stg_trigger_slot5_vertex_scripts. Then by f09, using the byte at the
  * address in f98 as an index, stores a halfword table value at +0x0C of the record D_800C4C78
  * points to. Case 1 uses D_8010214C when the byte is at least 0x22, case 2 uses D_801021C8 when
  * it is below 5, case 5 uses D_8010219E when fAC is 0x15 and the byte is at least 0x1B. Finally,
@@ -727,7 +727,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
     PS1_FN(StgFn, D_801024A8[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     Stg_trigger_slot5_vertex_scripts(rec);
     phase = rec->f09;
@@ -991,7 +991,7 @@ void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, D_801027C8[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-        Actor_anim_step_primary_b(rec);
+        func_80032488(rec);
     }
     Stg_trigger_slot6_vertex_scripts(rec);
 }
