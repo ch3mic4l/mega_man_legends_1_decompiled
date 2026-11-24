@@ -218,4 +218,3 @@ Stg_hold_marker_wait_interact = 0x8010DECC; // type:func
 Stg_watcher_frame_update = 0x80104EC4; // type:func
 Stg_watcher_clear_player_selection = 0x80105360; // type:func
 Stg_hold_marker_hold_player = 0x8010DFB8; // type:func
-Stg_roaming_npc_step = 0x8010558C; // type:func

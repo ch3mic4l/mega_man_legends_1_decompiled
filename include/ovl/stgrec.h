@@ -289,7 +289,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     s32 fF8;        /* 0xF8 */ \
     u8 fFC;         /* 0xFC */ \
     u8 padFD[0x2]; \
-    s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 St00_matrix_actor_setup, st06 Stg_roaming_npc_step) */ \
+    s8 fFF;         /* 0xFF, a flag byte set to 0 or -1 (st00 St00_matrix_actor_setup, st06 func_8010C698) */ \
     u8 f100;        /* 0x100 */ \
     u8 pad101[0x2]; \
     s8 f103;        /* 0x103, the slot flags at 4n+3 (0x103..0x14F) are s8, mostly set to -1 */ \

@@ -24,8 +24,8 @@ void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
  * 3 adds func_80031BEC(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
  * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and Stg_npc_set_turn_rate consumes; its meaning is
- * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when Stg_npc_move_or_free returns nonzero. Slot 0 of the roaming NPC's handler table, hence the name. */
-void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
+ * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when Stg_npc_move_or_free returns nonzero. The actor is unidentified, so it keeps its address name. */
+void func_801054DC(StgRec *actor, s32 *unused_sub) {
     u32 probe;
     s32 turn;
     s32 ground_y;

@@ -211,7 +211,6 @@ Stg_tile_script_wait_flag_60D = 0x8010B998; // type:func
 Flutter_init_actor_model_anim_0_a = 0x80105108; // type:func
 Flutter_init_actor_model_anim_0_b = 0x8010603C; // type:func
 Stg_advance_flags_23A_23B_by_timer_and_spawn = 0x8010157C; // type:func
-Stg_roaming_npc_step = 0x801054DC; // type:func
 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1 = 0x80101340; // type:func
 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2 = 0x801013A0; // type:func
 Stg_tile_script_event_run = 0x8010B9DC; // type:func

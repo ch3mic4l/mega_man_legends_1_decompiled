@@ -251,4 +251,3 @@ Stg_shooter_fire = 0x8010B0A8; // type:func
 Stg_step_model_row_script_pair_2A_40 = 0x8010FA88; // type:func
 Stg_spark_write_sprite_packet = 0x801091F0; // type:func
 Stg_spark_write_aged_sprite_packet = 0x80109294; // type:func
-Stg_roaming_npc_step = 0x801077D4; // type:func
