@@ -145,3 +145,16 @@ they stay by hand until the user rules on the form (question open since 2026-11-
   `func_8010E594` (carried, orchestrator 2026-11-23 21:37), the 3 class-B sites (no plain covering layout, no macro), and the
   C-wide / C-wide-computed / C-prim sites the classifier marks "by hand" (no allowed form; the four-byte computed stores need a ruling
   or the ps1-split FAKEMATCH demotion, m7-d16sweep8's question).
+
+## m7-d16classe1 r1 (swfix, 2026-11-24): the 8 E sites under the user's ruling
+
+- **User 2026-11-24 10:30:** a compound halfword store over two adjacent real byte fields may be written
+  `STG_SET_BYTE_PAIR_HALF(lo, hi, STG_GET_BYTE_PAIR_HALF(lo, hi) +- K)` (`docs/lane-rules-functions.md`, the 11-10 evening rulings).
+  `tools/devicelint.py --classify` now prints that call for such a site (a constant K, `+=` or `-=`, two plain adjacent byte fields,
+  aligned, no side effect in the base); every other compound store keeps "by hand: a compound store reads the word ...".
+- The 8 sites of m7-d16sweep8 r1 are redone in new commits with its functests (`d16pairadd.h` and the four `stNN_func_*` files):
+  st07 `func_80104520` (2), st0b `func_80118580`, st0c `func_8010B684`, st16 `func_80101804` (4). Each stays MATCHING
+  (`tools/diff.py` MATCH, `make check` byte-identical); each functest passes and a hand byte-only mutant fails it.
+- The st07 extentlint findings on `func_80104520` (`(u16 *)&r->f0C` / `&r->f0E` "reads past the field") are gone with the macro form.
+- Census (`devicelint --classify --summary`): 33 sites (E 8) at the Step 0 merge, 25 (E 0) at the tip. The st16 zero tests stay
+  `*(s16 *)` halfword reads (not D16 sites; the u16 read macro gives `andi` where the asm has `sll`, 4 lines).
