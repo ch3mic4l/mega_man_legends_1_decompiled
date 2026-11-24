@@ -11208,3 +11208,12 @@ Fix round of [m7-stgapply23 r1](#m7-stgapply23-r1) (review `m7-stgapply23-r1-rev
   `docs/hard-m7-farmhits3.md` now names the direct `D_80122B78[0].idx1` read that replaced the separate `D_80122B82` reference.
 - **Functest registry:** swfix d16sweep5's claim naming `src/pc/functest/functest.h` and `main.c` does not block lane4's entries in
   them (orchestrator ruling 2026-11-23 14:45, `.team/orch/carried-findings.md`: union-merged shared append lists); no change.
+
+## m7-stgapply25fix r1
+
+Fix round of m7-stgapply25 r1 (review m7-stgapply25-r1). Naming changes only; the claim row lists every path.
+- **Finding 2 (st07):** `St07_step_grounded_actor_anim_13` (0x80102D84) and `St07_step_grounded_actor_anim_0` (0x80102EA8) become
+  `St07_step_actor_anim_13` and `St07_step_actor_anim_0`. The first call sets pos.y = (u16)pos.y + `func_80048E6C`(a) and fix.y = that
+  sum << 16, so the incoming Y is kept; nothing found shows the spawner passes a floor-relative Y of 0, so the name stays neutral. The
+  fixture moves to `src/pc/functest/st07_St07_step_actor_anim_13.c`. The older proposal rows above (`Stg_step_grounded_actor_anim_13` /
+  `_0`, m7-stgnamesw1 r1's list) are history and keep their text.
