@@ -92,7 +92,7 @@ void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -1342,7 +1342,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
 
 /* State 2 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Chases the player: like
  * Stg_kind_actor_wander, but turns toward the player (func_80031BEC, limit 0x30) instead of by a fixed step; a drop sends it to
- * f09 = 4. Within distance 0x1E847 and facing the player (func_80031DCC) it goes to f09 = 5 (the leap). */
+ * f09 = 4. Within distance 0x1E847 and facing the player (Bearing_in_opposed_windows_vec) it goes to f09 = 5 (the leap). */
 void Stg_kind_actor_chase(StgRec *rec) {
     StgSub *sub = &rec->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1395,7 +1395,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        if ((u32)rec->f80 <= 0x1E847 && func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+        if ((u32)rec->f80 <= 0x1E847 && Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
             rec->f09 = 5;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->fAC = rec->fAD;

@@ -25,7 +25,7 @@ void St14_boss_enter_state_1(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_8010E594(s32 arg0, StgRec *r, s32 arg2);

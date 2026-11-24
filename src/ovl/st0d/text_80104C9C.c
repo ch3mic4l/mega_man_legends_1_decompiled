@@ -28,7 +28,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
@@ -3656,9 +3656,9 @@ void func_8010B08C(StgRec *rec) {
     } while (i < 6U);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010B27C(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */

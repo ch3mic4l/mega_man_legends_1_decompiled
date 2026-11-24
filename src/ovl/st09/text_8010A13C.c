@@ -33,7 +33,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -703,7 +703,7 @@ void Stg_actor_variant_step(u8 *h) {
                 } else {
                     actor->f1DD = 0x1E;
                     actor->f1DC = 0;
-                    if (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && actor->f09 != 8) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && actor->f09 != 8) {
                         actor->f09 = 6;
                         actor->state = 4;
                         func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f382);
@@ -722,7 +722,7 @@ void Stg_actor_variant_step(u8 *h) {
             }
             if (actor->fCA & 8) {
                 if (actor->f09 != 1) {
-                    if (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                         u32 d = actor->f80;
                         if (d > 0x80000) {
                             actor->f09 = 1;
@@ -1163,10 +1163,10 @@ extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own
 extern s16 D_800B5206[];
 void Stg_actor_approach_give_up(StgRec *arg0);
 void Stg_actor_update_fade(u8 *);
-/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
+/* When Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
 void Stg_actor_approach_chase(StgRec *r) {
     /* NEEDED: r->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
         if ((r->f03 == 2) && (r->f1DE == 0)) {
             r->f09 = 5;
             r->state = 0;
@@ -2109,7 +2109,7 @@ void Stg_actor_turn_to_heading(StgRec *r) {
 }
 
 
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
+/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -2119,7 +2119,7 @@ void Stg_actor_chase_until_dash_range(StgRec *r) {
     }
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x40)) & 0xFFF;
     func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
-    if ((func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)r->f80 <= 0xF4240U)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)r->f80 <= 0xF4240U)) {
         r->f380 = 0x10;
         r->fAC = 2;
         r->f09 = 4;
@@ -3528,7 +3528,7 @@ void Stg_approach_player_step(StgRec *obj) {
     case 1:
         if ((u32)obj->f80 <= 0xC7FFF) {
             obj->fAC = obj->fAD;
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
                 obj->f09 = 6;
             } else {
                 obj->f09 = 3;
@@ -3539,7 +3539,7 @@ void Stg_approach_player_step(StgRec *obj) {
         }
         t->cnt--;
         if (t->cnt < 0) {
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
                 obj->f09 = 2;
             } else {
                 obj->f09 = 3;
@@ -3616,7 +3616,7 @@ void Stg_walk_in_arena(StgRec *obj) {
         }
         if ((u32)obj->f80 <= 0xC7FFF) {
             obj->fAC = obj->fAD;
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 obj->f09 = 0xD;
             } else {
                 obj->f09 = 3;
@@ -3626,7 +3626,7 @@ void Stg_walk_in_arena(StgRec *obj) {
             return;
         }
         if (tail->f3C == 0 && (u32)obj->f80 > 0x200000) {
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 obj->f09 = 0xC;
             } else {
                 obj->f09 = 3;
@@ -3908,7 +3908,7 @@ void Stg_timed_turn_to_player(StgRec *rec) {
 extern u16 D_8011E1CC[4];
 extern u16 D_8011E1F0[4];
 
-/* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from D_8011E1F0 when (f56 > 0x800 and func_80031DCC (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from D_8011E1CC. f66 = func_80031BEC (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: func_8001A050 (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0.
+/* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from D_8011E1F0 when (f56 > 0x800 and Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from D_8011E1CC. f66 = func_80031BEC (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: func_8001A050 (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0.
  */
 void Stg_turn_to_box_midpoint(StgRec *rec) {
     StgTabRec *turn_state = (StgTabRec *)((u8 *)rec + 0x4E0); /* PS1-layout: distinct flags, countdown and reset fields within f4E0[0x14]. */
@@ -3920,14 +3920,14 @@ void Stg_turn_to_box_midpoint(StgRec *rec) {
         rec->state = 1;
         rec->fAC = 3;
         if (rec->f56 > 0x800) {
-            if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) == 0) {
                 goal.vy = 0;
                 goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1); /* NEEDED: signed box extent; plain form differs by 17 lines, 568 -> 572 B. */
                 goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1); /* NEEDED: signed box extent; plain form differs by 21 lines, 568 -> 576 B. */
             } else {
                 goto near_box; /* both branches reach one shared copy of the near-box code */
             }
-        } else if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+        } else if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
             goal.vy = 0;
             goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1); /* NEEDED: signed box extent; plain form differs by 14 lines, 568 -> 572 B. */
             goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1); /* NEEDED: signed box extent; plain form differs by 15 lines, 568 -> 576 B. */

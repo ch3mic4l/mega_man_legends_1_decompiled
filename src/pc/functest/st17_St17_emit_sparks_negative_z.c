@@ -3,7 +3,7 @@
  * asm, read instruction by instruction: when the byte +0xE, taken as signed, is a multiple of 5, func_80031618() is asked for a record; a non-NULL one gets byte +0 = 5, +2 = 0x80, +3 = 0x41, +0xD = 2,
  * the 8 bytes at the address held in the word at +0x44 copied to its +0x38, then one rand() word r: s = r << 16 (the high half is dropped); x (+0x38) gets (s >> 18) & 0x1FF, negated unless bit 0 of r;
  * y (+0x3A) gets (s >> 22) & 0x1FF, negated unless bit 4 of r; z (+0x3C) gets the byte (s >> 24) less 0x280, all three as halfword adds. Always then the byte +0xE is incremented and, when it reads 0x33
- * as signed, func_80031988(record) is called (recorded through ft_hook_pool). rand() is a scripted queue (FTG_RAND), the pool allocator is steered to a fake record (ft_hook_debris). */
+ * as signed, Pool_defer_small_effect_free(record) is called (recorded through ft_hook_pool). rand() is a scripted queue (FTG_RAND), the pool allocator is steered to a fake record (ft_hook_debris). */
 #include "functest.h"
 #include "wraps.h"
 

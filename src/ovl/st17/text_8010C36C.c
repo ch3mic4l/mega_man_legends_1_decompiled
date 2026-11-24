@@ -30,7 +30,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_800319F4(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80100704(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -3664,7 +3664,7 @@ void St17_step_twelve_frame_fade(StgFx *effect) {
         effect->f18 += 0xFFF7F7F8;
         return;
     }
-    func_80031988((u8 *)effect);
+    Pool_defer_small_effect_free((u8 *)effect);
 }
 
 /* Emits a spark below the anchor (the PS1 address at +0x44) every fifth tick, like St17_emit_sparks_negative_x.
@@ -3703,7 +3703,7 @@ void St17_emit_sparks_below(StgFx *emitter) {
     }
     emitter->f0E++;
     if ((s8)emitter->f0E == 0x29) {
-        func_80031988((u8 *)emitter);
+        Pool_defer_small_effect_free((u8 *)emitter);
     }
 }
 
@@ -3759,7 +3759,7 @@ void St17_emit_sparks_negative_x(StgFx *emitter) {
     }
     emitter->f0E++;
     if ((s8)emitter->f0E == 0x29) {
-        func_80031988((u8 *)emitter);
+        Pool_defer_small_effect_free((u8 *)emitter);
     }
 }
 
@@ -3807,7 +3807,7 @@ void St17_emit_sparks_positive_x(StgFx *emitter) {
     }
     emitter->f0E++;
     if ((s8)emitter->f0E == 0x29) {
-        func_80031988((u8 *)emitter);
+        Pool_defer_small_effect_free((u8 *)emitter);
     }
 }
 
@@ -3847,7 +3847,7 @@ void St17_emit_sparks_negative_z(StgFx *emitter) {
     }
     emitter->f0E++;
     if ((s8)emitter->f0E == 0x33) {
-        func_80031988((u8 *)emitter);
+        Pool_defer_small_effect_free((u8 *)emitter);
     }
 }
 
@@ -3987,14 +3987,14 @@ void St17_step_screen_flash_frames(StgRec *effect) {
     }
 }
 
-/* Decrements f0E; when it reaches 0, calls func_80031988(obj). */
+/* Decrements f0E; when it reaches 0, calls Pool_defer_small_effect_free(obj). */
 void St17_screen_flash_countdown_free(StgRec *obj) {
     u32 timer;
 
     timer = obj->f0E - 1;
     obj->f0E = timer;
     if (((u32)timer << 0x18) == 0) {
-        func_80031988((u8 *)obj);
+        Pool_defer_small_effect_free((u8 *)obj);
     }
 }
 
@@ -4150,7 +4150,7 @@ void St17_step_sphere_effect_release(StgRec *record) {
     effect->f0F = ticks_left;
     St17_draw_sphere_quads(effect, extent, ticks_left);
     if (effect->f0F == 0) {
-        func_80031988((u8 *)effect);
+        Pool_defer_small_effect_free((u8 *)effect);
     }
 }
 

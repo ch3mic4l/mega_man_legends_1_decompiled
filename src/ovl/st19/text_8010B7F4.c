@@ -40,7 +40,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800B5320[];
@@ -2022,9 +2022,9 @@ void Stg_particle_start(StgRec *r) {
     Stg_particle_fade_step(r);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010E798(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 extern u32 D_801182EC[];
@@ -2083,7 +2083,7 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    func_80031988((u8 *)h);
+    Pool_defer_small_effect_free((u8 *)h);
 }
 
 /* p = func_80031618(); if non-null: p byte 0 = 1, bytes 2, 3 = 0, byte 0xC = 0, byte 0xE = a, byte 0xF = b,
@@ -2132,7 +2132,7 @@ void func_8010EAA4(ObjHdr *h) {
 /* If (f0B & 0xF) == 0: n = func_80031618() (not checked for null); n kind = 3, n f2 = f0C, n f3 = f3, n f0C = f0C,
  * n f0D = 1, n f0E = f0E, n f1C, f1E, f20 = f1C, f1E, f20, n f14 = 0x3D48000E if signed f0E == 7 else 0x3D48002E,
  * n f18 = 0x2E000000, n f22 = 0xA0, n f23 = 0x60, n f24 = 0x10, n f0B = 0x4E if n f3 == 0 else 0xF0.
- * Then if f0B >= 0x10, func_80031988(rec). f0B++. */
+ * Then if f0B >= 0x10, Pool_defer_small_effect_free(rec). f0B++. */
 void Stg_colour_pulse_emit_step(StgRec *r) {
     StgFx *a = (StgFx *)r;
     StgFx *n;
@@ -2165,7 +2165,7 @@ void Stg_colour_pulse_emit_step(StgRec *r) {
         }
     }
     if (a->f0B >= 0x10) {
-        func_80031988((u8 *)a);
+        Pool_defer_small_effect_free((u8 *)a);
     }
     a->f0B++;
 }
@@ -2201,9 +2201,9 @@ void Stg_colour_pulse_step(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8010ED08(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 extern u32 D_80118328[];
@@ -2222,7 +2222,7 @@ void func_8010ED28(ObjHdr *h) {
 #define FX(r) ((StgFx *)(r))
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
  * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
- * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
+ * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (Pool_defer_small_effect_free).
  * The same function as st05's Stg_puff_emit_short (identical asm: tools/families.py). */
 void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
@@ -2250,7 +2250,7 @@ void Stg_puff_emit_short(StgRec *rec) {
         }
         FX(rec)->f09 += rand() & 1;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_defer_small_effect_free((u8 *)rec);
     }
 }
 
@@ -2258,7 +2258,7 @@ void Stg_puff_emit_short(StgRec *rec) {
 #define FX(r) ((StgFx *)(r))
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
- * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
+ * and the count falls by 1. At 0 or below the record frees itself (Pool_defer_small_effect_free).
  * The same function as st05's Stg_puff_particle_short (identical asm: tools/families.py). */
 void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
@@ -2280,7 +2280,7 @@ void Stg_puff_particle_short(StgRec *rec) {
         FX(rec)->f18 += 0xFFFDFDFE;
         FX(rec)->f0E--;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_defer_small_effect_free((u8 *)rec);
     }
 }
 
@@ -2315,7 +2315,7 @@ void Stg_puff_emit_long(StgRec *rec) {
         }
         FX(rec)->f09 += rand() & 3;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_defer_small_effect_free((u8 *)rec);
     }
 }
 
@@ -2323,7 +2323,7 @@ void Stg_puff_emit_long(StgRec *rec) {
 #define FX(r) ((StgFx *)(r))
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
- * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
+ * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (Pool_defer_small_effect_free).
  * The same function as st05's Stg_puff_particle_long (identical asm: tools/families.py). */
 void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
@@ -2345,7 +2345,7 @@ void Stg_puff_particle_long(StgRec *rec) {
         FX(rec)->f18 += -0x20202;
         FX(rec)->f0E--;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_defer_small_effect_free((u8 *)rec);
     }
 }
 
@@ -2396,7 +2396,7 @@ typedef struct {
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* If signed f0E > 0: f1C -= rand() & 7, f20 -= rand() & 7, f1E = f1E - 0xA - (rand() & 7), f0E--, f24 += 2,
- * word at f18 += 0xFFFEFEFF. Otherwise func_80031988(rec). */
+ * word at f18 += 0xFFFEFEFF. Otherwise Pool_defer_small_effect_free(rec). */
 void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *p = (Stg114Debris *)h; /* PS1-layout */
 
@@ -2409,11 +2409,11 @@ void Stg_puff_particle_fast(StgRec *h) {
         p->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)h);
+    Pool_defer_small_effect_free((u8 *)h);
 }
 
 /* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
- * until its count f09 reaches 7, and frees itself (func_80031988) when done.
+ * until its count f09 reaches 7, and frees itself (Pool_defer_small_effect_free) when done.
  * The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
 void Stg_puff_emit_burst(StgRec *r) {
     StgFx *fx; /* every use of r is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
@@ -2442,11 +2442,11 @@ void Stg_puff_emit_burst(StgRec *r) {
         ((StgFx *)r)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)r);
+    Pool_defer_small_effect_free((u8 *)r);
 }
 
 /* If signed f0E > 0: f1C -= rand() & 3, f20 -= rand() & 3, f1E -= f0F + (rand() & 3), f0E--, f24 += 2, word at
- * f18 += 0xFFFEFEFF. Otherwise func_80031988(rec). */
+ * f18 += 0xFFFEFEFF. Otherwise Pool_defer_small_effect_free(rec). */
 void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
@@ -2457,7 +2457,7 @@ void Stg_puff_particle_burst(StgRec *r) {
         ((StgFx *)r)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)r);
+    Pool_defer_small_effect_free((u8 *)r);
 }
 
 extern u32 D_80118348[];

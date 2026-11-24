@@ -94,7 +94,7 @@ void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -1426,17 +1426,17 @@ void func_8010CF0C(StgRec *rec) {
     rec->state++;
 }
 
-extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
+extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to Pool_defer_small_effect_free */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 
-/* With *f98 (the byte at the address in f98) == 0x78: the records at D_800C4C70 and D_800C4CA8 get f09 = 1 and func_80031988 is called on D_800C4CAC.
+/* With *f98 (the byte at the address in f98) == 0x78: the records at D_800C4C70 and D_800C4CA8 get f09 = 1 and Pool_defer_small_effect_free is called on D_800C4CAC.
  * With *f98 == 0x7F: fAC = 0x18, func_800322A8(rec, 0x18, 0). */
 void St00_step_pose_linked_actor_transition(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x78) {
         PS1_P(StgRec, D_800C4C70)->f09 = 1;
         PS1_P(StgRec, D_800C4CA8)->f09 = 1;
-        func_80031988(PS1_P(u8, D_800C4CAC));
+        Pool_defer_small_effect_free(PS1_P(u8, D_800C4CAC));
     }
     if (*PS1_P(u8, rec->f98) == 0x7F) {
         rec->fAC = 0x18;

@@ -50,7 +50,7 @@ extern s8 D_800C1B10;
 
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -2078,7 +2078,7 @@ void St19_step_aim_release_child(u8 *raw) {
             if (!spawn) {
                 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x20);
                 rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
-                spawn = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0;
+                spawn = Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0;
             }
             if (spawn && (child = (StgRec *)func_80031518()) != NULL) {
                 work->child = PS1_A(child);
@@ -2932,11 +2932,11 @@ void func_80105E10(u8 *rec) {
 
 
 /* Only when the player's pos.y >= the halfword at +0x16 of func_80036294(f0C) and
- * func_80031DCC(&+0x1C, f56, 0x400, &pl->fix, pl->rot.y, 0x800) is nonzero: k = 7 (4 when (s8)f366
+ * Bearing_in_opposed_windows_vec(&+0x1C, f56, 0x400, &pl->fix, pl->rot.y, 0x800) is nonzero: k = 7 (4 when (s8)f366
  * is 0); turns the halfword at 0x350 + 2 * (s8)f366 toward f180[k] with func_80031BEC (step 0xC)
  * when the halfword at 0x358 + 2 * (s8)f366 is > 0; then when (s8)f364 is 0: byte 0x365 += 1 if
  * that 0x358 halfword is <= 0, else (when (u32)f80 <= 0x7FFFFF) sets words 0x2F4..0x2FC from
- * f180[k] << 16 and does byte 0x365 += 1 if func_80031DCC on them is nonzero; when (s8)f364 is not
+ * f180[k] << 16 and does byte 0x365 += 1 if Bearing_in_opposed_windows_vec on them is nonzero; when (s8)f364 is not
  * 0 it is decremented. */
 void St19_aim_muzzle_at_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2945,7 +2945,7 @@ void St19_aim_muzzle_at_player(StgRec *r) {
     s32 ang;
 
     if (pl->pos.y >= *(s16 *)(func_80036294(r->f0C) + 0x16) /* PS1-layout */
-        && func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+        && Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
         k = 7;
         if (*(s8 *)&r->f366 == 0) {
             k = 4;
@@ -2962,7 +2962,7 @@ void St19_aim_muzzle_at_player(StgRec *r) {
                 *(s32 *)((u8 *)r + 0x2F4) = (u32)(s32)r->f180[k].vx << 16; /* PS1-layout */
                 *(s32 *)((u8 *)r + 0x2F8) = (u32)(s32)r->f180[k].vy << 16; /* PS1-layout */
                 *(s32 *)((u8 *)r + 0x2FC) = (u32)(s32)r->f180[k].vz << 16; /* PS1-layout */
-                if (func_80031DCC((VECTOR *)((u8 *)r + 0x2F4 /* PS1-layout */), (r->f56 + sub[0x34 + *(s8 *)&r->f366]) & 0xFFF, 0x10, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+                if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x2F4 /* PS1-layout */), (r->f56 + sub[0x34 + *(s8 *)&r->f366]) & 0xFFF, 0x10, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
                     *(u8 *)((u8 *)r + 0x365) += 1; /* PS1-layout */
                 }
             }

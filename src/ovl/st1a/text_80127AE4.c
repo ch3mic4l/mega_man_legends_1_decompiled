@@ -538,13 +538,13 @@ void Stg_sprite_fx_init(StgRec *rec) {
     }
 }
 
-/* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
+/* f0B--; when f0B == 0: Pool_defer_small_effect_free(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
  * and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) D_80138CC8. */
 void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_small_effect_free((u8 *)record);
         return;
     }
     *(s32 *)((u8 *)record + 0x18) += 0xFFDFDFE0; /* PS1-layout */
@@ -595,23 +595,23 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
+/* When the s16 f24 <= 0: Pool_defer_small_effect_free(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) D_80138CC8. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_defer_small_effect_free((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
+/* When f09 == 0: Pool_defer_small_effect_free(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
  * halfword at +0x24 += f0C (a signed byte), f09--.
  * Slot 4 of the sprite effect's state table (by f08) D_80138CC8. */
 void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_small_effect_free((u8 *)record);
         return;
     }
     *(s32 *)((u8 *)record + 0x18) += 0xFFF5F5F6; /* PS1-layout */
@@ -788,11 +788,11 @@ void func_80128B28(StgRec *h) {
     }
 }
 
-/* obj = func_80036294((s8)f0C); obj->f0C is decremented; func_80031988(rec). */
+/* obj = func_80036294((s8)f0C); obj->f0C is decremented; Pool_defer_small_effect_free(rec). */
 void func_80128D9C(StgRec *rec) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
     obj->f0C = (u8)(obj->f0C - 1);
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138D18 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -876,9 +876,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_fx_sparks_update);
 #endif
 
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8012928C(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 #ifdef NON_MATCHING
@@ -969,9 +969,9 @@ void MainGate_step_offset_sprite_frames(StgRec *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801295A0(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138D94 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1045,9 +1045,9 @@ void MainGate_step_panel_row_motion(StgRec *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_801296F4(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 #ifdef NON_MATCHING
@@ -1125,9 +1125,9 @@ void MainGate_loop_owner_sprite_frames(StgRec *record) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80129A04(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1154,7 +1154,7 @@ void MainGate_init_camera_offset_sprite(StgRec *h) {
 }
 
 /* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
- * Then, separately: when mask 0x01 of obj's f00 is clear: func_80031988(rec); and when obj's f38.y
+ * Then, separately: when mask 0x01 of obj's f00 is clear: Pool_defer_small_effect_free(rec); and when obj's f38.y
  * != 0: f08 = 2. */
 void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     StgRec *obj;
@@ -1166,7 +1166,7 @@ void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
         ((StgFx *)h)->f0F = 0;
     }
     if (!(obj->f00 & 1)) {
-        func_80031988((u8 *)h);
+        Pool_defer_small_effect_free((u8 *)h);
     }
     if (obj->f38.y != 0) {
         h->f08 = 2;
@@ -1174,13 +1174,13 @@ void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
- * f0B == 0: func_80031988(rec). */
+ * f0B == 0: Pool_defer_small_effect_free(rec). */
 void func_80129B7C(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
     MainGate_place_camera_offset_sprite(record);
     record->f0B -= 2;
     if (record->f0B == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_small_effect_free((u8 *)record);
     }
 }
 
@@ -1235,7 +1235,7 @@ void MainGate_init_owner_orbit_sprite(StgRec *h) {
 }
 
 /* Same shape as MainGate_follow_owner_camera_offset_sprite but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
- * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
+ * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, Pool_defer_small_effect_free(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
 void MainGate_step_owner_orbit_sprite(StgRec *h) {
     StgRec *obj;
@@ -1247,7 +1247,7 @@ void MainGate_step_owner_orbit_sprite(StgRec *h) {
         ((StgFx *)h)->f0F = 0;
     }
     if (!(obj->f00 & 1)) {
-        func_80031988((u8 *)h);
+        Pool_defer_small_effect_free((u8 *)h);
     }
     if (obj->f38.y != 0) {
         h->f08 = 2;
@@ -1255,13 +1255,13 @@ void MainGate_step_owner_orbit_sprite(StgRec *h) {
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
- * f0B == 0: func_80031988(rec). */
+ * f0B == 0: Pool_defer_small_effect_free(rec). */
 void func_80129E68(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
     Stg_place_owner_orbit_sprite((u8 *)record);
     record->f0B -= 2;
     if (record->f0B == 0) {
-        func_80031988((u8 *)record);
+        Pool_defer_small_effect_free((u8 *)record);
     }
 }
 
@@ -1553,9 +1553,9 @@ void func_8012A6C4(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_8012A6CC(StgRec *unused) {}
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_8012A6D4(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_defer_small_effect_free((u8 *)rec);
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138F3C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1618,10 +1618,10 @@ void MainGate_advance_effect_texture_frame(StgRec *record) {
     }
 }
 
-/* func_80031988(rec). */
+/* Pool_defer_small_effect_free(rec). */
 void func_8012A964(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    func_80031988(record_bytes);
+    Pool_defer_small_effect_free(record_bytes);
 }
 
 /* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
@@ -1710,7 +1710,7 @@ static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
 
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
  * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
- * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
+ * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls Pool_defer_small_effect_free(fx). */
 void MainGate_step_fading_particle(StgFx *fx) {
     s32 shade;
 
@@ -1734,7 +1734,7 @@ void MainGate_step_fading_particle(StgFx *fx) {
         fx->f1E += fx->f28;
         return;
     case 2:
-        func_80031988((u8 *)fx);
+        Pool_defer_small_effect_free((u8 *)fx);
         return;
     }
 }
@@ -1786,7 +1786,7 @@ extern StgUvRect D_801393C0[];
 /* Mode 2 of MainGate_dispatch_particle_variant: a spinning textured sprite. Case 0 moves it (f1C += f28, f1E by the
  * f2C fall that f30 speeds up), turns it (f26 += 0x80) and builds a POLY_FT4 from the D_801393C0 rectangle at (s8)f0C
  * into the D_80098934 ordering table; once f1E >= 0x111 or f1C >= 0x161 it has left the screen and f08 advances with no
- * primitive. Case 1 frees it (func_80031988). */
+ * primitive. Case 1 frees it (Pool_defer_small_effect_free). */
 void Stg_step_spinning_sprite(StgFx *fx) {
     POLY_FT4 *p;
     u32 *prim_ptr;
@@ -1832,7 +1832,7 @@ void Stg_step_spinning_sprite(StgFx *fx) {
         *prim_ptr += 0x28;
         return;
     case 1:
-        func_80031988((u8 *)fx);
+        Pool_defer_small_effect_free((u8 *)fx);
         return;
     }
 }
@@ -1850,7 +1850,7 @@ void MainGate_dispatch_particle_variant(ObjHdr *header) {
             MainGate_step_particle_emitter(particle);
             return;
         }
-        func_80031988((u8 *)particle);
+        Pool_defer_small_effect_free((u8 *)particle);
         return;
     case 1:
         MainGate_step_fading_particle(particle);

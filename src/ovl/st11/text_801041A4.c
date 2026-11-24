@@ -28,7 +28,7 @@ extern u8 D_80109B9C[];
 extern u8 D_80109B94[];
 void Scene_spawn_list(void *);
 extern u8 D_80109B8C[];
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

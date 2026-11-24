@@ -325,12 +325,12 @@ void Effect_scale_noop_substate_1(void) {
 void Effect_scale_noop_substate_2(void) {
 }
 
-void func_80031988(u8 *rec);
+void Pool_defer_small_effect_free(u8 *rec);
 
 /* Releases effect kind 0x88 during phase 2.
  * Returns its 0x48-byte record to the pool. */
 void Effect_scale_release(u8 *effect) {
-    func_80031988(effect);
+    Pool_defer_small_effect_free(effect);
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */
@@ -380,7 +380,7 @@ void Effect_scale_spray_step(u8 *effect) {
         effect[9] = step; /* PS1-layout */
         effect[0xA] = D_8008A6CD[step * 8]; /* PS1-layout */
         if (effect[0xA] == 0) { /* PS1-layout */
-            func_80031988(effect);
+            Pool_defer_small_effect_free(effect);
             return;
         }
         *(u32 *)(effect + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
@@ -507,7 +507,7 @@ void Effect_draw_radial_lines(u8 *rec) {
 void Effect_radial_release(u8 *effect) {
     func_8001A008(0x8F, 0, 0);
     effect[0] = 0; /* PS1-layout: clear the effect kind at +0 before release. */
-    func_80031988(effect);
+    Pool_defer_small_effect_free(effect);
 }
 
 extern u8 D_800B51B9[];
@@ -608,7 +608,7 @@ void Effect_8A_step_rows(u8 *effect) {
 }
 
 /* Releases effect 0x8A after the row list ends.
- * func_80031988 returns its slot to the 0x48-byte effect pool. */
+ * Pool_defer_small_effect_free returns its slot to the 0x48-byte effect pool. */
 void Effect_8A_release(u8 *effect) {
-    func_80031988(effect);
+    Pool_defer_small_effect_free(effect);
 }

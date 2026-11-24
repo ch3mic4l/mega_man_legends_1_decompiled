@@ -35,7 +35,7 @@ void func_800318D8(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 
 extern u8 D_80107E38[];
 extern u8 D_80107FC4[];
@@ -557,7 +557,7 @@ void func_80101034(ObjHdr *obj) {
     PS1_FN(Fn8, fn)((u8 *)obj);
 }
 
-/* When (f0B & 0xF) is 0: n = func_80031618(); n: kind = 3, f2 = f0C, f3 = f3, f0C = f0C, f0D = 1, f0E, f1C, f1E and f20 copied from obj_bytes; f14 = 0x3D48000E when (s8)f0E is 7, else 0x3D48002E; f18 = 0x2E000000; f22 = 0xA0, f23 = 0x60, f24 = 0x10; f0B = 0x4E when n's f3 is 0, else 0xF0. Then when f0B >= 0x10: func_80031988(obj_bytes). Finally f0B++. */
+/* When (f0B & 0xF) is 0: n = func_80031618(); n: kind = 3, f2 = f0C, f3 = f3, f0C = f0C, f0D = 1, f0E, f1C, f1E and f20 copied from obj_bytes; f14 = 0x3D48000E when (s8)f0E is 7, else 0x3D48002E; f18 = 0x2E000000; f22 = 0xA0, f23 = 0x60, f24 = 0x10; f0B = 0x4E when n's f3 is 0, else 0xF0. Then when f0B >= 0x10: Pool_defer_small_effect_free(obj_bytes). Finally f0B++. */
 void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
     StgFx *a = (StgFx *)obj_bytes;
     StgFx *n;
@@ -592,7 +592,7 @@ void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
         }
     }
     if (a->f0B >= 0x10) {
-        func_80031988((u8 *)a);
+        Pool_defer_small_effect_free((u8 *)a);
     }
     a->f0B++;
 }
@@ -636,9 +636,9 @@ void Stg_colour_pulse_step(u8 *obj_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of Pool_defer_small_effect_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80101298(u8 *rec) {
-    func_80031988(rec);
+    Pool_defer_small_effect_free(rec);
 }
 
 extern u32 D_80108B68[];

@@ -1732,7 +1732,7 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
     }
 }
 
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
@@ -1747,7 +1747,7 @@ void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
     if (((StgRec *)scene)->f10 == 0) {
         entry = D_800A3B40;
         do {
-            func_80031988(entry);
+            Pool_defer_small_effect_free(entry);
             entry_index += 1;
             entry += 0x48;
         } while (entry_index < 0x40);

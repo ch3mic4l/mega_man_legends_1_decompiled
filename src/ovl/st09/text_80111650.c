@@ -20,7 +20,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -427,7 +427,7 @@ void Stg_ground_slam_then_midpoint(StgRec *r) {
     }
 }
 
-s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+s32 Bearing_in_opposed_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
 /* The sub-record at 0x4E0 of the actors Stg_cue_children_and_wait and Stg_cue_children_then_midpoint step (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a halfword set
  * at the end, and the addresses of two linked objects (StgRec) and a halfword after them. */
@@ -469,7 +469,7 @@ void Stg_cue_children_and_wait(StgRec *r) {
             seq->f04 = 0x14;
             /* falls through: state 1 ends by running state 2's code */
         } else {
-            if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
                 r->state = 4;
                 r->fAC = 9;
                 seq->f04 = 0xB;
@@ -533,7 +533,7 @@ count_down:
     case 4:
         seq->f04 = seq->f04 - 1;
         if ((s16)seq->f04 < 0) {
-            if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) != 0) {
                 r->f09 = 2;
             } else {
                 r->f09 = 3;
@@ -571,7 +571,7 @@ void Stg_cue_children_then_midpoint(StgRec *r) {
             seq->f04 = 0x14;
             /* falls through: state 1 ends by running state 2's code */
         } else {
-            if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, r->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
                 r->state = 4;
                 r->fAC = 9;
                 seq->f04 = 0xB;

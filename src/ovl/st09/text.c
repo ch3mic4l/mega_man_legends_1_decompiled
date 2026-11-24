@@ -34,7 +34,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 
 
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 
 void func_80031A4C(u8 *arg0);
 
@@ -660,8 +660,8 @@ void Stg_obj_links_step_head_track(StgRec *r) {
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }
             func_80031824((u8 *)r);
-            func_80031988(PS1_P(u8, g->f44));
-            func_80031988(PS1_P(u8, g->f48));
+            Pool_defer_small_effect_free(PS1_P(u8, g->f44));
+            Pool_defer_small_effect_free(PS1_P(u8, g->f48));
             PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
             func_80047228(r, (StgPos *)r->f180, 0);
             func_8001A050(0xA1, (StgPos *)r->f180);
@@ -712,8 +712,8 @@ void Stg_obj_links_step_spin(StgRec *r) {
                 PS1_P(StgFx, g->f50)->f38 = r->pos;
             }
             func_80031824((u8 *)r);
-            func_80031988(PS1_P(u8, g->f44));
-            func_80031988(PS1_P(u8, g->f48));
+            Pool_defer_small_effect_free(PS1_P(u8, g->f44));
+            Pool_defer_small_effect_free(PS1_P(u8, g->f48));
             pos = (StgPos *)r->f180;
             PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
             func_80047228(r, pos, 1);
@@ -723,13 +723,13 @@ void Stg_obj_links_step_spin(StgRec *r) {
 }
 
 /* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (func_80031824) and its two linked records at +0x36C
- * and +0x370 (func_80031988). Also in st1d. */
+ * and +0x370 (Pool_defer_small_effect_free). Also in st1d. */
 void Stg_obj_links_release(StgRec *h) {
     u8 *base = (u8 *)h;
 
     func_80031824(base);
-    func_80031988(PS1_P(u8, *(u32 *)(base + 0x36C) /* PS1-layout */));
-    func_80031988(PS1_P(u8, *(u32 *)(base + 0x370) /* PS1-layout */));
+    Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)(base + 0x36C) /* PS1-layout */));
+    Pool_defer_small_effect_free(PS1_P(u8, *(u32 *)(base + 0x370) /* PS1-layout */));
 }
 
 /* Entry 0 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0 for 0x1E frames, then the done flag (group mask 1).
@@ -835,7 +835,7 @@ void Stg_walk_chase_player(StgRec *r) {
             return;
         }
         if ((r->f03 == 0) && (g->f36 == 0)) {
-            if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
                 switch (Stg_branch_pick_weighted(r)) {
                 case 0:
                     g->flags |= 0x40;
@@ -853,7 +853,7 @@ void Stg_walk_chase_player(StgRec *r) {
             }
         }
         if ((r->f03 == 1) && (g->f34 == 0)) {
-            if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
                 g->f54 = PS1_A(func_80031518());
                 if (g->f54 != 0) {
                     /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
@@ -1528,7 +1528,7 @@ snap_back:
             if (g->flags & 0x200) {
                 StgRec *target = PS1_P(StgRec, g->f58);
 
-                if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x300) != 0) {
+                if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), (r->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x300) != 0) {
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {

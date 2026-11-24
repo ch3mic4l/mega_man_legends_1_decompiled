@@ -31,7 +31,7 @@ void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 

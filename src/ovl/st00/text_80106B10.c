@@ -94,7 +94,7 @@ void func_80116B7C(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -1047,7 +1047,7 @@ void Stg_approach_player_step(StgRec *obj) {
     case 1:
         if ((u32)obj->f80 <= 0xC7FFF) {
             obj->fAC = obj->fAD;
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
                 obj->f09 = 6;
             } else {
                 obj->f09 = 3;
@@ -1058,7 +1058,7 @@ void Stg_approach_player_step(StgRec *obj) {
         }
         t->cnt--;
         if (t->cnt < 0) {
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
                 obj->f09 = 2;
             } else {
                 obj->f09 = 3;
@@ -1144,7 +1144,7 @@ void Stg_walk_in_arena(StgRec *rec) {
         }
         if ((u32)rec->f80 <= 0xC7FFF) {
             rec->fAC = rec->fAD;
-            if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x80, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x80, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 rec->f09 = 0xD;
             } else {
                 rec->f09 = 3;
@@ -1154,7 +1154,7 @@ void Stg_walk_in_arena(StgRec *rec) {
             return;
         }
         if (tail->f3C == 0 && (u32)rec->f80 > 0x200000) {
-            if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 rec->f09 = 0xC;
             } else {
                 rec->f09 = 3;
@@ -1445,14 +1445,14 @@ void Stg_turn_to_box_midpoint(StgRec *rec) {
         rec->state = 1;
         rec->fAC = 3;
         if (rec->f56 > 0x800) {
-            if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
                 goal.vy = 0;
                 goal.vx = D_8011C0F0[0] + ((s16)D_8011C0F0[2] >> 1);
                 goal.vz = D_8011C0F0[1] + ((s16)D_8011C0F0[3] >> 1);
             } else {
                 goto near_box; /* both branches reach one shared copy of the near-box code */
             }
-        } else if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+        } else if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
             goal.vy = 0;
             goal.vx = D_8011C0F0[0] + ((s16)D_8011C0F0[2] >> 1);
             goal.vz = D_8011C0F0[1] + ((s16)D_8011C0F0[3] >> 1);
@@ -1883,7 +1883,7 @@ void Stg_cue_children_and_wait(StgRec *obj) {
             obj->fAC = obj->fAC + 1;
             *(u16 *)(g + 4) = 0x14; /* PS1-layout */
         } else {
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x100, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x100, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
                 obj->state = 4;
                 obj->fAC = 9;
                 *(u16 *)(g + 4) = 0xB; /* PS1-layout */
@@ -1935,7 +1935,7 @@ void Stg_cue_children_and_wait(StgRec *obj) {
         t = *(u16 *)(g + 4) - 1; /* PS1-layout */
         *(u16 *)(g + 4) = t; /* PS1-layout */
         if ((s32)((u32)t << 16) < 0) {
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
                 obj->f09 = 2;
             } else {
                 obj->f09 = 3;
@@ -1972,7 +1972,7 @@ void Stg_cue_children_then_midpoint(StgRec *obj) {
             obj->fAC = obj->fAC + 1;
             *(u16 *)(g + 4) = 0x14; /* PS1-layout */
         } else {
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x100, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x100, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
                 obj->state = 4;
                 obj->fAC = 9;
                 *(u16 *)(g + 4) = 0xB; /* PS1-layout */

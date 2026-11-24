@@ -1,18 +1,18 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the C and the asm. */
-/* Test of the two st0a callers of main's func_80031DCC (src/ovl/st0a/text_80108794.c; the C symbols of the PC build are st0a__St0a_woods_boss_step_pick_side_anim and st0a__St0a_woods_boss_update_turn_from_player): they
- * passed emulated addresses (PS1_A) where the native body of func_80031DCC takes VECTOR * positions, which crashed Bearing_between_vec on the PC (m7-card-t9zi review r1); they now
- * pass host pointers. This test runs both on the PC build into the real func_80031DCC and the real Bearing_between_vec, over synthetic records in ps1ram:
+/* Test of the two st0a callers of main's Bearing_in_opposed_windows_vec (src/ovl/st0a/text_80108794.c; the C symbols of the PC build are st0a__St0a_woods_boss_step_pick_side_anim and st0a__St0a_woods_boss_update_turn_from_player): they
+ * passed emulated addresses (PS1_A) where the native body of Bearing_in_opposed_windows_vec takes VECTOR * positions, which crashed Bearing_between_vec on the PC (m7-card-t9zi review r1); they now
+ * pass host pointers. This test runs both on the PC build into the real Bearing_in_opposed_windows_vec and the real Bearing_between_vec, over synthetic records in ps1ram:
  *
  *   - St0a_woods_boss_step_pick_side_anim, sub-state byte +0xA = 0: the state becomes 1; the bearing from the record's position (+0x1C) to the player's (Player_work + 0x1C) is tested against the
  *     windows (base1 = (the signed halfword +0x56 + 0x400) & 0xFFF, width 0x400; base2 = the signed halfword D_800B5206 (Player_work + 0x56), width 0x800, which contains every
  *     distance): inside -> +0xAC = 6, flags (+0x440) |= 0x40, &= ~0x20; outside -> +0xAC = 7, |= 0x20, &= ~0x40; then func_8001A050 (real) queues the id 0xFC with the
  *     two words at +0x14 (the queue record at D_80098938: byte 0 = 1, the halfword at +2, the words at +4 and +8, the write end advances by 0x14);
  *   - St0a_woods_boss_update_turn_from_player (returns 1): when D_800B5226 != 0 and D_800B5270 equals the record's emulated address (an emulated address is what that word holds: a stored value, not a
- *     pointer), func_80031DCC is not called and flags (+0x440) &= ~0x80; else func_80031DCC(record + 0x1C, the halfword +0x484 (base1), 0x400, player + 0x1C, D_800B5206, 0x800)
+ *     pointer), Bearing_in_opposed_windows_vec is not called and flags (+0x440) &= ~0x80; else Bearing_in_opposed_windows_vec(record + 0x1C, the halfword +0x484 (base1), 0x400, player + 0x1C, D_800B5206, 0x800)
  *     inside -> flags &= ~0x80, outside -> flags |= 0x80 and the halfword +0x482 = (+0x482 + 0x800) & 0xFFF.
  *
  * The expectation is the C of the two functions over the case's bytes with the window arithmetic written independently (the modular distances in 64-bit arithmetic), the bearing t
- * taken from the production Bearing_between_vec on the same records before the call. A recording double of Bearing_between_vec (wraps.c, FUNCTEST_DOUBLES, the hook of func_80031DCC's own
+ * taken from the production Bearing_between_vec on the same records before the call. A recording double of Bearing_between_vec (wraps.c, FUNCTEST_DOUBLES, the hook of Bearing_in_opposed_windows_vec's own
  * test) checks, for every call under test, that it was called exactly once (zero times on the skip path) with the pointers ps1ram + record + 0x1C and ps1ram + Player_work + 0x1C
  * (a wrong one is counted and not dereferenced, so the old PS1_A form is reported as a failure here and not as a crash), and forwards to the production body. The bytes of the record
  * region, the queue region and the write end are compared with the expected image after the call; the rest of RAM (every 16th case) and the scratchpad must be unchanged.
@@ -100,7 +100,7 @@ static u8 reg_before[RECLEN], reg_exp[RECLEN], q_before[QLEN], q_exp[QLEN];
 static u8 ram_snap[PS1_RAM_SIZE], scr_snap[PS1_SCRATCH_SIZE];
 
 static int calls, fails;
-static int seen[2][2], skipped; /* [function][outside, inside] of the window, and the St0a_woods_boss_update_turn_from_player calls that skipped func_80031DCC */
+static int seen[2][2], skipped; /* [function][outside, inside] of the window, and the St0a_woods_boss_update_turn_from_player calls that skipped Bearing_in_opposed_windows_vec */
 
 /* RAM outside the record region, the queue region and the write end (and the scratchpad) is the same as in the snapshot */
 static int rest_unchanged(void) {

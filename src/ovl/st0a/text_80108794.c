@@ -27,7 +27,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_801146A8[];
@@ -2105,7 +2105,7 @@ typedef struct {
     u16 flags;      /* 0x440 */
     u8 pad02[0x40];
     u16 turn;       /* 0x482: an angle, turned by half a circle when the player is outside the window */
-    u16 facing;     /* 0x484: the base of the bearing window func_80031DCC tests the player against */
+    u16 facing;     /* 0x484: the base of the bearing window Bearing_in_opposed_windows_vec tests the player against */
 } StgF440Blk;
 typedef struct {
     u8 pad0[0x440];
@@ -3097,7 +3097,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_woods_boss_step_ci
 
 extern s16 D_800B5206[];
 
-/* State handler. State 0: if func_80031DCC(fix, (f56 + 0x400) & 0xFFF, 0x400, pl->fix, D_800B5206[0], 0x800) is not 0 then fAC = 6, mask 0x40 of f440 set and 0x20
+/* State handler. State 0: if Bearing_in_opposed_windows_vec(fix, (f56 + 0x400) & 0xFFF, 0x400, pl->fix, D_800B5206[0], 0x800) is not 0 then fAC = 6, mask 0x40 of f440 set and 0x20
  * cleared; else fAC = 7, mask 0x20 set and 0x40 cleared; in either case sound 0xFC. State 1: when fA7 is negative, f440 = (f440 | 1) & 0xFE9F. */
 void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3105,7 +3105,7 @@ void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
     switch (r->state) {
     case 0:
         r->state++;
-        if (func_80031DCC((VECTOR *)&((StgMove *)r)->fix, (r->f56 + 0x400) & 0xFFF, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) {
+        if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)r)->fix, (r->f56 + 0x400) & 0xFFF, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) {
             r->fAC = 6;
             r->f440 = (r->f440 | 0x40) & 0xFFDF;
         } else {
@@ -3332,13 +3332,13 @@ extern s8 D_800B5226;
 extern s32 D_800B5270;
 
 /* Is the player in view? Yes when D_800B5226 is set and D_800B5270 is this record, or when the bearing from the record's
- * +0x1C to the player's fix is inside the windows of func_80031DCC around `facing` and D_800B5206[0]: bit 7 of the flags is
+ * +0x1C to the player's fix is inside the windows of Bearing_in_opposed_windows_vec around `facing` and D_800B5206[0]: bit 7 of the flags is
  * cleared. Otherwise bit 7 is set and `turn` goes round by half a circle (+0x800). Returns 1. */
 s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
     StgF440Blk *blk = &actor->blk;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
         blk->flags = blk->flags & 0xFF7F;
     } else {
         blk->flags = blk->flags | 0x80;

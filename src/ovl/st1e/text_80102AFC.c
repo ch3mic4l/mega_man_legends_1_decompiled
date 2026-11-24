@@ -346,11 +346,11 @@ void Stg_scroll_sprite_list(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list);
 #endif
 
-void func_80031988(u8 *arg0);
+void Pool_defer_small_effect_free(u8 *arg0);
 extern u8 D_800C4C4D;
 
 /* State 2 of D_801058DC completes the sprite scroll: increments the scene byte
- * D_800C4C4D and requests release of this record through func_80031988.
+ * D_800C4C4D and requests release of this record through Pool_defer_small_effect_free.
  * The preceding scroll handler selects this state after row 0xA4. */
 void Stg_finish_sprite_scroll(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
@@ -358,7 +358,7 @@ void Stg_finish_sprite_scroll(StgRec *rec) {
 
     counter = &D_800C4C4D;
     *counter += 1;
-    func_80031988(record_bytes);
+    Pool_defer_small_effect_free(record_bytes);
 }
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the sprite is linked into at 0x78. */

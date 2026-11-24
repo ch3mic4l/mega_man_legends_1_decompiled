@@ -178,7 +178,7 @@ void Stg_intro_effect_step(StgRec *obj) {
     if (frame - 31 < 59) {
         PS1_P(StgFx, obj->fA0)->f0D++;
     } else if (frame == 90) {
-        func_80031988(PS1_P(u8, obj->fA0));
+        Pool_defer_small_effect_free(PS1_P(u8, obj->fA0));
     }
 }
 #else
@@ -218,8 +218,8 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
         effect = PS1_P(StgFx, scene->f98);
         effect->f0D = effect->f0D + 1;
     } else if (scene->f10 == 0x40) {
-        func_80031988(PS1_P(u8, scene->f9C));
-        func_80031988(PS1_P(u8, scene->f98));
+        Pool_defer_small_effect_free(PS1_P(u8, scene->f9C));
+        Pool_defer_small_effect_free(PS1_P(u8, scene->f98));
     }
 }
 

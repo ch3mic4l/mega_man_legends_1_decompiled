@@ -1960,7 +1960,7 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     }
 }
 
-/* func_80031988 on each of the six records at D_8012BB20[0..5], then func_800319F4(h). */
+/* Pool_defer_small_effect_free on each of the six records at D_8012BB20[0..5], then func_800319F4(h). */
 void St06_release_raid_progress_effects(StgRec *h) {
     u32 *cur;
     u32 entry;
@@ -1972,7 +1972,7 @@ void St06_release_raid_progress_effects(StgRec *h) {
         entry = *cur;
         cur += 1;
         step_i += 1;
-        func_80031988(PS1_P(u8, entry));
+        Pool_defer_small_effect_free(PS1_P(u8, entry));
     } while (step_i < 6);
     func_800319F4((u8 *)h);
 }
