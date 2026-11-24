@@ -905,14 +905,14 @@ void Stg_actor_try_start_chase(StgRec *obj) {
     }
 }
 
-/* Decrements the halfword f37C; at 0 it calls Stg_actor_start_walk(rec), else Stg_actor_try_start_chase(rec). */
+/* Decrements the halfword f37C; at 0 it calls func_8010E5F8(rec), else Stg_actor_try_start_chase(rec). */
 void Stg_actor_idle_wait(StgRec *obj) {
     u16 countdown;
 
     countdown = obj->f37C - 1;
     obj->f37C = countdown;
     if (!(countdown & 0xFFFF)) {
-        Stg_actor_start_walk(obj);
+        func_8010E5F8(obj);
         return;
     }
     Stg_actor_try_start_chase(obj);
@@ -940,7 +940,7 @@ void Stg_actor_walk_step(StgRec *obj) {
     Stg_actor_try_start_chase(obj);
 }
 
-/* Compares f56 with the halfword at +0x384: when equal it calls Stg_actor_start_walk(rec); otherwise
+/* Compares f56 with the halfword at +0x384: when equal it calls func_8010E5F8(rec); otherwise
  * f56 moves by +0x10 when that halfword is >= f56, else by -0x10, then f56 &= 0xFFF and
  * Stg_actor_try_start_chase(rec) is called. */
 void Stg_actor_turn_to_heading(StgRec *obj) {
@@ -951,7 +951,7 @@ void Stg_actor_turn_to_heading(StgRec *obj) {
     cur = obj->f56;
     goal = *(s16 *)((u8 *)obj + 0x384); /* PS1-layout */
     if (cur == goal) {
-        Stg_actor_start_walk(obj);
+        func_8010E5F8(obj);
         return;
     }
     if (goal >= cur) {
@@ -1100,7 +1100,7 @@ void Stg_actor_dash_recover_wait(StgRec *obj) {
 }
 
 /* Sets f44 = 0 when the word at +0x35C has mask 0x5 set. Decrements f382; at 0 it calls
- * Stg_actor_start_walk(rec) and returns; else f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x80))
+ * func_8010E5F8(rec) and returns; else f56 = (f56 + func_80031BEC(&pos, &player pos, f56, 0x80))
  * & 0xFFF and func_8002FEA4(rec, f44, f46, f48). */
 void func_8010E390(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1113,7 +1113,7 @@ void func_8010E390(StgRec *rec) {
     remaining = rec->f382 - 1;
     rec->f382 = remaining;
     if (remaining == 0) {
-        Stg_actor_start_walk(rec);
+        func_8010E5F8(rec);
         return;
     }
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80)) & 0xFFF;
@@ -1195,7 +1195,7 @@ void Stg_actor_enter_idle(StgRec *obj) {
 }
 
 /* Sets fAC = 1, f44 = 0x18, f46 = 0, f4E = 0, f37E = 0x40, f09 = 1, state = 0. */
-void Stg_actor_start_walk(StgRec *obj) {
+void func_8010E5F8(StgRec *obj) {
     obj->fAC = 1;
     obj->f44 = 0x18;
     obj->f46 = 0;
