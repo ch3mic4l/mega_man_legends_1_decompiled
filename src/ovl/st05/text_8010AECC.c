@@ -1050,9 +1050,10 @@ void func_8010C644(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
+/* The Stg_hopper_wait_hit family (same asm, tools/families.py --extent; m7-extfam3 r1): also st06, st0a, st10, st11 and st05's own Stg_hopper_wait_hit. The second copy in st05 (the suffix rule, docs/naming.md). */
 /* Per-frame step of a stage object (st05): state 0 arms it (state 1, fAC cleared) and falls into state 1, which sets sub flag bit 0 once flag bit 4 is set
  * or damage (the low 24 bits of +0x35C) has been taken. */
-void func_8010C664(StgRec *obj) {
+void Stg_hopper_wait_hit_b(StgRec *obj) {
     StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u32 flags;
 
