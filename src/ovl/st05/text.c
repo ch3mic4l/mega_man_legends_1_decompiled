@@ -3320,6 +3320,7 @@ void Stg_run_queued_obj_slot_b(s8 slot) {
         switch (kind) {
         case 0x20: {
             obj->f08 = 2;
+            /* codegen: obj->f02 is read in each arm; one local read before the switch gives 17 differing lines, 256 -> 260 B */
             PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[obj->f02]))[obj->f04])((ObjHdr *)obj);
             break;
         }
