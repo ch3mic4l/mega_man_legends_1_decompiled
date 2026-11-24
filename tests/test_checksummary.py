@@ -145,3 +145,17 @@ def test_a_recorded_check_without_a_summary_line_quotes_its_last_line(tree):
 def test_one_pytest_run_answers_each_test_file_it_ran():
     assert cs.covers("pytest test_a", "pytest test_b test_a") and cs.covers("pytest", "pytest test_a")
     assert not cs.covers("pytest test_c", "pytest test_b test_a") and not cs.covers("formlint", "devicelint")
+
+
+def test_an_output_without_a_summary_line_or_header_is_no_check(tree):
+    """A file that only mentions a tool (here a saved summary) is not classified by a word in it: no kind, never a guess."""
+    o = cs.parse_output("x.out", "- namepreflight: MISSING (no retained output ...)\n", tree)
+    assert o["kind"] is None
+
+
+def test_one_pytest_output_answering_two_required_files_prints_once(tree):
+    (tree / ".team/m7-x-r1-task.md").write_text("Checks: `tests/test_a.py`, `tests/test_b.py`.\n")
+    run(["run", "--task", "m7-x-r1", "--check", "pytest test_a test_b", "--tree", str(tree), "--",
+         sys.executable, "-c", "print('3 passed in 0.1s')"])
+    code, out = run(["summary", "--task", "m7-x-r1", "--tree", str(tree)])
+    assert sum(x.startswith("- pytest test_a test_b:") for x in out) == 1 and code == 1     # reportlint is still missing

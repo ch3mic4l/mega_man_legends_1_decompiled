@@ -206,8 +206,6 @@ def parse_output(path, text, tree=None, rng=None):
         kinds = {f[0] for f in found}
         kind = found[-1][0] if len(kinds) == 1 else (sorted(kinds)[0] if kinds else None)
         own = [f for f in found if f[0] == kind]
-        if kind is None and "namepreflight" in body:
-            kind = "namepreflight"
     if kind == "namepreflight" and re.search(r"^## namepreflight \S+ \(lane [^)]*\) -- advisory evidence", body, re.M):
         kind = "namepreflight --evidence"
     if fields.get("command") and not fields.get("check"):
@@ -450,8 +448,9 @@ def cmd_summary(a):
                   f"retain it with `tools/checksummary.py run --task {stem} --check '{kind}' -- COMMAND`)")
             continue
         for o in mine:
-            shown.add(o["path"])
-            print(canonical(o, tree))
+            if o["path"] not in shown:          # one pytest run answers several required test files: printed once
+                shown.add(o["path"])
+                print(canonical(o, tree))
     for o in outs:
         if o["path"] not in shown:
             own = Path(o["path"]).name.startswith(stem + "-")
