@@ -970,7 +970,7 @@ void func_801068E4(StgFx *hdr) {
  * +0x30/+0x32/+0x34 = 0, mask 0x06 ORed into byte 0, RotMatrixYXZ from the vector at +0x30 into
  * the matrix at +0x18, func_8002F9C4(b, b + 3), f08 = 1, f09 = 0, the word at +0x40 = 0x2C808080,
  * then func_801069B8(record). */
-void func_80106920(StgRec *r) {
+void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     *(u32 *)(b + 0x18) = 0x1000;
     *(u32 *)(b + 0x1C) = 0;
@@ -1326,7 +1326,7 @@ void func_80107340(StgRec *rec) {
 /* While f0B is nonzero, decrements it and returns. Then sets the word at +0x2C to 0x1000 and f09 =
  * 0, and calls func_8001DCD0(0x605), (0x606) or (0x604) for f05 == 0, 1 or 2 (nothing for other
  * values). */
-void func_80107410(StgRec *r) {
+void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
 
     if (r->f0B != 0) {
@@ -1657,13 +1657,13 @@ void St13_request_message_10_after_actor_pool_clears(StgRec *area, u32 entry, s3
 extern u32 D_80117828[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
-/* The step of an area record after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
+/* State 1 of the area record (D_80117838[1]), after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
  * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
- * table (f09 * 4). What the handlers do is not read. Proposed name: Stg_area_dispatch. Equivalence test kept: src/pc/functest/st13_func_80107D40.c.
+ * table (f09 * 4). What the handlers do is not read. Equivalence test kept: src/pc/functest/st13_St13_dispatch_player_area_trigger.c.
  * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
  * 100 vs 96 B; the test of the state byte is dropped with the merge). The earlier matching form tested a never-assigned local (docs/hard-m7-sweep68.md). */
 /* FAKEMATCH(D12, edited body): identical handler calls in the two arms of the state-byte test (F2, 2026-11-18 ruling). */
-void func_80107D40(StgRec *area) {
+void St13_dispatch_player_area_trigger(StgRec *area) {
     if (area->state != 0) {
         /* NEEDED (formlint): reread area->f09 x4 cached in a new local of the field's own type: 8 differing lines, size 96 -> 100 B; reread area->f0C x2 cached in a new local of the field's own type: 15 differing lines, size 96 -> 108 B. */
         PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
@@ -4061,10 +4061,10 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
     Stg_interactive_object_take_damage(rec);
 }
 
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 
 /* When func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0, f38 = the StgPos at +0x310
- * of r, then func_80047148(r, &pos) and func_80031824(r).
+ * of r, then Stage_pickup_drop_first(r, &pos) and func_80031824(r).
  * Slot 4 of the interactive object's f08 table D_80118448; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
@@ -4074,7 +4074,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
-        func_80047148(rec, &rec->pos);
+        Stage_pickup_drop_first(rec, &rec->pos);
         func_80031824((u8 *)rec);
     }
 }
@@ -5416,7 +5416,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 /* Defeat mode (slot 7 of the mode table): spawns a kind-0x80 effect (flag 5, f3 = 0x40) at the
- * point f180[0] and calls func_80047148 there; then f08 = 2 (the pool release) and f00 bit 1 is
+ * point f180[0] and calls Stage_pickup_drop_first there; then f08 = 2 (the pool release) and f00 bit 1 is
  * cleared. */
 void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
@@ -5427,7 +5427,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
         *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
-        func_80047148(rec, &rec->f180[0]);
+        Stage_pickup_drop_first(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
     rec->f00 &= 0xFD;
@@ -6314,10 +6314,10 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
     }
 }
 
-/* Mode 7 of the ground object (after func_8010FD0C's defeat): func_80047148 (record, record + 0x180), then hands
+/* Mode 7 of the ground object (after func_8010FD0C's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
-    func_80047148(rec, &rec->f180[0]);
+    Stage_pickup_drop_first(rec, &rec->f180[0]);
     func_80031824((u8 *)rec);
 }
 

@@ -107,11 +107,11 @@ void Stg_entry_setup(void) {
     Stg_entry_finish_tracking_and_flags();
 }
 
-/* Calls Scene_clear_spawned_actor_tracking(), then func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
+/* Calls Scene_clear_spawned_actor_tracking(), then Scene_apply_area_lock_rows(&D_8010C7D8, &D_8010C7E0[D_800C1B62[0]]), then sets
  * D_800989FC to 0. */
 void Stg_entry_finish_tracking_and_flags(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
@@ -1563,8 +1563,8 @@ void St0d_dispatch_boat_shop_actor_state(StgRec *rec, s32 *unused, StgInitA *ini
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 
-/* The kind of func_80102B14 (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
- * brightness (func_80102B14 sets slots 0..19). No handler of the kind (St0d_step_boat_shop_timed_actor_cues, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
+/* The kind of St0d_init_boat_shop_script_actor (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
+ * brightness (St0d_init_boat_shop_script_actor sets slots 0..19). No handler of the kind (St0d_step_boat_shop_timed_actor_cues, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
  * 0x220..0x2C7 stays opaque here; the generic StgRec keeps f180[11] and pad1E0. */
 typedef struct St0dVertexRec {
     STG_REC_HEAD_PREFIX
@@ -1583,11 +1583,12 @@ STATIC_ASSERT(STG_OFF(St0dVertexRec, vtx) == 0x180, st0dvertexrec_off_vtx);
 STATIC_ASSERT(STG_OFF(St0dVertexRec, f2C8) == 0x2C8, st0dvertexrec_off_f2c8);
 #endif
 
-/* An init-state handler of an st0d stage record (rec; scene is the scene-work pointer the table passes, unused here; init is the init record): sets
+/* State 0 of the boat shop script actor (D_8010D5E0[0], run by St0d_dispatch_boat_shop_actor_state; then St0d_step_boat_shop_timed_actor_cues):
+ * rec is the record, scene the scene-work pointer the table passes (unused here), init the script record. Sets
  * flag bit 1, runs func_8002F9C4, sets the colour words at +0x158..+0x15E, fills the halfword at +6 of the 20 eight-byte entries from +0x180 with
- * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, runs func_80103690 and
- * func_801036B8 on it and moves on to the next state (f08 + 1, f09 = 0). */
-void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
+ * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, starts its two script cursors
+ * (func_80103690, func_801036B8) and moves on to the next state (f08 + 1, f09 = 0). */
+void St0d_init_boat_shop_script_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     s8 i; /* signed byte counter (D9): the asm sign-extends it every pass (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,0x12`, and `sll`/`sra 21` for the entry offset); an int counter drops these and is 24 B short */
 
     rec->f00 = rec->f00 | 2;
@@ -2193,7 +2194,7 @@ void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
 
 extern u32 D_8010DBCC[];
 /* ObjCallR handler (objhdr.h): no result. */
-void func_80103D74(ObjHdr *h) {
+void Stg_variant_dispatch(ObjHdr *h) {
     PS1_FN(StgFn2, D_8010DBCC[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
 }
 
@@ -2208,7 +2209,7 @@ extern u32 D_8010DBE0[];
  * builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with ScaleMatrix by the
  * vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls func_80051B68(rec,
  * 1, -1, 0). */
-void func_80103DB0(StgRec *rec, s32 *sub) {
+void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
@@ -2226,7 +2227,7 @@ void func_80103DB0(StgRec *rec, s32 *sub) {
 }
 
 extern s8 Game_stage[];
-void func_8002F9EC(u8 *, u8 *);
+void Table_lookup_entry_alt(u8 *, u8 *);
 /* Sets the bobbing record up (base height = pos.y) and takes two effect records; the same function as the st0b copy
  * (identical asm: tools/families.py). */
 void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
@@ -2235,7 +2236,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
 
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, NULL);
+        Table_lookup_entry_alt((u8 *)rec, NULL);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }
@@ -2275,7 +2276,7 @@ extern s16 D_800BBCF8[];
  * and otherwise when the scene word is 0x78 does f09 += 1. Case 3, when f44 < 0x300, adds 0x10 to
  * f44. After the switch, on every call, it calls func_8002FEA4(rec, f44, 0, 0) and
  * func_80030150(fix, pos). */
-void func_80103FF4(StgRec *r, s32 *h) {
+void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
     u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
     u32 base_y;
 
@@ -2312,15 +2313,15 @@ void func_80103FF4(StgRec *r, s32 *h) {
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
 }
 
-void func_8010494C(StgRec *arg0, s32 *arg1);
+void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
 
 /* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler D_8010DBE8[f08](rec, the
  * sub-record at +0xCC), builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with
  * ScaleMatrix by the vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls
- * func_80051B68(rec, 1, -1, 0). It then calls func_8010494C(rec, the sub-record) and sets the word
+ * func_80051B68(rec, 1, -1, 0). It then calls Stg_actor_queue_near_pair(rec, the sub-record) and sets the word
  * at fBC and the field fC4 to 0. */
-void func_80104184(StgRec *rec, s32 *unused) {
+void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
@@ -2337,7 +2338,7 @@ void func_80104184(StgRec *rec, s32 *unused) {
     ScaleMatrix(mtx, &scale);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     func_80051B68((u8 *)rec, 1, -1, 0U);
-    func_8010494C(rec, sub);
+    Stg_actor_queue_near_pair(rec, sub);
     *(u32 *)&rec->fBC = 0; /* PS1-layout */
     rec->fC4 = 0;
 }
@@ -2565,7 +2566,7 @@ void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim) {
  * subtracts 0x280 from the y of sub+0x38, and calls func_800341BC(sub+0x30, 0x100, 0, 0, f01,
  * rec+0xBC, 0x02000000, 0, 0) and func_800341BC(sub+0x38, 0x60, 0, 0, f01, rec+0xC4, 0x02000000,
  * 0, 0). */
-void func_8010494C(StgRec *rec, s32 *sub_words) {
+void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words) {
     u8 *sub = (u8 *)sub_words;
 
     if (rec->f00 & 1) {
@@ -2608,7 +2609,7 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
 }
 
 extern u8 D_8010DC08[];
-/* Sets mask 0x06 in f00, then calls func_8002F9EC(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
+/* Sets mask 0x06 in f00, then calls Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
  * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of D_8010DC08, f0C
  * = 0 and f0E = 1, the halfwords h[0] = 0 and h[1] = pos.y, f44, f46 and f48 = 0 and f09 = 0, and
  * does f08 += 1. */
@@ -2616,7 +2617,7 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
     s16 *halves = (s16 *)h;
     rec->f00 |= 6;
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
-        func_8002F9EC((u8 *)rec, 0);
+        Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
         func_8002F9C4((u8 *)rec, NULL);
     }

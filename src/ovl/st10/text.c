@@ -145,7 +145,7 @@ extern u8 D_8011009C[];
 void Stg_reset_tracking_and_set_yass_entry_flags(void) {
     D_800989FC = 0;
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4(D_80110094, D_8011009C + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(D_80110094, D_8011009C + D_800C1B62[0] * 8);
 }
 
 extern TitleCtl D_800989F8[];

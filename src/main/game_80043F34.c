@@ -491,7 +491,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
  * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void StgFx_step_animated_sprite(u8 *rec) {
     u32 frame_index;
-    /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
+    /* unused frame slot shared with the sibling functions StgFx_step_scaled_sprite (in this file): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
     u32 elapsed;
     u32 hold;
@@ -716,7 +716,7 @@ void StgFx_init_scaled_sprite(StgFx *fx) {
  * Scale the radius by the age table and free the record after frame 5. */
 void StgFx_step_scaled_sprite(StgFx *fx) {
     u32 step;
-    /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
+    /* unused frame slot shared with the sibling functions StgFx_step_animated_sprite (in this file): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */
 
     fx->f09++;
@@ -1748,8 +1748,8 @@ void Stage_pickup_spray(void *pos, u32 arg1);
 
 /* Selects a pickup drop list by animation class and entry byte.
  * Passes the first row's packed burst descriptor to Stage_pickup_spray.
- * Other animation classes drop nothing. Proposed name: Stage_pickup_drop_first. */
-void func_80047148(void *record, void *position) {
+ * Other animation classes drop nothing. */
+void Stage_pickup_drop_first(void *record, void *position) {
     u8 *record_bytes = record;
     u32 table_address;
     u32 entry_offset;
@@ -1780,7 +1780,7 @@ void func_80047148(void *record, void *position) {
 }
 
 
-/* Looks up the pickup drop list as func_80047148 does, then chooses a
+/* Looks up the pickup drop list as Stage_pickup_drop_first does, then chooses a
  * 16-byte row by row_index. Its first word describes the burst passed
  * to Stage_pickup_spray. Proposed name: Stage_pickup_drop_row. */
 void func_80047228(void *record, void *position, s32 row_index) {

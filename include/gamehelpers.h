@@ -178,7 +178,7 @@ void Model_draw_placed(u8 *rec, s32 flags);
 extern s16 D_800BBCF8[];
 
 /* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8002D004.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
-void func_8002FA10(void *rec, void *key);
+void Table_lookup_entry_support(void *rec, void *key);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void Light_fixed_models(void);

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL twins st0d `func_8010BB48` and st0b `func_8011602C` (identical asm, 0x108 bytes, frame 0x28, a StgPos p at sp+0x10).
+/* Equivalence test of the FUNCTIONAL twins st0d `Stg_draw_slot_single` and st0b `Stg_draw_slot_single` (identical asm, 0x108 bytes, frame 0x28, a StgPos p at sp+0x10).
  * From the asm, with s = (s8)steps and a = (s16)angle: p.x = rec+0x1C + ((rsin(a) * 30 * s) >> 12), p.z = rec+0x20 + ((rcos(a) * 30 * s) >> 12),
  * p.y = rec+0x1E + s * 4 (halfword stores); packet = Effect_take_sprite_primitive() (the real allocator: queues the PS1 address at D_800BE6D8 + 4 * count, counts, moves the
  * scratchpad cursor by 0x28); words [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0xE409F, [7] = 0x5F80, [9] = 0x5F9F, [6] = 0x40 - s * 4, [8] = 0,
@@ -20,8 +20,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0d__func_8010BB48(StgRec *rec, s32 angle, s8 steps);
-void st0b__func_8011602C(StgRec *rec, s32 angle, s8 steps);
+void st0d__Stg_draw_slot_single(StgRec *rec, s32 angle, s8 steps);
+void st0b__Stg_draw_slot_single(StgRec *rec, s32 angle, s8 steps);
 s32 rsin(s32 a);
 s32 rcos(s32 a);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
@@ -112,7 +112,7 @@ static int run_case(void (*fn)(StgRec *, s32, s8), const char *name, u32 seed, s
     return ok;
 }
 
-void functest_st0d_func_8010BB48(void) {
+void functest_st0d_Stg_draw_slot_single(void) {
     static const s32 angles[] = {0, 1, 0x200, 0x400, 0x555, 0x800, 0xABC, 0xC00, 0xFFF, 0x1234, 0x8400, -0x300, 0x7FFF0ABC};
     static const s8 steps[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, -1, -8, 0x7F, -0x80};
     u8 *old_ram = malloc(PS1_RAM_SIZE);
@@ -129,10 +129,10 @@ void functest_st0d_func_8010BB48(void) {
     for (i = 0; i < sizeof(angles) / sizeof(angles[0]); i++)
         for (j = 0; j < sizeof(steps); j++, n++) {
             static const u32 full[] = {0x100u, 0x101u, 0x1FFu, 1u << 31, 0xFFFFFFFFu};
-            FT_CHECK(run_case(st0d__func_8010BB48, "st0d func_8010BB48", n, angles[i], steps[j], 0));
-            FT_CHECK(run_case(st0b__func_8011602C, "st0b func_8011602C", n, angles[i], steps[j], 0));
-            FT_CHECK(run_case(st0d__func_8010BB48, "st0d func_8010BB48", n, angles[i], steps[j], full[n % 5]));
-            FT_CHECK(run_case(st0b__func_8011602C, "st0b func_8011602C", n, angles[i], steps[j], full[n % 5]));
+            FT_CHECK(run_case(st0d__Stg_draw_slot_single, "st0d Stg_draw_slot_single", n, angles[i], steps[j], 0));
+            FT_CHECK(run_case(st0b__Stg_draw_slot_single, "st0b Stg_draw_slot_single", n, angles[i], steps[j], 0));
+            FT_CHECK(run_case(st0d__Stg_draw_slot_single, "st0d Stg_draw_slot_single", n, angles[i], steps[j], full[n % 5]));
+            FT_CHECK(run_case(st0b__Stg_draw_slot_single, "st0b Stg_draw_slot_single", n, angles[i], steps[j], full[n % 5]));
         }
     memcpy(D_80092348, old_tab, sizeof(old_tab));
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

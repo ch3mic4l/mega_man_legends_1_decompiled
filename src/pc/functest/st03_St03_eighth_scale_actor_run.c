@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, RAM offsets of the symbols and masks derived by hand from the asm. */
-/* Test of the MATCHING `func_80111F98` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__func_80111F98; m7-card-t9zx r2): the spawn setup of a stage
- * object. The expectation is read from the original's asm (func_80111F98.s of the matching build's split), not taken from the C:
+/* Test of the MATCHING `St03_eighth_scale_actor_run` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__St03_eighth_scale_actor_run; m7-card-t9zx r2): the spawn setup of a stage
+ * object. The expectation is read from the original's asm (St03_eighth_scale_actor_run.s of the matching build's split), not taken from the C:
  *
  *   - the eight bytes at +0x14 are copied to +0x2C, the 16 bytes at +0x1C to +0x34 and the eight at +0x54 to +0x5C; rand() is stored as a halfword at +0xBE; the object's first handler
  *     (the word D_80117414[+8 byte], called through the R4 table with the record) runs after those stores and before the matrix is touched; RotMatrixYXZ of the angles at +0x54 into the
@@ -32,7 +32,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st03__func_80111F98(void *rec);
+void st03__St03_eighth_scale_actor_run(void *rec);
 s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag);
 void Contact_run_queue(void);
 
@@ -253,7 +253,7 @@ static void run_case(u32 flag_byte, u32 idx, int with_collision) {
     ncb = 0;
     pc_r4_install(&r4_t);
     psyq_srand(seed);
-    st03__func_80111F98(ps1ram + REC);
+    st03__St03_eighth_scale_actor_run(ps1ram + REC);
     pc_r4_install(NULL);
 
     /* the handler ran once, with the record, before the matrix */
@@ -287,7 +287,7 @@ static void run_case(u32 flag_byte, u32 idx, int with_collision) {
     }
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (ps1ram[i] != want_ram[i]) {
-            fprintf(stderr, "st03 func_80111F98: flag byte 0x%02X idx %u: byte 0x%X is 0x%02X, want 0x%02X\n", flag_byte, idx, i, ps1ram[i], want_ram[i]);
+            fprintf(stderr, "st03 St03_eighth_scale_actor_run: flag byte 0x%02X idx %u: byte 0x%X is 0x%02X, want 0x%02X\n", flag_byte, idx, i, ps1ram[i], want_ram[i]);
             FT_CHECK(0);
             break;
         }
@@ -299,7 +299,7 @@ static void run_case(u32 flag_byte, u32 idx, int with_collision) {
     }
 }
 
-void functest_st03_func_80111F98(void) {
+void functest_st03_St03_eighth_scale_actor_run(void) {
     u32 fb, idx, i;
     static const u8 FLAGS[] = {0x00, 0x01, 0x02, 0x03, 0x80, 0x81, 0xFE, 0xFF, 0x10, 0x11};
 

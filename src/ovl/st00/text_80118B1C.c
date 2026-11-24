@@ -161,7 +161,7 @@ void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -233,10 +233,10 @@ s32 Stg_actor_take_hit(StgRec *rec);
 extern u32 D_8011BF2C[];
 /* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
-void func_80104864(ObjHdr *h);
+void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
@@ -291,7 +291,7 @@ void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
-void func_8010CEB8(StgRec *rec);
+void St00_start_anim_16_once_a(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
@@ -509,9 +509,9 @@ void func_80113564(StgRec *obj);
 void func_801135A0(StgRec *obj);
 void func_801135DC(StgRec *rec);
 void St00_init_fall_velocity(StgRec *rec);
-void func_80113C30(StgRec *rec);
+void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
-/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
+/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec);
 void St00_scroll_back_16_and_advance_a(StgRec *rec);
@@ -549,7 +549,7 @@ void func_80114424(ObjHdr *hdr);
 typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
 PS1_LAYOUT(StgRow, 0x10);
 extern u32 D_8011CC9C[];
-void func_80114460(StgRec *rec);
+void St00_init_entry_op_lists(StgRec *rec);
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
  * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
@@ -1122,10 +1122,8 @@ void Stg_anim_palette_step(StgAnim *a) {
 s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
-    s32 pad; /* an unused local: the original frame is 8 bytes */
-    u32 prev = a->cur_image;
     c = PS1_P(StgAnimCmd, a->entry);
-    a->prev_image = prev;
+    a->prev_image = a->cur_image;
     ctl = c->ctl;
     if (ctl < 0) {
         if (ctl == -1) {

@@ -3,7 +3,7 @@
  * take a record n from func_80031418 and, if one comes, store +0 = 1, +2 = 0, +4 = 1, +3 = 1, one zero word at +8
  * (f08, f09, state, f0B) and one at +0xC (f0C..f0F) (the two D16 sites: STG_SET_BYTE_QUAD each), copy pos (+0x14,
  * 8 bytes), the words +0x1C/+0x20/+0x24 = pos.x/y/z << 16, the rotation +0x54 (8 bytes) from the caller's record, and
- * call func_8002FEA4(n, -0x300, -0x400, 0); then func_80047148(rec, &rec->pos); as s[2] & 3 == 0, take an effect
+ * call func_8002FEA4(n, -0x300, -0x400, 0); then Stage_pickup_drop_first(rec, &rec->pos); as s[2] & 3 == 0, take an effect
  * record from func_80031618 and, if one comes, store kind 5, +2 = 0x80, +3 = 0x42 and +0x38/+0x3A/+0x3C = pos.x/y/z
  * plus rand() & 0x3F each; func_8001A050(0xA1, &fx->f38) (low RAM +0x38 when no record came); s[2]++ (it is not 9);
  * the state stays 4, so the trailing spawn is skipped; s[5]++.

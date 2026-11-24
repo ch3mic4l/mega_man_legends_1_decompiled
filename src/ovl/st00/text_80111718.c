@@ -165,7 +165,7 @@ void func_801010C4(TitleCtl *c);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
-/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
@@ -237,10 +237,10 @@ s32 Stg_actor_take_hit(StgRec *rec);
 extern u32 D_8011BF2C[];
 /* The same wrapper as St00_matrix_actor_frame_update for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
-void func_80104864(ObjHdr *h);
+void Stg_kind_actor_step(ObjHdr *h);
 void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 void Stg_kind_actor_fall(StgRec *rec);
@@ -295,7 +295,7 @@ void St00_step_actor_move_z(StgRec *rec);
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
-void func_8010CEB8(StgRec *rec);
+void St00_start_anim_16_once_a(StgRec *rec);
 void func_8010CF0C(StgRec *rec);
 extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
 extern u32 D_800C4CA8;
@@ -1040,12 +1040,12 @@ void Stg_tile_trigger_restore_node(StgRec *door) {
 }
 
 void Stg_scaling_object_init(StgRec *);
-void func_80112B28(StgRec *);
+void St00_scaling_object_step(StgRec *);
 
-/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run func_80112B28. */
+/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run St00_scaling_object_step. */
 void func_80112994(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80112B28((StgRec *)h);
+        St00_scaling_object_step((StgRec *)h);
     } else {
         Stg_scaling_object_init((StgRec *)h);
     }
@@ -1107,7 +1107,7 @@ void func_80112AF4(StgRec *obj) {
 extern u32 D_8011C94C[];
 
 /* The per-pass step of the scaling object: runs the sub-state D_8011C94C[f09], then the x and z scale halfwords of the matrix (+0x18 and +0x28) are f0D percent of 0x1000. */
-void func_80112B28(StgRec *obj) {
+void St00_scaling_object_step(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18 and 0x28 of the record */
     s32 *record_words = (s32 *)obj;
     s32 scale;
@@ -1533,10 +1533,10 @@ void St00_init_fall_velocity(StgRec *rec) {
     rec->state++;
 }
 
-void func_80113C30(StgRec *rec);
+void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
 
-/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
+/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
  * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->f44; /* PS1-layout: the word at 0x44 */
@@ -1544,7 +1544,7 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     *(s32 *)&rec->f44 = v;
     rec->f38.y += v >> 16;
     if (rec->f38.y > 0) {
-        func_80113C30(rec);
+        St00_spawn_land_fx(rec);
         D_800BC744[0] += 0x100000;
         rec->state++;
     } else {
@@ -1707,9 +1707,9 @@ void func_80113BF0(StgRec *rec) {
     rec->f38.z = src->f38.z;
 }
 
-/* Spawns a kind-1, sub-kind-4 effect at the record's f38 x/z position, y 0.
- * The owning object and its caller are unidentified, so the function keeps its offset name. */
-void func_80113C30(StgRec *rec) {
+/* The landing effect of St00_step_fall_to_y0_then_land_fx (its only caller, once f38.y passes 0): spawns a kind-1, sub-kind-4 effect at the
+ * record's f38 x/z position, y 0. */
+void St00_spawn_land_fx(StgRec *rec) {
     StgFx *fx;
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -1818,16 +1818,16 @@ void func_80113EA4(StgRec *rec) {
 extern u32 D_8011CAE4[];
 
 /* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
- * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: func_80113FEC, the per-frame step; row 2 is func_80114148) and then clears
+ * D_8011CAE4[byte +8] on it (row 0 is Stg_shootable_object_init, the set-up, which moves the byte to 1: Stg_shootable_object_frame_update, the per-frame step; row 2 is func_80114148) and then clears
  * the hit word +0x30, so each frame's damage starts from nothing. */
-void func_80113EE0(ObjHdr *hdr) {
+void Stg_shootable_object_update(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
     PS1_FN(StgFn, D_8011CAE4[obj->f08])(obj);
     obj->f30 = 0;
 }
 
-void func_80113FEC(StgRec *);
+void Stg_shootable_object_frame_update(StgRec *);
 
 /* The set-up of that record (row 0 of D_8011CAE4): the 3x3 matrix at +0x18 gets 0x1000 on its diagonal and zeros elsewhere, the hit word +0x30 and the word +0x34
  * are cleared, record flag bits 1 and 2 are set, func_8002F9C4 runs on the record, the colour +0x40 is grey 0x808080, the flag halfword +0x2C is 0xE (bit 1: takes
@@ -1858,7 +1858,7 @@ void Stg_shootable_object_init(StgRec *obj) {
     obj->f46 = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
     words[1] = 0;
     words[2] = 0;
-    func_80113FEC(obj);
+    Stg_shootable_object_frame_update(obj);
 }
 
 s32 func_80114370(StgRec *);
@@ -1869,7 +1869,7 @@ extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
  * damage (func_80114370); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
  * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words D_8011CB00 and
  * D_8011CAF8. */
-void func_80113FEC(StgRec *obj) {
+void Stg_shootable_object_frame_update(StgRec *obj) {
     if (*(u16 *)&obj->f2C & 8) {
         obj->f40 = 0x808080;
     }
@@ -1961,7 +1961,7 @@ void Stg_shootable_object_die(StgRec *obj) {
     }
 }
 
-/* The damage taken by that record (called from func_80113FEC when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
+/* The damage taken by that record (called from Stg_shootable_object_frame_update when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
  * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the
  * record goes to state 1 (the dying state), clears flag bit 1 and plays 0xA2 (otherwise 0xA0), and the colour +0x40 flashes white. */
 s32 func_80114370(StgRec *obj) {
@@ -2005,9 +2005,10 @@ PS1_LAYOUT(StgRow, 0x10);
 
 extern u32 D_8011CC9C[];
 
-/* Resets the record to f08 = 1 with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every
- * non-null entry points to rows ending in tag -1, and each row's f8 field is cleared. */
-void func_80114460(StgRec *rec) {
+/* State 0 of the entry-op object (D_8011CB18[0]; state 1 is func_80114504, which runs the list D_8011CC9C[D_800C1B61[0]]): sets f08 = 1
+ * with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every non-null entry points to a list of
+ * 0x10-byte entries ending in tag -1, and each entry's word at +8 (f8, its state byte included) is cleared, so every entry's event can run again. */
+void St00_init_entry_op_lists(StgRec *rec) {
     s16 slot; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
     StgRow *row;
 

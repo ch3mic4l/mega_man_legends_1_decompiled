@@ -317,7 +317,7 @@ void Flutter_cue_0A_step_scene_48_actor_4(StgRec *arg0);
 void Flutter_cue_0B_step_scene_48_actor_3(StgRec *arg0);
 void Flutter_cue_0D_set_scene_48_pair_modes(StgRec *arg0);
 void Flutter_cue_0E_place_scene_48_actors(StgRec *arg0);
-void func_80101C00(StgRec *arg0);
+void Stg_start_scene_script_and_spawn_7(StgRec *arg0);
 void func_80101C70(StgHdlRec *arg0);
 void Flutter_cue_01_step_scene_49_actor_3(StgRec *arg0);
 void Flutter_cue_02_step_scene_49_actor_group(StgRec *scene);

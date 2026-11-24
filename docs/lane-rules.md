@@ -166,6 +166,13 @@ sheet's longer "Before the report" list instead (it contains these four).
 - **Every report (function-sheet tasks too): one line of evidence per mandatory brief item** (a figure, a commit or a check line), and
   measured tries (a form written and measured) listed apart from triage and skips; a part a rule conflict blocks stays uncommitted and
   is asked in the summary ("Rule conflicts stop that part" below).
+- **Check results: paste checksummary's lines; do not retype results (retro 2026-11-24 #2, m7-retrotool2 r1).** Run each required
+  check through `.venv/bin/python tools/checksummary.py run --task <your Servbot id> --check NAME [--label base|tip] -- COMMAND`
+  (it retains the output as `.team/<task>-<check>[-<label>].txt` with the command, exit status, revision, range and lane refs of
+  that run), then paste `tools/checksummary.py summary --task <id> --brief BRIEF` into the report's checks, one line per check, as
+  printed. A `MISSING` line stays until the check is run (or says why it was not). Lane refs, counts and exit statuses come from
+  those lines, never from memory or another run; `tools/reportlint.py` [K1]-[K3] compares what a line states with the output it
+  names ([Commands](commands.md)).
 - **Every report, last:** `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF`. It checks what reviews kept sending back: the
   `Tested:` sha is your HEAD, each cited release-check `results.json` records that revision and no uncommitted files (so commit first,
   then run the release check), every check the brief names has a line, and `STATUS: DONE` does not stand over a summary that hides

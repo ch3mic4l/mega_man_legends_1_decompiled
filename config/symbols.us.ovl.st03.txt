@@ -279,3 +279,5 @@ Stg_run_route_phase = 0x801106B8; // type:func
 Stg_advance_from_state_0_clear_fAC = 0x8010A8F4; // type:func
 Stg_advance_from_state_0_clear_fAC_b = 0x8010C954; // type:func
 Stg_advance_from_state_0_clear_fAC_c = 0x8010DC54; // type:func
+St03_eighth_scale_actor_run = 0x80111F98; // type:func
+St03_spawn_actor_list_1C_500C_2 = 0x801013D4; // type:func

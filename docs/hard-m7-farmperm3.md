@@ -5,7 +5,7 @@ are in the git log (`FUNCTIONAL -> MATCHING`, m7-farmperm3); this file keeps the
 
 ## HIT0 that cannot be converted
 
-- **`st13:func_80107D40`** (96 B): the permuter reaches score 0 only through a test of a local that is never set on one path (`if (x) ...` with `x` unset).
+- **`st13:St13_dispatch_player_area_trigger`** (96 B): the permuter reaches score 0 only through a test of a local that is never set on one path (`if (x) ...` with `x` unset).
   That is undefined behaviour (ruling of 2026-10-23: an unset-local form is FUNCTIONAL), so the function stays under `#ifdef NON_MATCHING`.
   A defined form of the same test has not been found.
 

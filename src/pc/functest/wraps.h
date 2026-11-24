@@ -58,7 +58,7 @@ typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
 typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
 typedef void FtEnv(u8 *src, u8 *p);              /* Scene_apply_environment */
 typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
-typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
+typedef void FtRow(void *a, void *b);            /* Scene_apply_area_lock_rows */
 typedef void FtNone(void);                       /* st05__Stg_bind_window_node_to_tile */
 extern FtNone *ft_hook_st0c_entry_tail;
 
@@ -69,14 +69,14 @@ extern FtBusyQuery *ft_hook_func_8003A13C;
 extern FtFlagQuery *ft_hook_Sce_flag_test;
 /* SUPPORT weapon-list setup: NULL outside its requesting fixture. */
 typedef void FtSupportLookup(void *rec, void *key);
-extern FtSupportLookup *ft_hook_func_8002FA10;
+extern FtSupportLookup *ft_hook_Table_lookup_entry_support;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_func_8003AC9C;
 extern FtSpawn *ft_hook_func_8002EA50;
 extern FtEnv *ft_hook_Scene_apply_environment;
 extern FtMode *ft_hook_Map_overlay_select_stage_row;
-extern FtRow *ft_hook_func_8001E4C4;
+extern FtRow *ft_hook_Scene_apply_area_lock_rows;
 extern FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 /* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */
@@ -331,7 +331,7 @@ enum {
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync Stage_sync_player_sounds and the player-record copy Actor_pad_masks_load (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
-    /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's func_80047148 (--wrap) */
+    /* st0a_Stg_launch_from_third_point.c (an effect record's hand-over): main's Stage_pickup_drop_first (--wrap) */
     FTG_47148,
     /* st0a_St0a_step_homing_object_fall.c (a projectile step): main's func_80051BAC (--wrap) */
     FTG_51BAC,

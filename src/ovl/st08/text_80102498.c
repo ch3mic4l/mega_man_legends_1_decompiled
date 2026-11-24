@@ -38,7 +38,7 @@ void Stg_install_kind_handlers(void);
 void func_8001DCD0(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
-void func_8001E4C4(u8 *, u8 *);
+void Scene_apply_area_lock_rows(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];

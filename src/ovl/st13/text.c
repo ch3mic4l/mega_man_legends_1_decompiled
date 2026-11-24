@@ -30,7 +30,7 @@ void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
-void func_80047148(void *, void *);
+void Stage_pickup_drop_first(void *, void *);
 void func_800322A8(u8 *, s32, s32);
 extern u32 D_8009884C;
 extern u8 D_8011750C[];
@@ -119,11 +119,11 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern u8 D_80117490[];
 extern u8 D_80117498[];
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 
-/* Calls func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8), then sets D_800989FC to 0. */
+/* Calls Scene_apply_area_lock_rows(D_80117490, D_80117498 + D_800C1B62[0] * 8), then sets D_800989FC to 0. */
 void Stg_apply_scene_area_locks(void) {
-    func_8001E4C4(D_80117490, D_80117498 + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(D_80117490, D_80117498 + D_800C1B62[0] * 8);
     D_800989FC = 0;
 }
 
@@ -651,7 +651,7 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 void func_80101B28(StgRec *arg0, s32 arg1);
-void func_80101BF8(StgRec *arg0);
+void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
 void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
@@ -699,7 +699,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     tail->f34 = step_wait;
     if (!(step_wait & 0xFFFF)) {
         if (tail->f10 == 0) {
-            func_80101BF8(rec);
+            Stg_actor_enter_phase2_clip_01(rec);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
@@ -879,7 +879,7 @@ void func_80101938(StgRec *obj) {
 }
 
 /* When (s8)f74 is 0: func_8001A050(0x1BC, &pos). If f6E is 0: fx = func_80031618(); when non-NULL, fx kind = 5, f2
- * = 0x80, f3 = 0, f38 = pos; then func_80047148(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
+ * = 0x80, f3 = 0, f38 = pos; then Stage_pickup_drop_first(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
  * func_800322A8(r, 0xC, 0), state += 1 and return. When f74 is nonzero: f74 = 1, func_8002FEA4(r, f44, f46, f48),
  * f46 += f4E, func_80032488(r). */
 void Stg_fall_arc_then_check_life(StgRec *r) {
@@ -895,7 +895,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
                 fx->f3 = 0;
                 fx->f38 = r->pos;
             }
-            func_80047148(r, &r->pos);
+            Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;
             r->f09 = 0;
             r->state = 0;
@@ -965,8 +965,9 @@ void func_80101BD8(u8 *p) {
 }
 
 
-/* func_800322A8(rec, 1, 0); halfword at +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2; state = 0. */
-void func_80101BF8(StgRec *rec) {
+/* Enters phase 2 (f09 = 2; the twin of Stg_actor_enter_phase1_clip_0F, which enters phase 1): func_800322A8(rec, 1, 0) (clip 1); halfword at +0x514 = 0x78; f44 = 0x100;
+ * f46 = 0; f4E = 0; f09 = 2; state = 0. */
+void Stg_actor_enter_phase2_clip_01(StgRec *rec) {
     func_800322A8((u8 *)rec, 1, 0);
     *(s16 *)((u8 *)rec + 0x514) /* PS1-layout */ = 0x78;
     rec->f44 = 0x100;
@@ -1133,7 +1134,7 @@ s32 Stg_throwable_hit_bounce(StgRec *arg0);
  * The same function as st00's Stg_throwable_launch (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
 void Stg_throwable_launch(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_break, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     rec->f0B = 0;
@@ -2326,7 +2327,7 @@ void Stg_leaper_leap_rebound_fall(StgRec *rec) {
 
 /* Decrements the +0xD4 halfword and adds 0x200 to f54 (masked 0xFFF). When that count reaches 0, mask 0x1 of fEC
  * is set or (s8)f74 is 0: allocates an StgFx and, only when it is non-NULL, fills it (kind 5, f2 0x80, f3 0, f38 =
- * pos); then, whether or not fx was allocated, calls func_80047148(rec, &pos) and sets f08 = 2, f09 = 0, state =
+ * pos); then, whether or not fx was allocated, calls Stage_pickup_drop_first(rec, &pos) and sets f08 = 2, f09 = 0, state =
  * 0. Otherwise calls func_8002FEA4 and adds (u16)f4E to f46. */
 void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     u16 cnt;
@@ -2351,7 +2352,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
             fx->f3 = 0;
             fx->f38 = r->pos;
         }
-        func_80047148(r, &r->pos);
+        Stage_pickup_drop_first(r, &r->pos);
         r->f08 = 2;
         r->f09 = 0;
         r->state = 0;

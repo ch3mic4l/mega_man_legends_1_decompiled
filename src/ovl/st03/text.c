@@ -145,7 +145,7 @@ void Stg_entry_setup(void) {
 }
 
 extern s32 D_801152E0;
-extern StgEnt8 D_801152E4; /* the 8-byte table func_8001E4C4 reads, ahead of D_801152EC */
+extern StgEnt8 D_801152E4[]; /* the 8-byte table Scene_apply_area_lock_rows reads, ahead of D_801152EC */
 extern StgEnt8 D_801152EC[];
 extern s32 D_800989FC;
 void Scene_clear_spawned_actor_tracking(void);
@@ -156,14 +156,14 @@ void St03_set_forest_landing_effects_state_2(void);
  * Runs the deferred landing-effect step when D_801152E0 is set to 1. */
 void Stg_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
-    func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(2) != 0) {
-            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[14]);
+            Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[14]);
         } else if (Sce_flag_test(0xE) != 0) {
-            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[13]);
+            Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[13]);
         } else if (Sce_flag_test(0) != 0) {
-            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[12]);
+            Scene_apply_area_lock_rows((u8 *)D_801152E4, (u8 *)&D_801152EC[12]);
         }
     }
     D_800989FC = 0;
@@ -577,8 +577,8 @@ void St03_spawn_actor_list_1B_500C_1(TitleCtl *h) {
     }
 }
 
-/* When f04 is 0: Stg_spawn_list_by_index(0x1C), then f04 = 0xFF. */
-void func_801013D4(TitleCtl *h) {
+/* D_8011500C[2] (after St03_spawn_actor_list_1B_500C_1): when f04 is 0, Stg_spawn_list_by_index(0x1C), then f04 = 0xFF. */
+void St03_spawn_actor_list_1C_500C_2(TitleCtl *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f04 == 0) {
         Stg_spawn_list_by_index(0x1c);

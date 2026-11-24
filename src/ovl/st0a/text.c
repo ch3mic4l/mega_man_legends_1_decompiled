@@ -96,18 +96,18 @@ void Stg_entry_setup(void) {
 }
 
 void Scene_clear_spawned_actor_tracking(void);
-void func_8001E4C4(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
 extern s32 D_80114EE8;
 extern s32 D_80114EF0;
 extern s8 D_800C1B62[];
 
-/* Calls Scene_clear_spawned_actor_tracking(), sets D_800989FC to 0, then calls func_8001E4C4(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
+/* Calls Scene_clear_spawned_actor_tracking(), sets D_800989FC to 0, then calls Scene_apply_area_lock_rows(&D_80114EE8, &D_80114EF0 + D_800C1B62[0] * 8),
  * the second argument counted in bytes. */
 void func_801004E4(void) {
     Scene_clear_spawned_actor_tracking();
     D_800989FC = 0;
-    func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
 }
 
 extern s8 D_800C1B62[];

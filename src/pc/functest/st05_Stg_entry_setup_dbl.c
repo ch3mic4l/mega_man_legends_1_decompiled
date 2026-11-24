@@ -7,12 +7,12 @@
  *
  *   Sce_flag_test (flag query), func_80022FD4, Map_cell_tile, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, Scene_apply_environment,
  *   Map_overlay_select_stage_row and, called by the same-object func_80106B28 (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
- *   func_8001E4C4 and st05's Stg_bind_window_node_to_tile (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
+ *   Scene_apply_area_lock_rows and st05's Stg_bind_window_node_to_tile (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
  *
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to, a value as it is), a snapshot of the state the asm's stores
  * and the callee's reads depend on (scratchpad 0x40..0x57, D_800B5320, D_800B5321, D_800B55FE, D_800C1B61, D_800C1B62, D_800C356D, D_800989FC) and the bytes the production
  * callee reads (the 44-byte table of func_80022FD4, the 8 bytes at the point Map_cell_tile reads -- its scratchpad 0x40..0x4B inputs are in the state snapshot --, the 40
- * bytes of the spawn list, the 256-byte block and the 40-byte record of Scene_apply_environment, the id and pair bytes of func_8001E4C4), then performs the case's scripted effect (a
+ * bytes of the spawn list, the 256-byte block and the 40-byte record of Scene_apply_environment, the id and pair bytes of Scene_apply_area_lock_rows), then performs the case's scripted effect (a
  * store into the image, "the callee changed this byte": D_800C1B61 or D_800C1B62 after the n-th call of a kind) and returns the case's scripted value (the flag query of a
  * flag number: any nonzero pattern is true; the tile Map_cell_tile returns, 1st and 2nd call). The doubles have no other effect, so the whole image after the C run is the
  * function's own stores and the scripted ones.
@@ -20,7 +20,7 @@
  * The expectation is `model()`, the asm of Stg_entry_setup and func_80106B28 step by step in its order (Stg_entry_setup.s, func_80106B28.s of the matching build's split) on a copy
  * of the start image, with its registers: every table read comes from the image as it is at that point, **the entry byte is reloaded where the asm reloads it** (after
  * func_80022FD4 into t0, which the branch tests use; after the flag queries for the tables' index and the place byte; after func_8002EA50 for the record and block indices), and
- * D_800C1B62 is reloaded after func_8001E4C4 and again for the Stg_bind_window_node_to_tile test, signed for the offset and for zero, unsigned for the `- 9 < 2` test. It makes the same calls
+ * D_800C1B62 is reloaded after Scene_apply_area_lock_rows and again for the Stg_bind_window_node_to_tile test, signed for the offset and for zero, unsigned for the `- 9 < 2` test. It makes the same calls
  * through the same record function, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
  *
  * Independent of the model, `literal rows` (7 hand-derived fixtures) state the expected call list (kind, arguments), the scratchpad 0x40..0x57, the three state bytes and
@@ -28,7 +28,7 @@
  * two-call branch, the spawn `place` clamped to 1, two calls swapped, a swapped pair of arguments, a never-called Stg_bind_window_node_to_tile, a stray RAM store, a stray scratchpad store, an
  * unsigned D_800C1B62 offset, a wrong second cell address) run on the same cases and **must each be rejected** at least once; the unflawed model must never be.
  * Whether the game path reaches the callees this test replaces: the measured recipe (Continue with the save card, entry 1, sub-entry 0) reaches func_80022FD4, func_8002EA50,
- * Scene_apply_environment, Map_overlay_select_stage_row, func_8001E4C4 and Sce_flag_test for real (the sibling test and their own tests cover them) and skips the two asm branches (Map_cell_tile /
+ * Scene_apply_environment, Map_overlay_select_stage_row, Scene_apply_area_lock_rows and Sce_flag_test for real (the sibling test and their own tests cover them) and skips the two asm branches (Map_cell_tile /
  * func_8003AC9C with flag 0x214 set and 0x24A clear, entry 0; Stg_bind_window_node_to_tile with D_800C1B62 9 or 10, entry 0). The entry byte takes 0..4 (five table rows; larger values were not audited), D_800C1B62 any byte. */
 #include "functest.h"
 #include "wraps.h"
@@ -209,7 +209,7 @@ static void install(void) {
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
-    ft_hook_func_8001E4C4 = h_e4;
+    ft_hook_Scene_apply_area_lock_rows = h_e4;
     ft_hook_st05__Stg_bind_window_node_to_tile = h_7d;
 }
 
@@ -221,7 +221,7 @@ static void uninstall(void) {
     ft_hook_func_8002EA50 = NULL;
     ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
-    ft_hook_func_8001E4C4 = NULL;
+    ft_hook_Scene_apply_area_lock_rows = NULL;
     ft_hook_st05__Stg_bind_window_node_to_tile = NULL;
 }
 
@@ -555,7 +555,7 @@ static const Row ROWS[] = {
      {{K_22, TAB(0), 0}, {K_Q, 0x208, 0}, {K_Q, 0x214, 0}, {K_EA, LST(3), 4}, {K_71, SRC(3), REC(3)}, {K_DC, 0, 0}, {K_E4, O_9B4, O_9BC - 0x400}},
      {2, 4, 8, 12, 6, 0, 8, 0, 1, 1, 1, 1, 0x00, 0xC0, 0x15, 0x80, 0x33, 0xE1, 0, 0, 0, 0, 0, 0},
      4, 0, 0xFF},
-    /* 7: entry 0, D_800C1B62 becomes 9 in the first func_8001E4C4 (the reload decides: no flag query 1/2, Stg_bind_window_node_to_tile is called) */
+    /* 7: entry 0, D_800C1B62 becomes 9 in the first Scene_apply_area_lock_rows (the reload decides: no flag query 1/2, Stg_bind_window_node_to_tile is called) */
     {{"row 7: b62 becomes 9 after the first row call", 0, 0, 1, {0, 0, 0, 0, 0, 0, 1}, {0, 0}, {{K_E4, 0, O_B62, 9}}, 1},
      9,
      {{K_22, TAB(0), 0}, {K_Q, 0x208, 0}, {K_Q, 0x235, 0}, {K_Q, 0x214, 0}, {K_EA, LST(0), 1}, {K_71, SRC(0), REC(0)}, {K_DC, 0, 0}, {K_E4, O_9B4, O_9BC}, {K_7D, 0, 0}},

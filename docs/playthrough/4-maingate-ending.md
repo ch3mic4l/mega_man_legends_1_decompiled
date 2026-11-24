@@ -199,7 +199,7 @@ there the ending plays with no input, as `config/pc_play_seg_maingate_ending.pre
 chapter 10 and `--equipment maingate` (no keys: what the keys are is not known, A7). Area 0's map (the tile table at scratchpad
 0x48, 24 x 30 cells of 512 from cell (44, 51), dumped with gdb) has the entry room in rows 13-18 (z 0..3071), open to the south
 only through columns 15-17 (x -2560..-1024); row 22 then runs west to door 0 (0x8001, (-3840, 4864)). The flags 0x7E1..0x7E3
-are clear on this card, and st1a sets none of them (no `Scene_update_paired_slot_flags` / `func_8001E4C4` call in the overlay). In that south
+are clear on this card, and st1a sets none of them (no `Scene_update_paired_slot_flags` / `Scene_apply_area_lock_rows` call in the overlay). In that south
 passage something solid that is not a door-list entry stands at z 4303 across x -2015..-1057; CIRCLE facing it (pass 5558)
 shows a message with no question, and it stays shut. Enemies there hit the player (80 to 44 by pass 6320). Next: identify the
 object at (-1400, about 4350) in area 0's spawn list (`D_8012E0E0[0]`, `func_8002EA50`) and the flags its code tests: those are

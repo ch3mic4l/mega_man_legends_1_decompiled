@@ -1994,7 +1994,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     tail->f34 = step_wait;
     if (!(step_wait & 0xFFFF)) { /* NEEDED: low-halfword timer wrap; no mask differs by 12 lines, 540 vs 548 B. */
         if (tail->f10 == 0) {
-            func_801177CC(rec);
+            Stg_actor_enter_phase2_clip_01(rec);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
@@ -2170,7 +2170,7 @@ void func_8011750C(StgRec *obj) {
 }
 
 /* When (s8)f74 == 0: func_8001A050(0x1BC, pos). If f6E == 0, func_80031618()'s record, when not
- * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then func_80047148(rec, pos), f08 = 2, f09
+ * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then Stage_pickup_drop_first(rec, pos), f08 = 2, f09
  * = 0, state = 0 and return. If f6E != 0, func_800322A8(rec, 0xC, 0), state++ and return. When f74
  * is nonzero, f74 = 1, func_8002FEA4(rec, f44, f46, f48), f46 += f4E and func_80032488(rec). */
 void Stg_fall_arc_then_check_life(StgRec *r) {
@@ -2186,7 +2186,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
                 fx->f3 = 0;
                 fx->f38 = r->pos;
             }
-            func_80047148(r, &r->pos);
+            Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;
             r->f09 = 0;
             r->state = 0;
@@ -2254,9 +2254,10 @@ void func_801177AC(u8 *record_bytes) {
     Stg_actor_enter_phase1_clip_0F(record_bytes);
 }
 
-/* func_800322A8(rec, 1, 0); the halfword at +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2;
+/* Enters phase 2 (f09 = 2; the twin of Stg_actor_enter_phase1_clip_0F, which enters phase 1): func_800322A8(rec, 1, 0) (clip 1); the halfword at
+ * +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2;
  * state = 0. */
-void func_801177CC(StgRec *record) {
+void Stg_actor_enter_phase2_clip_01(StgRec *record) {
     func_800322A8((u8 *)record, 1, 0);
     *(s16 *)((u8 *)record + 0x514) /* PS1-layout */ = 0x78;
     record->f44 = 0x100;
