@@ -1037,7 +1037,7 @@ typedef struct {
 PS1_LAYOUT(StgDash, 0x24);
 
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher St0b_step_lake_actor_dispatch passes it), a halfword of flag bits at +0x14 (the record's f31C). */
-/* The per-frame step of an object with a small state machine (f09: 1 to 4; the object kind is not known): `obj` is the record, `grp` its
+/* Mode 1 of the lake actor (D_8011B404[1], after the set-up func_8010B6D8; St0b_step_lake_actor_dispatch runs it), a state machine on f09 (1 to 4): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
  *   0x02: Stg_step_lake_actor_dash (when 0x40 is also set) and St0b_apply_hit_damage_and_flash (which reads a damage word at +0x34 of the record it gets) run first;
  *   fAC (animation number): 0 goes to 1 on 0x04 when f03 == 1 and to 2 on 0x800; 1 goes back to 0 when fA7 is -1 and to 2 on 0x800;
@@ -1056,7 +1056,7 @@ void St0b_apply_hit_damage_and_flash(StgRec *arg0, StgRec *arg1);
  * 1: 2 on mask 0x04, 2: 1 with the halfword at grp+0x24 = 0x2D and flags |= 8; 3: 4 unless mask
  * 0x400 is set, which falls into 4: f08 = 2, f09 = 0), state = 0 in every case, then clears mask
  * 0x01 of flags. */
-void func_8010B914(StgRec *obj, s32 *grp) {
+void St0b_step_lake_actor_states(StgRec *obj, s32 *grp) {
     if (*(u16 *)((u8 *)grp + 0x14) & 2) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
         if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             Stg_step_lake_actor_dash(obj, (StgDash *)grp);
@@ -1355,7 +1355,7 @@ void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
     }
 }
 
-/* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
+/* The record St0b_step_lake_actor_shoot hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
  * at 0x18 and a heading at 0x1A. */
 typedef struct {
     u8 pad00[0x14];
@@ -1370,10 +1370,10 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 void func_8010C264(StgRec *obj, StgChase *sub);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
-/* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
- * advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and continues in Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and continues in
- * func_8010C264. Both continuations are asm, so what the object does with the result is not known; the function keeps its address name. */
-void func_8010C1EC(StgRec *obj, s32 *sub) {
+/* State 2 of the lake actor (D_8011B410[2], run by St0b_step_lake_actor_states; StgFn2: the record and its group at +0x308, `sub`). After the asm helper
+ * func_8010BE88 a type-0 record (byte +3) advances the chase record at sub+0x3C with Chase_step_toward_player_with_yaw (heading sub+0x1A) and fires
+ * through Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and fires through func_8010C264 (the two-effect paired shot). */
+void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
     func_8010BE88(obj, sub);
     if (obj->f03 == 0) {
         Chase_step_toward_player_with_yaw((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
@@ -1858,10 +1858,10 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
 
 extern u8 D_8011B454[];
 
-/* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
- * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
-/* Address name retained: group initializer; owning actor identity unproven. */
-void func_8010D118(StgRec *rec, s32 *group_words) {
+/* Mode 0 of the actor St0b_step_ground_probe_actor_dispatch runs (D_8011B43C[0]; mode 1 is St0b_step_flagged_substates): sets up the group
+ * at +0x308 (fields +0x14 to +0x3C) and calls func_80036478(group + 0x40, 0xB, 0). Writes f158, the word at +0x15C and f15E, sets f6E, fB0
+ * and fB2 from byte 0xB of D_80098844[f02], times 16, points f78 at D_8011B454 and moves to mode 1. */
+void St0b_init_ground_probe_actor(StgRec *rec, s32 *group_words) {
     u8 *group = (u8 *)group_words;
     s32 kind_x16;
 
@@ -5618,10 +5618,10 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     RotMatrixY((u32)rec->f09 << 7, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
 }
 
-/* Effect step of the handler table D_8011BD50: f09 counts up, the countdown at +0x0A down; at 0 the record is freed.
+/* Effect step D_8011BD50[5] (a grey fade-out): f09 counts up, the countdown at +0x0A down; at 0 the record is freed.
  * A kind-4 record (f03) grows with f09 (halfwords +0x18 and +0x28 = (f09 + 12) * 64); the colour word f40 fades
  * as a grey of countdown << 3 (code 0x02). The fields go through `rec`: an `StgFx *` alias costs 17 lines. */
-void func_80114DAC(StgRec *rec) {
+void St0b_step_grey_fade_out_effect(StgRec *rec) {
     u32 countdown;
     s32 size;
 

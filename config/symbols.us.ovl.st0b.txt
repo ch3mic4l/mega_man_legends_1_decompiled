@@ -327,3 +327,7 @@ Stg_effect_init_lifetime = 0x80114F1C; // type:func
 Stg_health_bar_lock_if_alive = 0x80117DFC; // type:func
 Stg_fx_spawn_arc_burst = 0x80115270; // type:func
 Stg_request_entry_in_current_stage = 0x801186E8; // type:func
+St0b_step_lake_actor_states = 0x8010B914; // type:func
+St0b_init_ground_probe_actor = 0x8010D118; // type:func
+St0b_step_grey_fade_out_effect = 0x80114DAC; // type:func
+St0b_step_lake_actor_shoot = 0x8010C1EC; // type:func
