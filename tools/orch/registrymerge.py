@@ -15,14 +15,16 @@ sides conflict on adjacent added lines (t299-t303, 2026-11-23: four hand merges)
    THEIRS line found once in the result (else before the next one). When only THEIRS changed the other (non-entry) lines,
    THEIRS's lines are the skeleton and OURS's changes are applied to them.
 3. `d16grab_restore` stays last in its list: it runs after every d16grab.h user (its comment in main.c), so entries placed
-   after it are moved before it, also across blank and comment lines (m7-harden8fix r1).
+   after it are moved before it, also across blank and comment lines (m7-harden8fix r1) and multi-line block comments
+   (m7-harden8fix2 r1; an entry-shaped line inside one is a comment, not an entry).
 
 Refused (exit 1, the reason on stdout, nothing written; mergetip.sh leaves the conflict open for the orchestrator): several
 merge bases; the two sides rename one function to different names, or two functions to one name; a side repeats an entry; both
 sides changed the non-entry lines differently; an entry removed on one side and edited on the other (entries are matched by
 NAME, m7-harden8fix r1); an entry line changed on both sides differently (compared with BASE's line before either is
 taken, m7-harden8fix2 r1), or any NAME on two different
-lines of the result; a THEIRS entry with no line of its side in the result to place it by. An entry either side removed stays
+lines of the result; a THEIRS entry with no line of its side in the result to place it by; a list end after
+d16grab_restore that cannot be told (a block comment never closed, or sharing a line with code). An entry either side removed stays
 removed. Exit 2: usage or a git failure.
 """
 import argparse
@@ -132,23 +134,42 @@ def union(primary, other, base):
     return result
 
 
-NOTE = re.compile(r"^\s*(?:/\*.*\*/|//.*)?\s*$")  # a blank or comment-only line inside a list
+NOTE = re.compile(r"^\s*(?:/\*.*\*/|//.*)?\s*$")  # a blank or one-line comment-only line inside a list
+OPEN = re.compile(r"^\s*/\*(?!.*\*/)")  # a line that only opens a block comment, closed on a later line
 
 
 def keep_last(result):
     """Entries after the d16grab_restore entry in its list are moved before it: the list runs on across blank and comment-only
-    lines (m7-harden8fix r1, harden8 review P2 #1) to its first other line (`};`, `#endif`, ...) or the end of the file."""
+    lines (m7-harden8fix r1, harden8 review P2 #1), multi-line `/* ... */` comments included, whose lines are never entries
+    (m7-harden8fix2 r1, harden8fix review P2 #2), to its first other line (`};`, `#endif`, ...) or the end of the file. A list
+    end that cannot be told (code after a comment's `*/` or before an unclosed `/*`, a comment never closed) is refused."""
     for i, line in enumerate(result):
         if name(line) != LAST:
             continue
-        j = i + 1
-        while j < len(result) and (name(result[j]) is not None or NOTE.match(result[j])):
+        j, note, block = i + 1, set(), False
+        while j < len(result):
+            x = result[j]
+            if block:
+                if "*/" in x:
+                    if x.split("*/", 1)[1].strip():
+                        raise Refused(f"no list end after {LAST}: code after a block comment: {x!r}")
+                    block = False
+            elif OPEN.match(x):
+                block = True
+            elif name(x) is None and not NOTE.match(x):
+                if "/*" in x and "*/" not in x.split("/*", 1)[1]:
+                    raise Refused(f"no list end after {LAST}: a block comment opens after code: {x!r}")
+                break
+            if block or name(x) is None:
+                note.add(j)
             j += 1
-        while j > i + 1 and name(result[j - 1]) is None:  # trailing notes stay after the list
+        if block:
+            raise Refused(f"no list end after {LAST}: a block comment is never closed")
+        while j > i + 1 and j - 1 in note:  # trailing notes stay after the list
             j -= 1
-        moved = [x for x in result[i + 1:j] if name(x) is not None]
+        moved = [result[k] for k in range(i + 1, j) if k not in note]
         if moved:
-            result[i:j] = moved + [line] + [x for x in result[i + 1:j] if name(x) is None]
+            result[i:j] = moved + [line] + [result[k] for k in range(i + 1, j) if k in note]
         break
     return result
 

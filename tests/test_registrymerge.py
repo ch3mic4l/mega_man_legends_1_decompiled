@@ -63,6 +63,31 @@ def test_d16grab_restore_stays_last_across_blank_and_comment_lines(note):
     assert rm.keep_last([LAST, "};", "", row("x")]) == [LAST, "};", "", row("x")]
 
 
+def test_d16grab_restore_stays_last_across_a_multiline_block_comment():
+    """m7-harden8fix2 r1 (harden8fix review P2 #2): a two-line `/* ... */` between d16grab_restore and THEIRS's entry: the
+    entry is moved before it, the comment stays after it; an entry-shaped line inside the comment is never moved."""
+    base = table("a1")
+    ours = table("a1", "o1")
+    block = ["    /* stage 2", "       tests */"]
+    theirs = TOP + [row("a1"), LAST, *block, row("t1")] + END
+    assert rm.merge(base, ours, theirs) == TOP + [row("a1"), row("o1"), row("t1"), LAST, *block] + END
+    inner = ["    /*", row("off"), "    */"]
+    assert rm.keep_last([LAST, *inner, row("x"), "};"]) == [row("x"), LAST, *inner, "};"]
+    assert rm.keep_last([LAST, *inner, "};"]) == [LAST, *inner, "};"]
+    # control: an entry after the list's end, past a block comment (another list), is not moved
+    assert rm.keep_last([LAST, "};", *block, row("x")]) == [LAST, "};", *block, row("x")]
+
+
+@pytest.mark.parametrize("lines, why", [
+    ([LAST, "    /* open", row("x")], "never closed"),
+    ([LAST, "    /* a", "    */ int y;", row("x")], "code after a block comment"),
+    ([LAST, "    int y; /* a", "    */", row("x")], "opens after code"),
+])
+def test_an_unclear_list_end_after_d16grab_restore_is_refused(lines, why):
+    with pytest.raises(rm.Refused, match=why):
+        rm.keep_last(lines)
+
+
 def test_a_rename_on_one_side_reaches_the_other_sides_entries():
     """`st1b_func_80106A54` -> `st1b_Flutter_init_actor_model_b` on OURS (symbols); THEIRS added the old name's entry: it is
     renamed (string and identifier) and kept once; a NAME that only begins with the old one is left alone."""
