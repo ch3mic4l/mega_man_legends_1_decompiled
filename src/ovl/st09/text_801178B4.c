@@ -985,9 +985,10 @@ extern u32 D_8011E5CC[];
  * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
  * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
- * "behind", else 0x808080. What the object is is not known; this reads like a front/behind shading of it.
+ * "behind", else 0x808080. Class 0x21's handler (D_8011CEF0[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
+ * state table shares (D_8011E5CC[3] Stg_obj_regrow_start_on_flags, [4] Stg_obj_regrow_x_E5CC).
  */
-void func_80119074(ObjHdr *h) {
+void St09_obj_squash_run_E5CC(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;

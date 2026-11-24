@@ -5,7 +5,7 @@
  *   - the halfword f35E != 0: when (f35E & 3) == 0 (the sign-extended halfword): i = (byte 0x360 & 7) * 10, slot = byte D_80117B84[i], the 8 bytes D_80117B86[i..i+7] are copied (unaligned) to
  *     rec + 0x30C, then fx = func_80031618() (the real pool allocator) and, when it is not 0: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = byte 0x360 & 3 and the halfwords
  *     fx + 0x38/0x3A/0x3C = the halfwords rec + 0x180 + 8 * slot (+0, +2, +4) plus the halfwords rec + 0x30C/0x30E/0x310 (just copied); then f35E - 1 is stored (halfword).
- *   - f35E == 0: func_80042208() (the real one: the halfword D_800B521E >= 0 sets the byte D_800B55F9 = 1 and returns 1) != 0: func_8001DA8C(0x52), func_8001A050(0xA4, rec + 0x14), byte 9 + 1;
+ *   - f35E == 0: Player_disable_hits_if_alive() (the real one: the halfword D_800B521E >= 0 sets the byte D_800B55F9 = 1 and returns 1) != 0: func_8001DA8C(0x52), func_8001A050(0xA4, rec + 0x14), byte 9 + 1;
  *     else f35E = 0x78.
  *
  * Expectations. `model()` replays that on the synthetic image as a log of the three callees that are **recording doubles** (wraps.h: the per-function hook for func_8001A050 and the generic hook

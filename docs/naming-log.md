@@ -11622,30 +11622,6 @@ findings, formlint after `make expected`); each finding was traced to the rename
   (`Stg_walker_step` x6, `Stg_walker_check_player_behind` x3, `Stg_enemy_shot_init` x5 with others). `Stage_idx_swap_node`
   (`func_8003AC9C`) and `Stage_pickup_drop_first` (`func_80047148`): callers inside live lane3 / lane6 claims.
 
-## m7-extfam4 r1
-
-- `Stg_interactive_object_state` (1,080 B): st0e 8010148C, st14 80108290 (named copies: st00, st09, st1a, st1d). Their functests move
-  with them (`st0e_Stg_interactive_object_state.c`, `st14_Stg_interactive_object_state.c`).
-- `Stg_texture_sequence_pair7` (432 B): st02 8010652C, st17 80114B80, st1e 80103B84 (the m7-stgapply15 r1 item 3 proposal).
-- `Stg_texture_sequence_pair4` (224 B): st02 8010628C, st17 801148E0, st1e 801038E4 (the m7-stgapply15 r1 item 3 proposal).
-- `Stg_texture_sequence_pair5` (224 B): st02 8010636C, st17 801149C0, st1e 801039C4 (the m7-stgapply15 r1 item 3 proposal).
-- `Stg_texture_sequence_pair6` (224 B): st02 8010644C, st17 80114AA0, st1e 80103AA4 (the m7-stgapply15 r1 item 3 proposal).
-- `Stg_texture_cycle_pair4` (140 B): st02 80106200, st17 80114854, st1e 80103858 (the m7-stgapply15 r1 item 3 proposal).
-
-Skipped in m7-extfam4 r1 (reasons; figures in the task report):
-- Item 1, main/LOGO-named families (34 copies): no rule in `docs/naming.md` (Rules) names an overlay copy of a main or LOGO
-  function, so nothing was renamed; a proposed rule is a question in the report. The 30 `Scene_run_takeoff_handler` copies
-  carry four disagreeing standing proposals; main `func_80032488` and `func_800318D8` (suffix rule `_b`) are blocked by live
-  claims (stgapply39, stgapply39fix, stgapply41, d16sweep8); LOGO `func_8001D2C8` / `func_8001D2E4` are asm in `psyq_text`.
-- Item 2: st13 `func_8010BB8C` (`Stg_interactive_object_state`): devicelint D5 at BASE. st0c `func_80102568`
-  (`Stg_hopper_bounce_drop`): D16 at BASE. st1a `func_80107D68` (`Stg_actor_charge_at_player`): formlint 1 PLAIN MATCH.
-  st0c `func_80102134` (`Stg_hopper_wait_hit`): formlint 2 NEEDED without a comment. st13 `80106A9C` / st14 `80102F6C`
-  (`Stg_spawn_burst_square_and_finish`): they call the stale tail `func_8010D9F8`, so the name would be false. st07
-  `80103138` / `80103194` / `80103BB4` / `80103C10` (copies of st15's `St15_apply_vertex_pair_*`): the prefix is st15's,
-  and the m7-solsw89 proposals `Stg_restart_track_*` conflict with it; a question in the report.
-- Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
-  `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
-- Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).
 ## m7-mainname21 r1
 Naming pass on main's finished functions still called `func_` (ruling 23: live claims only; the swfix fnname5-9 rows, which cover
 `func_80031EF0`, left to swfix). BASE `3b67fb551b` (the Step 0 master merge). Method as in m7-mainname20 r1: a census of the main
@@ -11796,3 +11772,59 @@ orchestrator 2026-11-24 04:27), one `[sym]` commit per family, `make check` byte
 - `Stg_start_animation_19` (76 B): st1b 801063B4 -> `Stg_start_animation_19`; st1b 80106D08 -> `Stg_start_animation_19_b` (named copies: st02, st18).
 - `Stg_start_animation_7` (76 B): st02 80103894 -> `Stg_start_animation_7`; st02 80103B50 -> `Stg_start_animation_7_b` (named copies: st07, st15, st18, st1e).
 - `Stg_idle_anim_wait` (28 B): st1b 80109104 -> `Stg_idle_anim_wait_b` (named copies: st03, st04, st05, st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c).
+
+## m7-mainname22 r1
+A naming pass on main's finished functions that are still called `func_`. It follows ruling 23 (live claims only) and leaves swfix's fnname5-9 rows, which cover `func_80031EF0`, to swfix.
+- **BASE:** `84857727db` (the Step 0 master merge).
+- **Method:** as in m7-mainname21 r1, with a `devicelint --tree src/main src/ovl` census (160 findings) mapped onto the callers of each main `func_` candidate. A candidate whose callers carry no finding was test-applied alone on a temporary commit, then:
+  - linted with devicelint, extentlint and xdeclcheck;
+  - merged (`git merge-tree`) against master, farmhits, lane3, lane4, lane6, swfix and farmnode1;
+  - section-checked against the live claim rows;
+  - checked with fakematch against the BASE baseline (45 lines, 0 new allowed).
+  Formlint ran after `make expected`, and `make check` was green before every commit.
+- **Fixes first, in their own byte-identical commits:**
+  - st0a `func_8010EBE8` (brought into the range by `Player_disable_hits_if_alive`): devicelint D10 (a scheduler comment). The 0x7FFF loop value is now a named local, set at its declaration in a block ahead of the loop (the 2026-11-01 form). The block also applies formlint's plain `r->f6E <= 0` test.
+  - st06 `func_8010EA84`: formlint's plain form (`delta` s16 -> s32, the `(s16)` cast dropped). The `func_8001DCD0` trial brought it into the range. The fix stands on its own even though that rename was dropped.
+- **Named (8 functions, 184 B, and 1 global):**
+  - `game_80017618.c`: `Cd_state_nop` (8001B4C4) and `Cd_dispatch_nop` (8001B63C), the empty slots of the CD request tables `D_80087680` / `D_80087670`.
+  - `game_800485E4.c`:
+    - `Hud_life_gauge_mode1_nop` / `Hud_life_gauge_mode2_nop` (8005C858 / 8005C860), modes 1 and 2 of `D_8008D7B4`.
+    - `Hud_row_update_nop` (8005C9B4).
+    - `Moji_set_call_index` (8005C218) and the byte it sets, `Moji_call_index` (`D_80098830`, the index into `D_8008CBA4` that the moji call opcodes use).
+  - `Player_disable_hits_if_alive` (80042208): sets `PL_WORK.f449` while the player's life is not negative.
+  - `Actor_init_effect_80` (800424D4): the flag-0x80 twin of `Actor_init_effect_83`.
+  Rows are in `docs/naming.md`.
+- **Applied, linted and dropped before commit:** `Sce_flag_clear` (`func_8001DCD0`, the m7-swfix21 proposal). Devicelint, extentlint and xdeclcheck were clean, but two checks failed:
+  - fakematch: 12 new findings. The callee rename is refused in the FAKEMATCH bodies of main `func_8001DA8C`, st03 `Stg_forest_script_turn_on_cue` / `Stg_forest_script_walk_on_cue`, st0e `func_8010B9D0`, st13 `func_80107640` and st14 `func_80103B10`.
+  - `git merge-tree`: it conflicts with lane6 (live) in `src/ovl/st05/text.c` and `src/pc/functest/st03_St03_step_area_2_scene_select.c`.
+  It stays a proposal.
+- **Kept as proposals or `func_`:**
+  - The m7-mainname21 r1 list, where the blocker is unchanged.
+  - `Bearing_between_svec` (`func_80031198`, 88 files) and `Model_rows_copy_with_delta` (`func_8002D320`, 53 files): formlint in their callers, so they were not retried.
+  - `Contact_clear_carry_links` (`func_80052528`): fakematch in FAKEMATCH callers.
+  - `func_80039CA0`, `func_80020A40`, `func_8005C24C`, `func_80045FE4` / `func_80046008` and `func_80048BE4`: no honest name yet.
+  - The unreferenced empty functions.
+## m7-extfam4 r1
+
+- `Stg_interactive_object_state` (1,080 B): st0e 8010148C, st14 80108290 (named copies: st00, st09, st1a, st1d). Their functests move
+  with them (`st0e_Stg_interactive_object_state.c`, `st14_Stg_interactive_object_state.c`).
+- `Stg_texture_sequence_pair7` (432 B): st02 8010652C, st17 80114B80, st1e 80103B84 (the m7-stgapply15 r1 item 3 proposal).
+- `Stg_texture_sequence_pair4` (224 B): st02 8010628C, st17 801148E0, st1e 801038E4 (the m7-stgapply15 r1 item 3 proposal).
+- `Stg_texture_sequence_pair5` (224 B): st02 8010636C, st17 801149C0, st1e 801039C4 (the m7-stgapply15 r1 item 3 proposal).
+- `Stg_texture_sequence_pair6` (224 B): st02 8010644C, st17 80114AA0, st1e 80103AA4 (the m7-stgapply15 r1 item 3 proposal).
+- `Stg_texture_cycle_pair4` (140 B): st02 80106200, st17 80114854, st1e 80103858 (the m7-stgapply15 r1 item 3 proposal).
+
+Skipped in m7-extfam4 r1 (reasons; figures in the task report):
+- Item 1, main/LOGO-named families (34 copies): no rule in `docs/naming.md` (Rules) names an overlay copy of a main or LOGO
+  function, so nothing was renamed; a proposed rule is a question in the report. The 30 `Scene_run_takeoff_handler` copies
+  carry four disagreeing standing proposals; main `func_80032488` and `func_800318D8` (suffix rule `_b`) are blocked by live
+  claims (stgapply39, stgapply39fix, stgapply41, d16sweep8); LOGO `func_8001D2C8` / `func_8001D2E4` are asm in `psyq_text`.
+- Item 2: st13 `func_8010BB8C` (`Stg_interactive_object_state`): devicelint D5 at BASE. st0c `func_80102568`
+  (`Stg_hopper_bounce_drop`): D16 at BASE. st1a `func_80107D68` (`Stg_actor_charge_at_player`): formlint 1 PLAIN MATCH.
+  st0c `func_80102134` (`Stg_hopper_wait_hit`): formlint 2 NEEDED without a comment. st13 `80106A9C` / st14 `80102F6C`
+  (`Stg_spawn_burst_square_and_finish`): they call the stale tail `func_8010D9F8`, so the name would be false. st07
+  `80103138` / `80103194` / `80103BB4` / `80103C10` (copies of st15's `St15_apply_vertex_pair_*`): the prefix is st15's,
+  and the m7-solsw89 proposals `Stg_restart_track_*` conflict with it; a question in the report.
+- Item 3: st06 `St06_step_message_38_actor_cue_a` / `_b` (formlint PLAIN MATCH) and `St06_cue_spawn_and_face_actor_800_a` /
+  `_b` (formlint NEEDED without a comment), as recorded by m7-stgapply36 r1.
+- Carried P2: st0f `Stg_step_player_turn_sequence` keeps its D7 early-address form (measured, `docs/hard-m7-extfam4.md`).

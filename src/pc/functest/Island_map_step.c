@@ -157,7 +157,14 @@ static void model_259C(void) {
         wr8(MENU, 0); /* byte stores only: the spare bytes stay */
         wr8(MENU + 4, 0);
     } else {
+        /* 24..27: the first word (PS1_SET_BYTE_QUAD over step, spare1, spare2, spare3) as a partial store: byte 0..3 left as it was */
+        u32 left = g_wrong >= 24 && g_wrong <= 27 ? (u32)g_wrong - 24u : 0u;
+        u8 was = rd8(MENU + left);
+
         memset(ps1ram + MENU, 0, 8);
+        if (g_wrong >= 24 && g_wrong <= 27) {
+            wr8(MENU + left, was);
+        }
     }
     wr8(MENU + 4, (W(23) ? stage <= 9 : stage < 9) ? 0 : 1);
 }
@@ -626,7 +633,7 @@ void functest_Island_map_step(void) {
     }
 
     /* the model-only controls: each flawed model must be rejected by a literal row (the ones about read order only by a row with a scripted write) and by a seeded case against the C */
-    for (w = 1; w <= 23; w++) {
+    for (w = 1; w <= 27; w++) {
         unsigned rej_row = 0, rej_seed = 0;
         int fn = w >= 21 ? 0 : 1;
 
