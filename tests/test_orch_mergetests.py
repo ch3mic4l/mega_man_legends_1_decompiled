@@ -1049,3 +1049,53 @@ def test_real_xdist_failure_is_named_and_the_worker_writes_no_event(monkeypatch,
     out = capsys.readouterr().out
     if "systemd user scope" in out:
         assert re.search(r"mergetests: peak memory \d+ MiB of the 16384 MiB cap", out), out[-2000:]
+
+
+# --- m7-parpytest1fix: the shared-path scan (tools/orch/xdist_pathscan.py) ---------------------------------------------------------
+PATHSCAN_FIXTURE = '''import pytest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / "build/pc/scan-work"
+
+
+@pytest.mark.parametrize("i", range(3))
+def test_shared_case(i):
+    (ROOT / "build" / "pc" / "scan-case.txt").write_text(str(i))
+
+
+@pytest.mark.parametrize("i", range(3))
+def test_per_case(i, tmp_path):
+    (tmp_path / "build" / "x.txt").write_text(str(i))
+
+
+def test_a():
+    WORK.mkdir(parents=True, exist_ok=True)
+
+
+def test_b():
+    (WORK / "b").write_text("b")
+
+
+@pytest.mark.xdist_group("g")
+@pytest.mark.parametrize("i", range(3))
+def test_grouped(i):
+    (ROOT / "build/pc/grouped.txt").write_text(str(i))
+
+
+def test_reads_only():
+    assert (ROOT / "build/pc/read-only.txt").exists() or True
+'''
+
+
+def test_the_shared_path_scan_lists_cases_and_shared_names_and_skips_grouped_and_tmp_path(tmp_path):
+    sys.path.insert(0, str(ROOT / "tools/orch"))
+    import xdist_pathscan as scan
+    f = tmp_path / "test_fake.py"
+    f.write_text(PATHSCAN_FIXTURE)
+    out, texts, grouped = scan.scan(f)
+    got = {(text, tuple(users)) for _, text, users, _ in out}
+    assert got == {("build/pc/scan-case.txt", ("test_shared_case",)), ("build/pc/scan-work", ("test_a", "test_b"))}, out
+    assert grouped == ["test_grouped"]
+    r = subprocess.run([sys.executable, str(ROOT / "tools/orch/xdist_pathscan.py"), str(f)], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.splitlines()[-1] == \
+        "xdist_pathscan: 2 candidate(s) in 1 file(s), 0 path(s) across files (1 test files scanned)", r.stdout
