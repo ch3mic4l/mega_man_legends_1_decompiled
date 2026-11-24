@@ -1,10 +1,10 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the step 0 of
  * two st0a scene handlers in text.c, each followed by the step 1 wait (func_80042238 returns 0 here, so the player is
  * not touched):
- * - func_80100860, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0 = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
+ * - func_80100860, f05 0: func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80114FE8, the word +0xA4 = &D_80115034; the clear;
  *   func_8002EE90(0xA, 0x80); func_8001EAE8(D_80114F5C), func_8001EAE8(D_80114F5C + 0x14); f05++; step 1:
  *   func_80042238(player); then func_8001EC0C(), func_8001F070().
- * - func_801011B4, f05 0: func_8002EE90(0x5E, 0x80); func_8001E6C0(0, 0, 0); D_800BC7F0 = &D_80115558, +0xA4 =
+ * - func_801011B4, f05 0: func_8002EE90(0x5E, 0x80); func_8001E6C0(0, 0, 0); D_800BC7F0[0] = &D_80115558, +0xA4 =
  *   &D_801155A4; the clear; D_800AD146 = 0x7F, D_8011B5FC = -0x259, D_8011B600 = 8; state = 0x80, f0B = 0; f05++;
  *   step 1: func_80042238(player); then func_8001EC0C(), func_8001F070().
  * The test runs the callees through the generic hook (ft_st1a_wrap on, for the three main routines), checks their
@@ -22,7 +22,7 @@
 
 void st0a__func_80100860(StgRec *);
 void st0a__func_801011B4(StgRec *);
-extern u32 D_800BC7F0;
+extern u32 D_800BC7F0[];
 extern s16 D_800AD146;
 extern s16 D_8011B5FC;
 extern s16 D_8011B600;
@@ -66,14 +66,14 @@ typedef struct {
 } QSave;
 static void q_begin(QSave *s) {
     memcpy(s->rec, ps1ram + Q_REC, Q_WIN); memcpy(s->pl, ps1ram + Q_PL, Q_PLWIN);
-    s->bc7f0 = D_800BC7F0; s->ad146 = D_800AD146; s->b5fc = D_8011B5FC; s->b600 = D_8011B600;
+    s->bc7f0 = D_800BC7F0[0]; s->ad146 = D_800AD146; s->b5fc = D_8011B5FC; s->b600 = D_8011B600;
     s->gen = ft_gen_hook; s->st1a = ft_st1a_wrap;
     ft_gen_hook = q_hook; ft_st1a_wrap = 1;
 }
 static void q_end(const QSave *s) {
     ft_gen_hook = s->gen; ft_st1a_wrap = s->st1a;
     memcpy(ps1ram + Q_REC, s->rec, Q_WIN); memcpy(ps1ram + Q_PL, s->pl, Q_PLWIN);
-    D_800BC7F0 = s->bc7f0; D_800AD146 = s->ad146; D_8011B5FC = s->b5fc; D_8011B600 = s->b600;
+    D_800BC7F0[0] = s->bc7f0; D_800AD146 = s->ad146; D_8011B5FC = s->b5fc; D_8011B600 = s->b600;
 }
 static void q_seed(unsigned seed) {
     u8 *r = ps1ram + Q_REC;
@@ -106,7 +106,7 @@ void functest_st0a_func_80100860(void) {
         wr32(q_want, 0xA4, PS1_A(D_80115034));
         q_want[0xC] = q_want[0xD] = q_want[0xE] = q_want[0xF] = 0;
         q_want[5] = 1;
-        D_800BC7F0 = 0x13572468;
+        D_800BC7F0[0] = 0x13572468;
         q_n = q_clear_seen = 0; q_clear_at = FTG_EE90;
         st0a__func_80100860((StgRec *)(ps1ram + Q_REC));
         FT_CHECK(q_n == 7 && q_clear_seen == 1);
@@ -117,7 +117,7 @@ void functest_st0a_func_80100860(void) {
         FT_CHECK(q_seq[1][0] == 0xA && q_seq[1][1] == 0x80);
         FT_CHECK((u8 *)(intptr_t)q_seq[2][0] == D_80114F5C && (u8 *)(intptr_t)q_seq[3][0] == D_80114F5C + 0x14);
         FT_CHECK((u8 *)(intptr_t)q_seq[4][0] == ps1ram + Q_PL);
-        FT_CHECK(D_800BC7F0 == PS1_A(D_80114FE8));
+        FT_CHECK(D_800BC7F0[0] == PS1_A(D_80114FE8));
         FT_CHECK(memcmp(ps1ram + Q_PL, plb, Q_PLWIN) == 0);
         q_check_image(before, &lo, &spill);
     }
@@ -140,7 +140,7 @@ void functest_st0a_func_801011B4(void) {
         q_want[0xC] = q_want[0xD] = q_want[0xE] = q_want[0xF] = 0;
         q_want[0xA] = 0x80; q_want[0xB] = 0; /* PS1-layout: state, f0B */
         q_want[5] = 1;
-        D_800BC7F0 = 0x13572468; D_800AD146 = 0; D_8011B5FC = 0; D_8011B600 = 0;
+        D_800BC7F0[0] = 0x13572468; D_800AD146 = 0; D_8011B5FC = 0; D_8011B600 = 0;
         q_n = q_clear_seen = 0; q_clear_at = FTG_42238;
         /* q_hook compares +0xB at the check with the model's: f0B is already 0 there */
         st0a__func_801011B4((StgRec *)(ps1ram + Q_REC));
@@ -151,7 +151,7 @@ void functest_st0a_func_801011B4(void) {
         FT_CHECK(q_seq[0][0] == 0x5E && q_seq[0][1] == 0x80);
         FT_CHECK(q_seq[1][0] == 0 && q_seq[1][1] == 0 && q_seq[1][2] == 0);
         FT_CHECK((u8 *)(intptr_t)q_seq[2][0] == ps1ram + Q_PL);
-        FT_CHECK(D_800BC7F0 == PS1_A(D_80115558));
+        FT_CHECK(D_800BC7F0[0] == PS1_A(D_80115558));
         FT_CHECK(D_800AD146 == 0x7F && D_8011B5FC == -0x259 && D_8011B600 == 8);
         FT_CHECK(memcmp(ps1ram + Q_PL, plb, Q_PLWIN) == 0);
         q_check_image(before, &lo, &spill);

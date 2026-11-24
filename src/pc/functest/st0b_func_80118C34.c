@@ -1,12 +1,12 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: st0b func_80118C34, a scene handler's set-up.
- * ASM: func_8001E6C0(0, 0, 0); func_8002EE90(0x56, 0x80); D_800BC7F0 = &D_80120214 when Game_stage[0] is 0xB (Lake
+ * ASM: func_8001E6C0(0, 0, 0); func_8002EE90(0x56, 0x80); D_800BC7F0[0] = &D_80120214 when Game_stage[0] is 0xB (Lake
  * Jyun), else &D_80120114; the handler's word +0xA4 = &D_80120324; func_8001EAE8 on each of the ten 0x14-byte records
  * at D_801200D8, in order; then the player's +8 = 3, +9 = 1 and one zero word at +0xC (f0C..f0F: the D16 site,
  * STG_SET_BYTE_QUAD), the function's last store.
  * The test runs the callees through the generic hook (ft_st1a_wrap on, for func_8001EAE8), checks their arguments and
  * order, the global and the handler's window, and the player's bytes +0..+0x1F one by one (the four fields start
  * non-zero). Negative controls: models that clear only f0C/f0D, or that clear +0x10 too, must each differ from the C's
- * image (each counted). Saved and put back: the handler window, the player window, D_800BC7F0 and Game_stage[0]. */
+ * image (each counted). Saved and put back: the handler window, the player window, D_800BC7F0[0] and Game_stage[0]. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -16,7 +16,7 @@
 #include <string.h>
 
 void st0b__func_80118C34(StgHdlRec *);
-extern u32 D_800BC7F0;
+extern u32 D_800BC7F0[];
 extern u8 Game_stage[];
 extern u8 D_80120214[];
 extern u8 D_80120114[];
@@ -41,7 +41,7 @@ static long long h_hook(int kind, long long a, long long b, long long c) {
 
 void functest_st0b_func_80118C34(void) {
     u8 save_rec[H_WIN], save_pl[H_PLWIN], want_rec[H_WIN], want_pl[H_PLWIN], before_pl[H_PLWIN], alt[H_PLWIN];
-    u32 save_g = D_800BC7F0;
+    u32 save_g = D_800BC7F0[0];
     u8 save_stage = Game_stage[0];
     FtGenHook *old_gen = ft_gen_hook;
     int old_st1a = ft_st1a_wrap;
@@ -56,7 +56,7 @@ void functest_st0b_func_80118C34(void) {
         for (i = 0; i < H_WIN; i++) ps1ram[H_REC + i] = (u8)(i * 37 + seed * 11 + 3);
         for (i = 0; i < H_PLWIN; i++) ps1ram[H_PL + i] = (u8)(i * 29 + seed * 13 + 1) | 0x20; /* never 0 */
         Game_stage[0] = (u8)stages[st];
-        D_800BC7F0 = 0x2468ACE0u + seed;
+        D_800BC7F0[0] = 0x2468ACE0u + seed;
         memcpy(want_rec, ps1ram + H_REC, H_WIN); memcpy(before_pl, ps1ram + H_PL, H_PLWIN);
         memcpy(want_pl, before_pl, H_PLWIN);
         table = PS1_A(D_80120324);
@@ -71,7 +71,7 @@ void functest_st0b_func_80118C34(void) {
         for (i = 0; i < 10; i++) {
             FT_CHECK(h_kind[2 + i] == FTG_EAE8 && (u8 *)(intptr_t)h_arg[2 + i][0] == D_801200D8 + i * 0x14);
         }
-        FT_CHECK(D_800BC7F0 == (stages[st] == 0x0B ? PS1_A(D_80120214) : PS1_A(D_80120114)));
+        FT_CHECK(D_800BC7F0[0] == (stages[st] == 0x0B ? PS1_A(D_80120214) : PS1_A(D_80120114)));
         FT_CHECK(memcmp(ps1ram + H_REC, want_rec, H_WIN) == 0);
         FT_CHECK(memcmp(ps1ram + H_PL, want_pl, H_PLWIN) == 0);
         /* negative controls */
@@ -83,5 +83,5 @@ void functest_st0b_func_80118C34(void) {
     FT_CHECK(lo > 0 && spill > 0);
     ft_gen_hook = old_gen; ft_st1a_wrap = old_st1a;
     memcpy(ps1ram + H_REC, save_rec, H_WIN); memcpy(ps1ram + H_PL, save_pl, H_PLWIN);
-    D_800BC7F0 = save_g; Game_stage[0] = save_stage;
+    D_800BC7F0[0] = save_g; Game_stage[0] = save_stage;
 }
