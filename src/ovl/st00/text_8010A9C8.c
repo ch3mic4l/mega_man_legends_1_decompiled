@@ -1408,7 +1408,7 @@ void St00_step_actor_z_walk_with_pose_sound(StgRec *rec) {
 }
 
 /* When state is 0: fAC = 0x16, func_800322A8(rec, 0x16, 0), state++. */
-void func_8010CEB8(StgRec *rec) {
+void St00_start_anim_16_once_a(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x16;
         func_800322A8((u8 *)rec, 0x16, 0);
@@ -1922,10 +1922,10 @@ void St00_start_anim_15(StgRec *obj) {
     }
 }
 
-/* The same function as st00's func_8010CEB8 (identical asm: tools/families.py). */
+/* The same function as st00's St00_start_anim_16_once_a (identical asm: tools/families.py). */
 /* Starts animation 0x16 through func_800322A8 on entry and advances the
  * record's state. */
-void func_8010E004(StgRec *rec) {
+void St00_start_anim_16_once_b(StgRec *rec) {
     if (rec->state == 0) {
         rec->fAC = 0x16;
         func_800322A8((u8 *)rec, 0x16, 0);

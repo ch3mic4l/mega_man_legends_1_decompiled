@@ -354,3 +354,5 @@ Stg_shootable_object_init = 0x80113F2C; // type:func
 Stg_tile_trigger_start_close = 0x801127A0; // type:func
 Stg_shootable_object_frame_update = 0x80113FEC; // type:func
 Stg_kind_actor_step = 0x80104864; // type:func
+St00_start_anim_16_once_a = 0x8010CEB8; // type:func
+St00_start_anim_16_once_b = 0x8010E004; // type:func
