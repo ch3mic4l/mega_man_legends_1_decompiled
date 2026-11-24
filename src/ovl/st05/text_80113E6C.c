@@ -1827,7 +1827,7 @@ PS1_LAYOUT(St05SupportArea, 0x14);
 
 /* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
- * (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
+ * (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = D_80131814, mode 1; then animation 0 and the step func_80116B70. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
  * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
@@ -1850,7 +1850,7 @@ void Stg_init_support_choice_actor(StgRec *rec) {
     fix = ((StgMove *)rec)->fix; /* all four words read before any store, as the asm does */
     D_80137F58[0] = fix;
     support->pos = rec->pos; /* read after those stores (in the overlapping placements they reach it) */
-    func_8002FFC4((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&support->pos, (s32 *)D_80137F58, rec->f56, 0x100, 0, 0);
     support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;

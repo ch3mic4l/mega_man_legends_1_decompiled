@@ -1937,14 +1937,14 @@ PS1_LAYOUT(St19Sub2C8, 0x38);
  * calls D_801179F4[sub.cnt]. Then copies f180[0] of the object func_80036294(f0C) into pos, sets
  * fix from it << 16, calls func_80032538, copies f330 and f332 to scratchpad 0x138 and 0x148,
  * calls func_8003346C, issues func_800341BC calls at positions taken from f180[0..4] (some moved
- * by func_8002FFC4 or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
+ * by Position_add_rotated_offset or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
  * clears the first word of 3 entries at 0x2E8. */
 /* Calls St19_step_part_damage and func_8003648C(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
  * sub.flags]; unless mask 0x08 of byte 1 of sub.f4 is set calls D_801179FC[f09]; when f03 is 0
  * calls D_801179F4[sub.cnt]. Then copies f180[0] of the object func_80036294(f0C) into pos, sets
  * fix from it << 16, calls func_80032538, copies f330 and f332 to scratchpad 0x138 and 0x148,
  * calls func_8003346C, issues func_800341BC calls at positions taken from f180[0..4] (some moved
- * by func_8002FFC4 or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
+ * by Position_add_rotated_offset or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
  * clears the first word of 3 entries at 0x2E8. */
 void func_80103B3C(u8 *h) {
     u8 i; /* narrow like the original's byte counter (andi 0xFF on every use) */
@@ -1988,13 +1988,13 @@ void func_80103B3C(u8 *h) {
     fix[0] = (u32)(s32)a->x << 16;
     fix[1] = (u32)(s32)a->y << 16;
     fix[2] = (u32)(s32)a->z << 16;
-    func_8002FFC4((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, 0x3C0);
+    Position_add_rotated_offset((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, 0x3C0);
     func_800341BC((u8 *)a, 0xB4, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     *a = *(StgPos *)&((StgRec *)h)->f180[3];
     fix[0] = (u32)(s32)a->x << 16;
     fix[1] = (u32)(s32)a->y << 16;
     fix[2] = (u32)(s32)a->z << 16;
-    func_8002FFC4((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, -0x3C0);
+    Position_add_rotated_offset((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, -0x3C0);
     func_800341BC((u8 *)a, 0xB4, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     vec = (SVECTOR *)(h + 0x324); /* PS1-layout */
     vec->vx = 0;
@@ -2018,7 +2018,7 @@ void func_80103B3C(u8 *h) {
     fix[0] = (u32)(s32)b->x << 16;
     fix[1] = (u32)(s32)b->y << 16;
     fix[2] = (u32)(s32)b->z << 16;
-    func_8002FFC4((s16 *)b, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, -0x698);
+    Position_add_rotated_offset((s16 *)b, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, -0x698);
     if ((s16)((StgRec *)h)->f32C >= 0) {
         func_800341BC((u8 *)b, 0x8C, 0, 0x8000, ((StgRec *)h)->f01, h + 0x2F0 /* PS1-layout */, *(s8 *)(h + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
     }
@@ -2027,7 +2027,7 @@ void func_80103B3C(u8 *h) {
     fix[0] = (u32)(s32)c->x << 16;
     fix[1] = (u32)(s32)c->y << 16;
     fix[2] = (u32)(s32)c->z << 16;
-    func_8002FFC4((s16 *)c, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, 0x698);
+    Position_add_rotated_offset((s16 *)c, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, 0x698);
     if ((s16)((StgRec *)h)->f32E >= 0) {
         func_800341BC((u8 *)c, 0x8C, 0, 0x8000, ((StgRec *)h)->f01, h + 0x2F8 /* PS1-layout */, *(s8 *)(h + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
     }
@@ -2182,7 +2182,7 @@ void St19_unwind_two_angles_then_mode_2(u8 *p) {
 }
 
 /* D_801179E8[2]: copies the target's (func_80036294(f0C)) position to the saved point at +0x324 and its fixed-point words to
- * +0x314, moves the point 0xC00 along the target's heading (func_8002FFC4), then turns f56 toward it with a nominal
+ * +0x314, moves the point 0xC00 along the target's heading (Position_add_rotated_offset), then turns f56 toward it with a nominal
  * step of 0x20 (func_80031BEC; a residual below 0x40 is taken whole). A finished turn clears f349, f0D, state and
  * f34D bit 3 unless the target is in state f09 5. */
 void St19_track_target_and_turn(u8 *owner_bytes) {
@@ -2195,7 +2195,7 @@ void St19_track_target_and_turn(u8 *owner_bytes) {
     saved_position = (StgPos *)((u8 *)owner + 0x324); /* PS1-layout: saved target position */
     *saved_position = ((StgMove *)target)->pos;
     *(StgPos32 *)((u8 *)owner + 0x314) = ((StgMove *)target)->fix; /* PS1-layout */
-    func_8002FFC4((s16 *)saved_position, (s32 *)((u8 *)owner + 0x314) /* PS1-layout: four fixed-point words */, target->f56, 0xC00, 0, 0);
+    Position_add_rotated_offset((s16 *)saved_position, (s32 *)((u8 *)owner + 0x314) /* PS1-layout: four fixed-point words */, target->f56, 0xC00, 0, 0);
     turn = func_80031BEC((SVECTOR *)&owner->pos, (SVECTOR *)saved_position, owner->f56, 0x20);
     if (turn == 0 && target->f09 != 5) {
         ((St19Rec344 *)owner)->f349 = 0;
@@ -2307,9 +2307,9 @@ void St19_step_paired_shot_volley(St19Rec344 *obj) {
                     ((StgMove *)shot)->fix.y = (u32)(s32)shot->pos.y << 16;
                     ((StgMove *)shot)->fix.z = (u32)(s32)shot->pos.z << 16;
                     if (side == 0) { /* the call is repeated in both arms: the last argument is negated in one */
-                        func_8002FFC4((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
+                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
                     } else {
-                        func_8002FFC4((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
+                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
                     }
                     Offset_rotate_y((s32 *)&offset, shot->f64, 0x600, 0, 0);
                     work->vec = offset;
@@ -2341,7 +2341,7 @@ extern s16 D_80117A50[];
 
 /* State 0: when mask 0x04 of f0D is set: state++, halfwords at +0x33C = 0xC and +0x33E = 8, f334 =
  * 0, the first byte of sub = 0; otherwise copies the position and fixed words of the object
- * func_80036294(f0C) to +0x324 and +0x314, runs func_8002FFC4 on them and turns f56 toward it with
+ * func_80036294(f0C) to +0x324 and +0x314, runs Position_add_rotated_offset on them and turns f56 toward it with
  * func_80031BEC (step 0x20). Other states: only when mask 0x04 of f0D is set: f334++, advances the
  * first byte of sub (and reloads the halfword at +0x33C from D_80117A44) when f334 equals
  * D_80117A50[index] and the index is not 4, repeats the copy and turn (step = the halfword at
@@ -2362,7 +2362,7 @@ void St19_step_linked_actor_turn(StgRec *r) {
         obj = func_80036294(r->f0C);
         *(StgPos *)((u8 *)r + 0x324) = *(StgPos *)(obj + 0x14); /* PS1-layout */
         *(St19Fix4 *)((u8 *)r + 0x314) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
-        func_8002FFC4((s16 *)((u8 *)r + 0x324) /* PS1-layout */, (s32 *)((u8 *)r + 0x314) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
+        Position_add_rotated_offset((s16 *)((u8 *)r + 0x324) /* PS1-layout */, (s32 *)((u8 *)r + 0x314) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
         r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x324), r->f56, 0x20)) & 0xFFF; /* PS1-layout */
         return;
     }
@@ -2381,7 +2381,7 @@ void St19_step_linked_actor_turn(StgRec *r) {
         obj = func_80036294(r->f0C);
         *(StgPos *)(s + 0x5C) = *(StgPos *)(obj + 0x14); /* PS1-layout */
         *(St19Fix4 *)(s + 0x4C) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
-        func_8002FFC4((s16 *)(s + 0x5C) /* PS1-layout */, (s32 *)(s + 0x4C) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
+        Position_add_rotated_offset((s16 *)(s + 0x5C) /* PS1-layout */, (s32 *)(s + 0x4C) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
         yaw = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)(s + 0x5C) /* PS1-layout */, r->f56, *(s16 *)(s + 0x74) /* PS1-layout */)) & 0xFFF;
         r->f56 = yaw;
         if (*(s16 *)(obj + 0x56) == yaw) { /* PS1-layout */
@@ -2453,7 +2453,7 @@ void St19_step_part_damage(StgRec *rec) {
 extern u32 D_80117A00[];
 
 /* Calls St19_step_part_damage and D_80117A00[f09]; copies f180[1] and f180[3] into positions at 0x2D8 and
- * 0x2E0, sets the fixed words at 0x314 from each << 16 and runs func_8002FFC4 (f56 & 0xFFF, 0,
+ * 0x2E0, sets the fixed words at 0x314 from each << 16 and runs Position_add_rotated_offset (f56 & 0xFFF, 0,
  * -0xD40, -0x698 for the first, +0x698 for the second); then func_80032538, f330 and f332 to
  * scratchpad 0x138 and 0x148, func_8003346C. */
 void St19_step_paired_actor_parts(u8 *h) {
@@ -2468,12 +2468,12 @@ void St19_step_paired_actor_parts(u8 *h) {
     fix[0] = (u32)(s32)a->x << 16;
     fix[1] = (u32)(s32)a->y << 16;
     STG_SET_HALF_PAIR_WORD(r->f31C, r->f31E, (u32)(s32)a->z << 16);
-    func_8002FFC4((s16 *)a, fix, (u16)r->f56 & 0xFFF, 0, -0xD40, -0x698);
+    Position_add_rotated_offset((s16 *)a, fix, (u16)r->f56 & 0xFFF, 0, -0xD40, -0x698);
     *b = *(StgPos *)&r->f180[3];
     fix[0] = (u32)(s32)b->x << 16;
     fix[1] = (u32)(s32)b->y << 16;
     STG_SET_HALF_PAIR_WORD(r->f31C, r->f31E, (u32)(s32)b->z << 16);
-    func_8002FFC4((s16 *)b, fix, (u16)r->f56 & 0xFFF, 0, -0xD40, 0x698);
+    Position_add_rotated_offset((s16 *)b, fix, (u16)r->f56 & 0xFFF, 0, -0xD40, 0x698);
     func_80032538(r);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = r->f330;
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&r->f332; /* PS1-layout: read as a u16 */
@@ -2835,7 +2835,7 @@ s32 func_8001A050(s32, StgPos *);
  * +0x363, func_8003648C(rec + 0x334, rec), D_80117B50[f09], D_80117B48[byte 0x365] when (s8)f366
  * != -1 and mask 0x04 of the byte at +0x363, func_80032538, scratchpad 0x14A/0x162 from the sub
  * halfwords, func_8003346C, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
- * func_8002FFC4; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
+ * Position_add_rotated_offset; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
  * 0x01 of fA6 or of sub f7B (func_8001A050(0x1B0), func_800398F8). When f08 is 3 only
  * func_80032538 and func_8003346C. Always: func_8002C8CC when mask 0x02 of f00, and clears the
  * first word of the four sub.grp entries. */
@@ -2877,14 +2877,14 @@ void St19_update_eight_point_actor(u8 *record) {
         contact->fix[0] = (u32)(s32)contact->pos.x << 16;
         contact->fix[2] = (u32)(s32)contact->pos.z << 16;
         contact->fix[1] = (u32)(s32)contact->pos.y << 16;
-        func_8002FFC4((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
+        Position_add_rotated_offset((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
         func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
         contact->pos = *(StgPos *)&actor->f180[6];
         contact->pos.y += 0xA0;
         contact->fix[0] = (u32)(s32)contact->pos.x << 16;
         contact->fix[2] = (u32)(s32)contact->pos.z << 16;
         contact->fix[1] = (u32)(s32)contact->pos.y << 16;
-        func_8002FFC4((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
+        Position_add_rotated_offset((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
         func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
         if (contact->f70 > 0) {
             contact->pos = *(StgPos *)&actor->f180[4];
@@ -3083,7 +3083,7 @@ void St19_fire_muzzle(StgRec *actor) {
         /* The selector is reloaded here (lb); it is 0 or 1 (checked above, the calls between do not write it): the angle halfword
          * is at +0x350 for muzzle 0 and +0x352 for muzzle 1 (lh). */
         muzzle_angle = muzzle->muzzle_angles[muzzle->side];
-        func_8002FFC4(piece->pos.values, piece->fix.values, (actor->f56 + muzzle_angle) & 0xFFF, 0x770, 0, 0); /* PS1-layout: three halfwords from 0x14, three words from 0x1C */
+        Position_add_rotated_offset(piece->pos.values, piece->fix.values, (actor->f56 + muzzle_angle) & 0xFFF, 0x770, 0, 0); /* PS1-layout: three halfwords from 0x14, three words from 0x1C */
         func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
         if (muzzle->side == 0) {
             player->fC4.x = player->pos.x;
@@ -3217,7 +3217,7 @@ extern u8 D_800B5558[];
 
 /* A state handler of this overlay's object table (the sibling of St19_respawn_breakaway_pieces): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
  * to 0xFF, moves byte +9 on by one and plays sound 0x1B2 at the record's position. Then for each of two of its f180 vectors (the third vector of each group of three, y lowered by 0x50) it
- * allocates a record from the 0x10C-byte pool (func_80031518): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by func_8002FFC4
+ * allocates a record from the 0x10C-byte pool (func_80031518): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by Position_add_rotated_offset
  * using heading obj->f56 and movement arguments (0xA30, 0, +-0xB0), and given a random rotation (x 0..-0x3FF, y 0..0xFFF) in its matrix at +0x8C, scaled to 0x200 on every axis. A short effect record from the
  * other pool (func_80031618, kind 3) is placed at the same spot. `scratch` is the group at +0x2E8 used as working storage for the SVECTOR at +0x30C and the VECTOR at +0x2F4. The object is not known, so the
  * function keeps its address name. */
@@ -3247,9 +3247,9 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
                 ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
                 ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
                 if (i == 0) { /* the call is repeated in both arms: the last argument is a constant in each */
-                    func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, obj->f56 & 0xFFF, 0xA30, 0, 0xB0);
+                    Position_add_rotated_offset((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, obj->f56 & 0xFFF, 0xA30, 0, 0xB0);
                 } else {
-                    func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, obj->f56 & 0xFFF, 0xA30, 0, -0xB0);
+                    Position_add_rotated_offset((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, obj->f56 & 0xFFF, 0xA30, 0, -0xB0);
                 }
                 ((SVECTOR *)(scratch + 0x24))->vz = 0; /* PS1-layout */
                 ((SVECTOR *)(scratch + 0x24))->vx = -(rand() & 0x3FF); /* PS1-layout */
@@ -3418,7 +3418,7 @@ void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *r) {
 
 /* Only when fA7 == -1: f09 = 0; when f35C is 0: func_8001A050(0x1B2, &pos) and twice (i = 0, 1)
  * fills a record from func_80031518() when non-NULL (pos from f180[i * 3 + 2] with y - 0x50, fix
- * from it << 16, func_8002FFC4 with +0xB0 or -0xB0, a random rotation matrix via rand() and
+ * from it << 16, Position_add_rotated_offset with +0xB0 or -0xB0, a random rotation matrix via rand() and
  * RotMatrixYXZ, ScaleMatrix by 0x200) and a record from func_80031618() when non-NULL (kind 3, f2
  * = 0xF, f3 = 3, f0C = 1, f1C, f1E, f20 from the first record's pos, read even when it is NULL),
  * then the halfword at +0x35C = 0xB4 and return; otherwise f35C -= 1. */
@@ -3446,9 +3446,9 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
                     ((StgMove *)e)->fix.y = (u32)(s32)e->pos.y << 16;
                     ((StgMove *)e)->fix.z = (u32)(s32)e->pos.z << 16;
                     if (i == 0) { /* the call is repeated in both arms: the last argument is a constant in each */
-                        func_8002FFC4((s16 *)&e->pos, (s32 *)&((StgMove *)e)->fix, r->f56 & 0xFFF, 0xA30, 0, 0xB0);
+                        Position_add_rotated_offset((s16 *)&e->pos, (s32 *)&((StgMove *)e)->fix, r->f56 & 0xFFF, 0xA30, 0, 0xB0);
                     } else {
-                        func_8002FFC4((s16 *)&e->pos, (s32 *)&((StgMove *)e)->fix, r->f56 & 0xFFF, 0xA30, 0, -0xB0);
+                        Position_add_rotated_offset((s16 *)&e->pos, (s32 *)&((StgMove *)e)->fix, r->f56 & 0xFFF, 0xA30, 0, -0xB0);
                     }
                     ((SVECTOR *)(sub + 0x24))->vz = 0; /* PS1-layout */
                     ((SVECTOR *)(sub + 0x24))->vx = -(rand() & 0x3FF); /* PS1-layout */
@@ -3642,7 +3642,7 @@ void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *r) {
 
 void func_8005D6E8(u8 *);
 
-/* When fA7 is not -1: f44 = 0x6C if mask 0x02 of fA6, then func_8002FFC4(&+0x14, &+0x1C, (f56 +
+/* When fA7 is not -1: f44 = 0x6C if mask 0x02 of fA6, then Position_add_rotated_offset(&+0x14, &+0x1C, (f56 +
  * 0x800) & 0xFFF, f44, 0, 0) and return; otherwise (fA7 == -1) f09 += 1, func_8005D6E8(rec) and
  * f35E = 0x78. */
 void St19_step_move_reverse_heading(StgRec *r) {
@@ -3650,7 +3650,7 @@ void St19_step_move_reverse_heading(StgRec *r) {
         if ((u8) r->fA6 & 2) {
             r->f44 = 0x6C;
         }
-        func_8002FFC4((s16 *)((u8 *)r + 0x14), (s32 *)((u8 *)r + 0x1C), (r->f56 + 0x800) & 0xFFF, r->f44, 0, 0);
+        Position_add_rotated_offset((s16 *)((u8 *)r + 0x14), (s32 *)((u8 *)r + 0x1C), (r->f56 + 0x800) & 0xFFF, r->f44, 0, 0);
         return;
     }
     r->f09 = r->f09 + 1;

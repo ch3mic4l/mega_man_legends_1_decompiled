@@ -6,7 +6,7 @@
  *     position) and +0xF = 0x10, then the position is f180[0] and the aim goes through Effect_set_velocity_toward_point (no
  *     Math_aim_at_target_with_lead call); mask 0x02 set: no sound, +0xF = 9, the position is f180[1] and
  *     Math_aim_at_target_with_lead(record, player, 0x14, 0, 0xFF).
- *   - the 16.16 position at +0x1C is the position << 16 in both arms (func_8002FFC4 is a no-op double here).
+ *   - the 16.16 position at +0x1C is the position << 16 in both arms (Position_add_rotated_offset is a no-op double here).
  * Nine sampled modes reach the three low-byte categories and both outcomes of mask 0x02, not every combination: low byte 0
  * (0, 0x100) and 1 (1) only with the mask clear, other low bytes with it clear (4) and set (2, 3, 6, 0x102, -1). Each mode runs
  * with the f03 low nibble 0..3 and with and without a record. Not every low byte is enumerated. */
@@ -50,7 +50,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
     memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
     ft_hook_func_80031518 = fake_alloc;
     ft_hook_func_8001A050 = fake_sound;
-    ft_hook_func_8002FFC4 = fake_posmove;
+    ft_hook_Position_add_rotated_offset = fake_posmove;
     ft_hook_Math_aim_at_target_with_lead = fake_aim;
     for (none = 0; none < 2; none++) for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) for (nib = 0; nib < 4; nib++) {
         StgRec *rec = (StgRec *)(ps1ram + REC);
@@ -90,7 +90,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
     }
     ft_hook_func_80031518 = NULL;
     ft_hook_func_8001A050 = NULL;
-    ft_hook_func_8002FFC4 = NULL;
+    ft_hook_Position_add_rotated_offset = NULL;
     ft_hook_Math_aim_at_target_with_lead = NULL;
     memcpy(ps1ram + REC, rec_saved, REC_LEN);
     memcpy(ps1ram + SHOT, shot_saved, SHOT_LEN);

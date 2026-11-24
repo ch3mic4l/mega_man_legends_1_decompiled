@@ -348,7 +348,7 @@ extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
 extern s16 D_8012BA38;
-extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands func_8002FFC4 */
+extern StgPos32 D_8012BA50; /* the 16.16 position St06_init_offset_waypoint_actor hands Position_add_rotated_offset */
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;
 extern u16 D_8012BAA0;

@@ -199,7 +199,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         /* PS1-layout: the player's position copied to +0x38 of the tail, then its three fixed-point words to +0x40 */
         *(StgPos *)((u8 *)tail + 0x38) = player->pos;
         *(StgPos32 *)((u8 *)tail + 0x40) = player->fix;
-        func_8002FFC4((s16 *)((u8 *)tail + 0x38), (s32 *)((u8 *)tail + 0x40), func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos) & 0xFFF, 0x1100, 0, 0);
+        Position_add_rotated_offset((s16 *)((u8 *)tail + 0x38), (s32 *)((u8 *)tail + 0x40), func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos) & 0xFFF, 0x1100, 0, 0);
         approach_speed = Math_horizontal_distance((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->f04 + 1);
         actor->f4C = approach_speed;
         clamped_speed = approach_speed;
@@ -624,7 +624,7 @@ typedef struct {
 PS1_LAYOUT(StgRecRay, 0x4C4);
 
 /* Unless the halfword at 0x4C2 is set: copy the record's position and fixed-point pair into the ray block at 0x478/0x480, step it by 0x800 along
- * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
+ * hand them to Position_add_rotated_offset with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
  * func_80037BB4 of it is positive, else 0. */
 s32 St06_test_heading_ray_hit(StgRec *rec) {
     s32 hit;
@@ -634,7 +634,7 @@ s32 St06_test_heading_ray_hit(StgRec *rec) {
     }
     ((StgRecRay *)rec)->f478 = ((StgMove *)rec)->pos; /* PS1-layout */
     ((StgRecRay *)rec)->f480 = ((StgMove *)rec)->fix; /* PS1-layout */
-    func_8002FFC4((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
+    Position_add_rotated_offset((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
     hit = func_80049C54((u8 *)&((StgRecRay *)rec)->f478, (u8 *)&rec->pos, PS1_P(s32, (u32)rec->f78), rec->f01);
     ((StgRecRay *)rec)->f4BC = hit;
     if (hit != 0 && func_80037BB4(hit) > 0) {
@@ -3415,7 +3415,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             D_8012BB78[0] = r->pos;
             D_8012BB60[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
-            func_8002FFC4((s16 *)&D_8012BB78[0], (s32 *)D_8012BB60, r->f56, D_8012B74C[var][i].a, D_8012B74C[var][i].b, D_8012B74C[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
+            Position_add_rotated_offset((s16 *)&D_8012BB78[0], (s32 *)D_8012BB60, r->f56, D_8012B74C[var][i].a, D_8012B74C[var][i].b, D_8012B74C[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
             *(u16 *)(p + 0x1C) = D_8012BB78[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = D_8012BB78[0].y; /* PS1-layout */
             i++; /* between the second and third store, as in the original */

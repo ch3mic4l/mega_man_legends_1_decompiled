@@ -1432,7 +1432,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             D_80111D80[0] = r->pos;
             D_80111D68[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
-            func_8002FFC4((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
+            Position_add_rotated_offset((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
             *(u16 *)(p + 0x1C) = D_80111D80[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = D_80111D80[0].y; /* PS1-layout */
             i++; /* between the second and third store, as in the original */

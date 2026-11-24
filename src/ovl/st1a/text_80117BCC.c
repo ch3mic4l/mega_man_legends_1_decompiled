@@ -1258,7 +1258,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
 }
 
 /* The record seen up to its fade block at 0x440 (PS1-layout: StgRec has only pad bytes there): the flags, the fade counter at 0x444, the halfword at 0x448,
- * the position/fixed-point pair at 0x478/0x480 that func_80030150 and func_8002FFC4 work on, and the bytes at 0x492. */
+ * the position/fixed-point pair at 0x478/0x480 that func_80030150 and Position_add_rotated_offset work on, and the bytes at 0x492. */
 typedef struct {
     u8 pad0[0x440];
     u16 f440;       /* 0x440 */
@@ -1300,7 +1300,7 @@ PS1_LAYOUT(StgTail440B, 0x52);
  * the player, f64 and f66 = +-0x40 by its sign, and sub-record f490, f444, f448 and f493, then
  * func_8001A050(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
  * 8) from f04 & 0x1F, counts f04 down and on f04 < 0 goes to state 2 with f04 = 0xF. 2 counts
- * f444 down; at < 0 it sets f480 and fAC = 0, calls func_80030150 and func_8002FFC4, copies
+ * f444 down; at < 0 it sets f480 and fAC = 0, calls func_80030150 and Position_add_rotated_offset, copies
  * f478/f480 to pos/fix, aims f56 at the player, plays func_8001A050(0x20B) and falls into state
  * 3, which bobs, fades the colours by (0x10 - f04) & 0x1F, and on f04 < 0 sets mask 0x03 in the
  * sub-record f00. */
@@ -1367,7 +1367,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         foe->f00 |= 2;
         foe->state = next_state;
         func_80030150(((StgRecFadeMotionArr *)fade)->fix.values, ((StgRecFadeMotionArr *)fade)->pos.values);
-        func_8002FFC4((s16 *)&fade->f478, (s32 *)&fade->f480, func_80031198((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
+        Position_add_rotated_offset((s16 *)&fade->f478, (s32 *)&fade->f480, func_80031198((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
         ((StgMove *)foe)->pos = fade->f478;
         ((StgMove *)foe)->fix = fade->f480;
         foe->f56 = func_80031198((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
@@ -1722,7 +1722,7 @@ s32 St1a_pos_in_octagon_inner(StgPos *);
  * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
  * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
  *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when St1a_pos_in_octagon_inner accepts it, else a point
- *      found with func_80030150/func_8002FFC4), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
+ *      found with func_80030150/Position_add_rotated_offset), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
  *   1  move: step by func_8002FEA4 with a growing speed (obj->f4E) while the 0x444 counter runs down; each time obj->fA7 is
  *      negative, advance obj->fAC up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
  *      spawn an effect record there (func_80031618) and play sounds 0x1E0 and 0x1D6;
@@ -1756,7 +1756,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             tail->f40.x = 0;
             tail->f40.z = 0x04000000;
             func_80030150(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
-            func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
+            Position_add_rotated_offset((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;

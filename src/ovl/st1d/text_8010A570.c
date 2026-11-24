@@ -19,7 +19,7 @@
 #include "stage_id.h"
 /* Per frame. When f03 == 2, builds f15E from the 5-bit fields of the bytes at +0x64..+0x66; the
  * third byte counts up to 0x10, then the first two rise by 4 until the first is 0x10. Switch on
- * state. Cases 0 and 1 call func_8002FFC4 (then f46 += f4E); case 2 and cases 3/4 act when fA7 ==
+ * state. Cases 0 and 1 call Position_add_rotated_offset (then f46 += f4E); case 2 and cases 3/4 act when fA7 ==
  * -1 (animation and state changes); case 4 also turns f56 with func_80031BEC. Then func_80032488,
  * fC4 = func_8004B414, and when func_80048E6C equals pos.y and mask 0x300000 of the word at +0xC8
  * is 0x100000, plays animation 9 (state 0) or 0xB and sets state = 2. */
@@ -53,11 +53,11 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 1:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (u16)rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (u16)rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:
@@ -332,7 +332,7 @@ void Stg_linked_part_init(u8 *h) {
 
 extern u32 D_80114D5C[];
 
-/* PS1-layout: the effect block at +0x308 of the record: three fixed-point words and the 16-bit position they round to (func_8002FFC4's arguments), four
+/* PS1-layout: the effect block at +0x308 of the record: three fixed-point words and the 16-bit position they round to (Position_add_rotated_offset's arguments), four
  * 8-byte effect records (func_800341BC's last record argument), a halfword at +0x42 and a byte at +0x48. */
 typedef struct {
     s32 fix[3];     /* 0x00 (0x308) */
@@ -360,7 +360,7 @@ PS1_LAYOUT(St1dFx308, 0x4C);
  * o1.f0F -= 1), including +0x328. Then, unless f09 is 2, f09 = 0 or 1 by mask 0x40 of f0E. Always
  * D_80114D5C[f09](h), func_80032538 and Actor_joint_pose_build; when f09 != 2 the pose build
  * follows an f160 matrix copy from o2 (done twice when mask 0x80 of o1.f0C is set) and four
- * func_8002FFC4 and func_800341BC effect spawns (0xC8 from f180[0], 0x46 three times from f180[7])
+ * Position_add_rotated_offset and func_800341BC effect spawns (0xC8 from f180[0], 0x46 three times from f180[7])
  * follow it, then it returns; when f09 == 2 the pose is built from f160 as it is. */
 /* Apply hits to the attached part and its owner, or detach it below zero HP.
  * While attached, rebuild its pose from the joint and place the hit effects. */
@@ -474,7 +474,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
-        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0x320, 0, 0);
+        Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0x320, 0, 0);
         func_800341BC((u8 *)effect_work->pos, 0xC8, 0, 0x8000, part->f01, effect_work->eff18, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
         effect_work->pos[0] = part->f180[7].vx;
         effect_work->pos[1] = part->f180[7].vy + 0x78;
@@ -482,7 +482,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
-        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0x820);
+        Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0x820);
         func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff28, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
         effect_work->pos[0] = part->f180[7].vx;
         effect_work->pos[1] = part->f180[7].vy + 0x78;
@@ -490,7 +490,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
-        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, -0x820);
+        Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, -0x820);
         func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff30, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
         effect_work->pos[0] = part->f180[7].vx;
         effect_work->pos[1] = part->f180[7].vy + 0x78;
@@ -498,7 +498,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
-        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0);
+        Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0);
         func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff20, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
         return;
     }
@@ -1281,7 +1281,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
             o->fix.x = (u32)o->pos.x << 16;
             o->fix.y = (u32)o->pos.y << 16;
             o->fix.z = (u32)o->pos.z << 16;
-            func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)rec->f56 & 0xFFF, 0x550, 0, 0);
+            Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)rec->f56 & 0xFFF, 0x550, 0, 0);
             pl->fC4.x = (u16)o->pos.x + ((sinv * len) >> 12);
             if ((flags & 0xFF) == 0) {
                 pl->fC4.y = pl->f3AA + ((sub->f6A & 0x3F) + 0xFFE0);
@@ -1298,7 +1298,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
         o->fix.x = (u32)o->pos.x << 16;
         o->fix.y = (u32)o->pos.y << 16;
         o->fix.z = (u32)o->pos.z << 16;
-        func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)rec->f56 & 0xFFF, 0x550, 0, 0);
+        Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)rec->f56 & 0xFFF, 0x550, 0, 0);
         pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
         pl->fC4.z = (u16)o->pos.z + ((mode * ((sub->f6A & 0x3FF) + 0x80)) >> 12);

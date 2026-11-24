@@ -5352,12 +5352,12 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 = rec->f46 + rec->f4E;
         break;
 
     case 1:
-        func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout: three fix words */, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 = rec->f46 + rec->f4E;
         break;
 
@@ -5859,7 +5859,7 @@ block_7:
 }
 
 /* Only when fA7 < 0 and f350 == 0: func_80031518() gives a record; when it is non-NULL its bytes
- * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, func_8002FFC4(pos, fix, f56
+ * 0, 2, 3 = 1, 9, 3, pos = the StgPos at +0x188 of r, fix = pos << 16, Position_add_rotated_offset(pos, fix, f56
  * & 0xFFF, 0x800, 0x140, 0) and the halfword at +0x64 = f56. Then, NULL or not: f350 = 0xF, fAC =
  * 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
@@ -5878,7 +5878,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             /* matching form: `rec->f56` read twice (cached in a local: 41 differing lines, same size) */
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
+            Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
             *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
         }
         rec->f350 = 0xF;

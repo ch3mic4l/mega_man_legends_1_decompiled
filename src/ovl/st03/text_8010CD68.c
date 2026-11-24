@@ -392,7 +392,7 @@ extern u8 D_80117134[];
 void func_8010D268(StgRec *rec);
 
 /* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CAC8) and moves the saved
- * position by the angle (func_8002FFC4), sets the state byte +9 to 0 (kind +3 is 0) or 5, starts animation 0 and runs the update func_8010D268. */
+ * position by the angle (Position_add_rotated_offset), sets the state byte +9 to 0 (kind +3 is 0) or 5, starts animation 0 and runs the update func_8010D268. */
 void func_8010D130(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
@@ -403,7 +403,7 @@ void func_8010D130(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
     D_8011CAC8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)rec + 0x354), &D_8011CAC8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CAC8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
@@ -677,7 +677,7 @@ extern u8 D_8011715C[];
 void func_8010DAE8(StgRec *rec);
 
 /* The initialiser of this stage's object record (the sibling of func_8010D130): binds the record (to its kind byte +3 when it is set), sets the colour words,
- * saves the position and the 16 bytes at +0x1C (to D_8011CAD8) and moves the saved position by the angle (func_8002FFC4), sets the state byte +9 to 3,
+ * saves the position and the 16 bytes at +0x1C (to D_8011CAD8) and moves the saved position by the angle (Position_add_rotated_offset), sets the state byte +9 to 3,
  * starts animation 0 and runs the update func_8010DAE8. */
 void func_8010D9A4(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the saved position at +0xC from the record base */
@@ -695,7 +695,7 @@ void func_8010D9A4(StgRec *rec) {
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
     D_8011CAD8[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)sub + 0xC), &D_8011CAD8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &D_8011CAD8[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;

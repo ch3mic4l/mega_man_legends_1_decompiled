@@ -589,12 +589,12 @@ void func_80117490(StgRec *arg0);
 
 /* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
  * f15E = 0x4210, f368 = 0, the word at +0x36C = 0; copies pos to the StgPos at +0x374 and calls
- * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
+ * Position_add_rotated_offset on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
 /* The st05 kind whose state table is D_80131830 (init func_80117380, then func_80117490 and func_801175C8; dispatcher
  * func_80117344): the generic record up to 0x373, then a position at 0x374 that the init copies from pos as one 8-byte record and
- * hands to func_8002FFC4 as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
+ * hands to Position_add_rotated_offset as the position it moves. Nothing else of the kind reads or writes 0x374..0x37B (the three handlers' asm). */
 typedef struct St05HomeRec {
     STG_REC_HEAD
     STG_REC_350_GENERIC
@@ -602,7 +602,7 @@ typedef struct St05HomeRec {
     STG_REC_364_GENERIC
     STG_REC_36C_GENERIC
     u32 f370;       /* 0x370 */
-    StgPosArr home; /* 0x374, pos at init, moved by func_8002FFC4 (which indexes it [0..2]) */
+    StgPosArr home; /* 0x374, pos at init, moved by Position_add_rotated_offset (which indexes it [0..2]) */
 } St05HomeRec;
 PS1_LAYOUT(St05HomeRec, 0x37C);
 #ifndef VERSION_PC
@@ -624,7 +624,7 @@ void func_80117380(StgRec *obj) {
     STG_SET_HALF_BYTE_BYTE(obj->f36C, obj->f36E, obj->f36F, 0, 0, 0);
     fix.point = ((StgMove *)obj)->fix;
     ((St05HomeRec *)obj)->home.point = ((StgMove *)obj)->pos;
-    func_8002FFC4(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
+    Position_add_rotated_offset(((St05HomeRec *)obj)->home.values, fix.values, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;

@@ -434,7 +434,7 @@ void Stg_route_point_event(StgRec *r) {
 void func_8010BD20(StgMove *arg0);
 extern u8 D_801181A8[];
 /* Per-tick update. If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, floored at 0x800.
- * Calls func_8002FFC4(&pos, rec+0x1C, f56 + 0x800, f44, 0, 0) and func_8010BD20(rec), then
+ * Calls Position_add_rotated_offset(&pos, rec+0x1C, f56 + 0x800, f44, 0, 0) and func_8010BD20(rec), then
  * func_800302E4(&pos, D_801181A8 + byte[0xEC] * 8) -> word at 0xDC. If that result is below 0x25D: the
  * same call with the table entry one slot (8 bytes) earlier, stored at 0xDC and 0xE0; f09 = 3,
  * byte[0xED] = 0x3C, s16 at 0xEA = 0x400, f44 = 0.
@@ -453,7 +453,7 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     func_8010BD20((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801181A8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;

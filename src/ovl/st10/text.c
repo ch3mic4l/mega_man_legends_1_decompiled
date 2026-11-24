@@ -2617,7 +2617,7 @@ void func_80104D48(ObjHdr *hdr) {
 extern u8 D_80114670[];
 void func_80104EC4(StgRec *arg0);
 /* Init of a stage object (not known): mask 0x02 of f00, func_8002F9C4 (with &f03 when f03 != 0), the scale words and colour 0x4210,
- * sub flags 2, the +0x354 position at pos moved from the fixed-point position (func_8002FFC4, f56, 0x100), f6E/fB0/fB2 = 0x80,
+ * sub flags 2, the +0x354 position at pos moved from the fixed-point position (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80,
  * f10 = D_80114670, mode 1, the work fields cleared; then animation 0 and the step func_80104EC4. Same asm as st04 func_801054B0. */
 void func_80104D84(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -2637,7 +2637,7 @@ void func_80104D84(StgRec *obj) {
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
-    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
+    Position_add_rotated_offset((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;

@@ -54,7 +54,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         /* fallthrough */
     case 1:
         motion = (StgMotionArr *)part;
-        func_8002FFC4(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
+        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
         step->f4--;
         if ((s16)step->f4 < 0) {
             part->state++;
@@ -66,7 +66,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         return;
     case 2:
         motion = (StgMotionArr *)part;
-        func_8002FFC4(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
+        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->f4C * 0x10, 0, 0);
         part->fB4 += 0xFFEFEFF0;
         step->f4--;
         if ((s16)step->f4 < 0) {

@@ -301,7 +301,7 @@ void Stg_walk_chase_player(StgRec *rec) {
                     PS1_P(u8, g->f54)[3] = 0;
                     *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = rec->pos; /* PS1-layout */
                     ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)rec)->fix;
-                    func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                    Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                     PS1_P(StgRec, g->f54)->f64 = rec->f56;
                     g->f34 = 0x3C;
                     PS1_P(StgRec, g->f40)->f0F |= 1;
@@ -939,7 +939,7 @@ snap_back:
                         PS1_P(u8, g->f54)[3] = 0;
                         *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = rec->pos; /* PS1-layout */
                         ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)rec)->fix;
-                        func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                        Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                         PS1_P(StgRec, g->f54)->f64 = rec->f56;
                         PS1_P(StgRec, g->f40)->f0F |= 1;
                         PS1_P(StgRec, g->f44)->f09 = 0;

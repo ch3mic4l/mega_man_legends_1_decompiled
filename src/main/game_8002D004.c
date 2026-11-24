@@ -1581,7 +1581,7 @@ void Player_move_saved_position(PL_WORK *player, s32 forward, s32 up, s32 side) 
 
 /* Rotate a local offset by heading and add it to the fixed-point
  * position. Refresh the 16-bit position from the updated coordinates. */
-void func_8002FFC4(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
+void Position_add_rotated_offset(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* A VECTOR: Offset_rotate_y writes all four words */
 
     Offset_rotate_y(offset, heading, (s16)forward, (s16)up, (s16)side);

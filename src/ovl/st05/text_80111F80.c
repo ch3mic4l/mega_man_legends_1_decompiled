@@ -513,7 +513,7 @@ extern s16 D_80137F30[4];
 extern s32 D_80137F38[4];
 /* The work of sub-state 0 of D_80131398 (func_80112264 calls it): the approach of the stage object to the object linked at +0x35C, by its own state +0xA. State 0
  * (first frame): state 1, animation 0, the halfword +0x330 cleared and the countdown at sub-record +4 set to 0x20; the target's 16-bit position (+0x14) and its fixed-point words (+0x1C..+0x28)
- * go to the scratch globals D_80137F30 / D_80137F38, func_8002FFC4 moves that position by 0x100 along the target's heading +0x56, and the turn rate +0x66 is the heading to the target
+ * go to the scratch globals D_80137F30 / D_80137F38, Position_add_rotated_offset moves that position by 0x100 along the target's heading +0x56, and the turn rate +0x66 is the heading to the target
  * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
  * by +0x66, else the object goes to state 2 and takes the heading of the near-object entry at sub-record +0x34. State 2: only the last test. Last (states 0 to 2): bit 0 of the sub-record's
  * flags is set when bit 8 of the flags or bit 0 of +0xF or bit 0 of +0xE is set. */
@@ -529,7 +529,7 @@ void func_80112284(StgRec *obj) {
         /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local loses MATCH (the original reloads it) */
         *(St05P8 *)D_80137F30 = *(St05P8 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x14); /* PS1-layout: the link is a word (StgRec types its low half f35C) */
         *(St05P16 *)D_80137F38 = *(St05P16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x1C); /* PS1-layout */
-        func_8002FFC4(D_80137F30, D_80137F38, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
+        Position_add_rotated_offset(D_80137F30, D_80137F38, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
         obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_80137F30, obj->f56, 0x800) >> 5;
         /* fallthrough */
     case 1:

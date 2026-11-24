@@ -1285,7 +1285,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
             D_8011CB20[0] = rec->pos;
             D_8011CB08[0] = ((StgMove *)rec)->fix;
             off = i * 8 + (cnt->f2 & 3) * 32;
-            func_8002FFC4((s16 *)D_8011CB20, (s32 *)D_8011CB08, rec->f56, *(s16 *)((u8 *)D_801172CC + off),
+            Position_add_rotated_offset((s16 *)D_8011CB20, (s32 *)D_8011CB08, rec->f56, *(s16 *)((u8 *)D_801172CC + off),
                           *(s16 *)((u8 *)D_801172CC + 2 + off), *(s16 *)((u8 *)D_801172CC + 4 + off));
             *(u16 *)(p + 0x1C) = D_8011CB20[0].x;
             *(u16 *)(p + 0x1E) = D_8011CB20[0].y;

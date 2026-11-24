@@ -5,12 +5,12 @@
  *   - halfword 0xDC += 0x22; y = (hw 0xDE + hw 0xE0) << 16; word 0x20 = y; hw 0x46 += (word 0xB51D0 - y >= 0 ? 5 : -5); |hw 0x46| >= 0xA1 -> hw 0x46 = +-0xA0;
  *   - hw 0xE0 += hw 0x46 >> 4; when hw 0xE2 < hw 0xE0: hw 0xE0 = hw 0xE2, hw 0x46 = 0; word 0x20 = ((hw 0xDE + hw 0xE0) << 16) + rsin(hw 0xDC) * 0x190;
  *   - hw 0x56 = (hw 0x56 + 0x14) & 0xFFF; hw 0x66 = (hw 0x66 + func_80031BEC(rec + 0x14, player + 0x14, hw 0x66, 0x20)) & 0xFFF; hw 0x44 += 5, limited to 0xA0;
- *   - func_8002FFC4(rec + 0x14, rec + 0x1C, hw 0x66, hw 0x44, 0, 0); v0 = func_8004B414(rec); when it is not 0: Map_reflect_collision_heading(rec + 0x66, v0), done;
+ *   - Position_add_rotated_offset(rec + 0x14, rec + 0x1C, hw 0x66, hw 0x44, 0, 0); v0 = func_8004B414(rec); when it is not 0: Map_reflect_collision_heading(rec + 0x66, v0), done;
  *   - else v0 = func_80048E6C(rec); when (s16)v0 != hw 0xDE: d = (s16)(v0 - hw 0xDE); |d| >= 0xB: hw 0xDE += 0xA (d >= 0) or -= 0xA, else hw 0xDE = v0; word 0x20 =
  *     ((hw 0xDE + hw 0xE0) << 16) + rsin(hw 0xDC) * 0x190; func_80030150(rec + 0x1C, rec + 0x14).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and the hooks of func_80031BEC and
- * func_8002FFC4; test doubles of pc_functest only), Map_reflect_collision_heading and rsin reproduced from their C: one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), then the
+ * Position_add_rotated_offset; test doubles of pc_functest only), Map_reflect_collision_heading and rsin reproduced from their C: one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), then the
  * case's scripted effect (the low byte of a halfword the function reads after a call becomes a new value: "the callee changed this field") and the scripted results. The C's call log and the whole of ps1ram
  * must equal the model's. (2) By construction (independent of the model): the order of the calls, byte 9, |hw 0x46| <= 0xA0, hw 0x44 <= 0xA0, and, in the cases without scripted effects, hw 0xE0 <= hw 0xE2,
  * hw 0x56, hw 0x66 (when func_8004B414 returns 0) and word 0x20 (when it does not). Model-only controls (each must differ from the asm model on at least three cases): see flaw numbers in model(). */
@@ -358,12 +358,12 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
     ft_hook_func_80031BEC = hook_turn;
-    ft_hook_func_8002FFC4 = hook_ffc4;
+    ft_hook_Position_add_rotated_offset = hook_ffc4;
     st0e__func_8010714C((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
     ft_hook_func_80031BEC = NULL;
-    ft_hook_func_8002FFC4 = NULL;
+    ft_hook_Position_add_rotated_offset = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st0e func_8010714C (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);

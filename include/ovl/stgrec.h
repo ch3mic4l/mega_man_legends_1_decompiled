@@ -1215,7 +1215,7 @@ STATIC_ASSERT(STG_OFF(StgMoveArr, pos2) == 0x2C, stgmovearr_pos2);
 STATIC_ASSERT(STG_OFF(StgMoveArr, fix2) == 0x34, stgmovearr_fix2);
 #endif
 
-/* PL_WORK's fC4 position as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2] (PS1-layout view over the player
+/* PL_WORK's fC4 position as an array, for Position_add_rotated_offset (main), which indexes its pos argument [0..2] (PS1-layout view over the player
  * work, as StgMotionArr). */
 typedef struct {
     u8 pad0[0xC4];

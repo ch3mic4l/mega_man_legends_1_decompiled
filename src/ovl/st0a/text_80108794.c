@@ -1108,12 +1108,12 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 shot->f1C = (u32)(s32)shot->pos.x << 16;
                 shot->f20 = (u32)(s32)shot->pos.y << 16;
                 shot->f24 = (u32)(s32)shot->pos.z << 16;
-                func_8002FFC4(((StgMotionArr *)shot)->pos.values, ((StgMotionArr *)shot)->fix.values, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
+                Position_add_rotated_offset(((StgMotionArr *)shot)->pos.values, ((StgMotionArr *)shot)->fix.values, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
                 pl->fC4 = shot->pos;
                 ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
                 ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                func_8002FFC4(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
@@ -1157,7 +1157,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
 
 
 /* While f32E is nonzero: counts the byte f330 down (at 0 calls func_8001A050 with sound id 0xDB and pos, and reloads 0x30), moves by f44 along the
- * heading f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
+ * heading f56 + 0x800 (Position_add_rotated_offset), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 void Stg_timed_retreat_step(StgRec *rec) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
@@ -1171,7 +1171,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
         } else {
             sub->sound_timer = timer - 1;
         }
-        func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
             height = func_80048E6C((u8 *)rec);
             rec->pos.y = height;
@@ -1187,7 +1187,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
 
 
 /* Clears the byte at f330, then switches on state. 0: when the countdown byte s->f4B (at
- * +0x333) is nonzero: f4B--, func_8002FFC4(&pos, &fix, f56 + 0x800, f44, 0, 0), f44 -= 0xA;
+ * +0x333) is nonzero: f4B--, Position_add_rotated_offset(&pos, &fix, f56 + 0x800, f44, 0, 0), f44 -= 0xA;
  * else f09 = 1, byte f336 = 0, byte at +0x33B = 0, byte +0x332 &= 0xFB. 1: the same with f56
  * (no +0x800) as the angle. 2: when fAD != (u8)fAC: func_80032304(rec, fAC, 0), fAD = fAC;
  * else when fA7 == -1: f09 = 1, f336 byte = 0, byte +0x33B = 0, fAC = 0, byte +0x332 &= 0xFB,
@@ -1204,7 +1204,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 0:
         if (s->f4B != 0) {
             s->f4B--;
-            func_8002FFC4((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56 + 0x800, rec->f44, 0, 0);
             rec->f44 = rec->f44 - 0xA;
         } else {
             rec->f09 = 1;
@@ -1216,7 +1216,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
     case 1:
         if (s->f4B != 0) {
             s->f4B--;
-            func_8002FFC4((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->f44, 0, 0);
+            Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&m->fix, rec->f56, rec->f44, 0, 0);
             rec->f44 = rec->f44 - 0xA;
         } else {
             rec->f09 = 1;
@@ -1324,7 +1324,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
 
 /* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s[0x54]` is set when the actor's f80 is below
  * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
- * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by func_8002FFC4 along the
+ * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by Position_add_rotated_offset along the
  * actor's heading, to one side or the other (the loop's two passes).
  * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
 void Stg_turning_actor_throw_fragments(StgRec *r) {
@@ -1363,9 +1363,9 @@ void Stg_turning_actor_throw_fragments(StgRec *r) {
                                 o->pos.y = y;
                                 o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0x8F0);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0x8F0);
                                 } else {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0xFF710);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0xFF710);
                                 }
                             } else {
                                 y = r->f180[1].vy + 0x78;
@@ -1373,9 +1373,9 @@ void Stg_turning_actor_throw_fragments(StgRec *r) {
                                 o->pos.y = y;
                                 o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0x280);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0x280);
                                 } else {
-                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0xFFD80);
+                                    Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, r->f56 & 0xFFF, 0x800, 0, 0xFFD80);
                                 }
                             }
                         }
@@ -2319,7 +2319,7 @@ void Stg_woods_boss_step(StgRec *record) {
                     boss->fix.x = (u32)boss->pos.x << 0x10;
                     boss->fix.y = (u32)boss->pos.y << 0x10;
                     boss->fix.z = (u32)boss->pos.z << 0x10;
-                    func_8002FFC4((s16 *)&boss->pos, (s32 *)&boss->fix, record->f56, 0xD00, -0x3200, 0);
+                    Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix, record->f56, 0xD00, -0x3200, 0);
                     func_800341BC((u8 *)&boss->pos, 0x20, 0, 0x8000, record->f01, (u8 *)boss + 0x14 /* PS1-layout */, 0x04080000, 0, 0x80);
                 }
                 if (boss->f0 & 0x800) {
@@ -2328,7 +2328,7 @@ void Stg_woods_boss_step(StgRec *record) {
                         boss->fix.x = (u32)boss->pos.x << 0x10;
                         boss->fix.y = (u32)boss->pos.y << 0x10;
                         boss->fix.z = (u32)boss->pos.z << 0x10;
-                        func_8002FFC4((s16 *)&boss->pos, (s32 *)&boss->fix, (record->f56 + boss->f42) & 0xFFF, D_80116260[slot].vx * 0x10, D_80116260[slot].vy * 0x10, D_80116260[slot].vz * 0x10);
+                        Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix, (record->f56 + boss->f42) & 0xFFF, D_80116260[slot].vx * 0x10, D_80116260[slot].vy * 0x10, D_80116260[slot].vz * 0x10);
                         func_800341BC((u8 *)&boss->pos, 0x40, 0, 0x8000, record->f01, PS1_P(u8, slot * 0x10 + PS1_A(boss) + 0x90) /* PS1-layout: the slot i of 16 bytes from 0x4D0 */, PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xD] /* PS1-layout: descriptor byte +0xD */ | 0x04080000, 0, 0x80);
                         if (!(boss->f0 & 0x1000) && slot < 2) {
                             if (boss->f0 & 0x8000) {
@@ -2603,7 +2603,7 @@ extern StgPos D_80116248[1];
 extern StgPos32 D_80116250[1];
 
 /* State handler. Every frame: the group at 0x440 gets the vector D_80116248[0] and D_80116250[0]; the angle is f64 + func_80031198(D_80116248, pos); the vector
- * is moved by func_8002FFC4(.., angle & 0xFFF, 0x5000, 0, 0) and copied to pos and fix; f42 = (angle + f66 - f56) & 0xFFF; mask 1 of fF2 is set. State 0: fAC = 5, f4 = 7,
+ * is moved by Position_add_rotated_offset(.., angle & 0xFFF, 0x5000, 0, 0) and copied to pos and fix; f42 = (angle + f66 - f56) & 0xFFF; mask 1 of fF2 is set. State 0: fAC = 5, f4 = 7,
  * mask 0x20 of f0 set and mask 0x40 cleared, sound 0xFC. States 1 to 4 count f4 down (7 -> 0xE in state 1; 0xE -> 0x10 in state 2 with mask 0x40 set, mask 0x20 cleared
  * and sound 0xFC again; 0x10 -> 0xA in state 3; state 4 only moves on). States 2, 3 and 4 also add 0x1E, -0x35 and 0x2B to f56 each frame (f42 gets the opposite),
  * and state 3 takes 2 more off f56 when its count ends. State 5: when fA7 is negative, f40 = 0x5A and f0 = (f0 & 0xFF9F) | 1. */
@@ -2615,7 +2615,7 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
     r->pos68 = D_80116248[0]; /* both read again below; a cached local changes 34 lines and grows the function from 780 to 812 bytes */
     r->fix70 = D_80116250[0];
     ang = (u16)rec->f64 + func_80031198((SVECTOR *)D_80116248, (SVECTOR *)&rec->pos);
-    func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
     rec->pos = r->pos68;
     ((StgMove *)rec)->fix = r->fix70; /* a struct copy: the four-local form (w0..w3) lets the later halfword loads move up between the stores */
     ang += (u16)rec->f66; /* the casts give lhu; without them the loads become lh (1 line each) */
@@ -2687,7 +2687,7 @@ void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
  * mask 0x2000 of f0 set. State 1 counts f4 down (below 0: mask 2 of f0 set, f4 = 0xB, next state). Unless pl->f76 is set and pl->fC0 is this record, it turns f56 towards the
  * player by func_80031BEC (step = the halfword at 0x4AE; f42 gets the opposite turn) and returns; else it advances the state once more (to 2, or to 3 when the count also went below 0 in that pass), f4 = 0xB, mask 2 of f0 set and sound 0xF7.
  * State 2 counts f4 down to below 0 (then state 3, f4 = 0xA) and calls St0a_shift_woods_model_parts(rec, 0). State 3, below 0: asks Pool_take_class20_actor for a record (when it gets one: f00 = 1, f02 = 0,
- * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by func_8002FFC4(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
+ * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by Position_add_rotated_offset(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
  * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
  * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
 void func_8010D2F4(StgRec *rec) {
@@ -2749,7 +2749,7 @@ void func_8010D2F4(StgRec *rec) {
                 obj->f0F = 1;
                 dst->pos = src->pos;
                 dst->fix = src->fix;
-                func_8002FFC4((s16 *)&dst->pos, (s32 *)&dst->fix, rec->f56, 0xD00, -0x2E20, 0);
+                Position_add_rotated_offset((s16 *)&dst->pos, (s32 *)&dst->fix, rec->f56, 0xD00, -0x2E20, 0);
                 obj->f56 = ((u16)rec->f56 + 0x800) & 0xFFF;
             }
             rec->state++;
@@ -2794,7 +2794,7 @@ void func_8010D2F4(StgRec *rec) {
 }
 
 /* State handler, a variant of func_8010D2F4 (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
- * instead of once with Pool_take_class20_actor (each one it gets: f00 = 1, f02 = 3, pos = this pos moved by func_8002FFC4(.., f56, 0xD00, -0x3200, 0), f56 = this f56 + (rand() & 0x3FF) + 0x800 - 0x200), then
+ * instead of once with Pool_take_class20_actor (each one it gets: f00 = 1, f02 = 3, pos = this pos moved by Position_add_rotated_offset(.., f56, 0xD00, -0x3200, 0), f56 = this f56 + (rand() & 0x3FF) + 0x800 - 0x200), then
  * goes to state 4 with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
 void Stg_woods_boss_step_spread_attack(StgRec *record) {
     StgRecB440 *boss = (StgRecB440 *)((u8 *)record + 0x440); /* PS1-layout */
@@ -2853,7 +2853,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
                     boss->s70.y = (u32)(s32)record->pos.y << 16;
                     boss->s70.z = (u32)(s32)record->pos.z << 16;
                     /* NEEDED: reading r->s68 twice (the call and the copy to obj->pos); a local copy gives 40 differing lines (1000 -> 1032 B) */
-                    func_8002FFC4((s16 *)&boss->s68, (s32 *)&boss->s70, record->f56, 0xD00, -0x3200, 0);
+                    Position_add_rotated_offset((s16 *)&boss->s68, (s32 *)&boss->s70, record->f56, 0xD00, -0x3200, 0);
                     shot->f00 = 1;
                     shot->f02 = 3;
                     shot->pos = boss->s68;
@@ -2992,7 +2992,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0 sets fAC = 1, negates f64 and f66 when mask 0x80 of r->f0 is set, sets r->f4 = 0x78 and
  * continues into state 1's body, which runs every frame: the point 0x800 in front of the record (angle f56 + f42) is turned towards by func_80031BEC (step 0x20, f42
- * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in Stg_woods_boss_step_orbit (vector D_80116248[0] / D_80116250[0] moved by func_8002FFC4(.., 0x5000, 0, 0),
+ * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in Stg_woods_boss_step_orbit (vector D_80116248[0] / D_80116250[0] moved by Position_add_rotated_offset(.., 0x5000, 0, 0),
  * f42 = (angle + f66 - f56) & 0xFFF, mask 1 of fF2 set). f0D (the next action) is then picked: when the player holds this record (pl->f76 set and pl->fC0 is the record)
  * only when r->f4 has counted down below 0, with f0D = func_8010E95C(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
@@ -3024,14 +3024,14 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     case 1:
         r->pos68 = rec->pos;
         r->fix70 = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-        func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         r->f42 = (u16)((r->f42 - turn) & 0xFFF);
         r->pos68 = D_80116248[0];
         r->fix70 = D_80116250[0];
         ang = (u16)rec->f64 + func_80031198((SVECTOR *)D_80116248, (SVECTOR *)&rec->pos);
-        func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
         r->fF2 |= 1;
         ang += (u16)rec->f66; /* matching form: the sum is built in place in ang, as the original does */
         ang -= (u16)rec->f56;
@@ -3144,7 +3144,7 @@ typedef struct {
 PS1_LAYOUT(StgRecD440, 0xF8);
 
 /* State handler (the group at 0x440 is read as r). State 0: fAC = 0xC, r->f4 = 5, r->f6 = 0, f0B = 0, func_80053A08(0, 8), mask 0x7E of fF2 set. State 1, every 3rd frame
- * (r->f4 counts down below 0 and is set to 2): the point pos68 / fix70 (pos and fix moved by func_8002FFC4(.., f56, 0xD00, -(f6 << 9), 0) and then by (f6 << 9,
+ * (r->f4 counts down below 0 and is set to 2): the point pos68 / fix70 (pos and fix moved by Position_add_rotated_offset(.., f56, 0xD00, -(f6 << 9), 0) and then by (f6 << 9,
  * D_80116290[f0B * 4], D_80116292[f0B * 4], 0)) is given to an effect record asked from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0x41, f0C 1, f0D 0, f38 = pos68); in any case f6 counts to 8, then f0B
  * counts up to 4, then fAC = 8, state 2 and mask 0x0802 of r->f0 cleared. State 2: sound 0x151 and func_800398F8(0x10, 0x400, 0x2000, pos) when fA6 is not 0;
  * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, func_8001DA8C(0x604), func_80052528(rec), r->f0 = 0x200,
@@ -3169,9 +3169,9 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
         if ((s16)boss->f4 < 0) {
             boss->pos68 = record->pos;
             boss->fix70 = ((StgMove *)record)->fix;
-            func_8002FFC4((s16 *)&boss->pos68, (s32 *)&boss->fix70, record->f56, 0xD00, -((u32)(s32)boss->f6 << 9), 0);
+            Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, record->f56, 0xD00, -((u32)(s32)boss->f6 << 9), 0);
             effect_row = record->f0B;
-            func_8002FFC4((s16 *)&boss->pos68, (s32 *)&boss->fix70, (u32)(s32)boss->f6 << 9, D_80116290[effect_row * 4], D_80116292[effect_row * 4], 0);
+            Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, (u32)(s32)boss->f6 << 9, D_80116290[effect_row * 4], D_80116292[effect_row * 4], 0);
             effect = (StgFx *)func_80031618();
             if (effect != NULL) {
                 effect->kind = 5;
