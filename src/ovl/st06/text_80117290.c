@@ -360,7 +360,7 @@ void St06_step_flyer_release_pieces(StgRec *rec) {
         break;
     case 2:
         if (rec->fA7 < 0) {
-            func_801189B4(rec);
+            St06_spawn_flyer_pieces(rec);
             rec->fAC = 3;
             rec->state++;
             return;
@@ -722,9 +722,9 @@ typedef struct {
  * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index D_801258D4[n].
  * Its rotation is X from the owner's f54 plus D_801258C8[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
  * last three (both masked with 0xFFF), Z 0; it is turned into a matrix with RotMatrixYXZ and scaled by 0x200 in each axis. Argument:
- * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position); what the objects
- * look like was not seen. */
-s32 func_801189B4(StgRec *owner) {
+ * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position). Its only caller is
+ * St06_step_flyer_release_pieces (state 2, after the animation cue): the pieces the flyer releases; what they look like was not seen. */
+s32 St06_spawn_flyer_pieces(StgRec *owner) {
     Stg440 *fxrot = (Stg440 *)((u8 *)owner + 0x440); /* PS1-layout */
     StgRec *piece;
     s32 n;

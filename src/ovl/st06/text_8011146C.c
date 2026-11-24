@@ -1012,8 +1012,9 @@ void Stg_talker_turn_back_release_53DC(StgRec *r) {
 extern u32 D_80125404[];
 
 /* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
- * D_80125404, then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the radius 0x50 (and 0x200). */
-void func_8011320C(ObjHdr *h) {
+ * D_80125404 (St06_talk_npc_13_init_mode, St06_step_talk_npc_message_13), then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2,
+ * calls func_8002C8CC with the radius 0x50 (and 0x200). Class handler (D_80121B48 last entry), the npc-13 twin of St06_step_talk_npc_14. */
+void St06_step_talk_npc_13(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
     u8 anim; /* a u8 local: the field fAC itself is loaded signed */
 
