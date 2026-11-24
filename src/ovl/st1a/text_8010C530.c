@@ -765,10 +765,10 @@ void Stg_actor_update(StgRec *rec) {
  * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st09. */
 void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
-    u8 st;
+    u32 st;
     s32 hit;
-    u8 lim;
-    s16 t;
+    s32 lim;
+    s16 t; /* s16 kept: widening to s32 gives 15 differing lines, 560 -> 544 B (formlint) */
     StgFx *fx;
 
     if (r->fB2 != 0) {
@@ -2648,7 +2648,7 @@ void Stg_gunner_recover_to_attack(StgRec *r) {
  * a small point table by the count f1DD); the eighth calls func_80047148 at f180[0] and sets f08 2. Also in st1d. */
 void Stg_gunner_defeat_bursts(StgRec *rec) {
     StgFx *fx;
-    u8 idx;
+    u32 idx;
     u8 *sub = (u8 *)rec + 0x1D8; /* PS1-layout: the sub-record at 0x1D8 (halfword timer, byte at +5 is f1DD) */
 
     if (rec->f1D8 == 0) {

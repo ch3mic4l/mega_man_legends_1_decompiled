@@ -369,6 +369,9 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         o->radius = ((StgRec *)m)->f0D * 10;
         if (*(s8 *)&((StgRec *)m)->f0F == 0) {
             m->rot.y = 0x400;
+            /* NEEDED (formlint plain variants): cast (s8) removed: 7 differing lines, size 732 ->
+             * 728 B.
+             */
             o->spd = (s8)((StgRec *)m)->f0E;
         } else {
             m->rot.y = 0xC00;
@@ -388,6 +391,9 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         m->pos2 = m->pos;
         m->fix2 = m->fix;
         m->rot2 = m->rot;
+        /* NEEDED (formlint plain variants): reread o->spd x2 cached in a new local of the field's
+         * own type: 4 differing lines, size 732 -> 728 B.
+         */
         o->ang = (o->ang + o->spd) & 0xFFF;
         m->rot.y = (m->rot.y + o->spd) & 0xFFF;
         m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);

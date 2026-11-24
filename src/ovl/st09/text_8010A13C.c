@@ -1917,10 +1917,10 @@ PS1_LAYOUT(StgRec386, 0x388);
  * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st1a. */
 void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
-    u8 st;
+    u32 st;
     s32 hit;
-    u8 lim;
-    s16 t;
+    s32 lim;
+    s16 t; /* s16 kept: widening to s32 gives 15 differing lines, 560 -> 544 B (formlint) */
     StgFx *fx;
 
     if (r->fB2 != 0) {

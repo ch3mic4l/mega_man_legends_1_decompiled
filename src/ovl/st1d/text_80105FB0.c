@@ -1042,7 +1042,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
 void Stg_actor_with_children_defeat(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
     StgFx *fx;
-    u16 t;
+    u32 t;
 
     switch (rec->state) {
     case 0:
