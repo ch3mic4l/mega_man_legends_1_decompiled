@@ -2,7 +2,7 @@
  * (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `func_8002EE90` (src/main/game_8002D004.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
  * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: func_80052528 (the holders'
- * reference clear, tested by func_80052528.c), func_80031824 / func_8003187C / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / func_800319F4 / func_80031A4C
+ * reference clear, tested by func_80052528.c), func_80031824 / Pool_defer_class40_free / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / func_800319F4 / func_80031A4C
  * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
  * matching build's split), read instruction by instruction:
  *
@@ -15,7 +15,7 @@
  *       bit  pool (first record)     n   stride  in-use word    kill
  *       0    D_800B51B0 (players)    2   0x5F4   D_8009888C     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
  *       1    D_8009F108              16  0x3C0   D_800987E8     func_80052528(rec), func_80031824(rec)
- *       2    D_800C3580              4   0x5A4   D_80098B20     func_80052528(rec), func_8003187C(rec)
+ *       2    D_800C3580              4   0x5A4   D_80098B20     func_80052528(rec), Pool_defer_class40_free(rec)
  *       3    D_800BFB20              16  0x10C   D_800989F0     func_80052528(rec), Pool_defer_child_effect_free(rec)
  *       7    D_800A2D08              16  0x24    D_800987EC     func_800319F4(rec)
  *       8    D_800BF118              32  0x50    D_800989CC     func_80052528(rec), func_80031A4C(rec)

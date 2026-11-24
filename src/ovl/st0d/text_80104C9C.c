@@ -127,7 +127,7 @@ void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
 void St0d_load_boat_shop_stage_request(s8 arg0);
 void St0d_cue_free_actors_and_load_3(StgRec *arg0);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_8010CFB0[];
 extern u8 D_8010CFD8[];
 void St0d_step_boat_shop_entry_fade(StgRec *arg0);

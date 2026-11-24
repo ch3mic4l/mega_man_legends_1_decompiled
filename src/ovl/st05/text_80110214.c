@@ -32,7 +32,7 @@ void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 void func_8010088C(void);
@@ -726,9 +726,9 @@ void func_80110A00(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void func_80110B78(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 extern u32 D_80131364[];

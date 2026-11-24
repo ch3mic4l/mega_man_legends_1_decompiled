@@ -51,7 +51,7 @@ void func_80031A4C(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
@@ -311,7 +311,7 @@ void Title_open_message_05_and_release_actor(TitleCtl *hdr) {
         func_80053A08(0, 5);
         linked_record = PS1_P(u8, obj->f24);
         if (*linked_record & 1) {
-            func_8003187C(linked_record);
+            Pool_defer_class40_free(linked_record);
             obj->state = obj->state | 0x10;
         }
     }
@@ -478,7 +478,7 @@ void func_80101420(StgRec *rec) {
         Camera_set_move_start(&camera_position, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
         rec->f00 = 0;
         if (!(rec->state & 0x10)) {
-            func_8003187C(PS1_P(u8, rec->f24));
+            Pool_defer_class40_free(PS1_P(u8, rec->f24));
         }
         if (!(rec->state & 0x20)) {
             func_80031824(PS1_P(u8, rec->f28));
@@ -587,7 +587,7 @@ void Title_step_disc_loader(StgRec *loader) {
         return;
     case 4:
         if (func_8001D878() != 0) {
-            func_8003187C(PS1_P(u8, loader->f28));
+            Pool_defer_class40_free(PS1_P(u8, loader->f28));
             Title_setup_after_disc_load(loader);
             loader->f04 += 1;
         case 5:
@@ -1261,7 +1261,7 @@ void Stg_step_scene_actor_cues(TitleCtl *controller) {
     ((PL_WORK *)D_800B51B0)->f169 = D_80137DB8;
 }
 
-/* Handler step on f10. At 0: the record at f2C gets f0D = 1 and f0E += 1. At 0x122: func_8003187C on that record and the
+/* Handler step on f10. At 0: the record at f2C gets f0D = 1 and f0E += 1. At 0x122: Pool_defer_class40_free on that record and the
    record at f30 gets f0F = 1. */
 void Title_cue_bump_actor_then_release_at_122(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
@@ -1278,7 +1278,7 @@ void Title_cue_bump_actor_then_release_at_122(TitleCtl *hdr) {
         record_2C->f0E = record_2C->f0E + 1;
     }
     if (ctl->f10 == 0x122) {
-        func_8003187C((u8 *)record_2C);
+        Pool_defer_class40_free((u8 *)record_2C);
         record_30->f0F = 1;
     }
 }

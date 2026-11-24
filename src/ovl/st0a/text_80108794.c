@@ -85,7 +85,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -2411,7 +2411,7 @@ typedef struct {
 PS1_LAYOUT(StgLinks440, 0xF0);
 
 /* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
- * func_800318D8 pool, then gives the record itself back (func_8003187C). Any link may be 0. */
+ * func_800318D8 pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
 void func_8010CB1C(StgRec *rec) {
     StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
@@ -2427,7 +2427,7 @@ void func_8010CB1C(StgRec *rec) {
     if (links->part[1] != 0) {
         func_800318D8(PS1_P(u8, links->part[1]));
     }
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
 }
 
 /* Empty: the body does nothing. */

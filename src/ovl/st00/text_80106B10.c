@@ -97,7 +97,7 @@ void func_800322A8(u8 *, s32, s32);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
@@ -787,7 +787,7 @@ extern u8 D_8011C0A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
- * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+ * take it lets the first go: Pool_defer_class40_free, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st09. */
 void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -806,7 +806,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
         PS1_P(StgRec, grp->link34)->f0E = 0x40;
         PS1_P(StgRec, grp->link34)->f0F = 1;
     } else {
-        func_8003187C((u8 *)obj);
+        Pool_defer_class40_free((u8 *)obj);
     }
     child = func_80031518();
     grp->link38 = PS1_A(child);
@@ -823,7 +823,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
             PS1_P(StgRec, grp->link38)->f0E = 0;
         }
     } else {
-        func_8003187C((u8 *)obj);
+        Pool_defer_class40_free((u8 *)obj);
         func_800318D8(PS1_P(u8, grp->link34));
     }
     obj->f54 = 0;
@@ -990,10 +990,10 @@ void Stg_two_child_actor_step(StgRec *rec) {
     *(u32 *)t->blk14 = 0;
 }
 
-/* Entry 2 of the two-child actor's mode table: returns the actor (func_8003187C) and its two linked child records
+/* Entry 2 of the two-child actor's mode table: returns the actor (Pool_defer_class40_free) and its two linked child records
  * (func_800318D8) to their pools. Also in st09. */
 void Stg_two_child_actor_release(StgRec *rec) {
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x514))); /* PS1-layout */
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x518))); /* PS1-layout */
 }
@@ -1574,7 +1574,7 @@ extern u16 D_8011C15C[];
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
- * (func_8005D6E8, func_8003187C, func_800318D8) and drops a pickup row (func_80047228). Also in st09. */
+ * (func_8005D6E8, Pool_defer_class40_free, func_800318D8) and drops a pickup row (func_80047228). Also in st09. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
@@ -1671,7 +1671,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
     case 4:
         if ((PS1_P(StgRec, seq->f34)->f0E & 1) && (PS1_P(StgRec, seq->f38)->f0E & 1)) {
             func_8005D6E8((u8 *)actor);
-            func_8003187C((u8 *)actor);
+            Pool_defer_class40_free((u8 *)actor);
             func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
             func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
             func_80047228(actor, &actor->f180[0], actor->f03);

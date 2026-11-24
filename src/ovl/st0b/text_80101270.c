@@ -80,7 +80,7 @@ void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
 void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 D_801198FC[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
@@ -390,14 +390,14 @@ void St0b_cue_set_actor_mode_4(StgHdlRec *h) {
 void Stg_spawn_lake_scene_effects(StgRec *);
 extern u8 D_80119D50[];
 
-/* When f10 is 0 it calls func_8003187C on the records at f24 and f28, func_80031824 on the record
+/* When f10 is 0 it calls Pool_defer_class40_free on the records at f24 and f28, func_80031824 on the record
  * at the word at +0x3C and func_8001EAE8(D_80119D50), sets f09 of the f24 record to 2 and calls
  * St0b_load_lake_stage_request(5). When f10 is 0x46 it calls func_80017C30(0xE). It always ends with
  * Stg_spawn_lake_scene_effects(record). */
 void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
-        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+        Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f24));
+        Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
         func_8001EAE8(D_80119D50);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 2;
@@ -423,7 +423,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
     case 0:
         if (D_80098A72 == 0) {
             Cd_enqueue_2(0, 1, 0);
-            func_8003187C(PS1_P(u8, r->f24));
+            Pool_defer_class40_free(PS1_P(u8, r->f24));
             func_8002EE90(0x7E, 0x80);
             r->state = 0x80;
             func_80017C30(7);
@@ -497,12 +497,12 @@ void St0b_cue_increment_actor_f0D(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C +
+/* When f10 is 0, calls Pool_defer_class40_free on the records at f24 and f28, func_8001EAE8 on D_80119D3C +
  * 0x28, D_80119D3C and D_80119D3C + 0x8C, then St0b_load_lake_stage_request(5). */
 void St0b_step_cue_swap_actors(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
-        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+        Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f24));
+        Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
         func_8001EAE8(D_80119D3C + 0x28);
         func_8001EAE8(D_80119D3C);
         func_8001EAE8(D_80119D3C + 0x8C);
@@ -541,7 +541,7 @@ void St0b_cue_set_actor_mode_7_clear_second_f0D(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0, calls func_8003187C on the records at f24 and f28, func_8001EAE8 on D_80119D3C
+/* When f10 is 0, calls Pool_defer_class40_free on the records at f24 and f28, func_8001EAE8 on D_80119D3C
  * and D_80119D3C + 0x8C and on five entries starting at D_80119D3C + 0x28 in steps of 0x14, then
  * St0b_load_lake_stage_request(5). */
 void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h) {
@@ -552,9 +552,9 @@ void St0b_cue_swap_actors_spawn_seven_request_entry5(StgHdlRec *h) {
 
     if (rec->f10 == 0) {
         i = 0;
-        func_8003187C(PS1_P(u8, rec->f24));
+        Pool_defer_class40_free(PS1_P(u8, rec->f24));
         base = D_80119D3C;
-        func_8003187C(PS1_P(u8, rec->f28));
+        Pool_defer_class40_free(PS1_P(u8, rec->f28));
         p = base + 0x28;
         func_8001EAE8(base);
         func_8001EAE8(base + 0x8C);
@@ -1926,7 +1926,7 @@ PS1_LAYOUT(StgSub380, 0xEC);
 
 /* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
- * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
+ * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: Pool_defer_class40_free); ends with
  * Stg_update_multi_part_actor. */
 /* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_Stg_init_lake_multipart_actor */
 void Stg_init_lake_multipart_actor(StgRec *actor) {
@@ -2034,7 +2034,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
         ((StgMove *)rec)->rot = ((StgMove *)actor)->rot;
         rec[0xC] = actor->f01; /* PS1-layout */
     } else {
-        func_8003187C((u8 *)actor);
+        Pool_defer_class40_free((u8 *)actor);
     }
     Stg_update_multi_part_actor(actor);
 }
@@ -2311,10 +2311,10 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
 }
 
 
-/* Calls func_8003187C(rec), then func_80031824 on the record whose address is the word at +0x450. */
+/* Calls Pool_defer_class40_free(rec), then func_80031824 on the record whose address is the word at +0x450. */
 void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
-    func_8003187C((u8 *)rec);
+    Pool_defer_class40_free((u8 *)rec);
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
 }
 

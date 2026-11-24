@@ -1036,7 +1036,7 @@ void func_8002EA50(u8 *list, s32 place) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 #endif
 
-void func_8003187C(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
 void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);
 void func_80031A4C(u8 *rec);
@@ -1085,7 +1085,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 4) {
         POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20[0], {
             func_80052528(PS1_A(rec));
-            func_8003187C(rec);
+            Pool_defer_class40_free(rec);
         });
     }
     if (pool_mask & 8) {
@@ -1250,7 +1250,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec04, offset);
                     }
                 } else {
-                    func_8003187C(rec04);
+                    Pool_defer_class40_free(rec04);
                 }
             }
         }
@@ -1495,7 +1495,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 4; i++, rec += 0x5A4) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
-            func_8003187C(rec);
+            Pool_defer_class40_free(rec);
         }
     }
     rec = D_800BFB20;

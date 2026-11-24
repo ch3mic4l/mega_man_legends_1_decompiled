@@ -1050,19 +1050,19 @@ void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     }
 }
 
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 
 extern u8 D_8010CFB0[];
 extern u8 D_8010CFD8[];
 
-/* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls func_8003187C on the f28
+/* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls Pool_defer_class40_free on the f28
  * record, func_8001EAE8(D_8010CFB0) and func_8001EAE8(D_8010CFB0 + 0x14), sets f09 of the f24
  * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - func_8001EAE8(D_8010CFD8) and
  * func_8001EAE8(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, func_80017C30(0xA). */
 void St0d_step_boat_shop_entry_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        func_8003187C(PS1_P(u8, rec->f28));
+        Pool_defer_class40_free(PS1_P(u8, rec->f28));
         func_8001EAE8(D_8010CFB0);
         func_8001EAE8(D_8010CFB0 + 0x14);
         PS1_P(StgRec, rec->f24)->f09 = 1;
@@ -1079,7 +1079,7 @@ void St0d_step_boat_shop_entry_fade(StgRec *rec) {
 extern u8 D_8010CFB0[];
 extern u8 D_8010CFD8[];
 
-/* The same as St0d_step_boat_shop_entry_fade except there is no func_8003187C call, byte [9] of the f24 record is
+/* The same as St0d_step_boat_shop_entry_fade except there is no Pool_defer_class40_free call, byte [9] of the f24 record is
  * set to 1, and the last branch triggers when f10 is 0xDD. */
 void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
     if (rec->f10 == 0) {

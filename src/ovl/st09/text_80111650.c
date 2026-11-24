@@ -135,11 +135,11 @@ typedef struct {
 PS1_LAYOUT(StgSeq4E0, 0x3C);
 extern u16 D_8011E25C[];
 s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
-void func_8003187C(u8 *arg0);
+void Pool_defer_class40_free(u8 *arg0);
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
- * (func_8005D6E8, func_8003187C, func_800318D8) and drops a pickup row (func_80047228). Also in st00. */
+ * (func_8005D6E8, Pool_defer_class40_free, func_800318D8) and drops a pickup row (func_80047228). Also in st00. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
     StgSeq4E0 *seq;
     StgFx *effect;
@@ -236,7 +236,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
     case 4:
         if ((PS1_P(StgRec, seq->f34)->f0E & 1) && (PS1_P(StgRec, seq->f38)->f0E & 1)) {
             func_8005D6E8((u8 *)actor);
-            func_8003187C((u8 *)actor);
+            Pool_defer_class40_free((u8 *)actor);
             func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
             func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
             func_80047228(actor, &actor->f180[0], actor->f03);

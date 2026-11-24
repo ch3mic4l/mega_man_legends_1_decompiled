@@ -1777,7 +1777,7 @@ void St14_boss_turn_to_target_pos(StgRec *r) {
 }
 
 void func_8001D854(u8);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 
 /* Boss exit callback. Starts request 0x10 when the request byte is clear.
@@ -1791,7 +1791,7 @@ void St14_boss_finish_and_set_flag_50(StgRec *boss) {
     } else if (D_80098788 == 0) {
         func_8001DA8C(0x50);
         func_8001A008(0x27, 0, 0);
-        func_8003187C((u8 *)boss);
+        Pool_defer_class40_free((u8 *)boss);
     }
 }
 

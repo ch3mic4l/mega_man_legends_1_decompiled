@@ -370,7 +370,7 @@ void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
 s32 Stg_spawn_woods_boss(void);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
@@ -401,7 +401,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
     switch (phase) {
     case 0:
         if ((scene->state & 1) && (scene->f0B == 0)) {
-            func_8003187C(PS1_P(u8, scene->f28));
+            Pool_defer_class40_free(PS1_P(u8, scene->f28));
             func_80031824(PS1_P(u8, scene->f2C));
             func_80031824(PS1_P(u8, scene->f30));
         }
@@ -431,7 +431,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
             Camera_reset_behind_player();
         }
         Stg_spawn_woods_boss();
-        func_8003187C(PS1_P(u8, scene->f24));
+        Pool_defer_class40_free(PS1_P(u8, scene->f24));
         func_80053A08(0, 0xA);
         scene->f05 = scene->f05 + 1;
         break;
@@ -567,7 +567,7 @@ void Stg_step_woods_scene_player_cues(StgRec *scene) {
         break;
     }
     if (scene->f10 == 0) {
-        func_8003187C(PS1_P(u8, scene->f28));
+        Pool_defer_class40_free(PS1_P(u8, scene->f28));
         func_80031824(PS1_P(u8, scene->f2C));
         func_80031824(PS1_P(u8, scene->f30));
         scene->f0B = 1;
@@ -853,12 +853,12 @@ typedef struct {
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
 
-/* When f10 is 0 calls func_8003187C on the record at f24, func_80031824 on those at f28 and f2C, func_80031A4C on the one at f34 and
+/* When f10 is 0 calls Pool_defer_class40_free on the record at f24, func_80031824 on those at f28 and f2C, func_80031A4C on the one at f34 and
  * func_8001EAE8 on D_80115508 and its offsets 0x28 and 0x3C, and clears the byte at +6. Every call subtracts 5 from the halfword at +0x3A of the
  * objects whose addresses are at +0x38 and +0x3C. */
 void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
     if (r->f10 == 0) {
-        func_8003187C(PS1_P(u8, r->f24));
+        Pool_defer_class40_free(PS1_P(u8, r->f24));
         func_80031824(PS1_P(u8, r->f28));
         func_80031824(PS1_P(u8, r->f2C));
         func_80031A4C(PS1_P(u8, r->f34));

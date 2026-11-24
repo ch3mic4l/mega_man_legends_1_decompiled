@@ -184,7 +184,7 @@ u8 *func_80031618(void);
 u8 *Pool_take_classE0_object(void);
 u8 *Pool_take_classE0_object_at(s32 arg0);
 void func_80031824(u8 *arg0);
-void func_8003187C(u8 *);
+void Pool_defer_class40_free(u8 *);
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_800319F4(u8 *arg0);
