@@ -568,7 +568,9 @@ Every other census row that names a type or field is an overlapping view (R3) or
   definition. The 37 functests of the six units that use `SceneRec` pass with `--only`.
 - **The declaration: not made (stop rule).** Under the overlays' existing name, `extern SceneRec D_800C4C48;` cannot go into
   `src/ovl/st17/text_8010702C.c`. Three FAKEMATCH bodies in that unit use the `u8 D_800C4C48[]` form: `St17_group_09_step_scene_scripts`
-  and `St17_group_09_step_timed_text` (`(SceneRec *)D_800C4C48`), and `func_80108A28` (passes `D_800C4C48` as a `u8 *`). A FAKEMATCH
+  and `St17_group_09_step_timed_text` (`(SceneRec *)D_800C4C48`), and `func_80108A28` (passes `D_800C4C48` as the second argument of `StgFnArgs`,
+  `void (StgRec *, void *, void *)` at `src/ovl/st17/text_8010702C.c`:918, through array-to-pointer decay at :936;
+  a scalar `SceneRec` declaration would need `&D_800C4C48` there). A FAKEMATCH
   body may not be edited after promotion (only PC macro swaps and rename-only proofs). A block-scope redeclaration with another type
   would be per function (the brief's stop condition) and is a constraint violation in C. A second name for the record,
   `extern SceneRec Scene_work;`, has no symbol: main's bss label is `D_800C4C48`. Renaming it in `config/symbols.us.main.txt` renames the
