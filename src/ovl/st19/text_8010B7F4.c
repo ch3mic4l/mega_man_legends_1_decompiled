@@ -64,7 +64,7 @@ extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_801171A8[];
 void func_80100954(StgRec *arg0);
 extern u8 D_80117188[];
@@ -1429,15 +1429,15 @@ s32 Stg_selected_react(StgRec *obj) {
 }
 
 void func_8001DCD0(u32 n);
-void func_8001E390(u32 arg0);
+void Sce_flag_select_in_group(u32 arg0);
 /* With a = Sce_flag_test(0x220), b = Sce_flag_test(0x221): if both are set, func_8001DCD0(0x220),
- * func_8001DCD0(0x221), func_8001E390(0x2E0). If a is set and b is clear, func_8001DCD0(0x220),
+ * func_8001DCD0(0x221), Sce_flag_select_in_group(0x2E0). If a is set and b is clear, func_8001DCD0(0x220),
  * func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
-        func_8001E390(0x2E0);
+        Sce_flag_select_in_group(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {

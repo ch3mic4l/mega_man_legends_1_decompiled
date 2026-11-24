@@ -48,11 +48,11 @@ extern s8 D_800C1B61[];
 extern s8 D_800C356C, D_800C356D;
 void func_80022FD4(u32 *tab);
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st16's copy of the family; the form of st15:Stg_entry_setup): the entry's rectangle goes to scratchpad 0x40..0x47 and its word to 0x48,
- * STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is cleared; then func_8002EA50, func_800371A0, Map_overlay_select_stage_row(0) and
+ * STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is cleared; then func_8002EA50, Scene_apply_environment, Map_overlay_select_stage_row(0) and
  * func_80100270 follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
@@ -82,7 +82,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80103570[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80103618[D_80103698[entry] * 8], &D_801035A0[entry * 40]);
+    Scene_apply_environment((u8 *)&D_80103618[D_80103698[entry] * 8], &D_801035A0[entry * 40]);
     Map_overlay_select_stage_row(0);
     func_80100270();
 }
@@ -107,14 +107,14 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801036BC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001DDE4(s32 arg0);
+void Scene_start_transition(s32 arg0);
 
-/* When f04 == 0: func_8001DDE4(0x31) and f04++. */
+/* When f04 == 0: Scene_start_transition(0x31) and f04++. */
 /* Starts transition mode 0x31 once for this entry handler, then advances f04.
- * func_8001DDE4 initializes Scene_work when the player is alive. */
+ * Scene_start_transition initializes Scene_work when the player is alive. */
 void Stg_begin_transition_31(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DDE4(0x31);
+        Scene_start_transition(0x31);
         r->f04 = r->f04 + 1;
     }
 }
@@ -122,12 +122,12 @@ void Stg_begin_transition_31(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80100320(StgRec *r) {}
 
-/* When f04 == 0: func_8001DDE4(0x32) and f04++. */
+/* When f04 == 0: Scene_start_transition(0x32) and f04++. */
 /* Starts transition mode 0x32 once for this entry handler, then advances f04.
- * func_8001DDE4 initializes Scene_work when the player is alive. */
+ * Scene_start_transition initializes Scene_work when the player is alive. */
 void Stg_begin_transition_32(StgRec *r) {
     if (r->f04 == 0) {
-        func_8001DDE4(0x32);
+        Scene_start_transition(0x32);
         r->f04 = r->f04 + 1;
     }
 }

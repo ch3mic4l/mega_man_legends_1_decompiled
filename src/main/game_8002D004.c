@@ -890,7 +890,7 @@ extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
 extern s8 Game_stage[]; /* read here as a halfword */
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classC0_object(void);
@@ -983,7 +983,7 @@ void func_8002EA50(u8 *list, s32 place) {
             }
             break;
         case 0x40:
-            s = func_80031498();
+            s = Pool_take_class40_actor();
             if (s != 0) {
                 Spawn_head(s, r);
                 Spawn_pose(s, r);

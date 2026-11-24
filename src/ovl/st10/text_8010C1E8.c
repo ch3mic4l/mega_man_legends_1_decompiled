@@ -23,7 +23,7 @@ void func_8001F070(void);
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -582,13 +582,13 @@ s32 Stg_selected_react(StgRec *obj) {
 }
 
 void func_8001DCD0(u32 n);
-void func_8001E390(u32 arg0);
-/* When Sce_flag_test(0x220) and Sce_flag_test(0x221) are both set: func_8001DCD0(0x220), func_8001DCD0(0x221), func_8001E390(0x2E0). When only 0x220 is set: func_8001DCD0(0x220), func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
+void Sce_flag_select_in_group(u32 arg0);
+/* When Sce_flag_test(0x220) and Sce_flag_test(0x221) are both set: func_8001DCD0(0x220), func_8001DCD0(0x221), Sce_flag_select_in_group(0x2E0). When only 0x220 is set: func_8001DCD0(0x220), func_8001DA8C(0x221). Otherwise func_8001DA8C(0x220). */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
-        func_8001E390(0x2E0);
+        Sce_flag_select_in_group(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {

@@ -32,12 +32,12 @@ extern u8 D_8010FE24[], D_8010FE9C[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88, D_800C356D;
 void func_8002EA50(u8 *, s32);
-void func_800371A0(u8 *, u8 *);
+void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0e's copy of the family in the st0f..st1e overlays, without the func_80022FD4 list): the entry's rectangle (include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; D_800B55FE is set to 1, and if D_800C1B88 is set and flag 0x1E is clear
- * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (func_800371A0), Map_overlay_select_stage_row on the entry's word and the controller's next step func_8010030C follow. */
+ * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step func_8010030C follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -69,7 +69,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_8010FC8C[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_8010FE9C[D_8010FED4[entry] * 8], &D_8010FE24[entry * 40]);
+    Scene_apply_environment((u8 *)&D_8010FE9C[D_8010FED4[entry] * 8], &D_8010FE24[entry * 40]);
     Map_overlay_select_stage_row(D_8010F294[D_800C1B61[0]]);
     func_8010030C();
 }
@@ -85,14 +85,14 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001E460(s32 a, s32 b, s32 c);
+void Scene_update_paired_slot_flags(s32 a, s32 b, s32 c);
 extern s16 D_800C1CA4[];
 
 /* Clears the Cardon entry counter, then enables entry 3 until scene flag 0x43 is set.
  * When flag 0x1E is set, starts scene 0x19. */
 void Stg_step_cardon_entry_3_gate(StgRec *controller) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
         return;
     }
     switch (controller->f04) {
@@ -102,7 +102,7 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 1:
         if (Sce_flag_test(0x43) == 0) {
-            func_8001E460(3, 1, 0);
+            Scene_update_paired_slot_flags(3, 1, 0);
             controller->f04 = 2;
         } else {
             controller->f04 = 3;
@@ -110,13 +110,13 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
         break;
     case 2:
         if (Sce_flag_test(0x43) != 0) {
-            func_8001E460(3, 0, 0);
+            Scene_update_paired_slot_flags(3, 0, 0);
             controller->f04 = 3;
         }
         break;
     case 3:
         if (Sce_flag_test(0x1E) != 0) {
-            func_8001DDE4(0x19);
+            Scene_start_transition(0x19);
             controller->f04 = 0xFF;
         }
         break;
@@ -125,38 +125,38 @@ void Stg_step_cardon_entry_3_gate(StgRec *controller) {
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100474(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_801004A4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_801004D4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100504(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0). */
+/* When the scene flag 0x7B0 is set: Scene_start_transition(0). */
 void func_80100534(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
-        func_8001DDE4(0);
+        Scene_start_transition(0);
     }
 }
 

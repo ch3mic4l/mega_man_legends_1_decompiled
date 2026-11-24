@@ -14,7 +14,7 @@
 #include "actorhelpers.h"
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80108798[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -456,7 +456,7 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(&f00, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
+/* func_8002FEA4(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);

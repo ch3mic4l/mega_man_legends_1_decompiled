@@ -70,7 +70,7 @@ void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
 void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
-u8 *func_80031498(void);
+u8 *Pool_take_class40_actor(void);
 void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
@@ -6833,7 +6833,7 @@ void St05_wait_hit_and_set_spin_speed(StgRec *rec) {
 }
 
 extern u8 D_80132354[];
-u8 *func_8001EB98(u8 *);
+u8 *Scene_spawn_preserving_slot(u8 *);
 
 /* Handles the Downtown object's burst phase. Turns and drains f44 until a hit or the cutoff, then
  * spawns fragments and a marker, links the effect and advances. */
@@ -6843,22 +6843,22 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
     StgRec *effect;
 
     if (obj->f44 < 0x20 || func_8004B414((u8 *)obj) != 0) {
-        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354);
         fragment->pos = obj->pos;
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         fragment->f56 = fragment->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->f46 = -0xC0;
-        marker = (StgRec *)func_8001EB98(D_80132354 + 0x14);
+        marker = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x14);
         marker->f38 = obj->pos;
         marker->f0F = (u8)obj->f56 >> 6;
-        fragment = (StgRec *)func_8001EB98(D_80132354 + 0x28);
+        fragment = (StgRec *)Scene_spawn_preserving_slot(D_80132354 + 0x28);
         fragment->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
         *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
         *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
@@ -8283,15 +8283,15 @@ s32 Stg_selected_react(StgRec *obj) {
     return 0;
 }
 
-void func_8001E390(u32 arg0);
+void Sce_flag_select_in_group(u32 arg0);
 
-/* Scene flags 0x220 and 0x221 (func_8001DA8C sets a scene flag, func_8001DCD0 clears one). When both are set: clears both and calls func_8001E390(0x2E0). When only
+/* Scene flags 0x220 and 0x221 (func_8001DA8C sets a scene flag, func_8001DCD0 clears one). When both are set: clears both and calls Sce_flag_select_in_group(0x2E0). When only
  * 0x220 is set: clears 0x220 and sets 0x221. When 0x220 is clear: sets 0x220. */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
-        func_8001E390(0x2E0);
+        Sce_flag_select_in_group(0x2E0);
         return;
     }
     if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {

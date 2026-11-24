@@ -11,6 +11,7 @@ void functest_check(int ok, const char *what, const char *file, int line);
 #define FT_CHECK(cond) functest_check((cond) != 0, #cond, __FILE__, __LINE__)
 
 void functest_st08_func_8010F32C(void);
+void functest_st08_func_80102A24(void);
 
 /* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
@@ -50,7 +51,7 @@ void functest_Effect_draw_queued_squares(void);
 void functest_Effect_draw_radial_mesh(void);
 void functest_Mesh_draw_colour_attributes(void);
 void functest_Sound_command_start_sequence(void);
-void functest_func_8001DD88(void);
+void functest_Load_read_stream_halfword(void);
 void functest_Model_table_entry(void);
 void functest_func_800176DC(void);
 void functest_Cd_flush_marked_image_pages(void);
@@ -93,7 +94,7 @@ void functest_func_8001B33C(void);
 void functest_func_80031418(void);
 void functest_Pool_take_classE0_object(void);
 void functest_Pool_take_classC0_object(void);
-void functest_func_80031498(void);
+void functest_Pool_take_class40_actor(void);
 void functest_func_80031618(void);
 void functest_func_8001DCD0(void);
 void functest_func_80039820(void);

@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdio.h>
 
-s16 func_8001DD88(void);
+s16 Load_read_stream_halfword(void);
 #define BASE 0x98000u
 #define LEN 0xC00u
 #define LOW 0x198u
@@ -25,7 +25,7 @@ static s16 model(u32 src) {
     return (s16)(image[LOW] + 256u * image[LOW + 1]);
 }
 
-void functest_func_8001DD88(void) {
+void functest_Load_read_stream_halfword(void) {
     static const u32 sources[] = {0, 1, 0x100, LOW - 1, LOW, LOW + 1, STREAM - 1, STREAM, STREAM + 1, LEN - 3};
     unsigned i, tag, j;
     for (i = 0; i < sizeof(sources)/sizeof(sources[0]); i++) {
@@ -40,7 +40,7 @@ void functest_func_8001DD88(void) {
             memcpy(image + STREAM, &addr, 4);
             memcpy(ps1ram + BASE, image, LEN);
             want = model(src);
-            got = func_8001DD88();
+            got = Load_read_stream_halfword();
             if (got != want && tag == 0) {
                 fprintf(stderr, "source %x got %x want %x\n", src, (unsigned short)got, (unsigned short)want);
                 for (j = 0; j < LEN; j++) if (image[j] != ps1ram[BASE+j]) fprintf(stderr, "byte %x got %x want %x\n", j, ps1ram[BASE+j], image[j]);

@@ -37,7 +37,7 @@ extern u32 D_80104DE4[];
 extern u32 D_80104E24[];
 void Stg_area_handler_run(void);
 void func_80100354(s32 *h);
-void func_8001DF10(void *);
+void Scene_spawn_list(void *);
 extern u8 D_80105848[];
 void func_8010035C(s32 *h);
 void func_80100458(s32 *h);
@@ -259,7 +259,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-void func_8001E390(u32 which);
+void Sce_flag_select_in_group(u32 which);
 void func_8001E3F0(s32 which);
 void func_8005C224(s32 value);
 extern s16 D_80098A72;
@@ -302,7 +302,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
             func_8001DA8C(0x223);
             func_8001DA8C(0x214);
             func_8001DA8C(0x24C);
-            func_8001E390(0x2E3);
+            Sce_flag_select_in_group(0x2E3);
             D_800C1B88 = 1;
             func_8001E3F0(0xA);
             actor->f08 = 1;
@@ -428,7 +428,7 @@ s32 Stg_select_city_hall_dialogue(void) {
             func_8001DCD0(0x20DU);
             func_8001DCD0(0x20EU);
             func_8001DCD0(0x545U);
-            func_8001E390(0x2E7);
+            Sce_flag_select_in_group(0x2E7);
             func_8001E3F0(9);
             func_8001DA8C(0x211U);
             func_8001DA8C(0x223U);

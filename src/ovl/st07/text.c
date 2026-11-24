@@ -84,7 +84,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80105760[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
-    func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
+    Scene_apply_environment((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
     Map_overlay_select_stage_row(0);
     func_8010020C();
 }
@@ -117,12 +117,12 @@ extern s8 D_800C1B92[];
 /* With mask 0x80 in D_800C1B92, state zero plays sound 0xA and advances. */
 void Title_play_flagged_sound(TitleCtl *c) {
     if ((D_800C1B92[0] & 0x80) && c->state == 0) {
-        func_8001DDE4(0xA);
+        Scene_start_transition(0xA);
         c->state++;
     }
 }
 
-/* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
+/* When c->state == 0: Scene_start_transition(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
 /* State zero plays sound 0x24 for stage 6, otherwise 0x16, then advances. */
 void Title_play_stage_sound(TitleCtl *c) {
     s32 id;
@@ -132,7 +132,7 @@ void Title_play_stage_sound(TitleCtl *c) {
         if (D_800C1B62[0] == 6) {
             id = 0x24;
         }
-        func_8001DDE4(id);
+        Scene_start_transition(id);
         c->state++;
     }
 }
