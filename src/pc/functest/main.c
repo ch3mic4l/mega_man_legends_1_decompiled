@@ -1039,6 +1039,7 @@ static const struct {
     {"st09_Stg_actor_wait_or_wake", functest_st09_Stg_actor_wait_or_wake},
     {"st09_Stg_actor_wander_walk", functest_st09_Stg_actor_wander_walk},
     {"st0c_func_80107530", functest_st0c_func_80107530},
+    {"st0c_func_8010B684", functest_st0c_func_8010B684},
     {"st10_func_80107254", functest_st10_func_80107254},
     {"st11_func_80105E6C", functest_st11_func_80105E6C},
     {"st08_St08_init_fade_message_actor", functest_st08_St08_init_fade_message_actor},

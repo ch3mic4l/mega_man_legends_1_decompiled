@@ -1073,6 +1073,7 @@ void functest_st09_Stg_obj_links_step_spin(void);
 void functest_st09_Stg_actor_wait_or_wake(void);
 void functest_st09_Stg_actor_wander_walk(void);
 void functest_st0c_func_80107530(void);
+void functest_st0c_func_8010B684(void);
 void functest_st10_func_80107254(void);
 void functest_st11_func_80105E6C(void);
 void functest_st08_St08_init_fade_message_actor(void);
