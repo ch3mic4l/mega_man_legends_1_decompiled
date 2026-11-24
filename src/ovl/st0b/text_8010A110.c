@@ -1908,21 +1908,21 @@ void func_8010D118(StgRec *rec, s32 *group_words) {
 void St0b_apply_pending_damage(StgRec *, StgRec *);
 void St0b_step_turn_lean_sway(StgRec *, u8 *);
 void St0b_step_vertical_toward_limit(StgRec *, u8 *);
-void St0b_ramp_f54_and_spawn_effect_pairs(StgRec *, StgRec *);
+void func_8010D558(StgRec *, StgRec *);
 typedef void StgFnSub(StgRec *, u8 *); /* the handlers of D_8011B448 take the sub-record at +0x308 as bytes */
 extern u32 D_8011B448[];
 
 /* A state handler of the table D_8011B43C (StgFn2): h is the record's sub-record at +0x308, whose halfword of flag bits at +0x14 steers it.
  * It runs the helpers for the flags, advances the mode byte fAC (0 -> 1 -> 2 -> 3), calls the handler of the sub-state f09 and, when flag bit 1 is set,
  * moves f09 on (0 -> 1 or 2, 1 -> 0 or 2, 2 -> 0 with f08 = 2) and clears that bit. */
-void St0b_step_flagged_substates(StgRec *rec, s32 *h) {
+void func_8010D288(StgRec *rec, s32 *h) {
     u32 flags;
 
     if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
         St0b_apply_pending_damage(rec, (StgRec *)h);
     }
     if (!(*(u16 *)((u8 *)h + 0x14) & 0x80)) { /* PS1-layout */
-        St0b_ramp_f54_and_spawn_effect_pairs(rec, (StgRec *)h);
+        func_8010D558(rec, (StgRec *)h);
         St0b_step_turn_lean_sway(rec, (u8 *)h);
         St0b_step_vertical_toward_limit(rec, (u8 *)h);
     }
@@ -2026,7 +2026,7 @@ void Stg_spawn_effect_pair_below(StgRec *, StgRec *);
  * 0x40, else f54 += 0x20. Mask 0x20 clear: counter = 0, clears mask 0x40, f54 -= 0x20 while f54
  * > 0. Then, when (u32)f80 <= 0x8FFFF and mask 0x200 is clear, sets mask 0x200 and calls
  * func_8001A050(0x150, &pos); when (u32)f80 > 0x240000, clears mask 0x200. */
-void St0b_ramp_f54_and_spawn_effect_pairs(StgRec *rec, StgRec *other) {
+void func_8010D558(StgRec *rec, StgRec *other) {
 
     if ((u8)rec->fAC == 1) {
         *(u16 *)&((StgMove *)other)->pos.x = *(u16 *)&((StgMove *)other)->pos.x & 0xFFDF;
@@ -2063,7 +2063,7 @@ void St0b_ramp_f54_and_spawn_effect_pairs(StgRec *rec, StgRec *other) {
 
 /* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
- * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by St0b_ramp_f54_and_spawn_effect_pairs. */
+ * forward vector (func_80030150) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by func_8010D558. */
 void Stg_spawn_effect_pair_below(StgRec *rec, StgRec *unused) {
     s32 forward[4];
     StgPosArr angles;
