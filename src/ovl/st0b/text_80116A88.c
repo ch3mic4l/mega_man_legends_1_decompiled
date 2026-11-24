@@ -1683,7 +1683,7 @@ void func_80118C34(StgHdlRec *handler) {
     pl = (PL_WORK *)D_800B51B0;
     pl->kind = 3;
     pl->f09 = 1;
-    *(u32 *)((u8 *)pl + 0x0C) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
 }
 
 /* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
