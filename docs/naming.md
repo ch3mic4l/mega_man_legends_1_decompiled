@@ -8899,3 +8899,11 @@ Proposed and applied by m7-stgapply32 r1 under ruling 23 (live claims only). Eac
 | `st02:func_80100E74` | `St02_flight_scene_8_face_link24_actor_mode_6` | func | m7-stgapply32 r1 (48 B; `D_8010738C` row at 0x80107414 (header 0x003C0008: scene 8, sub 0). On f10 0 the f24 record gets f56 = 0x400 (a quarter turn), f09 = 6 and state 0.) |
 | `st02:func_80102514` | `St02_init_actor_half_turn_y` | func | m7-stgapply32 r1 (36 B; `D_801074F4[0]`. Sets the 16.16 angles f44 = 0, f48 = 0x0800 high half (a half turn about y; f4A is the y angle `St02_scene_step_drifting_actor` copies to f56), f4C = 0, f0C = 0, state++. Older proposal (naming-log) `Stg_scene_init_actor_ascent` not kept: nothing here moves the actor.) |
 | `st02:func_801022CC` | `St02_init_turning_actor` | func | m7-stgapply32 r1 (36 B; `D_801074D8[0]`, the init state of the handlers `St02_scene_step_turning_actor` runs. f0C = 0x4B, rotation f54/f56/f58 = 0, state++. Older proposal (naming-log) `Stg_scene_init_actor_turn`: one copy, so St02_.) |
+
+### m7-stgapply37 r1: 4+-copy stage families, proposed and applied (ruling 23, live claims only)
+
+New names for free 4+-copy families of the live-claim census (every copy read with its table slot or callers). The reviewed proposals this pass applied are marked in their own rows above.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st08 0x80100A94`, `0x80100B94`, `0x80100C94`, `0x80100D94` | `St08_spawn_list_and_clear_slot_4_flags_2FE0`, `_2FF8`, `_3010`, `_3028` (was `func_`) | func | m7-stgapply37 r1 (proposed and applied, ruling 23; family 388, 180 B, four identical copies, all in st08 `text.c`): slot 0 of the area records `D_80112FE0`, `D_80112FF8`, `D_80113010`, `D_80113028` (the suffix names the record, as the st0d `St0d_spawn_list_and_set_flags_7E1_7E3_<table>` rows do). State f04 0 spawns the list `D_80112F80` (`Scene_spawn_list`), releases spawned actors 2 and 3 when scene flag 0x37 is set, and moves to state 1; state 1 waits for scene flag 0x225 or 0x37, then `Scene_update_paired_slot_flags(4, 0, 0)` clears slot 4's flags 0x7E4 and 0x7C4 and f04 = 0xFF (done). Each copy keeps its comment. |

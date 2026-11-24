@@ -326,7 +326,7 @@ void Scene_release_spawned_actor(s32 arg0);
 extern u8 D_80112F80[];
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100A94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_2FE0(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
@@ -356,7 +356,7 @@ void func_80100B48(StgRec *obj) {
 }
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100B94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_2FF8(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
@@ -384,7 +384,7 @@ void func_80100C48(StgRec *r) {
 }
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100C94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_3010(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
@@ -412,7 +412,7 @@ void func_80100D48(StgRec *r) {
 }
 
 /* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100D94(StgRec *r) {
+void St08_spawn_list_and_clear_slot_4_flags_3028(StgRec *r) {
     switch (r->f04) {
     case 0:
         Scene_spawn_list(D_80112F80);
