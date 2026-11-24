@@ -129,3 +129,4 @@ St02_init_turning_actor = 0x801022CC; // type:func
 Stg_start_animation_7 = 0x80103894; // type:func
 Stg_start_animation_7_b = 0x80103B50; // type:func
 Stg_texture_sequence_pair7 = 0x8010652C; // type:func
+Stg_texture_sequence_pair4 = 0x8010628C; // type:func

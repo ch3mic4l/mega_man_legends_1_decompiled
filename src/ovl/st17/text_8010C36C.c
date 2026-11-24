@@ -4410,11 +4410,12 @@ void func_80114854(StgRec *obj) {
 extern u8 D_8011C5B8[];
 extern u8 D_8011C5B9[];
 
-/* Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
+/* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
+ * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte
  * f0C; when (s8)f0C equals D_8011C5B9[f0D * 2], increments f0D, clears f0C and sets f0D = 0 if it
  * reached 0xE. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 1, t + 0x2E, t + 1 and t + 0x2E into
  * the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the address packet_info[2], 0 and uvs. */
-void func_801148E0(StgRec *obj) {
+void Stg_texture_sequence_pair4(StgRec *obj) {
     u8 uvs[8];
     s32 packet_info[4];
     u32 timer;
@@ -4441,7 +4442,7 @@ void func_801148E0(StgRec *obj) {
 
 extern u8 D_8011C5D5[];
 
-/* Like func_801148E0 with the last argument of Stage_node_pair_read = 5, the compare against
+/* Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 5, the compare against
  * D_8011C5D5[f0D * 2] and the f0D wrap at 5. With t = D_8011C5B8[f0D * 2] * 0x30 stores t + 0x2E, t
  * + 0x2E, t + 1 and t + 1 into the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04 on the
  * address packet_info[2], 0 and uvs. */
@@ -4472,7 +4473,7 @@ void func_801149C0(StgRec *obj) {
 
 extern u8 D_8011C5E1[];
 
-/* Like func_801148E0 with the last argument of Stage_node_pair_read = 6, the compare against
+/* Like Stg_texture_sequence_pair4 with the last argument of Stage_node_pair_read = 6, the compare against
  * D_8011C5E1[f0D * 2] and the f0D wrap at 9. With t = D_8011C5B8[f0D * 2] * 0x30 (kept in a byte)
  * stores t, t + 0x2F, t and t + 0x2F into the bytes 0, 2, 4 and 6 of uvs, then calls func_8002DE04
  * on the address packet_info[2], 0 and uvs. */

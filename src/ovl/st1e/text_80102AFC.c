@@ -617,11 +617,11 @@ void func_80103858(StgRec *r) {
 extern u8 D_80105BE0[][2];
 extern u8 D_80105BE1[][2];
 
-/* Proposed Stg_step_node_pair4_sequence: D_80105C34 slot 1 uses the fourteen-frame
+/* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
+ * D_80105C34 slot 1 uses the fourteen-frame
  * D_80105BE0/BE1 cell/tick sequence to update four even bytes of table row 0,
- * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/func_8002DE04.
- * The family has copies in st02 and st17. */
-void func_801038E4(StgRec *rec) {
+ * node sublist 0, pair 4, through Stage_node_pair_read/Table_copy_row8/func_8002DE04. */
+void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
     s32 hdr[4];
     s32 cell_base;
